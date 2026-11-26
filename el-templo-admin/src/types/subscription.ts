@@ -360,7 +360,6 @@ export interface AssignPlanInput {
    * admin assigns a slot that is full this week.
    */
   scheduleStartDates?: Record<string, string>;
-  auraSpend?: number;
   priceOverrideAmount?: number;
   priceOverrideReason?: string;
   boardingPass?: boolean;

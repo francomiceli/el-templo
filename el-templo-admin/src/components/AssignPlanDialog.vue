@@ -388,12 +388,8 @@
                    (`boardingPass` en assignPlan), el toggle simplemente no se
                    ofrece: assignForm.boardingPass queda siempre en false. -->
 
-              <!-- Descuento AURA (fase 214 D-22): retirado de la UI el 2026-11-17
-                   hasta que se defina la economía de Aura. Cero canjes en la
-                   historia. El soporte sigue en la API (`auraSpend` en assignPlan
-                   y en el preview) y los tramos 500/1.000/2.000/5.000 no se
-                   tocaron: volver a ofrecerlo es restaurar este bloque.
-                   assignForm.auraSpend queda siempre en null. -->
+              <!-- Fase 214 D-22 y fase 218 D-14: el descuento por Aura por tramos no
+                   existe más; la API rechaza ese campo con 400. -->
 
               <!-- Price override -->
               <div v-if="!assignForm.prorateToMonthEnd" class="q-mb-md">
@@ -1298,7 +1294,6 @@ const assignForm = ref({
   startDate: new Date().toISOString().split('T')[0],
   paymentMethod: 'cash' as PaymentMethod,
   boardingPass: false,
-  auraSpend: null as number | null,
   useOverride: false,
   priceOverrideAmount: null as number | null,
   priceOverrideReason: '',
@@ -1980,8 +1975,7 @@ async function loadPricingPreview() {
     pricingPreview.value = await subsApi.getPricingPreview(
       props.userId,
       selectedPlan.value.id,
-      assignForm.value.priceTypeApplied,
-      assignForm.value.auraSpend ?? undefined
+      assignForm.value.priceTypeApplied
     );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error desconocido';
@@ -2015,7 +2009,6 @@ async function loadProrationPreview() {
 function onProrateToggle() {
   if (assignForm.value.prorateToMonthEnd) {
     assignForm.value.boardingPass = false;
-    assignForm.value.auraSpend = null;
     assignForm.value.useOverride = false;
     assignForm.value.priceOverrideAmount = null;
     assignForm.value.priceOverrideReason = '';
@@ -2045,7 +2038,6 @@ async function selectPlan(plan: PlanListItem) {
   selectedPlan.value = plan;
   assignForm.value.priceTypeApplied = 'regular';
   assignForm.value.boardingPass = false;
-  assignForm.value.auraSpend = null;
   assignForm.value.useOverride = false;
   assignForm.value.priceOverrideAmount = null;
   assignForm.value.priceOverrideReason = '';
@@ -2210,7 +2202,6 @@ function onPricingOptionChange() {
 function onOverrideToggle() {
   if (assignForm.value.useOverride) {
     assignForm.value.boardingPass = false;
-    assignForm.value.auraSpend = null;
   } else {
     assignForm.value.priceOverrideAmount = null;
     assignForm.value.priceOverrideReason = '';
@@ -2264,10 +2255,6 @@ async function executeConfirm() {
         return Object.keys(dates).length > 0 ? dates : undefined;
       })(),
       boardingPass: isKeepMode.value ? undefined : assignForm.value.boardingPass || undefined,
-      auraSpend:
-        !isKeepMode.value && !assignForm.value.boardingPass && !assignForm.value.useOverride
-          ? (assignForm.value.auraSpend ?? undefined)
-          : undefined,
       // 'mantener vencimiento': charge the difference via the override
       // mechanism (pricePaid = difference, no proration) and inherit the
       // current sub's expiry. Alta prorrateada: el precio proporcional editable
@@ -2361,7 +2348,6 @@ watch(
         startDate: new Date().toISOString().split('T')[0],
         paymentMethod: 'cash',
         boardingPass: false,
-        auraSpend: null,
         useOverride: false,
         priceOverrideAmount: null,
         priceOverrideReason: '',

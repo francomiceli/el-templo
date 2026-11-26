@@ -288,14 +288,12 @@ export function useSubscriptionsApi() {
   async function getPricingPreview(
     userId: number,
     planId: number,
-    priceType: PriceType,
-    auraSpend?: number
+    priceType: PriceType
   ): Promise<PricingPreview> {
     loading.value = true;
     error.value = null;
     try {
       const params: Record<string, unknown> = { planId, priceType };
-      if (auraSpend !== undefined) params.auraSpend = auraSpend;
       const { data } = await api.get<PricingPreview>(
         `/admin/subscriptions/members/${userId}/subscription/pricing-preview`,
         { params }
