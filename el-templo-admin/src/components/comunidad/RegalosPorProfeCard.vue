@@ -82,8 +82,34 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="coach in data.coaches" :key="coach.userId" data-test="regalos-by-coach-row">
-            <td class="text-left">{{ coach.name }}</td>
+          <tr
+            v-for="coach in data.coaches"
+            :key="coach.userId"
+            :class="{ 'regalos-by-coach-row--over': overOf(coach).length > 0 }"
+            data-test="regalos-by-coach-row"
+          >
+            <td class="text-left">
+              {{ coach.name }}
+              <template v-if="overOf(coach).length > 0">
+                <div>
+                  <q-badge
+                    color="warning"
+                    text-color="dark"
+                    :label="overSessionsBadge(overOf(coach).length, data.warnAfter)"
+                    data-test="regalos-by-coach-over"
+                  />
+                </div>
+                <ul class="text-caption text-grey-8 over-sessions">
+                  <li
+                    v-for="session in overOf(coach)"
+                    :key="`${session.sessionDate}-${session.startTime ?? ''}`"
+                    data-test="regalos-by-coach-over-session"
+                  >
+                    {{ overSessionLine(session) }}
+                  </li>
+                </ul>
+              </template>
+            </td>
             <td class="text-right tabular">{{ coach.gifts }}</td>
           </tr>
         </tbody>
@@ -94,15 +120,30 @@
           </tr>
         </tfoot>
       </q-markup-table>
+
+      <div
+        v-if="data && hasOver"
+        class="text-caption text-grey-8 q-mt-xs"
+        data-test="regalos-by-coach-legend"
+      >
+        {{ overLegend(data.warnAfter) }}
+      </div>
     </q-card-section>
   </q-card>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
-import { giftErrorCode, useAuraGiftsApi, type GiftsByCoach } from 'src/composables/useAuraGiftsApi';
+import {
+  giftErrorCode,
+  useAuraGiftsApi,
+  type CoachOverSession,
+  type GiftsByCoach,
+  type GiftsByCoachRow,
+} from 'src/composables/useAuraGiftsApi';
 import { createLogger } from 'src/utils/logger';
+import { overLegend, overSessionLine, overSessionsBadge } from 'src/utils/regalos-por-profe';
 import { weekLabel } from 'src/utils/ymd';
 
 const props = defineProps<{
@@ -122,6 +163,17 @@ const loadState = ref<LoadState>('loading');
 const refreshing = ref(false);
 const data = ref<GiftsByCoach | null>(null);
 const weeksBack = ref(0);
+
+/**
+ * Sesiones que pasaron el umbral, tal como las manda el servidor (el admin no las recalcula).
+ * Con una API vieja que no manda el campo, la fila se muestra sin marca.
+ */
+function overOf(coach: GiftsByCoachRow): CoachOverSession[] {
+  const sessions = (coach as { overSessions?: CoachOverSession[] }).overSessions;
+  return Array.isArray(sessions) ? sessions : [];
+}
+
+const hasOver = computed(() => (data.value?.coaches ?? []).some((c) => overOf(c).length > 0));
 
 /** Un contador descarta las respuestas viejas si se cambia de semana o de sede con otra en vuelo. */
 let loadSeq = 0;
@@ -180,5 +232,13 @@ onMounted(() => {
 }
 .is-stale {
   opacity: 0.6;
+}
+/* Fila marcada: fondo cálido suave (paleta de la marca, sin azul). */
+.regalos-by-coach-row--over {
+  background: #fff8e6;
+}
+.over-sessions {
+  margin: 4px 0 0;
+  padding-left: 16px;
 }
 </style>

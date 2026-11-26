@@ -399,7 +399,7 @@ async function saveAmount(): Promise<void> {
   if (savingAmount.value || !canSaveAmount.value || !isValidAmount(value)) return;
   savingAmount.value = true;
   try {
-    const saved = await giftsApi.saveSettings(value);
+    const saved = await giftsApi.saveSettings({ coachGiftAmount: value });
     savedAmount.value = saved.coachGiftAmount;
     draftAmount.value = saved.coachGiftAmount;
     $q.notify({

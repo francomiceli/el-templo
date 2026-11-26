@@ -47,10 +47,20 @@ export interface AdminGiftsResponse {
   weeks: GiftWeek[];
 }
 
+/** Sesión en la que el profe dio más regalos vigentes que el umbral (la calcula el servidor). */
+export interface CoachOverSession {
+  /** YYYY-MM-DD de la clase, hora de la sede. */
+  sessionDate: string;
+  startTime: string | null;
+  gifts: number;
+}
+
 export interface GiftsByCoachRow {
   userId: number;
   name: string;
   gifts: number;
+  /** Sesiones que pasaron el umbral. Una API vieja puede no mandarlo. */
+  overSessions: CoachOverSession[];
 }
 
 /** Regalos vigentes de cada profe en una semana de lunes a domingo (hora de la sede). */
@@ -59,6 +69,8 @@ export interface GiftsByCoach {
   weekStart: string;
   /** Domingo de la semana, YYYY-MM-DD. */
   weekEnd: string;
+  /** Umbral del aviso al profe de este gimnasio (ajuste "Aviso al profe"). */
+  warnAfter: number;
   total: number;
   /** Del que más regaló al que menos. Los profes sin regalos esa semana no salen. */
   coaches: GiftsByCoachRow[];
@@ -66,6 +78,13 @@ export interface GiftsByCoach {
 
 export interface GiftSettings {
   coachGiftAmount: number;
+  /** Cuántos regalos por sesión antes de que el profe vea el aviso (1 a 50, default 3). */
+  coachGiftWarnAfter: number;
+}
+
+export interface GiftSettingsPatch {
+  coachGiftAmount?: number;
+  coachGiftWarnAfter?: number;
 }
 
 export interface ListGiftsParams {
@@ -130,10 +149,9 @@ export function useAuraGiftsApi() {
     return data;
   }
 
-  async function saveSettings(coachGiftAmount: number): Promise<GiftSettings> {
-    const { data } = await api.put<GiftSettings>('/admin/aura/gift-settings', {
-      coachGiftAmount,
-    });
+  /** Manda solo los campos que cambiaron; la respuesta trae siempre los dos valores. */
+  async function saveSettings(patch: GiftSettingsPatch): Promise<GiftSettings> {
+    const { data } = await api.put<GiftSettings>('/admin/aura/gift-settings', patch);
     return data;
   }
 
