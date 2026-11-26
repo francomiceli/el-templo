@@ -81,6 +81,43 @@ export function isValidCoachGiftAmount(value: unknown): value is number {
   );
 }
 
+/**
+ * D-11/D-12 de la 218: umbral del aviso al profe (regalos vigentes por sesión).
+ * Es solo un aviso: el servidor nunca rechaza un regalo por cantidad.
+ */
+export const COACH_GIFT_WARN_AFTER = { default: 3, min: 1, max: 50 } as const;
+
+export function isValidCoachGiftWarnAfter(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= COACH_GIFT_WARN_AFTER.min &&
+    value <= COACH_GIFT_WARN_AFTER.max
+  );
+}
+
+/**
+ * D-12: el aviso sale cuando el profe ya dio tantos regalos vigentes en la
+ * sesión como el umbral (con 3 dados, el cuarto intento avisa).
+ */
+export function coachGiftNeedsWarning(
+  giftsInSession: number,
+  warnAfter: number,
+): boolean {
+  return giftsInSession >= warnAfter;
+}
+
+/**
+ * D-13: la sesión queda marcada para gerencia cuando tiene MÁS regalos
+ * vigentes que el umbral (la sesión del cuarto regalo dado).
+ */
+export function coachSessionOverWarn(
+  gifts: number,
+  warnAfter: number,
+): boolean {
+  return gifts > warnAfter;
+}
+
 /** Referencias del ledger de Aura: el regalo y su anulación. */
 export const GIFT_REFERENCE = {
   gift: "aura_gift",

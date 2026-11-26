@@ -8,6 +8,10 @@
 import { describe, it, expect } from "vitest";
 import {
   COACH_GIFT_AMOUNT,
+  COACH_GIFT_WARN_AFTER,
+  coachGiftNeedsWarning,
+  coachSessionOverWarn,
+  isValidCoachGiftWarnAfter,
   GIFT_REASONS,
   GIFT_REFERENCE,
   GIFT_ROUTE,
@@ -127,6 +131,53 @@ describe("valor del regalo del profe (D-11)", () => {
     expect(isValidCoachGiftAmount("2")).toBe(false);
     expect(isValidCoachGiftAmount(null)).toBe(false);
     expect(isValidCoachGiftAmount(undefined)).toBe(false);
+  });
+});
+
+describe("aviso al profe (D-11, D-12 de la 218)", () => {
+  it("el umbral arranca en 3 y va de 1 a 50", () => {
+    expect(COACH_GIFT_WARN_AFTER).toEqual({ default: 3, min: 1, max: 50 });
+  });
+
+  it("isValidCoachGiftWarnAfter acepta solo enteros del 1 al 50", () => {
+    expect(isValidCoachGiftWarnAfter(1)).toBe(true);
+    expect(isValidCoachGiftWarnAfter(3)).toBe(true);
+    expect(isValidCoachGiftWarnAfter(50)).toBe(true);
+    expect(isValidCoachGiftWarnAfter(0)).toBe(false);
+    expect(isValidCoachGiftWarnAfter(51)).toBe(false);
+    expect(isValidCoachGiftWarnAfter(-1)).toBe(false);
+    expect(isValidCoachGiftWarnAfter(2.5)).toBe(false);
+    expect(isValidCoachGiftWarnAfter(NaN)).toBe(false);
+    expect(isValidCoachGiftWarnAfter(Infinity)).toBe(false);
+    expect(isValidCoachGiftWarnAfter("3")).toBe(false);
+    expect(isValidCoachGiftWarnAfter(null)).toBe(false);
+    expect(isValidCoachGiftWarnAfter(undefined)).toBe(false);
+  });
+
+  it("coachGiftNeedsWarning: con 3 dados y umbral 3, el cuarto avisa", () => {
+    expect(coachGiftNeedsWarning(0, 3)).toBe(false);
+    expect(coachGiftNeedsWarning(2, 3)).toBe(false);
+    expect(coachGiftNeedsWarning(3, 3)).toBe(true);
+    expect(coachGiftNeedsWarning(7, 3)).toBe(true);
+    expect(coachGiftNeedsWarning(0, 1)).toBe(false);
+    expect(coachGiftNeedsWarning(1, 1)).toBe(true);
+  });
+
+  it("coachSessionOverWarn: la sesión se marca con MÁS regalos que el umbral", () => {
+    expect(coachSessionOverWarn(3, 3)).toBe(false);
+    expect(coachSessionOverWarn(4, 3)).toBe(true);
+    expect(coachSessionOverWarn(2, 1)).toBe(true);
+    expect(coachSessionOverWarn(1, 1)).toBe(false);
+    expect(coachSessionOverWarn(0, 3)).toBe(false);
+  });
+
+  it("el aviso y la marca son consistentes: el regalo N+1 avisa y deja la sesión marcada", () => {
+    for (const warnAfter of [1, 3, 50]) {
+      expect(coachGiftNeedsWarning(warnAfter - 1, warnAfter)).toBe(false);
+      expect(coachGiftNeedsWarning(warnAfter, warnAfter)).toBe(true);
+      expect(coachSessionOverWarn(warnAfter, warnAfter)).toBe(false);
+      expect(coachSessionOverWarn(warnAfter + 1, warnAfter)).toBe(true);
+    }
   });
 });
 
