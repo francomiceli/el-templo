@@ -76,6 +76,7 @@ interface ErrorBody {
 
 interface GiveBody extends ErrorBody {
   amount: number;
+  giftsInSession: number;
 }
 
 interface SettingsBody {
@@ -91,6 +92,8 @@ interface PanelGift {
 
 interface PanelBody {
   coachGiftAmount: number | null;
+  coachGiftWarnAfter: number | null;
+  coachGiftsInSession: number | null;
   members: Array<{
     memberId: number;
     attendanceId: number | null;
@@ -294,7 +297,7 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
       const res = await darRegalo(coachToken, a, "constancia");
 
       expect(res.statusCode).toBe(201);
-      expect(res.body).toEqual({ amount: 2 });
+      expect(res.body).toEqual({ amount: 2, giftsInSession: 1 });
       const [gift] = await filasDelRegalo(a.id);
       expect(gift?.giverKind).toBe("profe");
       expect(gift?.status).toBe("vigente");
@@ -367,7 +370,7 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
         coachGiftWarnAfter: 3,
       });
       expect(res.statusCode).toBe(201);
-      expect(res.body).toEqual({ amount: 4 });
+      expect(res.body).toEqual({ amount: 4, giftsInSession: 2 });
       expect((await filasDelRegalo(a.id))[0]?.amount).toBe(2);
       expect((await filasDelRegalo(b.id))[0]?.amount).toBe(4);
       expect(await ledgerSum(app, a.id)).toBe(2);
@@ -571,10 +574,111 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
 
       expect(res.statusCode).toBe(200);
       expect(res.body).toHaveProperty("coachGiftAmount", null);
+      // D-12 de la 218: tampoco el umbral ni el conteo para quien no regala.
+      expect(res.body.coachGiftWarnAfter).toBeNull();
+      expect(res.body.coachGiftsInSession).toBeNull();
       expect(res.body.members.length).toBeGreaterThanOrEqual(2);
       for (const member of res.body.members) {
         expect(member).toHaveProperty("gift", null);
       }
+    });
+  });
+
+  // ── 18 a 21. el aviso del cuarto regalo (D-11 y D-12 de la 218) ─────────────
+
+  describe("aviso del cuarto regalo (D-11, D-12 de la 218)", () => {
+    it("(18) el cuarto y el quinto regalo de la misma sesión responden 201: giftsInSession 4 y 5, y suman Aura (sin tope)", async () => {
+      const alumnos: Alumno[] = [];
+      for (let i = 0; i < 5; i += 1) alumnos.push(await alumno());
+
+      const respuestas: Array<{ statusCode: number; body: GiveBody }> = [];
+      for (const a of alumnos) respuestas.push(await darRegalo(coachToken, a));
+
+      expect(respuestas.map((r) => r.statusCode)).toEqual([
+        201, 201, 201, 201, 201,
+      ]);
+      expect(respuestas.map((r) => r.body.giftsInSession)).toEqual([
+        1, 2, 3, 4, 5,
+      ]);
+      for (const a of alumnos) {
+        expect(await ledgerSum(app, a.id)).toBe(2);
+      }
+    });
+
+    it("(19) el panel trae coachGiftWarnAfter 3 y coachGiftsInSession con los regalos vigentes de este profe en esta sesión", async () => {
+      const a = await alumno();
+      const b = await alumno();
+      expect((await darRegalo(coachToken, a)).statusCode).toBe(201);
+      expect((await darRegalo(coachToken, b)).statusCode).toBe(201);
+
+      const dos = await getPanel(coachToken);
+      expect(dos.statusCode).toBe(200);
+      expect(dos.body.coachGiftWarnAfter).toBe(3);
+      expect(dos.body.coachGiftsInSession).toBe(2);
+
+      await app.db
+        .update(schema.auraGifts)
+        .set({ status: "anulado", voidCause: "staff" })
+        .where(
+          and(
+            tenantWhere(schema.auraGifts, GIFT_CTX),
+            eq(schema.auraGifts.receiverUserId, a.id),
+          ),
+        );
+
+      const uno = await getPanel(coachToken);
+      expect(uno.body.coachGiftsInSession).toBe(1);
+      // Un anulado no cuenta, así que el próximo regalo ve 2 (no 3).
+      const c = await alumno();
+      expect((await darRegalo(coachToken, c)).body.giftsInSession).toBe(2);
+    });
+
+    it("(20) no cuentan los regalos de otro profe ni los de otra sesión del mismo día", async () => {
+      const propio = await alumno();
+      const delOtroProfe = await alumno();
+      const enOtraSesion = await otraClase({
+        startTime: "20:00",
+        endTime: "21:00",
+      });
+      const alumnoOtraSesion = await alumno(enOtraSesion);
+      const otroProfe = await staffToken("coach", cls.branchId);
+
+      expect((await darRegalo(coachToken, propio)).statusCode).toBe(201);
+      // Otro profe, misma sesión.
+      expect(
+        (await darRegalo(otroProfe, delOtroProfe)).body.giftsInSession,
+      ).toBe(1);
+      // El mismo profe, otro horario del mismo día.
+      expect(
+        (await darRegalo(coachToken, alumnoOtraSesion)).body.giftsInSession,
+      ).toBe(1);
+
+      const panelCls = await getPanel(coachToken);
+      expect(panelCls.body.coachGiftsInSession).toBe(1);
+      const panelOtra = await getPanel(coachToken, enOtraSesion);
+      expect(panelOtra.body.coachGiftsInSession).toBe(1);
+      const panelOtroProfe = await getPanel(otroProfe);
+      expect(panelOtroProfe.body.coachGiftsInSession).toBe(1);
+    });
+
+    it("(21) con el umbral en 1 el panel informa coachGiftWarnAfter 1; sin regalos el conteo es 0 (también sin asistencias)", async () => {
+      const soloReserva = await seedMember(app, {
+        branchId: cls.branchId,
+        status: "activo",
+      });
+      await seedBooking(app, {
+        memberId: soloReserva.id,
+        scheduleId: cls.scheduleId,
+        bookingDate: cls.sessionDate,
+      });
+
+      const cambio = await putSettings(adminToken, { coachGiftWarnAfter: 1 });
+      const res = await getPanel(coachToken);
+
+      expect(cambio.statusCode).toBe(200);
+      expect(res.statusCode).toBe(200);
+      expect(res.body.coachGiftWarnAfter).toBe(1);
+      expect(res.body.coachGiftsInSession).toBe(0);
     });
   });
 
