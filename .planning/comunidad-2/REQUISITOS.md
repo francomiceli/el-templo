@@ -1,0 +1,81 @@
+# Requisitos del milestone Comunidad 2
+
+Cada requisito pertenece a una sola fase. Los detalles abiertos se cierran en el discuss de su fase.
+
+## Visibilidad (VIS)
+
+- [ ] **VIS-01**: El alumno puede mostrarse u ocultarse de todos los registros de comunidad con un solo interruptor desde su Perfil
+- [ ] **VIS-02**: El alumno puede mostrarse u ocultarse por separado en cada registro (lista de anotados, ranking)
+- [ ] **VIS-03**: El alumno que se oculta sigue sumando Aura y viendo la suya
+- [ ] **VIS-04**: Los valores por defecto actuales se conservan: los alumnos de España y los menores de 18 arrancan ocultos
+
+## Aura de profes (PROF)
+
+- [ ] **PROF-01**: Gerencia puede fijar un reglamento para el Aura que regala cada profe (cupo por período)
+- [ ] **PROF-02**: Gerencia ve en Comunidad cuándo un profe se aleja del resto en Aura regalada
+- [ ] **PROF-03**: El servidor rechaza el descuento por Aura viejo aunque alguien lo envíe
+
+## Eventos (EVT)
+
+- [ ] **EVT-01**: El staff puede crear un evento con fecha única o con repetición, en cualquier día de la semana incluido el domingo, con cupo y sede
+- [ ] **EVT-02**: El alumno puede anotarse a un evento y darse de baja
+- [ ] **EVT-03**: El alumno puede ver quiénes van a un evento, respetando la visibilidad de cada uno
+- [ ] **EVT-04**: El staff puede tomar asistencia de un evento, por QR o a mano
+- [ ] **EVT-05**: Asistir a un evento da el Aura que el staff le fijó a ese evento
+- [ ] **EVT-06**: El alumno ve en Mi Templo el próximo evento más cercano, con cuántos van
+
+## Barra de abajo (NAV)
+
+- [ ] **NAV-01**: El alumno encuentra en una sola sección lo que hoy está en Guía (dos tarjetas) y en Planes (una tercera tarjeta)
+- [ ] **NAV-02**: Esa sección ocupa en la barra de abajo el lugar que hoy tiene Planes, con un nombre nuevo
+- [ ] **NAV-03**: Comunidad ocupa en la barra de abajo el lugar que hoy tiene Guía
+- [ ] **NAV-04**: Los enlaces y avisos que hoy llevan a Guía o a Planes siguen llegando al contenido correcto
+
+## Pestaña Comunidad (COM)
+
+- [ ] **COM-01**: El alumno ve la lista de quienes más Aura sumaron esta semana en su sede
+- [ ] **COM-02**: El alumno con plan de todas las sedes puede ver la lista de cada sede
+- [ ] **COM-03**: El alumno puede ver la lista general
+- [ ] **COM-04**: Los empates se resuelven con una regla escrita y visible
+- [ ] **COM-05**: La lista no muestra a quien se ocultó del ranking ni a menores de 18
+- [ ] **COM-06**: El alumno de Barcelona que está oculto ve un aviso que lo invita a mostrarse
+- [ ] **COM-07**: El alumno ve en Comunidad todos los eventos próximos y puede anotarse desde ahí
+
+## Accionables para el profe (ACC)
+
+- [ ] **ACC-01**: El profe ve, en el detalle de la clase, a los anotados agrupados por accionable
+- [ ] **ACC-02**: Cada grupo muestra una indicación concreta de qué hacer
+- [ ] **ACC-03**: Un alumno puede aparecer en más de un grupo
+- [ ] **ACC-04**: La primera versión incluye los grupos: sesión de prueba, nuevo en su primer mes de membresía, lesión o registro negativo, vuelve tras ausencia, cumpleaños o aniversario hoy
+- [ ] **ACC-05**: Gerencia puede editar el texto de la indicación de cada grupo (a confirmar en el discuss)
+
+## Para más adelante
+
+- Hitos por cantidad de clases y racha por semanas (D-10)
+- Niveles en el perfil y premios (D-11)
+- Filtros del ranking por ciudad y país, y "leyenda del horario"
+- Movimiento público de regalos de Aura dentro de Comunidad (idea de la fase 216)
+- Lista de nuevos que no vinieron en su primera semana (pasa a "Tu primer mes")
+
+## Fuera de alcance
+
+| Qué | Por qué |
+|---|---|
+| Restar Aura como castigo | D-02. Ningún producto revisado lo hace |
+| Diferenciar QR de asistencia a mano | D-02 |
+| Tickets, créditos y precio por horario | D-13. No hay horarios llenos |
+| Muro con publicaciones libres | Pide moderación |
+| Compra desde la app | No hay pasarela de pago |
+
+## Trazabilidad
+
+| Requisito | Fase |
+|---|---|
+| VIS-01 a VIS-04 | 218 |
+| PROF-01 a PROF-03 | 218 |
+| EVT-01 a EVT-06 | 219 |
+| NAV-01 a NAV-04 | 220 |
+| COM-01 a COM-07 | 221 |
+| ACC-01 a ACC-05 | 222 |
+
+29 requisitos, 29 con fase.

@@ -1,0 +1,24 @@
+-- ##top 50 acumulado: asistencias ultimos 30 dias y antiguedad
+SELECT CASE WHEN rn<=10 THEN '01-10' WHEN rn<=25 THEN '11-25' ELSE '26-50' END puestos, COUNT(*) n, ROUND(AVG(asis30),1) asis30_prom, MIN(asis30) asis30_min, SUM(asis30=0) sin_venir, ROUND(AVG(meses),1) meses_cuenta_prom, MIN(meses) meses_min
+FROM (SELECT u.id, ROW_NUMBER() OVER (ORDER BY ab.balance DESC) rn, (SELECT COUNT(*) FROM attendance a WHERE a.member_id=u.id AND a.session_date>=DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND a.attendance_source IN ('qr','manual')) asis30, TIMESTAMPDIFF(MONTH,u.created_at,NOW()) meses FROM users u JOIN aura_balances ab ON ab.user_id=u.id WHERE u.tenant_id=1 AND u.role='member' AND u.status='activo' AND u.deleted_at IS NULL) x WHERE rn<=50 GROUP BY puestos ORDER BY puestos
+-- ##aura ganada en noviembre por activo: percentiles
+SELECT MAX(CASE WHEN pr<=0.25 THEN g END) p25, MAX(CASE WHEN pr<=0.50 THEN g END) p50, MAX(CASE WHEN pr<=0.75 THEN g END) p75, MAX(CASE WHEN pr<=0.90 THEN g END) p90, MAX(CASE WHEN pr<=0.99 THEN g END) p99, MAX(g) mx, COUNT(*) n, SUM(g=0) con_cero
+FROM (SELECT g, PERCENT_RANK() OVER (ORDER BY g) pr FROM (SELECT u.id, COALESCE((SELECT SUM(t.amount) FROM aura_transactions t WHERE t.user_id=u.id AND t.created_at>='2026-11-01 03:00:00' AND t.source_type<>'tenure_milestone'),0) g FROM users u WHERE u.tenant_id=1 AND u.role='member' AND u.status='activo' AND u.deleted_at IS NULL) x) y
+-- ##por sede: top10 acumulado vs top10 de noviembre (sin hitos de antiguedad)
+SELECT code, activos, SUM(rk_acum<=10 AND rk_mes<=10) coinciden_top10, MAX(CASE WHEN rk_acum=1 THEN bal END) primero_acum, MAX(CASE WHEN rk_acum=10 THEN bal END) decimo_acum, MAX(CASE WHEN rk_mes=1 THEN g END) primero_mes, MAX(CASE WHEN rk_mes=10 THEN g END) decimo_mes, MAX(CASE WHEN rk_mes=30 THEN g END) puesto30_mes
+FROM (SELECT b.code, COUNT(*) OVER (PARTITION BY b.id) activos, ab.balance bal, x.g, ROW_NUMBER() OVER (PARTITION BY b.id ORDER BY ab.balance DESC) rk_acum, ROW_NUMBER() OVER (PARTITION BY b.id ORDER BY x.g DESC) rk_mes
+  FROM users u JOIN branches b ON b.id=u.branch_id JOIN aura_balances ab ON ab.user_id=u.id
+  JOIN (SELECT u2.id, COALESCE((SELECT SUM(t.amount) FROM aura_transactions t WHERE t.user_id=u2.id AND t.created_at>='2026-11-01 03:00:00' AND t.source_type<>'tenure_milestone'),0) g FROM users u2 WHERE u2.tenant_id=1 AND u2.role='member' AND u2.status='activo' AND u2.deleted_at IS NULL) x ON x.id=u.id
+  WHERE u.tenant_id=1 AND u.role='member' AND u.status='activo' AND u.deleted_at IS NULL) z GROUP BY code, activos ORDER BY activos DESC
+-- ##empates en el ranking de noviembre: cuantos comparten el mismo puntaje en el top
+SELECT g aura_nov, COUNT(*) alumnos FROM (SELECT COALESCE((SELECT SUM(t.amount) FROM aura_transactions t WHERE t.user_id=u.id AND t.created_at>='2026-11-01 03:00:00' AND t.source_type<>'tenure_milestone'),0) g FROM users u WHERE u.tenant_id=1 AND u.role='member' AND u.status='activo' AND u.deleted_at IS NULL) x GROUP BY g ORDER BY g DESC LIMIT 15
+-- ##asistencias totales por activo (para hitos de clases): tramos
+SELECT CASE WHEN c=0 THEN '000' WHEN c<10 THEN '001-9' WHEN c<25 THEN '010-24' WHEN c<50 THEN '025-49' WHEN c<100 THEN '050-99' WHEN c<150 THEN '100-149' WHEN c<250 THEN '150-249' ELSE '250+' END tramo, COUNT(*) alumnos, MAX(c) mx
+FROM (SELECT u.id, (SELECT COUNT(*) FROM attendance a WHERE a.member_id=u.id AND a.attendance_source IN ('qr','manual')) c FROM users u WHERE u.tenant_id=1 AND u.role='member' AND u.status='activo' AND u.deleted_at IS NULL) x GROUP BY tramo ORDER BY tramo
+-- ##primera asistencia registrada (desde cuando hay datos)
+SELECT MIN(session_date) primera, COUNT(*) total FROM attendance WHERE tenant_id=1
+-- ##racha semanal por asistencia: semanas seguidas con al menos 1 asistencia hasta la semana pasada (activos)
+SELECT CASE WHEN w=0 THEN '00' WHEN w<4 THEN '01-3' WHEN w<8 THEN '04-7' WHEN w<12 THEN '08-11' WHEN w<24 THEN '12-23' ELSE '24+' END semanas_seguidas, COUNT(*) alumnos FROM (
+  SELECT u.id, COALESCE((SELECT MIN(k.n) FROM (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19 UNION ALL SELECT 20 UNION ALL SELECT 21 UNION ALL SELECT 22 UNION ALL SELECT 23) k
+    WHERE NOT EXISTS (SELECT 1 FROM attendance a WHERE a.member_id=u.id AND a.attendance_source IN ('qr','manual') AND a.session_date BETWEEN DATE_SUB('2026-11-16', INTERVAL k.n WEEK) AND DATE_ADD(DATE_SUB('2026-11-16', INTERVAL k.n WEEK), INTERVAL 6 DAY))),24) w
+  FROM users u WHERE u.tenant_id=1 AND u.role='member' AND u.status='activo' AND u.deleted_at IS NULL) x GROUP BY semanas_seguidas ORDER BY semanas_seguidas

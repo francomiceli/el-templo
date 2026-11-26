@@ -14,6 +14,7 @@
 - ✅ **Fuera de milestone, en master/prod (2026-10-28)** — 193 Comunicaciones, 194 Invitaciones, 197 Entrenar (tabs/Libre/Desafíos ocultos por flag), 199 Rediseño Mi Templo, 200 Anatomía, 201 Conquer v2 (tab oculta), 202 Conquer tutoriales, 204 Usuarios Wellhub
 - ✅ **Fuera de milestone** — 203 Carga sin parpadeos EN MASTER 2026-10-28 (app 1.9.2)
 - 📦 **Archivada / en espera** — 196 Personalizados + Conquer v1 (archivada, reemplazada por 201; tag `archive/196-personalizados`); 198 AURA configurable por fuente (en espera, sin planificar)
+- 🆕 **Comunidad 2 (fuera de v6.1)** — Phases 218-222: cimientos de visibilidad, eventos, barra de abajo, pestaña Comunidad y accionables para el profe. Creado el 2026-11-26, sin discutir. Rama `feat/comunidad-2` (worktree `et-comunidad-2`). Detalle al final de este documento y en `.planning/comunidad-2/`
 
 > El detalle de las fases 1-178 vive en los archivos de milestone (`milestones/v6.0-ROADMAP.md`, `milestones/v5.8-ROADMAP.md`) y en `MILESTONES.md`. Este documento arranca en la fase 181 e incluye las fases 193-204, que corren fuera del milestone v6.1.
 
@@ -1257,7 +1258,7 @@ Plans:
 
 ### Phase 216: Pestaña Comunidad (fuera del milestone v6.1)
 
-**Estado (2026-11-17)**: IDEA de Franco, sin discutir. Preparar el discuss el 2026-11-18. Texto literal en la sección Deferred de `215-CONTEXT.md`.
+**Estado (2026-11-26)**: ABSORBIDA por la fase 221 del milestone Comunidad 2. No planificar. La idea original (novedades arriba y movimiento público de regalos de Aura) queda anotada en "Para más adelante" de `.planning/comunidad-2/REQUISITOS.md`. Texto literal en la sección Deferred de `215-CONTEXT.md`.
 
 **Goal**: Provisorio: una pestaña Comunidad con las novedades arriba y, debajo, el movimiento de regalos de Aura ("tal persona le dio Aura a tal alumno", con la sede; "el profe Fran le dio Aura a…")
 **Depends on**: Fases 214 y 215
@@ -1437,3 +1438,83 @@ Plans:
 3. Aprobar congela los números (snapshot) y genera la versión breve en PDF
 4. Pagos al inversor vinculados a la rendición que cancelan, fuera de la base de la siguiente
 5. Solo owner/admin
+
+---
+
+## Milestone: Comunidad 2 (fases 218-222, fuera de v6.1)
+
+Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 2026-11-26. Decisiones D-01..D-14 en `.planning/comunidad-2/DECISIONES.md`; método, alcance y datos de partida en `.planning/comunidad-2/MILESTONE.md`; requisitos en `.planning/comunidad-2/REQUISITOS.md`. Rama `feat/comunidad-2` (worktree `et-comunidad-2`), fases secuenciales. Las fases 218 a 221 salen juntas a tiendas.
+
+### Phase 218: Cimientos — visibilidad por partes y Aura de profes
+
+**Goal**: Cada alumno decide en qué registros de comunidad aparece sin dejar de sumar Aura, y el Aura que regalan los profes tiene un reglamento
+**Depends on**: nada. Parte de lo construido en las fases 214 y 215
+**Requirements**: VIS-01, VIS-02, VIS-03, VIS-04, PROF-01, PROF-02, PROF-03
+**Success Criteria**:
+
+1. Desde el Perfil, un alumno se oculta de todo con un interruptor, o solo de la lista de anotados o solo del ranking
+2. Un alumno oculto sigue recibiendo Aura por sus clases y la ve en su detalle
+3. Los alumnos de España y los menores de 18 siguen ocultos por defecto, y nadie que ya eligió cambia de estado con la migración
+4. Gerencia fija el cupo de Aura de los profes y ve en Comunidad cuándo un profe lo supera (si además bloquea el regalo se define en el discuss)
+5. Asignar un plan enviando el descuento por Aura viejo es rechazado por el servidor
+
+**Plans:** sin planificar
+
+### Phase 219: Eventos
+
+**Goal**: El Templo puede publicar eventos propios, los alumnos se anotan y ven quiénes van, y el próximo evento aparece en Mi Templo
+**Depends on**: Fase 218 (la lista de quiénes van usa la visibilidad)
+**Requirements**: EVT-01, EVT-02, EVT-03, EVT-04, EVT-05, EVT-06
+**Success Criteria**:
+
+1. El staff crea un evento de una sola fecha un domingo, y otro que se repite, sin armar un horario semanal ni cortarlo a mano
+2. Un alumno se anota, ve quiénes van y puede darse de baja
+3. El staff toma asistencia del evento y cada asistente recibe el Aura fijada para ese evento
+4. Mi Templo muestra el próximo evento más cercano con la cantidad de anotados
+
+**Plans:** sin planificar
+
+### Phase 220: Barra de abajo — Guía y Planes en una sola sección
+
+**Goal**: Guía y Planes viven en una sola sección con nombre nuevo, y queda libre un lugar en la barra de abajo para Comunidad
+**Depends on**: nada. Se publica junto con la 221
+**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04
+**Success Criteria**:
+
+1. La sección nueva muestra tres tarjetas: las dos que hoy tiene Guía y una tercera con los planes
+2. Su botón está donde hoy está Planes, y Comunidad donde hoy está Guía
+3. Las notificaciones, enlaces y la apertura automática de "Empezá acá" siguen llegando a su contenido
+4. El nombre de la sección y el diseño salen de un sketch elegido por Franco
+
+**Plans:** sin planificar. Requiere `/gsd-sketch` y UI-SPEC
+
+### Phase 221: Pestaña Comunidad — ranking de la semana y eventos
+
+**Goal**: Comunidad muestra quiénes más Aura sumaron esta semana y todos los eventos próximos
+**Depends on**: Fases 218, 219 y 220. Absorbe la fase 216
+**Requirements**: COM-01, COM-02, COM-03, COM-04, COM-05, COM-06, COM-07
+**Success Criteria**:
+
+1. Un alumno con plan de una sede ve la lista de su sede y la general; uno con plan de todas las sedes puede ver además la de cada sede
+2. La lista se reinicia cada semana y los empates se ordenan con una regla que el alumno puede leer
+3. No aparece nadie que se haya ocultado del ranking ni ningún menor de 18
+4. Un alumno de Barcelona oculto ve un aviso para mostrarse, y al aceptarlo aparece en la lista
+5. Todos los eventos próximos se ven en Comunidad y el alumno se anota desde ahí
+
+**Plans:** sin planificar. Requiere `/gsd-sketch` y UI-SPEC
+
+### Phase 222: Accionables para el profe
+
+**Goal**: En cada clase el profe ve qué hacer y con quién, en lugar de una lista de alumnos con etiquetas sueltas
+**Depends on**: nada del lado de la app. Requiere el discuss en profundidad sobre los grupos, con `.planning/comunidad-2/research/accionables-profes-buenas-practicas.md`
+**Requirements**: ACC-01, ACC-02, ACC-03, ACC-04, ACC-05
+**Success Criteria**:
+
+1. El detalle de la clase agrupa a los anotados por accionable y cada grupo dice qué hacer
+2. Una persona en sesión de prueba aparece con la indicación de no exigirle la sesión completa y darle ejercicios específicos
+3. Un alumno en su primer mes de membresía aparece como nuevo, contado desde su primera membresía paga y no desde la creación de la cuenta
+4. Un alumno puede estar en dos grupos a la vez y se ven ambos
+5. Los datos de salud que se muestran son los que el profe ya puede ver hoy
+
+**Plans:** sin planificar
+
