@@ -38,6 +38,12 @@ import { useQuasar } from 'quasar';
 import { createLogger } from 'src/utils/logger';
 import { GIFT_REASONS, type GiftReasonCode } from 'src/config/gift-reasons';
 import { giftErrorCode, useAuraGiftsApi } from 'src/composables/useAuraGiftsApi';
+import {
+  COACH_GIFT_WARNING_OK_LABEL,
+  COACH_GIFT_WARNING_TITLE,
+  coachGiftNeedsWarning,
+  coachGiftWarningMessage,
+} from 'src/utils/coach-gift-view';
 
 const log = createLogger('CoachGiftDialog');
 const $q = useQuasar();
@@ -52,11 +58,15 @@ const props = defineProps<{
   attendanceId: number;
   /** `coachGiftAmount` del panel: lo que suma el regalo. */
   amount: number;
+  /** Regalos vigentes que el profe ya dio en esta sesión (el servidor los cuenta). */
+  giftsInSession: number;
+  /** Umbral del gimnasio para el aviso; `null` = sin aviso. */
+  warnAfter: number | null;
 }>();
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean];
-  given: [payload: { amount: number; reason: GiftReasonCode }];
+  given: [payload: { amount: number; reason: GiftReasonCode; giftsInSession: number | null }];
   'already-given': [];
   stale: [];
 }>();
@@ -65,6 +75,8 @@ const reasonOptions = GIFT_REASONS.map((r) => ({ label: r.label, value: r.code }
 
 const reason = ref<GiftReasonCode | null>(null);
 const giving = ref(false);
+// Mientras el pop-up de "Regalar igual" está abierto, un segundo toque no abre otro.
+const confirming = ref(false);
 
 // Cada vez que se abre, el motivo arranca sin elegir (nunca hay uno por defecto).
 watch(
@@ -84,15 +96,44 @@ function onToggle(value: boolean) {
   emit('update:modelValue', value);
 }
 
+/** Pop-up "Muchos regalos en esta sesión" (D-12). Nunca bloquea: el profe puede regalar igual (D-11). */
+function confirmGiveAnyway(): Promise<boolean> {
+  return new Promise((resolve) => {
+    $q.dialog({
+      title: COACH_GIFT_WARNING_TITLE,
+      message: coachGiftWarningMessage(props.giftsInSession),
+      cancel: { flat: true, label: 'Cancelar' },
+      ok: { unelevated: true, color: 'primary', label: COACH_GIFT_WARNING_OK_LABEL },
+      persistent: true,
+    })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false))
+      .onDismiss(() => resolve(false));
+  });
+}
+
 async function onGive() {
   const chosen = reason.value;
-  if (chosen === null || giving.value) return;
+  if (chosen === null || giving.value || confirming.value) return;
+
+  if (coachGiftNeedsWarning(props.giftsInSession, props.warnAfter)) {
+    confirming.value = true;
+    const go = await confirmGiveAnyway().finally(() => {
+      confirming.value = false;
+    });
+    // Cancelar no llama al servidor: el diálogo queda abierto con el motivo elegido.
+    if (!go) return;
+  }
 
   giving.value = true;
   try {
     const result = await giftsApi.giveAsCoach(props.attendanceId, chosen);
     close();
-    emit('given', { amount: result.amount, reason: chosen });
+    emit('given', {
+      amount: result.amount,
+      reason: chosen,
+      giftsInSession: result.giftsInSession ?? null,
+    });
     $q.notify({
       type: 'positive',
       message: `Le diste ${result.amount} de Aura a ${props.firstName}.`,

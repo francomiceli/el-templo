@@ -844,6 +844,8 @@
           :first-name="firstNameOf(giftTarget.memberName)"
           :attendance-id="giftTarget.attendanceId"
           :amount="coachGiftAmount"
+          :gifts-in-session="coachGiftsInSession ?? 0"
+          :warn-after="coachGiftWarnAfter"
           @given="onGiftGiven"
           @already-given="onGiftAlreadyGiven"
           @stale="onGiftStale"
@@ -1018,6 +1020,10 @@ const slotDetail = ref<SlotDetailView | null>(null);
 const attendanceList = ref<SlotAttendanceItem[]>([]);
 /** Valor del regalo del profe; `null` si quien mira no puede dar Aura en esta clase. */
 const coachGiftAmount = ref<number | null>(null);
+/** Umbral del aviso "Muchos regalos en esta sesión"; `null` = sin aviso (fase 218, D-12). */
+const coachGiftWarnAfter = ref<number | null>(null);
+/** Regalos vigentes que lleva quien mira en esta sesión; `null` si no regala como profe. */
+const coachGiftsInSession = ref<number | null>(null);
 const loadingSlotDetail = ref(false);
 const loadingAttendance = ref(false);
 const loading = computed(() => loadingSlotDetail.value || loadingAttendance.value);
@@ -1426,8 +1432,18 @@ function markGiftGiven(amount: number | null, reason: GiftReasonCode | null) {
   };
 }
 
-function onGiftGiven(payload: { amount: number; reason: GiftReasonCode }) {
+function onGiftGiven(payload: {
+  amount: number;
+  reason: GiftReasonCode;
+  giftsInSession: number | null;
+}) {
   markGiftGiven(payload.amount, payload.reason);
+  // El conteo nuevo sale del servidor; si una API vieja no lo manda, se suma uno al local.
+  if (payload.giftsInSession !== null) {
+    coachGiftsInSession.value = payload.giftsInSession;
+  } else if (coachGiftsInSession.value !== null) {
+    coachGiftsInSession.value += 1;
+  }
 }
 
 function onGiftAlreadyGiven() {
@@ -1445,6 +1461,8 @@ async function loadAttendance(scheduleId: number, date: string) {
     const result = await attendanceApi.getSlotAttendance(scheduleId, date);
     attendanceList.value = result.members;
     coachGiftAmount.value = result.coachGiftAmount ?? null;
+    coachGiftWarnAfter.value = result.coachGiftWarnAfter ?? null;
+    coachGiftsInSession.value = result.coachGiftsInSession ?? null;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error desconocido';
     log.error('Error loading attendance', { error: message });
