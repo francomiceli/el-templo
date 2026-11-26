@@ -521,13 +521,15 @@ export class AuraGiftService {
         throw new GiftError("REGALO_VENCIDO");
       }
 
-      // El receptor es una de las caras de la clase (visible, no staff, no
-      // prueba: D-04 / D-07). El profe no entra: es staff.
+      // El receptor es un alumno de la clase (no staff, no prueba: D-04 / D-07).
+      // Puede estar oculto de quiénes van: D-06 de la 218. El profe no entra: es
+      // staff.
       const classmates = await listEligibleClassmates(tx, ctx, {
         scheduleId: cls.scheduleId,
         sessionDate: cls.sessionDate,
         excludeUserId: coach.userId,
         todayLocal: today,
+        includeHidden: true,
       });
       const receiver = classmates.find((mate) => mate.userId === cls.memberId);
       if (!receiver) throw new GiftError("REGALO_NO_DISPONIBLE");
@@ -693,6 +695,7 @@ export class AuraGiftService {
         sessionDate: input.date,
         excludeUserId: viewer.userId,
         todayLocal: today,
+        includeHidden: true,
       });
       for (const mate of classmates) eligible.add(mate.userId);
     }

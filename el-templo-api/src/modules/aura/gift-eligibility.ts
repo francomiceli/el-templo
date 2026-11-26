@@ -10,7 +10,9 @@
 //   horario no es una clase y no da regalo ni aparece como compañero.
 // - D-04: reciben quienes tienen asistencia en la MISMA clase (horario y fecha),
 //   visibles, que no son staff, no son de prueba, no están borrados y no son
-//   quien da. Wellhub entra como cualquiera.
+//   quien da. Wellhub entra como cualquiera. D-06 de la 218: cuando da el profe
+//   (`includeHidden`) también entra quien está oculto de quiénes van. Entre
+//   compañeros (D-07) quien está oculto no regala ni recibe.
 // - D-05: tope de 2 regalos por persona por semana de lunes a domingo (de la
 //   fecha de la clase). Cuenta solo regalos vigentes de alumno.
 // - D-07: da quien ve la lista de anotados (plan en vigor y visible) y no es
@@ -277,6 +279,11 @@ const STAFF_ROLES: ReadonlyArray<(typeof ALL_STAFF_ROLES)[number]> =
  * reserva. `excludeUserId` es quien da (`null` cuando regala el profe).
  * `todayLocal` es el día local de la sede de la clase, para la regla de
  * visibilidad por edad (D-47 de la 214).
+ *
+ * `includeHidden` (D-06 de la 218): el profe, y SOLO el profe, pasa `true`: ve
+ * a todos en su lista y puede regalar a quien está oculto de quiénes van.
+ * Entre compañeros (D-07) queda en `false`. Solo saltea el chequeo de
+ * visibilidad: staff, prueba sin reserva normal y cuentas borradas siguen afuera.
  */
 export async function listEligibleClassmates(
   db: DbOrTx,
@@ -286,9 +293,16 @@ export async function listEligibleClassmates(
     sessionDate: string;
     excludeUserId: number | null;
     todayLocal: string;
+    includeHidden?: boolean;
   },
 ): Promise<Classmate[]> {
-  const { scheduleId, sessionDate, excludeUserId, todayLocal } = input;
+  const {
+    scheduleId,
+    sessionDate,
+    excludeUserId,
+    todayLocal,
+    includeHidden = false,
+  } = input;
 
   // Solo se seleccionan los campos que la pantalla necesita: el apellido
   // completo, el teléfono y el email nunca se leen.
@@ -400,7 +414,7 @@ export async function listEligibleClassmates(
       branchCountry: row.branchCountry,
       todayLocal,
     });
-    if (!visible) continue;
+    if (!visible && !includeHidden) continue;
     eligible.push({
       classmate: {
         userId: row.userId,
