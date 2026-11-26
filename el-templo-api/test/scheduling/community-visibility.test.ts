@@ -27,6 +27,7 @@ import {
 } from "../helpers";
 import * as schema from "../../src/db/schema";
 import {
+  tenantValues,
   tenantWhere,
   type TenantContext,
 } from "../../src/modules/shared/tenant";
@@ -44,6 +45,10 @@ const CTX: TenantContext = { tenantId: TENANT_TEMPLO };
 interface MeBody {
   communityVisible: boolean;
   communityNoticeSeen: boolean;
+  communityGeneral: boolean;
+  communityAttendees: boolean;
+  communityOlimpo: boolean;
+  communityOlimpoAllowed: boolean;
 }
 
 /** Misma fecha con `years` años menos (la fecha local de la sede es la de hoy). */
@@ -127,6 +132,22 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
     return { id, token };
   }
 
+  /** Sede de España (se crea una vez y se borra en `afterAll`). */
+  async function sedeEs(): Promise<number> {
+    if (esBranchId === null) {
+      const [{ id }] = await app.db
+        .insert(schema.branches)
+        .values({
+          name: "Sede ES 214-16",
+          code: "T21416-ES",
+          country: "ES",
+        })
+        .$returningId();
+      esBranchId = id;
+    }
+    return esBranchId;
+  }
+
   async function siembraSuscripcion(
     userId: number,
     endDate: string | null,
@@ -177,6 +198,8 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
     const [row] = await app.db
       .select({
         visible: schema.memberProfiles.communityVisible,
+        general: schema.memberProfiles.communityGeneral,
+        olimpo: schema.memberProfiles.communityOlimpo,
         noticeSeenAt: schema.memberProfiles.communityNoticeSeenAt,
       })
       .from(schema.memberProfiles)
@@ -249,21 +272,45 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
     expect(body.communityNoticeSeen).toBe(false);
   });
 
-  it("PUT visibility false guarda la preferencia y PUT true la revierte", async () => {
+  it("contrato de la app 1.9: visible false oculta de todo y visible true prende general y quiénes van (D-08 de la 218)", async () => {
     const socio = await crearSocio({
       dateOfBirth: yearsAgo(testBranchToday, 30),
     });
 
     const res = await put(socio.token, { visible: false });
     expect(res.statusCode, res.body).toBe(200);
-    expect(JSON.parse(res.body)).toEqual({ visible: false, noticeSeen: false });
-    expect((await perfil(socio.id))?.visible).toBe(false);
-    expect((await me(socio.token)).communityVisible).toBe(false);
+    expect(JSON.parse(res.body)).toEqual({
+      visible: false,
+      noticeSeen: false,
+      general: false,
+      attendees: false,
+      olimpo: false,
+      olimpoAllowed: true,
+    });
+    // community_visible queda en 0: un rollback del deploy tampoco lo muestra.
+    const oculto = await perfil(socio.id);
+    expect(oculto?.general).toBe(false);
+    expect(oculto?.visible).toBe(false);
+    expect(oculto?.olimpo).toBe(false);
+    const meOculto = await me(socio.token);
+    expect(meOculto.communityVisible).toBe(false);
+    expect(meOculto.communityGeneral).toBe(false);
 
     const res2 = await put(socio.token, { visible: true });
     expect(res2.statusCode, res2.body).toBe(200);
-    expect(JSON.parse(res2.body)).toEqual({ visible: true, noticeSeen: false });
-    expect((await perfil(socio.id))?.visible).toBe(true);
+    // El Olimpo quedó en 0 por el `visible: false` y el contrato viejo no lo toca.
+    expect(JSON.parse(res2.body)).toEqual({
+      visible: true,
+      noticeSeen: false,
+      general: true,
+      attendees: true,
+      olimpo: false,
+      olimpoAllowed: true,
+    });
+    const mostrado = await perfil(socio.id);
+    expect(mostrado?.general).toBe(true);
+    expect(mostrado?.visible).toBe(true);
+    expect(mostrado?.olimpo).toBe(false);
   });
 
   it("un menor no es visible por defecto y la preferencia explícita le gana", async () => {
@@ -275,7 +322,170 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
 
     const res = await put(socio.token, { visible: true });
     expect(res.statusCode, res.body).toBe(200);
-    expect((await me(socio.token)).communityVisible).toBe(true);
+    const despues = await me(socio.token);
+    expect(despues.communityVisible).toBe(true);
+    // Mostrarse en quiénes van no abre el Olimpo a un menor (D-09).
+    expect(despues.communityOlimpo).toBe(false);
+    expect(despues.communityOlimpoAllowed).toBe(false);
+  });
+
+  // ── Fase 218: /me con las tres piezas y la regla por defecto (D-09, D-10) ──
+
+  it("/me de un adulto AR sin fila: general, quiénes van, Olimpo y olimpoAllowed en true", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+    });
+
+    const body = await me(socio.token);
+
+    expect(body.communityGeneral).toBe(true);
+    expect(body.communityAttendees).toBe(true);
+    expect(body.communityOlimpo).toBe(true);
+    expect(body.communityOlimpoAllowed).toBe(true);
+  });
+
+  it("/me de un alumno de sede ES sin elegir: general, quiénes van y Olimpo en false (D-09)", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+      branchId: await sedeEs(),
+    });
+
+    const body = await me(socio.token);
+
+    expect(body.communityGeneral).toBe(false);
+    expect(body.communityAttendees).toBe(false);
+    expect(body.communityOlimpo).toBe(false);
+    expect(body.communityOlimpoAllowed).toBe(true);
+  });
+
+  it("/me de un menor: quiénes van y Olimpo en false, olimpoAllowed false (D-09)", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 17),
+    });
+
+    const body = await me(socio.token);
+
+    expect(body.communityGeneral).toBe(false);
+    expect(body.communityAttendees).toBe(false);
+    expect(body.communityOlimpo).toBe(false);
+    expect(body.communityOlimpoAllowed).toBe(false);
+  });
+
+  // ── Fase 218: contrato nuevo del interruptor (D-02, D-10) ──────────────────
+
+  it("PUT { olimpo: false } guarda solo el Olimpo: sigue en quiénes van y el general prendido (D-02)", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+    });
+
+    const res = await put(socio.token, { olimpo: false });
+    expect(res.statusCode, res.body).toBe(200);
+
+    const guardado = await perfil(socio.id);
+    expect(guardado?.olimpo).toBe(false);
+    expect(guardado?.visible).toBeNull();
+    expect(guardado?.general).toBeNull();
+    const body = await me(socio.token);
+    expect(body.communityVisible).toBe(true);
+    expect(body.communityGeneral).toBe(true);
+    expect(body.communityOlimpo).toBe(false);
+  });
+
+  it("PUT { general: false } oculta de todo y conserva las partes; PUT { general: true } las devuelve (D-02)", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+    });
+
+    expect((await put(socio.token, { olimpo: false })).statusCode).toBe(200);
+    const apagado = await put(socio.token, { general: false });
+    expect(apagado.statusCode, apagado.body).toBe(200);
+
+    const meApagado = await me(socio.token);
+    expect(meApagado.communityVisible).toBe(false);
+    expect(meApagado.communityGeneral).toBe(false);
+    // La parte de quiénes van sigue como estaba (regla por defecto: adulto AR).
+    expect(meApagado.communityAttendees).toBe(true);
+    expect((await perfil(socio.id))?.olimpo).toBe(false);
+
+    const prendido = await put(socio.token, { general: true });
+    expect(prendido.statusCode, prendido.body).toBe(200);
+
+    const meVuelto = await me(socio.token);
+    expect(meVuelto.communityAttendees).toBe(true);
+    expect(meVuelto.communityOlimpo).toBe(false);
+    expect(meVuelto.communityVisible).toBe(true);
+    expect(meVuelto.communityGeneral).toBe(true);
+  });
+
+  it("un alumno de ES que prende el general aparece en quiénes van y en el Olimpo", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+      branchId: await sedeEs(),
+    });
+
+    const res = await put(socio.token, { general: true });
+    expect(res.statusCode, res.body).toBe(200);
+
+    const guardado = await perfil(socio.id);
+    expect(guardado?.visible).toBe(true);
+    expect(guardado?.olimpo).toBe(true);
+    const body = await me(socio.token);
+    expect(body.communityVisible).toBe(true);
+    expect(body.communityOlimpo).toBe(true);
+  });
+
+  it("D-10: un alumno de ES con quiénes van elegido aparece en quiénes van y no en el Olimpo", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+      branchId: await sedeEs(),
+    });
+    // Como dejó la migración a quien eligió mostrarse en las listas.
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(CTX, { userId: socio.id, communityVisible: true }));
+
+    const body = await me(socio.token);
+
+    expect(body.communityVisible).toBe(true);
+    expect(body.communityOlimpo).toBe(false);
+  });
+
+  it("un menor que pide { olimpo: true } recibe 400 y no se guarda nada", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 17),
+    });
+
+    const res = await put(socio.token, { olimpo: true });
+
+    expect(res.statusCode, res.body).toBe(400);
+    const guardado = await perfil(socio.id);
+    expect(guardado?.olimpo ?? null).toBeNull();
+    expect((await me(socio.token)).communityOlimpo).toBe(false);
+  });
+
+  it("mezclar visible con los interruptores nuevos da 400, y un body vacío también", async () => {
+    const socio = await crearSocio({
+      dateOfBirth: yearsAgo(testBranchToday, 30),
+    });
+
+    const mezcla = await put(socio.token, { visible: true, olimpo: false });
+    const vacio = await put(socio.token, {});
+
+    expect(mezcla.statusCode, mezcla.body).toBe(400);
+    expect(vacio.statusCode, vacio.body).toBe(400);
+    expect(await perfil(socio.id)).toBeUndefined();
+  });
+
+  it("PUT con el userId de otro alumno en el body cambia solo al dueño del token", async () => {
+    const a = await crearSocio({ dateOfBirth: yearsAgo(testBranchToday, 30) });
+    const b = await crearSocio({ dateOfBirth: yearsAgo(testBranchToday, 30) });
+
+    const res = await put(b.token, { general: false, userId: a.id });
+
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await perfil(a.id)).toBeUndefined();
+    expect((await perfil(b.id))?.general).toBe(false);
+    expect((await me(a.token)).communityGeneral).toBe(true);
   });
 
   it("quien cumple 18 hoy pasa a visible sin guardar nada (D-47)", async () => {
@@ -294,20 +504,9 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
   });
 
   it("un alumno de una sede con country ES no es visible por defecto", async () => {
-    if (esBranchId === null) {
-      const [{ id }] = await app.db
-        .insert(schema.branches)
-        .values({
-          name: "Sede ES 214-16",
-          code: "T21416-ES",
-          country: "ES",
-        })
-        .$returningId();
-      esBranchId = id;
-    }
     const socio = await crearSocio({
       dateOfBirth: yearsAgo(testBranchToday, 30),
-      branchId: esBranchId,
+      branchId: await sedeEs(),
     });
 
     expect((await me(socio.token)).communityVisible).toBe(false);
@@ -364,6 +563,8 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
 
     expect(res.statusCode, res.body).toBe(200);
     expect((await perfil(yo.id))?.visible).toBe(false);
+    expect((await perfil(yo.id))?.general).toBe(false);
+    expect((await perfil(yo.id))?.olimpo).toBe(false);
     expect(await perfil(otro.id)).toBeUndefined();
   });
 

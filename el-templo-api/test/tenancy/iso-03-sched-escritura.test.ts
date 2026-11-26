@@ -378,7 +378,7 @@ async function consultar<T>(consulta: SQL): Promise<T[]> {
 /** Foto de las filas de member_profiles de El Templo (aislamiento de las escrituras del gimnasio 2). */
 async function perfilesDeElTemplo(): Promise<unknown[]> {
   return consultar(
-    sql`SELECT /* tenant-safe: foto de las filas de El Templo para afirmar que la escritura del gimnasio 2 no las toca */ id, user_id, community_visible, community_notice_seen_at FROM member_profiles WHERE tenant_id = ${TENANT_TEMPLO} ORDER BY id`,
+    sql`SELECT /* tenant-safe: foto de las filas de El Templo para afirmar que la escritura del gimnasio 2 no las toca */ id, user_id, community_visible, community_general, community_olimpo, community_notice_seen_at FROM member_profiles WHERE tenant_id = ${TENANT_TEMPLO} ORDER BY id`,
   );
 }
 
@@ -1592,8 +1592,14 @@ describe("visibilidad del alumno en la lista de anotados — PUT /api/members/sc
         ` Respuesta: ${res.body}`,
     ).toBe(200);
 
-    const filas = await consultar<{ id: number; t: number; visible: number }>(
-      sql`SELECT /* tenant-safe: la asercion ES leer el tenant_id de la fila escrita por el socio del gimnasio 2 */ id, tenant_id AS t, community_visible AS visible FROM member_profiles WHERE user_id = ${gym2.socios[0].id}`,
+    const filas = await consultar<{
+      id: number;
+      t: number;
+      visible: number;
+      general: number;
+      olimpo: number;
+    }>(
+      sql`SELECT /* tenant-safe: la asercion ES leer el tenant_id de la fila escrita por el socio del gimnasio 2 */ id, tenant_id AS t, community_visible AS visible, community_general AS general, community_olimpo AS olimpo FROM member_profiles WHERE user_id = ${gym2.socios[0].id}`,
     );
     expect(
       filas.length,
@@ -1604,6 +1610,16 @@ describe("visibilidad del alumno en la lista de anotados — PUT /api/members/sc
       `${RUTA}: la fila escrita tiene que nacer con tenant_id = ${TENANT_DOS}.`,
     ).toBe(TENANT_DOS);
     expect(Number(filas[0].visible)).toBe(0);
+    // Contrato viejo (app 1.9.x, 218 decision 8): `{ visible: false }` deja las
+    // tres piezas en 0, tambien las columnas nuevas, con el tenant del gimnasio 2.
+    expect(
+      Number(filas[0].general),
+      `${RUTA}: community_general tiene que quedar en 0.`,
+    ).toBe(0);
+    expect(
+      Number(filas[0].olimpo),
+      `${RUTA}: community_olimpo tiene que quedar en 0.`,
+    ).toBe(0);
 
     const despues = await perfilesDeElTemplo();
     expect(
@@ -1624,7 +1640,16 @@ describe("visibilidad del alumno en la lista de anotados — PUT /api/members/sc
       porQueImportaElControl(RUTA, gym2.socios[1].id) +
         ` Respuesta: ${res.body}`,
     ).toBe(200);
-    expect(JSON.parse(res.body)).toEqual({ visible: true, noticeSeen: false });
+    const body = JSON.parse(res.body) as Record<string, unknown>;
+    expect(body).toMatchObject({ visible: true, noticeSeen: false });
+    // Fase 218: la respuesta trae las tres piezas y olimpoAllowed. Su valor
+    // depende de la sede y la edad del socio del gimnasio 2: solo el tipo.
+    for (const campo of ["general", "attendees", "olimpo", "olimpoAllowed"]) {
+      expect(
+        typeof body[campo],
+        `${RUTA}: ${campo} tiene que ser boolean.`,
+      ).toBe("boolean");
+    }
   });
 });
 
