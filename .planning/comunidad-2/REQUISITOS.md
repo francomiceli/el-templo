@@ -13,8 +13,8 @@ Nombres que ve el alumno (D-15): la pestaña de comunidad es **Ágora**, la list
 
 ## Aura de profes (PROF)
 
-- [ ] **PROF-01**: Gerencia puede fijar un reglamento para el Aura que regala cada profe (cupo por período)
-- [ ] **PROF-02**: Gerencia ve en Comunidad cuándo un profe se aleja del resto en Aura regalada
+- [ ] **PROF-01**: El Aura que regalan los profes no tiene tope ni bloqueo, y hay un aviso cuando un profe regala más de 3 veces en una misma sesión
+- [ ] **PROF-02**: Gerencia ve en Comunidad (admin) qué profes pasaron de 3 regalos en una sesión
 - [ ] **PROF-03**: El servidor rechaza el descuento por Aura viejo aunque alguien lo envíe
 
 ## Encuentros (EVT)

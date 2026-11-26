@@ -25,7 +25,7 @@ Que la comunidad tenga un lugar propio en la app (Ágora, con los encuentros y e
 
 | Fase | Tanda | Estado | Decisiones |
 |---|---|---|---|
-| 218 | Cimientos: visibilidad por partes, reglamento del Aura de profes, cierre del descuento por Aura viejo | En discuss | D-03, D-04, D-05 |
+| 218 | Cimientos: visibilidad por partes, aviso sobre el Aura que regalan los profes, cierre del descuento por Aura viejo | Discutida (`218-CONTEXT.md`). Sin planificar | D-03, D-04, D-05, D-15 |
 | 219 | Encuentros: encuentro propio, anotarse, quiénes van, asistencia con Aura, próximo encuentro en Mi Templo | Sin discutir | D-09, D-15 |
 | 220 | Barra de abajo: Oráculo (Guía y Planes en una sola sección), Ágora en el lugar de Guía | Sin discutir. Requiere sketch | D-06, D-15 |
 | 221 | Ágora: Olimpo de la semana y todos los encuentros | Sin discutir. Requiere sketch | D-07, D-08, D-09, D-15 |

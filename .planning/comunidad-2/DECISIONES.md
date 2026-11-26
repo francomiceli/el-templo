@@ -11,7 +11,7 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
 ## Aura y asistencia
 
 - **D-02. La asistencia con QR y la marcada a mano valen igual.** "No importa lo de asistencia a mano vs QR por ahora, que valgan igual". No se registra quién la marcó ni por qué. Revoca lo acordado en la reunión del 25/11 (restar Aura si la marca el profe).
-- **D-04. Reglamento para el Aura que regalan los profes: sí.** El tope y la forma del aviso se definen en el discuss de la 218.
+- **D-04. Reglamento para el Aura que regalan los profes: sí.** El tope y la forma del aviso se definen en el discuss de la 218. **Resultado del discuss (2026-11-26): sin tope ni bloqueo.** "No poner límites pero que haya un aviso de que están dando muchos puntos de aura pasado los 3 por sesión". El profe puede seguir y gerencia lo ve.
 - **D-05. Cerrar en el servidor el descuento por Aura viejo.** Hoy está apagado solo en la pantalla del admin.
 - **D-11. Premios (club de los constantes, descuento a los primeros): ninguno por ahora.** Niveles en el perfil: no entran.
 

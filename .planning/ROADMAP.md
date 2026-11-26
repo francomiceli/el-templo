@@ -1447,7 +1447,7 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 
 ### Phase 218: Cimientos — visibilidad por partes y Aura de profes
 
-**Goal**: Cada alumno decide en qué registros de comunidad aparece sin dejar de sumar Aura, y el Aura que regalan los profes tiene un reglamento
+**Goal**: Cada alumno decide en qué registros de comunidad aparece sin dejar de sumar Aura, y gerencia ve cuándo un profe regala mucha Aura
 **Depends on**: nada. Parte de lo construido en las fases 214 y 215
 **Requirements**: VIS-01, VIS-02, VIS-03, VIS-04, PROF-01, PROF-02, PROF-03
 **Success Criteria**:
@@ -1455,10 +1455,10 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 1. Desde el Perfil, un alumno se oculta de todo con un interruptor, o solo de la lista de anotados o solo del Olimpo
 2. Un alumno oculto sigue recibiendo Aura por sus clases y la ve en su detalle
 3. Los alumnos de España y los menores de 18 siguen ocultos por defecto, y nadie que ya eligió cambia de estado con la migración
-4. Gerencia fija el cupo de Aura de los profes y ve en Comunidad cuándo un profe lo supera (si además bloquea el regalo se define en el discuss)
+4. Un profe que regala Aura más de 3 veces en una sesión puede seguir regalando, y gerencia lo ve marcado en Comunidad (admin)
 5. Asignar un plan enviando el descuento por Aura viejo es rechazado por el servidor
 
-**Plans:** sin planificar
+**Plans:** sin planificar. Discutida el 2026-11-26: `218-CONTEXT.md`
 
 ### Phase 219: Encuentros
 
