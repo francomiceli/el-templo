@@ -24,6 +24,7 @@ import {
 } from "../fixtures/second-tenant";
 import { setModuleFlag, restoreTemploFlags } from "../fixtures/module-flags";
 import { auraTransactions } from "../../src/db/schema/aura-transactions";
+import { memberProfiles } from "../../src/db/schema/member-profiles";
 import { tenantValues } from "../../src/modules/shared/tenant";
 import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
 import {
@@ -313,6 +314,57 @@ describe("GET /api/members/aura/movements (fase 214, D-13)", () => {
 
     expect(first.body.nextBefore).not.toBeNull();
     expect(second.body.nextBefore).toBeNull();
+    expect(first.body.earned).toBe(total);
+    expect(total).toBe(await getAuraEarnedFromMe(a.token));
+  });
+
+  it("D-05 de la 218: quien tiene el general apagado ve su detalle y earned es igual a auraEarned de /me", async () => {
+    const a = await createTestMember(app);
+    await seedLedger(a.id, [
+      ...attendanceRows(22, 816001),
+      {
+        sourceType: "manual_adjustment",
+        amount: -AURA_AMOUNTS.attendance,
+        referenceType: "attendance_reversal",
+        referenceId: null,
+      },
+      {
+        sourceType: "onboarding_completion",
+        amount: 5,
+        referenceType: null,
+        referenceId: null,
+      },
+    ]);
+    // Ocultarse no quita Aura: el detalle sigue completo.
+    await app.db
+      .insert(memberProfiles)
+      .values(
+        tenantValues(
+          { tenantId: TENANT_TEMPLO },
+          {
+            userId: a.id,
+            communityGeneral: false,
+          },
+        ),
+      )
+      .onDuplicateKeyUpdate({ set: { communityGeneral: false } });
+
+    const first = await getMovements(a.token);
+    const second = await getMovements(
+      a.token,
+      `?before=${first.body.nextBefore}`,
+    );
+    const total = [...first.body.movements, ...second.body.movements].reduce(
+      (acc, m) => acc + m.amount,
+      0,
+    );
+
+    expect(first.statusCode).toBe(200);
+    expect(first.body.movements.length).toBeGreaterThan(0);
+    expect(second.body.nextBefore).toBeNull();
+    expect(total).toBe(
+      22 * AURA_AMOUNTS.attendance - AURA_AMOUNTS.attendance + 5,
+    );
     expect(first.body.earned).toBe(total);
     expect(total).toBe(await getAuraEarnedFromMe(a.token));
   });

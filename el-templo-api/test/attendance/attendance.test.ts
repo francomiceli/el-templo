@@ -39,6 +39,7 @@ import { subscriptionPlans } from "../../src/db/schema/subscription-plans";
 import { users } from "../../src/db/schema/users";
 import { auraTransactions } from "../../src/db/schema/aura-transactions";
 import { auraBalances } from "../../src/db/schema/aura-balances";
+import { memberProfiles } from "../../src/db/schema/member-profiles";
 import { memberNotes } from "../../src/db/schema/member-notes";
 import { branches } from "../../src/db/schema/branches";
 import { bookings } from "../../src/db/schema/bookings";
@@ -575,6 +576,40 @@ describe("Attendance API", () => {
 
         expect(res.statusCode).toBe(201);
         // Presentes en el JSON: el schema de respuesta no los recorta.
+        expect(res.body.auraAwarded).toBe(AURA_AMOUNTS.attendance);
+        expect(res.body.auraTotal).toBe(previo + AURA_AMOUNTS.attendance);
+      });
+
+      it("D-05 de la 218: con el general apagado suma igual por asistir", async () => {
+        const { member, memberToken } = await setupMemberWithSubscription();
+        await createBookingForNow(member.id, testBranchId);
+        for (const refId of [810011, 810012]) {
+          await app.db.insert(auraTransactions).values(
+            tenantValues(TEMPLO_CTX, {
+              userId: member.id,
+              sourceType: "attendance",
+              amount: AURA_AMOUNTS.attendance,
+              referenceType: "attendance",
+              referenceId: refId,
+            }),
+          );
+        }
+        // Ocultarse no quita Aura: el alumno con el general apagado suma igual.
+        await app.db
+          .insert(memberProfiles)
+          .values(
+            tenantValues(TEMPLO_CTX, {
+              userId: member.id,
+              communityGeneral: false,
+            }),
+          )
+          .onDuplicateKeyUpdate({ set: { communityGeneral: false } });
+        const previo = await earnedOf(memberToken);
+        expect(previo).toBeGreaterThanOrEqual(2 * AURA_AMOUNTS.attendance);
+
+        const res = await checkInWith(memberToken);
+
+        expect(res.statusCode).toBe(201);
         expect(res.body.auraAwarded).toBe(AURA_AMOUNTS.attendance);
         expect(res.body.auraTotal).toBe(previo + AURA_AMOUNTS.attendance);
       });

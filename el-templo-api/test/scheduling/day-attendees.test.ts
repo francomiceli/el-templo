@@ -320,6 +320,30 @@ describe("Caras de los anotados del dia (D-59 revisada)", () => {
       .onDuplicateKeyUpdate({ set: { communityVisible: visible } });
   }
 
+  /**
+   * Guarda las tres piezas de la visibilidad (fase 218): `general` ->
+   * community_general, `attendees` -> community_visible y `olimpo` ->
+   * community_olimpo. Solo se escriben las claves enviadas.
+   */
+  async function guardarPartes(
+    userId: number,
+    partes: { general?: boolean; attendees?: boolean; olimpo?: boolean },
+  ): Promise<void> {
+    const cols: {
+      communityGeneral?: boolean;
+      communityVisible?: boolean;
+      communityOlimpo?: boolean;
+    } = {};
+    if (partes.general !== undefined) cols.communityGeneral = partes.general;
+    if (partes.attendees !== undefined)
+      cols.communityVisible = partes.attendees;
+    if (partes.olimpo !== undefined) cols.communityOlimpo = partes.olimpo;
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(CTX, { userId, ...cols }))
+      .onDuplicateKeyUpdate({ set: cols });
+  }
+
   async function sedeEspana(): Promise<number> {
     if (esBranchId === null) {
       const [{ id }] = await app.db
@@ -569,6 +593,30 @@ describe("Caras de los anotados del dia (D-59 revisada)", () => {
 
     expect(body.canSeeFaces).toBe(false);
     expect(slotDe(body, scheduleId)?.faces).toEqual([]);
+  });
+
+  it("general apagado: no aparece entre las caras del día (D-02 de la 218)", async () => {
+    const yo = await crearAlumnoConPlan();
+    const apagado = await crearAlumnoConPlan();
+    await guardarPartes(apagado.id, { general: false, attendees: true });
+    const sinOlimpo = await crearAlumnoConPlan();
+    await guardarPartes(sinOlimpo.id, { olimpo: false });
+    const base = Date.now() - 600_000;
+    for (const [i, p] of [yo, apagado, sinOlimpo].entries()) {
+      await reservar(p.id, { bookedAt: new Date(base + i * 1000) });
+    }
+
+    const body = await pedirOk(yo.token);
+
+    const slot = slotDe(body, scheduleId);
+    expect(slot?.total).toBe(3);
+    // El del general apagado cuenta en el total pero no tiene cara; quien solo
+    // apagó el Olimpo sigue apareciendo.
+    expect(slot?.faces.map((f) => f.firstName)).toEqual([
+      yo.firstName,
+      sinOlimpo.firstName,
+    ]);
+    expect(JSON.stringify(body)).not.toContain(apagado.firstName);
   });
 
   it("reciprocidad: si quien mira esta oculto, canSeeFaces false y solo totales", async () => {

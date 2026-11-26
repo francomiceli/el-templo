@@ -367,6 +367,30 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
       .onDuplicateKeyUpdate({ set: { communityVisible: visible } });
   }
 
+  /**
+   * Guarda las tres piezas de la visibilidad (fase 218): `general` ->
+   * community_general, `attendees` -> community_visible y `olimpo` ->
+   * community_olimpo. Solo se escriben las claves enviadas.
+   */
+  async function guardarPartes(
+    userId: number,
+    partes: { general?: boolean; attendees?: boolean; olimpo?: boolean },
+  ): Promise<void> {
+    const cols: {
+      communityGeneral?: boolean;
+      communityVisible?: boolean;
+      communityOlimpo?: boolean;
+    } = {};
+    if (partes.general !== undefined) cols.communityGeneral = partes.general;
+    if (partes.attendees !== undefined)
+      cols.communityVisible = partes.attendees;
+    if (partes.olimpo !== undefined) cols.communityOlimpo = partes.olimpo;
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(CTX, { userId, ...cols }))
+      .onDuplicateKeyUpdate({ set: cols });
+  }
+
   async function sedeEspana(): Promise<number> {
     if (esBranchId === null) {
       const [{ id }] = await app.db
@@ -597,6 +621,55 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
     expect(body.reason).toBe("oculto");
     expect(body.attendees).toEqual([]);
     expect(body.hiddenCount).toBe(0);
+    expect(body.total).toBe(2);
+    expect(body.viewer.visible).toBe(false);
+  });
+
+  // ── Fase 218: interruptor general y partes (D-02) ─────────────────────────
+
+  it("general apagado: no genera fila aunque quiénes van esté prendido, y cuenta en el total (D-02 de la 218)", async () => {
+    const yo = await crearAlumnoConPlan();
+    const apagado = await crearAlumnoConPlan();
+    await guardarPartes(apagado.id, { general: false, attendees: true });
+    await reservar(yo.id);
+    await reservar(apagado.id);
+
+    const body = await pedirOk(yo.token);
+
+    expect(body.total).toBe(2);
+    expect(body.hiddenCount).toBe(1);
+    expect(body.attendees.map((a) => a.firstName)).toEqual([yo.firstName]);
+    expect(JSON.stringify(body)).not.toContain(apagado.firstName);
+  });
+
+  it("Olimpo apagado no saca a nadie de la lista (D-02, D-07 de la 218)", async () => {
+    const yo = await crearAlumnoConPlan();
+    const sinOlimpo = await crearAlumnoConPlan();
+    await guardarPartes(sinOlimpo.id, { olimpo: false });
+    await reservar(yo.id);
+    await reservar(sinOlimpo.id);
+
+    const body = await pedirOk(yo.token);
+
+    expect(body.total).toBe(2);
+    expect(body.hiddenCount).toBe(0);
+    expect(body.attendees.map((a) => a.firstName).sort()).toEqual(
+      [yo.firstName, sinOlimpo.firstName].sort(),
+    );
+  });
+
+  it("quien mira con el general apagado ve solo el número (reason oculto)", async () => {
+    const yo = await crearAlumnoConPlan();
+    await guardarPartes(yo.id, { general: false, attendees: true });
+    const otro = await crearPersona();
+    await reservar(yo.id);
+    await reservar(otro.id);
+
+    const body = await pedirOk(yo.token);
+
+    expect(body.canSeeList).toBe(false);
+    expect(body.reason).toBe("oculto");
+    expect(body.attendees).toEqual([]);
     expect(body.total).toBe(2);
     expect(body.viewer.visible).toBe(false);
   });
