@@ -234,7 +234,10 @@ export interface GiftSettingsBody {
   coachGiftWarnAfter?: number;
 }
 
-/** `POST /gifts` (admin). El 201 solo expone el monto acreditado. */
+/**
+ * `POST /gifts` (admin). El 201 expone el monto acreditado y cuántos regalos
+ * lleva el profe en esa sesión (D-12 de la 218).
+ */
 export const coachGiveGiftSchema = {
   body: {
     type: "object",
@@ -248,10 +251,11 @@ export const coachGiveGiftSchema = {
   response: {
     201: {
       type: "object",
-      required: ["amount"],
+      required: ["amount", "giftsInSession"],
       additionalProperties: false,
       properties: {
         amount: { type: "integer" },
+        giftsInSession: { type: "integer" },
       },
     },
     403: giftErrorResponseSchema,

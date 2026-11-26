@@ -131,7 +131,8 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
     return todayInTz(timezone);
   }
 
-  // POST /gifts — el profe da Aura. Responde 201 con el monto acreditado.
+  // POST /gifts — el profe da Aura. Responde 201 con el monto acreditado y
+  // los regalos del profe en la sesión (D-12 de la 218).
   fastify.post<{ Body: CoachGiveGiftBody }>(
     "/gifts",
     { schema: coachGiveGiftSchema },
@@ -148,7 +149,10 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
           },
           request.body,
         );
-        return reply.code(201).send({ amount: result.amount });
+        return reply.code(201).send({
+          amount: result.amount,
+          giftsInSession: result.giftsInSession,
+        });
       } catch (err: unknown) {
         sendGiftError(err, reply, request.log, "aura.admin.gift");
       }

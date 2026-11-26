@@ -210,6 +210,10 @@ export const slotAttendanceSchema = {
         // Fase 215 (D-11): valor vigente del regalo del profe, o null si quien
         // mira no regala como profe en esta clase.
         coachGiftAmount: { type: ["integer", "null"] },
+        // Fase 218 (D-12): umbral del aviso y regalos del profe en esta sesión.
+        // Null para quien no regala como profe. Sin declararlos Fastify los pierde.
+        coachGiftWarnAfter: { type: ["integer", "null"] },
+        coachGiftsInSession: { type: ["integer", "null"] },
       },
     },
   },

@@ -146,7 +146,11 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
 
         // Fase 215 (D-15): solo un profe consulta regalos. Para el resto del
         // staff `coachGiftAmount` y `gift` van en null sin tocar la base.
+        // Fase 218 (D-12): el umbral del aviso y cuántos regalos lleva el profe
+        // en esta sesión; también null para el resto del staff.
         let coachGiftAmount: number | null = null;
+        let coachGiftWarnAfter: number | null = null;
+        let coachGiftsInSession: number | null = null;
         let byMember:
           | Awaited<
               ReturnType<typeof giftService.coachGiftStatesForSlot>
@@ -193,6 +197,8 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
               },
             );
             coachGiftAmount = gifts.coachGiftAmount;
+            coachGiftWarnAfter = gifts.coachGiftWarnAfter;
+            coachGiftsInSession = gifts.coachGiftsInSession;
             byMember = gifts.byMember;
           }
         }
@@ -200,6 +206,8 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
         return {
           ...result,
           coachGiftAmount,
+          coachGiftWarnAfter,
+          coachGiftsInSession,
           members: result.members.map((member) => ({
             ...member,
             gift: byMember?.get(member.memberId) ?? null,

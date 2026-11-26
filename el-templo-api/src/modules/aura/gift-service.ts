@@ -62,7 +62,7 @@ import { NotificationService } from "../notifications/service";
 import { GiftError } from "./gift-errors";
 import { hiddenCommunityUserIds } from "../scheduling/community-service";
 import { queueGiftNotification } from "./gift-push";
-import { getCoachGiftAmount } from "./gift-settings";
+import { getCoachGiftAmount, getCoachGiftWarnAfter } from "./gift-settings";
 import {
   classHasEnded,
   giverAccess,
@@ -87,6 +87,34 @@ import { AuraService, type AuraTx } from "./service";
 
 type DbInstance = MySql2Database<typeof schema>;
 type DbOrTx = DbInstance | AuraTx;
+
+/**
+ * D-12 de la 218: cuántos regalos vigentes lleva un profe en una sesión.
+ * Sesión = mismo profe, mismo horario (`schedule_id`) y mismo día; los
+ * anulados no cuentan (decisiones 14 y 15). Es el mismo criterio con el que
+ * `giftsByCoach` arma `overSessions` para gerencia (plan 06). Solo informa:
+ * la cantidad nunca bloquea un regalo (D-11).
+ */
+export async function countCoachGiftsInSession(
+  db: DbOrTx,
+  ctx: TenantContext,
+  input: { coachUserId: number; scheduleId: number; sessionDate: string },
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`COUNT(*)` })
+    .from(schema.auraGifts)
+    .where(
+      and(
+        tenantWhere(schema.auraGifts, ctx),
+        eq(schema.auraGifts.giverUserId, input.coachUserId),
+        eq(schema.auraGifts.giverKind, "profe"),
+        eq(schema.auraGifts.scheduleId, input.scheduleId),
+        eq(schema.auraGifts.sessionDate, input.sessionDate),
+        eq(schema.auraGifts.status, "vigente"),
+      ),
+    );
+  return Number(row?.n ?? 0);
+}
 
 /** Una clase con regalo pendiente (la card de hoy). */
 export interface PendingGift {
@@ -175,6 +203,11 @@ export interface GiveCoachGiftResult {
   receiverUserId: number;
   amount: number;
   reason: GiftReason;
+  /**
+   * D-12 de la 218: regalos vigentes de este profe en esta sesión, contando el
+   * recién dado. Es informativo: el servidor no rechaza por cantidad (D-11).
+   */
+  giftsInSession: number;
 }
 
 /** Estado del regalo del profe en una fila del panel de asistencia. */
@@ -203,6 +236,10 @@ export interface CoachGiftSlotInput {
 export interface CoachGiftSlotResult {
   /** Valor vigente, o null si el viewer no regala como profe en esta clase. */
   coachGiftAmount: number | null;
+  /** D-12 de la 218: umbral del aviso, o null si el viewer no regala como profe. */
+  coachGiftWarnAfter: number | null;
+  /** D-12 de la 218: regalos vigentes de este profe en esta sesión, o null. */
+  coachGiftsInSession: number | null;
   /** Por `memberId`; null = sin estado (sin asistencia o sin permiso). */
   byMember: Map<number, CoachGiftRowView | null>;
 }
@@ -591,6 +628,13 @@ export class AuraGiftService {
         description: "Regalo de Aura del profe #" + giftId,
       });
 
+      // D-12 de la 218: conteo NUEVO (con este regalo), en la misma transacción.
+      const giftsInSession = await countCoachGiftsInSession(tx, ctx, {
+        coachUserId: coach.userId,
+        scheduleId: cls.scheduleId,
+        sessionDate: cls.sessionDate,
+      });
+
       // Nombre de pila del profe, para el texto de la push (plan 15).
       const giver = await this.readGiverName(tx, ctx, coach.userId);
 
@@ -599,6 +643,7 @@ export class AuraGiftService {
         receiverUserId: receiver.userId,
         amount,
         reason,
+        giftsInSession,
         giver,
       };
     });
@@ -611,6 +656,7 @@ export class AuraGiftService {
         receiverUserId: coachResult.receiverUserId,
         attendanceId: input.attendanceId,
         amount: coachResult.amount,
+        giftsInSession: coachResult.giftsInSession,
       },
       "Regalo de Aura del profe dado",
     );
@@ -651,17 +697,43 @@ export class AuraGiftService {
       isCoachLikeRole(viewer.role) &&
       viewer.branchIds.includes(input.branchId) &&
       (await isModuleEnabled(ctx.tenantId, "templo-gamification", this.db));
-    if (!enabled) return { coachGiftAmount: null, byMember };
+    if (!enabled) {
+      return {
+        coachGiftAmount: null,
+        coachGiftWarnAfter: null,
+        coachGiftsInSession: null,
+        byMember,
+      };
+    }
 
     const coachGiftAmount = await getCoachGiftAmount(
       this.db,
       ctx,
       this.fastify.log,
     );
+    // D-12 de la 218: umbral y conteo de esta sesión, en TODOS los caminos
+    // habilitados (también sin asistencias).
+    const coachGiftWarnAfter = await getCoachGiftWarnAfter(
+      this.db,
+      ctx,
+      this.fastify.log,
+    );
+    const coachGiftsInSession = await countCoachGiftsInSession(this.db, ctx, {
+      coachUserId: viewer.userId,
+      scheduleId: input.scheduleId,
+      sessionDate: input.date,
+    });
     const withAttendance = input.members.filter(
       (member) => member.attendanceId !== null,
     );
-    if (withAttendance.length === 0) return { coachGiftAmount, byMember };
+    if (withAttendance.length === 0) {
+      return {
+        coachGiftAmount,
+        coachGiftWarnAfter,
+        coachGiftsInSession,
+        byMember,
+      };
+    }
 
     const memberIds = withAttendance.map((member) => member.memberId);
 
@@ -725,7 +797,12 @@ export class AuraGiftService {
       }
     }
 
-    return { coachGiftAmount, byMember };
+    return {
+      coachGiftAmount,
+      coachGiftWarnAfter,
+      coachGiftsInSession,
+      byMember,
+    };
   }
 
   // ---------------------------------------------------------------------------
