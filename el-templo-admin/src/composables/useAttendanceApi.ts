@@ -41,13 +41,20 @@ export function useAttendanceApi() {
   async function getSlotAttendance(
     scheduleId: number,
     date: string
-  ): Promise<{ members: SlotAttendanceItem[]; coachGiftAmount?: number | null }> {
+  ): Promise<{
+    members: SlotAttendanceItem[];
+    coachGiftAmount?: number | null;
+    coachGiftWarnAfter?: number | null;
+    coachGiftsInSession?: number | null;
+  }> {
     loading.value = true;
     error.value = null;
     try {
       const { data } = await api.get<{
         members: SlotAttendanceItem[];
         coachGiftAmount?: number | null;
+        coachGiftWarnAfter?: number | null;
+        coachGiftsInSession?: number | null;
       }>(`/admin/attendance/slot/${scheduleId}/${date}`);
       return data;
     } catch (err: unknown) {

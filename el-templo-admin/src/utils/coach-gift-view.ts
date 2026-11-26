@@ -7,7 +7,7 @@
  *    para el gimnasio). Todo el staff ve el botón gris con la nota (#26).
  *  - `disponible`: botón "Dar Aura".
  *  - `dado` / `anulado`: chip con lo que pasó hoy.
- *  - `no_participa` (fuera de la ventana de hoy/ayer, oculto, etc.): nada.
+ *  - `no_participa` (fuera de la ventana de hoy/ayer, staff o de prueba): nada.
  * Sin asistencia marcada no hay regalo posible: nada.
  */
 // Imports relativos: los tests del admin corren sin el alias `src/`.
@@ -49,6 +49,27 @@ export function coachGiftDisabledNote(isCoachLike: boolean): string {
 /** Tooltip del chip de un regalo ya dado hoy. */
 export function coachGiftGivenTooltip(reason: string | null): string {
   return reason ? `Ya le diste Aura hoy · ${giftReasonLabel(reason)}` : 'Ya le diste Aura hoy';
+}
+
+/** Título del pop-up que sale desde el cuarto regalo de una misma sesión (fase 218, D-12). */
+export const COACH_GIFT_WARNING_TITLE = 'Muchos regalos en esta sesión';
+
+/** Botón que confirma el regalo en ese pop-up. Nunca se bloquea al profe (D-11). */
+export const COACH_GIFT_WARNING_OK_LABEL = 'Regalar igual';
+
+/**
+ * ¿Hay que preguntar antes de regalar? Misma regla que la API (`coachGiftNeedsWarning`): con el
+ * umbral en 3, el profe que ya dio 3 en la sesión ve el pop-up al intentar el cuarto, y en cada
+ * regalo siguiente. Sin umbral (quien mira no regala, o API vieja) nunca hay pop-up.
+ */
+export function coachGiftNeedsWarning(giftsInSession: number, warnAfter: number | null): boolean {
+  return warnAfter !== null && giftsInSession >= warnAfter;
+}
+
+/** Texto del pop-up: cuántos alumnos lleva el profe en esta sesión. */
+export function coachGiftWarningMessage(giftsInSession: number): string {
+  if (giftsInSession === 1) return 'Ya regalaste Aura a 1 alumno en esta sesión. ¿Regalar igual?';
+  return `Ya regalaste Aura a ${giftsInSession} alumnos en esta sesión. ¿Regalar igual?`;
 }
 
 /** Nombre de pila para la ventana de dar Aura ("Dar Aura a Juan"). */

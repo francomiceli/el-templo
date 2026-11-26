@@ -87,11 +87,14 @@ export function useAuraGiftsApi() {
   async function giveAsCoach(
     attendanceId: number,
     reason: GiftReasonCode
-  ): Promise<{ amount: number }> {
-    const { data } = await api.post<{ amount: number }>('/admin/aura/gifts', {
-      attendanceId,
-      reason,
-    });
+  ): Promise<{ amount: number; giftsInSession?: number }> {
+    const { data } = await api.post<{ amount: number; giftsInSession?: number }>(
+      '/admin/aura/gifts',
+      {
+        attendanceId,
+        reason,
+      }
+    );
     return data;
   }
 
