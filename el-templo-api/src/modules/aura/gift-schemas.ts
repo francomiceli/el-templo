@@ -347,22 +347,37 @@ export const adminGiftsByCoachSchema = {
   response: {
     200: {
       type: "object",
-      required: ["weekStart", "weekEnd", "total", "coaches"],
+      required: ["weekStart", "weekEnd", "warnAfter", "total", "coaches"],
       additionalProperties: false,
       properties: {
         weekStart: { type: "string" },
         weekEnd: { type: "string" },
+        // Umbral vigente: se marca la sesión con MÁS regalos que esto (D-13 de la 218).
+        warnAfter: { type: "integer" },
         total: { type: "integer" },
         coaches: {
           type: "array",
           items: {
             type: "object",
-            required: ["userId", "name", "gifts"],
+            required: ["userId", "name", "gifts", "overSessions"],
             additionalProperties: false,
             properties: {
               userId: { type: "integer" },
               name: { type: "string" },
               gifts: { type: "integer" },
+              overSessions: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["sessionDate", "startTime", "gifts"],
+                  additionalProperties: false,
+                  properties: {
+                    sessionDate: { type: "string" },
+                    startTime: { type: ["string", "null"] },
+                    gifts: { type: "integer" },
+                  },
+                },
+              },
             },
           },
         },

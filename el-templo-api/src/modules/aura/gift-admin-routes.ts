@@ -244,10 +244,17 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
             ? [branchId]
             : (enforcedBranchIds(request.scope) ?? undefined);
         const todayLocal = await resolveTodayLocal(ctx, branchIds);
+        // D-13 de la 218: el umbral vigente marca las sesiones con más regalos.
+        const warnAfter = await getCoachGiftWarnAfter(
+          fastify.db,
+          ctx,
+          request.log,
+        );
         return await giftsByCoach(fastify.db, ctx, {
           branchIds,
           todayLocal,
           weeksBack,
+          warnAfter,
         });
       } catch (err: unknown) {
         sendGiftError(err, reply, request.log, "aura.admin.gift.byCoach");

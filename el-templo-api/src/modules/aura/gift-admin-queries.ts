@@ -29,6 +29,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   lte,
   notInArray,
   sql,
@@ -42,6 +43,7 @@ import { ALL_STAFF_ROLES } from "../shared/permissions";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import type { AuraGiftVoidCause } from "../../db/schema/aura-gifts";
 import {
+  coachSessionOverWarn,
   giftWeekRange,
   giversPct,
   type GiftGiverKind,
@@ -344,10 +346,22 @@ export async function weeklyGiftUsage(
   });
 }
 
+/** Una sesión (mismo profe, mismo horario, mismo día) con más regalos que el umbral. */
+export interface CoachOverSession {
+  /** Fecha de la clase (`YYYY-MM-DD`). */
+  sessionDate: string;
+  /** Hora de inicio del horario (`HH:MM`); NULL si el horario se borró. */
+  startTime: string | null;
+  /** Regalos vigentes que dio el profe en esa sesión. */
+  gifts: number;
+}
+
 export interface GiftsByCoachRow {
   userId: number;
   name: string;
   gifts: number;
+  /** Sesiones de la semana con MÁS regalos vigentes que el umbral (D-13 de la 218). */
+  overSessions: CoachOverSession[];
 }
 
 export interface GiftsByCoach {
@@ -355,6 +369,8 @@ export interface GiftsByCoach {
   weekStart: string;
   /** Domingo de la semana (`YYYY-MM-DD`). */
   weekEnd: string;
+  /** Umbral vigente del gimnasio: se marca la sesión con más regalos que esto. */
+  warnAfter: number;
   total: number;
   /** Del que más regaló al que menos; los empates, por nombre. */
   coaches: GiftsByCoachRow[];
@@ -367,19 +383,25 @@ export interface GiftsByCoach {
  * que la medición de `weeklyGiftUsage`. Un profe sin regalos esa semana no sale.
  * `branchIds` undefined = todo el gimnasio; un arreglo vacío no devuelve nada
  * sin consultar.
+ *
+ * D-13 de la 218: cada profe trae además `overSessions`, las sesiones (mismo
+ * profe, mismo horario y mismo día) con más regalos vigentes que `warnAfter`;
+ * los anulados no cuentan. La regla pura `coachSessionOverWarn` es la fuente de
+ * verdad: el HAVING solo reduce las filas que llegan.
  */
 export async function giftsByCoach(
   db: DbInstance,
   ctx: TenantContext,
   filters: Pick<AdminGiftFilters, "branchIds" | "todayLocal"> & {
     weeksBack: number;
+    warnAfter: number;
   },
 ): Promise<GiftsByCoach> {
-  const { branchIds, todayLocal, weeksBack } = filters;
+  const { branchIds, todayLocal, weeksBack, warnAfter } = filters;
   const weekStart = addDays(giftWeekRange(todayLocal).start, -7 * weeksBack);
   const weekEnd = addDays(weekStart, 6);
   if (branchIds !== undefined && branchIds.length === 0) {
-    return { weekStart, weekEnd, total: 0, coaches: [] };
+    return { weekStart, weekEnd, warnAfter, total: 0, coaches: [] };
   }
 
   // El `tenantWhere` va literal en el `.where(...)`; solo el filtro de sede es opcional.
@@ -419,13 +441,71 @@ export async function giftsByCoach(
       schema.users.lastName,
     );
 
+  // Segunda agregación: regalos por profe y sesión (horario + día), solo las que
+  // pasan del umbral. Mismo rango, mismo estado y mismo filtro de sede.
+  const sessionRows = await db
+    .select({
+      userId: schema.auraGifts.giverUserId,
+      scheduleId: schema.auraGifts.scheduleId,
+      sessionDate: schema.auraGifts.sessionDate,
+      startTime: schema.schedules.startTime,
+      gifts: sql<number>`COUNT(*)`,
+    })
+    .from(schema.auraGifts)
+    .leftJoin(
+      schema.schedules,
+      and(
+        tenantWhere(schema.schedules, ctx),
+        eq(schema.schedules.id, schema.auraGifts.scheduleId),
+      ),
+    )
+    .where(
+      and(
+        tenantWhere(schema.auraGifts, ctx),
+        eq(schema.auraGifts.giverKind, "profe"),
+        eq(schema.auraGifts.status, "vigente"),
+        isNotNull(schema.auraGifts.scheduleId),
+        gte(schema.auraGifts.sessionDate, weekStart),
+        lte(schema.auraGifts.sessionDate, weekEnd),
+        ...giftBranch,
+      ),
+    )
+    .groupBy(
+      schema.auraGifts.giverUserId,
+      schema.auraGifts.scheduleId,
+      schema.auraGifts.sessionDate,
+      schema.schedules.startTime,
+    )
+    .having(sql`COUNT(*) > ${warnAfter}`);
+
+  const overByCoach = new Map<number, CoachOverSession[]>();
+  for (const row of sessionRows) {
+    const gifts = Number(row.gifts);
+    if (!coachSessionOverWarn(gifts, warnAfter)) continue;
+    const list = overByCoach.get(row.userId) ?? [];
+    list.push({
+      sessionDate: String(row.sessionDate),
+      startTime: row.startTime,
+      gifts,
+    });
+    overByCoach.set(row.userId, list);
+  }
+  for (const list of overByCoach.values()) {
+    list.sort(
+      (a, b) =>
+        a.sessionDate.localeCompare(b.sessionDate) ||
+        (a.startTime ?? "").localeCompare(b.startTime ?? ""),
+    );
+  }
+
   const coaches = rows
     .map<GiftsByCoachRow>((row) => ({
       userId: row.userId,
       name: fullName(row.firstName, row.lastName, `Usuario #${row.userId}`),
       gifts: Number(row.gifts),
+      overSessions: overByCoach.get(row.userId) ?? [],
     }))
     .sort((a, b) => b.gifts - a.gifts || a.name.localeCompare(b.name, "es"));
   const total = coaches.reduce((sum, coach) => sum + coach.gifts, 0);
-  return { weekStart, weekEnd, total, coaches };
+  return { weekStart, weekEnd, warnAfter, total, coaches };
 }
