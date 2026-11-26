@@ -21,6 +21,8 @@
 // - D-65: `aura` es la Aura ganada si es mayor que 0 y `null` si es 0 o si
 //   `templo-gamification` esta apagado.
 // - D-44: sin interruptor de encendido.
+// - Fase 218: el general apagado tambien oculta (D-02): `visibleBookers` usa
+//   `appearsInAttendees` (general Y quienes van).
 // - D-68: las cuentas borradas no cuentan en ningun numero.
 //
 // Solo se puede pedir un horario que quien mira ve en su grilla: activo, de una
@@ -53,7 +55,7 @@ import {
 import { BadRequestError, NotFoundError } from "../shared/errors";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import {
-  effectiveVisible,
+  appearsInAttendees,
   listAccess,
   type ListAccessReason,
 } from "./community-visibility";
@@ -158,6 +160,7 @@ async function loadSlotBookers(
       dateOfBirth: schema.users.dateOfBirth,
       branchCountry: schema.branches.country,
       preference: schema.memberProfiles.communityVisible,
+      general: schema.memberProfiles.communityGeneral,
     })
     .from(schema.bookings)
     .innerJoin(
@@ -203,8 +206,9 @@ type SlotBooker = Awaited<ReturnType<typeof loadSlotBookers>>[number];
 /** Los ocultos no generan fila (T-214-17-05). Conserva el orden. */
 function visibleBookers(rows: SlotBooker[], today: string): SlotBooker[] {
   return rows.filter((row) =>
-    effectiveVisible({
-      preference: row.preference ?? null,
+    appearsInAttendees({
+      general: row.general ?? null,
+      attendees: row.preference ?? null,
       dateOfBirth: row.dateOfBirth,
       branchCountry: row.branchCountry,
       todayLocal: today,

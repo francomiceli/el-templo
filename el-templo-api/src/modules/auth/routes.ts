@@ -29,7 +29,7 @@ import {
 import { EmailService } from "../email";
 import { appBranchName } from "../shared/app-branch-name";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
-import { effectiveVisible } from "../scheduling/community-visibility";
+import { resolveCommunityVisibility } from "../scheduling/community-visibility";
 import { SegmentationService } from "../segmentation/service";
 import { SubscriptionService } from "../subscriptions/service";
 import {
@@ -1113,6 +1113,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           introStoriesCompletedAt: memberProfiles.introStoriesCompletedAt,
           introStoriesLastSlide: memberProfiles.introStoriesLastSlide,
           communityVisible: memberProfiles.communityVisible,
+          communityGeneral: memberProfiles.communityGeneral,
+          communityOlimpo: memberProfiles.communityOlimpo,
           communityNoticeSeenAt: memberProfiles.communityNoticeSeenAt,
         })
         .from(memberProfiles)
@@ -1135,13 +1137,17 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       // Fase 214 (D-05, D-06, D-47): visibilidad efectiva en la lista de
       // anotados (preferencia guardada o regla por defecto a la fecha local de
       // la sede) y si ya vio el aviso. Sale de la lectura de arriba, sin
-      // consulta extra.
-      const communityVisible = effectiveVisible({
-        preference: profileRows[0]?.communityVisible ?? null,
+      // consulta extra. Fase 218 (D-01, D-02, D-09): el estado de las tres
+      // piezas (general, quiénes van y Olimpo) sale de la misma regla pura.
+      const communityVisibility = resolveCommunityVisibility({
+        general: profileRows[0]?.communityGeneral ?? null,
+        attendees: profileRows[0]?.communityVisible ?? null,
+        olimpo: profileRows[0]?.communityOlimpo ?? null,
         dateOfBirth: user.dateOfBirth,
         branchCountry,
         todayLocal: todayInTz(branchTimezone),
       });
+      const communityVisible = communityVisibility.inAttendees;
       const communityNoticeSeen =
         (profileRows[0]?.communityNoticeSeenAt ?? null) !== null;
 
@@ -1215,6 +1221,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         // Fase 214 (D-05, D-06): visibilidad efectiva y aviso visto.
         communityVisible,
         communityNoticeSeen,
+        // Fase 218 (D-01, D-02, D-09): interruptor general y partes.
+        // communityVisible sigue siendo "aparezco en quiénes van" para la app
+        // 1.9.x publicada.
+        communityGeneral: communityVisibility.general,
+        communityAttendees: communityVisibility.attendees,
+        communityOlimpo: communityVisibility.olimpo,
+        communityOlimpoAllowed: communityVisibility.olimpoAllowed,
         // Phase 115 (R1, D-15): bar challenge attempt fields. Always present
         // in the response — null for users who haven't participated.
         barChallengeCompleted: user.barChallengeCompleted,

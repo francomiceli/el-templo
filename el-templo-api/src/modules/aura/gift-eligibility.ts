@@ -51,7 +51,7 @@ import {
 import { ALL_STAFF_ROLES } from "../shared/permissions";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import {
-  effectiveVisible,
+  appearsInAttendees,
   listAccess,
 } from "../scheduling/community-visibility";
 import { getViewerCommunityState } from "../scheduling/community-service";
@@ -302,6 +302,7 @@ export async function listEligibleClassmates(
       dateOfBirth: schema.users.dateOfBirth,
       branchCountry: schema.branches.country,
       preference: schema.memberProfiles.communityVisible,
+      general: schema.memberProfiles.communityGeneral,
     })
     .from(schema.attendance)
     .innerJoin(
@@ -392,8 +393,9 @@ export async function listEligibleClassmates(
     if (trialMembers.has(row.userId) && !bookedAtByMember.has(row.userId)) {
       continue;
     }
-    const visible = effectiveVisible({
-      preference: row.preference ?? null,
+    const visible = appearsInAttendees({
+      general: row.general ?? null,
+      attendees: row.preference ?? null,
       dateOfBirth: row.dateOfBirth,
       branchCountry: row.branchCountry,
       todayLocal,
