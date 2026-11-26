@@ -6,7 +6,7 @@
  *     proporcional sugerido (día del alta incluido).
  *   - Precio editado por el staff (priceOverrideAmount) respetado tal cual.
  *   - Guards: precio > mes completo (400), combinación con boardingPass (400),
- *     combinación con AURA (400).
+ *     descuento por Aura viejo (400, D-14 de la 218).
  *   - Endpoint de preview: coincide con el alta real; 404 para plan inexistente.
  *
  * Calendario-seguro: la fecha de alta es `todayStr()` (relativa, siempre dentro
@@ -19,6 +19,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
 
 import { createTestApp, cleanAllTestData, getAuthToken } from "../helpers";
+import { LEGACY_AURA_SPEND_MESSAGE } from "../../src/modules/subscriptions/routes";
 import {
   SUBSCRIPTIONS_URL,
   assignPlan,
@@ -146,7 +147,7 @@ describe("Alta prorrateada hasta fin de mes", () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it("rechaza (400) combinar prorrateo con descuento AURA", async () => {
+  it("rechaza (400) auraSpend también con prorrateo (D-14 de la 218)", async () => {
     const plan = await createPlan(app, adminToken, {
       name: "Flex Prorrateo AURA",
       priceRegular: 30000,
@@ -162,6 +163,7 @@ describe("Alta prorrateada hasta fin de mes", () => {
     });
 
     expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe(LEGACY_AURA_SPEND_MESSAGE);
   });
 
   it("preview: coincide con el alta real (suggestedPrice + endDate)", async () => {

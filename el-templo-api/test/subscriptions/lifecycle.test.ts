@@ -187,47 +187,6 @@ describe("Subscriptions API — Lifecycle", () => {
       expect(second.body.message).toContain("boarding pass");
     });
 
-    it("applies AURA discount and deducts balance", async () => {
-      const plan = await createPlan(app, adminToken);
-      const member = await createMember(app);
-      await seedAuraBalance(app, member.id, 1000);
-
-      const { statusCode, body } = await assignPlan(
-        app,
-        adminToken,
-        member.id,
-        {
-          planId: plan.id,
-          priceTypeApplied: "regular",
-          auraSpend: 1000,
-        },
-      );
-
-      expect(statusCode).toBe(201);
-      expect(body.auraDiscount).toBe(1000);
-      expect(body.auraDiscountPercent).toBe(10);
-      expect(body.pricePaid).toBe(13500);
-    });
-
-    it("returns 400 when AURA balance is insufficient", async () => {
-      const plan = await createPlan(app, adminToken);
-      const member = await createMember(app);
-
-      const { statusCode, body } = await assignPlan(
-        app,
-        adminToken,
-        member.id,
-        {
-          planId: plan.id,
-          priceTypeApplied: "regular",
-          auraSpend: 1000,
-        },
-      );
-
-      expect(statusCode).toBe(400);
-      expect(body.message).toContain("Insufficient");
-    });
-
     it("uses priceOverrideAmount when provided with reason", async () => {
       const plan = await createPlan(app, adminToken);
       const member = await createMember(app);
@@ -1279,24 +1238,22 @@ describe("Subscriptions API — Lifecycle", () => {
       expect(body.availableTiers).toHaveLength(0);
     });
 
-    it("shows AURA tiers when member has balance", async () => {
+    it("preview informa el saldo de AURA y no aplica descuento por Aura", async () => {
       const plan = await createPlan(app, adminToken);
       const member = await createMember(app);
       await seedAuraBalance(app, member.id, 2500);
 
       const res = await app.inject({
         method: "GET",
-        url: `${SUBSCRIPTIONS_URL}/members/${member.id}/subscription/pricing-preview?planId=${plan.id}&priceType=regular&auraSpend=2000`,
+        url: `${SUBSCRIPTIONS_URL}/members/${member.id}/subscription/pricing-preview?planId=${plan.id}&priceType=regular`,
         headers: { authorization: `Bearer ${adminToken}` },
       });
 
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
       expect(body.auraBalance).toBe(2500);
-      expect(body.discountType).toBe("aura");
-      expect(body.auraToSpend).toBe(2000);
-      expect(body.discountAmount).toBe(3000);
-      expect(body.finalPrice).toBe(12000);
+      expect(body.discountType).toBe("none");
+      expect(body.finalPrice).toBe(plan.priceRegular);
       expect(body.availableTiers).toHaveLength(3);
     });
 
