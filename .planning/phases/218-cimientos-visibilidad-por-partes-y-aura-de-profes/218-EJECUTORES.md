@@ -97,4 +97,7 @@ El admin no tiene `vitest` instalado: sus tests se escriben pero no se corren (t
 - (plan 01) Línea de base de `vue-tsc`: app 20 errores, admin 36 (`218-TYPECHECK-BASELINE.md`). Comparar por archivo y código de error, no por número de línea.
 - (plan 01) La shell del worktree rechaza `cd` combinado con `git` y los heredocs: usar comandos simples con rutas (por ejemplo `el-templo-api/node_modules/.bin/tsc --noEmit -p el-templo-api/tsconfig.json`) y Write/Edit para crear archivos.
 - (plan 01) La API no tiene ESLint: su "lint" es `pnpm lint:tenant` más Prettier sobre los archivos tocados.
+- (plan 02) La migración es la `0363_member_profiles_community_parts.sql`. `communityGeneral` y `communityOlimpo` ya están en `schema.memberProfiles`. Los que se habían ocultado quedan con las tres en 0 (`community_visible` conservado en 0). La próxima migración libre sería la 0364 (re-verificar siempre).
+- (plan 02) `test/setup.ts` se colgó en local (hook de 120 s, todo "skipped"): los tests de integración quedan "para CI". Se escriben igual, se corren UNA vez como máximo y no se reintenta. Para comprobar el parseo de una migración sin base sirve `node_modules/.bin/tsx` con `splitSqlStatements`.
+- (plan 02) Los tests que leen `member_profiles` usan `tenantWhere`, y el SQL crudo lleva el comentario `/* tenant-safe: ... */` (patrón del test de la 0359).
 - (plan 01) `el-templo-admin/node_modules/node_modules` ya existía de antes (symlink a sí mismo del 7 de julio): no es de esta fase, no tocarlo.
