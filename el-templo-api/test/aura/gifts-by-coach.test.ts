@@ -16,6 +16,7 @@ import {
   afterEach,
 } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { inArray } from "drizzle-orm";
 import {
   createTestApp,
   cleanAllTestData,
@@ -29,6 +30,12 @@ import {
 } from "../../src/modules/shared/date-utils";
 import { giftWeekRange } from "../../src/modules/aura/gift-rules";
 import {
+  COACH_GIFT_SETTING_KEY,
+  COACH_GIFT_WARN_SETTING_KEY,
+  setCoachGiftWarnAfter,
+} from "../../src/modules/aura/gift-settings";
+import { tenantSettings } from "../../src/db/schema";
+import {
   TENANT_DOS,
   limpiarSegundoGimnasio,
   seedSecondTenant,
@@ -40,6 +47,7 @@ import {
   setModuleFlag,
 } from "../fixtures/module-flags";
 import {
+  GIFT_CTX,
   cleanupGiftClasses,
   seedGift,
   seedGiftClass,
@@ -51,15 +59,23 @@ const STAFF_PASSWORD = "staff-pass-215";
 const ADMIN_EMAIL = "admin@test.com";
 const ADMIN_PASSWORD = "adminpass123";
 
+interface OverSession {
+  sessionDate: string;
+  startTime: string | null;
+  gifts: number;
+}
+
 interface CoachRow {
   userId: number;
   name: string;
   gifts: number;
+  overSessions: OverSession[];
 }
 
 interface ByCoachBody {
   weekStart: string;
   weekEnd: string;
+  warnAfter: number;
   total: number;
   coaches: CoachRow[];
 }
@@ -98,6 +114,16 @@ describe("Fase 215 ajustes (plan C): regalos por profe y por semana", () => {
 
   afterEach(async () => {
     await clearModuleFlags(app, TENANT_DOS);
+    // `cleanAllTestData` no limpia `tenant_settings`: se borran las dos claves
+    // del regalo del profe que algún caso pudo escribir.
+    await app.db
+      .delete(tenantSettings)
+      .where(
+        inArray(tenantSettings.settingKey, [
+          COACH_GIFT_SETTING_KEY,
+          COACH_GIFT_WARN_SETTING_KEY,
+        ]),
+      );
   });
 
   afterAll(async () => {
@@ -198,8 +224,8 @@ describe("Fase 215 ajustes (plan C): regalos por profe y por semana", () => {
       expect(res.body.weekEnd).toBe(addDays(semana, 6));
       expect(res.body.total).toBe(4);
       expect(res.body.coaches).toEqual([
-        { userId: beto.id, name: beto.fullName, gifts: 3 },
-        { userId: ana.id, name: ana.fullName, gifts: 1 },
+        { userId: beto.id, name: beto.fullName, gifts: 3, overSessions: [] },
+        { userId: ana.id, name: ana.fullName, gifts: 1, overSessions: [] },
       ]);
     });
 
@@ -227,7 +253,7 @@ describe("Fase 215 ajustes (plan C): regalos por profe y por semana", () => {
 
       expect(res.body.total).toBe(1);
       expect(res.body.coaches).toEqual([
-        { userId: coach.id, name: coach.fullName, gifts: 1 },
+        { userId: coach.id, name: coach.fullName, gifts: 1, overSessions: [] },
       ]);
     });
 
@@ -366,6 +392,156 @@ describe("Fase 215 ajustes (plan C): regalos por profe y por semana", () => {
       });
 
       expect(res.statusCode).toBe(401);
+    });
+  });
+
+  // ── Marca de gerencia ─────────────────────────────────────────────────────
+
+  describe("marca de gerencia (D-13 de la 218)", () => {
+    /** `cantidad` regalos de un profe en una misma sesión (horario + día). */
+    async function regalos(
+      coach: StaffUser,
+      cantidad: number,
+      sessionDate: string,
+      clase: GiftClass,
+      anulados = 0,
+    ): Promise<void> {
+      for (let i = 0; i < cantidad; i += 1) {
+        await regaloDeProfe(
+          coach,
+          sessionDate,
+          clase,
+          i < anulados ? "anulado" : "vigente",
+        );
+      }
+    }
+
+    function fila(body: ByCoachBody, coach: StaffUser): CoachRow | undefined {
+      return body.coaches.find((c) => c.userId === coach.id);
+    }
+
+    it("(12) el profe que dio 4 regalos vigentes en la misma sesión queda marcado con esa sesión, su hora y 4", async () => {
+      const semana = giftWeekRange(cls.today).start;
+      const otra = await otraClase({ startTime: "09:30", endTime: "10:30" });
+      const ana = await staff("coach", cls.branchId);
+      const beto = await staff("coach", cls.branchId);
+      await regalos(ana, 4, semana, cls);
+      // Beto pasa el umbral en dos sesiones: salen ordenadas por día y hora.
+      await regalos(beto, 4, addDays(semana, 1), cls);
+      await regalos(beto, 5, addDays(semana, 1), otra);
+      await regalos(beto, 4, semana, cls);
+
+      const res = await porProfe(adminToken, { branchId: cls.branchId });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.warnAfter).toBe(3);
+      expect(fila(res.body, ana)?.overSessions).toEqual([
+        { sessionDate: semana, startTime: cls.startTime, gifts: 4 },
+      ]);
+      expect(fila(res.body, ana)?.gifts).toBe(4);
+      expect(fila(res.body, beto)?.overSessions).toEqual([
+        { sessionDate: semana, startTime: cls.startTime, gifts: 4 },
+        { sessionDate: addDays(semana, 1), startTime: "09:30", gifts: 5 },
+        { sessionDate: addDays(semana, 1), startTime: cls.startTime, gifts: 4 },
+      ]);
+    });
+
+    it("(13) 3 regalos en tres sesiones distintas, o exactamente 3 en una, no marcan", async () => {
+      const semana = giftWeekRange(cls.today).start;
+      const otra = await otraClase({ startTime: "09:30", endTime: "10:30" });
+      const repartido = await staff("coach", cls.branchId);
+      const justo = await staff("coach", cls.branchId);
+      const dosSesiones = await staff("coach", cls.branchId);
+      await regalos(repartido, 1, semana, cls);
+      await regalos(repartido, 1, addDays(semana, 1), cls);
+      await regalos(repartido, 1, semana, otra);
+      await regalos(justo, 3, semana, cls);
+      // 3 + 3 el mismo día en dos horarios: 6 en la semana, ninguna sesión pasa.
+      await regalos(dosSesiones, 3, semana, cls);
+      await regalos(dosSesiones, 3, semana, otra);
+
+      const res = await porProfe(adminToken, { branchId: cls.branchId });
+
+      expect(res.body.total).toBe(3 + 3 + 6);
+      expect(fila(res.body, repartido)?.overSessions).toEqual([]);
+      expect(fila(res.body, justo)?.overSessions).toEqual([]);
+      expect(fila(res.body, dosSesiones)?.gifts).toBe(6);
+      expect(fila(res.body, dosSesiones)?.overSessions).toEqual([]);
+    });
+
+    it("(14) los anulados no cuentan: 4 en una sesión con uno anulado no marca", async () => {
+      const semana = giftWeekRange(cls.today).start;
+      const noMarca = await staff("coach", cls.branchId);
+      const marca = await staff("coach", cls.branchId);
+      await regalos(noMarca, 4, semana, cls, 1);
+      // 5 con uno anulado: quedan 4 vigentes y marca con 4, no con 5.
+      await regalos(marca, 5, semana, cls, 1);
+
+      const res = await porProfe(adminToken, { branchId: cls.branchId });
+
+      expect(fila(res.body, noMarca)?.gifts).toBe(3);
+      expect(fila(res.body, noMarca)?.overSessions).toEqual([]);
+      expect(fila(res.body, marca)?.overSessions).toEqual([
+        { sessionDate: semana, startTime: cls.startTime, gifts: 4 },
+      ]);
+    });
+
+    it("(15) con el umbral en 2, la sesión de 3 regalos queda marcada", async () => {
+      const semana = giftWeekRange(cls.today).start;
+      const tres = await staff("coach", cls.branchId);
+      const dos = await staff("coach", cls.branchId);
+      await regalos(tres, 3, semana, cls);
+      await regalos(dos, 2, semana, cls);
+      await setCoachGiftWarnAfter(app.db, GIFT_CTX, 2);
+
+      const res = await porProfe(adminToken, { branchId: cls.branchId });
+
+      expect(res.body.warnAfter).toBe(2);
+      expect(fila(res.body, tres)?.overSessions).toEqual([
+        { sessionDate: semana, startTime: cls.startTime, gifts: 3 },
+      ]);
+      expect(fila(res.body, dos)?.overSessions).toEqual([]);
+    });
+
+    it("(16) el admin_sede no ve marcadas las sesiones de una sede ajena", async () => {
+      const adminSede = await staff("admin_sede", cls.branchId);
+      const propio = await staff("coach", cls.branchId);
+      const otra = await otraClase({ tz: "Pacific/Auckland" });
+      const ajeno = await staff("coach", otra.branchId);
+      const semanaPropia = giftWeekRange(cls.today).start;
+      const semanaAjena = giftWeekRange(otra.today).start;
+      await regalos(propio, 4, semanaPropia, cls);
+      await regalos(ajeno, 4, semanaAjena, otra);
+
+      const delAdminSede = await porProfe(adminSede.token);
+      // Control: el admin del gimnasio sí ve la marca de la sede ajena.
+      const delAdmin = await porProfe(adminToken, { branchId: otra.branchId });
+
+      expect(delAdminSede.statusCode).toBe(200);
+      expect(fila(delAdminSede.body, propio)?.overSessions).toEqual([
+        { sessionDate: semanaPropia, startTime: cls.startTime, gifts: 4 },
+      ]);
+      expect(fila(delAdminSede.body, ajeno)).toBeUndefined();
+      expect(fila(delAdmin.body, ajeno)?.overSessions).toEqual([
+        { sessionDate: semanaAjena, startTime: otra.startTime, gifts: 4 },
+      ]);
+    });
+
+    it("(17) el gimnasio 2 no ve la marca de los profes del gimnasio 1", async () => {
+      await setModuleFlag(app, TENANT_DOS, "templo-gamification", true);
+      const semana = giftWeekRange(cls.today).start;
+      const coach = await staff("coach", cls.branchId);
+      await regalos(coach, 4, semana, cls);
+      // El umbral del gimnasio 1 no se filtra al gimnasio 2.
+      await setCoachGiftWarnAfter(app.db, GIFT_CTX, 2);
+
+      const propio = await porProfe(adminToken, { branchId: cls.branchId });
+      const ajeno = await porProfe(gym2.adminToken);
+
+      expect(fila(propio.body, coach)?.overSessions).toHaveLength(1);
+      expect(ajeno.statusCode).toBe(200);
+      expect(ajeno.body.coaches).toEqual([]);
+      expect(ajeno.body.warnAfter).toBe(3);
     });
   });
 });
