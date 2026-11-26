@@ -19,6 +19,7 @@ import {
 } from "../finance";
 import { EnrollmentService } from "../programs/enrollment-service";
 import { handleServiceError } from "../shared/error-handler";
+import { BadRequestError } from "../shared/errors";
 import { assertTenant } from "../shared/tenant";
 import { InsufficientBalanceError } from "../aura";
 import type {
@@ -67,29 +68,41 @@ import { attachCountryScope } from "../shared/country-scope";
 
 /**
  * Fase 176 Plan 10 (MOD-02): forma HTTP del body de assign/change-plan.
- * `schemas.ts` sigue validando `auraSpend`/`boardingPass` en el JSON schema
- * (no se toca) — el tipo CORE `AssignPlanInput` ya no los declara (borrados
- * en este plan, T-176-28). Este tipo es la frontera HTTP: existe únicamente
- * para que `pricingModuleInput` pueda leerlos del body crudo antes de
- * empaquetarlos en `moduleInput`.
+ * `schemas.ts` sigue declarando `auraSpend`/`boardingPass` en el JSON schema
+ * — el tipo CORE `AssignPlanInput` ya no los declara (borrados en este plan,
+ * T-176-28). Este tipo es la frontera HTTP: existe para que
+ * `pricingModuleInput` pueda leer `boardingPass` del body crudo antes de
+ * empaquetarlo en `moduleInput`. `auraSpend` se conserva SOLO para tipar el
+ * rechazo de `rejectLegacyAuraSpend` (fase 218, D-14).
  */
 type AssignPlanRequestBody = AssignPlanInput & {
   auraSpend?: number;
   boardingPass?: boolean;
 };
 
+export const LEGACY_AURA_SPEND_MESSAGE = "El descuento por Aura ya no existe.";
+
+/**
+ * Fase 218 (D-14, milestone D-05): el descuento por Aura por tramos se cerró.
+ * El schema sigue declarando `auraSpend` SOLO para que Ajv no lo descarte en
+ * silencio (removeAdditional) y este rechazo lo vea. Vale con el módulo
+ * templo-gamification prendido o apagado porque corre antes del filter
+ * `pricing.adjust` y antes de llamar al servicio.
+ */
+function rejectLegacyAuraSpend(value: unknown): void {
+  if (value !== undefined) throw new BadRequestError(LEGACY_AURA_SPEND_MESSAGE);
+}
+
 /**
  * Fase 176 Plan 08 (MOD-02): arma el sobre opaco `moduleInput` que
  * `assignPlan`/`changePlan` reenvían tal cual a `resolvePlanPrice` para el
- * filter `pricing.adjust`. Solo las claves del body YA VALIDADO por el
- * schema JSON (`schemas.ts`, sin tocar) que vengan definidas — el contrato
- * HTTP queda byte-idéntico, esto es puro armado del envelope server-side.
+ * filter `pricing.adjust`. Desde la fase 218 solo lleva `boardingPass`
+ * (cuando viene definido): `auraSpend` ya no entra, se rechaza antes.
  */
 function pricingModuleInput(
   body: AssignPlanRequestBody,
 ): Record<string, unknown> {
   const moduleInput: Record<string, unknown> = {};
-  if (body.auraSpend !== undefined) moduleInput.auraSpend = body.auraSpend;
   if (body.boardingPass !== undefined) {
     moduleInput.boardingPass = body.boardingPass;
   }
@@ -382,6 +395,7 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       // campos solo-server del spread: recorderRole, idempotencyKey,
       // cashRegisterIdOverride, createdMemberId y endDateOverride.
       try {
+        rejectLegacyAuraSpend(request.body.auraSpend);
         const ctx = assertTenant(request.scope, "subscriptions.assign");
         const subscription = await subscriptionService.assignPlan(
           ctx,
@@ -440,6 +454,7 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       // campos solo-server del spread: recorderRole, idempotencyKey,
       // cashRegisterIdOverride y createdMemberId.
       try {
+        rejectLegacyAuraSpend(request.body.auraSpend);
         const ctx = assertTenant(request.scope, "subscriptions.changePlan");
         const subscription = await subscriptionService.changePlan(
           ctx,
@@ -728,14 +743,13 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
     { schema: pricingPreviewSchema },
     async (request, reply) => {
       try {
+        rejectLegacyAuraSpend(request.query.auraSpend);
         const preview = await subscriptionService.getPricingPreview(
           assertTenant(request.scope, "subscriptions.pricingPreview"),
           request.params.userId,
           request.query.planId,
           request.query.priceType,
-          request.query.auraSpend !== undefined
-            ? { auraSpend: request.query.auraSpend }
-            : {},
+          {},
         );
         return preview;
       } catch (err: unknown) {

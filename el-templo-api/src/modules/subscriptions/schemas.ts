@@ -595,6 +595,7 @@ export const assignPlanSchema = {
           pattern: "^\\d{4}-\\d{2}-\\d{2}$",
         },
       },
+      // Declarado solo para rechazarlo con 400 (D-14 de la 218), ver rejectLegacyAuraSpend
       auraSpend: { type: "integer", minimum: 0 },
       priceOverrideAmount: { type: "integer", minimum: 0 },
       amountReceived: { type: "integer", minimum: 0 },
@@ -650,6 +651,7 @@ export const changePlanSchema = {
         enum: ["cash", "transfer", "card", "direct_debit"],
       },
       scheduleIds: { type: "array", items: { type: "integer" }, minItems: 1 },
+      // Declarado solo para rechazarlo con 400 (D-14 de la 218), ver rejectLegacyAuraSpend
       auraSpend: { type: "integer", minimum: 0 },
       priceOverrideAmount: { type: "integer", minimum: 0 },
       amountReceived: { type: "integer", minimum: 0 },
@@ -1061,6 +1063,7 @@ export const pricingPreviewSchema = {
         type: "string",
         enum: ["regular", "zero", "credit_card"],
       },
+      // Declarado solo para rechazarlo con 400 (D-14 de la 218), ver rejectLegacyAuraSpend
       auraSpend: { type: "integer", minimum: 0 },
     },
   },

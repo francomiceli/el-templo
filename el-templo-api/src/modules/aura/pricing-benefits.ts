@@ -39,6 +39,14 @@
 // Este handler es el ÚNICO lector legítimo de `moduleInput.auraSpend` /
 // `moduleInput.boardingPass` — los estrecha con `typeof`, nunca con `as`
 // (T-176-16).
+//
+// FASE 218 (D-14): NINGUNA RUTA HTTP LLENA `moduleInput.auraSpend`
+// -----------------------------------------------------------------
+// Desde la fase 218 el descuento por Aura por tramos está cerrado:
+// `subscriptions/routes.ts` rechaza con 400 todo `auraSpend` (assign,
+// change-plan y pricing-preview) antes de llegar al servicio. La rama de
+// tramos de este handler queda apagada a propósito (decisión 22 del
+// planificador): el código se conserva, pero nada la alimenta.
 import { and, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { BadRequestError, ConflictError } from "../shared/errors";

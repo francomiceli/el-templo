@@ -6,12 +6,14 @@
  * POR QUÉ EXISTE ESTE ARCHIVO
  * ----------------------------
  * `getPricingPreview`/`assignPlan` ya no conocen `auraSpend`/`boardingPass` —
- * viajan opacos en `moduleInput` y los interpreta el handler de
+ * `boardingPass` viaja opaco en `moduleInput` y lo interpreta el handler de
  * `templo-gamification` (`aura/pricing-benefits.ts`) SOLO si el módulo está
  * habilitado (`HookRegistry.runFilter`, `shared/hooks.ts`). Este archivo es
- * la prueba de que, con el módulo apagado, esos dos campos son INERTES (se
- * ignoran, nunca explotan) y que el resto de la cadena de pricing —core,
- * `subscriptions/pricing.ts`— sigue cobrando exactamente igual.
+ * la prueba de que, con el módulo apagado, `boardingPass` es INERTE (se
+ * ignora, nunca explota) y que el resto de la cadena de pricing —core,
+ * `subscriptions/pricing.ts`— sigue cobrando exactamente igual. `auraSpend`,
+ * desde la fase 218 (D-14), se rechaza con 400 con el módulo prendido o
+ * apagado (`subscriptions/routes.ts`, `rejectLegacyAuraSpend`).
  *
  * ESTRATEGIA: TENANT 1, FLAG APAGADO EXPLÍCITO
  * -----------------------------------------------
@@ -27,7 +29,8 @@
  *
  * QUÉ CUBRE CADA CASO
  * -----------------------
- *   1. `auraSpend` en el body: ignorado, 201, precio BASE, saldo AURA intacto.
+ *   1. `auraSpend` en el body: rechazado con 400 (D-14 de la 218), sin
+ *      cobro y con el saldo AURA intacto.
  *   2. `boardingPass` en el body: ignorado, 201, precio BASE (no Zero), el
  *      pase NO se consume (ni en la sub ni en `users.boarding_pass_used`).
  *   3. El core (override + referidos) sigue funcionando con el módulo OFF —
@@ -35,15 +38,22 @@
  *   4. El preview conserva TODOS los campos con valores neutros (Pitfall 5
  *      del plan: el PoS del admin lee esos campos y CI no typechequea el
  *      admin — un `undefined` rompe distinto a un `0`/`[]`/`false`).
- *   5. Contraste: el mismo assign del caso 1, con el módulo PRENDIDO, sí
- *      aplica el descuento AURA — para que los casos 1-4 no puedan pasar
- *      por la razón equivocada (p.ej. un bug que ignora `auraSpend` SIEMPRE).
+ *   5. Contraste: el mismo assign del caso 1, con el módulo PRENDIDO, también
+ *      da 400 (D-14 de la 218): el rechazo no depende del flag.
  *
  * COMO CORRERLO
  * -------------
  *   pnpm exec vitest run --no-file-parallelism test/tenancy/mod-02-pricing-module-off.test.ts --hookTimeout=250000
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { createTestApp, getAuthToken, cleanAllTestData } from "../helpers";
@@ -117,7 +127,7 @@ describe("MOD-02 — pricing con templo-gamification apagado", () => {
     );
   }
 
-  it("auraSpend ignorado, no error: precio base y el saldo AURA no se mueve", async () => {
+  it("auraSpend rechazado con el módulo apagado: 400 y el saldo AURA no se mueve (D-14 de la 218)", async () => {
     await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", false);
 
     const plan = await createPlan(app, adminToken, { priceRegular: 10000 });
@@ -131,10 +141,8 @@ describe("MOD-02 — pricing con templo-gamification apagado", () => {
       auraSpend: 2000,
     });
 
-    expect(res.statusCode).toBe(201);
-    expect(res.body.pricePaid).toBe(10000);
-    expect(res.body.auraDiscount).toBe(null);
-    expect(res.body.auraDiscountPercent).toBe(null);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.pricePaid).toBeUndefined();
 
     const [balanceRow] = await app.db
       .select({ balance: schema.auraBalances.balance })
@@ -142,7 +150,7 @@ describe("MOD-02 — pricing con templo-gamification apagado", () => {
       .where(eq(schema.auraBalances.userId, member.id as number));
     expect(
       balanceRow?.balance,
-      "el módulo apagado no debe descontar saldo AURA — el filter no corrió",
+      "el rechazo ocurre antes de tocar el saldo AURA",
     ).toBe(2000);
   });
 
@@ -261,7 +269,7 @@ describe("MOD-02 — pricing con templo-gamification apagado", () => {
     expect(body.finalPrice).toBe(10000);
   });
 
-  it("contraste: el mismo assign con el módulo PRENDIDO sí aplica el descuento AURA", async () => {
+  it("contraste: con el módulo PRENDIDO también es 400 (D-14 de la 218)", async () => {
     await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", true);
 
     const plan = await createPlan(app, adminToken, { priceRegular: 10000 });
@@ -275,9 +283,7 @@ describe("MOD-02 — pricing con templo-gamification apagado", () => {
       auraSpend: 2000,
     });
 
-    expect(res.statusCode).toBe(201);
-    expect(res.body.pricePaid).toBe(8000);
-    expect(res.body.auraDiscount).toBe(2000);
-    expect(res.body.auraDiscountPercent).toBe(20);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.pricePaid).toBeUndefined();
   });
 });
