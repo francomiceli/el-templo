@@ -41,6 +41,18 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
   - "Para definir los tipos de grupos hay que discutir en profundidad", con investigación de buenas prácticas en fitness, salud y wellness (`research/accionables-profes-buenas-practicas.md`).
   - Va dentro de este milestone, como fase propia del lado del admin.
 
+## Nombres
+
+- **D-15. Los nombres que ve el alumno usan las palabras de El Templo.** "Tengo un problema con la palabra 'ranking' en general, me parece muy genérica y hasta contraproducente, y de alguna manera en todo este milestone no estamos usando nada de las palabras del templo que tienen un sentido dentro de la narrativa". Decidido en el discuss de la 218 (2026-11-26):
+  - La pestaña de comunidad se llama **Ágora**.
+  - La lista de quienes más Aura sumaron en la semana se llama **Olimpo**. No se usa "ranking" en nada que vea el alumno.
+  - **Sesión y clase:** primero dijo "regularizar en sesión" y después "dejá lo de clase y sesión como está hasta ahora". Lectura de Claude: no se barren los textos de la app ni los de estos documentos, que siguen mezclando las dos palabras. No entra ninguna tarea de reemplazo en el milestone.
+  - Los eventos se llaman **encuentros**. "Podría ser encuentros por ahora o buscar una palabra griega"; vistas Panegiria, Agón y Simposio, quedó "encuentros también".
+  - La sección que junta Guía, músculos y Planes se llama **Oráculo** ("Oráculo está bien"). "Tu camino" quedó descartado ("no sirve"). Cierra el nombre pendiente de D-06. La barra de abajo queda: Mi Templo, Ágora, Entrenar, Reservas, Oráculo.
+  - Fuentes de vocabulario: `.docs/brand-landing/spec*.md` (reglas de la landing) y `.docs/brand-landing/agora-prd.md` (documento Ágora de 2025, solo como fuente de palabras, no de alcance), en el checkout principal.
+  - Los identificadores internos (COM-, EVT-, nombres de tablas y rutas) no cambian. Las pantallas del admin quedan fuera de esta regla (interpretación de Claude, sin confirmar).
+  - Aviso: "Olimpo" se cruza con "Olympic", el escalón más alto de los niveles del documento Ágora, si algún día se hacen los niveles (D-11).
+
 ## Avisos de Claude que Franco escuchó y dejó como están
 
 - El ranking semanal por Aura favorece a los planes grandes: con plan de 2 clases por semana se suman unos 10 puntos de clases por semana, contra unos 30 de quien viene todos los días. Se mide desde el primer día en vez de resolverlo ahora.

@@ -14,7 +14,7 @@
 - ✅ **Fuera de milestone, en master/prod (2026-10-28)** — 193 Comunicaciones, 194 Invitaciones, 197 Entrenar (tabs/Libre/Desafíos ocultos por flag), 199 Rediseño Mi Templo, 200 Anatomía, 201 Conquer v2 (tab oculta), 202 Conquer tutoriales, 204 Usuarios Wellhub
 - ✅ **Fuera de milestone** — 203 Carga sin parpadeos EN MASTER 2026-10-28 (app 1.9.2)
 - 📦 **Archivada / en espera** — 196 Personalizados + Conquer v1 (archivada, reemplazada por 201; tag `archive/196-personalizados`); 198 AURA configurable por fuente (en espera, sin planificar)
-- 🆕 **Comunidad 2 (fuera de v6.1)** — Phases 218-222: cimientos de visibilidad, eventos, barra de abajo, pestaña Comunidad y accionables para el profe. Creado el 2026-11-26, sin discutir. Rama `feat/comunidad-2` (worktree `et-comunidad-2`). Detalle al final de este documento y en `.planning/comunidad-2/`
+- 🆕 **Comunidad 2 (fuera de v6.1)** — Phases 218-222: cimientos de visibilidad, Encuentros, barra de abajo con Oráculo, pestaña Ágora con el Olimpo y accionables para el profe. Creado el 2026-11-26, sin discutir. Rama `feat/comunidad-2` (worktree `et-comunidad-2`). Detalle al final de este documento y en `.planning/comunidad-2/`
 
 > El detalle de las fases 1-178 vive en los archivos de milestone (`milestones/v6.0-ROADMAP.md`, `milestones/v5.8-ROADMAP.md`) y en `MILESTONES.md`. Este documento arranca en la fase 181 e incluye las fases 193-204, que corren fuera del milestone v6.1.
 
@@ -1443,7 +1443,7 @@ Plans:
 
 ## Milestone: Comunidad 2 (fases 218-222, fuera de v6.1)
 
-Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 2026-11-26. Decisiones D-01..D-14 en `.planning/comunidad-2/DECISIONES.md`; método, alcance y datos de partida en `.planning/comunidad-2/MILESTONE.md`; requisitos en `.planning/comunidad-2/REQUISITOS.md`. Rama `feat/comunidad-2` (worktree `et-comunidad-2`), fases secuenciales. Las fases 218 a 221 salen juntas a tiendas.
+Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 2026-11-26. Decisiones D-01..D-15 en `.planning/comunidad-2/DECISIONES.md` (los nombres que ve el alumno están en D-15: Ágora, Olimpo, Encuentros, Oráculo); método, alcance y datos de partida en `.planning/comunidad-2/MILESTONE.md`; requisitos en `.planning/comunidad-2/REQUISITOS.md`. Rama `feat/comunidad-2` (worktree `et-comunidad-2`), fases secuenciales. Las fases 218 a 221 salen juntas a tiendas.
 
 ### Phase 218: Cimientos — visibilidad por partes y Aura de profes
 
@@ -1452,7 +1452,7 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 **Requirements**: VIS-01, VIS-02, VIS-03, VIS-04, PROF-01, PROF-02, PROF-03
 **Success Criteria**:
 
-1. Desde el Perfil, un alumno se oculta de todo con un interruptor, o solo de la lista de anotados o solo del ranking
+1. Desde el Perfil, un alumno se oculta de todo con un interruptor, o solo de la lista de anotados o solo del Olimpo
 2. Un alumno oculto sigue recibiendo Aura por sus clases y la ve en su detalle
 3. Los alumnos de España y los menores de 18 siguen ocultos por defecto, y nadie que ya eligió cambia de estado con la migración
 4. Gerencia fija el cupo de Aura de los profes y ve en Comunidad cuándo un profe lo supera (si además bloquea el regalo se define en el discuss)
@@ -1460,46 +1460,46 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 
 **Plans:** sin planificar
 
-### Phase 219: Eventos
+### Phase 219: Encuentros
 
-**Goal**: El Templo puede publicar eventos propios, los alumnos se anotan y ven quiénes van, y el próximo evento aparece en Mi Templo
+**Goal**: El Templo puede publicar encuentros propios (los eventos, con el nombre de D-15), los alumnos se anotan y ven quiénes van, y el próximo encuentro aparece en Mi Templo
 **Depends on**: Fase 218 (la lista de quiénes van usa la visibilidad)
 **Requirements**: EVT-01, EVT-02, EVT-03, EVT-04, EVT-05, EVT-06
 **Success Criteria**:
 
-1. El staff crea un evento de una sola fecha un domingo, y otro que se repite, sin armar un horario semanal ni cortarlo a mano
+1. El staff crea un encuentro de una sola fecha un domingo, y otro que se repite, sin armar un horario semanal ni cortarlo a mano
 2. Un alumno se anota, ve quiénes van y puede darse de baja
-3. El staff toma asistencia del evento y cada asistente recibe el Aura fijada para ese evento
-4. Mi Templo muestra el próximo evento más cercano con la cantidad de anotados
+3. El staff toma asistencia del encuentro y cada asistente recibe el Aura fijada para ese encuentro
+4. Mi Templo muestra el próximo encuentro más cercano con la cantidad de anotados
 
 **Plans:** sin planificar
 
-### Phase 220: Barra de abajo — Guía y Planes en una sola sección
+### Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección)
 
-**Goal**: Guía y Planes viven en una sola sección con nombre nuevo, y queda libre un lugar en la barra de abajo para Comunidad
+**Goal**: Guía y Planes viven en una sola sección llamada Oráculo, y queda libre un lugar en la barra de abajo para Ágora
 **Depends on**: nada. Se publica junto con la 221
 **Requirements**: NAV-01, NAV-02, NAV-03, NAV-04
 **Success Criteria**:
 
-1. La sección nueva muestra tres tarjetas: las dos que hoy tiene Guía y una tercera con los planes
-2. Su botón está donde hoy está Planes, y Comunidad donde hoy está Guía
+1. Oráculo muestra tres tarjetas: las dos que hoy tiene Guía y una tercera con los planes
+2. Su botón está donde hoy está Planes, y Ágora donde hoy está Guía
 3. Las notificaciones, enlaces y la apertura automática de "Empezá acá" siguen llegando a su contenido
-4. El nombre de la sección y el diseño salen de un sketch elegido por Franco
+4. El diseño sale de un sketch elegido por Franco (el nombre ya está decidido: Oráculo)
 
 **Plans:** sin planificar. Requiere `/gsd-sketch` y UI-SPEC
 
-### Phase 221: Pestaña Comunidad — ranking de la semana y eventos
+### Phase 221: Ágora — Olimpo de la semana y encuentros
 
-**Goal**: Comunidad muestra quiénes más Aura sumaron esta semana y todos los eventos próximos
+**Goal**: Ágora muestra el Olimpo (quiénes más Aura sumaron esta semana) y todos los encuentros próximos
 **Depends on**: Fases 218, 219 y 220. Absorbe la fase 216
 **Requirements**: COM-01, COM-02, COM-03, COM-04, COM-05, COM-06, COM-07
 **Success Criteria**:
 
 1. Un alumno con plan de una sede ve la lista de su sede y la general; uno con plan de todas las sedes puede ver además la de cada sede
 2. La lista se reinicia cada semana y los empates se ordenan con una regla que el alumno puede leer
-3. No aparece nadie que se haya ocultado del ranking ni ningún menor de 18
+3. No aparece nadie que se haya ocultado del Olimpo ni ningún menor de 18
 4. Un alumno de Barcelona oculto ve un aviso para mostrarse, y al aceptarlo aparece en la lista
-5. Todos los eventos próximos se ven en Comunidad y el alumno se anota desde ahí
+5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
 **Plans:** sin planificar. Requiere `/gsd-sketch` y UI-SPEC
 

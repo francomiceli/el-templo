@@ -2,10 +2,12 @@
 
 Cada requisito pertenece a una sola fase. Los detalles abiertos se cierran en el discuss de su fase.
 
+Nombres que ve el alumno (D-15): la pestaña de comunidad es **Ágora**, la lista de la semana es el **Olimpo**, los eventos son **encuentros** y la sección de Guía y Planes es **Oráculo**. Los identificadores (COM, EVT, NAV) no cambian. "Comunidad" a secas queda para la pantalla del admin (Gerencia → Comunidad).
+
 ## Visibilidad (VIS)
 
 - [ ] **VIS-01**: El alumno puede mostrarse u ocultarse de todos los registros de comunidad con un solo interruptor desde su Perfil
-- [ ] **VIS-02**: El alumno puede mostrarse u ocultarse por separado en cada registro (lista de anotados, ranking)
+- [ ] **VIS-02**: El alumno puede mostrarse u ocultarse por separado en cada registro (lista de anotados, Olimpo)
 - [ ] **VIS-03**: El alumno que se oculta sigue sumando Aura y viendo la suya
 - [ ] **VIS-04**: Los valores por defecto actuales se conservan: los alumnos de España y los menores de 18 arrancan ocultos
 
@@ -15,31 +17,31 @@ Cada requisito pertenece a una sola fase. Los detalles abiertos se cierran en el
 - [ ] **PROF-02**: Gerencia ve en Comunidad cuándo un profe se aleja del resto en Aura regalada
 - [ ] **PROF-03**: El servidor rechaza el descuento por Aura viejo aunque alguien lo envíe
 
-## Eventos (EVT)
+## Encuentros (EVT)
 
-- [ ] **EVT-01**: El staff puede crear un evento con fecha única o con repetición, en cualquier día de la semana incluido el domingo, con cupo y sede
-- [ ] **EVT-02**: El alumno puede anotarse a un evento y darse de baja
-- [ ] **EVT-03**: El alumno puede ver quiénes van a un evento, respetando la visibilidad de cada uno
-- [ ] **EVT-04**: El staff puede tomar asistencia de un evento, por QR o a mano
-- [ ] **EVT-05**: Asistir a un evento da el Aura que el staff le fijó a ese evento
-- [ ] **EVT-06**: El alumno ve en Mi Templo el próximo evento más cercano, con cuántos van
+- [ ] **EVT-01**: El staff puede crear un encuentro con fecha única o con repetición, en cualquier día de la semana incluido el domingo, con cupo y sede
+- [ ] **EVT-02**: El alumno puede anotarse a un encuentro y darse de baja
+- [ ] **EVT-03**: El alumno puede ver quiénes van a un encuentro, respetando la visibilidad de cada uno
+- [ ] **EVT-04**: El staff puede tomar asistencia de un encuentro, por QR o a mano
+- [ ] **EVT-05**: Asistir a un encuentro da el Aura que el staff le fijó a ese encuentro
+- [ ] **EVT-06**: El alumno ve en Mi Templo el próximo encuentro más cercano, con cuántos van
 
 ## Barra de abajo (NAV)
 
-- [ ] **NAV-01**: El alumno encuentra en una sola sección lo que hoy está en Guía (dos tarjetas) y en Planes (una tercera tarjeta)
-- [ ] **NAV-02**: Esa sección ocupa en la barra de abajo el lugar que hoy tiene Planes, con un nombre nuevo
-- [ ] **NAV-03**: Comunidad ocupa en la barra de abajo el lugar que hoy tiene Guía
+- [ ] **NAV-01**: El alumno encuentra en una sola sección, Oráculo, lo que hoy está en Guía (dos tarjetas) y en Planes (una tercera tarjeta)
+- [ ] **NAV-02**: Oráculo ocupa en la barra de abajo el lugar que hoy tiene Planes
+- [ ] **NAV-03**: Ágora ocupa en la barra de abajo el lugar que hoy tiene Guía
 - [ ] **NAV-04**: Los enlaces y avisos que hoy llevan a Guía o a Planes siguen llegando al contenido correcto
 
-## Pestaña Comunidad (COM)
+## Ágora (COM)
 
-- [ ] **COM-01**: El alumno ve la lista de quienes más Aura sumaron esta semana en su sede
+- [ ] **COM-01**: El alumno ve el Olimpo: la lista de quienes más Aura sumaron esta semana en su sede
 - [ ] **COM-02**: El alumno con plan de todas las sedes puede ver la lista de cada sede
 - [ ] **COM-03**: El alumno puede ver la lista general
 - [ ] **COM-04**: Los empates se resuelven con una regla escrita y visible
-- [ ] **COM-05**: La lista no muestra a quien se ocultó del ranking ni a menores de 18
+- [ ] **COM-05**: La lista no muestra a quien se ocultó del Olimpo ni a menores de 18
 - [ ] **COM-06**: El alumno de Barcelona que está oculto ve un aviso que lo invita a mostrarse
-- [ ] **COM-07**: El alumno ve en Comunidad todos los eventos próximos y puede anotarse desde ahí
+- [ ] **COM-07**: El alumno ve en Ágora todos los encuentros próximos y puede anotarse desde ahí
 
 ## Accionables para el profe (ACC)
 
@@ -53,8 +55,8 @@ Cada requisito pertenece a una sola fase. Los detalles abiertos se cierran en el
 
 - Hitos por cantidad de clases y racha por semanas (D-10)
 - Niveles en el perfil y premios (D-11)
-- Filtros del ranking por ciudad y país, y "leyenda del horario"
-- Movimiento público de regalos de Aura dentro de Comunidad (idea de la fase 216)
+- Filtros del Olimpo por ciudad y país, y "leyenda del horario"
+- Movimiento público de regalos de Aura dentro de Ágora (idea de la fase 216)
 - Lista de nuevos que no vinieron en su primera semana (pasa a "Tu primer mes")
 
 ## Fuera de alcance
