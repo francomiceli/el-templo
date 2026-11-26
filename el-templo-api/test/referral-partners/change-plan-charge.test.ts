@@ -1,20 +1,18 @@
 /**
- * Fase 179 Plan 07 (D-09/D-10/D-17) — el descuento de partner one-shot y
- * "gana el mayor" (179-06, hoy sólo wireado en `assignPlan`) replicado en las
+ * Fase 179 Plan 07 (D-09/D-10/D-17) — el descuento de partner one-shot
+ * (179-06, hoy sólo wireado en `assignPlan`) replicado en las
  * otras 3 charge-paths: `changePlanNow`, `changePlanAfterCurrent` y
  * `renewSubscription`.
  *
  * Lo que estos tests defienden, en orden de importancia:
  *  1. Las 4 charge-paths aplican el descuento de partner con la MISMA regla
- *     (D-09/D-10/D-20): candidato resuelto por lectura pura, "gana el mayor"
- *     contra AURA con empate a favor del partner, columnas
+ *     (D-09/D-10/D-20): candidato resuelto por lectura pura, columnas
  *     `partner_discount_percent/amount` materializadas, vínculo consumido
- *     con `applied_reason='aplicado'` (ganó) o `'perdio_vs_aura'` (perdió
- *     pero el cargo cobró igual).
- *  2. `changePlanNow` y `renewSubscription` NO tienen bloque de descuento
- *     AURA propio (a diferencia de `assignPlan`/`changePlanAfterCurrent`) —
- *     sin competidor, el candidato se aplica directo (ver 179-07-PLAN.md
- *     Task 1 y el comentario en `service.ts` de cada método).
+ *     con `applied_reason='aplicado'`. Desde la fase 218 no hay descuento
+ *     por Aura contra el cual competir.
+ *  2. `changePlanNow` y `renewSubscription` aplican el candidato directo
+ *     (ver 179-07-PLAN.md Task 1 y el comentario en `service.ts` de cada
+ *     método).
  *  3. El consumo del beneficio es GLOBAL al socio (`benefit_status` en
  *     `partner_referrals`), no por camino de cobro (T-179-30): un beneficio
  *     ya consumido por un primer cargo no vuelve a descontar en un segundo
@@ -29,7 +27,6 @@ import {
   createMember,
   assignPlan,
   todayStr,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import { insertPartner, insertPartnerLink } from "./_helpers";
@@ -103,14 +100,6 @@ function renew(
       statusCode: res.statusCode,
       body: JSON.parse(res.body) as Record<string, unknown>,
     }));
-}
-
-async function readAuraBalance(userId: number): Promise<number> {
-  const rows = await app.db.execute(
-    sql`SELECT balance FROM aura_balances WHERE user_id = ${userId}`,
-  );
-  const list = rows[0] as unknown as Array<{ balance: number }>;
-  return list[0]?.balance ?? 0;
 }
 
 interface FullLinkRow {
@@ -302,8 +291,8 @@ describe("GET change-plan-preview — descuento de partner (paridad con changePl
   });
 });
 
-describe("changePlanAfterCurrent — descuento de partner (con bloque AURA, gana el mayor)", () => {
-  it("(1) vínculo pending 20% sin auraSpend → se aplica directo, consume el vínculo", async () => {
+describe("changePlanAfterCurrent — descuento de partner", () => {
+  it("(1) vínculo pending 20% → se aplica directo, consume el vínculo", async () => {
     const planA = await createPlan(app, adminToken, { priceRegular: 8000 });
     const planB = await createPlan(app, adminToken, {
       name: `Sched-partner B ${seq}`,
@@ -341,7 +330,7 @@ describe("changePlanAfterCurrent — descuento de partner (con bloque AURA, gana
     expect(link?.applied_reason).toBe("aplicado");
   });
 
-  it("(2) gana el partner (D-10/D-20): 30% partner vs tier AURA 10% → cobra 30%, sin gastar AURA", async () => {
+  it("(2) partner 30% → cobra 30% (10500), sin descuento por Aura", async () => {
     const planA = await createPlan(app, adminToken, { priceRegular: 8000 });
     const planB = await createPlan(app, adminToken, {
       name: `Sched-wins B ${seq}`,
@@ -363,71 +352,18 @@ describe("changePlanAfterCurrent — descuento de partner (con bloque AURA, gana
       benefitValue: 30,
       benefitStatus: "pending",
     });
-    await seedAuraBalance(app, member.id, 5000);
-    const balanceBefore = await readAuraBalance(member.id);
 
-    const res = await changePlan(member.id, planB.id, "after_current", {
-      auraSpend: 1000, // tier 10%
-    });
+    const res = await changePlan(member.id, planB.id, "after_current");
     expect(res.statusCode).toBe(201);
     const subscriptionId = res.body.id as number;
     expect(res.body.pricePaid).toBe(15000 - Math.floor(15000 * 0.3));
     expect(res.body.auraDiscount).toBeNull();
-
-    const balanceAfter = await readAuraBalance(member.id);
-    expect(balanceAfter).toBe(balanceBefore); // ni un punto gastado
 
     const subRow = await subscriptionPartnerDiscount(subscriptionId);
     expect(subRow.partner_discount_percent).toBe(30);
 
     const link = await fullLinkRow(member.id);
     expect(link?.applied_reason).toBe("aplicado");
-  });
-
-  it("(3) gana AURA: 10% partner vs tier AURA 30% → cobra 30% AURA, vínculo consumido perdio_vs_aura", async () => {
-    const planA = await createPlan(app, adminToken, { priceRegular: 8000 });
-    const planB = await createPlan(app, adminToken, {
-      name: `Sched-loses B ${seq}`,
-      priceRegular: 15000,
-    });
-    const member = await createMember(app, {
-      email: email("sched-loses"),
-      branchId: AR_BRANCH_ID,
-    });
-    await assignPlan(app, adminToken, member.id, {
-      planId: planA.id,
-      startDate: todayStr(),
-    });
-    const partner = await insertPartner(app, { benefitValue: 10 });
-    await insertPartnerLink(app, {
-      partnerId: partner.id,
-      referredId: member.id,
-      benefitType: "discount_percent",
-      benefitValue: 10,
-      benefitStatus: "pending",
-    });
-    await seedAuraBalance(app, member.id, 5000);
-
-    const res = await changePlan(member.id, planB.id, "after_current", {
-      auraSpend: 5000, // tier 30%
-    });
-    expect(res.statusCode).toBe(201);
-    const subscriptionId = res.body.id as number;
-    expect(res.body.pricePaid).toBe(15000 - Math.floor(15000 * 0.3));
-    expect(res.body.auraDiscount).toBe(5000);
-
-    const balanceAfter = await readAuraBalance(member.id);
-    expect(balanceAfter).toBe(0); // los 5000 puntos SÍ se gastaron
-
-    const subRow = await subscriptionPartnerDiscount(subscriptionId);
-    expect(subRow.partner_discount_percent).toBeNull();
-
-    const link = await fullLinkRow(member.id);
-    expect(link?.benefit_status).toBe("consumed");
-    expect(link?.applied_reason).toBe("perdio_vs_aura");
-    expect(link?.applied_percent).toBe(0);
-    expect(link?.applied_amount).toBe(0);
-    expect(link?.applied_subscription_id).toBe(subscriptionId);
   });
 
   it("(4) beneficio ya consumido → changePlanAfterCurrent NO vuelve a descontar", async () => {

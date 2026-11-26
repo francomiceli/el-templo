@@ -3,21 +3,16 @@
  * partner. Existe `test/referrals/preview-parity.test.ts` justamente porque
  * una divergencia entre preview y cobro ya pasó en producción con el
  * descuento de referidos — este archivo defiende el mismo invariante para el
- * descuento de partner, que compite contra AURA con la misma regla "gana el
- * mayor" (D-10/D-20).
+ * descuento de partner (desde la fase 218 ya no compite contra el descuento por
+ * Aura, que la API rechaza).
  *
  * Lo que estos tests defienden, en orden de importancia:
  *  1. Paridad EXACTA: el `pricePaid` del cobro real (`assignPlan`) coincide
- *     bit a bit con el `finalPrice` que el preview mostró, en los 3
- *     escenarios de "gana el mayor" (sólo partner, gana partner vs AURA,
- *     gana AURA vs partner).
+ *     bit a bit con el `finalPrice` que el preview mostró, con el
+ *     partner solo y con el partner compitiendo contra la invitación.
  *  2. El preview es SOLO LECTURA (T-179-28): dos llamadas seguidas al
  *     preview nunca cambian `benefit_status` del vínculo ni crean una
  *     comisión — sólo el cobro real (`assignPlan`) los muta.
- *  3. Cuando gana AURA, el preview reporta `partnerDiscountPercent/Amount`
- *     en null, igual que el cobro (el beneficio de partner no se refleja en
- *     el precio, aunque SÍ se consumiría con `perdio_vs_aura` en el cobro
- *     real — el preview nunca llega a tocar esa fila).
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { sql } from "drizzle-orm";
@@ -27,7 +22,6 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import {
@@ -82,12 +76,10 @@ interface PreviewBody {
 async function getPricingPreview(
   memberId: number,
   planId: number,
-  auraSpend?: number,
 ): Promise<{ statusCode: number; body: PreviewBody }> {
-  const qs = auraSpend ? `&auraSpend=${auraSpend}` : "";
   const res = await app.inject({
     method: "GET",
-    url: `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/pricing-preview?planId=${planId}&priceType=regular${qs}`,
+    url: `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/pricing-preview?planId=${planId}&priceType=regular`,
     headers: { authorization: `Bearer ${adminToken}` },
   });
   return { statusCode: res.statusCode, body: JSON.parse(res.body) };
@@ -133,7 +125,7 @@ describe("Preview↔cobro: paridad exacta del descuento de partner (D-09/D-10/D-
     expect(charge.body.pricePaid).toBe(preview.body.finalPrice);
   });
 
-  it("(2) gana el partner vs AURA (30% vs tier 10%): finalPrice del preview === pricePaid del cobro, sin gastar AURA", async () => {
+  it("(2) partner 30%: finalPrice del preview === pricePaid del cobro, sin descuento por Aura", async () => {
     const partner = await insertPartner(app, { benefitValue: 30 });
     const member = await createMember(app, {
       email: email("wins-partner"),
@@ -146,61 +138,22 @@ describe("Preview↔cobro: paridad exacta del descuento de partner (D-09/D-10/D-
       benefitValue: 30,
       benefitStatus: "pending",
     });
-    await seedAuraBalance(app, member.id, 5000);
     const plan = await createPlan(app, adminToken, { priceRegular: 15000 });
 
-    const preview = await getPricingPreview(member.id, plan.id, 1000); // tier 10%
+    const preview = await getPricingPreview(member.id, plan.id);
     expect(preview.statusCode).toBe(200);
     expect(preview.body.partnerDiscountPercent).toBe(30);
     expect(preview.body.partnerDiscountAmount).toBe(4500);
     expect(preview.body.finalPrice).toBe(10500);
-    // El preview NUNCA promete gastar AURA cuando el partner gana (T-179-28).
     expect(preview.body.discountType).toBe("none");
     expect(preview.body.auraToSpend).toBe(0);
 
     const charge = await assignPlan(app, adminToken, member.id, {
       planId: plan.id,
-      auraSpend: 1000,
     });
     expect(charge.statusCode).toBe(201);
     expect(charge.body.pricePaid).toBe(preview.body.finalPrice);
     expect(charge.body.auraDiscount).toBeNull();
-  });
-
-  it("(3) gana AURA vs partner (tier 30% vs 10%): finalPrice del preview === pricePaid del cobro, sin descuento de partner", async () => {
-    const partner = await insertPartner(app, { benefitValue: 10 });
-    const member = await createMember(app, {
-      email: email("wins-aura"),
-      branchId: AR_BRANCH_ID,
-    });
-    await insertPartnerLink(app, {
-      partnerId: partner.id,
-      referredId: member.id,
-      benefitType: "discount_percent",
-      benefitValue: 10,
-      benefitStatus: "pending",
-    });
-    await seedAuraBalance(app, member.id, 5000);
-    const plan = await createPlan(app, adminToken, { priceRegular: 15000 });
-
-    const preview = await getPricingPreview(member.id, plan.id, 5000); // tier 30%
-    expect(preview.statusCode).toBe(200);
-    // Gana AURA: el preview reporta el descuento de partner en null, igual
-    // que el cobro real (que igual consumiría el vínculo con
-    // 'perdio_vs_aura', pero eso el preview no lo hace — sólo lectura).
-    expect(preview.body.partnerDiscountPercent).toBeNull();
-    expect(preview.body.partnerDiscountAmount).toBeNull();
-    expect(preview.body.discountType).toBe("aura");
-    expect(preview.body.auraToSpend).toBe(5000);
-    expect(preview.body.finalPrice).toBe(10500); // 15000 - 30%
-
-    const charge = await assignPlan(app, adminToken, member.id, {
-      planId: plan.id,
-      auraSpend: 5000,
-    });
-    expect(charge.statusCode).toBe(201);
-    expect(charge.body.pricePaid).toBe(preview.body.finalPrice);
-    expect(charge.body.auraDiscount).toBe(5000);
   });
 
   it("(4) el preview es SOLO LECTURA: dos llamadas seguidas no cambian benefit_status ni crean comisiones", async () => {
@@ -308,9 +261,8 @@ describe("194-15: paridad preview ↔ cobro cuando el partner compite con la inv
   async function previewOf(
     memberId: number,
     planId: number,
-    auraSpend?: number,
   ): Promise<ArbiterPreviewBody> {
-    const preview = await getPricingPreview(memberId, planId, auraSpend);
+    const preview = await getPricingPreview(memberId, planId);
     expect(preview.statusCode).toBe(200);
     return preview.body as ArbiterPreviewBody;
   }
@@ -318,13 +270,11 @@ describe("194-15: paridad preview ↔ cobro cuando el partner compite con la inv
   async function charge(
     payer: { id: number; branchId: number },
     planId: number,
-    extra: Record<string, unknown> = {},
   ): Promise<number> {
     const res = await assignPlan(app, adminToken, payer.id, {
       planId,
       branchId: payer.branchId,
       startDate: todayInTz("America/Argentina/Buenos_Aires"),
-      ...extra,
     });
     expect(res.statusCode).toBe(201);
     return res.body.pricePaid as number;
@@ -374,22 +324,5 @@ describe("194-15: paridad preview ↔ cobro cuando el partner compite con la inv
     expect(preview.finalPrice).toBe(13500);
 
     expect(await charge(payer, plan.id)).toBe(preview.finalPrice);
-  });
-
-  it("(8) AURA 30% gana a partner 15% e invitación 10%: finalPrice 10500 en preview y cobro", async () => {
-    const plan = await createPlan(app, adminToken, FLAGGED);
-    const payer = await inviteeWithPartner(15);
-    await seedAuraBalance(app, payer.id, 5000);
-
-    const preview = await previewOf(payer.id, plan.id, 5000);
-    expect(preview.winningDiscount).toBe("aura");
-    expect(preview.discountType).toBe("aura");
-    expect(preview.partnerDiscountPercent).toBeNull();
-    expect(preview.invitationDiscountAmount).toBe(0);
-    expect(preview.finalPrice).toBe(10500);
-
-    expect(await charge(payer, plan.id, { auraSpend: 5000 })).toBe(
-      preview.finalPrice,
-    );
   });
 });

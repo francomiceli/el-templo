@@ -1,7 +1,6 @@
 /**
  * Fase 179 Plan 06 (D-09/D-10/D-17/D-20) — descuento de partner one-shot en
- * `assignPlan`, resolviendo "gana el mayor" contra AURA ANTES de gastar
- * puntos.
+ * `assignPlan`.
  *
  * Lo que estos tests defienden, en orden de importancia:
  *  1. El descuento reduce el precio del cargo que cualifica el vínculo y se
@@ -9,12 +8,9 @@
  *     vínculo marcado `consumed`/`applied_reason='aplicado'` (D-09).
  *  2. One-shot: un segundo cobro del mismo socio NUNCA repite el descuento
  *     (D-09) — el vínculo ya está `consumed`.
- *  3. Gana el mayor (D-10): con el partner ganando, `auraService.spend()`
- *     NUNCA se llama — el saldo AURA del socio queda BIT A BIT intacto. El
- *     empate lo gana el partner (D-20).
- *  4. Cuando gana AURA, el beneficio de partner se consume IGUAL
- *     (`applied_percent=0`, `applied_reason='perdio_vs_aura'`) — la primera
- *     cuota ya pasó (D-09/D-20).
+ *  3. Desde la fase 218 el descuento por Aura no existe (la API lo rechaza,
+ *     ver test/subscriptions/aura-spend-rejected.test.ts): el partner es el
+ *     único descuento del alta y `aura_discount` queda en null (D-10).
  *  5. Las exclusiones del descuento de referidos se heredan (D-17): paquete
  *     y especial NO reciben descuento de partner (pero SÍ generan comisión,
  *     contraste explícito con 179-05).
@@ -26,12 +22,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import * as schema from "../../src/db/schema";
-import {
-  createTestApp,
-  getAuthToken,
-  cleanAllTestData,
-  seedAuraBalance,
-} from "../helpers";
+import { createTestApp, getAuthToken, cleanAllTestData } from "../helpers";
 import {
   createPlan,
   createMember,
@@ -108,14 +99,6 @@ async function subscriptionPartnerDiscount(subscriptionId: number): Promise<{
     price_paid: number;
   }>;
   return list[0];
-}
-
-async function readAuraBalance(userId: number): Promise<number> {
-  const rows = await app.db.execute(
-    sql`SELECT balance FROM aura_balances WHERE user_id = ${userId}`,
-  );
-  const list = rows[0] as unknown as Array<{ balance: number }>;
-  return list[0]?.balance ?? 0;
 }
 
 /**
@@ -239,7 +222,7 @@ describe("Descuento de partner one-shot en assignPlan (D-09/D-10/D-17/D-20)", ()
     expect(linkAfterSecond?.applied_percent).toBe(20);
   });
 
-  it("(3) gana el partner (D-10/D-20): 30% partner vs tier AURA 10% → cobra 30%, aura_discount null, saldo AURA intacto", async () => {
+  it("(3) partner 30% (D-10): cobra 30%, aura_discount null, vínculo consumido (aplicado)", async () => {
     const partner = await insertPartner(app, { benefitValue: 30 });
     const member = await createMember(app, {
       email: email("wins-c"),
@@ -252,22 +235,16 @@ describe("Descuento de partner one-shot en assignPlan (D-09/D-10/D-17/D-20)", ()
       benefitValue: 30,
       benefitStatus: "pending",
     });
-    await seedAuraBalance(app, member.id, 5000);
-    const balanceBefore = await readAuraBalance(member.id);
     const plan = await createPlan(app, adminToken, { priceRegular: 15000 });
 
     const res = await assignPlan(app, adminToken, member.id, {
       planId: plan.id,
-      auraSpend: 1000, // tier 10%
     });
     expect(res.statusCode).toBe(201);
     const subscriptionId = res.body.id as number;
     expect(res.body.pricePaid).toBe(15000 - Math.floor(15000 * 0.3));
     expect(res.body.auraDiscount).toBeNull();
     expect(res.body.auraDiscountPercent).toBeNull();
-
-    const balanceAfter = await readAuraBalance(member.id);
-    expect(balanceAfter).toBe(balanceBefore); // ni un punto gastado
 
     const subRow = await subscriptionPartnerDiscount(subscriptionId);
     expect(subRow.partner_discount_percent).toBe(30);
@@ -277,83 +254,6 @@ describe("Descuento de partner one-shot en assignPlan (D-09/D-10/D-17/D-20)", ()
     expect(link?.benefit_status).toBe("consumed");
     expect(link?.applied_reason).toBe("aplicado");
     expect(link?.applied_percent).toBe(30);
-  });
-
-  it("(4) gana AURA: 10% partner vs tier AURA 30% → cobra 30% AURA, puntos gastados, vínculo consumido (perdio_vs_aura, applied_percent=0)", async () => {
-    const partner = await insertPartner(app, { benefitValue: 10 });
-    const member = await createMember(app, {
-      email: email("loses-d"),
-      branchId: AR_BRANCH_ID,
-    });
-    await insertPartnerLink(app, {
-      partnerId: partner.id,
-      referredId: member.id,
-      benefitType: "discount_percent",
-      benefitValue: 10,
-      benefitStatus: "pending",
-    });
-    await seedAuraBalance(app, member.id, 5000);
-    const plan = await createPlan(app, adminToken, { priceRegular: 15000 });
-
-    const res = await assignPlan(app, adminToken, member.id, {
-      planId: plan.id,
-      auraSpend: 5000, // tier 30%
-    });
-    expect(res.statusCode).toBe(201);
-    const subscriptionId = res.body.id as number;
-    expect(res.body.pricePaid).toBe(15000 - Math.floor(15000 * 0.3));
-    expect(res.body.auraDiscount).toBe(5000);
-    expect(res.body.auraDiscountPercent).toBe(30);
-
-    const balanceAfter = await readAuraBalance(member.id);
-    expect(balanceAfter).toBe(0); // los 5000 puntos SÍ se gastaron
-
-    const subRow = await subscriptionPartnerDiscount(subscriptionId);
-    expect(subRow.partner_discount_percent).toBeNull();
-    expect(subRow.partner_discount_amount).toBeNull();
-
-    const link = await fullLinkRow(member.id);
-    expect(link?.benefit_status).toBe("consumed");
-    expect(link?.applied_reason).toBe("perdio_vs_aura");
-    expect(link?.applied_percent).toBe(0);
-    expect(link?.applied_amount).toBe(0);
-    expect(link?.applied_subscription_id).toBe(subscriptionId);
-  });
-
-  it("(5) empate (D-10/D-20): 20% partner vs tier AURA 20% → gana el partner, saldo AURA intacto", async () => {
-    const partner = await insertPartner(app, { benefitValue: 20 });
-    const member = await createMember(app, {
-      email: email("tie-e"),
-      branchId: AR_BRANCH_ID,
-    });
-    await insertPartnerLink(app, {
-      partnerId: partner.id,
-      referredId: member.id,
-      benefitType: "discount_percent",
-      benefitValue: 20,
-      benefitStatus: "pending",
-    });
-    await seedAuraBalance(app, member.id, 5000);
-    const balanceBefore = await readAuraBalance(member.id);
-    const plan = await createPlan(app, adminToken, { priceRegular: 15000 });
-
-    const res = await assignPlan(app, adminToken, member.id, {
-      planId: plan.id,
-      auraSpend: 2000, // tier 20%
-    });
-    expect(res.statusCode).toBe(201);
-    const subscriptionId = res.body.id as number;
-    expect(res.body.pricePaid).toBe(15000 - Math.floor(15000 * 0.2));
-    expect(res.body.auraDiscount).toBeNull();
-
-    const balanceAfter = await readAuraBalance(member.id);
-    expect(balanceAfter).toBe(balanceBefore);
-
-    const subRow = await subscriptionPartnerDiscount(subscriptionId);
-    expect(subRow.partner_discount_percent).toBe(20);
-
-    const link = await fullLinkRow(member.id);
-    expect(link?.applied_reason).toBe("aplicado");
   });
 
   it("(6a) D-17: plan 'paquete' con vínculo vigente → SIN descuento de partner, pero SÍ genera comisión", async () => {
