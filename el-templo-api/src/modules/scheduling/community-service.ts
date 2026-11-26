@@ -13,6 +13,8 @@
 //   `member_profiles`. Un socio freemium puede no tener fila todavia.
 //
 // El `userId` sale siempre del JWT: ninguna ruta acepta el id de otra persona.
+//
+// Fase 218: general, quienes van y Olimpo (D-01, D-02, D-09).
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -26,15 +28,30 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
-import { effectiveVisible } from "./community-visibility";
+import {
+  appearsInAttendees,
+  resolveCommunityVisibility,
+  type CommunityPreferences,
+  type CommunityVisibility,
+  type DefaultVisibilityInput,
+} from "./community-visibility";
 
 type DbInstance = MySql2Database<typeof schema>;
 
 export interface ViewerCommunityState {
-  /** Visibilidad efectiva: la preferencia si existe, si no la regla por defecto. */
+  /**
+   * Aparece en quienes van: general prendido y parte prendida
+   * (= `visibility.inAttendees`).
+   */
   visible: boolean;
-  /** Preferencia guardada (`null` = rige la regla por defecto). */
+  /** Preferencia guardada de quienes van (`null` = rige la regla por defecto). */
   preference: boolean | null;
+  /** Preferencias guardadas de las tres piezas (NULL = sin elegir). */
+  preferences: CommunityPreferences;
+  /** Datos con los que se resuelven las reglas por defecto de este alumno. */
+  defaultInput: DefaultVisibilityInput;
+  /** Estado efectivo de las tres piezas (fase 218). */
+  visibility: CommunityVisibility;
   noticeSeen: boolean;
   isStaff: boolean;
   /** Plan en vigor segun `activeMemberExists`, nunca `users.status`. */
@@ -58,6 +75,8 @@ export async function getViewerCommunityState(
       branchCountry: schema.branches.country,
       branchTimezone: schema.branches.timezone,
       preference: schema.memberProfiles.communityVisible,
+      general: schema.memberProfiles.communityGeneral,
+      olimpo: schema.memberProfiles.communityOlimpo,
       noticeSeenAt: schema.memberProfiles.communityNoticeSeenAt,
     })
     .from(schema.users)
@@ -97,15 +116,27 @@ export async function getViewerCommunityState(
   const branchCountry = row.branchCountry ?? "AR";
   const todayLocal = todayInTz(row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE);
   const preference = row.preference ?? null;
+  const defaultInput: DefaultVisibilityInput = {
+    dateOfBirth: row.dateOfBirth,
+    branchCountry,
+    todayLocal,
+  };
+  const preferences: CommunityPreferences = {
+    general: row.general ?? null,
+    attendees: preference,
+    olimpo: row.olimpo ?? null,
+  };
+  const visibility = resolveCommunityVisibility({
+    ...preferences,
+    ...defaultInput,
+  });
 
   return {
-    visible: effectiveVisible({
-      preference,
-      dateOfBirth: row.dateOfBirth,
-      branchCountry,
-      todayLocal,
-    }),
+    visible: visibility.inAttendees,
     preference,
+    preferences,
+    defaultInput,
+    visibility,
     noticeSeen: row.noticeSeenAt !== null,
     isStaff: STAFF_ROLES.includes(row.role),
     hasPlanInEffect: planRows.length > 0,
@@ -115,10 +146,12 @@ export async function getViewerCommunityState(
 }
 
 /**
- * ME-01 (fase 215): de `userIds`, quienes HOY estan ocultos de las listas
- * (`effectiveVisible` con la preferencia, la edad, el pais y el dia local de la
- * sede de cada uno). Es la misma regla que filtra a los anotados. Un id que no
- * existe no figura como oculto: el llamador decide que hacer sin datos.
+ * ME-01 (fase 215): de `userIds`, quienes HOY NO aparecen en quienes van
+ * (general apagado o parte apagada; `appearsInAttendees` con las preferencias,
+ * la edad, el pais y el dia local de la sede de cada uno). Es la misma regla
+ * que filtra a los anotados. Estar fuera del Olimpo no cuenta (D-07 de la 218).
+ * Un id que no existe no figura como oculto: el llamador decide que hacer sin
+ * datos.
  */
 export async function hiddenCommunityUserIds(
   db: DbInstance,
@@ -137,6 +170,7 @@ export async function hiddenCommunityUserIds(
       branchCountry: schema.branches.country,
       branchTimezone: schema.branches.timezone,
       preference: schema.memberProfiles.communityVisible,
+      general: schema.memberProfiles.communityGeneral,
     })
     .from(schema.users)
     .leftJoin(
@@ -156,8 +190,9 @@ export async function hiddenCommunityUserIds(
     .where(and(tenantWhere(schema.users, ctx), inArray(schema.users.id, ids)));
 
   for (const row of rows) {
-    const visible = effectiveVisible({
-      preference: row.preference ?? null,
+    const visible = appearsInAttendees({
+      general: row.general ?? null,
+      attendees: row.preference ?? null,
       dateOfBirth: row.dateOfBirth,
       branchCountry: row.branchCountry ?? "AR",
       todayLocal: todayInTz(row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE, now),
