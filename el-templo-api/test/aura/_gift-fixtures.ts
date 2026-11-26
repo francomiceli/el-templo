@@ -323,6 +323,32 @@ export async function setCommunityVisible(
     .onDuplicateKeyUpdate({ set: { communityVisible: visible } });
 }
 
+/**
+ * Guarda las partes de la visibilidad (fase 218): `general`, `attendees`
+ * (quiénes van, la columna `community_visible`) y `olimpo`. Solo escribe las
+ * claves que se envían.
+ */
+export async function setCommunityParts(
+  app: FastifyInstance,
+  userId: number,
+  parts: { general?: boolean; attendees?: boolean; olimpo?: boolean },
+): Promise<void> {
+  const set: {
+    communityGeneral?: boolean;
+    communityVisible?: boolean;
+    communityOlimpo?: boolean;
+  } = {};
+  if (parts.general !== undefined) set.communityGeneral = parts.general;
+  if (parts.attendees !== undefined) set.communityVisible = parts.attendees;
+  if (parts.olimpo !== undefined) set.communityOlimpo = parts.olimpo;
+  await app.db
+    .insert(schema.memberProfiles)
+    .values(tenantValues(GIFT_CTX, { userId, ...set }))
+    .onDuplicateKeyUpdate({
+      set: Object.keys(set).length > 0 ? set : { userId },
+    });
+}
+
 /** Regalo insertado directo en `aura_gifts` (sin Aura en el ledger). */
 export async function seedGift(
   app: FastifyInstance,

@@ -53,11 +53,18 @@ import {
   seedBooking,
   seedGiftClass,
   seedMember,
+  setCommunityParts,
   setCommunityVisible,
   type GiftClass,
 } from "./_gift-fixtures";
 
 const COACH_PASSWORD = "coach-pass-215";
+
+/** Misma fecha con `years` años menos. */
+function haceAnios(today: string, years: number): string {
+  const md = today.slice(4) === "-02-29" ? "-02-28" : today.slice(4);
+  return `${Number(today.slice(0, 4)) - years}${md}`;
+}
 const ADMIN_EMAIL = "admin@test.com";
 const ADMIN_PASSWORD = "adminpass123";
 
@@ -408,9 +415,7 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
   // ── 7 y 8. receptor y plazo ────────────────────────────────────────────────
 
   describe("receptor y plazo", () => {
-    it("(7) un alumno oculto, staff o de prueba da 409 REGALO_NO_DISPONIBLE", async () => {
-      const oculto = await alumno();
-      await setCommunityVisible(app, oculto.id, false);
+    it("(7) un alumno staff o de prueba da 409 REGALO_NO_DISPONIBLE", async () => {
       const staff = await alumno();
       await hacerStaff(staff.id);
       const deprueba = await alumno();
@@ -421,13 +426,58 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
         isTrial: true,
       });
 
-      for (const objetivo of [oculto, staff, deprueba]) {
+      for (const objetivo of [staff, deprueba]) {
         const res = await darRegalo(coachToken, objetivo);
         expect(res.statusCode).toBe(409);
         expect(res.body.code).toBe("REGALO_NO_DISPONIBLE");
         expect(await filasDelRegalo(objetivo.id)).toEqual([]);
         expect(await ledgerSum(app, objetivo.id)).toBe(0);
       }
+    });
+
+    it("(7b) D-06 de la 218: el profe regala a un alumno oculto, a uno con el general apagado y a un menor sin elegir: 201 y suma el monto", async () => {
+      const oculto = await alumno();
+      await setCommunityVisible(app, oculto.id, false);
+      const sinGeneral = await alumno();
+      await setCommunityParts(app, sinGeneral.id, {
+        general: false,
+        attendees: true,
+      });
+      // Menor sin preferencia: tampoco aparece en quiénes van. (La fixture de
+      // clase no permite una sede de España sin cambiarla.)
+      const menor = await alumno();
+      await app.db
+        .update(schema.users)
+        .set({ dateOfBirth: haceAnios(cls.today, 10) })
+        .where(
+          and(
+            tenantWhere(schema.users, GIFT_CTX),
+            eq(schema.users.id, menor.id),
+          ),
+        );
+
+      for (const objetivo of [oculto, sinGeneral, menor]) {
+        const res = await darRegalo(coachToken, objetivo);
+        expect(res.statusCode).toBe(201);
+        expect(res.body.amount).toBe(2);
+        const filas = await filasDelRegalo(objetivo.id);
+        expect(filas).toHaveLength(1);
+        expect(filas[0]?.giverKind).toBe("profe");
+        expect(filas[0]?.status).toBe("vigente");
+        expect(await ledgerSum(app, objetivo.id)).toBe(2);
+      }
+    });
+
+    it("(7c) D-06 de la 218: el oculto que recibió no se puede regalar dos veces el mismo día", async () => {
+      const oculto = await alumno();
+      await setCommunityVisible(app, oculto.id, false);
+
+      expect((await darRegalo(coachToken, oculto)).statusCode).toBe(201);
+      const segundo = await darRegalo(coachToken, oculto);
+
+      expect(segundo.statusCode).toBe(409);
+      expect(await filasDelRegalo(oculto.id)).toHaveLength(1);
+      expect(await ledgerSum(app, oculto.id)).toBe(2);
     });
 
     it("(8) una clase de anteayer da 409 REGALO_VENCIDO", async () => {
@@ -446,7 +496,7 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
   // ── 9 y 10. el panel de asistencia ─────────────────────────────────────────
 
   describe("GET /api/admin/attendance/slot/:scheduleId/:date", () => {
-    it("(9) para el profe trae coachGiftAmount y el estado de cada fila: disponible, dado, no_participa y null", async () => {
+    it("(9) para el profe trae coachGiftAmount y el estado de cada fila: disponible (también el oculto, D-06), dado y null", async () => {
       const disponible = await alumno();
       const regalado = await alumno();
       const oculto = await alumno();
@@ -480,7 +530,12 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
         amount: 2,
         reason: "energia",
       });
-      expect(fila(oculto.id)?.gift?.state).toBe("no_participa");
+      // D-06 de la 218: el profe ve a todos; el oculto también queda disponible.
+      expect(fila(oculto.id)?.gift).toEqual({
+        state: "disponible",
+        amount: 2,
+        reason: null,
+      });
       expect(fila(soloReserva.id)).toBeDefined();
       expect(fila(soloReserva.id)?.gift).toBeNull();
     });
@@ -670,8 +725,8 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
         (await putSettings(adminToken, { coachGiftAmount: 5 })).statusCode,
       ).toBe(200);
       expect((await darRegalo(coachToken, b)).statusCode).toBe(201);
-      // Un rechazo no deja rastro en el ledger de c.
-      await setCommunityVisible(app, c.id, false);
+      // Un rechazo (c es staff, no elegible) no deja rastro en el ledger de c.
+      await hacerStaff(c.id);
       expect((await darRegalo(coachToken, c)).statusCode).toBe(409);
 
       for (const persona of [a, b, c]) {

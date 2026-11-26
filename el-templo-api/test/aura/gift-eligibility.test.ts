@@ -36,6 +36,7 @@ import {
   seedGiftPlan,
   seedMember,
   seedMemberWithPlan,
+  setCommunityParts,
   setCommunityVisible,
   type GiftClass,
 } from "./_gift-fixtures";
@@ -108,12 +109,13 @@ describe("Fase 215-04: elegibilidad del regalo", () => {
     return { id: person.id, attendanceId, firstName: person.firstName };
   }
 
-  async function caras(excludeUserId: number | null) {
+  async function caras(excludeUserId: number | null, includeHidden = false) {
     return listEligibleClassmates(app.db, GIFT_CTX, {
       scheduleId: cls.scheduleId,
       sessionDate: cls.sessionDate,
       excludeUserId,
       todayLocal: cls.today,
+      includeHidden,
     });
   }
 
@@ -187,6 +189,72 @@ describe("Fase 215-04: elegibilidad del regalo", () => {
       const lista = await caras(giver.id);
 
       expect(lista.map((c) => c.userId)).toEqual([visible.id]);
+    });
+
+    it("excluye a quien tiene el general apagado aunque quiénes van esté prendido (D-02, D-07 de la 218)", async () => {
+      const giver = await darAlumno();
+      const sinGeneral = await companiero();
+      await setCommunityParts(app, sinGeneral.id, {
+        general: false,
+        attendees: true,
+      });
+      const visible = await companiero();
+
+      const lista = await caras(giver.id);
+
+      expect(lista.map((c) => c.userId)).toEqual([visible.id]);
+    });
+
+    it("incluye a quien está fuera solo del Olimpo (D-07 de la 218)", async () => {
+      const giver = await darAlumno();
+      const sinOlimpo = await companiero();
+      await setCommunityParts(app, sinOlimpo.id, {
+        general: true,
+        attendees: true,
+        olimpo: false,
+      });
+
+      const lista = await caras(giver.id);
+
+      expect(lista.map((c) => c.userId)).toEqual([sinOlimpo.id]);
+    });
+
+    it("con includeHidden (el profe) entran el oculto, el de general apagado y el menor sin preferencia; staff y prueba siguen afuera (D-06 de la 218)", async () => {
+      const oculto = await companiero();
+      await setCommunityVisible(app, oculto.id, false);
+      const sinGeneral = await companiero();
+      await setCommunityParts(app, sinGeneral.id, {
+        general: false,
+        attendees: true,
+      });
+      const menor = await companiero({ dateOfBirth: yearsAgo(cls.today, 10) });
+      const staff = await companiero();
+      await app.db
+        .update(schema.users)
+        .set({ role: "coach" })
+        .where(
+          and(
+            tenantWhere(schema.users, GIFT_CTX),
+            eq(schema.users.id, staff.id),
+          ),
+        );
+      const prueba = await companiero();
+      await seedBooking(app, {
+        memberId: prueba.id,
+        scheduleId: cls.scheduleId,
+        bookingDate: cls.sessionDate,
+        isTrial: true,
+      });
+
+      const sinFlag = (await caras(null)).map((c) => c.userId);
+      const conFlag = (await caras(null, true)).map((c) => c.userId);
+
+      expect(sinFlag).toEqual([]);
+      expect([...conFlag].sort()).toEqual(
+        [oculto.id, sinGeneral.id, menor.id].sort(),
+      );
+      expect(conFlag).not.toContain(staff.id);
+      expect(conFlag).not.toContain(prueba.id);
     });
 
     it("excluye al menor sin preferencia, pero entra el menor que eligió mostrarse", async () => {
@@ -372,6 +440,33 @@ describe("Fase 215-04: elegibilidad del regalo", () => {
       expect(acceso.canGive).toBe(false);
       // #31: con plan, el unico motivo es estar oculto.
       expect(acceso.hiddenOnly).toBe(true);
+    });
+
+    it("con el general apagado no puede regalar y hiddenOnly es true (D-07 de la 218)", async () => {
+      const giver = await darAlumno();
+      await setCommunityParts(app, giver.id, {
+        general: false,
+        attendees: true,
+      });
+
+      const acceso = await giverAccess(app.db, GIFT_CTX, giver.id);
+
+      expect(acceso.canGive).toBe(false);
+      expect(acceso.hiddenOnly).toBe(true);
+    });
+
+    it("fuera solo del Olimpo puede regalar (D-07 de la 218)", async () => {
+      const giver = await darAlumno();
+      await setCommunityParts(app, giver.id, {
+        general: true,
+        attendees: true,
+        olimpo: false,
+      });
+
+      const acceso = await giverAccess(app.db, GIFT_CTX, giver.id);
+
+      expect(acceso.canGive).toBe(true);
+      expect(acceso.hiddenOnly).toBe(false);
     });
 
     it("no puede regalar quien no tiene plan en vigor", async () => {
