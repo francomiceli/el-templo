@@ -11,21 +11,22 @@
  *
  * Todos los números `toBe(N)` son la cifra REAL que produce el código de HOY
  * — no una re-derivación de la fórmula. Combos cubiertos por método:
- *   - assignPlan: base, priceOverride, boardingPass, AURA (los 4 tiers),
- *     referral, combo boardingPass+auraSpend(ignorado)+referral, y un
- *     describe aparte para el camino ES/EUR (base + AURA/referral
- *     compuestos — 176-02, hueco 1: `getBasePrice` es hoy independiente
- *     del país).
- *   - changePlanNow: NO soporta auraSpend (confirmado leyendo el código —
- *     override > boardingPass > prorrateo plano, sin branch de AURA). Cubre
- *     base (prorrateo), boardingPass (prorrateo), referral (prorrateo).
- *   - changePlanAfterCurrent: base, boardingPass, AURA (los 4 tiers —
- *     176-02, hueco 2: antes cubría 1 solo tier representativo), referral,
- *     combo boardingPass+referral.
- *   - renewSubscription: base (precio heredado), AURA heredado (asignado con
- *     AURA, luego renovado), referral evaluado fresco en la renovación.
+ *   - assignPlan: base, priceOverride, boardingPass, referral, combo
+ *     boardingPass+referral, y un describe aparte para el camino ES/EUR
+ *     (base + referral — 176-02, hueco 1: `getBasePrice` es hoy
+ *     independiente del país).
+ *   - changePlanNow: override > boardingPass > prorrateo plano. Cubre base
+ *     (prorrateo), boardingPass (prorrateo), referral (prorrateo).
+ *   - changePlanAfterCurrent: base, boardingPass, referral, combo
+ *     boardingPass+referral.
+ *   - renewSubscription: base (precio heredado), suscripción con descuento
+ *     por Aura histórico (sembrada directo en la base, luego renovada),
+ *     referral evaluado fresco en la renovación.
  *   - getChangePlanPreview: parity contra changePlanNow (base, referral).
- *   - getPricingPreview: parity contra assignPlan (base, AURA, referral).
+ *   - getPricingPreview: parity contra assignPlan (base, referral).
+ *
+ * Desde la fase 218 la API rechaza el descuento por Aura viejo (ver
+ * aura-spend-rejected.test.ts): ningún escenario lo pide por HTTP.
  *
  * Referidos: helpers.ts NO expone un createReferral — se siembra
  * directamente con SQL crudo (mismo patrón que
@@ -37,7 +38,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   createTestApp,
   getAuthToken,
@@ -51,16 +52,17 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   todayStr,
   dateOffsetStr,
 } from "./_helpers";
+import { tenantWhere } from "../../src/modules/shared/tenant";
 import { TENANT_TEMPLO } from "../fixtures/second-tenant";
 import { todayInTz } from "../../src/modules/shared/date-utils";
 
 // Cambio de plan inmediato: el prorrateo cuenta los días con la fecha de la
 // SEDE (todayForBranch), no UTC. Estos escenarios arman las fechas en hora
 // argentina para no romperse entre las 21:00 y las 24:00 AR (2026-10-08).
+const CTX = { tenantId: TENANT_TEMPLO };
 const TZ_AR = "America/Argentina/Buenos_Aires";
 const arToday = (): string => todayInTz(TZ_AR);
 function arDateOffset(days: number): string {
@@ -129,6 +131,21 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
     );
   }
 
+  /** Deja la suscripción como la dejaba un alta con descuento por Aura (que
+   * existe en producción y ya no se puede crear por la API desde la fase 218):
+   * 10% sobre 10000 = pricePaid 9000, auraDiscount 1000, auraDiscountPercent 10. */
+  async function seedHistoricAuraDiscount(subId: number): Promise<void> {
+    await app.db
+      .update(schema.subscriptions)
+      .set({ pricePaid: 9000, auraDiscount: 1000, auraDiscountPercent: 10 })
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, CTX),
+          eq(schema.subscriptions.id, subId),
+        ),
+      );
+  }
+
   // ── assignPlan ──────────────────────────────────────────────────────────
   describe("assignPlan", () => {
     it("base — priceType regular, sin descuentos", async () => {
@@ -183,34 +200,6 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       expect(res.body.boardingPassUsed).toBe(true);
     });
 
-    it.each([
-      { spend: 500, percent: 5, expected: 9500 },
-      { spend: 1000, percent: 10, expected: 9000 },
-      { spend: 2000, percent: 20, expected: 8000 },
-      { spend: 5000, percent: 30, expected: 7000 },
-    ])(
-      "AURA tier spend=$spend ($percent%) sobre base 10000",
-      async ({ spend, percent, expected }) => {
-        const plan = await createPlan(app, adminToken, {
-          priceRegular: 10000,
-        });
-        const member = await createMember(app, {
-          email: `gold-a-aura-${spend}@test.com`,
-        });
-        await seedAuraBalance(app, member.id, spend);
-
-        const res = await assignPlan(app, adminToken, member.id, {
-          planId: plan.id,
-          auraSpend: spend,
-        });
-
-        expect(res.statusCode).toBe(201);
-        expect(res.body.pricePaid).toBe(expected);
-        expect(res.body.auraDiscount).toBe(spend);
-        expect(res.body.auraDiscountPercent).toBe(percent);
-      },
-    );
-
     it("referral — descuento simétrico sobre precio de lista", async () => {
       // 194-15 D-10b: el plan lleva el flag (sin él no descuenta).
       const plan = await createPlan(app, adminToken, {
@@ -235,10 +224,8 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       expect(res.body.pricePaid).toBe(9000);
     });
 
-    it("combo triple — boardingPass + auraSpend(ignorado) + referral", async () => {
-      // Characterization: boardingPass y auraSpend son mutuamente excluyentes
-      // en el código (override > boardingPass > AURA/plain, else-if chain) —
-      // auraSpend queda SILENCIOSAMENTE ignorado cuando boardingPass=true.
+    it("combo — boardingPass + referral", async () => {
+      // Characterization: el boarding pass excluye el descuento por invitación.
       // 194-15 D-26a: el referral YA NO compone sobre el boarding pass (antes
       // 4500): el boarding pass excluye el descuento por invitación.
       const plan = await createPlan(app, adminToken, {
@@ -252,13 +239,11 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       const referred = await createMember(app, {
         email: "gold-a-triple-referred@test.com",
       });
-      await seedAuraBalance(app, referrer.id, 500);
       await seedQualifiedReferral(referrer.id, referred.id, plan.id as number);
 
       const res = await assignPlan(app, adminToken, referrer.id, {
         planId: plan.id,
         boardingPass: true,
-        auraSpend: 500,
       });
 
       expect(res.statusCode).toBe(201);
@@ -323,9 +308,8 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       expect(res.body.referralDiscountPercent).toBe(null);
     });
 
-    it("ES — auraSpend vs referral (empate de monto): gana el referral sobre el precio ES", async () => {
-      // 194-15 D-08/D-21: antes componían (8100 con AURA gastada); AURA 10% = referral
-      // 10% = 1000: empate = gana la invitación, un solo descuento, AURA no se gasta.
+    it("ES — referral sobre el precio ES", async () => {
+      // 194-15 D-08/D-21: un solo descuento, el de la invitación (10% de 10000 = 1000).
       const plan = await createPlan(app, adminToken, {
         country: "ES",
         priceRegular: 10000,
@@ -340,13 +324,11 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
         email: "gold-es-combo-referred@test.com",
         branchId: esBranchId,
       });
-      await seedAuraBalance(app, referrer.id, 1000);
       await seedQualifiedReferral(referrer.id, referred.id, plan.id as number);
 
       const res = await assignPlan(app, adminToken, referrer.id, {
         planId: plan.id,
         branchId: esBranchId,
-        auraSpend: 1000,
       });
 
       expect(res.statusCode).toBe(201);
@@ -607,152 +589,6 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       expect(res.body.pricePaid).toBe(6000);
     });
 
-    // 176-02 hueco 2: los 4 tiers de AURA_DISCOUNT_TIERS, no solo el
-    // representativo (spend=1000/10%) que cubría este describe antes. El
-    // punto exacto de riesgo es `Math.floor(basePrice * (tier.percent /
-    // 100))` (service.ts ~4463) — el off-by-one exacto que se rompería si
-    // el refactor mueve la fórmula al handler del módulo
-    // `templo-gamification` con un redondeo distinto.
-    it("AURA tier spend=500 (5%) sobre el plan destino", async () => {
-      const planA = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA A 500",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 8000,
-        priceZero: 4000,
-      });
-      const planB = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA B 500",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 12000,
-        priceZero: 6000,
-      });
-      const member = await createMember(app, {
-        email: "gold-cac-aura-500@test.com",
-      });
-      await assignPlan(app, adminToken, member.id, {
-        planId: planA.id,
-        startDate: todayStr(),
-      });
-      await seedAuraBalance(app, member.id, 500);
-
-      const res = await changeAfterCurrent(member.id as number, {
-        planId: planB.id,
-        auraSpend: 500,
-      });
-
-      expect(res.statusCode).toBe(201);
-      expect(res.body.auraDiscount).toBe(500);
-      expect(res.body.auraDiscountPercent).toBe(5);
-      expect(res.body.pricePaid).toBe(11400);
-    });
-
-    it("AURA tier spend=1000 (10%) sobre el plan destino", async () => {
-      const planA = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA A 1000",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 8000,
-        priceZero: 4000,
-      });
-      const planB = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA B 1000",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 12000,
-        priceZero: 6000,
-      });
-      const member = await createMember(app, {
-        email: "gold-cac-aura@test.com",
-      });
-      await assignPlan(app, adminToken, member.id, {
-        planId: planA.id,
-        startDate: todayStr(),
-      });
-      await seedAuraBalance(app, member.id, 1000);
-
-      const res = await changeAfterCurrent(member.id as number, {
-        planId: planB.id,
-        auraSpend: 1000,
-      });
-
-      expect(res.statusCode).toBe(201);
-      expect(res.body.auraDiscount).toBe(1000);
-      expect(res.body.auraDiscountPercent).toBe(10);
-      expect(res.body.pricePaid).toBe(10800);
-    });
-
-    it("AURA tier spend=2000 (20%) sobre el plan destino", async () => {
-      const planA = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA A 2000",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 8000,
-        priceZero: 4000,
-      });
-      const planB = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA B 2000",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 12000,
-        priceZero: 6000,
-      });
-      const member = await createMember(app, {
-        email: "gold-cac-aura-2000@test.com",
-      });
-      await assignPlan(app, adminToken, member.id, {
-        planId: planA.id,
-        startDate: todayStr(),
-      });
-      await seedAuraBalance(app, member.id, 2000);
-
-      const res = await changeAfterCurrent(member.id as number, {
-        planId: planB.id,
-        auraSpend: 2000,
-      });
-
-      expect(res.statusCode).toBe(201);
-      expect(res.body.auraDiscount).toBe(2000);
-      expect(res.body.auraDiscountPercent).toBe(20);
-      expect(res.body.pricePaid).toBe(9600);
-    });
-
-    it("AURA tier spend=5000 (30%) sobre el plan destino", async () => {
-      const planA = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA A 5000",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 8000,
-        priceZero: 4000,
-      });
-      const planB = await createPlan(app, adminToken, {
-        name: "Golden CAC AURA B 5000",
-        classesPerWeek: undefined,
-        durationDays: 30,
-        priceRegular: 12000,
-        priceZero: 6000,
-      });
-      const member = await createMember(app, {
-        email: "gold-cac-aura-5000@test.com",
-      });
-      await assignPlan(app, adminToken, member.id, {
-        planId: planA.id,
-        startDate: todayStr(),
-      });
-      await seedAuraBalance(app, member.id, 5000);
-
-      const res = await changeAfterCurrent(member.id as number, {
-        planId: planB.id,
-        auraSpend: 5000,
-      });
-
-      expect(res.statusCode).toBe(201);
-      expect(res.body.auraDiscount).toBe(5000);
-      expect(res.body.auraDiscountPercent).toBe(30);
-      expect(res.body.pricePaid).toBe(8400);
-    });
-
     it("referral — descuento simétrico sobre precio de lista destino", async () => {
       const planA = await createPlan(app, adminToken, {
         name: "Golden CAC Referral A",
@@ -862,7 +698,7 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       expect(body.pricePaid).toBe(10000);
     });
 
-    it("AURA heredado — pricePaid AURA-descontado se arrastra a la renovación", async () => {
+    it("AURA heredado — suscripción con descuento histórico renueva sobre la base", async () => {
       const plan = await createPlan(app, adminToken, {
         name: "Golden Renew AURA",
         classesPerWeek: 3,
@@ -873,13 +709,12 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       const member = await createMember(app, {
         email: "gold-renew-aura@test.com",
       });
-      await seedAuraBalance(app, member.id, 1000);
       const assigned = await assignPlan(app, adminToken, member.id, {
         planId: plan.id,
         startDate: todayStr(),
-        auraSpend: 1000,
       });
-      expect(assigned.body.pricePaid).toBe(9000);
+      expect(assigned.statusCode).toBe(201);
+      await seedHistoricAuraDiscount(assigned.body.id as number);
 
       const res = await app.inject({
         method: "POST",
@@ -931,7 +766,7 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       expect(body.pricePaid).toBe(9000);
     });
 
-    it("combo — AURA heredado + referral fresco componen", async () => {
+    it("combo — AURA heredado (sembrado) + referral fresco", async () => {
       const plan = await createPlan(app, adminToken, {
         name: "Golden Renew Combo",
         classesPerWeek: 3,
@@ -946,13 +781,12 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
       const referred = await createMember(app, {
         email: "gold-renew-combo-referred@test.com",
       });
-      await seedAuraBalance(app, referrer.id, 1000);
       const assigned = await assignPlan(app, adminToken, referrer.id, {
         planId: plan.id,
         startDate: todayStr(),
-        auraSpend: 1000,
       });
-      expect(assigned.body.pricePaid).toBe(9000);
+      expect(assigned.statusCode).toBe(201);
+      await seedHistoricAuraDiscount(assigned.body.id as number);
       await seedQualifiedReferral(referrer.id, referred.id, plan.id as number);
 
       const res = await app.inject({
@@ -1107,28 +941,6 @@ describe("Subscriptions — Pricing golden (174-02, D-06, diff cero)", () => {
 
       const assigned = await assignPlan(app, adminToken, member.id, {
         planId: plan.id,
-      });
-      expect(assigned.body.pricePaid).toBe(pv.finalPrice);
-    });
-
-    it("AURA — finalPrice del preview === pricePaid del alta real", async () => {
-      const plan = await createPlan(app, adminToken, { priceRegular: 10000 });
-      const member = await createMember(app, {
-        email: "gold-preview-pp-aura@test.com",
-      });
-      await seedAuraBalance(app, member.id, 2000);
-
-      const pv = await preview(
-        member.id as number,
-        plan.id as number,
-        "&auraSpend=2000",
-      );
-      expect(pv.discountType).toBe("aura");
-      expect(pv.finalPrice).toBe(8000);
-
-      const assigned = await assignPlan(app, adminToken, member.id, {
-        planId: plan.id,
-        auraSpend: 2000,
       });
       expect(assigned.body.pricePaid).toBe(pv.finalPrice);
     });
