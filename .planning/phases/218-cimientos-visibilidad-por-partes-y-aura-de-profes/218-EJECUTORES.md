@@ -92,3 +92,9 @@ El admin no tiene `vitest` instalado: sus tests se escriben pero no se corren (t
 ## Lecciones de la fase 218
 
 (El orquestador agrega acá una línea por plan ejecutado.)
+
+- (plan 01) `planCommunityUpdate` (en `community-visibility.ts`) devuelve SOLO las columnas a escribir y recibe las preferencias crudas (NULL = sin elegir). `attendees` es la columna `community_visible` que ya existía; `general` y `olimpo` son las columnas nuevas. `effectiveVisible` sigue exportado hasta el plan 05.
+- (plan 01) Línea de base de `vue-tsc`: app 20 errores, admin 36 (`218-TYPECHECK-BASELINE.md`). Comparar por archivo y código de error, no por número de línea.
+- (plan 01) La shell del worktree rechaza `cd` combinado con `git` y los heredocs: usar comandos simples con rutas (por ejemplo `el-templo-api/node_modules/.bin/tsc --noEmit -p el-templo-api/tsconfig.json`) y Write/Edit para crear archivos.
+- (plan 01) La API no tiene ESLint: su "lint" es `pnpm lint:tenant` más Prettier sobre los archivos tocados.
+- (plan 01) `el-templo-admin/node_modules/node_modules` ya existía de antes (symlink a sí mismo del 7 de julio): no es de esta fase, no tocarlo.
