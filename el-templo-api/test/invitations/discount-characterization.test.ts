@@ -38,7 +38,6 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import {
@@ -210,12 +209,34 @@ async function readSub(subscriptionId: number): Promise<SubRow> {
   return row;
 }
 
-async function auraBalanceOf(userId: number): Promise<number> {
-  const rows = await app.db.execute(
-    sql`SELECT balance FROM aura_balances WHERE user_id = ${userId}`,
-  );
-  const list = rows[0] as unknown as Array<{ balance: number }>;
-  return list[0]?.balance ?? 0;
+/**
+ * Estado histórico "esta sub ya tuvo descuento por Aura" (desde la 218 la API rechaza
+ * el campo viejo, así que se siembra directo en la base). La renovación reconstruye la base
+ * con `pricePaid` + montos de referido/partner y el `auraDiscountPercent`.
+ */
+async function seedHistoricAuraDiscount(
+  subscriptionId: number,
+  values: {
+    pricePaid: number;
+    auraDiscount: number;
+    auraDiscountPercent: number;
+  },
+): Promise<void> {
+  await app.db
+    .update(schema.subscriptions)
+    .set({
+      ...values,
+      referralDiscountPercent: null,
+      referralDiscountAmount: null,
+      partnerDiscountPercent: null,
+      partnerDiscountAmount: null,
+    })
+    .where(
+      and(
+        tenantWhere(schema.subscriptions, TEMPLO_CTX),
+        eq(schema.subscriptions.id, subscriptionId),
+      ),
+    );
 }
 
 type Json = Record<string, unknown>;
@@ -230,14 +251,9 @@ async function get(url: string): Promise<Json> {
   return JSON.parse(res.body) as Json;
 }
 
-async function pricingPreview(
-  userId: number,
-  planId: number,
-  auraSpend?: number,
-): Promise<Json> {
-  const qs = auraSpend ? `&auraSpend=${auraSpend}` : "";
+async function pricingPreview(userId: number, planId: number): Promise<Json> {
   return get(
-    `${SUBSCRIPTIONS_URL}/members/${userId}/subscription/pricing-preview?planId=${planId}&priceType=regular${qs}`,
+    `${SUBSCRIPTIONS_URL}/members/${userId}/subscription/pricing-preview?planId=${planId}&priceType=regular`,
   );
 }
 
@@ -336,27 +352,25 @@ describe("caracterización pre-194: assignPlan y getPricingPreview", () => {
     expect(row.partnerDiscountAmount).toBeNull();
   });
 
-  it("(b) AURA 10% + referido 10% (empate de monto) → gana la invitación, un solo descuento → 90000 y AURA NO se gasta", async () => {
-    // 194-15 D-08/D-21: gana el mayor, empate = core. Antes componían (81000, AURA gastada).
+  it("(b) referido 10% sin descuento por Aura → un solo descuento → 90000", async () => {
+    // 194-15 D-08/D-21: un solo descuento. Antes componían con AURA (81000).
     const plan = await monthPlan("Char B");
     const payer = await member("b");
     await linkQualified(payer.id, plan.id);
-    await seedAuraBalance(app, payer.id, 1000);
 
-    const preview = await pricingPreview(payer.id, plan.id, 1000);
-    // 194-15 D-08: el preview muestra que AURA NO aplicó (empate a favor del core).
+    const preview = await pricingPreview(payer.id, plan.id);
+    // 218 D-14: el preview ya no calcula descuento por Aura.
     expect(preview.discountType).toBe("none");
     expect(preview.discountAmount).toBe(0);
     expect(preview.auraToSpend).toBe(0);
     expect(preview.invitationDiscountPercent).toBe(10);
-    // 194-15 D-08: el referido va sobre la LISTA (10000), no sobre el neto de AURA (9000).
+    // 194-15 D-08: el referido va sobre la LISTA (10000).
     expect(preview.invitationDiscountAmount).toBe(10000);
     expect(preview.winningDiscount).toBe("invitation");
     expect(preview.finalPrice).toBe(90000);
 
     const res = await assignPlan(app, adminToken, payer.id, {
       planId: plan.id,
-      auraSpend: 1000,
     });
     expect(res.statusCode).toBe(201);
     const row = await readSub(res.body.id as number);
@@ -367,38 +381,6 @@ describe("caracterización pre-194: assignPlan y getPricingPreview", () => {
     expect(row.referralDiscountPercent).toBe(10);
     expect(row.referralDiscountAmount).toBe(10000);
     expect(row.partnerDiscountAmount).toBeNull();
-    // 194-15 D-21: los puntos AURA se conservan (antes se gastaban los 1000).
-    expect(await auraBalanceOf(payer.id)).toBe(1000);
-  });
-
-  it("(b2) AURA 30% (tier 5000) vs partner 10% + referido 10%: gana AURA y NADIE más descuenta → 70000", async () => {
-    // 194-15 D-21: AURA (30000) > partner/invitación (10000): un solo descuento. Antes: 63000.
-    const plan = await monthPlan("Char B2");
-    const payer = await member("b2");
-    await linkQualified(payer.id, plan.id);
-    await linkPartner(payer.id, 10);
-    await seedAuraBalance(app, payer.id, 5000);
-
-    const preview = await pricingPreview(payer.id, plan.id, 5000);
-    expect(preview.discountType).toBe("aura");
-    expect(preview.partnerDiscountPercent).toBeNull();
-    // 194-15 D-21: el referido ya no compone encima de AURA.
-    expect(preview.invitationDiscountAmount).toBe(0);
-    expect(preview.winningDiscount).toBe("aura");
-    expect(preview.finalPrice).toBe(70000);
-
-    const res = await assignPlan(app, adminToken, payer.id, {
-      planId: plan.id,
-      auraSpend: 5000,
-    });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(70000);
-    expect(row.pricePaid).toBe(preview.finalPrice);
-    expect(row.auraDiscount).toBe(5000);
-    expect(row.auraDiscountPercent).toBe(30);
-    expect(row.partnerDiscountAmount).toBeNull(); // perdió vs AURA
-    expect(row.referralDiscountAmount).toBeNull(); // 194-15 D-21: ya no compone
   });
 
   it("(c) partner 20% vs referido 10%: gana el partner (mayor monto), un solo descuento → 80000", async () => {
@@ -431,24 +413,19 @@ describe("caracterización pre-194: assignPlan y getPricingPreview", () => {
     expect(row.auraDiscount).toBeNull();
   });
 
-  it("(c2) partner vs AURA sin referido: gana el mayor, el perdedor no compone → partner 20% gana a AURA 10%", async () => {
-    // 194: se conserva (partner vs AURA ya es "gana el mayor", fase 179 D-10/D-20).
+  it("(c2) partner 20% sin referido → 80000", async () => {
     const plan = await monthPlan("Char C2");
     const payer = await member("c2");
     await linkPartner(payer.id, 20);
-    await seedAuraBalance(app, payer.id, 1000);
 
     const res = await assignPlan(app, adminToken, payer.id, {
       planId: plan.id,
-      auraSpend: 1000,
     });
     expect(res.statusCode).toBe(201);
     const row = await readSub(res.body.id as number);
     expect(row.pricePaid).toBe(80000);
     expect(row.partnerDiscountAmount).toBe(20000);
     expect(row.auraDiscount).toBeNull();
-    // AURA NO se gastó: el socio conserva sus puntos.
-    expect(await auraBalanceOf(payer.id)).toBe(1000);
   });
 
   it("(d) override con motivo + referido: el override ES el precio final → 50000, sin descuento por invitación", async () => {
@@ -553,49 +530,39 @@ describe("caracterización pre-194: changePlanNow y getChangePlanPreview", () =>
     expect(row.referralDiscountAmount).toBeNull();
   });
 
-  it("(f3) cambio ahora IGNORA auraSpend (supports.discounts=false): no hay descuento AURA ni se gastan puntos", async () => {
-    // 194: se conserva (AURA nunca aplicó en "cambiar ahora"; 194-17 no la suma).
+  it("(f3) cambio ahora sin referido ni partner: neto post-prorrateo 150000, sin ningún descuento", async () => {
     const m = await memberWithHalfUsedSub("f3");
-    await seedAuraBalance(app, m.id, 1000);
 
-    const res = await changePlan(m.id, {
-      planId: m.planB.id,
-      auraSpend: 1000,
-    });
+    const res = await changePlan(m.id, { planId: m.planB.id });
     expect(res.statusCode).toBe(201);
     const row = await readSub(res.body.id as number);
     expect(row.auraDiscount).toBeNull();
     expect(row.auraDiscountPercent).toBeNull();
     expect(row.pricePaid).toBe(150000); // 200000 - 50000, sin referido ni AURA
-    expect(await auraBalanceOf(m.id)).toBe(1000);
   });
 });
 
 // ─── changePlanAfterCurrent ──────────────────────────────────────────────────
 
 describe("caracterización pre-194: changePlanAfterCurrent", () => {
-  it("(g) después del actual con AURA 10% + referido 10% (empate de monto) → gana la invitación, un solo descuento → 180000 y AURA NO se gasta (sin prorrateo, precio lleno del plan destino)", async () => {
-    // 194-16 D-08/D-21: gana el mayor, empate = core. Antes componían (162000, AURA gastada).
+  it("(g) después del actual con referido 10% → un solo descuento → 180000 (sin prorrateo, precio lleno del plan destino)", async () => {
+    // 194-16 D-08/D-21: un solo descuento (la invitación sobre la LISTA 200000).
     const m = await memberWithHalfUsedSub("g");
     await linkQualified(m.id, m.planA.id);
-    await seedAuraBalance(app, m.id, 1000);
 
     const res = await changePlan(m.id, {
       planId: m.planB.id,
       startMode: "after_current",
-      auraSpend: 1000,
     });
     expect(res.statusCode).toBe(201);
     const row = await readSub(res.body.id as number);
     expect(row.status).toBe("scheduled");
-    // 194-16 D-08/D-21: AURA 10% (20000) = referido 10% (20000, sobre la LISTA) → empate:
-    // gana la invitación, AURA no se gasta. Antes: 200000 - 20000 - 18000 = 162000.
+    // 194-16 D-08/D-21: referido 10% sobre la LISTA (20000). Antes componía con AURA.
     expect(row.auraDiscount).toBeNull();
     expect(row.auraDiscountPercent).toBeNull();
     expect(row.referralDiscountPercent).toBe(10);
     expect(row.referralDiscountAmount).toBe(20000);
     expect(row.pricePaid).toBe(180000);
-    expect(await auraBalanceOf(m.id)).toBe(1000);
   });
 });
 
@@ -651,17 +618,21 @@ describe("caracterización pre-194: renewSubscription y getRenewalPreview", () =
     expect(row.partnerDiscountAmount).toBeNull();
   });
 
-  it("(i) D-22: alta con AURA 10% → renovar parte de la base PRE-AURA (100000), la promo no queda pegada", async () => {
+  it("(i) D-22: sub con descuento histórico por Aura 10% → renovar parte de la base PRE-AURA (100000), la promo no queda pegada", async () => {
     // 194-18 D-22: antes la renovación heredaba la base rebajada (90000 para siempre); ahora el
     // add-back reconstruye el AURA y la renovación cobra la lista (100000).
     const plan = await monthPlan("Char I");
     const payer = await member("i");
-    await seedAuraBalance(app, payer.id, 1000);
     const first = await assignPlan(app, adminToken, payer.id, {
       planId: plan.id,
-      auraSpend: 1000,
     });
     expect(first.statusCode).toBe(201);
+    // Desde la 218 la API rechaza el descuento por Aura viejo: se siembra lo que dejaba el tramo del 10%.
+    await seedHistoricAuraDiscount(first.body.id as number, {
+      pricePaid: 90000,
+      auraDiscount: 1000,
+      auraDiscountPercent: 10,
+    });
     const firstRow = await readSub(first.body.id as number);
     expect(firstRow.pricePaid).toBe(90000);
     expect(firstRow.auraDiscount).toBe(1000);
@@ -680,7 +651,7 @@ describe("caracterización pre-194: renewSubscription y getRenewalPreview", () =
     expect(row.auraDiscountPercent).toBeNull();
   });
 
-  it("(i2) D-22: alta con AURA 30% (+ vínculo) → renovar parte de 100000 y aplica UN solo descuento (referido 10%) → 90000", async () => {
+  it("(i2) D-22: sub con descuento histórico por Aura 30% (+ vínculo) → renovar parte de 100000 y aplica UN solo descuento (referido 10%) → 90000", async () => {
     // 194-18 D-22: antes el referido componía sobre la base ya rebajada por AURA (70000 -> 63000);
     // ahora la base es 100000 y la renovación lleva solo el referido (90000).
     // 194-15 D-08: el alta ya NO compone AURA + referido (antes AURA 10% + referido daba 81000 y esta
@@ -688,12 +659,17 @@ describe("caracterización pre-194: renewSubscription y getRenewalPreview", () =
     const plan = await monthPlan("Char I2");
     const payer = await member("i2");
     await linkQualified(payer.id, plan.id);
-    await seedAuraBalance(app, payer.id, 5000);
     const first = await assignPlan(app, adminToken, payer.id, {
       planId: plan.id,
-      auraSpend: 5000,
     });
     expect(first.statusCode).toBe(201);
+    // Desde la 218 la API rechaza el descuento por Aura viejo: el alta cobra el referido (90000), y se pisa
+    // con lo que dejaba el tramo del 30% (70000, sin referido).
+    await seedHistoricAuraDiscount(first.body.id as number, {
+      pricePaid: 70000,
+      auraDiscount: 5000,
+      auraDiscountPercent: 30,
+    });
     const firstRow = await readSub(first.body.id as number);
     expect(firstRow.pricePaid).toBe(70000);
     expect(firstRow.referralDiscountAmount).toBeNull();

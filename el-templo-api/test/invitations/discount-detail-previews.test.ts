@@ -23,7 +23,6 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import {
@@ -141,9 +140,8 @@ async function getJson(
   };
 }
 
-function pricingUrl(memberId: number, planId: number, auraSpend = 0): string {
-  const aura = auraSpend > 0 ? `&auraSpend=${auraSpend}` : "";
-  return `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/pricing-preview?planId=${planId}&priceType=regular${aura}`;
+function pricingUrl(memberId: number, planId: number): string {
+  return `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/pricing-preview?planId=${planId}&priceType=regular`;
 }
 
 function changeUrl(memberId: number, targetPlanId: number): string {
@@ -302,20 +300,6 @@ describe("pricing-preview: invitationDiscountDetail", () => {
     expect(body.invitationDiscountDetail?.links[0]).toMatchObject({
       userId: inviter.id,
       active: true,
-    });
-  });
-
-  it("other_discount_won: AURA 30% le gana a la invitación 10%", async () => {
-    const plan = await createPlan(app, adminToken, FLAGGED);
-    const payer = await createMember(app, { email: "dd-pp-ow-p@test.com" });
-    await inviterLinkedTo(payer.id, "dd-pp-ow", 30);
-    await seedAuraBalance(app, payer.id, 5000);
-
-    const { body } = await getJson(pricingUrl(payer.id, plan.id, 5000));
-    expect(body.winningDiscount).toBe("aura");
-    expect(body.invitationDiscountDetail).toMatchObject({
-      applied: false,
-      reason: "other_discount_won",
     });
   });
 
