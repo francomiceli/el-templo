@@ -101,7 +101,7 @@ describe('textos', () => {
   })
 
   it('ningún texto exportado dice "ranking"', () => {
-    const textos = Object.values(switches).filter((v): v is string => typeof v === 'string')
+    const textos = Object.values(switches).flatMap((v) => (typeof v === 'string' ? [v] : []))
     expect(textos.length).toBeGreaterThanOrEqual(8)
     for (const t of textos) expect(t.toLowerCase()).not.toContain('ranking')
     for (const key of ['general', 'attendees', 'olimpo'] as const) {

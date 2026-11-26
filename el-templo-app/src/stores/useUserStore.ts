@@ -81,6 +81,11 @@ export interface UserProfile {
   // Preferencia de aparecer en la lista de anotados y si ya vio el aviso.
   communityVisible?: boolean
   communityNoticeSeen?: boolean
+  // Fase 218: interruptor general y partes; una API vieja no los manda.
+  communityGeneral?: boolean
+  communityAttendees?: boolean
+  communityOlimpo?: boolean
+  communityOlimpoAllowed?: boolean
 }
 
 export interface MemberSubscription {
@@ -435,11 +440,26 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  /** Fase 214: preferencia de visibilidad en la lista de anotados. */
-  function setCommunityVisible(visible: boolean) {
-    if (profile.value) {
-      profile.value = { ...profile.value, communityVisible: visible }
-    }
+  /**
+   * Fase 218: visibilidad en la comunidad (general, quiénes van y Olimpo). Copia al perfil solo las
+   * claves definidas: sirve tanto para el cambio optimista de un interruptor como para volcar la
+   * respuesta completa del servidor. `visible` es el campo heredado de la app 1.9.
+   */
+  function setCommunitySwitches(view: {
+    visible?: boolean
+    general?: boolean
+    attendees?: boolean
+    olimpo?: boolean
+    olimpoAllowed?: boolean
+  }) {
+    if (!profile.value) return
+    const next = { ...profile.value }
+    if (view.visible !== undefined) next.communityVisible = view.visible
+    if (view.general !== undefined) next.communityGeneral = view.general
+    if (view.attendees !== undefined) next.communityAttendees = view.attendees
+    if (view.olimpo !== undefined) next.communityOlimpo = view.olimpo
+    if (view.olimpoAllowed !== undefined) next.communityOlimpoAllowed = view.olimpoAllowed
+    profile.value = next
   }
 
   /** Fase 214: el aviso de la comunidad ya se mostró. */
@@ -1095,7 +1115,7 @@ export const useUserStore = defineStore('user', () => {
     setProfile,
     setAuraEarned,
     setPhotoState,
-    setCommunityVisible,
+    setCommunitySwitches,
     setCommunityNoticeSeen,
     refreshProfile,
     markOnboardingComplete,

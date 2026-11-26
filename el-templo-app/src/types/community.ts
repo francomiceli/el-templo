@@ -35,6 +35,22 @@ export interface SlotAttendees {
   viewer: { visible: boolean; noticeSeen: boolean }
 }
 
+/**
+ * Fase 218: respuesta de `PUT /members/scheduling/attendees/visibility`. `visible` es el campo
+ * heredado de la app 1.9; el estado de los tres interruptores sale de los otros cinco.
+ */
+export interface CommunityVisibilityResponse {
+  visible: boolean
+  noticeSeen: boolean
+  general: boolean
+  attendees: boolean
+  olimpo: boolean
+  olimpoAllowed: boolean
+}
+
+/** Cuerpo del PUT: solo el interruptor tocado. Nunca se mezcla con el `visible` heredado. */
+export type CommunityVisibilityChange = { general?: boolean; attendees?: boolean; olimpo?: boolean }
+
 /** Cara de la fila "N anotados" de la Reservas: lo mínimo para dibujar el círculo. */
 export interface DayFace {
   firstName: string

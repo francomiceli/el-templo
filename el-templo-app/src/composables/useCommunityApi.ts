@@ -1,5 +1,10 @@
 import { api } from 'src/boot/axios'
-import type { DayAttendees, SlotAttendees } from 'src/types/community'
+import type {
+  CommunityVisibilityChange,
+  CommunityVisibilityResponse,
+  DayAttendees,
+  SlotAttendees,
+} from 'src/types/community'
 
 /**
  * Cliente de la comunidad (fase 214): anotados de un horario, visibilidad propia, aviso visto y
@@ -25,12 +30,16 @@ export function useCommunityApi() {
     return response.data
   }
 
+  /**
+   * Fase 218: guarda UN interruptor (`general`, `attendees` u `olimpo`) y devuelve el estado
+   * completo que decide el servidor. Nunca se manda el `visible` heredado en el mismo cuerpo.
+   */
   async function setVisibility(
-    visible: boolean,
-  ): Promise<{ visible: boolean; noticeSeen: boolean }> {
-    const response = await api.put<{ visible: boolean; noticeSeen: boolean }>(
+    change: CommunityVisibilityChange,
+  ): Promise<CommunityVisibilityResponse> {
+    const response = await api.put<CommunityVisibilityResponse>(
       '/members/scheduling/attendees/visibility',
-      { visible },
+      change,
     )
     return response.data
   }

@@ -117,7 +117,7 @@
 
       <!-- Fase 214 (plan 27, UI-SPEC 4b): foto, visibilidad en las listas y detalle del Aura. -->
       <section v-if="showCommunity" id="comunidad" ref="communityRef" class="profile-section">
-        <h2 class="profile-title">Comunidad</h2>
+        <h2 class="profile-title">{{ COMMUNITY_SECTION_TITLE }}</h2>
         <div class="profile-card">
           <button
             v-if="userStore.profile?.photo !== undefined"
@@ -146,21 +146,21 @@
             />
           </button>
           <label
-            v-if="userStore.profile?.communityVisible !== undefined"
-            ref="visibilityRowRef"
+            v-for="row in switchRows"
+            :key="row.key"
+            :ref="(el) => setSwitchRowEl(row.key, el)"
             class="profile-row"
-            :class="{ 'profile-row--flash': visibilityFlash }"
+            :class="{ 'profile-row--flash': visibilityFlash && row.key === landingKey }"
           >
             <div class="profile-row__text profile-row__value--grow">
-              <span class="profile-row__value profile-row__value--regular"
-                >Aparecer en las listas de la clase</span
-              >
-              <span class="profile-row__caption">{{ VISIBILITY_CAPTION }}</span>
+              <span class="profile-row__value profile-row__value--regular">{{ row.label }}</span>
+              <span class="profile-row__caption">{{ row.caption }}</span>
             </div>
             <q-toggle
-              :model-value="userStore.profile?.communityVisible"
+              :model-value="row.value"
+              :disable="row.disabled || switchSaving"
               color="primary"
-              @update:model-value="onVisibilityChange"
+              @update:model-value="(next: boolean) => onSwitchChange(row.key, next)"
             />
           </label>
           <button
@@ -385,6 +385,13 @@ import {
   visibleNotificationCategories,
 } from 'src/utils/notification-categories'
 import { rejectionReasonLabel } from 'src/utils/photo-messages'
+import {
+  COMMUNITY_SECTION_TITLE,
+  communitySwitchNotice,
+  communitySwitchRows,
+  landingSwitchKey,
+  type CommunitySwitchKey,
+} from 'src/utils/community-switches'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { ADDRESS_PROMPT_LOCALITY, composeAddress, splitAddress } from 'src/utils/member-address'
 
@@ -445,7 +452,7 @@ function onAvatarImageError(): void {
 const showCommunity = computed(() => {
   const p = userStore.profile
   if (!p) return false
-  return p.photo !== undefined || p.communityVisible !== undefined || userStore.auraVisible
+  return p.photo !== undefined || p.communityGeneral !== undefined || userStore.auraVisible
 })
 const auraEarned = computed<number | null>(() =>
   userStore.auraVisible ? (userStore.profile?.auraEarned ?? null) : null,
@@ -489,37 +496,62 @@ const photoRow = computed<PhotoRow>(() => {
   }
 })
 
-const VISIBILITY_CAPTION =
-  'Tus compañeros ven tu nombre de pila, la inicial de tu apellido, tu foto y tu Aura. Si lo apagás, vos tampoco ves quiénes van.'
-const visibilitySaving = ref(false)
+// Fase 218: tres interruptores (general, quiénes van, Olimpo). Qué se ve prendido y qué se puede
+// tocar lo decide `communitySwitchRows`; el estado sale siempre de lo que devuelve el servidor.
+const switchRows = computed(
+  () =>
+    communitySwitchRows({
+      general: userStore.profile?.communityGeneral,
+      attendees: userStore.profile?.communityAttendees,
+      olimpo: userStore.profile?.communityOlimpo,
+      olimpoAllowed: userStore.profile?.communityOlimpoAllowed,
+    }) ?? [],
+)
+const switchSaving = ref(false)
 
-/** Optimista: el interruptor cambia ya; si el servidor no lo guarda, vuelve atrás (T-214-27-01). */
-async function onVisibilityChange(next: boolean): Promise<void> {
-  const previous = userStore.profile?.communityVisible
-  if (visibilitySaving.value || previous === undefined || previous === next) return
-  visibilitySaving.value = true
-  userStore.setCommunityVisible(next)
+/**
+ * Guarda UN interruptor. Se aplica ya solo el campo tocado (para que el toque se sienta) y, con la
+ * respuesta, el estado completo que decide el servidor. Si falla, vuelve la copia previa (T-218-11-01).
+ */
+async function onSwitchChange(key: CommunitySwitchKey, next: boolean): Promise<void> {
+  const row = switchRows.value.find((r) => r.key === key)
+  if (switchSaving.value || !row || row.disabled || row.value === next) return
+  switchSaving.value = true
+  const p = userStore.profile
+  const previous = {
+    visible: p?.communityVisible,
+    general: p?.communityGeneral,
+    attendees: p?.communityAttendees,
+    olimpo: p?.communityOlimpo,
+    olimpoAllowed: p?.communityOlimpoAllowed,
+  }
+  userStore.setCommunitySwitches({ [key]: next })
   try {
-    await community.setVisibility(next)
-    $q.notify({
-      type: 'positive',
-      message: next ? 'Listo, ya aparecés en las listas.' : 'Listo, ya no aparecés en las listas.',
-    })
+    const view = await community.setVisibility({ [key]: next })
+    userStore.setCommunitySwitches(view)
+    $q.notify({ type: 'positive', message: communitySwitchNotice(key, next) })
   } catch (err: unknown) {
-    userStore.setCommunityVisible(previous)
-    log.error('No se pudo guardar la visibilidad en las listas', {
+    userStore.setCommunitySwitches(previous)
+    log.error('No se pudo guardar la visibilidad', {
+      key,
       error: err instanceof Error ? err.message : String(err),
     })
     $q.notify({ type: 'negative', message: 'No pudimos guardar el cambio. Probá de nuevo.' })
   } finally {
-    visibilitySaving.value = false
+    switchSaving.value = false
   }
 }
 
 // Aterrizaje desde "Ocultarme" de la hoja de anotados (`/profile#comunidad`): baja a la sección,
-// enfoca el interruptor y lo resalta 2 s.
+// enfoca el interruptor de quiénes van (o el general si está apagado) y lo resalta 2 s.
 const communityRef = ref<HTMLElement | null>(null)
-const visibilityRowRef = ref<HTMLElement | null>(null)
+const switchRowEls = new Map<CommunitySwitchKey, HTMLElement>()
+const landingKey = computed(() => landingSwitchKey(userStore.profile?.communityGeneral === true))
+
+function setSwitchRowEl(key: CommunitySwitchKey, el: unknown): void {
+  if (el instanceof HTMLElement) switchRowEls.set(key, el)
+  else switchRowEls.delete(key)
+}
 const visibilityFlash = ref(false)
 let flashTimer: ReturnType<typeof setTimeout> | null = null
 let landed = false
@@ -532,9 +564,10 @@ async function landOnCommunity(): Promise<void> {
   landed = true
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-  visibilityRowRef.value?.querySelector<HTMLElement>('[role="switch"], [role="checkbox"]')?.focus({
-    preventScroll: true,
-  })
+  switchRowEls
+    .get(landingKey.value)
+    ?.querySelector<HTMLElement>('[role="switch"], [role="checkbox"]')
+    ?.focus({ preventScroll: true })
   visibilityFlash.value = true
   flashTimer = setTimeout(() => {
     visibilityFlash.value = false
