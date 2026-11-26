@@ -92,6 +92,64 @@
       </q-card-section>
     </q-card>
 
+    <!-- Ajustes: aviso al profe (218, D-12 / D-13) -->
+    <q-card flat bordered class="q-mb-md" data-test="regalos-warn">
+      <q-card-section>
+        <div class="text-subtitle1">Aviso al profe</div>
+        <div class="text-body2 text-grey-8">{{ WARN_DESCRIPTION }}</div>
+
+        <template v-if="settingsState === 'loading'">
+          <q-skeleton type="QInput" width="140px" class="q-mt-sm" />
+        </template>
+
+        <template v-else-if="settingsState === 'error'">
+          <div class="text-body2 q-mt-sm" data-test="regalos-warn-error">
+            No pudimos cargar el aviso.
+            <q-btn flat dense no-caps color="primary" label="Reintentar" @click="loadSettings" />
+          </div>
+        </template>
+
+        <template v-else-if="canEditValue">
+          <div class="row items-start q-col-gutter-sm q-mt-xs">
+            <div class="col-auto">
+              <q-input
+                v-model.number="draftWarnAfter"
+                type="number"
+                outlined
+                dense
+                suffix="regalos"
+                min="1"
+                max="50"
+                step="1"
+                style="width: 140px"
+                :rules="[warnAfterRule]"
+                aria-label="Aviso al profe: regalos por sesión"
+                data-test="regalos-warn-input"
+                @keyup.enter="saveWarnAfter"
+              />
+            </div>
+            <div class="col-auto">
+              <q-btn
+                unelevated
+                no-caps
+                color="primary"
+                label="Guardar aviso"
+                :disable="!canSaveWarnAfter"
+                :loading="savingWarnAfter"
+                data-test="regalos-warn-save"
+                @click="saveWarnAfter"
+              />
+            </div>
+          </div>
+          <div class="text-caption text-grey-8">{{ warnAfterSummary(savedWarnAfter) }}</div>
+        </template>
+
+        <div v-else class="text-body2 q-mt-sm" data-test="regalos-warn-readonly">
+          {{ warnAfterSummary(savedWarnAfter) }} Lo cambia el dueño.
+        </div>
+      </q-card-section>
+    </q-card>
+
     <!-- Medición (D-21) -->
     <q-card flat bordered class="q-mb-md" data-test="regalos-usage">
       <q-card-section>
@@ -328,6 +386,7 @@ import { useAuthStore } from 'src/stores/useAuthStore';
 import type { BranchOption } from 'src/types/member';
 import { isBranchScopedRole } from 'src/utils/branch-scope';
 import { createLogger } from 'src/utils/logger';
+import { warnAfterSummary } from 'src/utils/regalos-por-profe';
 import { pad2, parseYmd, weekLabel } from 'src/utils/ymd';
 import RegalosPorProfeCard from 'src/components/comunidad/RegalosPorProfeCard.vue';
 
@@ -343,6 +402,11 @@ type DaysFilter = 7 | 30 | 90;
 
 const MIN_AMOUNT = 1;
 const MAX_AMOUNT = 10;
+const MIN_WARN_AFTER = 1;
+const MAX_WARN_AFTER = 50;
+const DEFAULT_WARN_AFTER = 3;
+const WARN_DESCRIPTION =
+  'Cuando un profe quiere dar más regalos de Aura que este número en una misma sesión, ve un aviso. Puede regalar igual, y la sesión queda marcada en la tabla por profe.';
 const DAYS_OPTIONS: { label: string; value: DaysFilter }[] = [
   { label: '7 días', value: 7 },
   { label: '30 días', value: 30 },
@@ -362,21 +426,38 @@ const savedAmount = ref<number>(AURA_AMOUNTS.giftMember);
 const draftAmount = ref<number | string | null>(null);
 const savingAmount = ref(false);
 
-function isValidAmount(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= MIN_AMOUNT &&
-    value <= MAX_AMOUNT
-  );
+const savedWarnAfter = ref<number>(DEFAULT_WARN_AFTER);
+const draftWarnAfter = ref<number | string | null>(null);
+const savingWarnAfter = ref(false);
+
+function isIntegerInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }
 
 function amountRule(value: unknown): true | string {
-  return isValidAmount(value) || 'Tiene que ser un número entero entre 1 y 10.';
+  return (
+    isIntegerInRange(value, MIN_AMOUNT, MAX_AMOUNT) ||
+    'Tiene que ser un número entero entre 1 y 10.'
+  );
+}
+
+function warnAfterRule(value: unknown): true | string {
+  return (
+    isIntegerInRange(value, MIN_WARN_AFTER, MAX_WARN_AFTER) ||
+    'Tiene que ser un número entero entre 1 y 50.'
+  );
 }
 
 const canSaveAmount = computed(
-  () => isValidAmount(draftAmount.value) && draftAmount.value !== savedAmount.value
+  () =>
+    isIntegerInRange(draftAmount.value, MIN_AMOUNT, MAX_AMOUNT) &&
+    draftAmount.value !== savedAmount.value
+);
+
+const canSaveWarnAfter = computed(
+  () =>
+    isIntegerInRange(draftWarnAfter.value, MIN_WARN_AFTER, MAX_WARN_AFTER) &&
+    draftWarnAfter.value !== savedWarnAfter.value
 );
 
 async function loadSettings(): Promise<void> {
@@ -385,6 +466,8 @@ async function loadSettings(): Promise<void> {
     const settings = await giftsApi.getSettings();
     savedAmount.value = settings.coachGiftAmount;
     draftAmount.value = settings.coachGiftAmount;
+    savedWarnAfter.value = settings.coachGiftWarnAfter;
+    draftWarnAfter.value = settings.coachGiftWarnAfter;
     settingsState.value = 'ready';
   } catch (err: unknown) {
     log.error('No se pudo cargar el valor del regalo del profe', {
@@ -396,12 +479,19 @@ async function loadSettings(): Promise<void> {
 
 async function saveAmount(): Promise<void> {
   const value = draftAmount.value;
-  if (savingAmount.value || !canSaveAmount.value || !isValidAmount(value)) return;
+  if (
+    savingAmount.value ||
+    !canSaveAmount.value ||
+    !isIntegerInRange(value, MIN_AMOUNT, MAX_AMOUNT)
+  ) {
+    return;
+  }
   savingAmount.value = true;
   try {
     const saved = await giftsApi.saveSettings({ coachGiftAmount: value });
     savedAmount.value = saved.coachGiftAmount;
     draftAmount.value = saved.coachGiftAmount;
+    savedWarnAfter.value = saved.coachGiftWarnAfter;
     $q.notify({
       type: 'positive',
       message: `Listo. Los próximos regalos de profe suman ${saved.coachGiftAmount} de Aura.`,
@@ -414,6 +504,38 @@ async function saveAmount(): Promise<void> {
     $q.notify({ type: 'negative', message: 'No pudimos guardar el valor. Probá de nuevo.' });
   } finally {
     savingAmount.value = false;
+  }
+}
+
+async function saveWarnAfter(): Promise<void> {
+  const value = draftWarnAfter.value;
+  if (
+    savingWarnAfter.value ||
+    !canSaveWarnAfter.value ||
+    !isIntegerInRange(value, MIN_WARN_AFTER, MAX_WARN_AFTER)
+  ) {
+    return;
+  }
+  savingWarnAfter.value = true;
+  try {
+    // Manda solo el aviso: el valor del regalo no se toca. La respuesta trae los dos valores.
+    const saved = await giftsApi.saveSettings({ coachGiftWarnAfter: value });
+    // Toma los dos valores guardados; el borrador del otro campo no se pisa.
+    savedAmount.value = saved.coachGiftAmount;
+    savedWarnAfter.value = saved.coachGiftWarnAfter;
+    draftWarnAfter.value = saved.coachGiftWarnAfter;
+    $q.notify({
+      type: 'positive',
+      message: `Listo. ${warnAfterSummary(saved.coachGiftWarnAfter)}`,
+    });
+  } catch (err: unknown) {
+    log.error('Error guardando el aviso al profe', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    draftWarnAfter.value = savedWarnAfter.value;
+    $q.notify({ type: 'negative', message: 'No pudimos guardar el aviso. Probá de nuevo.' });
+  } finally {
+    savingWarnAfter.value = false;
   }
 }
 
