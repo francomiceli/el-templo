@@ -9,7 +9,12 @@
 // TODOS sus campos y nada más. Eso también garantiza que nunca salgan apellido,
 // teléfono, email ni ids de usuario (D-08). En el body, `additionalProperties:
 // false` descarta el campo de más (no da 400); un `enum` violado sí da 400.
-import { COACH_GIFT_AMOUNT, GIFT_REASONS, type GiftReason } from "./gift-rules";
+import {
+  COACH_GIFT_AMOUNT,
+  COACH_GIFT_WARN_AFTER,
+  GIFT_REASONS,
+  type GiftReason,
+} from "./gift-rules";
 
 /** Motivos permitidos, armados desde la única lista (`GIFT_REASONS`). */
 const giftReasonSchema = {
@@ -215,8 +220,8 @@ export const giveGiftSchema = {
 // -----------------------------------------------------------------------------
 // Rutas de admin del regalo del profe (fase 215, plan 08)
 //   POST /api/admin/aura/gifts          el profe da Aura a un alumno de su clase
-//   GET  /api/admin/aura/gift-settings  valor vigente del regalo del profe
-//   PUT  /api/admin/aura/gift-settings  cambia el valor (solo dueño y admin)
+//   GET  /api/admin/aura/gift-settings  valor del regalo del profe y umbral del aviso
+//   PUT  /api/admin/aura/gift-settings  cambia el valor y/o el umbral (solo dueño y admin)
 // -----------------------------------------------------------------------------
 
 export interface CoachGiveGiftBody {
@@ -225,7 +230,8 @@ export interface CoachGiveGiftBody {
 }
 
 export interface GiftSettingsBody {
-  coachGiftAmount: number;
+  coachGiftAmount?: number;
+  coachGiftWarnAfter?: number;
 }
 
 /** `POST /gifts` (admin). El 201 solo expone el monto acreditado. */
@@ -254,28 +260,31 @@ export const coachGiveGiftSchema = {
   },
 } as const;
 
-const coachGiftAmountResponseSchema = {
+const giftSettingsResponseSchema = {
   type: "object",
-  required: ["coachGiftAmount"],
+  required: ["coachGiftAmount", "coachGiftWarnAfter"],
   additionalProperties: false,
   properties: {
     coachGiftAmount: { type: "integer" },
+    coachGiftWarnAfter: { type: "integer" },
   },
 } as const;
 
 /** `GET /gift-settings` (admin). */
 export const getGiftSettingsSchema = {
   response: {
-    200: coachGiftAmountResponseSchema,
+    200: giftSettingsResponseSchema,
     403: giftErrorResponseSchema,
   },
 } as const;
 
-/** `PUT /gift-settings` (admin): entero de 1 a 10. */
+/**
+ * `PUT /gift-settings` (admin): valor del regalo (entero de 1 a 10) y/o umbral
+ * del aviso al profe (entero de 1 a 50). Se manda uno o los dos (D-11/D-12 de la 218).
+ */
 export const putGiftSettingsSchema = {
   body: {
     type: "object",
-    required: ["coachGiftAmount"],
     additionalProperties: false,
     properties: {
       coachGiftAmount: {
@@ -283,10 +292,15 @@ export const putGiftSettingsSchema = {
         minimum: COACH_GIFT_AMOUNT.min,
         maximum: COACH_GIFT_AMOUNT.max,
       },
+      coachGiftWarnAfter: {
+        type: "integer",
+        minimum: COACH_GIFT_WARN_AFTER.min,
+        maximum: COACH_GIFT_WARN_AFTER.max,
+      },
     },
   },
   response: {
-    200: coachGiftAmountResponseSchema,
+    200: giftSettingsResponseSchema,
     403: giftErrorResponseSchema,
   },
 } as const;

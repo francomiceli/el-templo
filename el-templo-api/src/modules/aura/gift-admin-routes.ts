@@ -3,8 +3,9 @@
 // Rutas del staff para el regalo del profe, registradas en el módulo
 // `templo-gamification` bajo `/api/admin/aura`:
 //   POST /gifts          el profe da Aura a un alumno de su clase (D-15)
-//   GET  /gift-settings  valor vigente del regalo del profe (D-11)
-//   PUT  /gift-settings  cambia el valor (solo dueño y admin)
+//   GET  /gift-settings  valor vigente del regalo del profe (D-11) y umbral del
+//                        aviso al profe (D-11/D-12 de la 218)
+//   PUT  /gift-settings  cambia el valor y/o el umbral (solo dueño y admin)
 //   POST /gifts/:id/void anula un regalo vigente (dueño, admin y admin_sede;
 //                        el admin_sede solo en sus sedes, D-20)
 //   GET  /gifts          lista de regalos del período y medición de las últimas
@@ -32,6 +33,7 @@ import {
 } from "../shared/branch-access";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
 import { attachCountryScope } from "../shared/country-scope";
+import { BadRequestError } from "../shared/errors";
 import { handleServiceError } from "../shared/error-handler";
 import {
   ADMIN_ROLES,
@@ -50,7 +52,12 @@ import {
   weeklyGiftUsage,
 } from "./gift-admin-queries";
 import { GiftError, sendGiftError } from "./gift-errors";
-import { getCoachGiftAmount, setCoachGiftAmount } from "./gift-settings";
+import {
+  getCoachGiftAmount,
+  getCoachGiftWarnAfter,
+  setCoachGiftAmount,
+  setCoachGiftWarnAfter,
+} from "./gift-settings";
 import {
   adminGiftsByCoachSchema,
   adminGiftsListSchema,
@@ -248,7 +255,7 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
-  // GET /gift-settings — valor vigente del regalo del profe.
+  // GET /gift-settings — valor vigente del regalo del profe y umbral del aviso.
   fastify.get(
     "/gift-settings",
     { schema: getGiftSettingsSchema },
@@ -258,19 +265,18 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
           return denyGift(reply);
         }
         const ctx = assertTenant(request.scope, "aura.admin.settings.get");
-        const coachGiftAmount = await getCoachGiftAmount(
-          fastify.db,
-          ctx,
-          request.log,
-        );
-        return { coachGiftAmount };
+        const [coachGiftAmount, coachGiftWarnAfter] = await Promise.all([
+          getCoachGiftAmount(fastify.db, ctx, request.log),
+          getCoachGiftWarnAfter(fastify.db, ctx, request.log),
+        ]);
+        return { coachGiftAmount, coachGiftWarnAfter };
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "aura.admin.settings.get");
       }
     },
   );
 
-  // PUT /gift-settings — cambia el valor (entero de 1 a 10).
+  // PUT /gift-settings — cambia el valor (1 a 10) y/o el umbral del aviso (1 a 50).
   fastify.put<{ Body: GiftSettingsBody }>(
     "/gift-settings",
     { schema: putGiftSettingsSchema },
@@ -280,12 +286,26 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
           return denyGift(reply);
         }
         const ctx = assertTenant(request.scope, "aura.admin.settings.put");
-        const coachGiftAmount = await setCoachGiftAmount(
-          fastify.db,
-          ctx,
-          request.body.coachGiftAmount,
-        );
-        return { coachGiftAmount };
+        const { coachGiftAmount, coachGiftWarnAfter } = request.body;
+        if (coachGiftAmount === undefined && coachGiftWarnAfter === undefined) {
+          throw new BadRequestError(
+            "Mandá coachGiftAmount o coachGiftWarnAfter.",
+          );
+        }
+        if (coachGiftAmount !== undefined) {
+          await setCoachGiftAmount(fastify.db, ctx, coachGiftAmount);
+        }
+        if (coachGiftWarnAfter !== undefined) {
+          await setCoachGiftWarnAfter(fastify.db, ctx, coachGiftWarnAfter);
+        }
+        const [savedAmount, savedWarnAfter] = await Promise.all([
+          getCoachGiftAmount(fastify.db, ctx, request.log),
+          getCoachGiftWarnAfter(fastify.db, ctx, request.log),
+        ]);
+        return {
+          coachGiftAmount: savedAmount,
+          coachGiftWarnAfter: savedWarnAfter,
+        };
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "aura.admin.settings.put");
       }

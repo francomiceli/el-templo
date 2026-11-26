@@ -20,7 +20,7 @@ import {
   afterEach,
 } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   createTestApp,
   cleanAllTestData,
@@ -29,7 +29,10 @@ import {
 } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantWhere } from "../../src/modules/shared/tenant";
-import { COACH_GIFT_SETTING_KEY } from "../../src/modules/aura/gift-settings";
+import {
+  COACH_GIFT_SETTING_KEY,
+  COACH_GIFT_WARN_SETTING_KEY,
+} from "../../src/modules/aura/gift-settings";
 import {
   TENANT_DOS,
   limpiarSegundoGimnasio,
@@ -70,6 +73,7 @@ interface GiveBody extends ErrorBody {
 
 interface SettingsBody {
   coachGiftAmount: number;
+  coachGiftWarnAfter: number;
 }
 
 interface PanelGift {
@@ -132,11 +136,16 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
 
   // ── Siembra ────────────────────────────────────────────────────────────────
 
-  /** `tenant_settings` no está en `cleanAllTestData`: se borra solo esta clave. */
+  /** `tenant_settings` no está en `cleanAllTestData`: se borran solo las claves de esta suite. */
   async function borrarValorDelProfe(): Promise<void> {
     await app.db
       .delete(schema.tenantSettings)
-      .where(eq(schema.tenantSettings.settingKey, COACH_GIFT_SETTING_KEY));
+      .where(
+        inArray(schema.tenantSettings.settingKey, [
+          COACH_GIFT_SETTING_KEY,
+          COACH_GIFT_WARN_SETTING_KEY,
+        ]),
+      );
   }
 
   /** Empleado de la sede indicada, ya autenticado. */
@@ -346,7 +355,10 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
       const res = await darRegalo(coachToken, b);
 
       expect(cambio.statusCode).toBe(200);
-      expect(cambio.body).toEqual({ coachGiftAmount: 4 });
+      expect(cambio.body).toEqual({
+        coachGiftAmount: 4,
+        coachGiftWarnAfter: 3,
+      });
       expect(res.statusCode).toBe(201);
       expect(res.body).toEqual({ amount: 4 });
       expect((await filasDelRegalo(a.id))[0]?.amount).toBe(2);
@@ -521,7 +533,10 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
       const escritura = await putSettings(adminSede, { coachGiftAmount: 5 });
 
       expect(lectura.statusCode).toBe(200);
-      expect(lectura.body).toEqual({ coachGiftAmount: 2 });
+      expect(lectura.body).toEqual({
+        coachGiftAmount: 2,
+        coachGiftWarnAfter: 3,
+      });
       expect(escritura.statusCode).toBe(403);
       expect(escritura.body.code).toBe("REGALO_SIN_PERMISO");
 
@@ -548,6 +563,71 @@ describe("Fase 215-08: regalo del profe y panel de asistencia", () => {
         ).toBe(403);
       }
       expect((await getSettings(adminToken)).body.coachGiftAmount).toBe(2);
+    });
+
+    it("(11c) el admin cambia solo el umbral: 200 con los dos valores y el valor del regalo no se toca", async () => {
+      const umbral = await putSettings(adminToken, { coachGiftWarnAfter: 5 });
+      expect(umbral.statusCode).toBe(200);
+      expect(umbral.body).toEqual({
+        coachGiftAmount: 2,
+        coachGiftWarnAfter: 5,
+      });
+
+      const valor = await putSettings(adminToken, { coachGiftAmount: 4 });
+      expect(valor.statusCode).toBe(200);
+      expect(valor.body).toEqual({
+        coachGiftAmount: 4,
+        coachGiftWarnAfter: 5,
+      });
+
+      const los2 = await putSettings(adminToken, {
+        coachGiftAmount: 6,
+        coachGiftWarnAfter: 8,
+      });
+      expect(los2.body).toEqual({ coachGiftAmount: 6, coachGiftWarnAfter: 8 });
+      expect((await getSettings(adminToken)).body).toEqual({
+        coachGiftAmount: 6,
+        coachGiftWarnAfter: 8,
+      });
+    });
+
+    it("(11d) umbral 0 y 51 dan 400 y no pisan; un body vacío da 400", async () => {
+      expect(
+        (await putSettings(adminToken, { coachGiftWarnAfter: 5 })).statusCode,
+      ).toBe(200);
+
+      for (const malo of [0, 51]) {
+        expect(
+          (await putSettings(adminToken, { coachGiftWarnAfter: malo }))
+            .statusCode,
+        ).toBe(400);
+      }
+      expect((await putSettings(adminToken, {})).statusCode).toBe(400);
+
+      const lectura = await getSettings(adminToken);
+      expect(lectura.body.coachGiftWarnAfter).toBe(5);
+      expect(lectura.body.coachGiftAmount).toBe(2);
+    });
+
+    it("(11e) admin_sede lee el umbral y recibe 403 al cambiarlo; profe y recepción 403 en las dos", async () => {
+      const adminSede = await staffToken("admin_sede", cls.branchId);
+      const recepcion = await staffToken("recepcion", cls.branchId);
+
+      const lectura = await getSettings(adminSede);
+      expect(lectura.statusCode).toBe(200);
+      expect(lectura.body.coachGiftWarnAfter).toBe(3);
+
+      const escritura = await putSettings(adminSede, { coachGiftWarnAfter: 9 });
+      expect(escritura.statusCode).toBe(403);
+      expect(escritura.body.code).toBe("REGALO_SIN_PERMISO");
+
+      for (const token of [coachToken, recepcion]) {
+        expect((await getSettings(token)).statusCode).toBe(403);
+        expect(
+          (await putSettings(token, { coachGiftWarnAfter: 9 })).statusCode,
+        ).toBe(403);
+      }
+      expect((await getSettings(adminToken)).body.coachGiftWarnAfter).toBe(3);
     });
   });
 
