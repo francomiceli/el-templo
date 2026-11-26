@@ -112,11 +112,16 @@
 
 **User's choice (texto libre):** "no importa"
 
+### A quién le aparece el aviso (pregunta de cierre)
+
+**User's choice (texto libre):** "es para que lo vea el profe, puede ser un pop up q salga cuando quiere dar el 4to regalo de la clase"
+**Notes:** Franco preguntó si quedaba algo por discutir. Se le plantearon tres puntos: este, que en Argentina los adultos aparecen en el Olimpo por defecto (queda así, con una novedad el día del lanzamiento, fase 221) y que "sin tope" se suma a lo que hay que validar con Matías.
+
 ---
 
 ## Claude's Discretion
 
-- A quién le aparece el aviso al pasar de 3 por sesión (lectura de Claude: también al profe, sin bloquear)
+- Texto del pop-up del cuarto regalo y si se repite en los siguientes
 - Forma de la marca para gerencia
 - Si el número 3 es editable
 - Dónde se guarda el estado de cada interruptor

@@ -1455,7 +1455,7 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 1. Desde el Perfil, un alumno se oculta de todo con un interruptor, o solo de la lista de anotados o solo del Olimpo
 2. Un alumno oculto sigue recibiendo Aura por sus clases y la ve en su detalle
 3. Los alumnos de España y los menores de 18 siguen ocultos por defecto, y nadie que ya eligió cambia de estado con la migración
-4. Un profe que regala Aura más de 3 veces en una sesión puede seguir regalando, y gerencia lo ve marcado en Comunidad (admin)
+4. Al intentar el cuarto regalo de Aura de una sesión, el profe ve un aviso y puede regalar igual; gerencia lo ve marcado en Comunidad (admin)
 5. Asignar un plan enviando el descuento por Aura viejo es rechazado por el servidor
 
 **Plans:** sin planificar. Discutida el 2026-11-26: `218-CONTEXT.md`

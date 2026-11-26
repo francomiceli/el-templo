@@ -43,7 +43,7 @@ Fuera de esta fase: la pantalla del Olimpo (fase 221), los encuentros (fase 219)
 ### Aura que regalan los profes
 
 - **D-11:** **Sin tope y sin bloqueo.** Palabras de Franco: "no poner límites pero que haya un aviso de que están dando muchos puntos de aura pasado los 3 por sesión". Reemplaza la idea de "cupo por período" de PROF-01.
-- **D-12:** El aviso salta cuando un mismo profe hace más de 3 regalos en una misma sesión (mismo horario y mismo día). El profe puede seguir regalando: "puede seguir, y gerencia lo ve".
+- **D-12:** El aviso es **para el profe**: "es para que lo vea el profe, puede ser un pop up que salga cuando quiere dar el 4to regalo de la clase". Sale cuando intenta el cuarto regalo de una misma sesión (mismo horario y mismo día), con la opción de regalar igual o cancelar. No bloquea: "puede seguir, y gerencia lo ve".
 - **D-13:** Gerencia lo ve en el admin, en Gerencia → Comunidad → Regalos de Aura. Sobre la forma, Franco dijo "no importa": queda a criterio de Claude.
 
 ### Descuento por Aura viejo
@@ -52,7 +52,7 @@ Fuera de esta fase: la pantalla del Olimpo (fase 221), los encuentros (fase 219)
 
 ### Claude's Discretion
 
-- **A quién le aparece el aviso de D-12.** Lectura de Claude, sin confirmar con Franco: además de la marca para gerencia, el profe ve un aviso suave al pasar de 3 en una sesión (por ejemplo "ya regalaste Aura a 3 alumnos en esta sesión") y puede continuar. Si el planner lo incluye, tiene que ser un aviso y nunca un bloqueo.
+- **Texto del pop-up de D-12 y si se repite.** Recomendado: que salga en cada regalo a partir del cuarto de esa sesión, con un texto corto (por ejemplo "Ya regalaste Aura a 3 alumnos en esta sesión. ¿Regalar igual?"). Nunca un bloqueo.
 - **Forma de la marca para gerencia (D-13).** Recomendado: resaltar en la tabla que ya existe (conteo por profe y semana) las sesiones o semanas donde se pasó de 3. Sin notificaciones push ni mails.
 - **El número 3.** Recomendado: guardarlo como ajuste junto a `aura.gift_coach_amount`, con 3 por defecto, editable por dueño y admin.
 - **Dónde se guarda el estado de cada interruptor** (columnas nuevas o reutilizar `community_visible` como general), respetando D-02 y D-08.
@@ -116,6 +116,7 @@ Fuera de esta fase: la pantalla del Olimpo (fase 221), los encuentros (fase 219)
 
 - Franco sobre los interruptores: "así como no aparece en la lista de reservas, tiene que haber una especie de toggle maestro y/o por partes, que le permita mostrarse o no en los distintos registros".
 - Franco sobre los profes: "no poner límites pero que haya un aviso de que están dando muchos puntos de aura pasado los 3 por sesión".
+- Franco sobre el aviso: "es para que lo vea el profe, puede ser un pop up que salga cuando quiere dar el 4to regalo de la clase".
 - Dato de partida: en la primera semana de regalos un profe dio 116 y los otros cuatro sumaron 37.
 
 </specifics>

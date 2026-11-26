@@ -11,7 +11,7 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
 ## Aura y asistencia
 
 - **D-02. La asistencia con QR y la marcada a mano valen igual.** "No importa lo de asistencia a mano vs QR por ahora, que valgan igual". No se registra quién la marcó ni por qué. Revoca lo acordado en la reunión del 25/11 (restar Aura si la marca el profe).
-- **D-04. Reglamento para el Aura que regalan los profes: sí.** El tope y la forma del aviso se definen en el discuss de la 218. **Resultado del discuss (2026-11-26): sin tope ni bloqueo.** "No poner límites pero que haya un aviso de que están dando muchos puntos de aura pasado los 3 por sesión". El profe puede seguir y gerencia lo ve.
+- **D-04. Reglamento para el Aura que regalan los profes: sí.** El tope y la forma del aviso se definen en el discuss de la 218. **Resultado del discuss (2026-11-26): sin tope ni bloqueo.** "No poner límites pero que haya un aviso de que están dando muchos puntos de aura pasado los 3 por sesión". El aviso es para el profe: "puede ser un pop up que salga cuando quiere dar el 4to regalo de la clase". Puede seguir y gerencia lo ve.
 - **D-05. Cerrar en el servidor el descuento por Aura viejo.** Hoy está apagado solo en la pantalla del admin.
 - **D-11. Premios (club de los constantes, descuento a los primeros): ninguno por ahora.** Niveles en el perfil: no entran.
 
@@ -63,4 +63,5 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
 
 1. Validar los tres cambios respecto de la reunión del 25/11: no se resta Aura (D-02), quien se oculta sigue sumando (D-03), y no hay descuento a los primeros por ahora (D-11).
 2. Mirar aparte la ocupación del 40 % y el plan de 6 clases por semana, que se usa al 41 %.
-3. Con los profes: el texto de cada accionable y el reglamento del Aura que regalan.
+3. Con los profes: el texto de cada accionable y el aviso del cuarto regalo de Aura por sesión.
+4. Validar que el Aura de los profes quede sin tope, solo con aviso (D-04). En la reunión había quedado "reglas de Aura para profes" como próximo paso.
