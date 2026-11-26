@@ -20,7 +20,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
-import { NotFoundError } from "../shared/errors";
+import { BadRequestError, NotFoundError } from "../shared/errors";
 import { ALL_STAFF_ROLES } from "../shared/permissions";
 import { activeMemberExists } from "../shared/active-member";
 import {
@@ -30,7 +30,9 @@ import {
 } from "../shared/tenant";
 import {
   appearsInAttendees,
+  planCommunityUpdate,
   resolveCommunityVisibility,
+  type CommunityChange,
   type CommunityPreferences,
   type CommunityVisibility,
   type DefaultVisibilityInput,
@@ -202,19 +204,53 @@ export async function hiddenCommunityUserIds(
   return hidden;
 }
 
-/** Guarda la preferencia del alumno (D-05) y devuelve el estado releido. */
+/**
+ * Guarda la preferencia del alumno (D-05, fase 218) y devuelve el estado
+ * releido. La regla la decide `planCommunityUpdate`: este método no agrega
+ * casos propios.
+ *
+ * - Contrato viejo `{visible:false}` = oculto de todo (general, quiénes van y
+ *   Olimpo en 0, como la migración: con `community_visible` en 0 el código
+ *   anterior tampoco lo muestra tras un rollback). `{visible:true}` = general
+ *   y quiénes van prendidos, Olimpo sin tocar (decisión 8).
+ * - Contrato nuevo: apagar el general no pisa las partes (D-02); prenderlo
+ *   vuelve a las partes como estaban y, si no aparecería en nada, prende las
+ *   dos (decisión 5).
+ * - Un menor que pide el Olimpo recibe 400 y no se guarda nada.
+ */
 export async function setCommunityVisibility(
   db: DbInstance,
   ctx: TenantContext,
   userId: number,
-  visible: boolean,
+  change: CommunityChange,
 ): Promise<ViewerCommunityState> {
-  // Upsert sin mirar `affectedRows` (mysql2 usa FOUND_ROWS): un socio freemium
-  // puede no tener fila de `member_profiles`.
-  await db
-    .insert(schema.memberProfiles)
-    .values(tenantValues(ctx, { userId, communityVisible: visible }))
-    .onDuplicateKeyUpdate({ set: { communityVisible: visible } });
+  const state = await getViewerCommunityState(db, ctx, userId);
+  const plan = planCommunityUpdate(
+    { ...state.preferences, ...state.defaultInput },
+    change,
+  );
+  if (!plan.ok) throw new BadRequestError("El Olimpo es para mayores de 18.");
+
+  // Solo las claves presentes: nunca se pisa una parte que no vino (D-02).
+  const cols: {
+    communityGeneral?: boolean;
+    communityVisible?: boolean;
+    communityOlimpo?: boolean;
+  } = {};
+  if (plan.set.general !== undefined) cols.communityGeneral = plan.set.general;
+  if (plan.set.attendees !== undefined) {
+    cols.communityVisible = plan.set.attendees;
+  }
+  if (plan.set.olimpo !== undefined) cols.communityOlimpo = plan.set.olimpo;
+
+  if (Object.keys(cols).length > 0) {
+    // Upsert sin mirar `affectedRows` (mysql2 usa FOUND_ROWS): un socio
+    // freemium puede no tener fila de `member_profiles`.
+    await db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(ctx, { userId, ...cols }))
+      .onDuplicateKeyUpdate({ set: cols });
+  }
   return getViewerCommunityState(db, ctx, userId);
 }
 

@@ -7,7 +7,6 @@ import { describe, it, expect } from "vitest";
 import {
   isMinor,
   defaultVisible,
-  effectiveVisible,
   listAccess,
   resolveCommunityVisibility,
   appearsInAttendees,
@@ -88,48 +87,32 @@ describe("defaultVisible (D-11)", () => {
   });
 });
 
-describe("effectiveVisible (D-05)", () => {
+describe("preferencia de quienes van contra la regla por defecto (D-05)", () => {
   const todayLocal = "2026-11-17";
+  const attendeesOf = (
+    attendees: boolean | null,
+    dateOfBirth: string,
+  ): boolean =>
+    resolveCommunityVisibility({
+      general: null,
+      attendees,
+      olimpo: null,
+      dateOfBirth,
+      branchCountry: "AR",
+      todayLocal,
+    }).attendees;
 
   it("la preferencia verdadera le gana a la regla (menor se activa)", () => {
-    expect(
-      effectiveVisible({
-        preference: true,
-        dateOfBirth: "2010-05-01",
-        branchCountry: "AR",
-        todayLocal,
-      }),
-    ).toBe(true);
+    expect(attendeesOf(true, "2010-05-01")).toBe(true);
   });
 
   it("la preferencia falsa le gana a la regla (adulto se oculta)", () => {
-    expect(
-      effectiveVisible({
-        preference: false,
-        dateOfBirth: "1990-01-01",
-        branchCountry: "AR",
-        todayLocal,
-      }),
-    ).toBe(false);
+    expect(attendeesOf(false, "1990-01-01")).toBe(false);
   });
 
   it("sin preferencia vale la regla por defecto", () => {
-    expect(
-      effectiveVisible({
-        preference: null,
-        dateOfBirth: "2010-05-01",
-        branchCountry: "AR",
-        todayLocal,
-      }),
-    ).toBe(false);
-    expect(
-      effectiveVisible({
-        preference: null,
-        dateOfBirth: "1990-01-01",
-        branchCountry: "AR",
-        todayLocal,
-      }),
-    ).toBe(true);
+    expect(attendeesOf(null, "2010-05-01")).toBe(false);
+    expect(attendeesOf(null, "1990-01-01")).toBe(true);
   });
 });
 

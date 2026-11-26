@@ -1079,25 +1079,40 @@ export const reserveTrialSchema = {
 } as const;
 
 /**
- * Fase 214 (D-05, D-06): preferencia de visibilidad del alumno en la lista de
- * anotados. El body trae solo el booleano: el id sale del JWT, nunca del body.
+ * Fase 214 (D-05, D-06) y fase 218 (D-01, D-02): preferencia de visibilidad del
+ * alumno. `visible` es el contrato de la app 1.9.x; los otros tres son los
+ * interruptores de la 218. El id sale del JWT, nunca del body. Sin `required`:
+ * el servidor rechaza con 400 un cuerpo vacío o que mezcle los dos contratos.
  */
 export const communityVisibilitySchema = {
   body: {
     type: "object",
-    required: ["visible"],
     additionalProperties: false,
     properties: {
       visible: { type: "boolean" },
+      general: { type: "boolean" },
+      attendees: { type: "boolean" },
+      olimpo: { type: "boolean" },
     },
   },
   response: {
     200: {
       type: "object",
-      required: ["visible", "noticeSeen"],
+      required: [
+        "visible",
+        "noticeSeen",
+        "general",
+        "attendees",
+        "olimpo",
+        "olimpoAllowed",
+      ],
       properties: {
         visible: { type: "boolean" },
         noticeSeen: { type: "boolean" },
+        general: { type: "boolean" },
+        attendees: { type: "boolean" },
+        olimpo: { type: "boolean" },
+        olimpoAllowed: { type: "boolean" },
       },
     },
   },

@@ -15,7 +15,8 @@
 // - D-47: sin fecha de nacimiento cuenta como adulto, y al cumplir 18 pasa a
 //   visible sin guardar nada (la regla se evalua a la fecha local de la sede).
 // - D-44: no hay interruptor de encendido, por eso no existe un motivo
-//   "apagado" en `listAccess`.
+//   "apagado" en `listAccess` (la 218 suma el interruptor general: ver
+//   `resolveCommunityVisibility`).
 // - Fase 218 (D-01, D-02, D-03, D-09, D-10): interruptor general y partes
 //   ("quienes van" y "Olimpo"). Ver `resolveCommunityVisibility`,
 //   `olimpoAccess` y `planCommunityUpdate` al final del archivo.
@@ -55,13 +56,6 @@ export function defaultVisible(input: DefaultVisibilityInput): boolean {
     !isMinor(input.dateOfBirth, input.todayLocal) &&
     input.branchCountry === DEFAULT_COUNTRY
   );
-}
-
-/** La preferencia explicita del alumno le gana a la regla por defecto (D-05). */
-export function effectiveVisible(
-  input: { preference: boolean | null } & DefaultVisibilityInput,
-): boolean {
-  return input.preference ?? defaultVisible(input);
 }
 
 export type ListAccessReason = "ok" | "sin_plan" | "oculto";
@@ -112,7 +106,9 @@ export interface CommunityVisibility {
 }
 
 /**
- * Resuelve el estado efectivo de las tres piezas (D-01, D-02, D-09, D-10).
+ * Resuelve el estado efectivo de las tres piezas (D-01, D-02, D-09, D-10). La
+ * preferencia explicita del alumno le gana a la regla por defecto (D-05): un
+ * menor puede activar "quienes van" y un adulto puede ocultarse.
  *
  * Con el general apagado el alumno no aparece en nada, pero el estado de cada
  * parte se conserva aparte. Sin preferencia, cada parte usa la regla por

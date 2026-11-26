@@ -50,6 +50,7 @@ import { handleServiceError } from "../shared/error-handler";
 import { appBranchName } from "../shared/app-branch-name";
 import { buildMapsUrl } from "../shared/maps";
 import {
+  BadRequestError,
   ConflictError,
   CoverageExpiredError,
   PassRequiredError,
@@ -102,6 +103,7 @@ import {
   markCommunityNoticeSeen,
   setCommunityVisibility,
 } from "./community-service";
+import { parseCommunityChange } from "./community-visibility";
 
 import { ALL_STAFF_ROLES } from "../shared/permissions";
 import {
@@ -1432,9 +1434,18 @@ export const schedulingMemberRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
-  // PUT /attendees/visibility — fase 214 (D-05, D-06): el alumno elige si
-  // aparece en la lista de anotados. El id sale del JWT, nunca del body.
-  fastify.put<{ Body: { visible: boolean } }>(
+  // PUT /attendees/visibility — fase 214 (D-05, D-06) y fase 218 (D-01, D-02):
+  // el alumno elige en qué registros aparece. `visible` es el contrato de la
+  // app 1.9.x; `general`, `attendees` y `olimpo` son el contrato nuevo (uno o
+  // varios, sin mezclarlos con `visible`). El id sale del JWT, nunca del body.
+  fastify.put<{
+    Body: {
+      visible?: boolean;
+      general?: boolean;
+      attendees?: boolean;
+      olimpo?: boolean;
+    };
+  }>(
     "/attendees/visibility",
     { schema: communityVisibilitySchema },
     async (request, reply) => {
@@ -1443,13 +1454,28 @@ export const schedulingMemberRoutes: FastifyPluginAsync = async (fastify) => {
           request.scope,
           "scheduling.community.visibility",
         );
+        const parsed = parseCommunityChange(request.body);
+        if (!parsed.ok) {
+          throw new BadRequestError(
+            parsed.reason === "mezcla"
+              ? "No mezcles visible con general, attendees u olimpo."
+              : "Falta el interruptor a cambiar.",
+          );
+        }
         const state = await setCommunityVisibility(
           fastify.db,
           ctx,
           request.user.userId,
-          request.body.visible,
+          parsed.change,
         );
-        return { visible: state.visible, noticeSeen: state.noticeSeen };
+        return {
+          visible: state.visible,
+          noticeSeen: state.noticeSeen,
+          general: state.visibility.general,
+          attendees: state.visibility.attendees,
+          olimpo: state.visibility.olimpo,
+          olimpoAllowed: state.visibility.olimpoAllowed,
+        };
       } catch (err: unknown) {
         handleServiceError(
           err,
