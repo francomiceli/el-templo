@@ -4,7 +4,7 @@
  * Al cobrar (renew/assign) a un socio con vínculo qualified cuya contraparte
  * está activa, el pricePaid se reduce el % simétrico topeado (DESC-02/03/04) y
  * se escribe una fila auditable en referral_credits + anotación aura amount=0
- * (AURA-01). El descuento compone sobre auraSpend sin pisarlo (Pitfall 4).
+ * (AURA-01).
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { sql } from "drizzle-orm";
@@ -20,7 +20,6 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import { TENANT_TEMPLO } from "../fixtures/second-tenant";
@@ -200,8 +199,8 @@ describe("Referral discount on charge-paths", () => {
     });
   });
 
-  it("(e) AURA 10% vs referido 10% en assignPlan: empate de monto → gana la invitación, AURA no se gasta (D-08)", async () => {
-    // 194-15 D-08/D-21: antes componían (12150, AURA gastada); ahora un solo descuento.
+  it("(e) referido 10% en assignPlan: un solo descuento, 13500 sobre la lista de 15000", async () => {
+    // 194-15 D-08/D-21: un solo descuento. Desde la fase 218 el descuento por Aura no existe.
     const plan = await createPlan(app, adminToken, {
       priceRegular: 15000,
       allowsInvitationDiscount: true,
@@ -210,48 +209,17 @@ describe("Referral discount on charge-paths", () => {
     const referred = await createMember(app, { email: "dc-e-d@test.com" });
     await linkQualified(payer.id, referred.id);
     await giveCoverage(referred.id, plan.id, dateOffsetStr(30));
-    await seedAuraBalance(app, payer.id, 1000);
 
     const res = await assignPlan(app, adminToken, payer.id, {
       planId: plan.id,
       startDate: todayStr(),
-      auraSpend: 1000, // 10% aura = 1500 = 10% referido: empate → gana el core
     });
     expect(res.statusCode).toBe(201);
-    expect(res.body.pricePaid).toBe(13500);
+    expect(res.body.pricePaid).toBe(13500); // 15000 - 10% de la lista
     expect(res.body.auraDiscountPercent).toBeNull();
     expect(await readReferralCredit(payer.id)).toEqual({
       percent: 10,
       amount: 1500,
     });
-    // Los 1000 puntos AURA siguen en el saldo.
-    const balance = await app.db.execute(
-      sql`SELECT balance FROM aura_balances WHERE user_id = ${payer.id}`,
-    );
-    expect(
-      (balance[0] as unknown as Array<{ balance: number }>)[0]?.balance,
-    ).toBe(1000);
-  });
-
-  it("(e2) AURA 30% vs referido 10% en assignPlan: gana AURA y no se registra crédito de referido (D-08)", async () => {
-    const plan = await createPlan(app, adminToken, {
-      priceRegular: 15000,
-      allowsInvitationDiscount: true,
-    });
-    const payer = await createMember(app, { email: "dc-e2-p@test.com" });
-    const referred = await createMember(app, { email: "dc-e2-d@test.com" });
-    await linkQualified(payer.id, referred.id);
-    await giveCoverage(referred.id, plan.id, dateOffsetStr(30));
-    await seedAuraBalance(app, payer.id, 5000);
-
-    const res = await assignPlan(app, adminToken, payer.id, {
-      planId: plan.id,
-      startDate: todayStr(),
-      auraSpend: 5000, // 30% aura = 4500 > 1500
-    });
-    expect(res.statusCode).toBe(201);
-    expect(res.body.pricePaid).toBe(10500);
-    expect(res.body.auraDiscountPercent).toBe(30);
-    expect(await readReferralCredit(payer.id)).toBeUndefined();
   });
 });

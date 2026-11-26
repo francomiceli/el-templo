@@ -27,7 +27,6 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import {
@@ -340,12 +339,10 @@ interface ArbiterPreview {
 async function previewOf(
   memberId: number,
   planId: number,
-  auraSpend?: number,
 ): Promise<ArbiterPreview> {
-  const qs = auraSpend ? `&auraSpend=${auraSpend}` : "";
   const res = await app.inject({
     method: "GET",
-    url: `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/pricing-preview?planId=${planId}&priceType=regular${qs}`,
+    url: `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/pricing-preview?planId=${planId}&priceType=regular`,
     headers: { authorization: `Bearer ${adminToken}` },
   });
   expect(res.statusCode).toBe(200);
@@ -381,13 +378,6 @@ async function referralRowsOf(userId: number) {
     );
 }
 
-async function auraBalanceOf(userId: number): Promise<number> {
-  const rows = await app.db.execute(
-    sql`SELECT balance FROM aura_balances WHERE user_id = ${userId}`,
-  );
-  return (rows[0] as unknown as Array<{ balance: number }>)[0]?.balance ?? 0;
-}
-
 async function creditOf(
   userId: number,
 ): Promise<{ percent: number; amount: number } | undefined> {
@@ -398,15 +388,14 @@ async function creditOf(
 }
 
 describe("194-15: paridad preview ↔ cobro del alta con el árbitro", () => {
-  it("(5) AURA 10% vs invitación 10% (empate): el preview muestra que gana la invitación y NO promete gastar AURA; el cobro coincide", async () => {
+  it("(5) referido 10%: el preview muestra que gana la invitación (monto 1500) y el cobro coincide", async () => {
     const plan = await createPlan(app, adminToken, FLAGGED_15000);
     const referrer = await createMember(app, { email: "pp-5-r@test.com" });
     const payer = await createMember(app, { email: "pp-5-p@test.com" });
     await linkQualified(referrer.id, payer.id);
     await giveCoverage(referrer.id, plan.id, dateOffsetStr(30));
-    await seedAuraBalance(app, payer.id, 1000);
 
-    const preview = await previewOf(payer.id, plan.id, 1000);
+    const preview = await previewOf(payer.id, plan.id);
     expect(preview.winningDiscount).toBe("invitation");
     expect(preview.discountType).toBe("none");
     expect(preview.auraToSpend).toBe(0);
@@ -416,35 +405,9 @@ describe("194-15: paridad preview ↔ cobro del alta con el árbitro", () => {
     const charge = await assignPlan(app, adminToken, payer.id, {
       planId: plan.id,
       startDate: todayStr(),
-      auraSpend: 1000,
     });
     expect(charge.statusCode).toBe(201);
     expect(charge.body.pricePaid).toBe(preview.finalPrice);
-    expect(await auraBalanceOf(payer.id)).toBe(1000);
-  });
-
-  it("(6) AURA 30% gana a la invitación: el preview lo informa y el cobro paga lo mismo", async () => {
-    const plan = await createPlan(app, adminToken, FLAGGED_15000);
-    const referrer = await createMember(app, { email: "pp-6-r@test.com" });
-    const payer = await createMember(app, { email: "pp-6-p@test.com" });
-    await linkQualified(referrer.id, payer.id);
-    await giveCoverage(referrer.id, plan.id, dateOffsetStr(30));
-    await seedAuraBalance(app, payer.id, 5000);
-
-    const preview = await previewOf(payer.id, plan.id, 5000);
-    expect(preview.winningDiscount).toBe("aura");
-    expect(preview.invitationDiscountAmount).toBe(0);
-    expect(preview.invitationDiscountPercent).toBe(0);
-    expect(preview.finalPrice).toBe(10500);
-
-    const charge = await assignPlan(app, adminToken, payer.id, {
-      planId: plan.id,
-      startDate: todayStr(),
-      auraSpend: 5000,
-    });
-    expect(charge.statusCode).toBe(201);
-    expect(charge.body.pricePaid).toBe(preview.finalPrice);
-    expect(await creditOf(payer.id)).toBeUndefined();
   });
 
   it("(7) tope en dinero AR 1000: el preview informa monto recortado y `capped`, y el cobro (y su crédito) coinciden", async () => {

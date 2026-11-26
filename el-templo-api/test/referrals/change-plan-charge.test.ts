@@ -10,8 +10,7 @@
  *     CERO cobertura, ni preview ni cobro. Es el camino de más riesgo porque el
  *     descuento se CALCULA Y COBRA al AGENDAR, pero la sub se activa después por
  *     cron. Acá se fija ese invariante: la activación NO recomputa ni recarga —
- *     el descuento queda congelado al momento de agendar (D-20/D-21), y compone
- *     sobre el descuento AURA sin pisarlo (Pitfall 4).
+ *     el descuento queda congelado al momento de agendar (D-20/D-21).
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { sql } from "drizzle-orm";
@@ -27,7 +26,6 @@ import {
   createPlan,
   createMember,
   assignPlan,
-  seedAuraBalance,
   SUBSCRIPTIONS_URL,
 } from "../subscriptions/_helpers";
 import * as schema from "../../src/db/schema";
@@ -341,10 +339,10 @@ describe("Referral discount · scheduled plan change (after_current)", () => {
     expect(await readReferralCredit(payer.id)).toBeUndefined();
   });
 
-  it("(e) AURA + referido al agendar: empate de monto, un solo descuento (gana la invitación, AURA no se gasta)", async () => {
+  it("(e) referido al agendar con flag del plan destino: un solo descuento del 10% sobre la lista (10800)", async () => {
     const planA = await createPlan(app, adminToken, { priceRegular: 8000 });
     const planB = await createPlan(app, adminToken, {
-      name: "Sched B aura",
+      name: "Sched B flag",
       priceRegular: 12000,
       // 194-16 D-10b: el cambio diferido descuenta solo con el flag del plan destino.
       allowsInvitationDiscount: true,
@@ -357,12 +355,10 @@ describe("Referral discount · scheduled plan change (after_current)", () => {
     });
     await linkQualified(payer.id, referred.id);
     await giveCoverage(referred.id, planA.id, dateOffsetStr(60));
-    await seedAuraBalance(app, payer.id, 1000);
 
-    const res = await scheduleChange(payer.id, planB.id, { auraSpend: 1000 });
+    const res = await scheduleChange(payer.id, planB.id);
     expect(res.statusCode).toBe(201);
-    // 194-16 D-08/D-21: AURA 10% (1200) = referral 10% (1200, sobre la LISTA): empate,
-    // gana la invitación y AURA NO se gasta. Antes componían: 10800 -> 9720.
+    // 194-16 D-08/D-21: referral 10% sobre la LISTA de 12000 = 1200 -> 10800.
     expect(res.body.pricePaid).toBe(10800);
     expect(res.body.auraDiscountPercent).toBeNull();
     expect(await readReferralCredit(payer.id)).toEqual({
