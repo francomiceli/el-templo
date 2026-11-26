@@ -1458,7 +1458,7 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 4. Al intentar el cuarto regalo de Aura de una sesión, el profe ve un aviso y puede regalar igual; gerencia lo ve marcado en Comunidad (admin)
 5. Asignar un plan enviando el descuento por Aura viejo es rechazado por el servidor
 
-**Plans:** 15 planes en 7 waves (`218-01-PLAN.md` a `218-15-PLAN.md`), planificada el 2026-11-26. Ejecución secuencial. Decisiones del planificador a revisar: `218-DECISIONES-PLANIFICADOR.md`
+**Plans:** 15/15 planes ejecutados el 2026-11-26 (`218-01-PLAN.md` a `218-15-PLAN.md`), sin push. Verificación 15/15 por lectura (`218-VERIFICATION.md`, estado `human_needed`). Pendiente: CI de los tests de integración, UAT (`218-UAT.md`) y revisar `218-DECISIONES-PLANIFICADOR.md`
 
 ### Phase 219: Encuentros
 

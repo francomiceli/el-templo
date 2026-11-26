@@ -17,7 +17,7 @@ Que la comunidad tenga un lugar propio en la app (Ágora, con los encuentros y e
 - Planifica el modelo caro; ejecutan `gsd-executor` en `model: sonnet`, SECUENCIALES (comparten worktree). El orquestador verifica tras cada plan (worktree limpio + `tsc --noEmit` API + vue-tsc sin sumar errores).
 - Tests de integración se escriben siempre; localmente solo se corren los archivos tocados, en foreground. La suite completa la corre CI.
 - Sin push sin OK de Franco. Staging-first. Sin bump de versión de la app dentro de las fases.
-- Migraciones: `origin/master` llega a la **0362** (2026-11-26). Este milestone escribe desde la **0363**. RE-VERIFICAR contra `origin/master`, `origin/staging` y los worktrees con trabajo sin subir (`et-bot-sp`, `et-192-tren`) antes de escribir cada migración y antes de cada push.
+- Migraciones: `origin/master` llega a la **0362** (2026-11-26). Este milestone escribe desde la **0363** (usada por la fase 218; la siguiente es la **0364**). RE-VERIFICAR contra `origin/master`, `origin/staging` y los worktrees con trabajo sin subir (`et-bot-sp`, `et-192-tren`) antes de escribir cada migración y antes de cada push.
 - Tablas gym-owned nuevas: respetar los conteos de tenancy y los gates de ruta y job nueva (ISO-01, CON-04, CON-06). Ver `.claude/skills/el-templo-db-migrations` y `el-templo-change-control`.
 - La app sale a tiendas una sola vez con las fases 218 a 221 juntas: la pestaña Ágora no se publica vacía.
 
@@ -25,7 +25,7 @@ Que la comunidad tenga un lugar propio en la app (Ágora, con los encuentros y e
 
 | Fase | Tanda | Estado | Decisiones |
 |---|---|---|---|
-| 218 | Cimientos: visibilidad por partes, aviso sobre el Aura que regalan los profes, cierre del descuento por Aura viejo | Planificada el 2026-11-26: 15 planes (`218-CONTEXT.md`, `218-DECISIONES-PLANIFICADOR.md`) | D-03, D-04, D-05, D-15 |
+| 218 | Cimientos: visibilidad por partes, aviso sobre el Aura que regalan los profes, cierre del descuento por Aura viejo | Ejecutada el 2026-11-26: 15/15 planes, migración 0363, sin push. Pendiente CI, UAT (`218-UAT.md`) y revisar `218-DECISIONES-PLANIFICADOR.md` | D-03, D-04, D-05, D-15 |
 | 219 | Encuentros: encuentro propio, anotarse, quiénes van, asistencia con Aura, próximo encuentro en Mi Templo | Sin discutir | D-09, D-15 |
 | 220 | Barra de abajo: Oráculo (Guía y Planes en una sola sección), Ágora en el lugar de Guía | Sin discutir. Requiere sketch | D-06, D-15 |
 | 221 | Ágora: Olimpo de la semana y todos los encuentros | Sin discutir. Requiere sketch | D-07, D-08, D-09, D-15 |
