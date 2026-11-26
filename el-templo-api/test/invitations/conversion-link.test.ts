@@ -21,11 +21,7 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { createTestApp, getAuthToken, cleanAllTestData } from "../helpers";
-import {
-  createPlan,
-  assignPlan,
-  seedAuraBalance,
-} from "../subscriptions/_helpers";
+import { createPlan, assignPlan } from "../subscriptions/_helpers";
 import {
   insertPartner,
   insertPartnerLink,
@@ -231,13 +227,6 @@ async function creditOf(
     sql`SELECT percent, amount FROM referral_credits WHERE user_id = ${userId} AND tenant_id = ${ctx.tenant.tenantId} ORDER BY id DESC LIMIT 1`,
   );
   return (rows[0] as unknown as Array<{ percent: number; amount: number }>)[0];
-}
-
-async function auraBalanceOf(userId: number): Promise<number> {
-  const rows = await app.db.execute(
-    sql`SELECT balance FROM aura_balances WHERE user_id = ${userId}`,
-  );
-  return (rows[0] as unknown as Array<{ balance: number }>)[0]?.balance ?? 0;
 }
 
 async function giveDeviceToken(userId: number): Promise<void> {
@@ -514,39 +503,7 @@ describe("194-15: flag del plan (D-10b)", () => {
 
 // ─── D-08 / D-21: gana el mayor ──────────────────────────────────────────────
 
-describe("194-15: AURA, partner e invitación compiten (D-08 / D-21)", () => {
-  it("AURA 10% = invitación 10% (empate): gana la invitación, los puntos NO se gastan", async () => {
-    const inviter = await createInviterWithCode(ctx);
-    const payer = await inviteeOf(inviter);
-    await seedAuraBalance(app, payer.id, 1000);
-    const res = await buy(payer, await monthPlan(), { auraSpend: 1000 });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(90000);
-    expect(row.auraDiscount).toBeNull();
-    expect(row.referralDiscountAmount).toBe(10000);
-    expect(await auraBalanceOf(payer.id)).toBe(1000);
-  });
-
-  it("AURA 30% (30000) gana a la invitación 10% (10000): precio 70000, sin descuento de invitación, PERO el vínculo se crea igual (D-05)", async () => {
-    const inviter = await createInviterWithCode(ctx);
-    const payer = await inviteeOf(inviter);
-    await seedAuraBalance(app, payer.id, 5000);
-    const res = await buy(payer, await monthPlan(), { auraSpend: 5000 });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(70000);
-    expect(row.auraDiscount).toBe(5000);
-    expect(row.referralDiscountAmount).toBeNull();
-    expect(row.referralDiscountPercent).toBeNull();
-    expect(await creditOf(payer.id)).toBeUndefined();
-    // El vínculo sirve para los cobros siguientes aunque hoy haya perdido.
-    const links = await referralRowsOf(payer.id);
-    expect(links).toHaveLength(1);
-    expect(links[0].status).toBe("qualified");
-    expect(await auraBalanceOf(payer.id)).toBe(0);
-  });
-
+describe("194-15: partner e invitación compiten (D-08 / D-21)", () => {
   it("partner 15% gana a la invitación 10%: precio 85000 (antes componían) y el vínculo se crea igual", async () => {
     const inviter = await createInviterWithCode(ctx);
     const payer = await inviteeOf(inviter);
@@ -603,22 +560,6 @@ describe("194-15: tope en dinero por país (D-10c)", () => {
     expect(row.referralDiscountPercent).toBe(10);
     expect(row.referralDiscountAmount).toBe(5000);
     expect(await creditOf(payer.id)).toEqual({ percent: 10, amount: 5000 });
-  });
-
-  it("tope AR 5000 + AURA 10% (10000): el monto recortado pierde, gana AURA", async () => {
-    await setInvitationSettings(app.db, ctx.tenant, {
-      discountCapAmount: { AR: 5000 },
-    });
-    const inviter = await createInviterWithCode(ctx);
-    const payer = await inviteeOf(inviter);
-    await seedAuraBalance(app, payer.id, 1000);
-    const res = await buy(payer, await monthPlan(), { auraSpend: 1000 });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(90000);
-    expect(row.auraDiscount).toBe(1000);
-    expect(row.referralDiscountAmount).toBeNull();
-    expect(await auraBalanceOf(payer.id)).toBe(0);
   });
 
   it("D-17: el vínculo heredado (referrals qualified, sin invitación) también queda sujeto al tope", async () => {

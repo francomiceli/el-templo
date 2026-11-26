@@ -38,6 +38,7 @@ import { setInvitationSettings } from "../../src/modules/referrals/invitation-se
 import { PRICING_SETTINGS_KEYS } from "../../src/modules/settings/keys";
 import { addDays, todayInTz } from "../../src/modules/shared/date-utils";
 import { tenantWhere } from "../../src/modules/shared/tenant";
+import { LEGACY_AURA_SPEND_MESSAGE } from "../../src/modules/subscriptions/routes";
 import {
   settlementColumns,
   type ChargeSettlement,
@@ -293,48 +294,25 @@ async function setZeroPriceRule(enabled: boolean): Promise<void> {
 // ─── changePlanAfterCurrent ──────────────────────────────────────────────────
 
 describe("changePlanAfterCurrent", () => {
-  it("(1) vínculo heredado 10% + AURA 10% (empate): gana la invitación, un solo descuento (90000) y los puntos AURA NO se gastan", async () => {
+  it("(1) vínculo heredado 10%: un solo descuento (90000)", async () => {
     const payer = await payerWithPaidSub();
     await giveQualifiedLink(payer.id);
-    await seedAuraBalance(app, payer.id, 1000);
 
-    const res = await changeAfterCurrent(payer, await monthPlan(true), {
-      auraSpend: 1000,
-    });
+    const res = await changeAfterCurrent(payer, await monthPlan(true));
     expect(res.statusCode).toBe(201);
     const row = await readSub(res.body.id as number);
     expect(row.status).toBe("scheduled");
-    // Antes de 194-16 componían: 100000 - 10000 (AURA) - 9000 (referido) = 81000.
+    // Antes de 194-16 los descuentos componían: aquí queda un solo descuento.
     expect(row.pricePaid).toBe(90000);
     expect(row.auraDiscount).toBeNull();
     expect(row.auraDiscountPercent).toBeNull();
     expect(row.referralDiscountPercent).toBe(10);
     expect(row.referralDiscountAmount).toBe(10000);
     expect(row.partnerDiscountAmount).toBeNull();
-    expect(await auraBalanceOf(payer.id)).toBe(1000);
     expect(await creditOf(payer.id)).toEqual({ percent: 10, amount: 10000 });
   });
 
-  it("(2) AURA 20% (20000) gana a la invitación 10% (10000): precio 80000, sin descuento de invitación, puntos gastados", async () => {
-    const payer = await payerWithPaidSub();
-    await giveQualifiedLink(payer.id);
-    await seedAuraBalance(app, payer.id, 2000);
-
-    const res = await changeAfterCurrent(payer, await monthPlan(true), {
-      auraSpend: 2000,
-    });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(80000);
-    expect(row.auraDiscount).toBe(2000);
-    expect(row.auraDiscountPercent).toBe(20);
-    expect(row.referralDiscountPercent).toBeNull();
-    expect(row.referralDiscountAmount).toBeNull();
-    expect(await auraBalanceOf(payer.id)).toBe(0);
-    expect(await creditOf(payer.id)).toBeUndefined();
-  });
-
-  it("(3) plan destino SIN flag (D-10b): la invitación no descuenta ni cualifica; AURA sola sí", async () => {
+  it("(3) plan destino SIN flag (D-10b): la invitación no descuenta ni cualifica", async () => {
     const payer = await payerWithPaidSub();
     await giveQualifiedLink(payer.id);
 
@@ -344,22 +322,6 @@ describe("changePlanAfterCurrent", () => {
     expect(rowPlain.pricePaid).toBe(BASE);
     expect(rowPlain.referralDiscountAmount).toBeNull();
     expect(await creditOf(payer.id)).toBeUndefined();
-  });
-
-  it("(3b) plan destino SIN flag + AURA 10%: solo AURA (90000)", async () => {
-    const payer = await payerWithPaidSub();
-    await giveQualifiedLink(payer.id);
-    await seedAuraBalance(app, payer.id, 1000);
-
-    const res = await changeAfterCurrent(payer, await monthPlan(false), {
-      auraSpend: 1000,
-    });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(90000);
-    expect(row.auraDiscount).toBe(1000);
-    expect(row.referralDiscountAmount).toBeNull();
-    expect(await auraBalanceOf(payer.id)).toBe(0);
   });
 
   it("(4) tope en dinero AR 5000 (D-10c): 95000, crédito con % nominal 10 y monto recortado 5000", async () => {
@@ -376,25 +338,6 @@ describe("changePlanAfterCurrent", () => {
     expect(row.referralDiscountPercent).toBe(10);
     expect(row.referralDiscountAmount).toBe(5000);
     expect(await creditOf(payer.id)).toEqual({ percent: 10, amount: 5000 });
-  });
-
-  it("(4b) tope AR 5000 + AURA 10% (10000): el monto recortado pierde, gana AURA y se gastan los puntos", async () => {
-    await setInvitationSettings(app.db, ctx.tenant, {
-      discountCapAmount: { AR: 5000 },
-    });
-    const payer = await payerWithPaidSub();
-    await giveQualifiedLink(payer.id);
-    await seedAuraBalance(app, payer.id, 1000);
-
-    const res = await changeAfterCurrent(payer, await monthPlan(true), {
-      auraSpend: 1000,
-    });
-    expect(res.statusCode).toBe(201);
-    const row = await readSub(res.body.id as number);
-    expect(row.pricePaid).toBe(90000);
-    expect(row.auraDiscount).toBe(1000);
-    expect(row.referralDiscountAmount).toBeNull();
-    expect(await auraBalanceOf(payer.id)).toBe(0);
   });
 
   it.each(["especial", "paquete"] as const)(
@@ -495,10 +438,10 @@ describe("changePlanAfterCurrent", () => {
   });
 
   it.each([
-    ["sin saldo y que GANA la comparación (20%)", 2000, 0],
-    ["con un monto que no es un tier", 999, 5000],
+    ["sin saldo y de un tramo válido (20%)", 2000, 0],
+    ["con un monto que no es un tramo", 999, 5000],
   ])(
-    "(8b) auraSpend %s: error 4xx con invitación en juego y no queda sub programada ni crédito",
+    "(8b) auraSpend %s: 400 (D-14 de la 218) y no queda sub programada ni crédito",
     async (_label, auraSpend, balance) => {
       const payer = await payerWithPaidSub();
       await giveQualifiedLink(payer.id);
@@ -507,8 +450,8 @@ describe("changePlanAfterCurrent", () => {
       const res = await changeAfterCurrent(payer, await monthPlan(true), {
         auraSpend,
       });
-      expect(res.statusCode).toBeGreaterThanOrEqual(400);
-      expect(res.statusCode).toBeLessThan(500);
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toBe(LEGACY_AURA_SPEND_MESSAGE);
       const scheduled = await app.db
         .select({ id: schema.subscriptions.id })
         .from(schema.subscriptions)
@@ -612,23 +555,6 @@ describe("changePlanAfterCurrent", () => {
         "referral_link_activated",
       ]);
       expect(await notificationKeysOf(payer.id)).toHaveLength(0);
-    });
-
-    it("AURA 30% gana en este cobro: sin descuento de invitación PERO el vínculo nace igual (alimenta los cobros siguientes)", async () => {
-      const inviter = await createInviterWithCode(ctx);
-      const payer = await inviteeWithPaidSubOutsideFlag(inviter);
-      await seedAuraBalance(app, payer.id, 5000);
-
-      const res = await changeAfterCurrent(payer, await monthPlan(true), {
-        auraSpend: 5000,
-      });
-      expect(res.statusCode).toBe(201);
-      const row = await readSub(res.body.id as number);
-      expect(row.pricePaid).toBe(70000);
-      expect(row.referralDiscountAmount).toBeNull();
-      const links = await referralRowsOf(payer.id);
-      expect(links).toHaveLength(1);
-      expect(links[0].status).toBe("qualified");
     });
 
     it("plan destino SIN flag: ni descuento ni vínculo", async () => {
@@ -874,21 +800,17 @@ describe("changePlanNow", () => {
     }
   });
 
-  it("(8) AURA NO aplica en el cambio inmediato: con auraSpend e invitación gana la invitación (135000) y los puntos no se gastan", async () => {
+  it("(8) cambio inmediato con invitación: 135000", async () => {
     const payer = await payerWithHalfUsedSub();
     await giveQualifiedLink(payer.id);
-    await seedAuraBalance(app, payer.id, 5000);
 
-    const res = await changeNow(payer, await nowTargetPlan(), {
-      auraSpend: 5000,
-    });
+    const res = await changeNow(payer, await nowTargetPlan());
     expect(res.statusCode).toBe(201);
     const row = await readSub(res.body.id as number);
     expect(row.pricePaid).toBe(135000);
     expect(row.auraDiscount).toBeNull();
     expect(row.auraDiscountPercent).toBeNull();
     expect(row.referralDiscountAmount).toBe(15000);
-    expect(await auraBalanceOf(payer.id)).toBe(5000);
   });
 
   it("(9) sin descuento alguno: neto post-prorrateo y sin crédito", async () => {
