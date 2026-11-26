@@ -1,0 +1,94 @@
+# Fase 218 — Reglas y lecciones para los ejecutores
+
+Lectura obligatoria antes de ejecutar cualquier plan de la fase 218. Resume las reglas del milestone
+Comunidad 2 y las lecciones de las fases 214 y 215 que siguen valiendo. Las decisiones que tomó el
+planificador por su cuenta están en `218-DECISIONES-PLANIFICADOR.md`; las de Franco, en `218-CONTEXT.md`.
+
+## Dónde se trabaja
+
+- Solo en `/home/franco/projects/et-comunidad-2`, rama `feat/comunidad-2`. No se cambia de rama ni se
+  hace `cd` a otro checkout. Los planes corren de a uno y en secuencia: comparten el worktree.
+- De otros worktrees solo se usan los `node_modules` y los `.env` enlazados por symlink en el plan 01. Un
+  symlink se crea solo si la ruta no existe (`test -e X || test -L X || ln -s DESTINO X`): un `ln -s` sobre un
+  directorio o enlace existente crea el link DENTRO del worktree prestado. Nunca `ln -sf`.
+  Nunca se edita ni se commitea en `/home/franco/projects/el-templo`, `et-comunidad`, `et-202-carga` ni
+  en ningún otro.
+
+## Reglas duras
+
+- No instalar ni actualizar dependencias (`pnpm add`, `pnpm install`, `npm install`, ni `npx` de un
+  paquete que no esté ya en `node_modules`). `vue-tsc` se invoca por ruta absoluta (ver abajo).
+- Sin push, sin SSH, sin tocar producción. Sin bump de versión de la app.
+- Sin `any`; `catch (err: unknown)` con `instanceof Error`. Logging: Pino en la API (`request.log`,
+  `fastify.log`), `createLogger()` en app y admin. Nunca `console.*` en código de producto.
+- `git add` siempre por ruta explícita, nunca `-A` ni `.`. Commits del ejecutor: solo código y docs
+  DENTRO del directorio de la fase 218. No se commitean docs fuera de ese directorio.
+- Si lint-staged falla: se arregla y se hace un commit NUEVO. Nunca `--amend`.
+- Migraciones: escritas a mano, número re-verificado en el momento (`git fetch origin` + última
+  migración de `origin/master` y `origin/staging` + worktrees `et-bot-sp` y `et-192-tren`), `.sql` en el
+  mismo commit que el schema, sin `;` dentro de comentarios SQL, sin datos de prueba. Nunca
+  `drizzle-kit push` ni `drizzle-kit migrate`.
+- PROHIBIDO correr `pnpm db:migrate`, `pnpm db:push` o cualquier `drizzle-kit` contra la base de desarrollo
+  (regla de Franco de la 215: tiene datos de pruebas en curso). Nada lo necesita: `test/setup.ts`
+  (`provisionWorkerDB`) aplica todos los `src/db/migrations/*.sql` a las bases `eltemplo_test_*`, y el deploy
+  usa el runner. El `.env` enlazado existe solo para que la API arranque en los tests.
+- Tests SOLO en foreground y con timeout amplio. PROHIBIDO `run_in_background` y los loops de espera con
+  `pgrep` o `sleep`. Nunca dos vitest a la vez.
+- Si aparece una decisión de producto que el plan no resuelve: se toma la opción más conservadora, se
+  sigue y se informa en la respuesta final. No se frena a preguntar.
+- Toda salida de comandos que se redirija a un archivo va al scratchpad de la sesión, nunca al repo ni
+  al home.
+- Nombres que ve el alumno (D-04): "Olimpo" (nunca "ranking"), "Ágora", "encuentros". No se barren
+  "clase" ni "sesión" en textos existentes. Las sedes se nombran por calle.
+
+## Comandos de verificación
+
+| Qué | Comando (desde la carpeta indicada) | Criterio |
+| --- | --- | --- |
+| API typecheck | `el-templo-api`: `npx tsc --noEmit` | 0 errores |
+| API gate de tenancy | `el-templo-api`: `pnpm lint:tenant` | 0 discrepancias |
+| API tests de tests | `el-templo-api`: `pnpm typecheck:tests 2>&1 \| grep -E '<archivos de test tocados>'` | sin líneas (la base total ya viene en rojo por deuda ajena) |
+| API test unitario | `el-templo-api`: `timeout 300 npx vitest run --config vitest.config.unit.ts test/unit/<archivo>.test.ts` | verde (corre sin base, menos de 1 s) |
+| API test de integración | `el-templo-api`: `timeout 600 npx vitest run <archivo>` UNA sola vez | si `test/setup.ts` se cuelga o deja todo "skipped", se informa "queda para CI" y se sigue; no se reintenta |
+| App typecheck | `el-templo-app`: `/home/franco/projects/el-templo/el-templo-web/node_modules/.bin/vue-tsc --noEmit -p tsconfig.json` | sin errores nuevos respecto de `218-TYPECHECK-BASELINE.md` |
+| Admin typecheck | `el-templo-admin`: el mismo `vue-tsc` por ruta absoluta | sin errores nuevos respecto de la línea de base |
+| App test puro | `el-templo-app`: `timeout 300 pnpm exec vitest run <archivo>` | verde |
+| Lint app/admin | en la carpeta de la app: `node_modules/.bin/eslint <archivos tocados>` | 0 errores |
+| Formato | `npx prettier --write <archivos tocados>` (solo las rutas tocadas, nunca una carpeta) | correrlo ANTES de `git add` |
+
+El admin no tiene `vitest` instalado: sus tests se escriben pero no se corren (tampoco en CI).
+
+## Lecciones heredadas (214 y 215) que aplican a esta fase
+
+- Fastify corre Ajv con `removeAdditional`: `additionalProperties: false` NO devuelve 400, descarta el
+  campo. Un campo de respuesta que no está declarado en el schema se pierde al serializar: todo campo
+  nuevo de una respuesta se declara.
+- `lint:tenant` exige `tenantWhere(tabla, ctx)` literal DENTRO de cada `.where(...)` y de cada `join`;
+  una variable compartida no cuenta. Escrituras con `tenantValues(ctx, {...})`.
+- `member_profiles` y `aura_gifts` son tablas strict: sin `tenantWhere`, el sentinel lanza en CI.
+- Los tests de integración nunca corrieron en local en la 214/215 (`test/setup.ts` se cuelga). Escribirlos
+  igual, con ids de `registerUser` / `seedMember` / `createStaffUser` (nunca ids fijos) y fechas
+  relativas al día local de la sede (`todayInTz`, `addDays`), nunca fechas fijas.
+- `tenant_settings` no se limpia con `cleanAllTestData`: cada test que escribe una clave la borra en su
+  `afterEach`/`afterAll` (patrón `clearOwnKey` de `test/aura/gift-settings.test.ts`).
+- `branches` no se limpia en `cleanAllTestData`: el test que crea una sede la borra en `afterAll`.
+- Prettier parte textos largos del template en varias líneas: si un criterio de aceptación hace `grep`
+  de un texto largo de UI, ese texto vive en una constante del script o de un util.
+- `git mv` deja el renombrado en el índice y el siguiente commit lo arrastra: esta fase no renombra
+  archivos.
+- `app.scss` del admin está en CRLF: esta fase no lo toca.
+- mysql2 usa FOUND_ROWS: `affectedRows` cuenta filas encontradas, no cambiadas. No decidir nada por
+  `affectedRows` en los upserts.
+
+## Respuesta final de cada ejecutor (máximo 12 líneas, en español)
+
+1. Estado: COMPLETO / PARCIAL / BLOQUEADO.
+2. Commits (hash corto y asunto).
+3. Typecheck, lint y tests: resultado contra la línea de base (y qué tests quedaron "para CI").
+4. Desvíos respecto del plan y por qué.
+5. Decisiones que tomó por su cuenta.
+6. Lecciones para los ejecutores siguientes (el orquestador las agrega abajo).
+
+## Lecciones de la fase 218
+
+(El orquestador agrega acá una línea por plan ejecutado.)
