@@ -19,7 +19,9 @@ export type AuraSourceType =
   // Fase 213 D-08: estiramiento post-clase completo (todos marcados y 3 minutos)
   | "stretch"
   // Fase 214 D-30: primera foto de perfil subida por el alumno y aprobada
-  | "profile_photo";
+  | "profile_photo"
+  // Fase 219 D-16: tocar Asisto en un encuentro (se retira con un movimiento en contra al darse de baja, D-17)
+  | "encuentro";
 
 export interface AwardInput {
   userId: number;

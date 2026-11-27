@@ -57,6 +57,8 @@ export const CELEBRATION_EXCLUDED_SOURCES: readonly AuraSourceType[] = [
   "attendance",
   "stretch",
   "extra_block",
+  // Fase 219 DP-9: al anotarse ya hay un aviso; los movimientos en contra no se celebran
+  "encuentro",
 ];
 
 export interface CelebrationGift extends GiftGiverDisplay {

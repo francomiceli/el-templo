@@ -31,6 +31,8 @@ export const sourceTypeEnum = mysqlEnum("source_type", [
   "stretch",
   // Fase 214 D-30: primera foto de perfil subida por el alumno y aprobada
   "profile_photo",
+  // Fase 219 D-16: tocar Asisto en un encuentro (se retira con un movimiento en contra al darse de baja, D-17)
+  "encuentro",
 ]);
 
 export const auraTransactions = mysqlTable(
