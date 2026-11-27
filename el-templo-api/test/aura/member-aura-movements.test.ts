@@ -25,6 +25,11 @@ import {
 import { setModuleFlag, restoreTemploFlags } from "../fixtures/module-flags";
 import { auraTransactions } from "../../src/db/schema/aura-transactions";
 import { memberProfiles } from "../../src/db/schema/member-profiles";
+import {
+  encuentroGrupos,
+  encuentroInscripciones,
+  encuentros,
+} from "../../src/db/schema/encuentros";
 import { tenantValues } from "../../src/modules/shared/tenant";
 import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
 import {
@@ -779,5 +784,124 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
       "label",
     ]);
     expect(res.body.movements[0].label).toBe("Regalo de Aura");
+  });
+});
+
+describe("GET /api/members/aura/movements con encuentros (fase 219, D-17)", () => {
+  /** Siembra grupo, una fecha con el título dado y devuelve el id del encuentro. */
+  async function seedEncuentro(title: string): Promise<number> {
+    const [grupo] = await app.db
+      .insert(encuentroGrupos)
+      .values(tenantValues({ tenantId: TENANT_TEMPLO }, {}))
+      .$returningId();
+    const [fecha] = await app.db
+      .insert(encuentros)
+      .values(
+        tenantValues(
+          { tenantId: TENANT_TEMPLO },
+          {
+            groupId: grupo.id,
+            title,
+            description: "Descripción de prueba",
+            encuentroDate: "2099-01-15",
+            startTime: "20:00",
+            scopeBranchIds: [],
+            timezone: "America/Argentina/Buenos_Aires",
+          },
+        ),
+      )
+      .$returningId();
+    return fecha.id;
+  }
+
+  async function seedInscripcion(
+    encuentroId: number,
+    userId: number,
+    status: "asiste" | "baja",
+  ): Promise<number> {
+    const [fila] = await app.db
+      .insert(encuentroInscripciones)
+      .values(
+        tenantValues(
+          { tenantId: TENANT_TEMPLO },
+          { encuentroId, userId, status },
+        ),
+      )
+      .$returningId();
+    return fila.id;
+  }
+
+  it("Asisto (+1) y baja (-1) se leen con el título del encuentro y earned es la suma", async () => {
+    const miembro = await createTestMember(app);
+    const encuentroId = await seedEncuentro("Fiesta de fin de año");
+    const inscripcionId = await seedInscripcion(
+      encuentroId,
+      miembro.id,
+      "baja",
+    );
+    await seedLedger(miembro.id, [
+      {
+        sourceType: "encuentro",
+        amount: 1,
+        referenceType: "encuentro_asisto",
+        referenceId: inscripcionId,
+      },
+      {
+        sourceType: "encuentro",
+        amount: -1,
+        referenceType: "encuentro_baja",
+        referenceId: inscripcionId,
+      },
+    ]);
+
+    const res = await getMovements(miembro.token);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.movements.map((m) => [m.amount, m.label])).toEqual([
+      [-1, "Te diste de baja: Fiesta de fin de año"],
+      [1, 'Pusiste "Asisto": Fiesta de fin de año'],
+    ]);
+    expect(res.body.earned).toBe(0);
+  });
+
+  it("una inscripción borrada cae en 'Encuentro'", async () => {
+    const miembro = await createTestMember(app);
+    await seedLedger(miembro.id, [
+      {
+        sourceType: "encuentro",
+        amount: 2,
+        referenceType: "encuentro_asisto",
+        referenceId: 899999,
+      },
+    ]);
+
+    const res = await getMovements(miembro.token);
+
+    expect(res.body.movements).toHaveLength(1);
+    expect(res.body.movements[0].label).toBe('Pusiste "Asisto": Encuentro');
+  });
+
+  it("T-219-09: la inscripción de otra persona no presta su título", async () => {
+    const dueno = await createTestMember(app);
+    const otro = await createTestMember(app);
+    const encuentroId = await seedEncuentro("Encuentro privado");
+    const inscripcionId = await seedInscripcion(
+      encuentroId,
+      dueno.id,
+      "asiste",
+    );
+    await seedLedger(otro.id, [
+      {
+        sourceType: "encuentro",
+        amount: 1,
+        referenceType: "encuentro_asisto",
+        referenceId: inscripcionId,
+      },
+    ]);
+
+    const res = await getMovements(otro.token);
+
+    expect(res.body.movements).toHaveLength(1);
+    expect(res.body.movements[0].label).toBe('Pusiste "Asisto": Encuentro');
   });
 });

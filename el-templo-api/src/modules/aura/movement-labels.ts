@@ -10,6 +10,7 @@
 // fila con un valor desconocido (fuente futura o dato viejo) cae en el texto
 // genérico en vez de romper la respuesta.
 import { formatMilestoneLabel } from "../shared/tenure-milestones";
+import { ENCUENTRO_AURA_REFERENCE } from "../encuentros/rules";
 import {
   GIFT_REFERENCE,
   giftMovementLabel,
@@ -18,6 +19,9 @@ import {
 } from "./gift-rules";
 
 const REVERSAL_REFERENCE = "attendance_reversal";
+
+/** Título que se muestra si la fecha del encuentro ya no existe (fila borrada). */
+const ENCUENTRO_FALLBACK_TITLE = "Encuentro";
 
 const FIXED_LABELS: ReadonlyMap<string, string> = new Map([
   ["attendance", "Asistencia a clase"],
@@ -44,13 +48,26 @@ function positiveRef(referenceId: number | null): number | null {
  * se lee con quien lo dio y el motivo (D-13, D-19) y la anulación como "Regalo
  * anulado" (D-22), sin nombres. El cuarto parámetro lo arma la ruta con UNA
  * consulta por página; si falta (regalo borrado), cae en el texto genérico.
+ *
+ * Fase 219 D-17: la fuente `encuentro` es el Aura de tocar "Asisto" (+n) y su
+ * retiro al darse de baja (−n). El quinto parámetro es el título del encuentro
+ * (UNA consulta por página, `encuentroLabelTitles`); sin título, "Encuentro".
+ * Textos tomados del UI-SPEC.
  */
 export function auraMovementLabel(
   sourceType: string,
   referenceType: string | null,
   referenceId: number | null,
   gift?: GiftLabelInput | null,
+  encuentroTitle?: string | null,
 ): string {
+  if (sourceType === "encuentro") {
+    const title = encuentroTitle?.trim() || ENCUENTRO_FALLBACK_TITLE;
+    return referenceType === ENCUENTRO_AURA_REFERENCE.baja
+      ? `Te diste de baja: ${title}`
+      : `Pusiste "Asisto": ${title}`;
+  }
+
   if (sourceType === "social") {
     return referenceType === GIFT_REFERENCE.void
       ? giftVoidLabel(gift?.voidCause ?? null)

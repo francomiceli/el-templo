@@ -17,6 +17,10 @@
 // solo dice cuantos puntos y por que (ME-01, #38). Los datos salen de UNA consulta por página (no una por
 // fila) y solo de los regalos recibidos por el propio usuario. Quien da no ve
 // nada nuevo (D-09): el regalo solo mueve el ledger del que recibe.
+//
+// Encuentros (fase 219, D-17): las filas `encuentro` se leen con el título del
+// encuentro, también con UNA consulta por página y solo de las inscripciones
+// del propio usuario.
 import type { FastifyPluginAsync } from "fastify";
 import { and, desc, eq, lt, ne } from "drizzle-orm";
 import * as schema from "../../db/schema";
@@ -25,6 +29,7 @@ import { handleServiceError } from "../shared/error-handler";
 import { assertTenant, tenantWhere } from "../shared/tenant";
 import { GIFT_REFERENCE } from "./gift-rules";
 import { giftLabelInputs } from "./gift-label-inputs";
+import { encuentroLabelTitles } from "./encuentro-label-inputs";
 import { earnedAuraForUser, earnedRowsFilter } from "./earned";
 import { auraMovementLabel } from "./movement-labels";
 import { auraMovementsSchema, type AuraMovementsQuery } from "./member-schemas";
@@ -86,7 +91,16 @@ export const auraMemberRoutes: FastifyPluginAsync = async (fastify) => {
             ? [row.referenceId]
             : [],
         );
-        const gifts = await giftLabelInputs(fastify.db, ctx, userId, giftIds);
+        // Fase 219 D-17: `reference_id` de las filas `encuentro` = id de la inscripción.
+        const inscripcionIds = page.flatMap((row) =>
+          row.sourceType === "encuentro" && row.referenceId !== null
+            ? [row.referenceId]
+            : [],
+        );
+        const [gifts, encuentroTitles] = await Promise.all([
+          giftLabelInputs(fastify.db, ctx, userId, giftIds),
+          encuentroLabelTitles(fastify.db, ctx, userId, inscripcionIds),
+        ]);
 
         return {
           earned,
@@ -100,6 +114,9 @@ export const auraMemberRoutes: FastifyPluginAsync = async (fastify) => {
               row.referenceId === null
                 ? null
                 : (gifts.get(row.referenceId) ?? null),
+              row.referenceId === null
+                ? null
+                : (encuentroTitles.get(row.referenceId) ?? null),
             ),
             createdAt: row.createdAt.toISOString(),
           })),
