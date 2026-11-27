@@ -21,7 +21,7 @@ Nombres que ve el alumno (D-15): la pestaña de comunidad es **Ágora**, la list
 
 Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`): EVT-04 y EVT-05 cambiaron de sentido.
 
-- [ ] **EVT-01**: Gerencia puede crear un encuentro con fecha única o periódico (cada semana, cada 2 semanas, cada mes), en cualquier día de la semana incluido el domingo, en una sede o en un lugar escrito, con cupo opcional y con las sedes convocadas
+- [ ] **EVT-01**: Gerencia puede crear un encuentro con una o varias fechas elegidas a mano en un selector de fechas (hasta 6; más que eso es una actividad de Horarios), en cualquier día de la semana incluido el domingo, en una sede o en un lugar escrito, con cupo opcional y con las sedes convocadas
 - [ ] **EVT-02**: El alumno puede anotarse a un encuentro con "Asisto" y darse de baja; si hay cupo y está lleno, queda en lista de espera
 - [ ] **EVT-03**: El alumno puede ver quiénes van a un encuentro, respetando la visibilidad de cada uno
 - [ ] **EVT-04**: Gerencia puede marcar un encuentro como reservable y vincularlo a un horario de Reservas; en ese caso la inscripción y la asistencia (QR o a mano) son las de Reservas. En los demás encuentros no se toma asistencia

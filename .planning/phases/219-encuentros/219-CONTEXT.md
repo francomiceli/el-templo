@@ -1,9 +1,9 @@
 # Phase 219: Encuentros - Context
 
 **Gathered:** 2026-11-26
-**Status:** Sketches elegidos (D-23 a D-28). Sigue el UI-SPEC y después el plan
+**Status:** Sketches elegidos (D-23 a D-29). Sigue el UI-SPEC y después el plan
 
-Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de la fase 218 como "218 D-xx". Las de este documento son D-01 a D-28 de la fase 219.
+Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de la fase 218 como "218 D-xx". Las de este documento son D-01 a D-29 de la fase 219.
 
 <domain>
 ## Phase Boundary
@@ -26,7 +26,7 @@ Fuera de esta fase: la lista de todos los encuentros dentro de Ágora (fase 221)
 - **D-01:** Un solo tipo de encuentro. Palabras de Franco: "debería haber un solo tipo de eventos y a lo sumo que se pueda activar en algún caso 'reservable' y de ahí te lleva a reservas". Descartó la división en "propio" y "vidriera".
 - **D-02:** El encuentro es una página con información y con quiénes dijeron que van: "que se vea como un evento con información, ver quiénes ya pusieron que asisten, etc, como si fuese un evento de Facebook por decir algo".
 - **D-03:** **Lugar.** Al crear el encuentro gerencia elige una sede o escribe un lugar a mano (ejemplo: "Playa Varese, bajada de Alem"). Un encuentro afuera no exige crear una sede.
-- **D-04:** **Único o periódico.** "Que haya un menú de creación de encuentros dentro de comunidad en admin y de ahí se puedan crear únicos o periódicos con distintos períodos". Los períodos de la lista son tres: cada semana, cada 2 semanas, cada mes. El periódico lleva fecha de inicio y de fin. Cada fecha es un encuentro con sus propios anotados, y se puede cancelar una sola fecha.
+- **D-04:** ~~Único o periódico con períodos fijos~~ **Reemplazada por D-29 (2026-11-27).** Sigue valiendo que cada fecha es un encuentro con sus propios anotados y que se puede cancelar una sola fecha.
 - **D-05:** Cualquier día de la semana, domingo incluido (EVT-01). Vale para la inscripción propia. Ver "Reservable en domingo" en Deferred.
 - **D-06:** **El cupo es opcional.** "Vamos a tener un evento que es una fiesta de fin de año ahora y eso no tiene cupo, funciona distinto". Gerencia pone cupo solo si el encuentro lo necesita.
 - **D-07:** **Reservable.** Opción que gerencia activa al crear el encuentro, vinculándolo a un horario de Reservas (por ejemplo una masterclass). El encuentro se ve igual que los demás, pero el botón lleva a Reservas, donde siguen valiendo el pase, el cupo, la lista de espera, la asistencia y el Aura de siempre. El encuentro no duplica ni la inscripción ni el cupo: "cuántos van" y "quiénes van" salen de las reservas de ese horario y esa fecha.
@@ -68,9 +68,10 @@ Fuera de esta fase: la lista de todos los encuentros dentro de Ágora (fase 221)
 - **D-23:** **App: sketch 039, variante A (La plaza)**, por ahora: foto de portada, ficha de calendario, caras y número. Franco: "por ahora A; al finalizar podríamos introducir variantes o pedirte nuevos sketches". Que cambie el aspecto no debería obligar a tocar la lógica. Como gana A, cada encuentro lleva portada (foto que sube gerencia o un dibujo de la casa).
 - **D-24:** **Admin: sketch 040, mezcla B + C.** "Estaría bueno el paso a paso del B para crear y que la tab de encuentros muestre el calendario del C". Tocar un día del calendario, o "Nuevo encuentro", abre el paso a paso con esa fecha puesta. Tocar un encuentro existente abre el panel de C: anotados (ocultos incluidos), lista de espera y cancelar solo esa fecha. El paso a paso suma la pregunta de portada (D-23).
 - **D-25:** **Lugar, textos y datos de la página:** se usan los que propone el 039 como punto de partida, y Franco puede cambiarlos después ("luego decido si cambio"). La tarjeta va debajo de Novedades con el kicker "Próximo encuentro". Los textos son "Asisto", "Vas", "Lista de espera" / "Anotarme en la lista de espera", "Sos el 5.º en espera" y "Reservar →". La página muestra "Llegá a las", punto de encuentro, "Qué llevar", "Cómo llegar", a quién está abierto y "Otras fechas". Los textos van en un solo lugar para cambiarlos sin tocar lógica.
-- **D-26:** **"Cada mes" lo elige gerencia al crear.** "Tiene que ser editable". Hay dos formas: mismo día de la semana ("el primer sábado de cada mes") o mismo número de día ("el 5 de cada mes"). La frase resumen del paso a paso dice cuál quedó.
+- **D-26:** ~~"Cada mes" editable~~ **Reemplazada por D-29**: ya no hay reglas de repetición.
 - **D-27:** **Aura y avisos, confirmados como en el 040.** Aura por anotarse de 0 a 5, con 1 ya puesto. Un solo interruptor, "Avisar al publicar". El resto de los avisos sale solo y se lista para que gerencia lo vea: en los periódicos, uno por serie. En los reservables no hay recordatorio propio, porque lo manda Reservas.
-- **D-28:** **Reservable + periódico: sí, atado al horario.** Gerencia elige el horario de Reservas y el día de la semana de la serie sale de ese horario. Cada fecha muestra las reservas de ese día y de ese horario. Franco: "que se repita no significa que la misma gente va a ir". Con "cada mes" solo vale la forma "mismo día de la semana" (D-26), porque el mismo número de día cae en días distintos y no coincidiría con el horario.
+- **D-28:** **Reservable con varias fechas: sí, atado al horario.** Gerencia elige el horario de Reservas, y en el selector de fechas solo se pueden tocar los días de ese horario (nunca domingo, porque Reservas no abre). Cada fecha muestra las reservas de ese día y de ese horario. Franco: "que se repita no significa que la misma gente va a ir".
+- **D-29:** **Las fechas se eligen a mano (2026-11-27).** Franco: "en lugar de opciones tan fijas como 'todos los sábados' o lo que sea, hacer un datepicker desplegable y que se elijan a mano las fechas, por lo general estos encuentros no se van a elegir más de 3 o 4 juntos, si fuese más ya es una actividad y pasa por horarios". En el paso a paso, gerencia toca en un calendario desplegable una o más fechas sueltas. Todas comparten título, hora, lugar, cupo, Aura y sedes, y después cada fecha vive sola: tiene sus anotados, se cancela sola y se edita sola. **Tope: 6 fechas por grupo** (decisión de Claude, ajustable). El uso normal es de 1 a 4, y más que eso es una actividad de Horarios. No hay "cada semana", "cada mes" ni fecha de fin. La página muestra "Otras fechas" con las demás fechas del grupo.
 
 ### Claude's Discretion
 
@@ -79,15 +80,15 @@ Fuera de esta fase: la lista de todos los encuentros dentro de Ágora (fase 221)
 - **Qué ve gerencia:** la lista completa de quienes pusieron "Asisto", ocultos incluidos, y la lista de espera.
 - **"Cuántos van"** cuenta a todos los anotados. Nombres y caras, solo de quienes se muestran en "quiénes van" (218 D-01), con la reciprocidad de hoy: quien está oculto ve el número pero no la lista.
 - **Sin encuentros próximos** la tarjeta de Mi Templo no aparece.
-- **Encuentro periódico:** el alumno se anota fecha por fecha. No hay "anotarme a todas".
-- **Avisos en periódicos.** Recomendado: "al publicar" una vez por serie y no por fecha, y "último llamado" solo si la fecha tiene pocos anotados o directamente una vez por serie. Con una sola respuesta posible (D-12) el alumno no tiene cómo decir "no me interesa", así que el último llamado semanal sería ruido. Respetar las preferencias de notificaciones que ya existen.
+- **Encuentro con varias fechas:** el alumno se anota fecha por fecha. No hay "anotarme a todas".
+- **Avisos en encuentros con varias fechas.** "Al publicar" va una vez por grupo de fechas, no una vez por fecha. El "último llamado" va por fecha solo si esa fecha tiene pocos anotados. Con una sola respuesta posible (D-12) el alumno no tiene cómo decir "no me interesa". Respetar las preferencias de notificaciones que ya existen.
 - **Avisos en reservables.** Reservas ya manda su recordatorio de clase. No duplicar.
 - **Tope diario de Aura** (`day-cap.ts`): decidir si el Aura de "Asisto" entra o no en el tope del día. Recomendado: que no reduzca el Aura de una asistencia del mismo día.
 - **Cómo se retira el Aura** de D-17 en el ledger (movimiento en contra o anulación) y qué texto ve el alumno.
 - **Qué es "alumno activo"** en D-10: usar la definición que ya usan las audiencias de Novedades.
 - **Datos de la página** (portada, descripción, hora de llegada distinta de la de inicio, punto de encuentro, qué llevar): se definen con los sketches. Ideas en `encuentros-referencias-apps.md` §4.
-- **Encuentro reservable periódico:** resuelto en D-28.
-- **"El 5 de cada mes" con un número que no existe** (31 en un mes de 30 días, o 29-31 en febrero): decidir si ese mes se saltea o va al último día. Lo mismo para "el quinto sábado". Recomendado: limitar la elección al 1-28 y a primero-cuarto/último, para que no haya meses sin fecha.
+- **Encuentro reservable con varias fechas:** resuelto en D-28.
+- **Editar una sola fecha** (hora o lugar) después de publicar: recomendado permitirlo desde el panel de esa fecha. Dispara el aviso "cambió el lugar" solo a los anotados de esa fecha. Sumar fechas a un grupo ya publicado: permitido desde el mismo panel.
 - **Menores de 18:** se anotan como cualquiera; su visibilidad en la lista sigue la regla de siempre.
 - **Textos** de botones, avisos y estados vacíos, en el vocabulario de El Templo (milestone D-15). El botón se llama "Asisto" salvo que el sketch proponga algo mejor.
 
