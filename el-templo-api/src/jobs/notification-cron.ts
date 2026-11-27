@@ -28,6 +28,7 @@ import { EmailService } from "../modules/email/service";
 import { deriveReminderCoveredUntil } from "../modules/subscriptions/service";
 import { SegmentationService } from "../modules/segmentation/service";
 import { queueDueNovedadPushes } from "../modules/communications/novedades-push";
+import { queueDueEncuentroPushes } from "../modules/encuentros/push";
 import {
   runStretchPushForTenant,
   stretchPushHadActivity,
@@ -678,6 +679,25 @@ async function runNotificationQueueTickForTenant(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
     log.error({ tenantId, err: message }, "Stretch push step failed");
+  }
+
+  // Encuentros (fase 219, D-21): paso del mismo tick, sin cron propio (CON-04
+  // no cambia). Publicación, recordatorio y último llamado, ANTES de despachar
+  // para que salgan en este tick. Un fallo no frena la cola.
+  try {
+    const encuentroPushes = await queueDueEncuentroPushes(db, ctx, log);
+    if (
+      encuentroPushes.published +
+        encuentroPushes.reminders +
+        encuentroPushes.lastCalls +
+        encuentroPushes.failed >
+      0
+    ) {
+      log.info({ tenantId, ...encuentroPushes }, "Encuentro pushes queued");
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    log.error({ tenantId, err: message }, "Encuentro push step failed");
   }
 
   await notificationService.initFirebase();
