@@ -65,3 +65,18 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
 2. Mirar aparte la ocupación del 40 % y el plan de 6 clases por semana, que se usa al 41 %.
 3. Con los profes: el texto de cada accionable y el aviso del cuarto regalo de Aura por sesión.
 4. Validar que el Aura de los profes quede sin tope, solo con aviso (D-04). En la reunión había quedado "reglas de Aura para profes" como próximo paso.
+
+## Anotado para no perder (sin decidir)
+
+Franco, 2026-11-26, mientras se hacían los sketches de la 219: "algo que está descolgado de todo esto pero no me quiero olvidar de sumar". Título suyo: "Condiciones aura". No es una decisión todavía y ninguna fase lo tiene en su alcance.
+
+1. **Venir sin reservar resta Aura.** "Si venís sin reservar perdés aura. Se identifica porque el profe te hizo la reserva a mano".
+2. **La asistencia por QR da Aura; la que carga el profe no da o resta.** "Si escaneás el QR para asistencia te da aura venir, si el profe te carga la asistencia no te da aura o te resta".
+3. **Olimpo de sedes.** "Que los rankings también sean de la sede que más aura juntó por ejemplo, que al momento de discutir rankings, sean de sedes además de personales".
+
+Notas de Claude para cuando se discuta:
+
+- Los puntos 1 y 2 **reabren D-02** ("que valgan igual", sin registrar quién la marcó) y vuelven a lo acordado en la reunión del 25/11. También tocan la regla general del milestone "premiar, no restar", que hoy tiene una sola excepción (219 D-17, el Aura de "Asisto" que se retira al darse de baja). Hasta que Franco lo confirme, D-02 sigue vigente y la 218 ya ejecutada no cambia.
+- Para aplicar 1 y 2 hace falta guardar quién creó la reserva (alumno o profe) y cómo se marcó la asistencia (QR o a mano). Hoy D-02 dice que no se registra. Falta definir: si es "no suma" o "resta", cuánto, y qué pasa cuando el QR falla o el alumno no tiene el celular (casos donde el profe marca a mano sin culpa del alumno).
+- El punto 3 va al discuss de la fase 221 (Olimpo, COM-01 y COM-02), junto con la regla de desempate y con si el Aura de "Asisto" cuenta. A definir ahí: si se compara el total de la sede o el promedio por alumno (una sede con más alumnos junta más Aura), y cada cuánto.
+- Los puntos 1 y 2 no tienen fase. Opciones: sumarlos a la 222 (accionables para profes, que ya toca la asistencia a mano), o una fase nueva de "reglas de Aura" después de validarlo con Matías (ver "Pendiente con Matías", punto 1).
