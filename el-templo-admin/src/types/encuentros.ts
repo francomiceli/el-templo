@@ -1,0 +1,157 @@
+/**
+ * Tipos del admin de encuentros (fase 219, D-24).
+ *
+ * Espejo de el-templo-api/src/modules/encuentros/schemas.ts (fase 219): mismos nombres de campos.
+ * Cuando el contrato cambia allá, se cambia acá.
+ */
+
+export type EncuentroMode = 'asisto' | 'reservable';
+
+export type WhoCanJoin = 'activos' | 'todos';
+
+export type CoverKind = 'dibujo' | 'foto';
+
+export type EncuentroStatus = 'activo' | 'cancelado';
+
+/** Fila del calendario (`GET /admin/encuentros?from&to`). */
+export interface AdminEncuentroSummary {
+  id: number;
+  groupId: number;
+  /** Fechas activas del grupo. */
+  groupSize: number;
+  title: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** HH:MM. */
+  startTime: string;
+  mode: EncuentroMode;
+  status: EncuentroStatus;
+  capacity: number | null;
+  goingCount: number;
+  waitlistCount: number;
+  placeLabel: string;
+  scheduleId: number | null;
+}
+
+export interface AdminEncuentroDetail extends AdminEncuentroSummary {
+  description: string;
+  whatToBring: string | null;
+  coverKind: CoverKind;
+  coverKey: string | null;
+  coverUrl: string | null;
+  arrivalTime: string | null;
+  placeBranchId: number | null;
+  placeName: string | null;
+  placeAddress: string | null;
+  scopeBranchIds: number[];
+  auraAmount: number;
+  whoCanJoin: WhoCanJoin;
+  notifyOnPublish: boolean;
+  timezone: string;
+  groupDates: Array<{ id: number; date: string; status: EncuentroStatus }>;
+  /** 1..6 del horario en reservables (lunes a sábado), null en "Asisto" (DP-46). */
+  scheduleDayOfWeek: number | null;
+}
+
+export interface CreateEncuentroBody {
+  title: string;
+  description: string;
+  whatToBring?: string | null;
+  mode: EncuentroMode;
+  scheduleId?: number | null;
+  capacity?: number | null;
+  /** 0 a 5. */
+  auraAmount: number;
+  whoCanJoin: WhoCanJoin;
+  /** 1 a 6 fechas, YYYY-MM-DD. */
+  dates: string[];
+  startTime: string;
+  arrivalTime?: string | null;
+  placeBranchId?: number | null;
+  placeName?: string | null;
+  placeAddress?: string | null;
+  scopeBranchIds: number[];
+  coverKind: CoverKind;
+  coverKey?: string | null;
+  coverUrl?: string | null;
+  notifyOnPublish: boolean;
+}
+
+/**
+ * Lo único que se edita de UNA fecha: modo, horario, Aura y "quién puede anotarse" quedan fijos.
+ * El cambio de fecha va como `date` (nunca `dates`). Se manda SOLO lo que cambia.
+ */
+export type UpdateEncuentroBody = Partial<
+  Pick<
+    CreateEncuentroBody,
+    | 'title'
+    | 'description'
+    | 'whatToBring'
+    | 'startTime'
+    | 'arrivalTime'
+    | 'placeBranchId'
+    | 'placeName'
+    | 'placeAddress'
+    | 'capacity'
+    | 'scopeBranchIds'
+    | 'coverKind'
+    | 'coverKey'
+    | 'coverUrl'
+  >
+> & { date?: string };
+
+/** Horario de Reservas que se puede elegir para un encuentro reservable (`GET /admin/encuentros/schedules`). */
+export interface ReservableSchedule {
+  id: number;
+  activityName: string;
+  branchId: number;
+  branchName: string;
+  /** 1 a 6 (lunes a sábado). */
+  dayOfWeek: number;
+  startTime: string;
+  capacity: number;
+}
+
+export interface AdminAttendeeGoing {
+  userId: number;
+  firstName: string;
+  lastName: string;
+  branchName: string;
+  signedAt: string;
+  /** Oculto para sus compañeros (solo gerencia lo ve igual). */
+  hidden: boolean;
+}
+
+export interface AdminAttendeeWaiting {
+  userId: number;
+  firstName: string;
+  lastName: string;
+  branchName: string;
+  position: number;
+}
+
+export interface AdminEncuentroAttendees {
+  going: AdminAttendeeGoing[];
+  waitlist: AdminAttendeeWaiting[];
+}
+
+export interface CreateEncuentroResult {
+  groupId: number;
+  encuentroIds: number[];
+}
+
+export interface AddDatesResult {
+  encuentroIds: number[];
+}
+
+export interface CancelEncuentroResult {
+  id: number;
+  status: 'cancelado';
+  /** Cuántos avisos se encolaron. */
+  notified: number;
+}
+
+export interface CoverUploadResult {
+  uploadUrl: string;
+  publicUrl: string;
+}

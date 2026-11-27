@@ -1,0 +1,379 @@
+/**
+ * D-25 (fase 219): todos los textos del admin de encuentros viven acá. Los componentes y las reglas puras
+ * (`utils/encuentro-wizard.ts`, `utils/encuentro-calendar.ts`) los importan; nada de texto suelto en una
+ * plantilla. Origen: 219-UI-SPEC.md, "Copywriting Contract → Admin" y las pantallas 4 a 6. Lo que el
+ * UI-SPEC marca [BORRADOR] está igual acá, a la espera de la revisión de Franco.
+ *
+ * Los textos que ve el alumno (app y avisos) viven en la app y en la API; esto es solo del admin.
+ * Las funciones reciben los datos YA formateados (fecha larga, lista corta, etc.).
+ */
+
+/** Un paso del riel: nombre, pregunta y ayuda debajo de la pregunta. */
+export interface WizardStepCopy {
+  label: string;
+  question: string;
+  help: string;
+}
+
+export const ENCUENTROS_ADMIN_COPY = {
+  // ── Pestaña y calendario (pantalla 4) ──
+  tab: 'Encuentros',
+  tabIcon: 'celebration',
+  title: 'Encuentros',
+  calendarHelp:
+    'Tocá un día para crear un encuentro ahí. Tocá uno existente para ver sus anotados o cancelar esa fecha.',
+  newButton: 'Nuevo encuentro',
+  prevMonth: 'Mes anterior',
+  nextMonth: 'Mes siguiente',
+  weekdaysShort: ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'],
+  todaySuffix: ' hoy',
+  legend: {
+    single: 'Una fecha',
+    group: 'Varias fechas',
+    reservable: 'Reservable',
+    cancelled: 'Cancelada',
+  },
+  loadError: 'No pudimos cargar los encuentros.',
+  retry: 'Reintentar',
+
+  // ── Panel lateral ──
+  panel: {
+    emptyHeader: 'Encuentros',
+    empty: 'Elegí un encuentro del calendario para ver sus anotados.',
+    upcomingTitle: 'Próximos 30 días',
+    cancelledTag: 'Cancelada',
+    ownAttendees: 'Esta fecha tiene sus propios anotados.',
+    cancelNotice: 'Al cancelar se avisa a quienes pusieron "Asisto".',
+    readOnly: 'Solo gerencia crea y edita encuentros.',
+    goingCounterLabel: 'anotados',
+  },
+  actions: {
+    viewAttendees: 'Ver anotados',
+    editDate: 'Editar esta fecha',
+    addDates: 'Sumar fechas',
+    cancelDate: 'Cancelar esta fecha',
+  },
+
+  // ── Paso a paso (pantalla 5) ──
+  wizard: {
+    kicker: 'NUEVO ENCUENTRO · SE VA ARMANDO MIENTRAS RESPONDÉS',
+    editKicker: 'EDITAR ESTA FECHA',
+    steps: [
+      {
+        label: 'Qué',
+        question: '¿Cómo se llama y de qué se trata?',
+        help: '',
+      },
+      {
+        label: 'Cómo se anotan',
+        question: '¿Cómo se anotan?',
+        help: '',
+      },
+      {
+        label: 'Cuándo',
+        question: '¿Cuándo es?',
+        help: 'Elegí una o más fechas, cualquier día de la semana.',
+      },
+      {
+        label: 'Dónde',
+        question: '¿Dónde es?',
+        help: '',
+      },
+      {
+        label: 'Para quiénes',
+        question: '¿A quiénes convocás?',
+        help: 'Lo ven y se anotan los alumnos de las sedes que marques.',
+      },
+      {
+        label: 'Portada',
+        question: '¿Qué portada lleva?',
+        help: '',
+      },
+      {
+        label: 'Avisos y publicar',
+        question: 'Avisos y publicar',
+        help: 'Revisá la frase de arriba: es lo que vas a publicar.',
+      },
+    ] as WizardStepCopy[],
+    readOnlyHelp: 'No se puede cambiar después de publicar.',
+    stepDoneAria: 'Paso hecho',
+    stepWarnAria: 'Paso con datos para completar',
+  },
+
+  // Paso 1
+  fields: {
+    title: 'Nombre del encuentro',
+    titlePlaceholder: 'Ej: Fiesta de fin de año',
+    description: 'De qué se trata',
+    descriptionHelp: 'Lo lee el alumno en la página del encuentro',
+    whatToBring: 'Qué llevar (opcional)',
+    whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
+  },
+
+  // Paso 2
+  signup: {
+    asistoTitle: 'Con "Asisto"',
+    asistoHelp: 'Un toque. Sirve para saber quién quiere venir y que los demás lo vean.',
+    asistoIcon: 'front_hand',
+    reservableTitle: 'Reservable',
+    reservableHelp: 'Se anota desde Reservas, con plan o pase. Asistencia y Aura como una clase.',
+    reservableIcon: 'event_available',
+    hasCapacity: 'Tiene cupo',
+    noCapacityHelp: 'Sin cupo: se anota quien quiera.',
+    capacity: 'Lugares',
+    capacityHelp:
+      'Cuando se llena, los siguientes quedan en lista de espera y entran solos si alguien se baja.',
+    auraTitle: 'Aura por anotarse',
+    auraMinusAria: 'Restar un punto de Aura',
+    auraPlusAria: 'Sumar un punto de Aura',
+    auraHelpOn: 'Se suma al tocar "Asisto" y se retira si se da de baja. No se toma asistencia.',
+    auraHelpOff: 'Este encuentro no da Aura.',
+    schedule: 'Horario de Reservas',
+    reservableNote:
+      'El botón del alumno dice "Reservar" y lo lleva a Reservas. Pide plan o pase, y el cupo, la lista de espera, la asistencia y el Aura son los de ese horario. "Quiénes van" sale de las reservas.',
+    sundayNote: 'Reservas no abre los domingos. Elegí otro día o hacelo con "Asisto".',
+  },
+
+  // Paso 3
+  dates: {
+    field: 'Fechas',
+    pickAria: 'Elegir fechas',
+    startsAt: 'Empieza',
+    arrivalAt: 'Llegá a las (opcional)',
+    sameTimeHelp:
+      'La hora es la misma para todas las fechas del grupo. Para cambiar una sola está "Editar esta fecha".',
+    reservableTimeHelp: 'La hora es la del horario elegido.',
+    sundayAllowed: 'Los encuentros pueden ser en domingo.',
+    maxReached: 'Llegaste al tope de 6 fechas. Más que eso es una actividad de Horarios.',
+  },
+
+  // Paso 4
+  place: {
+    sedeTitle: 'En una sede',
+    sedeIcon: 'store',
+    otherTitle: 'En otro lugar',
+    otherHelp: 'Lo escribís a mano: una playa, un salón, una plaza.',
+    otherIcon: 'park',
+    branch: 'Sede',
+    name: 'Lugar, como lo va a leer el alumno',
+    namePlaceholder: 'Ej: Playa Varese',
+    address: 'Dirección o punto de encuentro (opcional)',
+    addressPlaceholder: 'Ej: bajada de Alem, junto al parador',
+    writtenNotSede: 'Un lugar escrito no crea una sede.',
+    reservableLocked: 'Es reservable: el lugar es la sede del horario elegido.',
+  },
+
+  // Paso 5
+  audience: {
+    whoCanJoin: 'Quién puede anotarse',
+    activos: 'Solo alumnos activos',
+    todos: 'Toda la comunidad',
+    activosHelp: 'Alumnos con plan vigente.',
+    todosHelp: 'También ex alumnos e invitados con cuenta.',
+  },
+
+  // Paso 6
+  cover: {
+    drawingTitle: 'Un dibujo de la casa',
+    drawingIcon: 'palette',
+    photoTitle: 'Una foto',
+    photoIcon: 'photo_camera',
+    upload: 'Subir foto',
+    change: 'Cambiar foto',
+    remove: 'Quitar foto',
+    help: 'Se recorta al centro. Usá una foto horizontal, de 1200×640 o más.',
+    tooBig: 'La foto pesa más de 5 MB. Elegí una más liviana.',
+    uploadError: 'No pudimos subir la foto. Probá de nuevo.',
+    pageLabel: 'Portada de la página',
+    cardLabel: 'Tarjeta en Mi Templo',
+    maxBytes: 5 * 1024 * 1024,
+    accept: 'image/png,image/jpeg,image/webp',
+  },
+
+  // Paso 7
+  publish: {
+    notifyOnPublish: 'Avisar al publicar',
+    notifyOnPublishHelp: 'Notificación a los alumnos de las sedes convocadas.',
+    autoTitle: 'Avisos que salen solos',
+    previewTitle: 'Así se ve en Mi Templo',
+    publishButton: 'Publicar encuentro',
+    saveButton: 'Guardar cambios',
+    missingTitle: 'Falta para publicar',
+  },
+  autoNotices: {
+    onPublish: 'Al publicar, a los alumnos de las sedes convocadas',
+    onPublishMany: ' (un solo aviso para todas las fechas)',
+    reminder: 'El día anterior, a quienes pusieron "Asisto"',
+    reminderReservable: 'Recordatorio: lo manda Reservas, no se duplica',
+    change:
+      'Si cambia la fecha, la hora o el lugar, o si se cancela: a quienes se anotaron a esa fecha',
+    lastCall: 'Último llamado unos días antes, a los convocados que no se anotaron',
+    lastCallMany: ' (por fecha, solo si tiene pocos anotados)',
+    lastCallReservable: 'Último llamado: no se manda en un reservable',
+    gotSpot: '"Conseguiste lugar" a quien sale de la lista de espera',
+  },
+
+  // Navegación
+  nav: {
+    exit: 'Salir',
+    back: 'Atrás',
+    next: 'Siguiente',
+  },
+
+  // Frase que se va armando
+  summary: {
+    missingName: 'Falta el nombre',
+    missingDate: 'falta la fecha',
+    missingTime: 'falta la hora',
+    missingPlace: 'falta el lugar',
+    missingSedes: 'faltan las sedes',
+    missingCapacity: 'falta el cupo',
+    missingSchedule: 'falta el horario',
+    forPrefix: 'Para ',
+    audienceActivos: 'alumnos activos',
+    audienceTodos: 'toda la comunidad',
+    noCapacity: 'Sin cupo',
+    reservableSentence:
+      'Se anotan por Reservas, con plan o pase: el cupo, la asistencia y el Aura son los de ese horario.',
+  },
+
+  // Errores de validación por paso
+  errors: {
+    name: 'Falta el nombre.',
+    description: 'Contá de qué se trata.',
+    date: 'Elegí al menos una fecha.',
+    startTime: 'Falta la hora de inicio.',
+    arrivalBeforeStart: 'La hora de llegada tiene que ser antes de la de inicio.',
+    sede: 'Elegí la sede del encuentro.',
+    placeName: 'Escribí el lugar.',
+    scope: 'Elegí al menos una sede.',
+    schedule: 'Elegí el horario de Reservas.',
+    capacity: 'El cupo tiene que ser de al menos 1.',
+    photo: 'Subí una foto o elegí un dibujo.',
+  },
+
+  // Resultado de publicar y guardar
+  saved: 'Cambios guardados.',
+  cancelled: 'Encuentro cancelado.',
+  datesAdded: 'Fechas sumadas.',
+  saveError: 'No pudimos guardar los cambios.',
+  cancelError: 'No pudimos cancelar el encuentro.',
+
+  // Anotados de una fecha (pantalla 6)
+  attendees: {
+    help: 'Gerencia ve a todos los anotados, también a los que están ocultos para sus compañeros.',
+    goingTitle: 'Anotados',
+    waitlistTitle: 'Lista de espera',
+    colName: 'Nombre',
+    colBranch: 'Sede',
+    colSigned: 'Se anotó',
+    colPosition: 'Puesto',
+    hiddenTooltip: 'Oculto para sus compañeros',
+    empty: 'Todavía no se anotó nadie.',
+    close: 'Cerrar',
+    loadError: 'No pudimos cargar los anotados.',
+  },
+
+  // Confirmaciones
+  confirm: {
+    cancelOk: 'Cancelar esta fecha',
+    cancelBack: 'Volver',
+    leaveTitle: '¿Salir sin publicar?',
+    leaveMessage: 'Se pierde lo que cargaste.',
+    leaveOk: 'Salir',
+    leaveBack: 'Seguir editando',
+  },
+
+  // ── Funciones con parámetros ──
+
+  /** "Publicado: ya está en el calendario." / "Publicado: 3 fechas en el calendario." */
+  publishedMessage(n: number): string {
+    return n <= 1
+      ? 'Publicado: ya está en el calendario.'
+      : `Publicado: ${n} fechas en el calendario.`;
+  },
+
+  /** `detail` es el mensaje del servidor; si ya trae punto final no se duplica. */
+  publishError(detail: string): string {
+    return `No pudimos publicar el encuentro: ${detail.trim().replace(/[.\s]+$/, '')}.`;
+  },
+
+  cancelConfirmTitle(dateLong: string): string {
+    return `¿Cancelar el encuentro del ${dateLong}?`;
+  },
+
+  /** La segunda frase ("Las otras fechas siguen en pie.") solo si el grupo tiene más fechas. */
+  cancelConfirmMessage(n: number, hasGroup: boolean): string {
+    const first =
+      n <= 0
+        ? 'Nadie se anotó todavía, así que no se avisa a nadie.'
+        : n === 1
+          ? 'Se avisa a quien puso "Asisto".'
+          : `Se avisa a los ${n} que pusieron "Asisto".`;
+    return hasGroup ? `${first} Las otras fechas siguen en pie.` : first;
+  },
+
+  /**
+   * Debajo del selector de fechas. 1 fecha: "Cae sábado 19 de diciembre." (+ nota del domingo). 2 o más:
+   * "3 fechas: sáb 5 dic · sáb 12 dic · sáb 19 dic. Cada fecha es un encuentro aparte…" (+ tope de 6).
+   */
+  datesHelp(parts: {
+    count: number;
+    dateLong: string;
+    shortList: string;
+    isSunday: boolean;
+    atMax: boolean;
+  }): string {
+    const out: string[] = [];
+    if (parts.count === 1) {
+      out.push(`Cae ${parts.dateLong}.`);
+      if (parts.isSunday) out.push(ENCUENTROS_ADMIN_COPY.dates.sundayAllowed);
+    } else if (parts.count >= 2) {
+      out.push(
+        `${parts.count} fechas: ${parts.shortList}. Cada fecha es un encuentro aparte: tiene sus anotados y se cancela sola.`
+      );
+    }
+    if (parts.atMax) out.push(ENCUENTROS_ADMIN_COPY.dates.maxReached);
+    return out.join(' ');
+  },
+
+  /** Ayuda del paso 3 en un reservable: "Solo los viernes, el día del horario elegido." */
+  onlyWeekdayHelp(weekdayPlural: string): string {
+    return `Solo los ${weekdayPlural}, el día del horario elegido.`;
+  },
+
+  /** Nota al quitar una fecha que no cae el día del horario. */
+  removedDateNote(dateLong: string, weekday: string): string {
+    return `Quitamos el ${dateLong}: no cae ${weekday}, el día del horario.`;
+  },
+
+  capacityTooLow(n: number): string {
+    return `Ya hay ${n} anotados: el cupo no puede ser menor.`;
+  },
+
+  /** Botón de "Sumar fechas": "Sumar 2 fechas" / "Sumar 1 fecha". */
+  addDatesLabel(n: number): string {
+    return `Sumar ${n} ${n === 1 ? 'fecha' : 'fechas'}`;
+  },
+
+  /** En vez de "Avisar al publicar" cuando se edita una fecha. */
+  editNoticeHelp(n: number): string {
+    return n <= 0
+      ? 'Si cambiás la fecha, la hora o el lugar, avisamos a quienes se anoten en esta fecha.'
+      : `Si cambiás la fecha, la hora o el lugar, avisamos a los ${n} anotados de esta fecha.`;
+  },
+
+  removeDateAria(dateLong: string): string {
+    return `Quitar el ${dateLong}`;
+  },
+
+  /** Tablas del panel y de los anotados: "Anotados (14)". */
+  countedTitle(title: string, n: number): string {
+    return `${title} (${n})`;
+  },
+
+  /** "1.º" de la lista de espera. */
+  positionLabel(n: number): string {
+    return `${n}.º`;
+  },
+};
