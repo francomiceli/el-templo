@@ -2,7 +2,7 @@
 sketch: 039
 name: encuentros-app
 question: "¿Cómo se ven un encuentro en la app (página) y su tarjeta en Mi Templo: la plaza (A), la estela (B) o la invitación (C)?"
-winner: null
+winner: "A"
 tags: [app, mi-templo, encuentros, comunidad, fase-219]
 ---
 
@@ -34,6 +34,10 @@ Arriba se elige la variante, el encuentro (fiesta, caminata con cupo lleno, peri
 - Cómo se lee cada estado sin explicación: anotado, cupo lleno, lista de espera, reservable, cambio de lugar, cancelado, oculto.
 - La fiesta con 132 anotados: ¿se siente "mucha gente"?
 - Se pueden mezclar: tarjeta de una y página de otra.
+
+## Elección (2026-11-27)
+
+★ **A · La plaza**, por ahora. Franco: al terminar la fase se pueden sumar variantes o pedir bocetos nuevos. Como gana A, el admin suma el campo de portada (foto que sube gerencia o un dibujo de la casa).
 
 ## Lo que el sketch propone y hay que confirmar
 

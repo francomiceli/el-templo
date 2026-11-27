@@ -2,7 +2,7 @@
 sketch: 040
 name: encuentros-admin
 question: "¿Cómo crea gerencia un encuentro en el admin: formulario con vista previa (A), paso a paso (B) o calendario (C)?"
-winner: null
+winner: "B+C"
 tags: [admin, comunidad, encuentros, gerencia, fase-219]
 ---
 
@@ -33,6 +33,14 @@ Los botones "Cargar un ejemplo" llenan el formulario con la fiesta, la caminata 
 - Probar Reservable: se apagan el lugar, el cupo y el Aura, porque los define Reservas. En domingo avisa que Reservas no abre.
 - "Ver anotados" (tocar el número en una tarjeta de A o B, o un encuentro en C): gerencia ve a todos, ocultos incluidos, y la lista de espera.
 - Si la frase resumen sirve como control antes de publicar.
+
+## Elección (2026-11-27)
+
+★ **Mezcla B + C**: el alta es el **paso a paso de B** y la pestaña Encuentros muestra el **calendario de C**.
+
+- Tocar un día del calendario, o "Nuevo encuentro", abre el paso a paso con esa fecha ya puesta.
+- Tocar un encuentro que ya existe abre el panel de C: anotados (ocultos incluidos), lista de espera y "cancelar solo esta fecha".
+- Como en el 039 ganó A, el paso a paso suma una pregunta de portada (foto o dibujo de la casa).
 
 ## Lo que el sketch propone y hay que confirmar
 

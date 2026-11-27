@@ -57,7 +57,7 @@ _Sketches 034-035 (2026-11-17): fase 215 (regalar Aura y bandeja de notificacion
 
 _Sketches 036-037 (2026-11-18): 036 pedido del dueño ("los tres sellos deberían respetar la paleta"), 037 aviso de regalo de Aura recibido (fase 215). Mismo lenguaje que 030-035: dorado solo para Aura._
 
-| 039 | encuentros-app | ¿Cómo se ven la página de un encuentro y su tarjeta en Mi Templo: la plaza con foto y gente (A), la estela oscura (B) o la invitación en papel con sellos (C)? Fiesta sin cupo, caminata con cupo lleno, periódico, reservable, cambio de lugar, cancelado y alumno oculto | — | app, mi-templo, encuentros, comunidad, fase-219 |
-| 040 | encuentros-admin | ¿Cómo crea gerencia un encuentro (Gerencia → Comunidad → Encuentros): formulario con vista previa (A), paso a paso con frase resumen (B) o calendario con domingo (C)? | — | admin, comunidad, encuentros, gerencia, fase-219 |
+| 039 | encuentros-app | ¿Cómo se ven la página de un encuentro y su tarjeta en Mi Templo: la plaza con foto y gente (A), la estela oscura (B) o la invitación en papel con sellos (C)? Fiesta sin cupo, caminata con cupo lleno, periódico, reservable, cambio de lugar, cancelado y alumno oculto | ★ A (por ahora; se pueden sumar variantes al terminar). Suma portada en el admin | app, mi-templo, encuentros, comunidad, fase-219 |
+| 040 | encuentros-admin | ¿Cómo crea gerencia un encuentro (Gerencia → Comunidad → Encuentros): formulario con vista previa (A), paso a paso con frase resumen (B) o calendario con domingo (C)? | ★ B + C: alta con el paso a paso de B, pestaña con el calendario de C (tocar un día abre el paso a paso con la fecha) | admin, comunidad, encuentros, gerencia, fase-219 |
 
 _Sketches 039-040 (2026-11-26): fase 219 Encuentros, milestone Comunidad 2. En el 039 cada variante es una dirección de arte distinta para la tarjeta y la página juntas (material, tipografía y forma), no un reacomodo. La tarjeta que gane se reutiliza en los sketches de la 221._
