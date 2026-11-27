@@ -1441,9 +1441,9 @@ Plans:
 
 ---
 
-## Milestone: Comunidad 2 (fases 218-222, fuera de v6.1)
+## Milestone: Comunidad 2 (fases 218-222 y 219.1, fuera de v6.1)
 
-Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 2026-11-26. Decisiones D-01..D-15 en `.planning/comunidad-2/DECISIONES.md` (los nombres que ve el alumno están en D-15: Ágora, Olimpo, Encuentros, Oráculo); método, alcance y datos de partida en `.planning/comunidad-2/MILESTONE.md`; requisitos en `.planning/comunidad-2/REQUISITOS.md`. Rama `feat/comunidad-2` (worktree `et-comunidad-2`), fases secuenciales. Las fases 218 a 221 salen juntas a tiendas.
+Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 2026-11-26. Decisiones D-01..D-15 en `.planning/comunidad-2/DECISIONES.md` (los nombres que ve el alumno están en D-15: Ágora, Olimpo, Encuentros, Oráculo); método, alcance y datos de partida en `.planning/comunidad-2/MILESTONE.md`; requisitos en `.planning/comunidad-2/REQUISITOS.md`. Rama `feat/comunidad-2` (worktree `et-comunidad-2`), fases secuenciales. Las fases 218 a 221 (con la 219.1) salen juntas a tiendas.
 
 ### Phase 218: Cimientos — visibilidad por partes y Aura de profes
 
@@ -1496,6 +1496,22 @@ Plans:
 - [ ] 219-18-PLAN.md — Admin: calendario del mes y pestaña Encuentros en Comunidad
 - [ ] 219-19-PLAN.md — Verificación final y guía de prueba manual
 
+### Phase 219.1: Consentimiento de la comunidad
+
+**Goal**: Cada alumno elige de forma expresa si aparece en la comunidad, la elección queda registrada y se respeta en todos los lugares donde un alumno ve a otro
+**Depends on**: Fases 218 (interruptores) y 219 (encuentros). Insertada el 2026-11-27 (D-16)
+**Requirements**: VIS-05, VIS-06, VIS-07, VIS-08
+**Success Criteria**:
+
+1. Al abrir la app, todo alumno de cualquier sede responde una vez un pop-up con "Mostrarme" y "Prefiero no aparecer" del mismo peso. Con las dos respuestas sigue usando la app. Mientras no responda rige la regla por defecto
+2. El pop-up dice en lenguaje llano qué ven los compañeros, dónde, cómo cambiarlo desde Perfil y que el Aura se suma igual, con enlace a la política de privacidad
+3. Cada respuesta y cada cambio desde Perfil quedan en un historial que no se pisa (qué eligió, cuándo, versión del texto, versión de la app). Si cambia el texto, se vuelve a preguntar
+4. Quien eligió no aparecer no se ve en ningún lugar: quiénes van, encuentros, regalos de Aura, referidos, reportar foto y Olimpo. Un alumno de España y uno de Argentina no se ven entre sí en un encuentro
+5. Una foto cargada por el staff en la ficha no se muestra a los compañeros si el alumno no la eligió
+6. El diseño del pop-up sale de un sketch elegido por Franco, y el texto pasa por la revisión de protección de datos de España antes del build
+
+**Plans:** sin planificar. Requiere discuss (con el informe legal de 2026-11-27), `/gsd-sketch` y UI-SPEC
+
 ### Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección)
 
 **Goal**: Guía y Planes viven en una sola sección llamada Oráculo, y queda libre un lugar en la barra de abajo para Ágora
@@ -1514,13 +1530,13 @@ Plans:
 
 **Goal**: Ágora muestra el Olimpo (quiénes más Aura sumaron esta semana) y todos los encuentros próximos
 **Depends on**: Fases 218, 219 y 220. Absorbe la fase 216
-**Requirements**: VIS-05, COM-01, COM-02, COM-03, COM-04, COM-05, COM-07 (COM-06 reemplazado por VIS-05, D-16)
+**Requirements**: COM-01, COM-02, COM-03, COM-04, COM-05, COM-07 (COM-06 reemplazado por VIS-05 de la 219.1, D-16)
 **Success Criteria**:
 
 1. Un alumno con plan de una sede ve la lista de su sede y la general; uno con plan de todas las sedes puede ver además la de cada sede
 2. La lista se reinicia cada semana y los empates se ordenan con una regla que el alumno puede leer
 3. No aparece nadie que se haya ocultado del Olimpo ni ningún menor de 18
-4. Todo alumno, de cualquier sede, responde una vez el pop-up de consentimiento; con cualquiera de las dos respuestas sigue usando la app, y la elección queda guardada con fecha y versión del texto. Mientras no responda, rige la regla por defecto (D-16)
+4. El Olimpo respeta la respuesta del pop-up de consentimiento de la 219.1 y la parte "Olimpo" del Perfil
 5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
 **Plans:** sin planificar. Requiere `/gsd-sketch` y UI-SPEC

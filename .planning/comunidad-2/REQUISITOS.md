@@ -11,6 +11,9 @@ Nombres que ve el alumno (D-15): la pestaña de comunidad es **Ágora**, la list
 - [ ] **VIS-03**: El alumno que se oculta sigue sumando Aura y viendo la suya
 - [ ] **VIS-04**: Los valores por defecto actuales se conservan: los alumnos de España y los menores de 18 arrancan ocultos
 - [ ] **VIS-05**: Al abrir la app, cada alumno responde una vez un pop-up de consentimiento ("Mostrarme" / "Prefiero no aparecer") que no se puede cerrar sin elegir pero no bloquea la app; se guarda la elección, la fecha y la versión del texto (D-16)
+- [ ] **VIS-06**: Cada respuesta al pop-up y cada cambio de visibilidad desde Perfil quedan en un historial que no se pisa: qué eligió, cuándo, versión del texto y de la app. Si cambia el texto, se vuelve a preguntar (D-16)
+- [ ] **VIS-07**: Quien eligió no aparecer no se ve en ningún lugar donde un alumno ve a otro (quiénes van, encuentros, regalos de Aura, referidos, reportar foto, Olimpo), y en un encuentro no se ven entre sí alumnos de Argentina y de España
+- [ ] **VIS-08**: La foto que el staff carga en la ficha no se muestra a los compañeros si el alumno no la eligió (al 2026-11-27 eran 2 casos)
 
 ## Aura de profes (PROF)
 
@@ -77,7 +80,7 @@ Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`):
 | Requisito | Fase |
 |---|---|
 | VIS-01 a VIS-04 | 218 |
-| VIS-05 | 221 |
+| VIS-05 a VIS-08 | 219.1 |
 | PROF-01 a PROF-03 | 218 |
 | EVT-01 a EVT-06 | 219 |
 | NAV-01 a NAV-04 | 220 |

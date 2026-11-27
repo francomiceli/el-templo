@@ -23,9 +23,11 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
   - Obligatorio **responder**, no aceptar: dos botones del mismo tamaño, "Mostrarme" y "Prefiero no aparecer", y con cualquiera de los dos se sigue usando la app. En Europa el consentimiento no vale si la app no deja seguir sin aceptarlo (RGPD art. 7.4). Aclara que se cambia cuando quiera desde Perfil y que el Aura se suma igual (D-03).
   - Se guarda qué eligió, cuándo y qué versión del texto vio. Si cambia el texto, se vuelve a preguntar.
   - Mientras no responda (app vieja o no la abrió) sigue la regla por defecto de VIS-04: adultos de Argentina visibles, España y menores ocultos. Franco eligió esto (opción A) frente a ocultar a todos hasta que respondan, para que las listas no se vacíen mientras la gente actualiza la app.
-  - Va en la fase 221 y reemplaza tres cosas: la invitación de Barcelona (COM-06), la repregunta del Olimpo a los de España que ya se mostraban (218 D-10) y la novedad de lanzamiento para Argentina.
+  - Va en una fase propia, la **219.1** (decidido el 2026-11-27: "donde consideres pertinente"), antes de la 220, y sale en el mismo build. Reemplaza tres cosas: la invitación de Barcelona (COM-06), la repregunta del Olimpo a los de España que ya se mostraban (218 D-10) y la novedad de lanzamiento para Argentina.
   - Motivo: en Argentina la comunidad se encendió el 2026-11-19 con aviso y opción de ocultarse, sin consentimiento expreso (Ley 25.326 art. 5). Se muestra nombre, inicial del apellido y foto si la subió.
-  - Abierto para el discuss de la 221: si "Mostrarme" prende también el Olimpo o el pop-up ofrece las dos partes por separado; qué ven los menores (en España, los menores de 14 necesitan permiso de los padres). El texto final lo revisa alguien de protección de datos en España antes del build.
+  - Franco, después de ver la medición de prod: "más allá de que alcance o no alcance con lo que hay, vamos a crear un pop up con esta información importante para el consentimiento". La 219.1 incluye además cerrar los huecos donde un alumno oculto igual se ve (referidos, reportar foto, encuentros entre países, foto de ficha), porque si no el "no" del pop-up sería falso.
+  - Medición de prod (2026-11-27): 777 adultos activos de Argentina nunca eligieron (171 vieron el aviso); en España 20 eligieron mostrarse; 2 fotos de ficha se muestran sin que el alumno las haya subido.
+  - Abierto para el discuss de la 219.1: si "Mostrarme" prende también el Olimpo o el pop-up ofrece las dos partes por separado; qué ven los menores (en España, los menores de 14 necesitan permiso de los padres). El texto final lo revisa alguien de protección de datos en España antes del build.
 
 ## Barra de abajo y pestaña Comunidad
 
