@@ -10,7 +10,7 @@ Nombres que ve el alumno (D-15): la pestaña de comunidad es **Ágora**, la list
 - [ ] **VIS-02**: El alumno puede mostrarse u ocultarse por separado en cada registro (lista de anotados, Olimpo)
 - [ ] **VIS-03**: El alumno que se oculta sigue sumando Aura y viendo la suya
 - [ ] **VIS-04**: Los valores por defecto actuales se conservan: los alumnos de España y los menores de 18 arrancan ocultos
-- [ ] **VIS-05**: Al abrir la app, cada alumno responde una vez un pop-up de consentimiento ("Mostrarme" / "Prefiero no aparecer") que no se puede cerrar sin elegir pero no bloquea la app; se guarda la elección, la fecha y la versión del texto (D-16)
+- [ ] **VIS-05**: Al abrir la app, cada alumno responde una vez un pop-up de consentimiento con una sola decisión para toda la comunidad (aceptar o no, botones grandes abajo) que no se puede cerrar sin elegir pero no bloquea la app; quien no respondió al vencer la fecha de corte queda oculto (D-16)
 - [ ] **VIS-06**: Cada respuesta al pop-up y cada cambio de visibilidad desde Perfil quedan en un historial que no se pisa: qué eligió, cuándo, versión del texto y de la app. Si cambia el texto, se vuelve a preguntar (D-16)
 - [ ] **VIS-07**: Quien eligió no aparecer no se ve en ningún lugar donde un alumno ve a otro (quiénes van, encuentros, regalos de Aura, referidos, reportar foto, Olimpo), y en un encuentro no se ven entre sí alumnos de Argentina y de España
 - [ ] **VIS-08**: La foto que el staff carga en la ficha no se muestra a los compañeros si el alumno no la eligió (al 2026-11-27 eran 2 casos)

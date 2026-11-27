@@ -1503,7 +1503,7 @@ Plans:
 **Requirements**: VIS-05, VIS-06, VIS-07, VIS-08
 **Success Criteria**:
 
-1. Al abrir la app, todo alumno de cualquier sede responde una vez un pop-up con "Mostrarme" y "Prefiero no aparecer" del mismo peso. Con las dos respuestas sigue usando la app. Mientras no responda rige la regla por defecto
+1. Al abrir la app, todo alumno de cualquier sede responde una vez un pop-up con una sola decisión (acepta o no, botones grandes abajo, del mismo peso). Con las dos respuestas sigue usando la app. Hasta la fecha de corte, quien no respondió sigue con la regla por defecto; después queda oculto
 2. El pop-up dice en lenguaje llano qué ven los compañeros, dónde, cómo cambiarlo desde Perfil y que el Aura se suma igual, con enlace a la política de privacidad
 3. Cada respuesta y cada cambio desde Perfil quedan en un historial que no se pisa (qué eligió, cuándo, versión del texto, versión de la app). Si cambia el texto, se vuelve a preguntar
 4. Quien eligió no aparecer no se ve en ningún lugar: quiénes van, encuentros, regalos de Aura, referidos, reportar foto y Olimpo. Un alumno de España y uno de Argentina no se ven entre sí en un encuentro
