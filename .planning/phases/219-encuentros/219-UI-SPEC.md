@@ -926,4 +926,4 @@ Tomadas sin preguntar (Franco autorizó seguir sin interrupciones). En cada caso
 - [x] Dimension 5 Spacing: PASS
 - [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-11-27 (gsd-ui-checker, 2.ª pasada)
