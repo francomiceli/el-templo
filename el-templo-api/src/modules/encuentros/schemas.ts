@@ -6,7 +6,7 @@
 // cuerpos llevan `additionalProperties: false` (y `createdBy` no existe: sale
 // siempre de `request.user.userId`).
 
-import type { EncuentroMode, WhoCanJoin } from "./rules";
+import type { ChangedField, EncuentroMode, WhoCanJoin } from "./rules";
 
 const DATE_PATTERN = "^\\d{4}-\\d{2}-\\d{2}$";
 const TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
@@ -115,6 +115,87 @@ export interface LeaveResult {
   auraRemoved: number;
   goingCount: number;
   waitlistCount: number;
+}
+
+// ── Tipos del alumno: lecturas (plan 06) ──
+
+export type ListReason = "ok" | "sin_plan" | "oculto";
+
+export interface MemberEncuentroFace {
+  firstName: string;
+  lastInitial: string | null;
+  photoUrl: string | null;
+  photoId: number | null;
+  isMe: boolean;
+}
+
+export interface MemberEncuentro {
+  id: number;
+  groupId: number;
+  groupSize: number;
+  title: string;
+  description: string;
+  whatToBring: string | null;
+  cover: { kind: "dibujo" | "foto"; key: string | null; url: string | null };
+  date: string;
+  startTime: string;
+  arrivalTime: string | null;
+  timezone: string;
+  place: {
+    branchId: number | null;
+    name: string;
+    address: string | null;
+    previousName: string | null;
+  };
+  mode: EncuentroMode;
+  scheduleId: number | null;
+  auraAmount: number;
+  whoCanJoin: WhoCanJoin;
+  capacity: number | null;
+  goingCount: number;
+  waitlistCount: number;
+  status: "activo" | "cancelado";
+  started: boolean;
+  change: { fields: ChangedField[]; at: string } | null;
+  viewer: {
+    state: "none" | "asiste" | "espera" | "reservado";
+    waitlistPosition: number | null;
+    eligible: boolean;
+    auraEarned: number;
+    visible: boolean;
+    canSeeList: boolean;
+    listReason: ListReason;
+  };
+  faces: MemberEncuentroFace[];
+  listAvailable: boolean;
+  otherDates: Array<{
+    id: number;
+    date: string;
+    startTime: string;
+    status: "activo" | "cancelado";
+    viewerState: "none" | "asiste" | "espera";
+    full: boolean;
+  }>;
+}
+
+export interface EncuentroAttendeesView {
+  total: number;
+  canSeeList: boolean;
+  reason: ListReason;
+  attendees: Array<{
+    firstName: string;
+    lastInitial: string | null;
+    photoUrl: string | null;
+    photoId: number | null;
+    aura: number | null;
+    isMe: boolean;
+  }>;
+  hiddenCount: number;
+  viewer: { visible: boolean; noticeSeen: boolean };
+  capacity: number | null;
+  waitlistCount: number;
+  title: string;
+  date: string;
 }
 
 // ── Piezas reutilizadas ──
@@ -394,5 +475,142 @@ export const memberLeaveSchema = {
       required: ["auraRemoved", "goingCount", "waitlistCount"],
       additionalProperties: false,
     },
+  },
+};
+
+// ── Schemas de ruta del alumno: lecturas (plan 06) ──
+//
+// Cada nivel de la respuesta declara TODOS sus campos con `additionalProperties:
+// false` (T-219-26): nada que no esté acá sale del servidor.
+
+const strictObject = (
+  properties: Record<string, unknown>,
+  nullable = false,
+) => ({
+  type: nullable ? ["object", "null"] : "object",
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+
+const faceProperties = {
+  firstName: { type: "string" },
+  lastInitial: nullableString,
+  photoUrl: nullableString,
+  photoId: nullableInt,
+  isMe: { type: "boolean" },
+} as const;
+
+const memberEncuentroProperties = {
+  id: { type: "integer" },
+  groupId: { type: "integer" },
+  groupSize: { type: "integer" },
+  title: { type: "string" },
+  description: { type: "string" },
+  whatToBring: nullableString,
+  cover: strictObject({
+    kind: { type: "string", enum: ["dibujo", "foto"] },
+    key: nullableString,
+    url: nullableString,
+  }),
+  date: { type: "string" },
+  startTime: { type: "string" },
+  arrivalTime: nullableString,
+  timezone: { type: "string" },
+  place: strictObject({
+    branchId: nullableInt,
+    name: { type: "string" },
+    address: nullableString,
+    previousName: nullableString,
+  }),
+  mode: { type: "string", enum: ["asisto", "reservable"] },
+  scheduleId: nullableInt,
+  auraAmount: { type: "integer" },
+  whoCanJoin: { type: "string", enum: ["activos", "todos"] },
+  capacity: nullableInt,
+  goingCount: { type: "integer" },
+  waitlistCount: { type: "integer" },
+  status: { type: "string", enum: ["activo", "cancelado"] },
+  started: { type: "boolean" },
+  change: strictObject(
+    {
+      fields: {
+        type: "array",
+        items: { type: "string", enum: ["fecha", "hora", "lugar"] },
+      },
+      at: { type: "string" },
+    },
+    true,
+  ),
+  viewer: strictObject({
+    state: {
+      type: "string",
+      enum: ["none", "asiste", "espera", "reservado"],
+    },
+    waitlistPosition: nullableInt,
+    eligible: { type: "boolean" },
+    auraEarned: { type: "integer" },
+    visible: { type: "boolean" },
+    canSeeList: { type: "boolean" },
+    listReason: { type: "string", enum: ["ok", "sin_plan", "oculto"] },
+  }),
+  faces: { type: "array", items: strictObject(faceProperties) },
+  listAvailable: { type: "boolean" },
+  otherDates: {
+    type: "array",
+    items: strictObject({
+      id: { type: "integer" },
+      date: { type: "string" },
+      startTime: { type: "string" },
+      status: { type: "string", enum: ["activo", "cancelado"] },
+      viewerState: { type: "string", enum: ["none", "asiste", "espera"] },
+      full: { type: "boolean" },
+    }),
+  },
+} as const;
+
+/** Respuesta con todos los campos de `MemberEncuentro`. */
+export const memberEncuentroResponse = strictObject(memberEncuentroProperties);
+
+/** `GET /next`: la tarjeta de Mi Templo (sin encuentros: `encuentro: null`). */
+export const memberNextSchema = {
+  response: {
+    200: strictObject({
+      encuentro: { ...memberEncuentroResponse, type: ["object", "null"] },
+    }),
+  },
+};
+
+/** `GET /:id`: la página de un encuentro. */
+export const memberDetailSchema = {
+  params: idParams,
+  response: { 200: memberEncuentroResponse },
+};
+
+/** `GET /:id/attendees`: copia de `slotAttendeesSchema` más cupo, espera, título y fecha. */
+export const memberAttendeesSchema = {
+  params: idParams,
+  response: {
+    200: strictObject({
+      total: { type: "integer" },
+      canSeeList: { type: "boolean" },
+      reason: { type: "string", enum: ["ok", "sin_plan", "oculto"] },
+      attendees: {
+        type: "array",
+        items: strictObject({
+          ...faceProperties,
+          aura: nullableInt,
+        }),
+      },
+      hiddenCount: { type: "integer" },
+      viewer: strictObject({
+        visible: { type: "boolean" },
+        noticeSeen: { type: "boolean" },
+      }),
+      capacity: nullableInt,
+      waitlistCount: { type: "integer" },
+      title: { type: "string" },
+      date: { type: "string" },
+    }),
   },
 };

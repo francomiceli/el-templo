@@ -1229,6 +1229,12 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // acredita solo si `templo-gamification` está prendido, adentro del servicio).
   // `userId` SIEMPRE de `request.user`; `assertTenant` + `tenantWhere` /
   // `tenantValues` en el servicio.
+  // Fase 219 (plan 06, EVT-03/EVT-06): el próximo encuentro, la página y quiénes
+  // van. Solo lectura; la visibilidad (218) y el 404 indistinguible viven en el
+  // servicio, con `assertTenant` + `tenantWhere` en cada tabla.
+  "GET /api/members/encuentros/next": { categoria: "tenant-scoped" },
+  "GET /api/members/encuentros/:id": { categoria: "tenant-scoped" },
+  "GET /api/members/encuentros/:id/attendees": { categoria: "tenant-scoped" },
   "POST /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },
   "DELETE /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },
 

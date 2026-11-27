@@ -23,7 +23,10 @@ import {
   listAccess,
   type ListAccessReason,
 } from "../scheduling/community-visibility";
-import { getViewerCommunityState } from "../scheduling/community-service";
+import {
+  getViewerCommunityState,
+  type ViewerCommunityState,
+} from "../scheduling/community-service";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import type { DbOrTx } from "./queries";
 
@@ -146,10 +149,17 @@ export async function buildEncuentroAttendees(
   fastify: FastifyInstance,
   ctx: TenantContext,
   viewerUserId: number,
-  input: { encuentroId: number; todayLocal: string; limit?: number },
+  input: {
+    encuentroId: number;
+    todayLocal: string;
+    limit?: number;
+    /** Estado de quien mira, si el llamador ya lo leyó (evita repetir la consulta). */
+    state?: ViewerCommunityState;
+  },
 ): Promise<EncuentroGoersResult> {
   const db = fastify.db;
-  const state = await getViewerCommunityState(db, ctx, viewerUserId);
+  const state =
+    input.state ?? (await getViewerCommunityState(db, ctx, viewerUserId));
   const access = listAccess({
     isStaff: state.isStaff,
     hasPlanInEffect: state.hasPlanInEffect,

@@ -1,8 +1,11 @@
 // Module: encuentros — rutas del alumno (fase 219, plan 05)
 //
 // Registradas bajo `/api/members/encuentros`:
-//   POST   /:id/attend   "Asisto" (con `waitlist: true` pide la lista de espera)
-//   DELETE /:id/attend   darse de baja
+//   GET    /next           el próximo encuentro (tarjeta de Mi Templo)
+//   GET    /:id            la página de un encuentro
+//   GET    /:id/attendees  quiénes van (solo modo "Asisto")
+//   POST   /:id/attend     "Asisto" (con `waitlist: true` pide la lista de espera)
+//   DELETE /:id/attend     darse de baja
 //
 // Privacidad y seguridad (T-219-18): ninguna ruta acepta un id de usuario. El
 // `userId` sale SIEMPRE de `request.user.userId`. Las reglas viven en
@@ -18,9 +21,13 @@ import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
 import { sendEncuentroError } from "./errors";
+import { EncuentrosMemberReadService } from "./member-read-service";
 import {
   memberAttendSchema,
+  memberAttendeesSchema,
+  memberDetailSchema,
   memberLeaveSchema,
+  memberNextSchema,
   type AdminIdParams,
   type AttendBody,
 } from "./schemas";
@@ -34,6 +41,68 @@ export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   const signup = new EncuentrosSignupService(fastify);
+  const reader = new EncuentrosMemberReadService(fastify);
+
+  // GET /next — el próximo encuentro (o `{ encuentro: null }`). Va ANTES de
+  // `/:id` para que "next" no se lea como un id.
+  fastify.get("/next", { schema: memberNextSchema }, async (request, reply) => {
+    try {
+      const ctx = assertTenant(request.scope, "encuentros.member.next");
+      return await reader.getNext(ctx, request.user.userId);
+    } catch (err: unknown) {
+      sendEncuentroError(err, reply, request.log, "encuentros.member.next");
+    }
+  });
+
+  // GET /:id — la página de un encuentro.
+  fastify.get<{ Params: AdminIdParams }>(
+    "/:id",
+    { schema: memberDetailSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "encuentros.member.detail");
+        return await reader.getDetail(
+          ctx,
+          request.user.userId,
+          request.params.id,
+        );
+      } catch (err: unknown) {
+        sendEncuentroError(err, reply, request.log, "encuentros.member.detail");
+      }
+    },
+  );
+
+  // GET /:id/attendees — quiénes van. Mismos topes que la lista de Reservas
+  // (T-219-27): por IP y por usuario.
+  fastify.get<{ Params: AdminIdParams }>(
+    "/:id/attendees",
+    {
+      schema: memberAttendeesSchema,
+      config: { rateLimit: RATE_LIMITS.attendees },
+      preHandler: perUserRateLimit(
+        fastify,
+        RATE_LIMITS.attendeesPerUser,
+        "encuentro-attendees",
+      ),
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "encuentros.member.attendees");
+        return await reader.getAttendees(
+          ctx,
+          request.user.userId,
+          request.params.id,
+        );
+      } catch (err: unknown) {
+        sendEncuentroError(
+          err,
+          reply,
+          request.log,
+          "encuentros.member.attendees",
+        );
+      }
+    },
+  );
 
   // POST /:id/attend — "Asisto". Idempotente.
   fastify.post<{ Params: AdminIdParams; Body: AttendBody | undefined }>(
