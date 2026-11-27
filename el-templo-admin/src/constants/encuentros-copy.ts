@@ -171,6 +171,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     todos: 'Toda la comunidad',
     activosHelp: 'Alumnos con plan vigente.',
     todosHelp: 'También ex alumnos e invitados con cuenta.',
+    scopeOnlyAdd: 'Las sedes convocadas solo se pueden sumar.',
   },
 
   // Paso 6
@@ -185,10 +186,10 @@ export const ENCUENTROS_ADMIN_COPY = {
     help: 'Se recorta al centro. Usá una foto horizontal, de 1200×640 o más.',
     tooBig: 'La foto pesa más de 5 MB. Elegí una más liviana.',
     uploadError: 'No pudimos subir la foto. Probá de nuevo.',
+    uploadUnavailable: 'El almacenamiento de imágenes no está configurado.',
+    badType: 'La foto tiene que ser PNG, JPG o WebP.',
     pageLabel: 'Portada de la página',
     cardLabel: 'Tarjeta en Mi Templo',
-    maxBytes: 5 * 1024 * 1024,
-    accept: 'image/png,image/jpeg,image/webp',
   },
 
   // Paso 7

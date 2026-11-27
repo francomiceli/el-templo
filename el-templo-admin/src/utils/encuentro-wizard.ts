@@ -626,6 +626,48 @@ export function autoNotices(form: WizardForm): AutoNotice[] {
   return lines;
 }
 
+// ── Vista previa (pasos 6 y 7) ──
+
+/**
+ * Lugar como lo va a leer el alumno: la sede del horario en un reservable, la sede elegida, o el lugar
+ * escrito. "" mientras falta.
+ */
+export function placeLabelOf(form: WizardForm, ctx: WizardContext = {}): string {
+  if (form.mode === 'reservable') {
+    return ctx.schedules?.find((x) => x.id === form.scheduleId)?.branchName ?? '';
+  }
+  if (form.placeKind === 'otro') return form.placeName.trim();
+  return ctx.branches?.find((b) => b.id === form.placeBranchId)?.name ?? '';
+}
+
+/** Lo que `EncuentroCardPreview` necesita del formulario (todo menos `variant`). */
+export interface PreviewInputs {
+  title: string;
+  date: string | null;
+  startTime: string;
+  placeLabel: string;
+  coverKind: CoverKind;
+  coverKey: string | null;
+  coverUrl: string | null;
+  capacity: number | null;
+  datesCount: number;
+}
+
+export function previewInputs(form: WizardForm, ctx: WizardContext = {}): PreviewInputs {
+  const dates = sortedUnique(form.dates);
+  return {
+    title: form.title,
+    date: dates[0] ?? null,
+    startTime: form.startTime,
+    placeLabel: placeLabelOf(form, ctx),
+    coverKind: form.coverKind,
+    coverKey: form.coverKey,
+    coverUrl: form.coverUrl,
+    capacity: effectiveCapacity(form),
+    datesCount: dates.length,
+  };
+}
+
 // ── Frase que se va armando ──
 
 export interface SummaryPart {

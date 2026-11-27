@@ -15,6 +15,8 @@ import {
   longDateEs,
   missingForPublish,
   pageKicker,
+  placeLabelOf,
+  previewInputs,
   reconcileDatesWithSchedule,
   shortDateEs,
   stepErrors,
@@ -467,5 +469,44 @@ describe('fechas en español', () => {
     ];
     expect(datesHelpText(six)).toContain('Llegaste al tope de 6 fechas.');
     expect(datesHelpText([])).toBe('');
+  });
+});
+
+describe('vista previa (pasos 6 y 7)', () => {
+  it('placeLabelOf: sede elegida, lugar escrito o sede del horario en un reservable', () => {
+    expect(placeLabelOf(filled(), CTX)).toBe('Mario Bravo');
+    expect(placeLabelOf(filled({ placeBranchId: null }), CTX)).toBe('');
+    expect(
+      placeLabelOf(
+        filled({ placeKind: 'otro', placeName: '  Playa Varese ', placeBranchId: null }),
+        CTX
+      )
+    ).toBe('Playa Varese');
+    expect(
+      placeLabelOf(filled({ mode: 'reservable', scheduleId: 77, placeBranchId: 2 }), CTX)
+    ).toBe('Mario Bravo');
+    expect(placeLabelOf(filled({ mode: 'reservable', scheduleId: null }), CTX)).toBe('');
+  });
+
+  it('previewInputs: primera fecha, cantidad de fechas y cupo solo en Asisto con cupo', () => {
+    const form = filled({ dates: ['2026-12-26', '2026-12-19'], hasCapacity: true, capacity: 20 });
+    const p = previewInputs(form, CTX);
+    expect(p.date).toBe('2026-12-19');
+    expect(p.datesCount).toBe(2);
+    expect(p.capacity).toBe(20);
+    expect(p.placeLabel).toBe('Mario Bravo');
+    expect(previewInputs(filled({ hasCapacity: true, capacity: null }), CTX).capacity).toBeNull();
+    expect(
+      previewInputs(
+        filled({ mode: 'reservable', scheduleId: 77, hasCapacity: true, capacity: 9 }),
+        CTX
+      ).capacity
+    ).toBeNull();
+  });
+
+  it('previewInputs: sin fechas la fecha es null', () => {
+    const p = previewInputs(filled({ dates: [] }), CTX);
+    expect(p.date).toBeNull();
+    expect(p.datesCount).toBe(0);
   });
 });

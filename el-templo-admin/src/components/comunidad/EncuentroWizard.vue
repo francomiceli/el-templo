@@ -90,7 +90,29 @@
             :schedule-day-of-week="form.scheduleDayOfWeek"
             @patch="applyPatch"
           />
-          <!-- Plan 16: pasos 4 a 7 (Dónde, Para quiénes, Portada, Avisos y publicar). -->
+          <WizardStepDonde
+            v-else-if="step === 3"
+            :form="form"
+            :editing="isEdit"
+            :branches="branches"
+            @patch="applyPatch"
+          />
+          <WizardStepQuienes
+            v-else-if="step === 4"
+            :form="form"
+            :editing="isEdit"
+            :branches="branches"
+            :initial-scope="initialScope"
+            @patch="applyPatch"
+          />
+          <WizardStepPortada
+            v-else-if="step === 5"
+            :form="form"
+            :editing="isEdit"
+            :preview="preview"
+            @patch="applyPatch"
+          />
+          <!-- Plan 16 (tarea 2): paso 7 (Avisos y publicar). -->
 
           <ul v-if="visibleErrors.length > 0" class="enc-caption enc-errors">
             <li v-for="message in visibleErrors" :key="message">{{ message }}</li>
@@ -137,6 +159,7 @@ import {
   emptyWizardForm,
   formFromDetail,
   isoWeekday,
+  previewInputs,
   scheduleDayOfQdateDay,
   scheduleWeekdayName,
   shortDateEs,
@@ -148,7 +171,10 @@ import {
 } from 'src/utils/encuentro-wizard';
 import WizardStepComo from './wizard/WizardStepComo.vue';
 import WizardStepCuando from './wizard/WizardStepCuando.vue';
+import WizardStepDonde from './wizard/WizardStepDonde.vue';
+import WizardStepPortada from './wizard/WizardStepPortada.vue';
 import WizardStepQue from './wizard/WizardStepQue.vue';
+import WizardStepQuienes from './wizard/WizardStepQuienes.vue';
 
 const log = createLogger('EncuentroWizard');
 const $q = useQuasar();
@@ -200,6 +226,14 @@ const ctx = computed<WizardContext>(() => ({
   branches: props.branches,
   schedules: schedules.value,
 }));
+
+/** Sedes que la fecha ya convoca al abrir la edición (solo se pueden sumar). */
+const initialScope = computed(() =>
+  props.mode === 'edit' && props.detail ? [...props.detail.scopeBranchIds] : []
+);
+
+/** Lo que las vistas previas (pasos 6 y 7) necesitan del formulario. */
+const preview = computed(() => previewInputs(form, ctx.value));
 
 /** Día del horario elegido (1 a 6): lo pone el paso 2 al elegir, o `formFromDetail` en edición. */
 const scheduleDayOfWeek = computed(() => form.scheduleDayOfWeek);
