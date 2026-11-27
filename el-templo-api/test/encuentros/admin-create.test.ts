@@ -1,0 +1,1143 @@
+/**
+ * Encuentros (fase 219, plan 04) — alta y lectura del admin contra MySQL real.
+ *
+ * Cobertura (EVT-01, EVT-04):
+ *   (a) El owner crea una fecha: grupo, fila de `encuentros`, zona de la sede.
+ *   (b) D-29: 1 a 6 fechas en un mismo grupo; 7 fechas, 400 sin guardar nada.
+ *   (c) D-05: un domingo es válido en modo "Asisto".
+ *   (d) D-03: lugar escrito, sin crear sedes.
+ *   (e) D-11: sin sedes o con una sede de otro gimnasio, 400 sin guardar.
+ *   (f) D-28: reservable (horario activo, día de la semana, hora y lugar del
+ *       horario, cupo NULL y Aura 0).
+ *   (g) Fecha pasada, llegada posterior al inicio y Aura fuera de 0..5.
+ *   (h) D-19 / DP-34: roles de alta y alcance del admin_sede.
+ *   (i) DP-39: portada con foto solo del R2 propio.
+ *   (j) Rango de lectura (62 días) y campos del calendario.
+ *   (k) Horarios elegibles y números de un reservable (DP-45, DP-46).
+ *   (l) Segundo gimnasio: no ve los encuentros del primero.
+ *
+ * COMO CORRERLO
+ * -------------
+ *   pnpm exec vitest run --no-file-parallelism test/encuentros/admin-create.test.ts
+ */
+
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { and, eq } from "drizzle-orm";
+import {
+  cleanAllTestData,
+  createStaffUser,
+  createTestApp,
+  registerUser,
+  getAuthToken,
+} from "../helpers";
+import * as schema from "../../src/db/schema";
+import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
+import { addDays } from "../../src/modules/shared/date-utils";
+import { isoWeekday } from "../../src/modules/encuentros/rules";
+import {
+  seedSecondTenant,
+  limpiarSegundoGimnasio,
+  TENANT_DOS,
+  type SegundoGimnasio,
+} from "../fixtures/second-tenant";
+import {
+  ENC_CTX,
+  firstBranch,
+  localToday,
+  ownerToken,
+  seedActiveMember,
+  seedBooking,
+  seedEncuentro,
+  seedSchedule,
+  validCreateBody,
+} from "./_fixtures";
+
+const BASE = "/api/admin/encuentros";
+
+let app: FastifyInstance;
+let branchA: number;
+let tz: string;
+let branchB: number;
+let owner: string;
+let gym2: SegundoGimnasio;
+let seq = 0;
+
+interface Tokens {
+  admin: string;
+  adminSede: string;
+  coach: string;
+  member: string;
+}
+let tokens: Tokens;
+
+function uniqueEmail(prefix: string): string {
+  seq += 1;
+  return `${prefix}-${seq}-${Date.now().toString(36)}@test.com`;
+}
+
+async function staffToken(
+  role: "admin" | "admin_sede" | "coach",
+  branchId: number,
+): Promise<string> {
+  const email = uniqueEmail(`enc-${role}`);
+  await createStaffUser(app, {
+    email,
+    password: "pass123456",
+    firstName: "Enc",
+    lastName: role,
+    role,
+    branchId,
+  });
+  return getAuthToken(app, email, "pass123456");
+}
+
+function post(token: string, payload: object) {
+  return app.inject({
+    method: "POST",
+    url: BASE,
+    headers: { authorization: `Bearer ${token}` },
+    payload,
+  });
+}
+
+function get(token: string, url: string) {
+  return app.inject({
+    method: "GET",
+    url,
+    headers: { authorization: `Bearer ${token}` },
+  });
+}
+
+/** Fecha a partir de hoy+7 cuyo día de la semana ISO es `isoDay` (1 lun .. 7 dom). */
+function nextWeekday(isoDay: number): string {
+  let date = addDays(localToday(tz), 7);
+  while (isoWeekday(date) !== isoDay) date = addDays(date, 1);
+  return date;
+}
+
+async function encuentroRows(groupId: number) {
+  return app.db
+    .select()
+    .from(schema.encuentros)
+    .where(
+      and(
+        tenantWhere(schema.encuentros, ENC_CTX),
+        eq(schema.encuentros.groupId, groupId),
+      ),
+    );
+}
+
+async function allEncuentros() {
+  return app.db
+    .select({ id: schema.encuentros.id })
+    .from(schema.encuentros)
+    .where(tenantWhere(schema.encuentros, ENC_CTX));
+}
+
+async function allGroups() {
+  return app.db
+    .select({ id: schema.encuentroGrupos.id })
+    .from(schema.encuentroGrupos)
+    .where(tenantWhere(schema.encuentroGrupos, ENC_CTX));
+}
+
+async function branchCount(): Promise<number> {
+  const rows = await app.db
+    .select({ id: schema.branches.id })
+    .from(schema.branches)
+    .where(tenantWhere(schema.branches, ENC_CTX));
+  return rows.length;
+}
+
+beforeAll(async () => {
+  app = await createTestApp();
+  const branch = await firstBranch(app);
+  branchA = branch.id;
+  tz = branch.timezone;
+
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const [branchBRow] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede B encuentros ${suffix}`,
+        code: `EN${suffix}`.slice(0, 20),
+        country: "AR" as const,
+        isActive: true,
+        timezone: tz,
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchB = branchBRow.id;
+});
+
+afterAll(async () => {
+  await cleanAllTestData(app);
+  await limpiarSegundoGimnasio(app);
+  await app.db
+    .delete(schema.branches)
+    .where(
+      and(
+        tenantWhere(schema.branches, ENC_CTX),
+        eq(schema.branches.id, branchB),
+      ),
+    );
+  await app.close();
+});
+
+beforeEach(async () => {
+  // PRIMERO limpiar, DESPUÉS sembrar el gimnasio 2 (ver second-tenant.ts).
+  await cleanAllTestData(app);
+  gym2 = await seedSecondTenant(app);
+  owner = await ownerToken(app);
+  const email = uniqueEmail("enc-member");
+  const registered = await registerUser(app, {
+    email,
+    password: "pass123456",
+    branchId: branchA,
+  });
+  tokens = {
+    admin: await staffToken("admin", branchA),
+    adminSede: await staffToken("admin_sede", branchA),
+    coach: await staffToken("coach", branchA),
+    member: registered.token,
+  };
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (a)-(d) Alta de un encuentro "Asisto"
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — modo Asisto", () => {
+  it("(a) el owner crea una fecha: un grupo y una fila con la zona de la sede", async () => {
+    const res = await post(owner, validCreateBody(branchA, {}, tz));
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as {
+      groupId: number;
+      encuentroIds: number[];
+    };
+    expect(body.encuentroIds).toHaveLength(1);
+
+    const rows = await encuentroRows(body.groupId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: body.encuentroIds[0],
+      status: "activo",
+      timezone: tz,
+      branchId: branchA,
+      placeName: null,
+      capacity: null,
+    });
+    const [group] = await app.db
+      .select()
+      .from(schema.encuentroGrupos)
+      .where(
+        and(
+          tenantWhere(schema.encuentroGrupos, ENC_CTX),
+          eq(schema.encuentroGrupos.id, body.groupId),
+        ),
+      );
+    expect(group).toMatchObject({
+      signupMode: "asisto",
+      auraAmount: 1,
+      whoCanJoin: "activos",
+    });
+  });
+
+  it("(a2) un admin también crea, y createdBy sale del token, nunca del body", async () => {
+    const [ownerRow] = await app.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(
+        and(
+          tenantWhere(schema.users, ENC_CTX),
+          eq(schema.users.email, "admin@test.com"),
+        ),
+      );
+
+    const res = await post(owner, {
+      ...validCreateBody(branchA, {}, tz),
+      createdBy: 987654321,
+    });
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    const [group] = await app.db
+      .select({ createdBy: schema.encuentroGrupos.createdBy })
+      .from(schema.encuentroGrupos)
+      .where(
+        and(
+          tenantWhere(schema.encuentroGrupos, ENC_CTX),
+          eq(schema.encuentroGrupos.id, body.groupId),
+        ),
+      );
+    expect(group.createdBy).toBe(ownerRow.id);
+
+    const adminRes = await post(tokens.admin, validCreateBody(branchA, {}, tz));
+    expect(adminRes.statusCode).toBe(201);
+  });
+
+  it("(b) tres fechas son tres filas del mismo grupo; siete fechas dan 400 sin guardar nada", async () => {
+    const today = localToday(tz);
+    const dates = [addDays(today, 9), addDays(today, 3), addDays(today, 6)];
+    const res = await post(owner, validCreateBody(branchA, { dates }, tz));
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as {
+      groupId: number;
+      encuentroIds: number[];
+    };
+    expect(body.encuentroIds).toHaveLength(3);
+    const rows = await encuentroRows(body.groupId);
+    expect(rows.map((r) => r.encuentroDate).sort()).toEqual([...dates].sort());
+
+    const before = (await allEncuentros()).length;
+    const seven = Array.from({ length: 7 }, (_, i) => addDays(today, 3 + i));
+    const bad = await post(
+      owner,
+      validCreateBody(branchA, { dates: seven }, tz),
+    );
+    expect(bad.statusCode).toBe(400);
+    expect((await allEncuentros()).length).toBe(before);
+    expect((await allGroups()).length).toBe(1);
+  });
+
+  it("(b2) fechas repetidas dan 400 sin guardar nada", async () => {
+    const date = addDays(localToday(tz), 5);
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { dates: [date, date] }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("(c) D-05: un domingo es una fecha válida en modo Asisto", async () => {
+    const sunday = nextWeekday(7);
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { dates: [sunday] }, tz),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    const rows = await encuentroRows(body.groupId);
+    expect(rows[0].encuentroDate).toBe(sunday);
+  });
+
+  it("(d) D-03: un lugar escrito no crea sedes y deja branch_id en NULL", async () => {
+    const before = await branchCount();
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        {
+          placeBranchId: null,
+          placeName: "Playa Varese",
+          placeAddress: "Costanera y calle 3",
+        },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    const rows = await encuentroRows(body.groupId);
+    expect(rows[0]).toMatchObject({
+      branchId: null,
+      placeName: "Playa Varese",
+      placeAddress: "Costanera y calle 3",
+    });
+    expect(await branchCount()).toBe(before);
+  });
+
+  it("(d2) sin sede ni texto de lugar da 400", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { placeBranchId: null, placeName: "  " }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (e) Sedes convocadas
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — sedes convocadas (D-11)", () => {
+  it("(e) sin sedes convocadas da 400 y no guarda nada", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { scopeBranchIds: [] }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("(e2) una sede de otro gimnasio da 400 y no guarda nada", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { scopeBranchIds: [branchA, gym2.branchId] },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+
+    const foreignPlace = await post(
+      owner,
+      validCreateBody(branchA, { placeBranchId: gym2.branchId }, tz),
+    );
+    expect(foreignPlace.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(e3) las sedes convocadas se guardan ordenadas y sin repetir", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { scopeBranchIds: [branchB, branchA, branchB] },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    const rows = await encuentroRows(body.groupId);
+    expect(rows[0].scopeBranchIds).toEqual(
+      [branchA, branchB].sort((a, b) => a - b),
+    );
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (f) Reservable
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — reservable (D-28)", () => {
+  it("(f) con un horario activo y una fecha de su día toma hora y lugar del horario, sin cupo y con Aura 0", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 3,
+      startTime: "19:30",
+    });
+    const date = nextWeekday(3);
+
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        {
+          mode: "reservable",
+          scheduleId: schedule.scheduleId,
+          dates: [date],
+          // Todo esto lo pisa el servicio con lo del horario.
+          startTime: "08:00",
+          arrivalTime: "07:30",
+          capacity: 40,
+          auraAmount: 3,
+          placeBranchId: null,
+          placeName: "Otro lugar",
+        },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    const rows = await encuentroRows(body.groupId);
+    expect(rows[0]).toMatchObject({
+      encuentroDate: date,
+      startTime: "19:30",
+      arrivalTime: null,
+      branchId: branchA,
+      placeName: null,
+      capacity: null,
+    });
+    const [group] = await app.db
+      .select()
+      .from(schema.encuentroGrupos)
+      .where(
+        and(
+          tenantWhere(schema.encuentroGrupos, ENC_CTX),
+          eq(schema.encuentroGrupos.id, body.groupId),
+        ),
+      );
+    expect(group).toMatchObject({
+      signupMode: "reservable",
+      scheduleId: schedule.scheduleId,
+      auraAmount: 0,
+    });
+  });
+
+  it("(f2) una fecha de otro día de la semana o un domingo da 400 sin guardar nada", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 3,
+    });
+    const base = {
+      mode: "reservable" as const,
+      scheduleId: schedule.scheduleId,
+    };
+
+    const otherDay = await post(
+      owner,
+      validCreateBody(branchA, { ...base, dates: [nextWeekday(4)] }, tz),
+    );
+    expect(otherDay.statusCode).toBe(400);
+
+    const sunday = await post(
+      owner,
+      validCreateBody(branchA, { ...base, dates: [nextWeekday(7)] }, tz),
+    );
+    expect(sunday.statusCode).toBe(400);
+
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("(f3) sin horario, con un horario inactivo o de otro gimnasio da 400", async () => {
+    const inactive = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 3,
+      isActive: false,
+    });
+    const date = nextWeekday(3);
+
+    const none = await post(
+      owner,
+      validCreateBody(branchA, { mode: "reservable", dates: [date] }, tz),
+    );
+    expect(none.statusCode).toBe(400);
+
+    const off = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { mode: "reservable", scheduleId: inactive.scheduleId, dates: [date] },
+        tz,
+      ),
+    );
+    expect(off.statusCode).toBe(400);
+
+    const foreign = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { mode: "reservable", scheduleId: gym2.scheduleId, dates: [date] },
+        tz,
+      ),
+    );
+    expect(foreign.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (g) Validaciones de fechas, horas y Aura
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — validaciones", () => {
+  it("(g) una fecha pasada da 400", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { dates: [addDays(localToday(tz), -1)] }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(g2) la hora de llegada posterior a la de inicio da 400", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { startTime: "10:00", arrivalTime: "11:00" },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(g3) el Aura fuera de 0 a 5 da 400, y 0 y 5 son válidos", async () => {
+    const six = await post(
+      owner,
+      validCreateBody(branchA, { auraAmount: 6 }, tz),
+    );
+    expect(six.statusCode).toBe(400);
+    const negative = await post(
+      owner,
+      validCreateBody(branchA, { auraAmount: -1 }, tz),
+    );
+    expect(negative.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+
+    const zero = await post(
+      owner,
+      validCreateBody(branchA, { auraAmount: 0 }, tz),
+    );
+    expect(zero.statusCode).toBe(201);
+    const five = await post(
+      owner,
+      validCreateBody(branchA, { auraAmount: 5 }, tz),
+    );
+    expect(five.statusCode).toBe(201);
+  });
+
+  it("(g4) una fecha que no existe en el calendario da 400", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { dates: ["2099-02-31"] }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(g5) título vacío o cupo 0 dan 400", async () => {
+    const emptyTitle = await post(
+      owner,
+      validCreateBody(branchA, { title: "   " }, tz),
+    );
+    expect(emptyTitle.statusCode).toBe(400);
+    const zeroCapacity = await post(
+      owner,
+      validCreateBody(branchA, { capacity: 0 }, tz),
+    );
+    expect(zeroCapacity.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (h) Roles y alcance
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("encuentros del admin — roles y alcance (D-19, DP-34)", () => {
+  it("(h) admin_sede, coach y alumno reciben 403 al crear y no se guarda nada", async () => {
+    for (const token of [tokens.adminSede, tokens.coach, tokens.member]) {
+      const res = await post(token, validCreateBody(branchA, {}, tz));
+      expect(res.statusCode).toBe(403);
+    }
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("(h2) coach y alumno no leen; admin_sede lee solo lo que convoca su sede", async () => {
+    const mine = await seedEncuentro(app, {
+      title: "De mi sede",
+      branchId: branchA,
+      scopeBranchIds: [branchA],
+    });
+    const other = await seedEncuentro(app, {
+      title: "De la otra sede",
+      branchId: branchB,
+      scopeBranchIds: [branchB],
+    });
+    const today = localToday(tz);
+    const url = `${BASE}?from=${today}&to=${addDays(today, 30)}`;
+
+    expect((await get(tokens.coach, url)).statusCode).toBe(403);
+    expect((await get(tokens.member, url)).statusCode).toBe(403);
+
+    const res = await get(tokens.adminSede, url);
+    expect(res.statusCode).toBe(200);
+    const ids = (
+      JSON.parse(res.body) as { encuentros: Array<{ id: number }> }
+    ).encuentros.map((e) => e.id);
+    expect(ids).toEqual(mine.encuentroIds);
+
+    const ownerRes = await get(owner, url);
+    const ownerIds = (
+      JSON.parse(ownerRes.body) as { encuentros: Array<{ id: number }> }
+    ).encuentros.map((e) => e.id);
+    expect(ownerIds.sort((a, b) => a - b)).toEqual(
+      [...mine.encuentroIds, ...other.encuentroIds].sort((a, b) => a - b),
+    );
+
+    const detailMine = await get(
+      tokens.adminSede,
+      `${BASE}/${mine.encuentroIds[0]}`,
+    );
+    expect(detailMine.statusCode).toBe(200);
+    const detailOther = await get(
+      tokens.adminSede,
+      `${BASE}/${other.encuentroIds[0]}`,
+    );
+    expect(detailOther.statusCode).toBe(404);
+  });
+
+  it("(h3) un encuentro que convoca varias sedes lo ve el admin_sede de una de ellas", async () => {
+    const both = await seedEncuentro(app, {
+      branchId: null,
+      placeName: "Parque",
+      scopeBranchIds: [branchA, branchB],
+    });
+    const today = localToday(tz);
+
+    const res = await get(
+      tokens.adminSede,
+      `${BASE}?from=${today}&to=${addDays(today, 30)}`,
+    );
+
+    const ids = (
+      JSON.parse(res.body) as { encuentros: Array<{ id: number }> }
+    ).encuentros.map((e) => e.id);
+    expect(ids).toEqual(both.encuentroIds);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (i) Portada
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — portada (DP-39)", () => {
+  it("(i) una foto con una URL ajena da 400", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        {
+          coverKind: "foto",
+          coverKey: null,
+          coverUrl: "https://ejemplo.invalid/encuentros/portadas/x.jpg",
+        },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(i2) una foto del R2 propio con el prefijo correcto se acepta; con otro prefijo no", async () => {
+    const previous = process.env.R2_PUBLIC_URL;
+    process.env.R2_PUBLIC_URL = "https://r2.test.invalid";
+    try {
+      const ok = await post(
+        owner,
+        validCreateBody(
+          branchA,
+          {
+            coverKind: "foto",
+            coverKey: null,
+            coverUrl: "https://r2.test.invalid/encuentros/portadas/1-foto.jpg",
+          },
+          tz,
+        ),
+      );
+      expect(ok.statusCode).toBe(201);
+      const body = JSON.parse(ok.body) as { groupId: number };
+      const rows = await encuentroRows(body.groupId);
+      expect(rows[0]).toMatchObject({
+        coverKind: "foto",
+        coverKey: null,
+        coverUrl: "https://r2.test.invalid/encuentros/portadas/1-foto.jpg",
+      });
+
+      const wrongPrefix = await post(
+        owner,
+        validCreateBody(
+          branchA,
+          {
+            coverKind: "foto",
+            coverKey: null,
+            coverUrl: "https://r2.test.invalid/blog/images/1-foto.jpg",
+          },
+          tz,
+        ),
+      );
+      expect(wrongPrefix.statusCode).toBe(400);
+    } finally {
+      if (previous === undefined) delete process.env.R2_PUBLIC_URL;
+      else process.env.R2_PUBLIC_URL = previous;
+    }
+  });
+
+  it("(i3) un dibujo desconocido da 400 y sin dibujo usa 'luces'", async () => {
+    const unknown = await post(
+      owner,
+      validCreateBody(branchA, { coverKey: "no-existe" }, tz),
+    );
+    expect(unknown.statusCode).toBe(400);
+
+    const fallback = await post(
+      owner,
+      validCreateBody(branchA, { coverKey: null }, tz),
+    );
+    expect(fallback.statusCode).toBe(201);
+    const body = JSON.parse(fallback.body) as { groupId: number };
+    const rows = await encuentroRows(body.groupId);
+    expect(rows[0]).toMatchObject({ coverKind: "dibujo", coverKey: "luces" });
+  });
+
+  it("(i4) la URL prefirmada de portada es solo para gerencia", async () => {
+    for (const token of [tokens.adminSede, tokens.coach, tokens.member]) {
+      const res = await app.inject({
+        method: "POST",
+        url: `${BASE}/cover-upload-url`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { filename: "portada.jpg" },
+      });
+      expect(res.statusCode).toBe(403);
+    }
+    // Con permiso: 200 si hay R2 configurado, 503 si no (nunca 403).
+    const allowed = await app.inject({
+      method: "POST",
+      url: `${BASE}/cover-upload-url`,
+      headers: { authorization: `Bearer ${owner}` },
+      payload: { filename: "portada.jpg" },
+    });
+    expect([200, 503]).toContain(allowed.statusCode);
+
+    const badExtension = await app.inject({
+      method: "POST",
+      url: `${BASE}/cover-upload-url`,
+      headers: { authorization: `Bearer ${owner}` },
+      payload: { filename: "portada.exe" },
+    });
+    expect(badExtension.statusCode).toBe(400);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (j)-(k) Lectura
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("encuentros del admin — lectura", () => {
+  it("(j) un rango de 70 días da 400; uno válido trae los campos del calendario", async () => {
+    const today = localToday(tz);
+    const tooLong = await get(
+      owner,
+      `${BASE}?from=${today}&to=${addDays(today, 70)}`,
+    );
+    expect(tooLong.statusCode).toBe(400);
+
+    const reversed = await get(
+      owner,
+      `${BASE}?from=${addDays(today, 5)}&to=${today}`,
+    );
+    expect(reversed.statusCode).toBe(400);
+
+    const seeded = await seedEncuentro(app, {
+      dates: [addDays(today, 4), addDays(today, 11)],
+      capacity: 15,
+      title: "Con dos fechas",
+    });
+    const member = await seedActiveMember(app, { branchId: branchA });
+    const waiting = await seedActiveMember(app, { branchId: branchA });
+    await app.db.insert(schema.encuentroInscripciones).values([
+      tenantValues(ENC_CTX, {
+        encuentroId: seeded.encuentroIds[0],
+        userId: member.id,
+        status: "asiste" as const,
+      }),
+      tenantValues(ENC_CTX, {
+        encuentroId: seeded.encuentroIds[0],
+        userId: waiting.id,
+        status: "espera" as const,
+        waitlistPosition: 1,
+      }),
+    ]);
+
+    const res = await get(
+      owner,
+      `${BASE}?from=${today}&to=${addDays(today, 30)}`,
+    );
+    expect(res.statusCode).toBe(200);
+    const list = (
+      JSON.parse(res.body) as {
+        encuentros: Array<Record<string, unknown>>;
+      }
+    ).encuentros;
+    expect(list).toHaveLength(2);
+    expect(list[0]).toMatchObject({
+      id: seeded.encuentroIds[0],
+      groupId: seeded.groupId,
+      groupSize: 2,
+      title: "Con dos fechas",
+      date: addDays(today, 4),
+      mode: "asisto",
+      status: "activo",
+      capacity: 15,
+      goingCount: 1,
+      waitlistCount: 1,
+      scheduleId: null,
+    });
+    expect(typeof list[0].placeLabel).toBe("string");
+    expect(list[0].placeLabel).not.toBe("");
+    expect(list[1]).toMatchObject({
+      id: seeded.encuentroIds[1],
+      goingCount: 0,
+      waitlistCount: 0,
+    });
+  });
+
+  it("(j2) el detalle trae todos los campos y las fechas del grupo", async () => {
+    const today = localToday(tz);
+    const seeded = await seedEncuentro(app, {
+      dates: [addDays(today, 4), addDays(today, 11)],
+      branchId: null,
+      placeName: "Plaza central",
+      auraAmount: 2,
+      whoCanJoin: "todos",
+    });
+
+    const res = await get(owner, `${BASE}/${seeded.encuentroIds[1]}`);
+
+    expect(res.statusCode).toBe(200);
+    const detail = JSON.parse(res.body) as Record<string, unknown>;
+    expect(detail).toMatchObject({
+      id: seeded.encuentroIds[1],
+      groupId: seeded.groupId,
+      groupSize: 2,
+      mode: "asisto",
+      auraAmount: 2,
+      whoCanJoin: "todos",
+      placeName: "Plaza central",
+      placeLabel: "Plaza central",
+      placeBranchId: null,
+      notifyOnPublish: false,
+      scheduleDayOfWeek: null,
+      coverKind: "dibujo",
+      timezone: tz,
+    });
+    expect(detail.groupDates).toEqual([
+      { id: seeded.encuentroIds[0], date: addDays(today, 4), status: "activo" },
+      {
+        id: seeded.encuentroIds[1],
+        date: addDays(today, 11),
+        status: "activo",
+      },
+    ]);
+    expect(detail).toHaveProperty("whatToBring");
+    expect(detail).toHaveProperty("arrivalTime");
+    expect(detail.scopeBranchIds).toEqual([branchA]);
+  });
+
+  it("(j3) un id inexistente da 404", async () => {
+    const res = await get(owner, `${BASE}/2147483000`);
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("(k) GET /schedules trae solo horarios activos del gimnasio con cupo numérico", async () => {
+    const active = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 2,
+      startTime: "07:00",
+      maxCapacity: 18,
+    });
+    const inherits = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 5,
+      startTime: "08:00",
+      maxCapacity: null,
+    });
+    const inactive = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 4,
+      isActive: false,
+    });
+
+    const res = await get(owner, `${BASE}/schedules`);
+
+    expect(res.statusCode).toBe(200);
+    const schedules = (
+      JSON.parse(res.body) as {
+        schedules: Array<{
+          id: number;
+          branchId: number;
+          dayOfWeek: number;
+          startTime: string;
+          capacity: number;
+          activityName: string;
+          branchName: string;
+        }>;
+      }
+    ).schedules;
+    const ids = schedules.map((s) => s.id);
+    expect(ids).toContain(active.scheduleId);
+    expect(ids).toContain(inherits.scheduleId);
+    expect(ids).not.toContain(inactive.scheduleId);
+    expect(ids).not.toContain(gym2.scheduleId);
+    for (const s of schedules) {
+      expect(typeof s.capacity).toBe("number");
+      expect(typeof s.activityName).toBe("string");
+      expect(typeof s.branchName).toBe("string");
+    }
+    expect(schedules.find((s) => s.id === active.scheduleId)?.capacity).toBe(
+      18,
+    );
+    // Orden por día de la semana y hora.
+    const days = schedules.map((s) => s.dayOfWeek);
+    expect([...days].sort((a, b) => a - b)).toEqual(days);
+
+    // Un coach no ve los horarios elegibles.
+    expect((await get(tokens.coach, `${BASE}/schedules`)).statusCode).toBe(403);
+  });
+
+  it("(k2) D-28 / DP-45: un reservable cuenta las reservas de su horario en esa fecha", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 3,
+      startTime: "19:00",
+      maxCapacity: 14,
+    });
+    const date = nextWeekday(3);
+    const otherDate = addDays(date, 7);
+    const seeded = await seedEncuentro(app, {
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      auraAmount: 0,
+      dates: [date],
+      startTime: "19:00",
+    });
+
+    const members = [
+      await seedActiveMember(app, { branchId: branchA }),
+      await seedActiveMember(app, { branchId: branchA }),
+      await seedActiveMember(app, { branchId: branchA }),
+    ];
+    const waiting = await seedActiveMember(app, { branchId: branchA });
+    await seedBooking(app, {
+      userId: members[0].id,
+      scheduleId: schedule.scheduleId,
+      date,
+      status: "reservado",
+    });
+    await seedBooking(app, {
+      userId: members[1].id,
+      scheduleId: schedule.scheduleId,
+      date,
+      status: "confirmado",
+    });
+    await seedBooking(app, {
+      userId: members[2].id,
+      scheduleId: schedule.scheduleId,
+      date,
+      status: "qr_escaneado",
+    });
+    await seedBooking(app, {
+      userId: waiting.id,
+      scheduleId: schedule.scheduleId,
+      date,
+      status: "lista_espera",
+    });
+    // Otra fecha del mismo horario: no suma.
+    await seedBooking(app, {
+      userId: members[0].id,
+      scheduleId: schedule.scheduleId,
+      date: otherDate,
+      status: "reservado",
+    });
+    // Una inscripción propia del encuentro tampoco suma en un reservable.
+    await app.db.insert(schema.encuentroInscripciones).values(
+      tenantValues(ENC_CTX, {
+        encuentroId: seeded.encuentroIds[0],
+        userId: waiting.id,
+        status: "asiste" as const,
+      }),
+    );
+
+    const list = await get(owner, `${BASE}?from=${date}&to=${date}`);
+    expect(list.statusCode).toBe(200);
+    const summaries = (
+      JSON.parse(list.body) as {
+        encuentros: Array<Record<string, unknown>>;
+      }
+    ).encuentros;
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatchObject({
+      id: seeded.encuentroIds[0],
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      goingCount: 3,
+      waitlistCount: 1,
+      capacity: 14,
+    });
+
+    const detail = await get(owner, `${BASE}/${seeded.encuentroIds[0]}`);
+    expect(detail.statusCode).toBe(200);
+    expect(JSON.parse(detail.body)).toMatchObject({
+      goingCount: 3,
+      waitlistCount: 1,
+      capacity: 14,
+      scheduleDayOfWeek: 3,
+    });
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (l) Segundo gimnasio
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("encuentros del admin — segundo gimnasio", () => {
+  it("(l) un admin del gimnasio 2 no ve los encuentros del gimnasio 1", async () => {
+    const seeded = await seedEncuentro(app);
+    const today = localToday(tz);
+
+    const detail = await get(
+      gym2.adminToken,
+      `${BASE}/${seeded.encuentroIds[0]}`,
+    );
+    expect(detail.statusCode).toBe(404);
+
+    const list = await get(
+      gym2.adminToken,
+      `${BASE}?from=${today}&to=${addDays(today, 30)}`,
+    );
+    expect(list.statusCode).toBe(200);
+    expect(
+      (JSON.parse(list.body) as { encuentros: unknown[] }).encuentros,
+    ).toHaveLength(0);
+  });
+
+  it("(l2) lo que crea el gimnasio 2 queda en su gimnasio, con sus sedes", async () => {
+    // Un admin del gimnasio 2 no puede convocar la sede del gimnasio 1.
+    const cross = await post(
+      gym2.adminToken,
+      validCreateBody(gym2.branchId, { scopeBranchIds: [branchA] }, tz),
+    );
+    expect(cross.statusCode).toBe(400);
+
+    const ok = await post(
+      gym2.adminToken,
+      validCreateBody(gym2.branchId, {}, tz),
+    );
+    expect(ok.statusCode).toBe(201);
+    const body = JSON.parse(ok.body) as { groupId: number };
+    const [group] = await app.db
+      .select({ tenantId: schema.encuentroGrupos.tenantId })
+      .from(schema.encuentroGrupos)
+      .where(
+        and(
+          tenantWhere(schema.encuentroGrupos, { tenantId: TENANT_DOS }),
+          eq(schema.encuentroGrupos.id, body.groupId),
+        ),
+      );
+    expect(group.tenantId).toBe(TENANT_DOS);
+
+    // El dueño del gimnasio 1 no lo ve.
+    const detail = await get(
+      owner,
+      `${BASE}/${JSON.parse(ok.body).encuentroIds[0]}`,
+    );
+    expect(detail.statusCode).toBe(404);
+  });
+});
