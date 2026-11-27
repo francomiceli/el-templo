@@ -497,6 +497,17 @@ export async function limpiarSegundoGimnasio(
   await app.db.execute(
     sql`DELETE FROM member_notifications WHERE tenant_id = ${TENANT_DOS}`,
   );
+  // Encuentros (0364): hijas antes que padres, FK a users, branches y schedules,
+  // salen antes que ellos.
+  await app.db.execute(
+    sql`DELETE FROM encuentro_inscripciones WHERE tenant_id = ${TENANT_DOS}`,
+  );
+  await app.db.execute(
+    sql`DELETE FROM encuentros WHERE tenant_id = ${TENANT_DOS}`,
+  );
+  await app.db.execute(
+    sql`DELETE FROM encuentro_grupos WHERE tenant_id = ${TENANT_DOS}`,
+  );
   // Aperturas de la lista de anotados (0354): FK a users y schedules, sale antes
   // que ellos.
   await app.db.execute(

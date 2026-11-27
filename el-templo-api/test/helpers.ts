@@ -253,6 +253,11 @@ const TABLES_TO_CLEAN = [
   schema.auraGifts,
   // Bandeja de avisos (0350): FK a users, sale antes que users.
   schema.memberNotifications,
+  // Encuentros (0364): FK a users, branches y schedules, salen antes que ellos.
+  // Hijas antes que padres: inscripciones, fechas, grupos.
+  schema.encuentroInscripciones,
+  schema.encuentros,
+  schema.encuentroGrupos,
   // Aperturas de la lista de anotados (0354): FK a users y schedules, sale antes que ellos.
   schema.communityListOpens,
   // Histórico de recategorizaciones (0334): FK a users y branches, basura de test
