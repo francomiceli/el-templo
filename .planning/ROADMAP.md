@@ -1472,7 +1472,29 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 3. Al anotarse el alumno recibe el Aura fijada para ese encuentro, y la pierde si se da de baja. Un encuentro marcado como reservable lleva a Reservas, donde la asistencia y el Aura son las de siempre
 4. Mi Templo muestra el próximo encuentro más cercano con la cantidad de anotados y un botón para anotarse
 
-**Plans:** sin planificar. Discutida el 2026-11-26 (`219-CONTEXT.md`). Requiere `/gsd-sketch` y UI-SPEC antes de planificar
+**Plans:** 19 plans (19 olas secuenciales: los ejecutores comparten el worktree). Planificada el 2026-11-27 sobre `219-CONTEXT.md` (D-01 a D-29), `219-UI-SPEC.md` y `219-PATTERNS.md`; decisiones del planificador en `219-DECISIONES-PLANIFICADOR.md`, reglas y contrato en `219-EJECUTORES.md`
+
+Plans:
+
+- [ ] 219-01-PLAN.md — Línea de base de typecheck, tablas de encuentros (mig 0364) y gates de tenancy
+- [ ] 219-02-PLAN.md — Reglas puras, errores con código, textos de avisos y routeOverride
+- [ ] 219-03-PLAN.md — Fuente de Aura `encuentro` (mig 0365) y textos del detalle de Aura
+- [ ] 219-04-PLAN.md — API del admin: alta y lectura (calendario, horarios, portada)
+- [ ] 219-05-PLAN.md — API del alumno: Asisto, baja, lista de espera, Aura y "Conseguiste lugar"
+- [ ] 219-06-PLAN.md — API del alumno: próximo encuentro, página y quiénes van
+- [ ] 219-07-PLAN.md — API del admin: editar, cancelar y sumar fechas, anotados y avisos
+- [ ] 219-08-PLAN.md — Avisos programados en el tick (publicar, recordatorio, último llamado)
+- [ ] 219-09-PLAN.md — App: tipos, textos, modelo de vista y store
+- [ ] 219-10-PLAN.md — App: portada, acciones y tarjeta en Mi Templo
+- [ ] 219-11-PLAN.md — App: hoja "Quiénes van" generalizada
+- [ ] 219-12-PLAN.md — App: página del encuentro, ruta y avisos que la abren
+- [ ] 219-13-PLAN.md — App: salto a Reservas desde un reservable
+- [ ] 219-14-PLAN.md — Admin: tipos, cliente, textos, reglas puras y dibujos espejados
+- [ ] 219-15-PLAN.md — Admin: paso a paso, contenedor y pasos 1 a 3 (Qué, Cómo se anotan, Cuándo)
+- [ ] 219-16-PLAN.md — Admin: paso a paso, pasos 4 a 7, publicar y guardar
+- [ ] 219-17-PLAN.md — Admin: roles, panel lateral del encuentro y anotados
+- [ ] 219-18-PLAN.md — Admin: calendario del mes y pestaña Encuentros en Comunidad
+- [ ] 219-19-PLAN.md — Verificación final y guía de prueba manual
 
 ### Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección)
 

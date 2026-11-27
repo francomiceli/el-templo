@@ -1,0 +1,178 @@
+# Fase 219 — Reglas, contrato y lecciones para los ejecutores
+
+Lectura obligatoria antes de ejecutar cualquier plan de la fase 219.
+
+1. **Las reglas de `218-EJECUTORES.md` valen tal cual** (dónde se trabaja, reglas duras, comandos de
+   verificación, lecciones heredadas y lecciones de la 218). Leerlo entero. Donde dice "fase 218" o
+   "directorio de la fase 218", leer "219" y `.planning/phases/219-encuentros/`.
+2. Este documento suma: el **contrato** que comparten API, app y admin (una sola fuente de verdad: si un
+   plan y este contrato difieren, manda el contrato y se informa el desvío), las reglas propias de la fase y
+   la sección de lecciones que completa el orquestador.
+3. Decisiones de Franco: `219-CONTEXT.md` (D-01 a D-29; D-29 reemplaza a D-04 y D-26). Diseño:
+   `219-UI-SPEC.md`. Mapa de código: `219-PATTERNS.md`. Decisiones que tomó el planificador:
+   `219-DECISIONES-PLANIFICADOR.md` (numeradas, citadas en los planes como "DP-n").
+
+## Reglas propias de la fase
+
+- Migraciones de la fase: `0364_encuentros.sql` (plan 01) y `0365_aura_source_encuentro.sql` (plan 03).
+  Re-verificar el número en el momento (`git fetch origin`, última migración de `origin/master`,
+  `origin/staging`, `/home/franco/projects/et-bot-sp` y `/home/franco/projects/et-192-tren`). Si el número
+  está tomado, usar el libre siguiente y reemplazarlo en el nombre, en el test y en el SUMMARY.
+- PROHIBIDO `pnpm db:migrate`, `pnpm db:push` y cualquier `drizzle-kit`. Las migraciones las aplica
+  `test/setup.ts` en las bases de test.
+- No se instala nada. El selector de fechas del admin es `q-date multiple` (Quasar, ya instalado). El
+  calendario del mes es una grilla CSS propia.
+- Textos que ve el alumno: nunca "evento" ni "ranking"; siempre "encuentro". Paleta cálida, sin azul;
+  dorado solo para Aura. Todos los textos de la app en `el-templo-app/src/constants/encuentros-copy.ts`,
+  los del admin en `el-templo-admin/src/constants/encuentros-copy.ts` y los de los avisos en
+  `el-templo-api/src/modules/notifications/types.ts` (`ENCUENTRO_NOTICE_COPY`) (D-25).
+- Aspecto separado de la lógica (D-23): los componentes reciben un modelo de vista armado por funciones
+  puras (`el-templo-app/src/utils/encuentro-view.ts`).
+- El admin no tiene vitest: sus tests en `src/utils/__tests__/` se escriben pero no se corren, y **cada
+  archivo de test nuevo del admin suma un `TS2307` esperado** en `vue-tsc` (no encuentra `vitest`), igual
+  que los 9 que ya están en la línea de base. Ese `TS2307` en un test nuevo NO cuenta como error nuevo.
+- Tests de integración: un alumno de `registerUser` NO queda `users.status = 'activo'`. Todo caso "feliz" usa
+  `seedActiveMember` (o `seedMemberWithPlan` si además tiene que ver la lista con nombres) de
+  `test/encuentros/_fixtures.ts` (plan 04); el alumno no activo se arma con `setUserStatus(..., 'inactivo')`.
+- Paso a paso del admin (planes 15 y 16): cada paso es un componente en
+  `el-templo-admin/src/components/comunidad/wizard/` que recibe `form` y `editing`, emite `patch` y nunca muta
+  la prop; `EncuentroWizard.vue` aplica los parches con `Object.assign(form, patch)`.
+- La barra fija de la página del encuentro va en `q-page-sticky` (plan 12): nunca `position: fixed` propio,
+  para no tapar la barra de abajo de la app.
+- Commits: `feat(219-NN): ...`, `test(219-NN): ...`, `docs(219-NN): ...`. `git add` por ruta explícita.
+  Prettier sobre los archivos tocados ANTES de `git add` y antes de los greps de aceptación.
+
+## Contrato de datos (migración 0364, módulo `encuentros`, tablas strict)
+
+| Tabla | Para qué | Columnas |
+|---|---|---|
+| `encuentro_grupos` | Lo que se fija al publicar y no se edita después (DP-1) | `id`, `tenant_id`, `signup_mode` ENUM('asisto','reservable') default 'asisto', `schedule_id` NULL FK `schedules` ON DELETE SET NULL, `aura_amount` TINYINT NOT NULL default 1 (0 a 5), `who_can_join` ENUM('activos','todos') default 'activos', `notify_on_publish` TINYINT(1) NOT NULL default 1, `publish_push_queued_at` TIMESTAMP NULL, `created_by` NULL FK `users` ON DELETE SET NULL, `created_at`, `updated_at` |
+| `encuentros` | Cada fecha es un encuentro (D-29). `/encuentros/:id` usa este id | `id`, `tenant_id`, `group_id` FK `encuentro_grupos` ON DELETE CASCADE, `title` VARCHAR(80), `description` VARCHAR(600), `what_to_bring` VARCHAR(200) NULL, `cover_kind` ENUM('dibujo','foto') default 'dibujo', `cover_key` VARCHAR(20) NULL, `cover_url` VARCHAR(500) NULL, `encuentro_date` DATE, `start_time` VARCHAR(5) ("HH:MM"), `arrival_time` VARCHAR(5) NULL, `branch_id` NULL FK `branches` (sin cascada), `place_name` VARCHAR(80) NULL, `place_address` VARCHAR(120) NULL, `capacity` INT NULL, `scope_branch_ids` JSON NOT NULL, `timezone` VARCHAR(50) NOT NULL, `status` ENUM('activo','cancelado') default 'activo', `cancelled_at` TIMESTAMP NULL, `changed_fields` JSON NULL, `changed_at` TIMESTAMP NULL, `previous_place` VARCHAR(200) NULL, `reminder_queued_at` TIMESTAMP NULL, `last_call_queued_at` TIMESTAMP NULL, `created_by` NULL FK `users` SET NULL, `created_at`, `updated_at` |
+| `encuentro_inscripciones` | Una fila por cada vez que alguien se anota (DP-2) | `id`, `tenant_id`, `encuentro_id` FK `encuentros` CASCADE, `user_id` FK `users` CASCADE, `status` ENUM('asiste','espera','baja'), `waitlist_position` INT NULL, `signed_at` TIMESTAMP default now, `promoted_at` NULL, `left_at` NULL, `live_slot` TINYINT GENERATED (1 si `status` IN ('asiste','espera'), si no NULL) VIRTUAL, UNIQUE `uq_encuentro_inscripciones_tenant_live` (`tenant_id`,`encuentro_id`,`user_id`,`live_slot`) |
+
+Drizzle: `schema.encuentroGrupos`, `schema.encuentros`, `schema.encuentroInscripciones` en
+`el-templo-api/src/db/schema/encuentros.ts`.
+
+## Contrato de Aura
+
+- Fuente nueva `encuentro` (migración 0365), fuera del tope diario y fuera de la celebración (DP-7, DP-8, DP-9).
+- Referencias (`el-templo-api/src/modules/encuentros/rules.ts`): `ENCUENTRO_AURA_REFERENCE = { asisto: "encuentro_asisto", baja: "encuentro_baja" }`. `reference_id` = id de la fila de `encuentro_inscripciones`.
+- Al anotarse (o al salir de la espera): `awardInTransaction` con `amount = aura_amount` (si > 0 y el módulo `templo-gamification` está prendido). Al darse de baja: `awardInTransaction` con `amount = -(monto de la fila encuentro_asisto de ESA inscripción)`; si esa fila no existe, no se escribe nada (DP-10).
+- Textos del detalle de Aura: "Pusiste "Asisto": {título}" y "Te diste de baja: {título}"; sin título (fila borrada): "Encuentro".
+
+## Contrato de la API del alumno (`/api/members/encuentros`, plantilla de tipos para app y servidor)
+
+Errores con código (`el-templo-api/src/modules/encuentros/errors.ts`), cuerpo `{ error, message, code }`:
+
+| code | HTTP | cuándo |
+|---|---|---|
+| `ENCUENTRO_NO_ENCONTRADO` | 404 | no existe, otro gimnasio, no convocado a la sede de quien mira (y sin inscripción viva), o cancelado sin inscripción viva |
+| `ENCUENTRO_NO_HABILITADO` | 403 | `who_can_join = 'activos'` y quien mira no tiene `users.status = 'activo'` |
+| `ENCUENTRO_EMPEZADO` | 409 | anotarse o darse de baja después de la hora de inicio |
+| `ENCUENTRO_LLENO` | 409 | tocó "Asisto" (`waitlist` falso) y el cupo está lleno (DP-13) |
+| `ENCUENTRO_CANCELADO` | 409 | anotarse o darse de baja de una fecha cancelada |
+| `ENCUENTRO_RESERVABLE` | 409 | anotarse por esta vía a un reservable (va por Reservas) |
+
+Rutas:
+
+- `GET /next` → `{ encuentro: MemberEncuentro | null }`
+- `GET /:id` → `MemberEncuentro`
+- `GET /:id/attendees` → `EncuentroAttendeesView` (solo modo asisto; un reservable da 404)
+- `POST /:id/attend`, body `{ waitlist?: boolean }` → `AttendResult` (200; idempotente: si ya está anotado o en espera devuelve su estado)
+- `DELETE /:id/attend` → `LeaveResult` (200; idempotente: sin inscripción viva devuelve `auraRemoved: 0`)
+
+```ts
+type EncuentroMode = 'asisto' | 'reservable'
+type ChangedField = 'fecha' | 'hora' | 'lugar'
+interface MemberEncuentroFace { firstName: string; lastInitial: string | null; photoUrl: string | null; photoId: number | null; isMe: boolean }
+interface MemberEncuentro {
+  id: number; groupId: number; groupSize: number            // groupSize = fechas activas del grupo
+  title: string; description: string; whatToBring: string | null
+  cover: { kind: 'dibujo' | 'foto'; key: string | null; url: string | null }
+  date: string; startTime: string; arrivalTime: string | null; timezone: string   // "YYYY-MM-DD", "HH:MM"
+  place: { branchId: number | null; name: string; address: string | null; previousName: string | null }
+  mode: EncuentroMode; scheduleId: number | null
+  auraAmount: number                                        // 0 en reservable
+  whoCanJoin: 'activos' | 'todos'
+  capacity: number | null; goingCount: number; waitlistCount: number
+  status: 'activo' | 'cancelado'; started: boolean
+  change: { fields: ChangedField[]; at: string } | null    // solo si quien mira tiene inscripción viva y no empezó
+  viewer: {
+    state: 'none' | 'asiste' | 'espera' | 'reservado'       // en reservable: reservado o espera salen de bookings (DP-21)
+    waitlistPosition: number | null
+    eligible: boolean                                       // D-10
+    auraEarned: number                                      // Aura vigente de su inscripción viva
+    visible: boolean                                        // aparece en quiénes van
+    canSeeList: boolean; listReason: 'ok' | 'sin_plan' | 'oculto'
+  }
+  faces: MemberEncuentroFace[]                              // hasta 6, vacío si no puede ver la lista
+  listAvailable: boolean                                    // reservable a más de 31 días: false (DP-22)
+  otherDates: Array<{ id: number; date: string; startTime: string; status: 'activo' | 'cancelado'; viewerState: 'none' | 'asiste' | 'espera'; full: boolean }>
+}
+interface EncuentroAttendeesView {                          // espejo de SlotAttendeesView + 4 campos
+  total: number; canSeeList: boolean; reason: 'ok' | 'sin_plan' | 'oculto'
+  attendees: Array<{ firstName: string; lastInitial: string | null; photoUrl: string | null; photoId: number | null; aura: number | null; isMe: boolean }>
+  hiddenCount: number; viewer: { visible: boolean; noticeSeen: boolean }
+  capacity: number | null; waitlistCount: number; title: string; date: string
+}
+interface AttendResult { state: 'asiste' | 'espera'; waitlistPosition: number | null; auraAwarded: number; goingCount: number; waitlistCount: number }
+interface LeaveResult { auraRemoved: number; goingCount: number; waitlistCount: number }
+```
+
+## Contrato de la API del admin (`/api/admin/encuentros`)
+
+Lectura: `owner`, `admin`, `admin_sede` (solo encuentros que convocan alguna de sus sedes, DP-34).
+Escritura: solo `owner` y `admin` (D-19). Errores: `handleServiceError` (400/403/404 con mensaje en español).
+
+- `GET /?from=YYYY-MM-DD&to=YYYY-MM-DD` (hasta 62 días) → `{ encuentros: AdminEncuentroSummary[] }`. En un reservable, `goingCount`/`waitlistCount`/`capacity` salen de las reservas de su horario en esa fecha (DP-45); en "Asisto", de `encuentro_inscripciones`. Igual en `GET /:id` y `PATCH /:id`.
+- `GET /schedules` → `{ schedules: Array<{ id; activityName; branchId; branchName; dayOfWeek /*1..6*/; startTime; capacity }> }`
+- `GET /:id` → `AdminEncuentroDetail`
+- `POST /` body `CreateEncuentroBody` → 201 `{ groupId: number; encuentroIds: number[] }`
+- `PATCH /:id` body `UpdateEncuentroBody` → 200 `AdminEncuentroDetail`
+- `POST /:id/cancel` → 200 `{ id: number; status: 'cancelado'; notified: number }`
+- `POST /:id/dates` body `{ dates: string[] }` → 201 `{ encuentroIds: number[] }`
+- `GET /:id/attendees` → `{ going: Array<{ userId; firstName; lastName; branchName; signedAt; hidden }>; waitlist: Array<{ userId; firstName; lastName; branchName; position }> }` (reservable: 400, el admin usa `GET /api/admin/scheduling/schedules/:scheduleId/detail?date=`)
+- `POST /cover-upload-url` body `{ filename }` → `{ uploadUrl; publicUrl }` (503 sin R2), prefijo `encuentros/portadas`
+
+```ts
+interface AdminEncuentroSummary { id: number; groupId: number; groupSize: number; title: string; date: string; startTime: string; mode: EncuentroMode; status: 'activo' | 'cancelado'; capacity: number | null; goingCount: number; waitlistCount: number; placeLabel: string; scheduleId: number | null }
+interface CreateEncuentroBody {
+  title: string; description: string; whatToBring?: string | null
+  mode: EncuentroMode; scheduleId?: number | null
+  capacity?: number | null; auraAmount: number; whoCanJoin: 'activos' | 'todos'
+  dates: string[]; startTime: string; arrivalTime?: string | null
+  placeBranchId?: number | null; placeName?: string | null; placeAddress?: string | null
+  scopeBranchIds: number[]
+  coverKind: 'dibujo' | 'foto'; coverKey?: string | null; coverUrl?: string | null
+  notifyOnPublish: boolean
+}
+type UpdateEncuentroBody = Partial<Pick<CreateEncuentroBody, 'title' | 'description' | 'whatToBring' | 'startTime' | 'arrivalTime' | 'placeBranchId' | 'placeName' | 'placeAddress' | 'capacity' | 'scopeBranchIds' | 'coverKind' | 'coverKey' | 'coverUrl'>> & { date?: string }
+interface AdminEncuentroDetail extends AdminEncuentroSummary {
+  description: string; whatToBring: string | null
+  coverKind: 'dibujo' | 'foto'; coverKey: string | null; coverUrl: string | null
+  arrivalTime: string | null; placeBranchId: number | null; placeName: string | null; placeAddress: string | null
+  scopeBranchIds: number[]; auraAmount: number; whoCanJoin: 'activos' | 'todos'; notifyOnPublish: boolean
+  timezone: string; groupDates: Array<{ id: number; date: string; status: 'activo' | 'cancelado' }>
+  scheduleDayOfWeek: number | null                          // 1..6 del horario en reservables, null en "Asisto" (DP-46)
+}
+```
+
+## Contrato de avisos (D-21)
+
+| Aviso | `inbox_kind` | categoría | `inbox_ref_id` | vía | a quién |
+|---|---|---|---|---|---|
+| Al publicar (uno por grupo) | `encuentro_publicado` | `anuncios` | id del grupo | lote en el tick | activos de las sedes convocadas con token (DP-24) |
+| Recordatorio (día anterior 10:00) | `encuentro_recordatorio` | `entrenamiento` | id del encuentro | lote en el tick | inscripciones `asiste` (solo modo asisto) |
+| Último llamado (3 días antes 10:00) | `encuentro_ultimo_llamado` | `anuncios` | id del encuentro | lote en el tick | activos convocados sin inscripción viva (solo modo asisto, DP-26) |
+| Cambio de fecha, hora o lugar | `encuentro_cambio` | `entrenamiento` | sin ref (Hallazgo 7) | `queueAdHocNotification` | inscripciones vivas |
+| Cancelación | `encuentro_cancelado` | `entrenamiento` | id del encuentro | `queueAdHocNotification` | inscripciones vivas |
+| Conseguiste lugar | `encuentro_lugar` | `entrenamiento` | id de la inscripción | `queueAdHocNotification` | la promovida |
+
+Todos con `destination = { type: 'app_section', section: 'mi_templo', whatsappText: null }` y
+`route = '/encuentros/<id del encuentro>'` (`routeOverride` en `QueueAdHocInput`, plan 02). La app vieja
+abre Mi Templo; la nueva abre la página (Hallazgo 1). Textos: `ENCUENTRO_NOTICE_COPY` en
+`notifications/types.ts`.
+
+## Lecciones de la fase 219
+
+(El orquestador agrega acá una línea por plan ejecutado.)
