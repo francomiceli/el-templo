@@ -282,6 +282,28 @@ export function monthName(month: number): string {
   return MONTHS_LONG[month - 1] ?? '';
 }
 
+function capitalize(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+/** Ficha de fecha de la miniatura y de la portada: mes corto en mayúsculas y día ("DIC", 19). */
+export function dateBadge(iso: string): { month: string; day: number } | null {
+  const p = parseIso(iso);
+  return p ? { month: (MONTHS_SHORT[p.month - 1] ?? '').toUpperCase(), day: p.day } : null;
+}
+
+/** "Sábado 19 de diciembre · 21:00" (renglón de fecha de la tarjeta). */
+export function cardDateLine(iso: string, startTime: string): string {
+  const base = capitalize(longDateEs(iso));
+  return startTime ? `${base} · ${displayTime(startTime)}` : base;
+}
+
+/** "SÁBADO · 21:00 HS" (kicker de la portada de la página). */
+export function pageKicker(iso: string, startTime: string): string {
+  const weekday = weekdayLongEs(iso).toUpperCase();
+  return startTime ? `${weekday} · ${displayTime(startTime)} HS` : weekday;
+}
+
 function joinSpanish(items: string[]): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;

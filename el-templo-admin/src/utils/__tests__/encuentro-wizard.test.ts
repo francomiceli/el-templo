@@ -5,13 +5,16 @@ import {
   MAX_DATES,
   WIZARD_STEPS,
   autoNotices,
+  cardDateLine,
   clampAura,
+  dateBadge,
   datesHelpText,
   emptyWizardForm,
   formFromDetail,
   isDateSelectable,
   longDateEs,
   missingForPublish,
+  pageKicker,
   reconcileDatesWithSchedule,
   shortDateEs,
   stepErrors,
@@ -441,6 +444,13 @@ describe('fechas en español', () => {
   it('longDateEs y shortDateEs', () => {
     expect(longDateEs('2026-12-19')).toBe('sábado 19 de diciembre');
     expect(shortDateEs('2026-12-05')).toBe('sáb 5 dic');
+  });
+
+  it('ficha de fecha, renglón de fecha de la tarjeta y kicker de la portada', () => {
+    expect(dateBadge('2026-12-19')).toEqual({ month: 'DIC', day: 19 });
+    expect(dateBadge('no es fecha')).toBeNull();
+    expect(cardDateLine('2026-12-19', '09:30')).toBe('Sábado 19 de diciembre · 9:30');
+    expect(pageKicker('2026-12-19', '21:00')).toBe('SÁBADO · 21:00 HS');
   });
 
   it('datesHelpText: una fecha en domingo avisa que se puede, y con 6 avisa el tope', () => {

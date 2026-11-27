@@ -213,6 +213,15 @@ export const ENCUENTROS_ADMIN_COPY = {
     gotSpot: '"Conseguiste lugar" a quien sale de la lista de espera',
   },
 
+  // Réplica de la tarjeta y de la portada de la app (EncuentroCardPreview)
+  preview: {
+    kicker: 'Próximo encuentro',
+    noTitle: 'Nombre del encuentro',
+    noDate: 'Falta la fecha',
+    beFirst: 'Sé el primero',
+    attend: 'Asisto',
+  },
+
   // Navegación
   nav: {
     exit: 'Salir',
@@ -370,6 +379,16 @@ export const ENCUENTROS_ADMIN_COPY = {
   /** Tablas del panel y de los anotados: "Anotados (14)". */
   countedTitle(title: string, n: number): string {
     return `${title} (${n})`;
+  },
+
+  /** Etiqueta de la tarjeta cuando el encuentro tiene varias fechas: "3 fechas". */
+  datesCountLabel(n: number): string {
+    return `${n} fechas`;
+  },
+
+  /** Segundo renglón del contador de la vista previa cuando hay cupo: "Cupo de 20 lugares". */
+  capacityLine(n: number): string {
+    return `Cupo de ${n} lugares`;
   },
 
   /** "1.º" de la lista de espera. */
