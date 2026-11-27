@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 039 · Encuentros en la app (tarjeta de Mi Templo + página del encuentro)</title>
+<link rel="stylesheet" href="../themes/default.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<style>
+  /* ───────── Base del sketch (no es diseño de la app) ───────── */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: 'Geologica', system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #2c2318; background: #e9e2d8; padding-top: 118px; }
+  button { font: inherit; color: inherit; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+
+  #variant-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font-family: system-ui, sans-serif; }
+  .nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .nav-row + .nav-row { margin-top: 8px; }
+  .variant-tab { border: 1px solid #d9cfc1; background: #fff; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+  .variant-tab:hover { border-color: #96593a; }
+  .variant-tab.active { background: #2c2318; border-color: #2c2318; color: #fff; }
+  .ctl { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: 12.5px; }
+  .ctl > span { color: #6b6459; margin-right: 2px; }
+  .ctl button { border: 1px solid #d9cfc1; background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 12.5px; cursor: pointer; transition: all .15s ease; }
+  .ctl button:hover:not(:disabled) { border-color: #96593a; }
+  .ctl button.on { background: #96593a; border-color: #96593a; color: #fff; }
+  .ctl button:disabled { opacity: .4; cursor: not-allowed; }
+
+  .intro { max-width: 1000px; margin: 22px auto 6px; padding: 0 20px; text-align: center; }
+  .intro h1 { margin: 0; font: 800 20px 'Montserrat', sans-serif; }
+  .intro p { margin: 6px 0 0; font-size: 14px; color: #5f584d; }
+  .stage { display: flex; justify-content: center; gap: 56px; padding: 24px 20px 30px; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .cap { font: 700 12px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #5a5347; }
+  .cap small { display: block; font: 400 12.5px 'Geologica', sans-serif; letter-spacing: 0; text-transform: none; color: #6b6459; margin-top: 2px; text-align: center; max-width: 380px; }
+
+  .states { max-width: 1240px; margin: 10px auto 80px; padding: 0 20px; }
+  .states h2 { font: 800 16px 'Montserrat', sans-serif; margin: 0 0 4px; }
+  .states > p { margin: 0 0 16px; color: #5f584d; }
+  .states-grid { display: grid; grid-template-columns: repeat(3, 358px); gap: 26px 40px; justify-content: center; }
+  .st-cell > label { display: block; font: 700 11px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #5a5347; margin-bottom: 8px; }
+  .st-cell > label small { font: 400 12px 'Geologica', sans-serif; letter-spacing: 0; text-transform: none; color: #6b6459; }
+
+  /* ───────── Chasis de la app (como hoy) ───────── */
+  .phone { position: relative; width: 390px; height: 800px; border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 10px #1d1a17, 0 20px 50px rgba(0,0,0,.25); background: #efe9e0; display: flex; flex-direction: column; }
+  .phone.flash { animation: flash .9s ease; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 10px #1d1a17, 0 0 0 16px rgba(150,89,58,.9), 0 20px 50px rgba(0,0,0,.25); } 100% { box-shadow: 0 0 0 10px #1d1a17, 0 0 0 16px rgba(150,89,58,0), 0 20px 50px rgba(0,0,0,.25); } }
+  .appbar { flex: none; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: linear-gradient(135deg, #96593a, #b89b5e); color: #fff; font: 800 18px 'Montserrat', sans-serif; }
+  .appbar .logo { width: 30px; height: 30px; border-radius: 7px; background: #f2ede5 url('assets/logo.webp') center / 22px no-repeat; }
+  .appbar .bell { margin-left: auto; font-size: 24px; }
+  .appbar .back { font-size: 24px; cursor: pointer; }
+  .greet { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 16px 14px; background: linear-gradient(135deg, #96593a, #b89b5e); color: #fff; }
+  .greet .me { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #f0d58f; flex: none; }
+  .greet h1 { margin: 0; font: 600 21px 'Montserrat', sans-serif; }
+  .greet p { margin: 1px 0 0; font-size: 12.5px; }
+  .greet .aura { margin-left: auto; display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 10px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1px #d4b46a; color: #6a5217; font: 800 15px 'Montserrat', sans-serif; }
+  .greet .aura i { font-style: normal; color: #c9a227; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .mt { padding: 16px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(rgba(239,233,224,.93), rgba(239,233,224,.93)), url('assets/relieve-hercules.jpg') left center / cover; min-height: 100%; }
+  .tabbar { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; background: linear-gradient(135deg, #7d5d42, #96593a); color: rgba(242,237,229,.78); font-size: 10px; }
+  .tabbar div { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; }
+  .tabbar .mi { font-size: 22px; }
+  .tabbar .on { color: #fff; font-weight: 600; }
+  .tabbar .on .mi { background: rgba(255,255,255,.18); border-radius: 999px; padding: 2px 14px; }
+
+  /* Card de hoy y Novedades: réplicas chicas de lo que hay hoy */
+  .today { border-radius: 21px; padding: 1.5px; background: linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%); box-shadow: 0 10px 24px rgba(44,35,24,.22); }
+  .today > div { position: relative; overflow: hidden; background: #2c2318; color: #f0e6d6; border-radius: 20px; padding: 18px 16px 14px; }
+  .today .mark { position: absolute; right: -110px; top: -40px; width: 300px; height: 300px; background: url('assets/logo.webp') center / contain no-repeat; opacity: .12; filter: sepia(.6) saturate(1.6) brightness(1.4); }
+  .today .k { position: relative; margin: 0; font: 700 12px/16px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #e3c9a8; }
+  .today h2 { position: relative; margin: 6px 0; font: 700 26px/1.15 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .today .pill { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; background: rgba(240,230,214,.12); }
+  .today .pill .mi { font-size: 16px; }
+  .today .btn { position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; margin-top: 10px; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-weight: 600; font-size: 15px; box-shadow: 0 4px 14px rgba(126,69,41,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+  .nov { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); overflow: hidden; }
+  .nov .h { display: flex; align-items: center; gap: 8px; padding: 12px 16px 2px; }
+  .mt-title { font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .when { font-size: 11.5px; color: #6b6459; }
+  .nov .dots { margin-left: auto; display: flex; gap: 5px; }
+  .nov .dots i { width: 6px; height: 6px; border-radius: 3px; background: #e2d6c6; }
+  .nov .dots i.on { width: 18px; background: #96593a; }
+  .nov .t { padding: 8px 16px 12px; font-size: 14.5px; font-weight: 500; line-height: 1.38; color: #3d3732; }
+  .nov .bar { height: 3px; background: #e5dbcd; }
+  .nov .bar i { display: block; width: 42%; height: 100%; background: #96593a; }
+  .stub { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; padding: 12px 16px 46px; }
+
+  /* Botón de la casa */
+  .cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-weight: 600; font-size: 15px; letter-spacing: .3px; cursor: pointer; box-shadow: 0 4px 14px rgba(126,69,41,.35), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .1s, filter .15s; }
+  .cta:hover { filter: brightness(1.07); }
+  .cta:active { transform: scale(.97); }
+  .cta .mi { font-size: 18px; }
+  .cta--full { width: 100%; }
+  .cta--sec { background: #fff; color: #96593a; border: 1.5px solid #96593a; box-shadow: none; }
+  .cta--neg { background: linear-gradient(135deg, #b34a4a, #8f3434); box-shadow: none; }
+  .link { background: none; border: 0; padding: 0; color: #96593a; text-decoration: underline; cursor: pointer; font-size: 14px; min-height: 44px; }
+
+  .a-going, .b-going, .c-going, .a-vas, .b-btn, .c-btn, .c-note, .a-card__foot .cta { white-space: nowrap; }
+  /* Caras */
+  .av { display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden; flex: none; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font: 700 12px 'Montserrat', sans-serif; }
+  .av svg { width: 100%; height: 100%; display: block; }
+  .faces { display: flex; align-items: center; }
+  .faces .av { box-shadow: 0 0 0 2px var(--ring, #fff); }
+  .faces .av + .av { margin-left: -8px; }
+
+  /* Hoja "Quiénes van" (AttendeesSheet de hoy) + diálogo + aviso */
+  .scrim { position: absolute; inset: 0; z-index: 20; background: rgba(29,26,23,.5); display: flex; align-items: flex-end; animation: fade .2s ease; }
+  .scrim--center { align-items: center; justify-content: center; padding: 24px; }
+  @keyframes fade { from { opacity: 0; } }
+  .ash { display: flex; flex-direction: column; width: 100%; max-height: 82%; background: #fbf8f3; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(44,35,24,.3); animation: up .28s ease; }
+  @keyframes up { from { transform: translateY(40%); } }
+  .ash__grab { align-self: center; width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: #d9cfc1; }
+  .ash__head { padding: 4px 20px 14px; }
+  .kicker { margin: 0; font: 700 11px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #7e4529; }
+  .ash__title { margin: 4px 0 0; font: 700 18px/1.3 'Montserrat', sans-serif; }
+  .ash__sub { margin: 4px 0 0; font-size: 13px; color: #5f584d; }
+  .ash__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 8px; scrollbar-width: none; }
+  .ash__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; padding: 8px 0; }
+  .ash__cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .ash__name { text-align: center; font-size: 13px; line-height: 1.3; }
+  .ash__aura { display: inline-flex; align-items: center; gap: 3px; min-height: 20px; padding: 0 8px; border-radius: 999px; background: #f6efdc; font: 700 13px 'Montserrat', sans-serif; color: #7d6520; }
+  .ash__aura i { font-style: normal; color: #d4b46a; }
+  .ash__more { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #e9e1d5; font: 700 18px 'Montserrat', sans-serif; color: #5f584d; }
+  .ash__notice { display: flex; gap: 12px; padding: 16px; margin: 8px 0; border-radius: 12px; background: #f3ede4; color: #5f584d; font-size: 15px; }
+  .ash__notice .mi { color: #96593a; font-size: 22px; }
+  .ash__wait { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: #f3ede4; font-size: 13px; color: #5f584d; }
+  .ash__foot { padding: 14px 20px 16px; border-top: 1px solid #e5dbcd; }
+  .dlg { width: 100%; border-radius: 21px; padding: 1.5px; background: linear-gradient(115deg, #d9c6b0 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #d9c6b0 100%); box-shadow: 0 14px 36px rgba(0,0,0,.4); animation: up .22s ease; }
+  .dlg > div { background: #fbf8f3; border-radius: 20px; padding: 22px 20px 18px; }
+  .dlg h3 { margin: 6px 0 8px; font: 700 20px/1.25 'Montserrat', sans-serif; }
+  .dlg p { margin: 0 0 16px; font-size: 15px; color: #5f584d; }
+  .dlg .cta + .cta { margin-top: 10px; }
+  .toast { position: absolute; left: 50%; bottom: 68px; z-index: 30; transform: translateX(-50%); max-width: 340px; padding: 10px 16px; border-radius: 999px; background: #2c2318; color: #f0e6d6; font-size: 13.5px; font-weight: 500; text-align: center; box-shadow: 0 8px 22px rgba(0,0,0,.3); animation: toast 3.2s ease forwards; pointer-events: none; }
+  .toast b { color: #f0d58f; }
+  @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 12px); } 8%, 86% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+  /* ══════════════ A · LA PLAZA (foto y gente, claro) ══════════════ */
+  .a-card { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); overflow: hidden; cursor: pointer; transition: box-shadow .15s ease; }
+  .a-card:hover { box-shadow: 0 8px 22px rgba(150,89,58,.18); }
+  .a-alert { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 13px; font-weight: 600; }
+  .a-alert .mi { font-size: 18px; }
+  .a-alert--move { background: #fff7ea; color: #7d6520; border-bottom: 1px solid #ecd9b8; }
+  .a-alert--cancel { background: #f8e9e7; color: #a8423f; border-bottom: 1px solid #ecc9c5; }
+  .a-card__head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; white-space: nowrap; }
+  .a-card__body { display: flex; gap: 12px; padding: 10px 16px 12px; }
+  .a-thumb { position: relative; flex: none; width: 78px; height: 78px; border-radius: 12px; overflow: hidden; background: #d9cfc1; }
+  .a-thumb > svg, .a-thumb > img, .a-cover > svg, .a-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .a-thumb .d { position: absolute; left: 6px; top: 6px; min-width: 34px; border-radius: 7px; background: #fff; text-align: center; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .a-thumb .d i { display: block; font: 700 8.5px 'Montserrat', sans-serif; letter-spacing: .08em; background: #96593a; color: #fff; padding: 1px 0; font-style: normal; }
+  .a-thumb .d b { display: block; font: 800 15px/1.25 'Montserrat', sans-serif; }
+  .a-info { min-width: 0; flex: 1; }
+  .a-info h3 { margin: 0; font: 700 17px/1.2 'Montserrat', sans-serif; }
+  .a-info p { margin: 4px 0 0; font-size: 13px; color: #5f584d; display: flex; align-items: center; gap: 4px; }
+  .a-info p .mi { font-size: 15px; color: #96593a; }
+  .a-info s { color: #8c806f; }
+  .a-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; background: #f3ede4; color: #5a5347; font-size: 11px; font-weight: 600; }
+  .a-tag .mi { font-size: 13px; }
+  .a-card__foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid #f0e8dc; min-height: 66px; }
+  .a-going { font-size: 13px; color: #5f584d; line-height: 1.25; }
+  .a-going b { font: 800 15px 'Montserrat', sans-serif; color: #2c2318; }
+  .a-card__foot .cta { margin-left: auto; min-height: 44px; }
+  .a-vas { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; background: #e9f0e6; color: #3f6a47; font-weight: 600; font-size: 15px; }
+  .a-vas .mi { font-size: 18px; }
+  .a-vas--wait { background: #f6efdc; color: #7d6520; font-size: 13.5px; }
+  .a-card.is-cancel .a-card__body { opacity: .55; }
+  .a-card.is-cancel .a-info h3 { text-decoration: line-through; }
+
+  .a-page { background: #fbf8f3; min-height: 100%; }
+  .a-cover { position: relative; height: 212px; background: #7d5d42; }
+  .a-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(29,26,23,.35), transparent 35%, transparent 60%, rgba(29,26,23,.35)); }
+  .a-cover .back { position: absolute; z-index: 2; left: 12px; top: 12px; width: 40px; height: 40px; border-radius: 50%; background: rgba(44,35,24,.6); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .a-cover .d { position: absolute; z-index: 2; left: 16px; bottom: -24px; width: 60px; border-radius: 12px; background: #fff; text-align: center; overflow: hidden; box-shadow: 0 6px 16px rgba(44,35,24,.25); }
+  .a-cover .d i { display: block; font: 700 11px 'Montserrat', sans-serif; letter-spacing: .1em; background: #96593a; color: #fff; padding: 3px 0; font-style: normal; }
+  .a-cover .d b { display: block; font: 800 25px/1.2 'Montserrat', sans-serif; padding-bottom: 3px; }
+  .a-cover .dow { position: absolute; z-index: 2; left: 88px; bottom: 8px; color: #fff; font: 700 12px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .a-banner { display: flex; gap: 10px; padding: 12px 16px; font-size: 14px; }
+  .a-banner b { display: block; }
+  .a-body { padding: 36px 16px 20px; }
+  .a-body h1 { margin: 0 0 8px; font: 700 25px/1.15 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .a-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .a-row { display: flex; gap: 12px; padding: 9px 0; font-size: 15px; }
+  .a-row > .mi { color: #96593a; margin-top: 1px; }
+  .a-row small { display: block; font-size: 13px; color: #5f584d; }
+  .a-row a { color: #96593a; font-size: 13px; }
+  .a-box { margin-top: 14px; background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; padding: 14px 16px; }
+  .a-box__h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .a-box__h b { font: 800 20px 'Montserrat', sans-serif; }
+  .a-box__h button { margin-left: auto; min-height: 0; font-size: 13px; }
+  .a-people { cursor: pointer; }
+  .a-people .faces .av + .av { margin-left: -6px; }
+  .a-people p { margin: 10px 0 0; font-size: 13.5px; color: #5f584d; }
+  .a-more { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: -6px; border-radius: 50%; background: #e9e1d5; box-shadow: 0 0 0 2px #fff; font: 700 13px 'Montserrat', sans-serif; color: #5f584d; }
+  .a-capbar { height: 6px; border-radius: 3px; background: #ece3d6; overflow: hidden; margin: 2px 0 8px; }
+  .a-capbar i { display: block; height: 100%; background: #96593a; border-radius: 3px; }
+  .a-aura { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 6px 12px; border-radius: 999px; background: #f6efdc; color: #7d6520; font-size: 13px; font-weight: 600; }
+  .a-aura i, .gold { font-style: normal; color: #c9a227; }
+  .a-sec { margin: 18px 0 6px; }
+  .a-body p.txt { margin: 0; font-size: 15px; color: #3d3732; }
+  .a-dates { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .a-dates span { flex: none; padding: 8px 12px; border-radius: 10px; border: 1px solid #8c806f; background: #fff; font-size: 13px; text-align: center; line-height: 1.25; }
+  .a-dates span b { display: block; font: 700 14px 'Montserrat', sans-serif; }
+  .a-dates span.on { border-color: #96593a; background: #96593a; color: #fff; }
+  .cbar { flex: none; padding: 10px 16px 12px; background: #fbf8f3; border-top: 1px solid #e5dbcd; }
+  .cbar small { display: block; text-align: center; font-size: 12.5px; color: #5f584d; margin-top: 6px; }
+  .bar__vas { display: flex; align-items: center; gap: 10px; }
+  .bar__vas > div { flex: 1; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 10px; background: #e9f0e6; color: #3f6a47; font-weight: 600; font-size: 15px; }
+  .bar__vas > div.w { background: #f6efdc; color: #7d6520; font-size: 14px; }
+
+  /* ══════════════ B · LA ESTELA (piedra oscura, inscripción) ══════════════ */
+  .b-card { position: relative; border-radius: 16px; overflow: hidden; background: #2c2318; color: #f0e6d6; box-shadow: 0 10px 24px rgba(44,35,24,.22); cursor: pointer; }
+  .b-meander { height: 12px; background: #231b12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M0 10.500H12.500V2.500H4.500V7H8.500' fill='none' stroke='%23e3c9a8' stroke-opacity='.55' stroke-width='1'/%3E%3C/svg%3E") repeat-x left center; border-bottom: 1px solid rgba(227,201,168,.18); }
+  .b-alert { display: flex; align-items: center; gap: 8px; padding: 8px 14px; font: 600 11px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; }
+  .b-alert .mi { font-size: 16px; }
+  .b-alert--move { background: #4a3d1c; color: #f0d58f; }
+  .b-alert--cancel { background: #4d2422; color: #ff9b94; }
+  .b-card__in { display: flex; }
+  .b-date { flex: none; width: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0; border-right: 1px solid rgba(227,201,168,.22); background: radial-gradient(circle at 50% 45%, rgba(163,95,60,.35), transparent 70%); font-family: 'Cinzel', serif; color: #e3c9a8; }
+  .b-date span { font-size: 11px; font-weight: 600; letter-spacing: .2em; }
+  .b-date b { font-size: 40px; font-weight: 600; line-height: 1.05; color: #f0e6d6; }
+  .b-date em { font: 500 12px 'Geologica', sans-serif; color: #c9bba6; margin-top: 4px; font-style: normal; }
+  .b-main { flex: 1; min-width: 0; padding: 12px 14px 12px; }
+  .b-k { margin: 0; font: 700 10.5px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; color: #e3c9a8; display: flex; gap: 8px; }
+  .b-k span { color: #c9bba6; font: 400 11px 'Geologica', sans-serif; letter-spacing: 0; text-transform: none; margin-left: auto; }
+  .b-title { margin: 5px 0 3px; font: 700 17px/1.2 'Cinzel', serif; letter-spacing: .03em; text-transform: uppercase; color: #f0e6d6; }
+  .b-place { margin: 0; font-size: 13px; color: #c9bba6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b-place s { opacity: .7; }
+  .b-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 44px; }
+  .b-card .faces { --ring: #2c2318; }
+  .b-going { font-size: 12.5px; color: #c9bba6; line-height: 1.2; }
+  .b-going b { font: 700 15px 'Montserrat', sans-serif; color: #f0e6d6; }
+  .b-btn { margin-left: auto; height: 44px; padding: 0 13px; border-radius: 10px; border: 1.5px solid #e3c9a8; background: transparent; color: #f0e6d6; font: 700 11.5px 'Cinzel', serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .15s ease; }
+  .b-btn:hover { background: rgba(240,230,214,.1); }
+  .b-btn .mi { font-size: 16px; }
+  .b-btn--on { border-color: transparent; background: #2f4a35; color: #d9efdc; cursor: default; }
+  .b-btn--wait { border-color: transparent; background: #4a3d1c; color: #f0d58f; cursor: default; }
+  .b-card.is-cancel .b-title { text-decoration: line-through; opacity: .6; }
+  .b-card.is-cancel .b-date { opacity: .5; }
+
+  .b-phone { background: #1f1810; }
+  .b-appbar { flex: none; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px; color: #e3c9a8; font: 700 12px 'Cinzel', serif; letter-spacing: .2em; text-transform: uppercase; background: #1f1810; }
+  .b-appbar .back { font-size: 24px; cursor: pointer; }
+  .b-page { position: relative; min-height: 100%; padding: 0 30px 26px; color: #f0e6d6; background: radial-gradient(ellipse 320px 260px at 50% 190px, rgba(163,95,60,.38), transparent 70%), linear-gradient(180deg, #1f1810, #2c2318 26%, #2c2318); text-align: center; }
+  .b-page::before, .b-page::after { content: ''; position: absolute; top: 78px; bottom: 0; width: 14px; background: repeating-linear-gradient(90deg, rgba(227,201,168,.24) 0 1px, rgba(227,201,168,.05) 1px 4.600px); border-top: 5px solid rgba(227,201,168,.45); }
+  .b-page::before { left: 8px; }
+  .b-page::after { right: 8px; }
+  .b-ped { display: block; width: calc(100% + 60px); margin: 0 -30px; height: 78px; }
+  .b-alertp { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; text-align: left; display: flex; gap: 10px; }
+  .b-alertp b { display: block; font: 700 11px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; }
+  .b-dow { margin: 16px 0 0; font: 600 12px 'Cinzel', serif; letter-spacing: .3em; color: #e3c9a8; }
+  .b-num { font: 500 84px/1 'Cinzel', serif; color: #f0e6d6; text-shadow: 0 2px 18px rgba(240,210,180,.25); }
+  .b-mon { font: 600 13px 'Cinzel', serif; letter-spacing: .3em; color: #e3c9a8; }
+  .b-line { height: 2px; margin: 16px 12px; background: linear-gradient(90deg, transparent, #a35f3c, #e9bf9b, #a35f3c, transparent); }
+  .b-h1 { margin: 0; font: 700 25px/1.2 'Cinzel', serif; letter-spacing: .04em; text-transform: uppercase; }
+  .b-serie { display: inline-block; margin-top: 10px; padding: 3px 12px; border: 1px solid rgba(227,201,168,.5); border-radius: 999px; font: 600 10.5px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; color: #e3c9a8; }
+  .b-where { margin: 14px 0 0; font-size: 16px; font-weight: 500; }
+  .b-where small { display: block; font-size: 13px; font-weight: 400; color: #c9bba6; }
+  .b-where s { color: #c9bba6; }
+  .b-facts { display: flex; margin: 16px 0 0; border-top: 1px solid rgba(227,201,168,.2); border-bottom: 1px solid rgba(227,201,168,.2); }
+  .b-facts div { flex: 1; padding: 10px 4px; font-size: 14px; }
+  .b-facts div + div { border-left: 1px solid rgba(227,201,168,.2); }
+  .b-facts label { display: block; font: 600 9.5px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; color: #e3c9a8; margin-bottom: 2px; }
+  .b-sec { margin: 22px 0 10px; font: 700 11px 'Cinzel', serif; letter-spacing: .2em; text-transform: uppercase; color: #e3c9a8; display: flex; align-items: center; gap: 10px; }
+  .b-sec::before, .b-sec::after { content: ''; flex: 1; height: 1px; background: rgba(227,201,168,.25); }
+  .b-count { font: 800 44px/1 'Montserrat', sans-serif; color: #f0e6d6; }
+  .b-count small { display: block; font: 400 13px 'Geologica', sans-serif; color: #c9bba6; margin-top: 4px; }
+  .b-wall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px 6px; margin: 14px 0 0; justify-items: center; cursor: pointer; }
+  .b-wall .av { box-shadow: 0 0 0 1.5px rgba(227,201,168,.6); }
+  .b-wall .more { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1.5px dashed rgba(227,201,168,.6); font: 700 12px 'Montserrat', sans-serif; color: #e3c9a8; }
+  .b-link { background: none; border: 0; margin-top: 8px; color: #e3c9a8; text-decoration: underline; font-size: 13.5px; cursor: pointer; min-height: 40px; }
+  .b-hidden { margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(240,230,214,.07); font-size: 14px; color: #c9bba6; }
+  .b-hidden u { color: #e3c9a8; }
+  .b-aura { margin-top: 14px; font-size: 13.5px; color: #f0d58f; font-weight: 500; }
+  .b-txt { margin: 0; font-size: 15px; color: #f0e6d6; text-align: left; }
+  .b-dates { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .b-dates span { padding: 6px 10px; border: 1px solid rgba(227,201,168,.35); border-radius: 8px; font: 600 11px 'Cinzel', serif; letter-spacing: .1em; color: #c9bba6; }
+  .b-dates span.on { background: #e3c9a8; color: #2c2318; border-color: #e3c9a8; }
+  .b-bar { flex: none; padding: 10px 16px 12px; background: #2c2318; border-top: 1px solid rgba(227,201,168,.2); }
+  .b-bar .cta { font: 700 14px 'Cinzel', serif; letter-spacing: .2em; text-transform: uppercase; }
+  .b-bar .cta::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-18deg); animation: sheen 3.6s ease-in-out infinite; }
+  @keyframes sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+  .b-bar .cta--sec { background: transparent; color: #f0e6d6; border-color: #e3c9a8; font-size: 12px; letter-spacing: .1em; }
+  .b-bar small { display: block; text-align: center; font-size: 12.5px; color: #c9bba6; margin-top: 6px; }
+  .b-bar .bar__vas > div { background: #2f4a35; color: #d9efdc; }
+  .b-bar .bar__vas > div.w { background: #4a3d1c; color: #f0d58f; }
+  .b-bar .link { color: #e3c9a8; }
+  .b-phone .tabbar { background: #1f1810; border-top: 1px solid rgba(227,201,168,.15); }
+  .b-phone .ash { background: #2c2318; color: #f0e6d6; }
+  .b-phone .ash .kicker { color: #e3c9a8; }
+  .b-phone .ash__sub, .b-phone .ash__notice, .b-phone .ash__wait { color: #c9bba6; }
+  .b-phone .ash__notice, .b-phone .ash__wait { background: rgba(240,230,214,.07); }
+  .b-phone .ash__notice .mi { color: #e3c9a8; }
+  .b-phone .ash__grab { background: rgba(227,201,168,.4); }
+  .b-phone .ash__foot { border-color: rgba(227,201,168,.2); }
+  .b-phone .ash__aura { background: rgba(212,180,106,.16); color: #f0d58f; }
+  .b-phone .ash__more { background: rgba(240,230,214,.1); color: #e3c9a8; }
+  .b-phone .ash .cta--sec { background: transparent; color: #f0e6d6; border-color: #e3c9a8; }
+
+  /* ══════════════ C · LA INVITACIÓN (papel, entrada y sello) ══════════════ */
+  .c-wrap *, .c-page *, .c-bar * { font-variant-numeric: lining-nums !important; }
+  .c-wrap { position: relative; filter: drop-shadow(0 6px 12px rgba(150,89,58,.16)); cursor: pointer; }
+  .c-card { position: relative; display: flex; min-height: 150px; background: linear-gradient(180deg, #fffdf8, #f6eee0); border-radius: 14px; -webkit-mask: radial-gradient(circle 9px at 86px 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 86px 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 9px at 86px 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 86px 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+  .c-stub { flex: none; width: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 2px dashed #cdbfa9; font-family: 'Cinzel', serif; color: #7e4529; padding: 10px 0; }
+  .c-stub span { font-size: 11px; font-weight: 700; letter-spacing: .22em; }
+  .c-stub b { font-variant-numeric: lining-nums; font: 600 46px/1 'Cormorant Garamond', serif; color: #2c2318; margin: 1px 0 2px; }
+  .c-stub em { margin-top: 6px; font: 500 12px 'Geologica', sans-serif; font-style: normal; color: #5f584d; }
+  .c-main { position: relative; flex: 1; min-width: 0; padding: 13px 14px 12px 16px; display: flex; flex-direction: column; }
+  .c-k { margin: 0; font: 700 10px 'Cinzel', serif; letter-spacing: .18em; text-transform: uppercase; color: #7e4529; }
+  .c-title { margin: 2px 0 0; font: italic 700 25px/1.02 'Cormorant Garamond', serif; color: #2c2318; padding-right: 4px; }
+  .c-place { margin: 5px 0 0; font-size: 12.5px; color: #5f584d; }
+  .c-place s { color: #8c806f; }
+  .c-place i { font: italic 600 15px 'Cormorant Garamond', serif; color: #7e4529; }
+  .c-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; min-height: 54px; }
+  .c-card .faces { --ring: #fbf5ea; }
+  .c-going { font-size: 12.5px; color: #5f584d; line-height: 1.2; }
+  .c-going b { font: 700 20px/1 'Cormorant Garamond', serif; color: #2c2318; }
+  .c-btn { margin-left: auto; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #96593a; color: #fff; font: 700 12px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(126,69,41,.3); transition: all .15s ease; }
+  .c-btn:hover { background: #7e4529; }
+  .c-btn .mi { font-size: 16px; }
+  .c-btn--ghost { background: transparent; color: #7e4529; box-shadow: inset 0 0 0 1.5px #96593a; }
+  .c-btn--ghost:hover { background: rgba(150,89,58,.08); }
+  .c-foot .c-btn { padding: 0 14px; }
+  .c-foot .c-btn--ghost { padding: 0 13px; letter-spacing: .08em; font-size: 11.5px; }
+  .c-bar .c-btn--ghost { letter-spacing: .1em; font-size: 12.5px; }
+  .c-note { margin-left: auto; font: italic 600 16px 'Cormorant Garamond', serif; color: #3f6a47; text-align: right; line-height: 1.1; }
+  .c-note--wait { color: #7d6520; }
+  .seal { position: absolute; z-index: 3; color: #96593a; transform: rotate(-13deg); opacity: .9; pointer-events: none; }
+  .seal.stamp { animation: stamp .45s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes stamp { 0% { transform: rotate(-13deg) scale(2.2); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotate(-13deg) scale(1); opacity: .9; } }
+  .c-wrap > .seal { right: 10px; bottom: 7px; width: 64px; height: 64px; }
+  .c-wrap > .rubber--cancel { left: auto; right: 12px; top: auto; bottom: 16px; transform: rotate(-7deg); }
+  .rubber-in { display: inline-block; padding: 1px 8px; border: 2px solid currentColor; border-radius: 5px; transform: rotate(-2deg); letter-spacing: .14em; }
+  .c-fwrap { position: relative; }
+  .c-fwrap > .seal { right: -6px; top: 62px; width: 84px; height: 84px; }
+  .c-fwrap > .rubber--cancel { left: auto; right: -4px; top: 84px; transform: rotate(-7deg); font-size: 15px; }
+  .c-pk--cancel { color: #a8423f; }
+  .rubber { position: absolute; z-index: 3; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-9deg); padding: 3px 12px; border: 2.5px solid currentColor; border-radius: 6px; font: 700 15px 'Cinzel', serif; letter-spacing: .16em; white-space: nowrap; opacity: .88; pointer-events: none; background: rgba(255,253,248,.6); }
+  .rubber--cancel { color: #a8423f; }
+  .rubber--move { color: #7d6520; }
+  .c-card.is-cancel .c-title, .c-card.is-cancel .c-stub b { opacity: .45; }
+
+  .c-page { min-height: 100%; padding: 14px; background: #efe7da; }
+  .c-sheet { position: relative; padding: 5px; background: linear-gradient(180deg, #fffdf8, #f8f1e4); border: 1px solid #c9b9a0; box-shadow: 0 8px 22px rgba(126,69,41,.14); }
+  .c-in { border: 1px solid #c9b9a0; padding: 22px 18px 20px; text-align: center; }
+  .c-logo { width: 34px; height: 34px; margin: 0 auto 6px; background: url('assets/logo-bronce.png') center / contain no-repeat; }
+  .c-pk { margin: 0; font: 700 11px 'Cinzel', serif; letter-spacing: .26em; text-transform: uppercase; color: #7e4529; }
+  .c-h1 { margin: 10px 0 0; font: italic 700 44px/.98 'Cormorant Garamond', serif; color: #2c2318; }
+  .c-orn { display: flex; align-items: center; gap: 10px; margin: 14px 28px; color: #b89b5e; font-size: 9px; }
+  .c-orn::before, .c-orn::after { content: ''; flex: 1; height: 1px; background: #c9b9a0; }
+  .c-when { margin: 0; font: 700 13px 'Cinzel', serif; letter-spacing: .2em; text-transform: uppercase; color: #2c2318; }
+  .c-when small { display: block; margin-top: 3px; font: 600 12px 'Cinzel', serif; letter-spacing: .2em; color: #7e4529; }
+  .c-where { margin: 12px 0 0; font: 600 21px/1.15 'Cormorant Garamond', serif; }
+  .c-where small { display: block; font: 400 13px 'Geologica', sans-serif; color: #5f584d; margin-top: 2px; }
+  .c-where s { color: #8c806f; font-weight: 500; }
+  .c-where a { font: 400 13px 'Geologica', sans-serif; color: #96593a; }
+  .c-frieze { position: relative; margin: 18px -18px 0; padding: 10px 0 9px; background: #eadfcd; border-top: 1px solid #c9b9a0; border-bottom: 1px solid #c9b9a0; overflow: hidden; cursor: pointer; }
+  .c-frieze .faces { justify-content: center; --ring: #eadfcd; }
+  .c-frieze .faces .av + .av { margin-left: -10px; }
+  .c-frieze::before, .c-frieze::after { content: ''; position: absolute; top: 0; bottom: 0; width: 46px; z-index: 2; pointer-events: none; }
+  .c-frieze::before { left: 0; background: linear-gradient(90deg, #eadfcd, transparent); }
+  .c-frieze::after { right: 0; background: linear-gradient(270deg, #eadfcd, transparent); }
+  .c-fcount { margin: 10px 0 0; font: italic 600 19px 'Cormorant Garamond', serif; color: #2c2318; }
+  .c-fcount b { font: 700 30px/1 'Cormorant Garamond', serif; font-style: normal; }
+  .c-fcount button { display: block; margin: 0 auto; min-height: 36px; font: 400 13px 'Geologica', sans-serif; }
+  .c-hidden { margin: 10px 0 0; font-size: 13.5px; color: #5f584d; }
+  .c-prog { margin: 16px 0 0; text-align: left; border-top: 1px solid #c9b9a0; }
+  .c-prog div { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #e2d6c3; font-size: 14.5px; }
+  .c-prog label { flex: none; width: 108px; font: 700 10px/1.9 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #7e4529; }
+  .c-txt { margin: 14px 0 0; font: 500 18px/1.4 'Cormorant Garamond', serif; color: #3d3732; }
+  .c-aura { display: inline-flex; gap: 6px; margin-top: 14px; padding: 5px 12px; border-radius: 999px; background: #f6efdc; color: #7d6520; font-size: 13px; font-weight: 600; }
+  .c-dates { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .c-dates span { padding: 5px 10px; border: 1px solid #c9b9a0; border-radius: 4px; font: 600 15px 'Cormorant Garamond', serif; background: #fffdf8; }
+  .c-dates span.on { background: #2c2318; border-color: #2c2318; color: #f6eee0; }
+  .c-bar { flex: none; padding: 10px 16px 12px; background: #fffdf8; border-top: 1px solid #c9b9a0; }
+  .c-bar .c-btn { width: 100%; height: 50px; justify-content: center; font-size: 14px; letter-spacing: .24em; }
+  .c-bar small { display: block; text-align: center; font-size: 12.5px; color: #5f584d; margin-top: 6px; }
+  .c-bar__vas { display: flex; align-items: center; justify-content: space-between; min-height: 50px; font: italic 600 21px 'Cormorant Garamond', serif; color: #3f6a47; }
+  .c-bar__vas.w { color: #7d6520; font-size: 18px; }
+  .c-bar .link { font: 400 14px 'Geologica', sans-serif; }
+  .c-fcount .link { font-style: normal; }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <div class="nav-row">
+    <button class="variant-tab" data-v="a">A · La plaza</button>
+    <button class="variant-tab" data-v="b">B · La estela</button>
+    <button class="variant-tab" data-v="c">C · La invitación</button>
+    <span style="margin-left:auto;font-size:12px;color:#6b6459">Sketch 039 · fase 219 Encuentros · todo se puede tocar (Asisto, darse de baja, quiénes van)</span>
+  </div>
+  <div class="nav-row">
+    <span class="ctl" data-k="caso"><span>Encuentro</span>
+      <button data-val="fiesta">Fiesta de fin de año</button><button data-val="caminata">Caminata con cupo lleno</button><button data-val="playa">Periódico (playa)</button><button data-val="master">Reservable</button></span>
+    <span class="ctl" data-k="me"><span>Yo</span>
+      <button data-val="no">Sin anotarme</button><button data-val="si">Anotado</button><button data-val="espera">En lista de espera</button></span>
+    <span class="ctl" data-k="nov"><span>Aviso</span>
+      <button data-val="ok">Ninguno</button><button data-val="lugar">Cambió el lugar</button><button data-val="cancel">Se canceló</button></span>
+    <span class="ctl" data-k="oculto"><span>Quien mira</span>
+      <button data-val="0">Se muestra</button><button data-val="1">Está oculto</button></span>
+  </div>
+</div>
+
+<div class="intro"><h1 id="intro-h"></h1><p id="intro-p"></p></div>
+<div class="stage">
+  <div class="col"><div class="cap">Mi Templo · la tarjeta<small>Debajo de Novedades. Tocar la tarjeta abre la página; el botón anota de un toque.</small></div><div id="ph-home"></div></div>
+  <div class="col"><div class="cap">Página del encuentro<small>Información, botón, cuántos van y quiénes van.</small></div><div id="ph-page"></div></div>
+</div>
+<div class="states">
+  <h2>La tarjeta en todos sus estados</h2>
+  <p>Es la misma tarjeta que después lista los encuentros en Ágora (fase 221). El aviso de cambio o cancelación lo ve solo quien puso "Asisto".</p>
+  <div class="states-grid" id="states"></div>
+</div>
+
+<div id="sketch-tools" style="position:fixed;bottom:12px;right:12px;z-index:9999;font-family:system-ui;font-size:12px;background:rgba(0,0,0,.7);color:#fff;padding:8px 12px;border-radius:8px;opacity:.4;transition:opacity .2s" onmouseenter="this.style.opacity='1'" onmouseleave="this.style.opacity='.4'">
+  Tema <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'"><option value="default">default</option></select>
+  · <a href="#" id="copy-link" style="color:#fff">copiar enlace a este estado</a>
+</div>
+
+<script>
+/* ───────── Datos de ejemplo (nombres y lugares inventados) ───────── */
+const ENC = {
+  fiesta: { title: 'Fiesta de fin de año', dow: 'Sábado', dw: 'SÁB', day: 19, mon: 'DIC', month: 'diciembre', time: '21:00', inDays: 'en 23 días',
+    place: 'Salón Arenas', addr: 'Av. Constitución 5800, Mar del Plata', place2: 'Salón Brisas', addr2: 'Alem 3600, Mar del Plata',
+    scope: 'Todas las sedes de Mar del Plata', who: 'Abierto a toda la comunidad', cap: null, going: 132, wait: 0, hidden: 9, aura: 1, cover: 'fiesta', off: 0,
+    desc: 'Cerramos el año juntos. Cena, música y brindis con toda la comunidad de El Templo. Venís con ganas, del resto nos ocupamos nosotros.', bring: null },
+  caminata: { title: 'Caminata a la sierra', dow: 'Domingo', dw: 'DOM', day: 6, mon: 'DIC', month: 'diciembre', time: '9:00', arrive: '8:45', inDays: 'en 10 días',
+    place: 'Sierra de los Padres', addr: 'Punto de encuentro: entrada de la Reserva, junto al estacionamiento', place2: 'Laguna de los Padres', addr2: 'Punto de encuentro: muelle de la laguna',
+    scope: 'Todas las sedes de Mar del Plata', who: 'Solo alumnos activos', cap: 30, going: 30, wait: 4, hidden: 2, aura: 1, cover: 'sierra', off: 20,
+    desc: 'Dos horas de caminata tranquila, con paradas. Apta para cualquier nivel.', bring: 'Agua, zapatillas con agarre y abrigo liviano.' },
+  playa: { title: 'Entrenamiento en la playa', dow: 'Sábado', dw: 'SÁB', day: 5, mon: 'DIC', month: 'diciembre', time: '9:00', arrive: '8:50', inDays: 'en 9 días',
+    place: 'Playa Varese', addr: 'Bajada de Alem', place2: 'Playa Grande', addr2: 'Bajada del Golf',
+    scope: 'Todas las sedes de Mar del Plata', who: 'Solo alumnos activos', cap: null, going: 18, wait: 0, hidden: 1, aura: 1, cover: 'playa', off: 50,
+    serie: 'Todos los sábados', serieEnd: 'hasta el 27 de febrero', dates: [['SÁB', '5 dic'], ['SÁB', '12 dic'], ['SÁB', '19 dic'], ['SÁB', '26 dic']],
+    desc: 'Una hora de entrenamiento en la arena, al aire libre. Cada sábado es un encuentro aparte: te anotás fecha por fecha.', bring: 'Agua y una toalla.' },
+  master: { title: 'Masterclass de movilidad', dow: 'Viernes', dw: 'VIE', day: 11, mon: 'DIC', month: 'diciembre', time: '19:00', inDays: 'en 15 días',
+    place: 'Sede Mario Bravo', addr: 'Sala principal', place2: 'Sede Mario Bravo', addr2: 'Sala principal',
+    scope: 'Sede Mario Bravo', who: 'Con tu plan o con un pase', cap: 20, going: 14, wait: 0, hidden: 1, aura: null, cover: 'sala', off: 80, reservable: true,
+    desc: 'Una hora y media para trabajar caderas, hombros y columna. Se anota desde Reservas, como cualquier clase.', bring: null },
+};
+const NAMES = ['Martina', 'Lucas', 'Sofía', 'Joaquín', 'Valentina', 'Tomás', 'Camila', 'Nicolás', 'Julieta', 'Agustín', 'Florencia', 'Matías', 'Micaela', 'Santiago', 'Rocío', 'Federico', 'Carolina', 'Ignacio', 'Lucía', 'Bruno', 'Antonella', 'Ramiro', 'Paula', 'Gonzalo', 'Milagros', 'Ezequiel', 'Daniela', 'Facundo', 'Abril', 'Maximiliano', 'Victoria', 'Emiliano', 'Josefina', 'Lautaro', 'Agustina', 'Franco', 'Pilar', 'Mateo', 'Candela', 'Julián'];
+const INI = 'GPRMDAFBSLCVTOHNEZQIKUJWY';
+const rnd = (i, m) => { const x = Math.sin(i * 127.1 + m * 311.7) * 43758.5453; return x - Math.floor(x); };
+const PEOPLE = Array.from({ length: 150 }, (_, i) => ({ id: i, name: NAMES[(i * 7 + 3) % NAMES.length], ini: INI[(i * 11 + 5) % INI.length], photo: rnd(i, 1) > .28, aura: Math.round(40 + rnd(i, 2) * 620) }));
+const ME = { id: 999, name: 'Franco', ini: 'M', photo: true, aura: 248, me: true };
+
+function faceSvg(i, short) {
+  const pick = (arr, m) => arr[Math.floor(rnd(i, m) * arr.length)];
+  const bg = pick(['#d9c2a3', '#c9a98a', '#b9906f', '#e3d2bb', '#a98d7a', '#cdb79c', '#8f7663', '#dcc7ad', '#bfa98f', '#9c8068'], 3);
+  const skin = pick(['#f0c9a5', '#e2ae84', '#c98d62', '#a9724c', '#f4d6b8', '#8a5a3c', '#dba27a'], 4);
+  const hair = pick(['#2c2318', '#4a3526', '#6b4a30', '#8b6a45', '#c9a26a', '#1d1a17', '#7a7068', '#5a3a28'], 5);
+  const shirt = pick(['#3d3732', '#7e4529', '#f2ede5', '#5f584d', '#96593a', '#2c2318', '#8a8472'], 6);
+  const long = !short && rnd(i, 7) > .5;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>${long ? `<path d="M9.5 30V16c0-7 4.500-10.500 10.500-10.500S30.500 9 30.500 16v14z" fill="${hair}"/>` : ''}<path d="M3 44c0-10 7.500-14.500 17-14.500S37 34 37 44z" fill="${shirt}"/><rect x="17" y="23" width="6" height="8" rx="2.500" fill="${skin}"/><circle cx="20" cy="17.500" r="7.800" fill="${skin}"/><path d="M11.800 17c-.6-6.500 3.300-10.300 8.200-10.300s8.800 3.800 8.200 10.300c-1.600-3.300-4.300-5-8.200-5s-6.600 1.700-8.200 5z" fill="${hair}"/></svg>`;
+}
+function av(p, size) {
+  const inner = p.photo ? faceSvg(p.me ? 4 : p.id, p.me) : `${p.name[0]}${p.ini}`;
+  return `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .36)}px" title="${p.name} ${p.ini}.">${inner}</span>`;
+}
+function faces(list, n, size) { return `<span class="faces">${list.slice(0, n).map(p => av(p, size)).join('')}</span>`; }
+
+/* Portadas "de la casa" para la variante A: dibujos en tonos cálidos, o una foto que sube gerencia */
+function bulbs(x0, y0, cx, cy, x1, y1, n) {
+  let s = `<path d="M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}" fill="none" stroke="#1a0f08" stroke-width="1.200"/>`;
+  for (let k = 1; k < n; k++) { const t = k / n, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1;
+    s += `<circle cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" r="9" fill="#ffd99a" opacity=".18"/><circle cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" r="3.200" fill="#ffe7b8"/>`; }
+  return s;
+}
+const COVERS = {
+  fiesta: () => { let b = ''; for (let k = 0; k < 16; k++) b += `<circle cx="${(rnd(k, 8) * 400).toFixed(0)}" cy="${(110 + rnd(k, 9) * 130).toFixed(0)}" r="${(8 + rnd(k, 10) * 20).toFixed(0)}" fill="${k % 3 ? '#ffcf8a' : '#f3a56b'}" opacity="${(.08 + rnd(k, 11) * .2).toFixed(2)}"/>`;
+    return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cf" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#24150c"/><stop offset=".6" stop-color="#6a3820"/><stop offset="1" stop-color="#b06e42"/></linearGradient></defs><rect width="400" height="240" fill="url(#cf)"/>${b}${bulbs(-10, 26, 110, 96, 215, 34, 9)}${bulbs(215, 34, 320, 98, 410, 22, 8)}${bulbs(-10, 78, 150, 150, 300, 86, 10)}${bulbs(300, 86, 360, 120, 410, 80, 4)}</svg>`; },
+  sierra: () => `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d9b4"/><stop offset=".55" stop-color="#f6e7cf"/><stop offset="1" stop-color="#eccfa6"/></linearGradient></defs><rect width="400" height="240" fill="url(#cs)"/><circle cx="292" cy="92" r="30" fill="#fff4dc"/><circle cx="292" cy="92" r="52" fill="#fff4dc" opacity=".35"/><path d="M0 150L60 118l48 22 62-48 70 44 58-30 102 50v84H0z" fill="#c9a07a"/><path d="M0 178l70-36 66 30 84-46 76 40 104-34v108H0z" fill="#a0755a"/><path d="M0 206l96-34 92 26 110-40 102 36v46H0z" fill="#6e4a33"/><path d="M150 240c20-24 60-28 70-52" fill="none" stroke="#f0e0c6" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9" opacity=".8"/></svg>`,
+  playa: () => `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b98a"/><stop offset=".5" stop-color="#f7dcb4"/><stop offset=".56" stop-color="#b98f6e"/><stop offset=".72" stop-color="#a47c5c"/><stop offset=".74" stop-color="#e5d3b4"/><stop offset="1" stop-color="#d6bf9b"/></linearGradient></defs><rect width="400" height="240" fill="url(#cp)"/><path d="M148 132a52 52 0 01104 0z" fill="#fff1d2"/><g stroke="#fff1d2" stroke-linecap="round" opacity=".7"><path d="M170 142h60" stroke-width="2.500"/><path d="M182 151h36" stroke-width="2"/><path d="M190 160h20" stroke-width="1.500"/></g><path d="M0 178q100-14 200-4t200-6v72H0z" fill="#e9d9bd"/><g stroke="#2c2318" stroke-width="5" stroke-linecap="round" fill="none"><path d="M70 214v-70M120 214v-70M64 146h62"/></g><path d="M0 214h400" stroke="#cbb48f" stroke-width="1"/></svg>`,
+  sala: () => `<img src="assets/relieve-barra.jpg" alt="" />`,
+};
+
+/* ───────── Estado ───────── */
+const S = { v: 'a', caso: 'fiesta', me: 'no', nov: 'ok', oculto: false, sheet: false, dlg: false, toast: '', stamp: false };
+location.hash.slice(1).split('&').forEach(kv => { const [k, v] = kv.split('='); if (k in S) S[k] = (k === 'oculto' || k === 'sheet' || k === 'dlg') ? v === '1' : decodeURIComponent(v || ''); });
+
+function model(caso, st) {
+  const e = ENC[caso], m = { e, caso, ...st };
+  if (!e.cap && m.me === 'espera') m.me = 'si';
+  m.cancel = st.nov === 'cancel'; m.moved = st.nov === 'lugar';
+  m.full = !!e.cap && e.going >= e.cap;
+  m.going = e.going + (m.me === 'si' && !m.full ? 1 : 0);
+  m.wait = e.wait + (m.me === 'espera' ? 1 : 0);
+  m.place = m.moved ? e.place2 : e.place; m.addr = m.moved ? e.addr2 : e.addr;
+  const base = PEOPLE.slice(e.off, e.off + Math.min(e.going, 60));
+  m.people = m.me === 'si' ? [ME, ...base] : base;
+  m.cta = m.cancel ? 'none' : e.reservable ? (m.me === 'si' ? 'reservado' : 'reservar') : m.me === 'si' ? 'vas' : m.me === 'espera' ? 'espera' : m.full ? 'lleno' : 'asisto';
+  m.countTxt = e.cap ? `<b>${m.going}</b> de ${e.cap}` : `<b>${m.going}</b> van`;
+  m.nf = m.oculto ? 0 : (m.full && m.me === 'no') ? 0 : e.cap ? 2 : 3;
+  m.names = m.me === 'si' ? `Vos, ${base[0].name} y ${m.going - 2} más` : `${base[0].name}, ${base[1].name} y ${m.going - 2} más`;
+  return m;
+}
+const placeHtml = m => m.moved ? `<s>${m.e.place}</s> ${m.place}` : m.place;
+
+/* ───────── A · La plaza ───────── */
+function cardA(m) {
+  const e = m.e;
+  const alert = m.cancel ? `<div class="a-alert a-alert--cancel"><span class="mi">event_busy</span>Se canceló este encuentro</div>` : m.moved ? `<div class="a-alert a-alert--move"><span class="mi">edit_location_alt</span>Cambió el lugar</div>` : '';
+  const btn = { asisto: `<button class="cta" data-act="asisto">Asisto</button>`, lleno: `<button class="cta cta--sec" data-act="asisto">Lista de espera</button>`,
+    vas: `<span class="a-vas"><span class="mi">check_circle</span>Vas</span>`, espera: `<span class="a-vas a-vas--wait"><span class="mi">hourglass_top</span>Sos el ${m.wait}.º en espera</span>`,
+    reservar: `<button class="cta" data-act="asisto">Reservar<span class="mi">arrow_forward</span></button>`, reservado: `<span class="a-vas"><span class="mi">check_circle</span>Reservado</span>`, none: '' }[m.cta];
+  return `<section class="a-card ${m.cancel ? 'is-cancel' : ''}" data-act="open">${alert}
+    <div class="a-card__head"><span class="mt-title">Próximo encuentro</span>${e.serie ? `<span class="a-tag" style="margin-left:auto"><span class="mi">repeat</span>${e.serie}</span>` : `<span class="when">${e.inDays}</span>`}</div>
+    <div class="a-card__body"><div class="a-thumb">${COVERS[e.cover]()}<div class="d"><i>${e.mon}</i><b>${e.day}</b></div></div>
+      <div class="a-info"><h3>${e.title}</h3><p>${e.dow} ${e.day} de ${e.month} · ${e.time}</p><p><span class="mi">place</span><span>${placeHtml(m)}</span></p></div></div>
+    <div class="a-card__foot">${m.me === 'espera' ? '' : faces(m.people, m.nf ? 3 : 0, 28)}<span class="a-going">${m.countTxt}${e.cap ? ' lugares' : ''}${m.full && m.wait ? `<br>${m.wait} en lista de espera` : ''}</span>${btn}</div></section>`;
+}
+function pageA(m) {
+  const e = m.e;
+  const banner = m.cancel ? `<div class="a-banner a-alert--cancel"><span class="mi">event_busy</span><div><b>Este encuentro se canceló</b>Te avisamos porque habías puesto "Asisto".</div></div>` : m.moved ? `<div class="a-banner a-alert--move"><span class="mi">edit_location_alt</span><div><b>Cambió el lugar</b>Ahora es en ${m.place}.</div></div>` : '';
+  const people = m.oculto ? `<div class="ash__notice" style="margin:0"><span class="mi">visibility_off</span><div>Estás oculto en las listas, por eso ves solo el número. <u style="color:#96593a">Cambialo en Perfil</u></div></div>`
+    : `<div class="a-people" data-act="sheet"><span class="faces">${m.people.slice(0, 6).map(p => av(p, 44)).join('')}${m.going > 6 ? `<span class="a-more">+${m.going - 6}</span>` : ''}</span><p>${m.names}</p></div>`;
+  return `<div class="a-page"><div class="a-cover">${COVERS[e.cover]()}<span class="back mi">arrow_back</span><div class="d"><i>${e.mon}</i><b>${e.day}</b></div><span class="dow">${e.dow} · ${e.time} hs</span></div>${banner}
+    <div class="a-body"><h1>${e.title}</h1>
+      <div class="a-tags">${e.serie ? `<span class="a-tag"><span class="mi">repeat</span>${e.serie}</span>` : ''}<span class="a-tag"><span class="mi">groups</span>${e.who}</span></div>
+      <div class="a-row"><span class="mi">schedule</span><div>${e.dow} ${e.day} de ${e.month}, ${e.time} hs${e.arrive ? `<small>Llegá a las ${e.arrive}</small>` : ''}</div></div>
+      <div class="a-row"><span class="mi">place</span><div>${placeHtml(m)}<small>${m.addr}</small><a href="#" onclick="return false">Cómo llegar</a></div></div>
+      <div class="a-box"><div class="a-box__h"><span class="mt-title">Quiénes van</span><b>${m.going}</b>${e.cap ? `<span class="when">de ${e.cap} lugares</span>` : ''}${m.oculto ? '' : `<button class="link" data-act="sheet">Ver todos</button>`}</div>
+        ${e.cap ? `<div class="a-capbar"><i style="width:${Math.round(m.going / e.cap * 100)}%"></i></div>${m.full ? `<p class="when" style="margin:0 0 10px">Cupo completo · ${m.wait} en lista de espera</p>` : ''}` : ''}${people}</div>
+      ${e.aura ? `<div class="a-aura"><i>✦</i>+${e.aura} de Aura por anotarte</div>` : ''}
+      <div class="a-sec mt-title">De qué se trata</div><p class="txt">${e.desc}</p>
+      ${e.bring ? `<div class="a-sec mt-title">Qué llevar</div><p class="txt">${e.bring}</p>` : ''}
+      ${e.dates ? `<div class="a-sec mt-title">Otras fechas</div><div class="a-dates">${e.dates.map((d, i) => `<span class="${i ? '' : 'on'}"><b>${d[1]}</b>${i ? 'Sin anotarte' : 'Esta'}</span>`).join('')}</div>` : ''}
+    </div></div>`;
+}
+function barA(m, cls = 'cbar', btnCls = 'cta cta--full') {
+  const e = m.e, b = (t, extra = '') => `<button class="${btnCls} ${extra}" data-act="asisto">${t}</button>`;
+  const vas = (t, w) => `<div class="bar__vas"><div class="${w ? 'w' : ''}"><span class="mi">${w ? 'hourglass_top' : 'check_circle'}</span>${t}</div><button class="link" data-act="baja">Darme de baja</button></div>`;
+  const body = { asisto: b('Asisto') + (e.aura ? `<small>Sumás <b class="gold">✦</b> ${e.aura} de Aura al anotarte</small>` : ''), lleno: b('Anotarme en la lista de espera', 'cta--sec') + `<small>Si alguien se baja, entra el primero de la lista y le avisamos.</small>`,
+    vas: vas('Vas'), espera: vas(`En lista de espera · sos el ${m.wait}.º`, true), reservar: b('Reservar <span class="mi">arrow_forward</span>') + `<small>Te lleva a Reservas, con el horario ya ubicado.</small>`,
+    reservado: `<div class="bar__vas"><div><span class="mi">check_circle</span>Reservado</div><button class="link" data-act="asisto">Ver en Reservas</button></div>`, none: `<small style="margin:0;padding:8px 0">Este encuentro se canceló.</small>` }[m.cta];
+  return `<div class="${cls}">${body}</div>`;
+}
+
+/* ───────── B · La estela ───────── */
+function cardB(m) {
+  const e = m.e;
+  const alert = m.cancel ? `<div class="b-alert b-alert--cancel"><span class="mi">event_busy</span>Se canceló</div>` : m.moved ? `<div class="b-alert b-alert--move"><span class="mi">edit_location_alt</span>Cambió el lugar</div>` : '';
+  const btn = { asisto: `<button class="b-btn" data-act="asisto">Asisto</button>`, lleno: `<button class="b-btn" data-act="asisto">Lista de espera</button>`, vas: `<span class="b-btn b-btn--on"><span class="mi">check</span>Vas</span>`,
+    espera: `<span class="b-btn b-btn--wait">${m.wait}.º en espera</span>`, reservar: `<button class="b-btn" data-act="asisto">Reservar<span class="mi">arrow_forward</span></button>`, reservado: `<span class="b-btn b-btn--on"><span class="mi">check</span>Reservado</span>`, none: '' }[m.cta];
+  return `<section class="b-card ${m.cancel ? 'is-cancel' : ''}" data-act="open"><div class="b-meander"></div>${alert}<div class="b-card__in">
+    <div class="b-date"><span>${e.dw}</span><b>${e.day}</b><span>${e.mon}</span><em>${e.time}</em></div>
+    <div class="b-main"><p class="b-k">${e.serie ? e.serie : 'Próximo encuentro'}<span>${e.inDays}</span></p><h3 class="b-title">${e.title}</h3><p class="b-place">${placeHtml(m)}</p>
+      <div class="b-foot">${faces(m.people, m.nf, 28)}<span class="b-going">${m.countTxt}${m.full && m.wait ? `<br>${m.wait} en espera` : ''}</span>${btn}</div></div></div></section>`;
+}
+function pageB(m) {
+  const e = m.e;
+  const alert = m.cancel ? `<div class="b-alertp b-alert--cancel"><span class="mi">event_busy</span><div><b>Se canceló</b>Te avisamos porque habías puesto "Asisto".</div></div>` : m.moved ? `<div class="b-alertp b-alert--move"><span class="mi">edit_location_alt</span><div><b>Cambió el lugar</b>Ahora es en ${m.place}.</div></div>` : '';
+  const wall = m.oculto ? `<div class="b-hidden">Estás oculto en las listas, por eso ves solo el número. <u>Cambialo en Perfil</u></div>`
+    : `<div class="b-wall" data-act="sheet">${m.people.slice(0, m.going > 12 ? 11 : 12).map(p => av(p, 44)).join('')}${m.going > 12 ? `<span class="more">+${m.going - 11}</span>` : ''}</div><button class="b-link" data-act="sheet">Ver a todos</button>`;
+  return `<div class="b-page"><svg class="b-ped" viewBox="0 0 390 78" aria-hidden="true"><path d="M14 66L195 10l181 56z" fill="rgba(227,201,168,.05)" stroke="#e3c9a8" stroke-opacity=".6" stroke-width="1.500"/><path d="M6 71h378M6 76h378" stroke="#e3c9a8" stroke-opacity=".45"/><image href="assets/logo-crema.png" x="181" y="34" width="28" height="27" opacity=".85"/></svg>
+    ${alert}<p class="b-dow">${e.dow}</p><div class="b-num">${e.day}</div><div class="b-mon">${e.month} · ${e.time} hs</div>
+    <div class="b-line"></div><h1 class="b-h1">${e.title}</h1>${e.serie ? `<span class="b-serie">${e.serie}</span>` : ''}
+    <p class="b-where">${placeHtml(m)}<small>${m.addr}</small></p>
+    <div class="b-facts">${e.arrive ? `<div><label>Llegá a las</label>${e.arrive}</div>` : ''}<div><label>Empieza</label>${e.time}</div><div><label>Para</label>${e.reservable ? 'Con plan o pase' : e.who.replace('Abierto a toda', 'Toda').replace('Solo alumnos', 'Alumnos')}</div></div>
+    <div class="b-sec">Quiénes van</div><div class="b-count">${m.going}${e.cap ? `<small>de ${e.cap} lugares${m.full ? ` · ${m.wait} en lista de espera` : ''}</small>` : `<small>dijeron "Asisto"</small>`}</div>${wall}
+    ${e.aura ? `<div class="b-aura">✦ +${e.aura} de Aura por anotarte</div>` : ''}
+    <div class="b-sec">De qué se trata</div><p class="b-txt">${e.desc}${e.bring ? `<br><br><b>Qué llevar:</b> ${e.bring}` : ''}</p>
+    ${e.dates ? `<div class="b-sec">Otras fechas</div><div class="b-dates">${e.dates.map((d, i) => `<span class="${i ? '' : 'on'}">${d[1]}</span>`).join('')}</div>` : ''}</div>`;
+}
+
+/* ───────── C · La invitación ───────── */
+function sealSvg(e, txt, stamp) {
+  return `<svg class="seal ${stamp ? 'stamp' : ''}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="rgba(255,253,248,.72)" stroke="currentColor" stroke-width="2.500"/><circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-width="1"/>
+    <path id="sa" d="M13 50a37 37 0 0174 0" fill="none"/><path id="sb" d="M7.500 50a42.500 42.500 0 0085 0" fill="none"/>
+    <text font-family="Cinzel" font-weight="700" font-size="8.500" letter-spacing="2.500" fill="currentColor"><textPath href="#sa" startOffset="50%" text-anchor="middle">EL TEMPLO</textPath></text>
+    <text font-family="Cinzel" font-weight="700" font-size="7.500" letter-spacing="2" fill="currentColor"><textPath href="#sb" startOffset="50%" text-anchor="middle">${e.day} · ${e.mon} · 2026</textPath></text>
+    <text x="50" y="${txt.length > 4 ? 54.5 : 57}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${txt.length > 4 ? 10 : 19}" letter-spacing="1" fill="currentColor">${txt}</text></svg>`;
+}
+function cardC(m, stamp) {
+  const e = m.e;
+  const right = { asisto: `<button class="c-btn" data-act="asisto">Asisto</button>`, lleno: `<button class="c-btn c-btn--ghost" data-act="asisto">Lista de espera</button>`, vas: '',
+    espera: `<span class="c-note c-note--wait">Sos el ${m.wait}.º en espera</span>`, reservar: `<button class="c-btn" data-act="asisto">Reservar<span class="mi">arrow_forward</span></button>`, reservado: '', none: '' }[m.cta];
+  const seal = m.cancel ? `<span class="rubber rubber--cancel">Se canceló</span>` : (m.cta === 'vas' || m.cta === 'reservado') ? sealSvg(e, 'VAS', stamp) : '';
+  return `<div class="c-wrap" data-act="open"><section class="c-card ${m.cancel ? 'is-cancel' : ''}">
+    <div class="c-stub"><span>${e.dw}</span><b>${e.day}</b><span>${e.mon}</span><em>${e.time}</em></div>
+    <div class="c-main"><p class="c-k">${m.moved && !m.cancel ? `<span class="rubber-in rubber--move">Cambió el lugar</span>` : e.serie ? e.serie : e.reservable ? 'El Templo presenta' : 'El Templo te invita'}</p><h3 class="c-title">${e.title}</h3>
+      <p class="c-place">${m.moved ? `<s>${e.place}</s> <i>${m.place}</i>` : m.place}</p>
+      <div class="c-foot">${m.cancel ? '' : `${faces(m.people, m.nf, 28)}<span class="c-going">${m.countTxt}${m.full && m.wait ? `<br>${m.wait} en espera` : ''}</span>${right}`}</div></div></section>
+    ${seal}</div>`;
+}
+function pageC(m, stamp) {
+  const e = m.e;
+  const fr = m.oculto ? `<p class="c-fcount"><b>${m.going}</b> ${e.cap ? `de ${e.cap} lugares` : 'van'}</p><p class="c-hidden">Estás oculto en las listas, por eso ves solo el número. <u style="color:#96593a">Cambialo en Perfil</u></p>`
+    : `<div class="c-frieze" data-act="sheet">${faces(m.people, 9, 46)}</div><p class="c-fcount"><b>${m.going}</b> ${e.cap ? `de ${e.cap} lugares${m.full ? ` · ${m.wait} en espera` : ''}` : 'van'}<button class="link" data-act="sheet">Ver quiénes van</button></p>`;
+  const seal = m.cancel ? `<span class="rubber rubber--cancel">Se canceló</span>` : (m.cta === 'vas' || m.cta === 'reservado') ? sealSvg(e, 'VAS', stamp) : '';
+  return `<div class="c-page"><div class="c-sheet"><div class="c-in"><div class="c-logo"></div><p class="c-pk ${m.cancel ? 'c-pk--cancel' : ''}">${m.cancel ? 'Este encuentro se canceló' : e.reservable ? 'El Templo presenta' : 'El Templo te invita'}</p>
+    <h1 class="c-h1" ${m.cancel ? 'style="opacity:.45"' : ''}>${e.title}</h1><div class="c-orn">◆</div>
+    <p class="c-when">${e.dow} ${e.day} de ${e.month}<small>${e.time} hs${e.serie ? ` · ${e.serie}` : ''}</small></p>
+    <p class="c-where">${m.moved ? `<span class="c-pk rubber-in rubber--move" style="font-size:10px;margin-bottom:6px">Cambió el lugar</span><br><s>${e.place}</s><br>${m.place}` : m.place}<small>${m.addr}</small><a href="#" onclick="return false">Cómo llegar</a></p>
+    <div class="c-fwrap">${fr}${seal}</div>
+    <div class="c-prog">${e.arrive ? `<div><label>Llegá a las</label>${e.arrive}</div>` : ''}<div><label>Para</label>${e.who}</div>${e.bring ? `<div><label>Qué llevar</label>${e.bring}</div>` : ''}${e.cap ? `<div><label>Lugares</label>${e.cap}${e.reservable ? ', se reservan en Reservas' : ', con lista de espera'}</div>` : ''}</div>
+    <p class="c-txt">${e.desc}</p>
+    ${e.aura ? `<span class="c-aura"><span class="gold">✦</span>+${e.aura} de Aura por anotarte</span>` : ''}
+    ${e.dates ? `<div class="c-dates">${e.dates.map((d, i) => `<span class="${i ? '' : 'on'}">${d[1]}</span>`).join('')}</div>` : ''}
+    </div></div></div>`;
+}
+function barC(m) {
+  const e = m.e, b = (t, g) => `<button class="c-btn ${g ? 'c-btn--ghost' : ''}" data-act="asisto">${t}</button>`;
+  const body = { asisto: b('Asisto') + (e.aura ? `<small>Sumás <b class="gold">✦</b> ${e.aura} de Aura al anotarte</small>` : ''), lleno: b('Anotarme en la lista de espera', true) + `<small>Si alguien se baja, entra el primero de la lista y le avisamos.</small>`,
+    vas: `<div class="c-bar__vas">Te esperamos.<button class="link" data-act="baja">Darme de baja</button></div>`, espera: `<div class="c-bar__vas w">En lista de espera · sos el ${m.wait}.º<button class="link" data-act="baja">Salir</button></div>`,
+    reservar: b('Reservar <span class="mi">arrow_forward</span>') + `<small>Te lleva a Reservas, con el horario ya ubicado.</small>`, reservado: `<div class="c-bar__vas">Tenés tu lugar.<button class="link" data-act="asisto">Ver en Reservas</button></div>`, none: `<small style="margin:0;padding:8px 0">Este encuentro se canceló.</small>` }[m.cta];
+  return `<div class="c-bar">${body}</div>`;
+}
+
+/* ───────── Piezas comunes ───────── */
+const TABBAR = `<div class="tabbar"><div class="on"><span class="mi">home</span>Mi Templo</div><div><span class="mi">groups</span>Ágora</div><div><span class="mi">fitness_center</span>Entrenar</div><div><span class="mi">event</span>Reservas</div><div><span class="mi">auto_stories</span>Oráculo</div></div>`;
+function sheet(m) {
+  const e = m.e, sub = e.cap ? `${m.going} de ${e.cap} lugares${m.wait ? ` · ${m.wait} en lista de espera` : ''}` : `${m.going} van · ${e.dow.toLowerCase()} ${e.day} de ${e.month}`;
+  const body = m.oculto ? `<div class="ash__notice"><span class="mi">visibility_off</span><div>Estás oculto en las listas, por eso ves solo el número: van ${m.going}.<br><u style="color:#96593a">Cambialo en Perfil</u></div></div>`
+    : `<div class="ash__grid">${m.people.slice(0, 23).map(p => `<div class="ash__cell">${av(p, 56)}<span class="ash__name">${p.me ? 'Vos' : `${p.name} ${p.ini}.`}</span><span class="ash__aura"><i>✦</i>${p.aura}</span></div>`).join('')}${m.going > 23 ? `<div class="ash__cell"><span class="ash__more">+${m.going - 23}</span><span class="ash__name" style="color:#8c806f">más</span></div>` : e.hidden ? `<div class="ash__cell"><span class="ash__more">+${e.hidden}</span><span class="ash__name" style="color:#8c806f">más</span></div>` : ''}</div>`;
+  const foot = (m.cta === 'asisto' || m.cta === 'reservar' || m.cta === 'lleno') ? `<button class="cta cta--full" data-act="asisto">${{ asisto: 'Asisto', reservar: 'Reservar', lleno: 'Anotarme en la lista de espera' }[m.cta]}</button>` : `<button class="cta cta--full cta--sec" data-act="close">Cerrar</button>`;
+  return `<div class="scrim" data-act="close"><div class="ash" data-act="noop"><div class="ash__grab"></div><div class="ash__head"><p class="kicker">Quiénes van</p><h3 class="ash__title">${e.title}</h3><p class="ash__sub">${sub}</p></div><div class="ash__body">${body}</div><div class="ash__foot">${foot}</div></div></div>`;
+}
+function dialog(m) {
+  const w = m.me === 'espera';
+  return `<div class="scrim scrim--center" data-act="close"><div class="dlg" data-act="noop"><div><p class="kicker">${m.e.title}</p><h3>${w ? '¿Salís de la lista de espera?' : '¿Te das de baja?'}</h3>
+    <p>${w ? 'Perdés tu lugar en la fila.' : `Tu lugar queda libre${m.e.aura ? ` y se retira el punto de Aura que sumaste por anotarte. Si volvés a anotarte, lo recuperás` : ''}.`}</p>
+    <button class="cta cta--full cta--neg" data-act="baja-ok">${w ? 'Salir de la lista' : 'Darme de baja'}</button><button class="cta cta--full cta--sec" data-act="close">${w ? 'Me quedo' : 'Sigo yendo'}</button></div></div></div>`;
+}
+function home(card) {
+  return `<div class="phone"><div class="appbar"><span class="logo"></span>EL TEMPLO<span class="mi bell">notifications_none</span></div>
+    <div class="greet"><span class="me">${faceSvg(4, true)}</span><div><h1>Franco</h1><p>2 años y 3 meses en El Templo</p></div><span class="aura"><i>✦</i>248</span></div>
+    <div class="scroll"><div class="mt">
+      <div class="today"><div><span class="mark"></span><p class="k">Hoy · tu sesión</p><h2>Deuteros II<br>Tren superior</h2><span class="pill"><span class="mi">schedule</span>18:00 · Mario Bravo</span><br><span class="btn">Ver la sesión</span></div></div>
+      <div class="nov"><div class="h"><span class="mt-title">Novedades</span><span class="when">hace 2 días</span><span class="dots"><i class="on"></i><i></i><i></i></span></div><div class="t">Sumamos un horario de las 7:00 los martes y jueves en Mario Bravo.</div><div class="bar"><i></i></div></div>
+      ${card}
+      <div class="stub"><span class="mt-title">Tus sesiones</span></div>
+    </div></div>${TABBAR}</div>`;
+}
+
+const V = {
+  a: { h: 'A · La plaza', p: 'La más parecida a un evento de Facebook: portada arriba, fecha en ficha de calendario y la gente como protagonista. Clara, con las tarjetas blancas de Novedades y la hoja de "Quiénes van" tal como está hoy. La portada es una foto que sube gerencia o un dibujo de la casa.', card: cardA,
+    page: m => `<div class="phone"><div class="scroll">${pageA(m)}</div>${barA(m)}${TABBAR}` },
+  b: { h: 'B · La estela', p: 'El encuentro como una inscripción en piedra: oscura, hermana de la card de hoy y de los pop-ups. Sin foto. La fecha tallada en Cinzel es el centro, con frontón, columnas a los lados y greca. "Quiénes van" es un muro de caras dentro de la misma página.', card: cardB,
+    page: m => `<div class="phone b-phone"><div class="b-appbar"><span class="mi back">arrow_back</span>Encuentro</div><div class="scroll">${pageB(m)}</div>${barA(m, 'b-bar')}${TABBAR}` },
+  c: { h: 'C · La invitación', p: 'El encuentro como una invitación impresa: papel marfil, doble filete, título en cursiva (Cormorant) y la gente en un friso. La tarjeta de Mi Templo es una entrada con talón. Al tocar "Asisto" se estampa un sello: anotado, cancelado y cambio de lugar se leen como sellos sobre el papel.', card: cardC,
+    page: (m, st) => `<div class="phone"><div class="appbar"><span class="mi back">arrow_back</span>Encuentro</div><div class="scroll">${pageC(m, st)}</div>${barC(m)}${TABBAR}` },
+};
+const PRESETS = [
+  ['Sin anotarse', 'fiesta, sin cupo', 'fiesta', { me: 'no' }], ['Ya anotado', '', 'fiesta', { me: 'si' }], ['Cupo lleno', 'caminata, sin anotarse', 'caminata', { me: 'no' }],
+  ['En lista de espera', '', 'caminata', { me: 'espera' }], ['Periódico', 'una fecha de la serie', 'playa', { me: 'no' }], ['Reservable', 'el botón lleva a Reservas', 'master', { me: 'no' }],
+  ['Cambió el lugar', 'solo quien puso Asisto', 'fiesta', { me: 'si', nov: 'lugar' }], ['Se canceló', 'solo quien puso Asisto', 'fiesta', { me: 'si', nov: 'cancel' }], ['Quien mira está oculto', 've el número, no las caras', 'fiesta', { me: 'no', oculto: true }],
+];
+
+function render() {
+  const v = V[S.v], m = model(S.caso, S);
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.toggle('active', t.dataset.v === S.v));
+  document.querySelectorAll('.ctl').forEach(c => c.querySelectorAll('button').forEach(b => {
+    const cur = c.dataset.k === 'oculto' ? (S.oculto ? '1' : '0') : S[c.dataset.k];
+    b.classList.toggle('on', b.dataset.val === (c.dataset.k === 'me' ? m.me : cur));
+    if (c.dataset.k === 'me' && b.dataset.val === 'espera') b.disabled = !m.full;
+  }));
+  document.getElementById('intro-h').textContent = v.h; document.getElementById('intro-p').textContent = v.p;
+  document.getElementById('ph-home').innerHTML = home(v.card(m, S.stamp));
+  const overlays = (S.sheet ? sheet(m) : '') + (S.dlg ? dialog(m) : '') + (S.toast ? `<div class="toast">${S.toast}</div>` : '');
+  document.getElementById('ph-page').innerHTML = v.page(m, S.stamp) + overlays + '</div>';
+  document.getElementById('states').innerHTML = PRESETS.map(([l, s, caso, st]) => `<div class="st-cell"><label>${l}${s ? ` <small>· ${s}</small>` : ''}</label>${v.card(model(caso, { me: 'no', nov: 'ok', oculto: false, ...st }), false)}</div>`).join('');
+  S.stamp = false;
+  history.replaceState(null, '', `#v=${S.v}&caso=${S.caso}&me=${S.me}&nov=${S.nov}&oculto=${S.oculto ? 1 : 0}&sheet=${S.sheet ? 1 : 0}&dlg=${S.dlg ? 1 : 0}`);
+}
+let toastT;
+function toast(t) { S.toast = t; clearTimeout(toastT); toastT = setTimeout(() => { S.toast = ''; render(); }, 3200); }
+
+document.addEventListener('click', ev => {
+  const tab = ev.target.closest('.variant-tab'); if (tab) { S.v = tab.dataset.v; S.sheet = S.dlg = false; return render(); }
+  const cb = ev.target.closest('.ctl button'); if (cb) { const k = cb.parentElement.dataset.k, val = cb.dataset.val;
+    if (k === 'oculto') S.oculto = val === '1'; else S[k] = val;
+    if (k === 'nov' && val !== 'ok') S.me = 'si'; if (k === 'caso') { S.nov = 'ok'; if (S.me === 'espera') S.me = 'no'; }
+    S.sheet = S.dlg = false; return render(); }
+  const a = ev.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, m = model(S.caso, S), e = m.e;
+  if (act === 'noop') return;
+  if (act === 'asisto') { S.sheet = false;
+    if (e.reservable) toast(`Se abre Reservas en el ${e.dow.toLowerCase()} ${e.day}, ${e.time} · ${e.place}`);
+    else if (m.cta === 'lleno') { S.me = 'espera'; toast('Quedaste en la lista de espera. Te avisamos si se libera un lugar.'); }
+    else if (m.cta === 'asisto') { S.me = 'si'; S.stamp = true; toast(e.aura ? `<b>✦ +${e.aura} de Aura</b> · Vas a ${e.title}` : `Vas a ${e.title}`); } }
+  else if (act === 'baja') S.dlg = true;
+  else if (act === 'baja-ok') { const w = S.me === 'espera'; S.dlg = false; S.me = 'no'; toast(w ? 'Saliste de la lista de espera.' : e.aura ? `Te diste de baja. Se retiró ${e.aura} de Aura.` : 'Te diste de baja.'); }
+  else if (act === 'sheet') S.sheet = true;
+  else if (act === 'close') S.sheet = S.dlg = false;
+  else if (act === 'open') { render(); const p = document.querySelector('#ph-page .phone'); p.classList.add('flash'); return; }
+  render();
+});
+document.getElementById('copy-link').addEventListener('click', ev => { ev.preventDefault(); navigator.clipboard?.writeText(location.href); ev.target.textContent = 'enlace copiado'; });
+render();
+</script>
+</body>
+</html>

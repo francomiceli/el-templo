@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 040 · Encuentros en el admin (Gerencia → Comunidad → Encuentros)</title>
+<link rel="stylesheet" href="../themes/default.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: 'Geologica', system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #3d3732; background: #cfc6b8; padding-top: 92px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 20px; line-height: 1; display: inline-block; white-space: nowrap; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; vertical-align: middle; text-transform: none !important; letter-spacing: normal; }
+
+  /* Barra del sketch */
+  #variant-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font-family: system-ui, sans-serif; }
+  .nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .nav-row + .nav-row { margin-top: 8px; font-size: 12.5px; color: #6b6459; }
+  .variant-tab { border: 1px solid #d9cfc1; background: #fff; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+  .variant-tab:hover { border-color: #96593a; }
+  .variant-tab.active { background: #2c2318; border-color: #2c2318; color: #fff; }
+  .ex { border: 1px solid #d9cfc1; background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 12.5px; cursor: pointer; transition: all .15s ease; }
+  .ex:hover { border-color: #96593a; color: #96593a; }
+  .intro { max-width: 1280px; margin: 14px auto 10px; padding: 0 4px; }
+  .intro b { font: 800 16px 'Montserrat', sans-serif; color: #2c2318; }
+  .intro span { color: #5f584d; margin-left: 8px; }
+
+  /* Chasis del admin (como hoy) */
+  .admin { max-width: 1280px; height: 860px; margin: 0 auto 60px; background: #f2ede5; border-radius: 10px; overflow: hidden; box-shadow: 0 16px 40px rgba(44,35,24,.25); display: flex; flex-direction: column; position: relative; }
+  .hdr { flex: none; height: 50px; background: #96593a; color: #fff; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.25); z-index: 2; }
+  .hdr .mi:last-child { margin-left: auto; }
+  .body { flex: 1; min-height: 0; display: flex; }
+  .drawer { flex: none; width: 220px; background: #fff; border-right: 1px solid #d9cfc1; padding: 6px 0; overflow: hidden; }
+  .drawer h6 { margin: 0; padding: 12px 16px 6px; font-size: 13px; font-weight: 400; color: #8a8472; }
+  .drawer div { display: flex; align-items: center; gap: 18px; padding: 9px 16px; font-size: 14px; }
+  .drawer div .mi { color: #757575; font-size: 22px; }
+  .drawer div.on, .drawer div.on .mi { color: #96593a; }
+  .drawer div.on { background: rgba(150,89,58,.08); }
+  .drawer hr { border: 0; border-top: 1px solid #e5dbcd; margin: 6px 0; }
+  .page { flex: 1; min-width: 0; padding: 16px; overflow-y: auto; }
+  .h5 { font-size: 24px; margin: 0 0 12px; }
+  .tabs { display: flex; border-bottom: 1px solid #d9cfc1; }
+  .tabs .mi { font-size: 22px; }
+  .tabs > span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 18px 8px; font-size: 13px; font-weight: 500; color: #616161; text-transform: uppercase; }
+  .tabs > span.on { color: #96593a; box-shadow: inset 0 -2px 0 #96593a; }
+  .sub { font-size: 16px; font-weight: 500; }
+  .cap { font-size: 12px; color: #6b6459; margin: 4px 0 0; }
+  .cap.warn { color: #a8423f; }
+  .cap b { color: #3d3732; }
+  .topline { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 0; border-radius: 4px; background: #96593a; color: #fff; font-weight: 500; font-size: 14px; text-transform: uppercase; cursor: pointer; transition: filter .15s ease; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn--flat { background: transparent; color: #96593a; }
+  .btn--flat:hover { background: rgba(150,89,58,.08); filter: none; }
+  .btn--neg { background: transparent; color: #b34a4a; }
+  .btn--nc { text-transform: none; }
+
+  /* Lista de encuentros */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .ec { background: #fff; border: 1px solid #d9cfc1; border-radius: 12px; box-shadow: 0 1px 2px rgba(61,55,50,.05); overflow: hidden; transition: all .15s ease; }
+  .ec:hover { border-color: rgba(150,89,58,.4); box-shadow: 0 6px 16px rgba(61,55,50,.09); }
+  .ec.new { border-left: 3px solid #96593a; animation: pop .5s ease; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } }
+  .ec__top { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: #faf7f2; border-bottom: 1px solid #d9cfc1; font-size: 12px; font-weight: 700; color: #3b7249; }
+  .ec__top .mi { margin-left: auto; color: #96593a; cursor: pointer; padding: 4px; border-radius: 50%; }
+  .ec__top .mi + .mi { margin-left: 0; }
+  .ec__top .mi:hover { background: rgba(150,89,58,.1); }
+  .ec__b { padding: 12px; }
+  .ec__b h4 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; margin: 0 4px 4px 0; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: rgba(150,89,58,.1); border: 1px solid rgba(150,89,58,.3); color: #7e4529; }
+  .chip .mi { font-size: 14px; }
+  .chip--g { background: rgba(59,114,73,.1); border-color: rgba(59,114,73,.3); color: #3b7249; }
+  .chip--n { background: #f2ede5; border-color: #d9cfc1; color: #5f584d; }
+  .meta { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 3px; }
+  .meta .mi { font-size: 16px; color: #96593a; }
+  .nums { display: flex; margin-top: 10px; background: #f2ede5; border-radius: 8px; }
+  .nums div { flex: 1; padding: 8px 6px; text-align: center; font-size: 10px; text-transform: uppercase; color: #6b6459; cursor: pointer; }
+  .nums div + div { border-left: 1px solid #d9cfc1; }
+  .nums b { display: block; font: 700 22px/1.1 'Montserrat', sans-serif; color: #3d3732; }
+  .nums b.aura { color: #7d6520; }
+
+  /* Controles (Quasar dense outlined, como el editor de Novedades) */
+  .f { position: relative; display: block; flex: 1; min-width: 0; margin-top: 12px; }
+  .f > span { position: absolute; left: 9px; top: -8px; padding: 0 4px; background: var(--bg, #f2ede5); font-size: 11px; color: #6b6459; white-space: nowrap; }
+  .f input, .f select, .f textarea { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid #a89f92; border-radius: 4px; background: transparent; outline: 0; transition: border-color .15s ease, box-shadow .15s ease; resize: vertical; }
+  .f input:hover, .f select:hover, .f textarea:hover { border-color: #3d3732; }
+  .f input:focus, .f select:focus, .f textarea:focus { border-color: #96593a; box-shadow: inset 0 0 0 1px #96593a; }
+  .f input:disabled, .f select:disabled { opacity: .45; }
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+  .seg { display: inline-flex; margin-top: 12px; border-radius: 4px; overflow: hidden; flex: none; }
+  .seg button { height: 36px; padding: 0 14px; border: 0; background: #e0dad0; color: #3d3732; cursor: pointer; font-weight: 500; transition: all .15s ease; }
+  .seg button:hover { background: #d4ccbf; }
+  .seg button.on { background: #96593a; color: #fff; }
+  .tog { display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: pointer; font-size: 14px; }
+  .tog input { display: none; }
+  .tog i { position: relative; flex: none; width: 34px; height: 14px; border-radius: 7px; background: #b8b0a4; transition: background .15s ease; }
+  .tog i::after { content: ''; position: absolute; left: -2px; top: -3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: all .15s ease; }
+  .tog input:checked + i { background: rgba(150,89,58,.5); }
+  .tog input:checked + i::after { left: 16px; background: #96593a; }
+  .chk { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+  .chk input { width: 18px; height: 18px; accent-color: #96593a; margin: 0; }
+  .country { padding-left: 24px; }
+  .sedes { display: grid; grid-template-columns: repeat(3, 1fr); padding-left: 26px; }
+  .sedes.two { grid-template-columns: repeat(2, 1fr); }
+  .sep { border: 0; border-top: 1px solid #d9cfc1; margin: 16px 0 12px; }
+  .st2 { font-size: 14px; font-weight: 500; margin: 0; }
+  .step { display: inline-flex; align-items: center; gap: 0; margin-top: 12px; border: 1px solid #a89f92; border-radius: 4px; overflow: hidden; }
+  .step button { width: 36px; height: 38px; border: 0; background: transparent; cursor: pointer; font-size: 18px; }
+  .step button:hover { background: rgba(150,89,58,.1); }
+  .step b { min-width: 44px; text-align: center; font: 700 17px 'Montserrat', sans-serif; color: #7d6520; }
+  .dis { opacity: .45; pointer-events: none; }
+  .note { margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: #e9e2d6; font-size: 12.5px; color: #5f584d; }
+  .note.w { background: #f8e9e7; color: #a8423f; }
+
+  /* Vista previa (tarjeta de Mi Templo) + frase */
+  .pvl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #6b6459; margin: 0 0 8px; }
+  .pv { max-width: 358px; background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); overflow: hidden; }
+  .pv__h { display: flex; gap: 8px; align-items: center; padding: 12px 16px 0; font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .pv__h small { font: 400 11.5px 'Geologica', sans-serif; letter-spacing: 0; text-transform: none; color: #6b6459; }
+  .pv__b { display: flex; gap: 12px; padding: 10px 16px 12px; }
+  .pv__d { flex: none; width: 56px; border-radius: 10px; overflow: hidden; text-align: center; border: 1px solid #e5dbcd; align-self: flex-start; }
+  .pv__d i { display: block; background: #96593a; color: #fff; font: 700 10px 'Montserrat', sans-serif; letter-spacing: .08em; padding: 2px 0; font-style: normal; }
+  .pv__d b { display: block; font: 800 22px/1.3 'Montserrat', sans-serif; color: #2c2318; }
+  .pv__b h3 { margin: 0; font: 700 17px/1.2 'Montserrat', sans-serif; color: #2c2318; overflow-wrap: anywhere; }
+  .pv__b p { margin: 3px 0 0; font-size: 13px; color: #5f584d; }
+  .pv__f { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid #f0e8dc; font-size: 13px; color: #5f584d; }
+  .pv__f span { margin-left: auto; display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-weight: 600; font-size: 15px; }
+  .frase { font-size: 15px; line-height: 1.6; color: #3d3732; margin: 0; }
+  .frase b { color: #7e4529; font-weight: 600; }
+  .frase i { color: #a8423f; font-style: normal; font-weight: 600; }
+  .auto { margin: 0; padding: 0; list-style: none; font-size: 13px; color: #5f584d; }
+  .auto li { display: flex; gap: 8px; padding: 3px 0; }
+  .auto .mi { font-size: 16px; color: #3b7249; margin-top: 2px; }
+  .auto li.off .mi { color: #a89f92; }
+
+  /* A · diálogo con vista previa */
+  .ovl { position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.4); display: grid; place-items: center; animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .dlg { width: 980px; max-height: 790px; background: #f2ede5; border-radius: 4px; box-shadow: 0 12px 40px rgba(0,0,0,.4); display: flex; flex-direction: column; }
+  .dlg__t { padding: 16px 16px 4px; font-size: 20px; font-weight: 500; }
+  .dlg__m { flex: 1; min-height: 0; display: flex; }
+  .dlg__form { flex: 1; min-width: 0; overflow-y: auto; padding: 4px 16px 16px; }
+  .dlg__side { flex: none; width: 394px; padding: 12px 16px 16px; background: #e9e2d6; overflow-y: auto; }
+  .dlg__a { display: flex; justify-content: flex-end; gap: 8px; padding: 8px; border-top: 1px solid #d9cfc1; }
+  .sm { width: 560px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .tbl td, .tbl th { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e5dbcd; }
+  .tbl th { font-size: 11px; text-transform: uppercase; color: #6b6459; }
+  .tbl .mi { font-size: 16px; color: #8a8472; }
+
+  /* B · paso a paso */
+  .wz { display: flex; gap: 0; margin-top: 12px; background: #fff; border: 1px solid #d9cfc1; border-radius: 12px; overflow: hidden; min-height: 610px; }
+  .wz__steps { flex: none; width: 212px; background: #faf7f2; border-right: 1px solid #d9cfc1; padding: 12px 0; }
+  .wz__steps button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; font-size: 14px; color: #5f584d; transition: background .15s ease; }
+  .wz__steps button:hover { background: rgba(150,89,58,.06); }
+  .wz__steps button em { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #e0dad0; font: 700 12px 'Montserrat', sans-serif; font-style: normal; }
+  .wz__steps button.done em { background: #3b7249; color: #fff; }
+  .wz__steps button.on { color: #2c2318; font-weight: 600; background: rgba(150,89,58,.1); box-shadow: inset 3px 0 0 #96593a; }
+  .wz__steps button.on em { background: #96593a; color: #fff; }
+  .wz__main { flex: 1; min-width: 0; display: flex; flex-direction: column; --bg: #fff; }
+  .wz__frase { padding: 16px 24px; background: #2c2318; }
+  .wz__frase .frase { color: #f0e6d6; font-size: 17px; }
+  .wz__frase .frase b { color: #f0d2b4; border-bottom: 1px dashed rgba(240,210,180,.5); cursor: pointer; }
+  .wz__frase .frase i { color: #ff9b94; }
+  .wz__frase small { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #c9bba6; }
+  .wz__q { flex: 1; padding: 22px 24px 8px; max-width: 760px; }
+  .wz__q h3 { margin: 0 0 2px; font: 700 22px 'Montserrat', sans-serif; color: #2c2318; }
+  .wz__q > p { margin: 0 0 6px; color: #5f584d; }
+  .tiles { display: flex; gap: 12px; margin-top: 14px; }
+  .tile { flex: 1; text-align: left; padding: 14px 16px; border: 1.5px solid #d9cfc1; border-radius: 12px; background: #fff; cursor: pointer; transition: all .15s ease; }
+  .tile:hover { border-color: #96593a; }
+  .tile.on { border-color: #96593a; background: rgba(150,89,58,.07); box-shadow: inset 0 0 0 1px #96593a; }
+  .tile .mi { font-size: 26px; color: #96593a; }
+  .tile b { display: block; margin-top: 4px; font-size: 15px; color: #2c2318; }
+  .tile small { display: block; font-size: 12.5px; color: #5f584d; line-height: 1.35; margin-top: 2px; }
+  .wz__nav { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-top: 1px solid #e5dbcd; }
+  .wz__nav .sp { margin-left: auto; }
+
+  /* C · calendario */
+  .calwrap { display: flex; gap: 16px; margin-top: 12px; align-items: flex-start; }
+  .cal { flex: 1; min-width: 0; background: #fff; border: 1px solid #d9cfc1; border-radius: 12px; overflow: hidden; }
+  .cal__h { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #faf7f2; border-bottom: 1px solid #d9cfc1; }
+  .cal__h b { font: 700 16px 'Montserrat', sans-serif; margin-right: auto; text-transform: capitalize; }
+  .cal__h button { border: 0; background: transparent; cursor: pointer; border-radius: 50%; width: 32px; height: 32px; }
+  .cal__h button:hover { background: rgba(150,89,58,.1); }
+  .cal__g { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal__g > span { padding: 5px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6b6459; border-bottom: 1px solid #e5dbcd; }
+  .day { min-height: 94px; padding: 4px 5px 5px; border-right: 1px solid #efe8dc; border-bottom: 1px solid #efe8dc; cursor: pointer; transition: background .15s ease; overflow: hidden; }
+  .day:nth-child(7n) { border-right: 0; }
+  .day:hover { background: #faf7f2; }
+  .day.out { background: #f7f3ec; cursor: default; }
+  .day.out > em { opacity: .35; }
+  .day.sel { box-shadow: inset 0 0 0 2px #96593a; }
+  .day > em { display: block; font: 600 12px 'Montserrat', sans-serif; font-style: normal; color: #5f584d; margin-bottom: 3px; }
+  .day.today > em::after { content: ' hoy'; color: #96593a; }
+  .ev { display: block; width: 100%; margin-bottom: 3px; padding: 2px 6px; border: 0; border-radius: 5px; background: #96593a; color: #fff; font-size: 11px; line-height: 1.35; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: filter .15s ease; }
+  .ev:hover { filter: brightness(1.15); }
+  .ev small { opacity: .85; margin-left: 3px; }
+  .ev--serie { background: #7d5d42; }
+  .ev--res { background: #5f584d; }
+  .ev--draft { background: #fff7ea; color: #7e4529; border: 1.5px dashed #96593a; padding: 1px 5px; cursor: default; }
+  .ev--x { background: #e7dfd3; color: #8a8472; text-decoration: line-through; }
+  .side { flex: none; width: 372px; max-height: 692px; overflow-y: auto; background: #fff; border: 1px solid #d9cfc1; border-radius: 12px; --bg: #fff; }
+  .side__h { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #2c2318; color: #f0e6d6; font-weight: 600; }
+  .side__h small { font-weight: 400; color: #c9bba6; margin-left: auto; }
+  .side__b { padding: 2px 14px 14px; }
+  .side__f { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 8px; background: #fff; border-top: 1px solid #d9cfc1; }
+  .side .row { flex-wrap: wrap; }
+  .side .row > .f:first-child { flex: 1 1 100%; }
+  .side .row > .f { flex: 1 1 120px !important; }
+  .side .seg button { padding: 0 11px; }
+  .ok { margin: 12px 0 0; padding: 8px 10px; border-radius: 6px; background: rgba(59,114,73,.12); color: #3b7249; font-weight: 600; font-size: 13px; }
+  .acc { border-bottom: 1px solid #e5dbcd; }
+  .acc > button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 0; border: 0; background: none; cursor: pointer; text-align: left; font-weight: 600; font-size: 14px; }
+  .acc > button small { margin-left: auto; font-weight: 400; color: #6b6459; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+  .acc > div { padding: 0 0 14px; }
+  .legend { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: #5f584d; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+
+<div id="variant-nav">
+  <div class="nav-row">
+    <button class="variant-tab" data-v="a">A · Formulario con vista previa</button>
+    <button class="variant-tab" data-v="b">B · Paso a paso</button>
+    <button class="variant-tab" data-v="c">C · Calendario</button>
+    <span style="margin-left:auto;font-size:12px;color:#6b6459">Sketch 040 · fase 219 · todos los campos funcionan</span>
+  </div>
+  <div class="nav-row">Cargar un ejemplo:
+    <button class="ex" data-ex="fiesta">Fiesta de fin de año</button><button class="ex" data-ex="caminata">Caminata con cupo</button><button class="ex" data-ex="playa">Periódico en la playa</button><button class="ex" data-ex="master">Reservable</button><button class="ex" data-ex="vacio">Vacío</button>
+  </div>
+</div>
+
+<div class="intro"><b id="intro-h"></b><span id="intro-p"></span></div>
+<div class="admin">
+  <div class="hdr"><span class="mi">menu</span>El Templo Admin<span class="mi">logout</span></div>
+  <div class="body">
+    <div class="drawer"><h6>Gerencia</h6><div><span class="mi">dashboard</span>Tablero</div><div><span class="mi">forum</span>Oficina</div><div class="on"><span class="mi">groups</span>Comunidad</div><hr /><h6>Entrenamiento</h6><div><span class="mi">fitness_center</span>Programación</div><div><span class="mi">accessibility_new</span>Anatomía</div><hr /><h6>Gestión</h6><div><span class="mi">people</span>Alumnos</div><div><span class="mi">event</span>Horarios</div><div><span class="mi">campaign</span>Comunicaciones</div><div><span class="mi">payments</span>Caja</div></div>
+    <div class="page"><div class="h5">Comunidad</div>
+      <div class="tabs"><span><span class="mi">face</span>Fotos</span><span><span class="mi">volunteer_activism</span>Regalos de Aura</span><span class="on"><span class="mi">celebration</span>Encuentros</span></div>
+      <div id="tab"></div>
+    </div>
+  </div>
+  <div id="ovl"></div>
+</div>
+
+<div id="sketch-tools" style="position:fixed;bottom:12px;right:12px;z-index:9999;font-family:system-ui;font-size:12px;background:rgba(0,0,0,.7);color:#fff;padding:8px 12px;border-radius:8px;opacity:.4;transition:opacity .2s" onmouseenter="this.style.opacity='1'" onmouseleave="this.style.opacity='.4'">
+  Tema <select onchange="document.querySelector('link[href*=themes]').href='../themes/'+this.value+'.css'"><option value="default">default</option></select>
+</div>
+
+<script>
+/* ───────── Datos de ejemplo (sedes y lugares inventados, salvo Mario Bravo) ───────── */
+const SEDES = { Argentina: ['Mario Bravo', 'Av. Colón', 'Av. Juan B. Justo', 'Av. Constitución'], España: ['Calle de Alcalá'] };
+const ALL = Object.values(SEDES).flat();
+const HORARIOS = ['Movilidad · Mario Bravo · viernes 19:00 · cupo 20', 'Yoga · Av. Colón · sábados 10:00 · cupo 16', 'Masterclass · Mario Bravo · sábados 11:00 · cupo 24'];
+const EX = {
+  fiesta: { name: 'Fiesta de fin de año', desc: 'Cerramos el año juntos. Cena, música y brindis con toda la comunidad.', kind: 'unico', freq: '1w', date: '2026-12-19', time: '21:00', arrive: '', until: '2027-02-27', placeKind: 'otro', sede: 'Mario Bravo', place: 'Salón Arenas, Av. Constitución 5800', meet: '', sedes: [...SEDES.Argentina], allFuture: false, who: 'todos', reservable: false, schedule: HORARIOS[0], cap: false, capN: 30, aura: 1, push: true },
+  caminata: { name: 'Caminata a la sierra', desc: 'Dos horas de caminata tranquila, con paradas.', kind: 'unico', freq: '1w', date: '2026-12-06', time: '09:00', arrive: '08:45', until: '2027-02-27', placeKind: 'otro', sede: 'Mario Bravo', place: 'Sierra de los Padres', meet: 'Entrada de la Reserva, junto al estacionamiento', sedes: [...SEDES.Argentina], allFuture: false, who: 'activos', reservable: false, schedule: HORARIOS[0], cap: true, capN: 30, aura: 1, push: true },
+  playa: { name: 'Entrenamiento en la playa', desc: 'Una hora de entrenamiento en la arena.', kind: 'periodico', freq: '1w', date: '2026-12-05', time: '09:00', arrive: '08:50', until: '2027-02-27', placeKind: 'otro', sede: 'Mario Bravo', place: 'Playa Varese, bajada de Alem', meet: '', sedes: [...SEDES.Argentina], allFuture: false, who: 'activos', reservable: false, schedule: HORARIOS[0], cap: false, capN: 30, aura: 1, push: true },
+  master: { name: 'Masterclass de movilidad', desc: 'Caderas, hombros y columna. Una hora y media.', kind: 'unico', freq: '1w', date: '2026-12-11', time: '19:00', arrive: '', until: '2027-02-27', placeKind: 'sede', sede: 'Mario Bravo', place: '', meet: '', sedes: ['Mario Bravo'], allFuture: false, who: 'activos', reservable: true, schedule: HORARIOS[0], cap: false, capN: 30, aura: 1, push: true },
+  vacio: { name: '', desc: '', kind: 'unico', freq: '1w', date: '2026-12-12', time: '10:00', arrive: '', until: '2027-02-27', placeKind: 'sede', sede: 'Mario Bravo', place: '', meet: '', sedes: [], allFuture: false, who: 'activos', reservable: false, schedule: HORARIOS[0], cap: false, capN: 30, aura: 1, push: true },
+};
+let F = structuredClone(EX.fiesta);
+const LIST = [
+  { id: 'playa', name: 'Entrenamiento en la playa', serie: 'Cada semana', when: 'Sábados 9:00 · del 5 dic al 27 feb', place: 'Playa Varese, bajada de Alem', scope: 'Todas las sedes de Argentina', going: 18, goingLbl: 'Van el sáb 5', aura: 1, cap: null, cls: 'serie' },
+  { id: 'caminata', name: 'Caminata a la sierra', when: 'Dom 6 dic · 9:00', place: 'Sierra de los Padres', scope: 'Todas las sedes de Argentina', going: 30, goingLbl: 'De 30 lugares', wait: 4, aura: 1, cap: 30, cls: '' },
+  { id: 'master', name: 'Masterclass de movilidad', when: 'Vie 11 dic · 19:00', place: 'Sede Mario Bravo', scope: 'Mario Bravo', going: 14, goingLbl: 'De 20 · por Reservas', aura: null, cap: 20, res: true, cls: 'res' },
+];
+const S = { v: 'a', dlg: false, step: 0, wz: false, month: '2026-12', open: 'cuando', menu: null, people: null, canceled: {}, saved: false };
+location.hash.slice(1).split('&').forEach(kv => { const [k, v] = kv.split('='); if (k === 'ex' && EX[v]) F = structuredClone(EX[v]); else if (k in S) S[k] = ['dlg', 'wz'].includes(k) ? v === '1' : k === 'step' ? +v : v; });
+
+/* ───────── Fechas ───────── */
+const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const corto = d => `${DOW[d.getDay()].slice(0, 3)} ${d.getDate()} ${MES[d.getMonth()].slice(0, 3)}`;
+const largo = d => `${DOW[d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}`;
+const hhmm = t => t.replace(/^0/, '');
+const ORD = ['primer', 'segundo', 'tercer', 'cuarto', 'último'];
+function occ(f = F) {
+  if (!f.date) return [];
+  const a = D(f.date); if (f.kind === 'unico') return [a];
+  const end = f.until ? D(f.until) : a, out = []; let d = new Date(a);
+  const nth = Math.floor((a.getDate() - 1) / 7);
+  while (d <= end && out.length < 60) { out.push(new Date(d));
+    if (f.freq === '1m') { const n = new Date(d.getFullYear(), d.getMonth() + 1, 1); n.setDate(1 + ((a.getDay() - n.getDay() + 7) % 7) + nth * 7); d = n; }
+    else d.setDate(d.getDate() + (f.freq === '2w' ? 14 : 7)); }
+  return out;
+}
+const freqTxt = () => { const a = D(F.date), w = DOW[a.getDay()]; return F.freq === '1w' ? `todos los ${w}${w.endsWith('s') ? '' : 's'}` : F.freq === '2w' ? `${w} por medio` : `el ${ORD[Math.floor((a.getDate() - 1) / 7)]} ${w} de cada mes`; };
+const isSunday = () => F.date && D(F.date).getDay() === 0;
+const sedesTxt = () => F.allFuture ? 'todas las sedes' : !F.sedes.length ? null : Object.entries(SEDES).every(([, l]) => l.every(s => F.sedes.includes(s))) ? 'todas las sedes' : Object.entries(SEDES).map(([p, l]) => l.every(s => F.sedes.includes(s)) ? `todas las sedes de ${p}` : l.filter(s => F.sedes.includes(s)).join(', ')).filter(Boolean).join(' y ');
+const lugarTxt = () => F.reservable ? F.schedule.split(' · ')[1] : F.placeKind === 'sede' ? `la sede ${F.sede}` : F.place.trim();
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+/* ───────── Piezas en vivo ───────── */
+function frase() {
+  const miss = t => `<i>${t}</i>`, o = occ(), g = k => `<b data-go="${k}">`;
+  const cuando = !F.date ? miss('falta la fecha') : F.kind === 'unico' ? `el ${g(1)}${largo(D(F.date))} a las ${hhmm(F.time)}</b>` : `${g(1)}${freqTxt()} a las ${hhmm(F.time)}</b>, del ${corto(o[0])} al ${corto(o[o.length - 1])} (${o.length} fechas)`;
+  const como = F.reservable ? `Se anotan ${g(4)}por Reservas</b>, con plan o pase: el cupo, la asistencia y el Aura son los de ese horario.` : `${g(4)}${F.cap ? `Cupo de ${F.capN}, con lista de espera` : 'Sin cupo'}</b>. Anotarse ${F.aura > 0 ? `da ${g(4)}${F.aura} de Aura</b>` : `${g(4)}no da Aura</b>`}.`;
+  return `${g(0)}${esc(F.name.trim()) || '</b>' + miss('Falta el nombre') + '<b>'}</b>, ${cuando}, en ${lugarTxt() ? `${g(2)}${esc(lugarTxt())}</b>` : miss('falta el lugar')}. Para ${F.who === 'todos' ? `${g(3)}toda la comunidad</b>` : `${g(3)}alumnos activos</b>`} de ${sedesTxt() ? `${g(3)}${sedesTxt()}</b>` : miss('faltan las sedes')}. ${como}`;
+}
+function preview() {
+  const d = F.date ? D(F.date) : new Date(2026, 11, 1), lugar = F.reservable ? `Sede ${F.schedule.split(' · ')[1]}` : F.placeKind === 'sede' ? `Sede ${F.sede}` : (F.place.split(',')[0] || 'Lugar');
+  return `<div class="pv"><div class="pv__h">Próximo encuentro${F.kind === 'periodico' ? `<small>${freqTxt()}</small>` : ''}</div><div class="pv__b"><div class="pv__d"><i>${MES[d.getMonth()].slice(0, 3).toUpperCase()}</i><b>${d.getDate()}</b></div>
+    <div><h3>${esc(F.name) || 'Nombre del encuentro'}</h3><p>${largo(d)} · ${hhmm(F.time)}</p><p>${esc(lugar)}</p></div></div>
+    <div class="pv__f">${F.reservable ? '0 de 20 lugares' : F.cap ? `0 de ${F.capN} lugares` : 'Sé el primero'}<span>${F.reservable ? 'Reservar →' : 'Asisto'}</span></div></div>`;
+}
+function avisos() {
+  const res = F.reservable, per = F.kind === 'periodico';
+  return `<ul class="auto"><li class="${F.push ? '' : 'off'}"><span class="mi">${F.push ? 'check_circle' : 'remove_circle_outline'}</span>Al publicar, a los alumnos de las sedes convocadas${per ? ' (una vez por toda la serie)' : ''}</li>
+    <li class="${res ? 'off' : ''}"><span class="mi">${res ? 'remove_circle_outline' : 'check_circle'}</span>${res ? 'Recordatorio: lo manda Reservas, no se duplica' : 'El día anterior, a quienes pusieron "Asisto"'}</li>
+    <li><span class="mi">check_circle</span>Si cambia la fecha, la hora o el lugar, o si se cancela: a quienes se anotaron</li>
+    <li class="${res ? 'off' : ''}"><span class="mi">${res ? 'remove_circle_outline' : 'check_circle'}</span>Último llamado unos días antes, a quienes no se anotaron${per ? ' (una vez por serie)' : ''}</li>
+    ${F.cap && !res ? `<li><span class="mi">check_circle</span>"Conseguiste lugar" a quien sale de la lista de espera</li>` : ''}</ul>`;
+}
+const occTxt = () => { const o = occ(); return F.kind === 'unico' ? (F.date ? `Cae <b>${largo(o[0])}</b>.${isSunday() ? ' Los encuentros pueden ser en domingo.' : ''}` : '') : `<b>${o.length} fechas</b>, ${freqTxt()}: ${o.slice(0, 4).map(corto).join(' · ')}${o.length > 4 ? ` … ${corto(o[o.length - 1])}` : ''}. Cada fecha tiene sus propios anotados y se puede cancelar sola.`; };
+
+/* ───────── Controles ───────── */
+const inp = (k, label, o = {}) => `<label class="f ${o.dis ? 'dis' : ''}" ${o.w ? `style="flex:0 0 ${o.w}px"` : ''}><span>${label}</span><input data-f="${k}" type="${o.type || 'text'}" value="${esc(F[k])}" placeholder="${o.ph || ''}"></label>`;
+const sel = (k, label, opts) => `<label class="f"><span>${label}</span><select data-f="${k}">${opts.map(v => `<option ${F[k] === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
+const seg = (k, opts) => `<div class="seg" data-seg="${k}">${opts.map(([v, l]) => `<button class="${F[k] === v ? 'on' : ''}" data-val="${v}">${l}</button>`).join('')}</div>`;
+const tog = (k, label) => `<label class="tog"><input type="checkbox" data-t="${k}" ${F[k] ? 'checked' : ''}><i></i>${label}</label>`;
+const chk = (attr, label, on, ind) => `<label class="chk"><input type="checkbox" ${attr} ${on ? 'checked' : ''}>${label}</label>`;
+const BL = {
+  que: () => `${inp('name', 'Nombre del encuentro', { ph: 'Ej: Fiesta de fin de año' })}<label class="f"><span>De qué se trata</span><textarea data-f="desc" rows="3" placeholder="Lo lee el alumno en la página del encuentro">${esc(F.desc)}</textarea></label>`,
+  cuando: (tiles) => `${tiles ? '' : seg('kind', [['unico', 'Una sola fecha'], ['periodico', 'Se repite']])}
+    <div class="row">${inp('date', F.kind === 'unico' ? 'Fecha' : 'Primera fecha', { type: 'date' })}${inp('time', 'Empieza', { type: 'time', w: 110 })}${inp('arrive', 'Llegá a las (opcional)', { type: 'time', w: 150 })}</div>
+    ${F.kind === 'periodico' ? `<div class="row">${seg('freq', [['1w', 'Cada semana'], ['2w', 'Cada 2 semanas'], ['1m', 'Cada mes']])}${inp('until', 'Hasta', { type: 'date' })}</div>` : ''}<p class="cap" data-live="occ"></p>`,
+  donde: (tiles) => `<div class="${F.reservable ? 'dis' : ''}">${tiles ? '' : seg('placeKind', [['sede', 'En una sede'], ['otro', 'En otro lugar']])}
+    ${F.placeKind === 'sede' ? sel('sede', 'Sede', ALL) : `${inp('place', 'Lugar, como lo va a leer el alumno', { ph: 'Ej: Playa Varese, bajada de Alem' })}${inp('meet', 'Punto de encuentro (opcional)', { ph: 'Ej: entrada de la Reserva, junto al estacionamiento' })}`}</div>
+    ${F.reservable ? `<p class="cap">Es reservable: el lugar es la sede del horario elegido.</p>` : F.placeKind === 'otro' ? `<p class="cap">Un lugar escrito no crea una sede.</p>` : ''}`,
+  quienes: (two) => `${chk('data-all', '<b style="font-weight:500">Todas las sedes</b>', F.allFuture)}<p class="cap" style="margin:-4px 0 4px 26px">Incluye las sedes que se abran más adelante.</p>
+    ${Object.entries(SEDES).map(([p, l]) => `<div class="country ${F.allFuture ? 'dis' : ''}">${chk(`data-country="${p}"`, `Todas las sedes de ${p}`, l.every(s => F.sedes.includes(s)))}<div class="sedes ${two ? 'two' : ''}">${l.map(s => chk(`data-sede="${s}"`, s, F.sedes.includes(s))).join('')}</div></div>`).join('')}
+    ${!F.allFuture && !F.sedes.length ? `<p class="cap warn">Elegí al menos una sede.</p>` : ''}
+    <hr class="sep" /><p class="st2">Quién puede anotarse</p>${seg('who', [['activos', 'Solo alumnos activos'], ['todos', 'Toda la comunidad']])}<p class="cap">${F.who === 'todos' ? 'También ex alumnos e invitados con cuenta.' : 'Alumnos con plan vigente.'}</p>`,
+  como: (tiles) => `${tiles ? '' : tog('reservable', 'Reservable: se anota desde Reservas')}
+    ${F.reservable ? `${sel('schedule', 'Horario de Reservas', HORARIOS)}<div class="note ${isSunday() || F.kind === 'periodico' ? 'w' : ''}">${isSunday() ? 'Reservas no abre los domingos. Elegí otro día o hacelo sin Reservas.' : 'El botón del alumno dice "Reservar" y lo lleva a Reservas. Pide plan o pase, y el cupo, la lista de espera, la asistencia y el Aura son los de ese horario. "Quiénes van" sale de las reservas.'}</div>`
+      : `${tog('cap', 'Tiene cupo')}${F.cap ? `<div class="row">${inp('capN', 'Lugares', { type: 'number', w: 120 })}<p class="cap" style="margin-bottom:10px">Cuando se llena, los siguientes quedan en lista de espera y entran solos si alguien se baja.</p></div>` : `<p class="cap">Sin cupo: se anota quien quiera.</p>`}
+      <hr class="sep" /><p class="st2">Aura por anotarse</p><div class="row"><div class="step" data-step="aura"><button data-d="-1">−</button><b>✦ ${F.aura}</b><button data-d="1">+</button></div><p class="cap" style="margin-bottom:10px">${F.aura > 0 ? `Se suma al tocar "Asisto" y se retira si se da de baja. No se toma asistencia.` : 'Este encuentro no da Aura.'}</p></div>`}`,
+  avisos: () => `${tog('push', 'Avisar al publicar')}<p class="cap">Notificación a los alumnos de las sedes convocadas.</p><hr class="sep" /><p class="st2" style="margin-bottom:6px">Avisos que salen solos</p><div data-live="avisos"></div>`,
+};
+const SECS = [['que', 'Qué', 'edit_note'], ['cuando', 'Cuándo', 'event'], ['donde', 'Dónde', 'place'], ['quienes', 'Para quiénes', 'groups'], ['como', 'Cómo se anotan', 'how_to_reg'], ['avisos', 'Avisos', 'notifications']];
+const resumen = k => ({ que: esc(F.name) || 'Sin nombre', cuando: F.date ? (F.kind === 'unico' ? `${corto(D(F.date))} · ${hhmm(F.time)}` : `${occ().length} fechas`) : 'Sin fecha', donde: esc(lugarTxt() || 'Sin lugar'), quienes: sedesTxt() || 'Sin sedes', como: F.reservable ? 'Por Reservas' : `${F.cap ? `Cupo ${F.capN}` : 'Sin cupo'} · ✦ ${F.aura}`, avisos: F.push ? 'Avisa al publicar' : 'Sin aviso al publicar' })[k];
+
+/* ───────── Lista (A y B) ───────── */
+function card(e, isNew) {
+  return `<div class="ec ${isNew ? 'new' : ''}"><div class="ec__top">Publicado<span class="mi" title="Editar">edit</span><span class="mi" title="Cancelar encuentro" style="color:#b34a4a">event_busy</span></div><div class="ec__b"><h4>${e.name}</h4>
+    ${e.serie ? `<span class="chip"><span class="mi">repeat</span>${e.serie}</span>` : ''}${e.res ? `<span class="chip chip--n"><span class="mi">event_available</span>Reservable</span>` : ''}<span class="chip chip--g"><span class="mi">location_on</span>${e.scope}</span>
+    <div class="meta"><span class="mi">event</span>${e.when}</div><div class="meta"><span class="mi">place</span>${e.place}</div>
+    <div class="nums"><div data-people="${e.id}"><b>${e.going}</b>${e.goingLbl}</div>${e.wait ? `<div data-people="${e.id}"><b>${e.wait}</b>En espera</div>` : ''}<div><b class="aura">${e.aura === null ? '—' : '✦ ' + e.aura}</b>${e.aura === null ? 'Aura de Reservas' : 'Aura por anotarse'}</div></div></div></div>`;
+}
+function list() {
+  const mine = S.saved ? card({ id: 'new', name: esc(F.name) || 'Encuentro', serie: F.kind === 'periodico' ? { '1w': 'Cada semana', '2w': 'Cada 2 semanas', '1m': 'Cada mes' }[F.freq] : null, when: F.kind === 'unico' ? `${corto(D(F.date))} · ${hhmm(F.time)}` : `${freqTxt()} · ${hhmm(F.time)}`, place: esc(lugarTxt() || ''), scope: sedesTxt() || '', going: 0, goingLbl: F.cap ? `De ${F.capN} lugares` : 'Van', aura: F.reservable ? null : F.aura, res: F.reservable }, true) : '';
+  return `<div class="topline"><div><div class="sub">Encuentros</div><p class="cap">Lo que publiques acá aparece en Mi Templo de los alumnos de las sedes convocadas. Solo gerencia crea y edita.</p></div><button class="btn" style="margin-left:auto" data-act="new"><span class="mi">add</span>Nuevo encuentro</button></div>
+    <div class="grid">${mine}${LIST.filter(e => e.name !== F.name).map(e => card(e)).join('')}</div>`;
+}
+function people(id) {
+  const e = LIST.find(x => x.id === id) || LIST[1], n = ['Martina G.', 'Lucas P.', 'Sofía R.', 'Joaquín M.', 'Valentina D.', 'Tomás A.', 'Camila F.', 'Nicolás B.'];
+  return `<div class="ovl" data-act="close"><div class="dlg sm" data-act="noop"><div class="dlg__t">${e.name}<p class="cap">Gerencia ve a todos los anotados, también a los que están ocultos para sus compañeros.</p></div>
+    <div class="dlg__form"><table class="tbl"><tr><th>Anotados (${e.going})</th><th>Sede</th><th>Se anotó</th></tr>${n.map((x, i) => `<tr><td>${x} ${i % 4 === 2 ? '<span class="mi" title="Oculto para sus compañeros">visibility_off</span>' : ''}</td><td>${ALL[i % 3]}</td><td>${24 - i} nov</td></tr>`).join('')}<tr><td colspan="3" class="cap">… y ${e.going - 8} más</td></tr></table>
+    ${e.wait ? `<table class="tbl" style="margin-top:14px"><tr><th>Lista de espera (${e.wait})</th><th>Sede</th><th>Puesto</th></tr>${['Rocío H.', 'Federico N.', 'Carolina E.', 'Ignacio Z.'].map((x, i) => `<tr><td>${x}</td><td>${ALL[i % 3]}</td><td>${i + 1}.º</td></tr>`).join('')}</table>` : ''}</div>
+    <div class="dlg__a"><button class="btn btn--flat" data-act="close">Cerrar</button></div></div></div>`;
+}
+
+/* ───────── A · Formulario con vista previa ───────── */
+function viewA() {
+  const form = SECS.map(([k, t], i) => `${i ? '<hr class="sep" />' : ''}<p class="st2">${t}</p>${BL[k]()}`).join('');
+  document.getElementById('ovl').innerHTML = S.people ? people(S.people) : S.dlg ? `<div class="ovl"><div class="dlg"><div class="dlg__t">Nuevo encuentro</div><div class="dlg__m"><div class="dlg__form">${form}</div>
+    <div class="dlg__side"><p class="pvl">Así se ve en Mi Templo</p><div data-live="preview"></div><p class="cap">Vista de referencia: toma el diseño que se elija en el sketch 039.</p><hr class="sep" /><p class="pvl">En una frase</p><p class="frase" data-live="frase"></p></div></div>
+    <div class="dlg__a"><button class="btn btn--flat" data-act="close">Cancelar</button><button class="btn" data-act="save">Publicar</button></div></div></div>` : '';
+  return list();
+}
+
+/* ───────── B · Paso a paso ───────── */
+const tile = (k, v, ic, t, d) => `<button class="tile ${F[k] === v ? 'on' : ''}" data-tile="${k}" data-val="${v}"><span class="mi">${ic}</span><b>${t}</b><small>${d}</small></button>`;
+const STEPS = [
+  ['¿Cómo se llama y de qué se trata?', 'Es lo primero que lee el alumno.', () => BL.que()],
+  ['¿Cuándo es?', 'Cualquier día de la semana, domingo incluido.', () => `<div class="tiles">${tile('kind', 'unico', 'event', 'Una sola fecha', 'Una fiesta, una caminata, una charla.')}${tile('kind', 'periodico', 'repeat', 'Se repite', 'Cada semana, cada 2 semanas o cada mes. Cada fecha tiene sus anotados.')}</div>${BL.cuando(true)}`],
+  ['¿Dónde es?', 'En una sede o en cualquier lugar que escribas.', () => `<div class="tiles ${F.reservable ? 'dis' : ''}">${tile('placeKind', 'sede', 'store', 'En una sede', 'Elegís una de las sedes.')}${tile('placeKind', 'otro', 'park', 'En otro lugar', 'Lo escribís a mano: una playa, un salón, una plaza.')}</div>${BL.donde(true)}`],
+  ['¿A quiénes convocás?', 'Lo ven y se anotan los alumnos de las sedes que marques.', () => BL.quienes()],
+  ['¿Cómo se anotan?', 'Con "Asisto" no se gasta nada del plan ni se toma asistencia.', () => `<div class="tiles">${tile('reservable', false, 'front_hand', 'Con "Asisto"', 'Un toque. Sirve para saber quién quiere venir y que los demás lo vean.')}${tile('reservable', true, 'event_available', 'Reservable', 'Se anota desde Reservas, con plan o pase. Asistencia y Aura como una clase.')}</div>${BL.como(true)}`],
+  ['Avisos y publicar', 'Revisá la frase de arriba: es lo que vas a publicar.', () => `${BL.avisos()}<hr class="sep" /><p class="pvl">Así se ve en Mi Templo</p><div data-live="preview"></div>`],
+];
+function viewB() {
+  document.getElementById('ovl').innerHTML = S.people ? people(S.people) : '';
+  if (!S.wz) return list();
+  const [h, p, body] = STEPS[S.step];
+  return `<div class="wz"><div class="wz__steps">${SECS.map(([k, t], i) => `<button class="${i === S.step ? 'on' : i < S.step ? 'done' : ''}" data-step-go="${i}"><em>${i < S.step ? '✓' : i + 1}</em><span>${i === 5 ? 'Avisos y publicar' : t}<br><small style="font-weight:400;color:#6b6459;font-size:12px">${i <= S.step ? resumen(k) : ''}</small></span></button>`).join('')}</div>
+    <div class="wz__main"><div class="wz__frase"><small>Nuevo encuentro · se va armando mientras respondés (tocá una parte para corregirla)</small><p class="frase" data-live="frase"></p></div>
+      <div class="wz__q"><h3>${h}</h3><p>${p}</p>${body()}</div>
+      <div class="wz__nav"><button class="btn btn--flat" data-act="wz-close">Cancelar</button><span class="sp"></span>${S.step ? `<button class="btn btn--flat" data-act="prev">Atrás</button>` : ''}${S.step < 5 ? `<button class="btn" data-act="next">Siguiente</button>` : `<button class="btn" data-act="save">Publicar</button>`}</div></div></div>`;
+}
+
+/* ───────── C · Calendario ───────── */
+function eventsOn(d) {
+  const k = iso(d), out = [], dow = d.getDay();
+  if (dow === 6 && d >= D('2026-12-05') && d <= D('2027-02-27')) { const n = Math.max(0, 18 - Math.round((d - D('2026-12-05')) / 6048e5) * 7); out.push({ id: 'playa', t: '9:00 Playa', n: `${n} van`, cls: 'ev--serie', name: 'Entrenamiento en la playa' }); }
+  if (k === '2026-12-06') out.push({ id: 'caminata', t: '9:00 Caminata', n: '30/30 +4', cls: '', name: 'Caminata a la sierra' });
+  if (k === '2026-12-11') out.push({ id: 'master', t: '19:00 Masterclass', n: '14/20', cls: 'ev--res', name: 'Masterclass de movilidad' });
+  return out.filter(e => e.name !== F.name);
+}
+function calendar() {
+  const [y, m] = S.month.split('-').map(Number), first = new Date(y, m - 1, 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const draft = new Set(occ().map(iso)); let cells = '';
+  for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); if (i === 35 && d.getMonth() !== m - 1) break; const k = iso(d), out = d.getMonth() !== m - 1;
+    cells += `<div class="day ${out ? 'out' : ''} ${k === F.date ? 'sel' : ''} ${k === '2026-11-26' ? 'today' : ''}" ${out ? '' : `data-day="${k}"`}><em>${d.getDate()}</em>${out ? '' : eventsOn(d).map(e => `<button class="ev ${S.canceled[e.id + k] ? 'ev--x' : e.cls}" data-ev="${e.id}" data-date="${k}" data-name="${e.name}" data-n="${e.n}">${e.t}<small>${e.n}</small></button>`).join('') + (draft.has(k) ? `<span class="ev ${S.saved ? '' : 'ev--draft'}">${hhmm(F.time)} ${esc(F.name) || 'Nuevo'}</span>` : '')}</div>`; }
+  return `<div class="cal__h"><b>${MES[m - 1]} ${y}</b><button data-mon="-1"><span class="mi">chevron_left</span></button><button data-mon="1"><span class="mi">chevron_right</span></button></div><div class="cal__g">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<span>${x}</span>`).join('')}${cells}</div>`;
+}
+function viewC() {
+  document.getElementById('ovl').innerHTML = S.people ? people(S.people) : '';
+  const side = S.menu ? `<div class="side__h"><span class="mi">event</span>${S.menu.name}<small>${corto(D(S.menu.date))}</small></div><div class="side__b"><p style="margin:14px 0 4px;font:700 26px 'Montserrat',sans-serif">${S.menu.n}</p><p class="cap">Esta fecha tiene sus propios anotados.</p>
+      <button class="btn btn--flat btn--nc" style="margin-top:12px" data-people="${S.menu.id}"><span class="mi">groups</span>Ver anotados</button><br><button class="btn btn--flat btn--nc"><span class="mi">edit</span>Editar esta fecha</button><br>${S.menu.id === 'playa' ? `<button class="btn btn--flat btn--nc"><span class="mi">edit_calendar</span>Editar esta y las siguientes</button><br>` : ''}
+      <button class="btn btn--neg btn--nc" data-act="cancel-date"><span class="mi">event_busy</span>${S.canceled[S.menu.id + S.menu.date] ? 'Deshacer la cancelación' : S.menu.id === 'playa' ? 'Cancelar solo esta fecha' : 'Cancelar el encuentro'}</button><p class="cap">Al cancelar se avisa a quienes pusieron "Asisto".</p></div><div class="side__f"><button class="btn btn--flat" data-act="menu-close">Volver al nuevo encuentro</button></div>`
+    : `<div class="side__h"><span class="mi">add_circle</span>Nuevo encuentro<small data-live="sidedate"></small></div><div class="side__b">${SECS.map(([k, t, ic]) => `<div class="acc"><button data-acc="${k}"><span class="mi" style="color:#96593a">${ic}</span>${t}<small>${S.open === k ? '' : resumen(k)}</small><span class="mi">${S.open === k ? 'expand_less' : 'expand_more'}</span></button>${S.open === k ? `<div>${BL[k](k === 'quienes')}</div>` : ''}</div>`).join('')}
+      ${S.saved ? `<p class="ok"><span class="mi" style="font-size:16px">check_circle</span> Publicado: ${occ().length === 1 ? 'ya está en el calendario' : occ().length + ' fechas en el calendario'}.</p>` : ''}<p class="frase" style="font-size:13.5px;margin-top:12px" data-live="frase"></p></div><div class="side__f"><button class="btn btn--flat" data-act="reset">Limpiar</button><button class="btn" data-act="save">Publicar</button></div>`;
+  return `<div class="topline" style="margin-bottom:0"><div><div class="sub">Encuentros</div><p class="cap">Tocá un día para crear un encuentro ahí. Tocá uno existente para ver sus anotados o cancelar esa fecha.</p></div></div>
+    <div class="calwrap"><div style="flex:1;min-width:0"><div class="cal" data-live="cal"></div><div class="legend"><span><i style="background:#96593a"></i>Fecha única</span><span><i style="background:#7d5d42"></i>Periódico</span><span><i style="background:#5f584d"></i>Reservable</span><span><i style="background:#fff7ea;border:1.5px dashed #96593a"></i>El que estás creando</span></div></div><div class="side">${side}</div></div>`;
+}
+
+/* ───────── Render ───────── */
+const V = { a: ['A · Formulario con vista previa', 'Igual que crear una Novedad: un diálogo con todos los campos a la vista y, al costado, la tarjeta como la va a ver el alumno. Es lo más rápido de construir.', viewA],
+  b: ['B · Paso a paso', 'Seis preguntas, una por vez, con opciones grandes. Arriba se va armando en una frase lo que se va a publicar. Más lento, pero difícil equivocarse.', viewB],
+  c: ['C · Calendario', 'La pestaña es un calendario con domingo incluido. Se crea tocando un día y los periódicos se ven repartidos en las semanas antes de publicar. Cancelar una sola fecha es tocarla.', viewC] };
+function refresh() {
+  const set = (k, html) => document.querySelectorAll(`[data-live="${k}"]`).forEach(el => el.innerHTML = html);
+  set('frase', frase()); set('preview', preview()); set('avisos', avisos()); set('occ', occTxt()); set('cal', calendar()); set('sidedate', F.date ? corto(D(F.date)) : '');
+}
+function render() {
+  document.querySelectorAll('.variant-tab').forEach(t => t.classList.toggle('active', t.dataset.v === S.v));
+  document.getElementById('intro-h').textContent = V[S.v][0]; document.getElementById('intro-p').textContent = V[S.v][1];
+  document.getElementById('tab').innerHTML = V[S.v][2](); refresh();
+  history.replaceState(null, '', `#v=${S.v}&dlg=${S.dlg ? 1 : 0}&wz=${S.wz ? 1 : 0}&step=${S.step}&open=${S.open}&month=${S.month}`);
+}
+document.addEventListener('input', ev => { const k = ev.target.dataset.f; if (!k) return; F[k] = ev.target.type === 'number' ? Math.max(1, +ev.target.value || 1) : ev.target.value;
+  if (ev.target.type === 'date' && k === 'date' && F.date) { S.month = F.date.slice(0, 7); } if (['date', 'until'].includes(k) || ev.target.tagName === 'SELECT') render(); else refresh(); });
+document.addEventListener('change', ev => { const t = ev.target;
+  if (t.dataset.t) { F[t.dataset.t] = t.checked; if (t.dataset.t === 'reservable' && t.checked) F.placeKind = 'sede'; return render(); }
+  if ('all' in t.dataset) { F.allFuture = t.checked; return render(); }
+  if (t.dataset.country) { const l = SEDES[t.dataset.country]; F.sedes = t.checked ? [...new Set([...F.sedes, ...l])] : F.sedes.filter(s => !l.includes(s)); return render(); }
+  if (t.dataset.sede) { F.sedes = t.checked ? [...F.sedes, t.dataset.sede] : F.sedes.filter(s => s !== t.dataset.sede); return render(); } });
+document.addEventListener('click', ev => { const q = s => ev.target.closest(s); let el;
+  if ((el = q('.variant-tab'))) { S.v = el.dataset.v; S.people = S.menu = null; S.dlg = S.v === 'a' && S.dlg; return render(); }
+  if (ev.target.closest('.side, .dlg, .wz') && S.saved && ev.target.closest('input, .seg, .tog, .tile')) S.saved = false;
+  if ((el = q('.ex'))) { F = structuredClone(EX[el.dataset.ex]); S.saved = false; S.month = F.date.slice(0, 7); S.menu = null; if (S.v === 'a') S.dlg = true; if (S.v === 'b') { S.wz = true; } return render(); }
+  if ((el = q('[data-go]'))) { if (S.v === 'b') { S.step = +el.dataset.go; return render(); } return; }
+  if ((el = q('.seg button'))) { F[el.parentElement.dataset.seg] = el.dataset.val; return render(); }
+  if ((el = q('.tile'))) { const v = el.dataset.val; F[el.dataset.tile] = v === 'true' ? true : v === 'false' ? false : v; if (F.reservable) F.placeKind = 'sede'; return render(); }
+  if ((el = q('.step button'))) { F.aura = Math.min(5, Math.max(0, F.aura + +el.dataset.d)); return render(); }
+  if ((el = q('[data-step-go]'))) { S.step = +el.dataset.stepGo; return render(); }
+  if ((el = q('[data-acc]'))) { S.open = S.open === el.dataset.acc ? '' : el.dataset.acc; return render(); }
+  if ((el = q('[data-mon]'))) { const [y, m] = S.month.split('-').map(Number), d = new Date(y, m - 1 + +el.dataset.mon, 1); S.month = iso(d).slice(0, 7); return refresh(); }
+  if ((el = q('[data-ev]'))) { S.menu = { id: el.dataset.ev, date: el.dataset.date, name: el.dataset.name, n: el.dataset.n }; return render(); }
+  if ((el = q('[data-day]'))) { F.date = el.dataset.day; S.menu = null; S.open = S.open || 'cuando'; return render(); }
+  if ((el = q('[data-people]'))) { S.people = el.dataset.people; return render(); }
+  if ((el = q('[data-act]'))) { const a = el.dataset.act; if (a === 'noop') return;
+    if (a === 'new') { S.saved = false; if (S.v === 'a') S.dlg = true; else { S.wz = true; S.step = 0; } }
+    else if (a === 'close') { S.dlg = false; S.people = null; } else if (a === 'wz-close') S.wz = false;
+    else if (a === 'next') S.step = Math.min(5, S.step + 1); else if (a === 'prev') S.step = Math.max(0, S.step - 1);
+    else if (a === 'save') { S.saved = true; S.dlg = S.wz = false; }
+    else if (a === 'cancel-date') { const k = S.menu.id + S.menu.date; S.canceled[k] = !S.canceled[k]; }
+    else if (a === 'menu-close') S.menu = null; else if (a === 'reset') F = structuredClone(EX.vacio);
+    return render(); }
+});
+render();
+</script>
+</body>
+</html>

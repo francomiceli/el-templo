@@ -56,3 +56,8 @@ _Sketches 034-035 (2026-11-17): fase 215 (regalar Aura y bandeja de notificacion
 | 038 | barra-superior-aura | La ficha de Aura quedó como incrustada en el encabezado: ¿dónde vive el Aura y cómo se arma la parte de arriba? Ronda 1: solapa (A), medalla en la foto (B), carnet (C), barra personal (D). Ronda 4: friso (P1), mármol (P2), columnata (P3), una sola barra (P4) | ★ Se conserva la actual, sin cambios de diseño. Solo se suma: la foto de perfil reemplaza al ícono en la barra al scrollear Mi Templo (en las demás pantallas, siempre; sin foto, el ícono) | app, mi-templo, encabezado, barra-superior, aura, fase-214, fase-215 |
 
 _Sketches 036-037 (2026-11-18): 036 pedido del dueño ("los tres sellos deberían respetar la paleta"), 037 aviso de regalo de Aura recibido (fase 215). Mismo lenguaje que 030-035: dorado solo para Aura._
+
+| 039 | encuentros-app | ¿Cómo se ven la página de un encuentro y su tarjeta en Mi Templo: la plaza con foto y gente (A), la estela oscura (B) o la invitación en papel con sellos (C)? Fiesta sin cupo, caminata con cupo lleno, periódico, reservable, cambio de lugar, cancelado y alumno oculto | — | app, mi-templo, encuentros, comunidad, fase-219 |
+| 040 | encuentros-admin | ¿Cómo crea gerencia un encuentro (Gerencia → Comunidad → Encuentros): formulario con vista previa (A), paso a paso con frase resumen (B) o calendario con domingo (C)? | — | admin, comunidad, encuentros, gerencia, fase-219 |
+
+_Sketches 039-040 (2026-11-26): fase 219 Encuentros, milestone Comunidad 2. En el 039 cada variante es una dirección de arte distinta para la tarjeta y la página juntas (material, tipografía y forma), no un reacomodo. La tarjeta que gane se reutiliza en los sketches de la 221._
