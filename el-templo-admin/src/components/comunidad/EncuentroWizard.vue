@@ -1,0 +1,567 @@
+<!-- Fase 219 (plan 15, D-24): paso a paso para crear (y editar una fecha de) un encuentro. Sketch 040 B.
+     No es un diálogo: reemplaza al calendario dentro de la pestaña (UI-SPEC decisión 4). Riel de 7 pasos,
+     frase que se va armando, pregunta + ayuda, contenido del paso y pie con Salir / Atrás / Siguiente.
+
+     Este plan dibuja los pasos 1 a 3 (Qué, Cómo se anotan, Cuándo). El plan 16 suma los pasos 4 a 7, el
+     botón de publicar / guardar y los eventos `published` y `saved`.
+
+     Contrato con los pasos (también para el plan 16): cada paso recibe `form` (solo lectura) y `editing`,
+     y emite `patch`; NUNCA muta la prop (regla `vue/no-mutating-props`). Acá se aplica el parche con
+     `Object.assign(form, patch)` y se marca `dirty`.
+
+     "Siguiente" no bloquea: si el paso tiene errores, queda marcado con "!" y deja avanzar. Los errores del
+     paso se recalculan en vivo, así que el "!" se apaga solo cuando se completa. Textos: D-25. -->
+<template>
+  <div class="enc-wizard">
+    <!-- Riel -->
+    <nav class="enc-rail" :aria-label="COPY.wizard.kicker">
+      <button
+        v-for="(info, i) in WIZARD_STEPS"
+        :key="info.number"
+        type="button"
+        class="enc-rail__step"
+        :class="{ 'enc-rail__step--current': step === i }"
+        :disabled="!visited.has(i)"
+        :aria-current="step === i ? 'step' : undefined"
+        @click="goToStep(i)"
+      >
+        <span
+          class="enc-rail__dot"
+          :class="`enc-rail__dot--${dotState(i)}`"
+          role="img"
+          :aria-label="dotAria(i, info.number)"
+        >
+          <template v-if="dotState(i) === 'done'">✓</template>
+          <template v-else-if="dotState(i) === 'error'">!</template>
+          <template v-else>{{ info.number }}</template>
+        </span>
+        <span class="enc-rail__text">
+          <span class="enc-rail__name" :class="{ 'enc-rail__name--current': step === i }">
+            {{ info.label }}
+          </span>
+          <span v-if="stepSummary(i)" class="enc-caption enc-rail__sum">{{ stepSummary(i) }}</span>
+        </span>
+      </button>
+    </nav>
+
+    <div class="enc-main">
+      <!-- Frase -->
+      <div class="enc-phrase">
+        <p class="enc-phrase__label">
+          {{ mode === 'edit' ? COPY.wizard.editKicker : COPY.wizard.kicker }}
+        </p>
+        <p class="enc-phrase__text">
+          <template v-for="(part, i) in phraseParts" :key="i">
+            <button
+              v-if="part.step !== null"
+              type="button"
+              class="enc-phrase__part"
+              :class="{ 'enc-phrase__part--missing': part.missing }"
+              @click="goToStep((part.step ?? 1) - 1)"
+            >
+              {{ part.text }}
+            </button>
+            <template v-else>{{ part.text }}</template>
+          </template>
+        </p>
+      </div>
+
+      <!-- Pregunta y contenido -->
+      <div class="enc-content">
+        <h2 class="enc-display enc-question">{{ currentInfo.question }}</h2>
+        <p v-if="stepHelp" class="enc-body enc-help">{{ stepHelp }}</p>
+
+        <div class="enc-step-area">
+          <WizardStepQue v-if="step === 0" :form="form" :editing="isEdit" @patch="applyPatch" />
+          <WizardStepComo
+            v-else-if="step === 1"
+            :form="form"
+            :editing="isEdit"
+            :schedules="schedules"
+            :initial-weekday="initialWeekday"
+            :going-count="goingCount"
+            @patch="applyPatch"
+          />
+          <WizardStepCuando
+            v-else-if="step === 2"
+            :form="form"
+            :editing="isEdit"
+            :today="today"
+            :schedule-day-of-week="form.scheduleDayOfWeek"
+            @patch="applyPatch"
+          />
+          <!-- Plan 16: pasos 4 a 7 (Dónde, Para quiénes, Portada, Avisos y publicar). -->
+
+          <ul v-if="visibleErrors.length > 0" class="enc-caption enc-errors">
+            <li v-for="message in visibleErrors" :key="message">{{ message }}</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Pie -->
+      <div class="enc-foot">
+        <q-btn flat no-caps class="enc-touch" :label="COPY.nav.exit" @click="onExit" />
+        <q-space />
+        <q-btn
+          v-if="step > 0"
+          flat
+          no-caps
+          class="enc-touch"
+          :label="COPY.nav.back"
+          @click="goToStep(step - 1)"
+        />
+        <q-btn
+          v-if="step < WIZARD_STEPS.length - 1"
+          color="primary"
+          unelevated
+          no-caps
+          class="enc-touch"
+          :label="COPY.nav.next"
+          @click="onNext"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useQuasar } from 'quasar';
+import { ENCUENTROS_ADMIN_COPY as COPY } from 'src/constants/encuentros-copy';
+import { useEncuentrosApi } from 'src/composables/useEncuentrosApi';
+import type { AdminEncuentroDetail, ReservableSchedule } from 'src/types/encuentros';
+import type { BranchOption } from 'src/types/member';
+import { createLogger } from 'src/utils/logger';
+import {
+  WIZARD_STEPS,
+  emptyWizardForm,
+  formFromDetail,
+  isoWeekday,
+  scheduleDayOfQdateDay,
+  scheduleWeekdayName,
+  shortDateEs,
+  stepErrors,
+  summaryPhrase,
+  weekdayPlural,
+  type WizardContext,
+  type WizardForm,
+} from 'src/utils/encuentro-wizard';
+import WizardStepComo from './wizard/WizardStepComo.vue';
+import WizardStepCuando from './wizard/WizardStepCuando.vue';
+import WizardStepQue from './wizard/WizardStepQue.vue';
+
+const log = createLogger('EncuentroWizard');
+const $q = useQuasar();
+const { listSchedules } = useEncuentrosApi();
+
+const props = withDefaults(
+  defineProps<{
+    mode: 'create' | 'edit';
+    /** Fecha (YYYY-MM-DD) que viene tildada si se abrió desde un día del calendario. */
+    initialDate?: string | null;
+    /** El encuentro que se edita (solo en `edit`). */
+    detail?: AdminEncuentroDetail | null;
+    /** Anotados de la fecha que se edita: el cupo no puede bajar de ahí. */
+    goingCount?: number;
+    branches: BranchOption[];
+    /** Hoy, YYYY-MM-DD, el día local de la sede. */
+    today: string;
+  }>(),
+  { initialDate: null, detail: null, goingCount: 0 }
+);
+
+const emit = defineEmits<{
+  exit: [];
+  // Los dos de abajo los dispara el plan 16 (publicar y guardar).
+  published: [result: { firstDate: string; count: number }];
+  saved: [detail: AdminEncuentroDetail];
+}>();
+
+const isEdit = computed(() => props.mode === 'edit' && props.detail !== null);
+
+// ── Estado ──
+
+const form = reactive<WizardForm>(
+  props.mode === 'edit' && props.detail
+    ? formFromDetail(props.detail)
+    : emptyWizardForm(props.initialDate ?? undefined)
+);
+const step = ref(0);
+/** Pasos a los que se puede saltar. En edición, todos (UI-SPEC "Editar esta fecha"). */
+const visited = ref(new Set<number>(isEdit.value ? WIZARD_STEPS.map((_, i) => i) : [0]));
+/** Pasos que ya se dejaron atrás: desde ahí muestran su estado (hecho o con "!"). */
+const left = ref(new Set<number>(isEdit.value ? WIZARD_STEPS.map((_, i) => i) : []));
+const dirty = ref(false);
+const schedules = ref<ReservableSchedule[]>([]);
+
+const ctx = computed<WizardContext>(() => ({
+  editing: isEdit.value,
+  goingCount: props.goingCount,
+  branches: props.branches,
+  schedules: schedules.value,
+}));
+
+/** Día del horario elegido (1 a 6): lo pone el paso 2 al elegir, o `formFromDetail` en edición. */
+const scheduleDayOfWeek = computed(() => form.scheduleDayOfWeek);
+
+/** Día de la semana (1 a 6) de la fecha con la que se abrió el paso a paso; null si no vino o es domingo. */
+const initialWeekday = computed(() => {
+  if (!props.initialDate) return null;
+  const wd = isoWeekday(props.initialDate);
+  return wd === null ? null : scheduleDayOfQdateDay(wd);
+});
+
+function applyPatch(patch: Partial<WizardForm>): void {
+  Object.assign(form, patch);
+  dirty.value = true;
+}
+
+// Los horarios de Reservas se cargan en el alta y al editar un reservable (para mostrar el horario y
+// nombrar la sede en la frase).
+onMounted(async () => {
+  if (!(props.mode === 'create' || props.detail?.mode === 'reservable')) return;
+  try {
+    schedules.value = await listSchedules();
+  } catch (err: unknown) {
+    log.error('No se pudieron cargar los horarios', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    $q.notify({ type: 'negative', message: COPY.signup.schedulesLoadError });
+  }
+});
+
+// ── Navegación ──
+
+function goToStep(target: number): void {
+  if (target < 0 || target >= WIZARD_STEPS.length) return;
+  left.value.add(step.value);
+  visited.value.add(target);
+  step.value = target;
+}
+
+/** No bloquea: si faltan datos el paso queda marcado con "!" (se ve porque pasa a `left`). */
+function onNext(): void {
+  goToStep(step.value + 1);
+}
+
+function onExit(): void {
+  if (!dirty.value) {
+    emit('exit');
+    return;
+  }
+  $q.dialog({
+    title: COPY.confirm.leaveTitle,
+    message: COPY.confirm.leaveMessage,
+    persistent: true,
+    ok: { label: COPY.confirm.leaveOk, flat: true, color: 'primary', noCaps: true },
+    cancel: { label: COPY.confirm.leaveBack, flat: true, noCaps: true },
+  }).onOk(() => emit('exit'));
+}
+
+// ── Riel ──
+
+const currentInfo = computed(() => WIZARD_STEPS[step.value] ?? WIZARD_STEPS[0]!);
+
+type DotState = 'current' | 'done' | 'error' | 'todo';
+
+function dotState(i: number): DotState {
+  if (step.value === i) return 'current';
+  if (!left.value.has(i)) return 'todo';
+  return stepErrors(form, i + 1, ctx.value).length > 0 ? 'error' : 'done';
+}
+
+function dotAria(i: number, number: number): string {
+  const state = dotState(i);
+  if (state === 'done') return COPY.wizard.stepDoneAria;
+  if (state === 'error') return COPY.wizard.stepWarnAria;
+  return String(number);
+}
+
+/** Resumen corto de cada paso (Caption debajo del nombre). */
+function stepSummary(i: number): string {
+  switch (i) {
+    case 0:
+      return form.title.trim();
+    case 1:
+      if (form.mode === 'reservable') return COPY.signup.reservableTitle;
+      return form.hasCapacity && form.capacity
+        ? COPY.capacityLine(form.capacity)
+        : COPY.summary.noCapacity;
+    case 2: {
+      const dates = [...new Set(form.dates)].sort();
+      const first = dates[0];
+      if (first === undefined) return '';
+      return dates.length === 1 ? shortDateEs(first) : COPY.datesCountLabel(dates.length);
+    }
+    case 3: {
+      if (form.mode === 'reservable') return '';
+      if (form.placeKind === 'otro') return form.placeName.trim();
+      return props.branches.find((b) => b.id === form.placeBranchId)?.name ?? '';
+    }
+    case 4: {
+      const names = form.scopeBranchIds
+        .map((id) => props.branches.find((b) => b.id === id)?.name)
+        .filter((n): n is string => typeof n === 'string');
+      return names.length === 1
+        ? (names[0] ?? '')
+        : names.length > 1
+          ? `${names.length} sedes`
+          : '';
+    }
+    case 5:
+      return form.coverKind === 'foto' ? COPY.cover.photoTitle : COPY.cover.drawingTitle;
+    default:
+      return '';
+  }
+}
+
+// ── Frase, ayuda y errores del paso ──
+
+const phraseParts = computed(() => summaryPhrase(form, ctx.value));
+
+/** Ayuda bajo la pregunta; en el paso "Cuándo" de un reservable, solo el día del horario (D-28). */
+const stepHelp = computed(() => {
+  if (step.value === 2 && form.mode === 'reservable' && scheduleDayOfWeek.value !== null) {
+    return COPY.onlyWeekdayHelp(weekdayPlural(scheduleWeekdayName(scheduleDayOfWeek.value)));
+  }
+  return currentInfo.value.help;
+});
+
+/** Los errores del paso actual, solo si ya se pasó por él. La hora de llegada la muestra el propio campo. */
+const visibleErrors = computed(() =>
+  left.value.has(step.value)
+    ? stepErrors(form, step.value + 1, ctx.value).filter(
+        (message) => message !== COPY.errors.arrivalBeforeStart
+      )
+    : []
+);
+</script>
+
+<style lang="scss" scoped>
+// El peso 700 de Montserrat (paquete ya instalado; import local, sin CDN).
+@import '@fontsource/montserrat/700.css';
+@import 'src/css/encuentros';
+
+.enc-caption {
+  @include enc-caption;
+}
+.enc-body {
+  @include enc-body;
+}
+.enc-display {
+  @include enc-display;
+}
+
+.enc-wizard {
+  display: flex;
+  min-height: 610px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid $enc-line;
+  border-radius: 12px;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
+}
+
+// ── Riel ──
+.enc-rail {
+  display: flex;
+  flex: 0 0 212px;
+  flex-direction: column;
+  width: 212px;
+  background: $enc-soft;
+  border-right: 1px solid $enc-line;
+
+  @media (max-width: 900px) {
+    flex: none;
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid $enc-line;
+  }
+
+  &__step {
+    @include enc-body;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 12px 10px 15px;
+    text-align: left;
+    cursor: pointer;
+    color: $enc-ink;
+    background: transparent;
+    border: 0;
+    border-left: 3px solid transparent;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $enc-terracotta;
+      outline-offset: -2px;
+    }
+
+    &--current {
+      background: rgba($enc-terracotta, 0.1);
+      border-left-color: $enc-terracotta;
+    }
+  }
+
+  &__dot {
+    @include enc-caption-strong;
+    display: inline-flex;
+    flex: 0 0 26px;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    color: $enc-ink;
+    background: #fff;
+    border: 1px solid $enc-line;
+    border-radius: 50%;
+
+    &--current {
+      color: #fff;
+      background: $enc-terracotta;
+      border-color: $enc-terracotta;
+    }
+
+    &--done {
+      color: #fff;
+      background: $enc-positive;
+      border-color: $enc-positive;
+    }
+
+    &--error {
+      color: #fff;
+      background: $enc-negative;
+      border-color: $enc-negative;
+    }
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    @include enc-body;
+
+    &--current {
+      @include enc-body-strong;
+    }
+  }
+
+  &__sum {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $enc-muted;
+  }
+}
+
+.enc-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// ── Frase ──
+.enc-phrase {
+  padding: 16px 24px;
+  background: $enc-ink;
+
+  &__label {
+    @include enc-caption-strong;
+    margin: 0 0 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c9bba6;
+  }
+
+  &__text {
+    margin: 0;
+    font-family: $enc-font-text;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #f0e6d6;
+  }
+
+  // Cada parte lleva a su paso. El área tocable llega a 44 de alto sin mover la frase.
+  &__part {
+    position: relative;
+    padding: 0;
+    font: inherit;
+    font-family: $enc-font-strong;
+    font-weight: 700;
+    cursor: pointer;
+    color: #f0d2b4;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px dotted currentcolor;
+
+    &::after {
+      position: absolute;
+      inset: -10px -2px;
+      content: '';
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f0d2b4;
+      outline-offset: 2px;
+    }
+
+    &--missing {
+      color: #ff9b94;
+    }
+  }
+}
+
+// ── Contenido ──
+.enc-content {
+  flex: 1;
+  padding: 24px;
+}
+
+.enc-question {
+  margin: 0;
+  color: $enc-ink;
+}
+
+.enc-help {
+  margin: 4px 0 0;
+  color: $enc-ink-2;
+}
+
+.enc-step-area {
+  max-width: 760px;
+  margin-top: 20px;
+}
+
+.enc-errors {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  color: $enc-negative;
+}
+
+// ── Pie ──
+.enc-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid $enc-line;
+}
+
+.enc-touch {
+  @include enc-touch;
+}
+</style>

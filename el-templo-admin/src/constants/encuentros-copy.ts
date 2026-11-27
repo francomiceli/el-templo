@@ -132,6 +132,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     reservableNote:
       'El botón del alumno dice "Reservar" y lo lleva a Reservas. Pide plan o pase, y el cupo, la lista de espera, la asistencia y el Aura son los de ese horario. "Quiénes van" sale de las reservas.',
     sundayNote: 'Reservas no abre los domingos. Elegí otro día o hacelo con "Asisto".',
+    schedulesLoadError: 'No pudimos cargar los horarios de Reservas.',
   },
 
   // Paso 3

@@ -1,0 +1,98 @@
+// Fase 219: escala del admin para encuentros (UI-SPEC "Escala del admin: 4 tamaños y 2 pesos") y paleta
+// cálida (sin azul; el dorado es solo del Aura). Se importa con `@import 'src/css/encuentros';` desde los
+// componentes de encuentros, que declaran sus clases `.enc-caption`, `.enc-body`, `.enc-heading` y
+// `.enc-display` con los mixins de acá (en su propio `<style scoped>`).
+//
+// El peso 700 va en Montserrat (el 700 lo carga `EncuentroWizard.vue`); el 400, en Geologica (app.scss).
+
+$enc-terracotta: #96593a;
+$enc-ink: #2c2318;
+$enc-ink-2: #5f584d;
+$enc-muted: #6b6459;
+$enc-line: #d9cfc1;
+$enc-soft: #faf7f2;
+$enc-note: #e9e2d6;
+$enc-positive: #3b7249;
+$enc-negative: #b34a4a;
+$enc-danger-text: #a8423f;
+$enc-danger-bg: #f8e9e7;
+$enc-gold: #7d6520;
+
+$enc-font-text: 'Geologica', sans-serif;
+$enc-font-strong: 'Montserrat', 'Geologica', sans-serif;
+
+@mixin enc-caption {
+  font-family: $enc-font-text;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+@mixin enc-caption-strong {
+  font-family: $enc-font-strong;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+@mixin enc-body {
+  font-family: $enc-font-text;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+@mixin enc-body-strong {
+  font-family: $enc-font-strong;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@mixin enc-heading {
+  font-family: $enc-font-strong;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@mixin enc-display {
+  font-family: $enc-font-strong;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+// Todo lo tocable mide al menos 44×44.
+@mixin enc-touch {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+// Opción grande (`button.tile`): padding 16, borde 1.5px, radio 12; la elegida lleva borde y anillo.
+@mixin enc-tile {
+  @include enc-body;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  color: $enc-ink;
+  background: #fff;
+  border: 1.5px solid $enc-line;
+  border-radius: 12px;
+
+  &:focus-visible {
+    outline: 2px solid $enc-terracotta;
+    outline-offset: 2px;
+  }
+
+  &--on {
+    background: rgba($enc-terracotta, 0.07);
+    border-color: $enc-terracotta;
+    box-shadow: inset 0 0 0 1.5px $enc-terracotta;
+  }
+}
