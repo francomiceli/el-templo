@@ -51,6 +51,54 @@ export interface CreateEncuentroBody {
   notifyOnPublish: boolean;
 }
 
+/** Lo único que se edita de UNA fecha (DP-36): modo, horario, Aura y "quién puede anotarse" quedan fijos. */
+export type UpdateEncuentroBody = Partial<
+  Pick<
+    CreateEncuentroBody,
+    | "title"
+    | "description"
+    | "whatToBring"
+    | "startTime"
+    | "arrivalTime"
+    | "placeBranchId"
+    | "placeName"
+    | "placeAddress"
+    | "capacity"
+    | "scopeBranchIds"
+    | "coverKind"
+    | "coverKey"
+    | "coverUrl"
+  >
+> & { date?: string };
+
+export interface AdminCancelResult {
+  id: number;
+  status: "cancelado";
+  notified: number;
+}
+
+export interface AdminAddDatesBody {
+  dates: string[];
+}
+
+export interface AdminAttendeesView {
+  going: Array<{
+    userId: number;
+    firstName: string;
+    lastName: string;
+    branchName: string;
+    signedAt: string;
+    hidden: boolean;
+  }>;
+  waitlist: Array<{
+    userId: number;
+    firstName: string;
+    lastName: string;
+    branchName: string;
+    position: number;
+  }>;
+}
+
 export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   description: string;
   whatToBring: string | null;
@@ -396,6 +444,138 @@ export const adminCreateSchema = {
         encuentroIds: { type: "array", items: { type: "integer" } },
       },
       required: ["groupId", "encuentroIds"],
+      additionalProperties: false,
+    },
+  },
+};
+
+export const adminUpdateSchema = {
+  params: idParams,
+  body: {
+    type: "object",
+    properties: {
+      title: { type: "string", maxLength: 80 },
+      description: { type: "string", maxLength: 600 },
+      whatToBring: { type: ["string", "null"], maxLength: 200 },
+      date: { type: "string", pattern: DATE_PATTERN },
+      startTime: { type: "string", pattern: TIME_PATTERN },
+      arrivalTime: { type: ["string", "null"], pattern: TIME_PATTERN },
+      placeBranchId: nullableInt,
+      placeName: { type: ["string", "null"], maxLength: 80 },
+      placeAddress: { type: ["string", "null"], maxLength: 120 },
+      capacity: { type: ["integer", "null"], minimum: 1, maximum: 999 },
+      scopeBranchIds: {
+        type: "array",
+        items: { type: "integer" },
+        minItems: 1,
+        maxItems: 100,
+      },
+      coverKind: { type: "string", enum: ["dibujo", "foto"] },
+      coverKey: { type: ["string", "null"], maxLength: 20 },
+      coverUrl: { type: ["string", "null"], maxLength: 500 },
+    },
+    // Modo, horario, Aura y "quién puede anotarse" no se editan (DP-36): Ajv los descarta.
+    additionalProperties: false,
+    minProperties: 1,
+  },
+  response: { 200: adminDetailResponseSchema },
+};
+
+export const adminCancelSchema = {
+  params: idParams,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        id: { type: "integer" },
+        status: { type: "string", enum: ["cancelado"] },
+        notified: { type: "integer" },
+      },
+      required: ["id", "status", "notified"],
+      additionalProperties: false,
+    },
+  },
+};
+
+export const adminAddDatesSchema = {
+  params: idParams,
+  body: {
+    type: "object",
+    required: ["dates"],
+    properties: {
+      dates: {
+        type: "array",
+        items: { type: "string", pattern: DATE_PATTERN },
+        minItems: 1,
+        maxItems: 5,
+      },
+    },
+    additionalProperties: false,
+  },
+  response: {
+    201: {
+      type: "object",
+      properties: {
+        encuentroIds: { type: "array", items: { type: "integer" } },
+      },
+      required: ["encuentroIds"],
+      additionalProperties: false,
+    },
+  },
+};
+
+export const adminAttendeesSchema = {
+  params: idParams,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        going: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              userId: { type: "integer" },
+              firstName: { type: "string" },
+              lastName: { type: "string" },
+              branchName: { type: "string" },
+              signedAt: { type: "string" },
+              hidden: { type: "boolean" },
+            },
+            required: [
+              "userId",
+              "firstName",
+              "lastName",
+              "branchName",
+              "signedAt",
+              "hidden",
+            ],
+            additionalProperties: false,
+          },
+        },
+        waitlist: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              userId: { type: "integer" },
+              firstName: { type: "string" },
+              lastName: { type: "string" },
+              branchName: { type: "string" },
+              position: { type: "integer" },
+            },
+            required: [
+              "userId",
+              "firstName",
+              "lastName",
+              "branchName",
+              "position",
+            ],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["going", "waitlist"],
       additionalProperties: false,
     },
   },

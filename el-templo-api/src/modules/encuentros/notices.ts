@@ -11,9 +11,17 @@
 import type { FastifyInstance } from "fastify";
 import type { Destination } from "../communications/destinations";
 import { NotificationService } from "../notifications/service";
-import { ENCUENTRO_NOTICE_COPY } from "../notifications/types";
+import {
+  ENCUENTRO_NOTICE_COPY,
+  type QueueAdHocInput,
+} from "../notifications/types";
 import type { TenantContext } from "../shared/tenant";
-import { weekdayDayEs } from "./rules";
+import {
+  displayTime,
+  longDateEs,
+  weekdayDayEs,
+  type ChangedField,
+} from "./rules";
 
 /** Destino común de todos los avisos de encuentros. */
 export const ENCUENTRO_DESTINATION: Destination = {
@@ -70,4 +78,116 @@ export async function notifyPromoted(
       "No se pudo encolar el aviso de encuentro (conseguiste lugar)",
     );
   }
+}
+
+export interface ChangeNoticeInput {
+  encuentroId: number;
+  title: string;
+  fields: ChangedField[];
+  /** Lugar ya formateado (nombre libre o de la sede). */
+  placeLabel: string;
+  /** `HH:MM`. */
+  startTime: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+}
+
+/**
+ * Cambio de fecha, hora o lugar para quienes tienen inscripción viva (D-21).
+ * SIN `inboxRefId` (Hallazgo 7): con la clave de la bandeja por referencia, un
+ * segundo cambio del mismo encuentro se confundiría con el primero y no llegaría.
+ * Un alumno por vez, cada uno en su `try/catch`; devuelve cuántos se encolaron.
+ */
+export async function notifyEncuentroChange(
+  fastify: Pick<FastifyInstance, "db" | "log">,
+  ctx: TenantContext,
+  input: ChangeNoticeInput,
+  userIds: readonly number[],
+): Promise<number> {
+  const copy = ENCUENTRO_NOTICE_COPY.change({
+    title: input.title,
+    fields: input.fields,
+    place: input.placeLabel,
+    time: displayTime(input.startTime),
+    dateLong: longDateEs(input.date),
+  });
+  return queueForEach(
+    fastify,
+    ctx,
+    userIds,
+    input.encuentroId,
+    (userId) => ({
+      userId,
+      category: "entrenamiento",
+      destination: ENCUENTRO_DESTINATION,
+      routeOverride: encuentroRoute(input.encuentroId),
+      inboxKind: "encuentro_cambio",
+      ...copy,
+    }),
+    "cambio",
+  );
+}
+
+export interface CancelledNoticeInput {
+  encuentroId: number;
+  title: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+}
+
+/** "Se canceló: {título}" para quienes tenían inscripción viva en esa fecha. */
+export async function notifyEncuentroCancelled(
+  fastify: Pick<FastifyInstance, "db" | "log">,
+  ctx: TenantContext,
+  input: CancelledNoticeInput,
+  userIds: readonly number[],
+): Promise<number> {
+  const copy = ENCUENTRO_NOTICE_COPY.cancelled({
+    title: input.title,
+    dateLong: longDateEs(input.date),
+  });
+  return queueForEach(
+    fastify,
+    ctx,
+    userIds,
+    input.encuentroId,
+    (userId) => ({
+      userId,
+      category: "entrenamiento",
+      destination: ENCUENTRO_DESTINATION,
+      routeOverride: encuentroRoute(input.encuentroId),
+      inboxKind: "encuentro_cancelado",
+      inboxRefId: input.encuentroId,
+      ...copy,
+    }),
+    "cancelado",
+  );
+}
+
+async function queueForEach(
+  fastify: Pick<FastifyInstance, "db" | "log">,
+  ctx: TenantContext,
+  userIds: readonly number[],
+  encuentroId: number,
+  build: (userId: number) => QueueAdHocInput,
+  label: string,
+): Promise<number> {
+  const notifications = new NotificationService(fastify.db, fastify.log);
+  let queued = 0;
+  for (const userId of userIds) {
+    try {
+      await notifications.queueAdHocNotification(build(userId), ctx);
+      queued += 1;
+    } catch (err: unknown) {
+      fastify.log.error(
+        {
+          err: err instanceof Error ? err.message : "Unknown error",
+          userId,
+          encuentroId,
+        },
+        `No se pudo encolar el aviso de encuentro (${label})`,
+      );
+    }
+  }
+  return queued;
 }

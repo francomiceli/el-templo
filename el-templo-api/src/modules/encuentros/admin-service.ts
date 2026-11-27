@@ -19,25 +19,35 @@
 //   agrupada, y el detalle trae el día de la semana del horario.
 // - D-08 / D-15: no toca actividades especiales, pases ni asistencia.
 
-import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import * as schema from "../../db/schema";
 import type {
   EncuentroGrupoRow,
   EncuentroRow,
 } from "../../db/schema/encuentros";
+import { AuraService } from "../aura/service";
 import { assertBranchesBelongToTenant } from "../communications/branch-scope";
 import { resolveEffectiveCapacity } from "../scheduling/capacity";
+import { readAffectedRows } from "../shared/affected-rows";
 import { enforcedBranchIds } from "../shared/branch-access";
 import type { CountryScope } from "../shared/country-scope";
 import { addDays, todayInTz } from "../shared/date-utils";
 import { BadRequestError, NotFoundError } from "../shared/errors";
+import { isModuleEnabled } from "../shared/module-flags";
 import {
   tenantValues,
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
 import { getR2PublicBase } from "../shared/video-url";
+import { isGoerShown, loadEncuentroGoers } from "./attendees";
+import {
+  notifyEncuentroCancelled,
+  notifyEncuentroChange,
+  notifyPromoted,
+} from "./notices";
+import { promoteEncuentroWaitlist } from "./signup-service";
 import {
   activeDatesByGroup,
   activeGroupSize,
@@ -48,6 +58,7 @@ import {
   resolveEncuentroTimezone,
   slotKey,
   type BranchInfo,
+  type DbOrTx,
   type GroupDate,
   type LiveCounts,
   type SlotCounts,
@@ -58,7 +69,11 @@ import {
   AURA_MIN,
   CAPACITY_MAX,
   COVER_KEYS,
+  MAX_DATES_PER_GROUP,
+  diffChangedFields,
+  hasStarted,
   isOwnCoverUrl,
+  mergeChangedFields,
   placeLabel,
   startInstant,
   validateEncuentroDates,
@@ -68,8 +83,11 @@ import {
 import type {
   AdminEncuentroDetail,
   AdminEncuentroSummary,
+  AdminAttendeesView,
+  AdminCancelResult,
   AdminScheduleOption,
   CreateEncuentroBody,
+  UpdateEncuentroBody,
 } from "./schemas";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -95,6 +113,61 @@ function cleanOptional(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
+}
+
+/** Título del encuentro: de 1 a 80 letras. */
+function cleanTitle(value: string): string {
+  const title = value.trim();
+  if (title.length < 1 || title.length > 80) {
+    throw new BadRequestError("Escribí el título (hasta 80 letras).");
+  }
+  return title;
+}
+
+/** Descripción del encuentro: de 1 a 600 letras. */
+function cleanDescription(value: string): string {
+  const description = value.trim();
+  if (description.length < 1 || description.length > 600) {
+    throw new BadRequestError("Escribí la descripción (hasta 600 letras).");
+  }
+  return description;
+}
+
+/** "Qué llevar": opcional, hasta 200 letras. */
+function cleanWhatToBring(value: string | null | undefined): string | null {
+  const whatToBring = cleanOptional(value);
+  if (whatToBring !== null && whatToBring.length > 200) {
+    throw new BadRequestError("Lo que hay que llevar es demasiado largo.");
+  }
+  return whatToBring;
+}
+
+/** Cupo de un encuentro "Asisto": entero de 1 a 999. */
+function cleanCapacity(value: number): number {
+  if (!Number.isInteger(value) || value < 1 || value > CAPACITY_MAX) {
+    throw new BadRequestError("El cupo tiene que ser de al menos 1.");
+  }
+  return value;
+}
+
+/** Portada (DP-39): un dibujo de la app o una foto del R2 propio. */
+function resolveCover(
+  kind: "dibujo" | "foto",
+  key: string | null | undefined,
+  url: string | null | undefined,
+): { coverKey: string | null; coverUrl: string | null } {
+  if (kind === "dibujo") {
+    const resolved = cleanOptional(key) ?? DEFAULT_COVER_KEY;
+    if (!(COVER_KEYS as readonly string[]).includes(resolved)) {
+      throw new BadRequestError("Ese dibujo de portada no existe.");
+    }
+    return { coverKey: resolved, coverUrl: null };
+  }
+  const cleaned = cleanOptional(url);
+  if (cleaned === null || !isOwnCoverUrl(cleaned, getR2PublicBase())) {
+    throw new BadRequestError("La foto tiene que subirse desde el editor.");
+  }
+  return { coverKey: null, coverUrl: cleaned };
 }
 
 /** `true` si la fecha convoca (o tiene de lugar) alguna de las sedes permitidas. */
@@ -133,18 +206,9 @@ export class EncuentrosAdminService {
     body: CreateEncuentroBody,
     now: Date = new Date(),
   ): Promise<{ groupId: number; encuentroIds: number[] }> {
-    const title = body.title.trim();
-    if (title.length < 1 || title.length > 80) {
-      throw new BadRequestError("Escribí el título (hasta 80 letras).");
-    }
-    const description = body.description.trim();
-    if (description.length < 1 || description.length > 600) {
-      throw new BadRequestError("Escribí la descripción (hasta 600 letras).");
-    }
-    const whatToBring = cleanOptional(body.whatToBring);
-    if (whatToBring !== null && whatToBring.length > 200) {
-      throw new BadRequestError("Lo que hay que llevar es demasiado largo.");
-    }
+    const title = cleanTitle(body.title);
+    const description = cleanDescription(body.description);
+    const whatToBring = cleanWhatToBring(body.whatToBring);
     if (
       !Number.isInteger(body.auraAmount) ||
       body.auraAmount < AURA_MIN ||
@@ -154,13 +218,7 @@ export class EncuentrosAdminService {
     }
 
     // D-11: sedes convocadas, todas del gimnasio.
-    const scopeBranchIds = [...new Set(body.scopeBranchIds)].sort(
-      (a, b) => a - b,
-    );
-    if (scopeBranchIds.length === 0) {
-      throw new BadRequestError("Elegí al menos una sede.");
-    }
-    await assertBranchesBelongToTenant(this.db, ctx, scopeBranchIds);
+    const scopeBranchIds = await this.assertScope(ctx, body.scopeBranchIds);
 
     const mode = body.mode;
     let startTime = body.startTime;
@@ -191,30 +249,17 @@ export class EncuentrosAdminService {
       auraAmount = 0;
     } else {
       if (body.capacity !== undefined && body.capacity !== null) {
-        if (
-          !Number.isInteger(body.capacity) ||
-          body.capacity < 1 ||
-          body.capacity > CAPACITY_MAX
-        ) {
-          throw new BadRequestError("El cupo tiene que ser de al menos 1.");
-        }
-        capacity = body.capacity;
+        capacity = cleanCapacity(body.capacity);
       }
       // D-03: una sede del gimnasio O un texto escrito.
-      if (body.placeBranchId !== undefined && body.placeBranchId !== null) {
-        await assertBranchesBelongToTenant(this.db, ctx, [body.placeBranchId]);
-        placeBranchId = body.placeBranchId;
-      } else {
-        placeName = cleanOptional(body.placeName);
-        if (placeName === null) throw new BadRequestError("Escribí el lugar.");
-        if (placeName.length > 80) {
-          throw new BadRequestError("El lugar es demasiado largo.");
-        }
-        placeAddress = cleanOptional(body.placeAddress);
-        if (placeAddress !== null && placeAddress.length > 120) {
-          throw new BadRequestError("La dirección es demasiado larga.");
-        }
-      }
+      const place = await this.resolvePlace(ctx, {
+        placeBranchId: body.placeBranchId ?? null,
+        placeName: body.placeName ?? null,
+        placeAddress: body.placeAddress ?? null,
+      });
+      placeBranchId = place.branchId;
+      placeName = place.name;
+      placeAddress = place.address;
     }
 
     const timesError = validateTimes(startTime, arrivalTime);
@@ -251,21 +296,11 @@ export class EncuentrosAdminService {
     dates.sort();
 
     // Portada (DP-39).
-    let coverKey: string | null = null;
-    let coverUrl: string | null = null;
-    if (body.coverKind === "dibujo") {
-      const key = cleanOptional(body.coverKey) ?? DEFAULT_COVER_KEY;
-      if (!(COVER_KEYS as readonly string[]).includes(key)) {
-        throw new BadRequestError("Ese dibujo de portada no existe.");
-      }
-      coverKey = key;
-    } else {
-      const url = cleanOptional(body.coverUrl);
-      if (url === null || !isOwnCoverUrl(url, getR2PublicBase())) {
-        throw new BadRequestError("La foto tiene que subirse desde el editor.");
-      }
-      coverUrl = url;
-    }
+    const { coverKey, coverUrl } = resolveCover(
+      body.coverKind,
+      body.coverKey,
+      body.coverUrl,
+    );
 
     return this.db.transaction(async (tx) => {
       const [groupResult] = await tx.insert(schema.encuentroGrupos).values(
@@ -341,6 +376,655 @@ export class EncuentrosAdminService {
       )
       .limit(1);
     return row ?? null;
+  }
+
+  /** Sedes convocadas: sin repetidas, ordenadas y todas del gimnasio (D-11). */
+  private async assertScope(
+    ctx: TenantContext,
+    branchIds: readonly number[],
+  ): Promise<number[]> {
+    const scopeBranchIds = [...new Set(branchIds)].sort((a, b) => a - b);
+    if (scopeBranchIds.length === 0) {
+      throw new BadRequestError("Elegí al menos una sede.");
+    }
+    await assertBranchesBelongToTenant(this.db, ctx, scopeBranchIds);
+    return scopeBranchIds;
+  }
+
+  /** Lugar (D-03): una sede del gimnasio O un texto escrito; el texto no crea sedes. */
+  private async resolvePlace(
+    ctx: TenantContext,
+    input: {
+      placeBranchId: number | null;
+      placeName: string | null;
+      placeAddress: string | null;
+    },
+  ): Promise<{
+    branchId: number | null;
+    name: string | null;
+    address: string | null;
+  }> {
+    if (input.placeBranchId !== null) {
+      await assertBranchesBelongToTenant(this.db, ctx, [input.placeBranchId]);
+      return { branchId: input.placeBranchId, name: null, address: null };
+    }
+    const name = cleanOptional(input.placeName);
+    if (name === null) throw new BadRequestError("Escribí el lugar.");
+    if (name.length > 80) {
+      throw new BadRequestError("El lugar es demasiado largo.");
+    }
+    const address = cleanOptional(input.placeAddress);
+    if (address !== null && address.length > 120) {
+      throw new BadRequestError("La dirección es demasiado larga.");
+    }
+    return { branchId: null, name, address };
+  }
+
+  /** Día de la semana (1..6) del horario de un reservable; `null` sin horario. */
+  private async scheduleDayOfWeek(
+    db: DbOrTx,
+    ctx: TenantContext,
+    scheduleId: number | null,
+  ): Promise<number | null> {
+    if (scheduleId === null) return null;
+    const [row] = await db
+      .select({ dayOfWeek: schema.schedules.dayOfWeek })
+      .from(schema.schedules)
+      .where(
+        and(
+          tenantWhere(schema.schedules, ctx),
+          eq(schema.schedules.id, scheduleId),
+        ),
+      )
+      .limit(1);
+    return row?.dayOfWeek ?? null;
+  }
+
+  /** Alumnos con inscripción viva (anotados y lista de espera), cuentas borradas fuera. */
+  private async liveRecipients(
+    db: DbOrTx,
+    ctx: TenantContext,
+    encuentroId: number,
+  ): Promise<number[]> {
+    const rows = await db
+      .select({ userId: schema.encuentroInscripciones.userId })
+      .from(schema.encuentroInscripciones)
+      .innerJoin(
+        schema.users,
+        and(
+          tenantWhere(schema.users, ctx),
+          eq(schema.users.id, schema.encuentroInscripciones.userId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.encuentroInscripciones, ctx),
+          eq(schema.encuentroInscripciones.encuentroId, encuentroId),
+          inArray(schema.encuentroInscripciones.status, ["asiste", "espera"]),
+          isNull(schema.users.deletedAt),
+        ),
+      )
+      .orderBy(asc(schema.encuentroInscripciones.id));
+    return rows.map((r) => r.userId);
+  }
+
+  // ── Edición ──
+
+  /**
+   * Edita UNA fecha (D-29). Reglas: no se toca el modo, el horario, el Aura ni
+   * "quién puede anotarse" (DP-36); el cupo no baja de los anotados; las sedes
+   * solo se suman; en un reservable la hora, el lugar y el cupo son los del
+   * horario y la fecha cae el día del horario. Si el cupo sube o se quita, entra
+   * la lista de espera en la misma transacción (DP-19). Los anotados reciben el
+   * aviso de cambio DESPUÉS del commit (DP-28).
+   */
+  async updateEncuentro(
+    ctx: TenantContext,
+    id: number,
+    body: UpdateEncuentroBody,
+    now: Date = new Date(),
+  ): Promise<AdminEncuentroDetail> {
+    const auraOn = await isModuleEnabled(
+      ctx.tenantId,
+      "templo-gamification",
+      this.db,
+    );
+    const aura = new AuraService(this.db);
+
+    const outcome = await this.db.transaction(async (tx) => {
+      // El bloqueo va PRIMERO (la primera lectura común fija la foto REPEATABLE READ).
+      const loaded = await loadEncuentroWithGroup(tx, ctx, id, {
+        forUpdate: true,
+      });
+      if (!loaded) throw new NotFoundError("No encontramos ese encuentro.");
+      const { encuentro: e, group: g } = loaded;
+      if (e.status === "cancelado") {
+        throw new BadRequestError("Una fecha cancelada no se edita.");
+      }
+      if (hasStarted(now, e.encuentroDate, e.startTime, e.timezone)) {
+        throw new BadRequestError("El encuentro ya empezó.");
+      }
+      const provided = Object.values(body).some((v) => v !== undefined);
+      if (!provided) throw new BadRequestError("No hay nada para cambiar.");
+
+      const mode = g.signupMode;
+      let changes: Partial<typeof schema.encuentros.$inferInsert> = {};
+
+      if (body.title !== undefined) changes.title = cleanTitle(body.title);
+      if (body.description !== undefined) {
+        changes.description = cleanDescription(body.description);
+      }
+      if (body.whatToBring !== undefined) {
+        changes.whatToBring = cleanWhatToBring(body.whatToBring);
+      }
+      if (
+        body.coverKind !== undefined ||
+        body.coverKey !== undefined ||
+        body.coverUrl !== undefined
+      ) {
+        const kind = body.coverKind ?? e.coverKind;
+        const cover = resolveCover(
+          kind,
+          body.coverKey !== undefined ? body.coverKey : e.coverKey,
+          body.coverUrl !== undefined ? body.coverUrl : e.coverUrl,
+        );
+        changes.coverKind = kind;
+        changes.coverKey = cover.coverKey;
+        changes.coverUrl = cover.coverUrl;
+      }
+
+      // Sedes convocadas: solo se suman (D-11).
+      let scopeBranchIds = e.scopeBranchIds;
+      if (body.scopeBranchIds !== undefined) {
+        const wanted = [...new Set(body.scopeBranchIds)];
+        if (!e.scopeBranchIds.every((b) => wanted.includes(b))) {
+          throw new BadRequestError(
+            "Las sedes convocadas solo se pueden sumar.",
+          );
+        }
+        scopeBranchIds = await this.assertScope(ctx, wanted);
+        changes.scopeBranchIds = scopeBranchIds;
+      }
+
+      // Hora, lugar y cupo.
+      let startTime = e.startTime;
+      let branchId = e.branchId;
+      let placeName = e.placeName;
+      let placeAddress = e.placeAddress;
+      let timezone = e.timezone;
+      let capacity = e.capacity;
+      const touchesPlace =
+        body.placeBranchId !== undefined ||
+        body.placeName !== undefined ||
+        body.placeAddress !== undefined;
+      const touchesTimeOrCapacity =
+        body.startTime !== undefined ||
+        body.arrivalTime !== undefined ||
+        body.capacity !== undefined;
+      if (mode === "reservable") {
+        if (touchesPlace || touchesTimeOrCapacity) {
+          throw new BadRequestError(
+            "En un reservable la hora, el lugar y el cupo son los del horario.",
+          );
+        }
+      } else {
+        if (body.startTime !== undefined || body.arrivalTime !== undefined) {
+          startTime = body.startTime ?? e.startTime;
+          const arrival =
+            body.arrivalTime !== undefined
+              ? cleanOptional(body.arrivalTime)
+              : e.arrivalTime;
+          const timesError = validateTimes(startTime, arrival);
+          if (timesError) throw new BadRequestError(timesError);
+          changes.startTime = startTime;
+          changes.arrivalTime = arrival;
+        }
+        if (touchesPlace) {
+          const place = await this.resolvePlace(ctx, {
+            placeBranchId:
+              body.placeBranchId !== undefined
+                ? body.placeBranchId
+                : body.placeName !== undefined && body.placeName !== null
+                  ? null
+                  : e.branchId,
+            placeName:
+              body.placeName !== undefined ? body.placeName : e.placeName,
+            placeAddress:
+              body.placeAddress !== undefined
+                ? body.placeAddress
+                : e.placeAddress,
+          });
+          branchId = place.branchId;
+          placeName = place.name;
+          placeAddress = place.address;
+          changes.branchId = branchId;
+          changes.placeName = placeName;
+          changes.placeAddress = placeAddress;
+          const info = await branchInfo(
+            tx,
+            ctx,
+            branchId === null ? scopeBranchIds : [branchId, ...scopeBranchIds],
+          );
+          timezone = resolveEncuentroTimezone(branchId, scopeBranchIds, info);
+          changes.timezone = timezone;
+        }
+        if (body.capacity !== undefined) {
+          const wanted =
+            body.capacity === null ? null : cleanCapacity(body.capacity);
+          const going =
+            (await liveCountsByEncuentro(tx, ctx, [e.id])).get(e.id)?.going ??
+            0;
+          if (wanted !== null && wanted < going) {
+            throw new BadRequestError(
+              `Ya hay ${going} anotados: el cupo no puede ser menor.`,
+            );
+          }
+          capacity = wanted;
+          changes.capacity = capacity;
+        }
+      }
+
+      // Fecha.
+      let date = e.encuentroDate;
+      if (body.date !== undefined && body.date !== e.encuentroDate) {
+        if (!isRealDate(body.date)) {
+          throw new BadRequestError("Hay una fecha que no existe.");
+        }
+        const datesError = validateEncuentroDates({
+          dates: [body.date],
+          today: todayInTz(timezone, now),
+          mode,
+          scheduleDayOfWeek:
+            mode === "reservable"
+              ? await this.scheduleDayOfWeek(tx, ctx, g.scheduleId)
+              : null,
+        });
+        if (datesError) throw new BadRequestError(datesError);
+        const siblings = await activeDatesByGroup(tx, ctx, [g.id]);
+        if (
+          (siblings.get(g.id) ?? []).some(
+            (d) =>
+              d.id !== e.id && d.status === "activo" && d.date === body.date,
+          )
+        ) {
+          throw new BadRequestError("Esa fecha ya está cargada.");
+        }
+        if (mode === "reservable" && g.scheduleId !== null) {
+          const counts = (
+            await reservableSlotCounts(tx, ctx, [
+              { scheduleId: g.scheduleId, date: e.encuentroDate },
+            ])
+          ).get(slotKey(g.scheduleId, e.encuentroDate));
+          if ((counts?.going ?? 0) + (counts?.waiting ?? 0) > 0) {
+            throw new BadRequestError(
+              "Ya hay reservas en esa fecha: no se puede mover.",
+            );
+          }
+        }
+        date = body.date;
+        changes.encuentroDate = date;
+      }
+      if (
+        (changes.encuentroDate !== undefined ||
+          changes.startTime !== undefined ||
+          changes.timezone !== undefined) &&
+        startInstant(date, startTime, timezone) <= now
+      ) {
+        throw new BadRequestError("La fecha y hora ya pasaron.");
+      }
+
+      // Marca de cambio (DP-31) y avisos pendientes (DP-29).
+      const diff = diffChangedFields(
+        {
+          date: e.encuentroDate,
+          startTime: e.startTime,
+          branchId: e.branchId,
+          placeName: e.placeName,
+          placeAddress: e.placeAddress,
+        },
+        { date, startTime, branchId, placeName, placeAddress },
+      );
+      const info = await branchInfo(
+        tx,
+        ctx,
+        [e.branchId, branchId].flatMap((b) => (b === null ? [] : [b])),
+      );
+      if (diff.length > 0) {
+        changes.changedFields = mergeChangedFields(e.changedFields, diff);
+        changes.changedAt = now;
+        if (diff.includes("lugar")) {
+          const previous = placeLabel({
+            branchName:
+              e.branchId === null ? null : (info.get(e.branchId)?.name ?? null),
+            placeName: e.placeName,
+          });
+          changes.previousPlace = previous === "" ? null : previous;
+        }
+        if (diff.includes("fecha") || diff.includes("hora")) {
+          changes = {
+            ...changes,
+            reminderQueuedAt: null,
+            lastCallQueuedAt: null,
+          };
+        }
+      }
+
+      await tx
+        .update(schema.encuentros)
+        .set(changes)
+        .where(
+          and(
+            tenantWhere(schema.encuentros, ctx),
+            eq(schema.encuentros.id, e.id),
+          ),
+        );
+
+      // DP-19: con más lugar (o sin cupo) entra la lista de espera, en orden.
+      let promoted: Array<{ inscripcionId: number; userId: number }> = [];
+      if (mode === "asisto" && body.capacity !== undefined) {
+        promoted = await promoteEncuentroWaitlist(tx, ctx, aura, {
+          encuentro: { ...e, capacity },
+          group: g,
+          auraOn,
+          now,
+        });
+      }
+
+      const recipients =
+        diff.length > 0 && mode === "asisto"
+          ? await this.liveRecipients(tx, ctx, e.id)
+          : [];
+      const title = changes.title ?? e.title;
+      return {
+        diff,
+        recipients,
+        promoted,
+        title,
+        date,
+        startTime,
+        place: placeLabel({
+          branchName:
+            branchId === null ? null : (info.get(branchId)?.name ?? null),
+          placeName,
+        }),
+      };
+    });
+
+    // Avisos DESPUÉS del commit: su error solo se loguea (T-219-32).
+    if (outcome.diff.length > 0) {
+      await notifyEncuentroChange(
+        this.fastify,
+        ctx,
+        {
+          encuentroId: id,
+          title: outcome.title,
+          fields: outcome.diff,
+          placeLabel: outcome.place,
+          startTime: outcome.startTime,
+          date: outcome.date,
+        },
+        outcome.recipients,
+      );
+    }
+    for (const person of outcome.promoted) {
+      await notifyPromoted(this.fastify, ctx, {
+        userId: person.userId,
+        inscripcionId: person.inscripcionId,
+        encuentroId: id,
+        title: outcome.title,
+        date: outcome.date,
+      });
+    }
+
+    const fresh = await loadEncuentroWithGroup(this.db, ctx, id);
+    if (!fresh) throw new NotFoundError("No encontramos ese encuentro.");
+    return this.buildDetail(ctx, fresh);
+  }
+
+  /**
+   * Cancela UNA fecha (D-29). No toca inscripciones ni Aura (UI-SPEC decisión 7):
+   * los anotados conservan lo ganado y reciben el aviso.
+   */
+  async cancelEncuentro(
+    ctx: TenantContext,
+    id: number,
+    now: Date = new Date(),
+  ): Promise<AdminCancelResult> {
+    const loaded = await loadEncuentroWithGroup(this.db, ctx, id);
+    if (!loaded) throw new NotFoundError("No encontramos ese encuentro.");
+    const { encuentro: e, group: g } = loaded;
+    if (e.status === "cancelado") {
+      throw new BadRequestError("Esa fecha ya estaba cancelada.");
+    }
+    if (hasStarted(now, e.encuentroDate, e.startTime, e.timezone)) {
+      throw new BadRequestError("El encuentro ya empezó.");
+    }
+
+    // CAS: solo gana quien encuentra la fecha todavía activa.
+    const updated = await this.db
+      .update(schema.encuentros)
+      .set({ status: "cancelado", cancelledAt: now })
+      .where(
+        and(
+          tenantWhere(schema.encuentros, ctx),
+          eq(schema.encuentros.id, e.id),
+          eq(schema.encuentros.status, "activo"),
+        ),
+      );
+    if (readAffectedRows(updated) === 0) {
+      throw new BadRequestError("Esa fecha ya estaba cancelada.");
+    }
+
+    // En un reservable las personas están en Reservas, no en inscripciones.
+    const recipients =
+      g.signupMode === "asisto"
+        ? await this.liveRecipients(this.db, ctx, e.id)
+        : [];
+    const notified = await notifyEncuentroCancelled(
+      this.fastify,
+      ctx,
+      { encuentroId: e.id, title: e.title, date: e.encuentroDate },
+      recipients,
+    );
+    return { id: e.id, status: "cancelado", notified };
+  }
+
+  /**
+   * Suma fechas a un grupo copiando la fecha `id` (UI-SPEC decisión 8). No manda
+   * aviso de publicación y respeta el tope de 6 fechas activas (DP-35).
+   */
+  async addDates(
+    ctx: TenantContext,
+    id: number,
+    dates: string[],
+    userId: number,
+    now: Date = new Date(),
+  ): Promise<{ encuentroIds: number[] }> {
+    return this.db.transaction(async (tx) => {
+      // Bloquea la fecha y el grupo: dos altas simultáneas no pasan del tope.
+      const loaded = await loadEncuentroWithGroup(tx, ctx, id, {
+        forUpdate: true,
+      });
+      if (!loaded) throw new NotFoundError("No encontramos ese encuentro.");
+      const { encuentro: e, group: g } = loaded;
+
+      if (dates.some((d) => !isRealDate(d))) {
+        throw new BadRequestError("Hay una fecha que no existe.");
+      }
+      const active = (
+        (await activeDatesByGroup(tx, ctx, [g.id])).get(g.id) ?? []
+      ).filter((d) => d.status === "activo");
+      if (active.length + dates.length > MAX_DATES_PER_GROUP) {
+        throw new BadRequestError(
+          `Llegaste al tope de ${MAX_DATES_PER_GROUP} fechas.`,
+        );
+      }
+      if (dates.some((d) => active.some((a) => a.date === d))) {
+        throw new BadRequestError("Esa fecha ya está cargada.");
+      }
+      const datesError = validateEncuentroDates({
+        dates,
+        today: todayInTz(e.timezone, now),
+        mode: g.signupMode,
+        scheduleDayOfWeek:
+          g.signupMode === "reservable"
+            ? await this.scheduleDayOfWeek(tx, ctx, g.scheduleId)
+            : null,
+      });
+      if (datesError) throw new BadRequestError(datesError);
+      if (dates.some((d) => startInstant(d, e.startTime, e.timezone) <= now)) {
+        throw new BadRequestError("La fecha y hora ya pasaron.");
+      }
+
+      const encuentroIds: number[] = [];
+      for (const date of [...dates].sort()) {
+        const [result] = await tx.insert(schema.encuentros).values(
+          tenantValues(ctx, {
+            groupId: g.id,
+            title: e.title,
+            description: e.description,
+            whatToBring: e.whatToBring,
+            coverKind: e.coverKind,
+            coverKey: e.coverKey,
+            coverUrl: e.coverUrl,
+            encuentroDate: date,
+            startTime: e.startTime,
+            arrivalTime: e.arrivalTime,
+            branchId: e.branchId,
+            placeName: e.placeName,
+            placeAddress: e.placeAddress,
+            capacity: e.capacity,
+            scopeBranchIds: e.scopeBranchIds,
+            timezone: e.timezone,
+            createdBy: userId,
+          }),
+        );
+        encuentroIds.push(result.insertId);
+      }
+      return { encuentroIds };
+    });
+  }
+
+  /**
+   * Anotados y lista de espera para gerencia: nombre y apellido completos, los
+   * ocultos de la comunidad incluidos (marcados) y el puesto de la espera.
+   */
+  async listAdminAttendees(
+    ctx: TenantContext,
+    scope: CountryScope,
+    id: number,
+    now: Date = new Date(),
+  ): Promise<AdminAttendeesView> {
+    const loaded = await loadEncuentroWithGroup(this.db, ctx, id);
+    if (
+      !loaded ||
+      !touchesBranches(
+        {
+          scopeBranchIds: loaded.encuentro.scopeBranchIds,
+          branchId: loaded.encuentro.branchId,
+        },
+        enforcedBranchIds(scope),
+      )
+    ) {
+      throw new NotFoundError("No encontramos ese encuentro.");
+    }
+    const { encuentro: e, group: g } = loaded;
+    if (g.signupMode === "reservable") {
+      throw new BadRequestError(
+        "En un reservable los anotados son las reservas del horario.",
+      );
+    }
+
+    const todayLocal = todayInTz(e.timezone, now);
+    const goers = await loadEncuentroGoers(this.db, ctx, e.id);
+    const people = await this.db
+      .select({
+        userId: schema.users.id,
+        lastName: schema.users.lastName,
+        branchName: schema.branches.name,
+      })
+      .from(schema.encuentroInscripciones)
+      .innerJoin(
+        schema.users,
+        and(
+          tenantWhere(schema.users, ctx),
+          eq(schema.users.id, schema.encuentroInscripciones.userId),
+        ),
+      )
+      .leftJoin(
+        schema.branches,
+        and(
+          tenantWhere(schema.branches, ctx),
+          eq(schema.branches.id, schema.users.branchId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.encuentroInscripciones, ctx),
+          eq(schema.encuentroInscripciones.encuentroId, e.id),
+          inArray(schema.encuentroInscripciones.status, ["asiste"]),
+          isNull(schema.users.deletedAt),
+        ),
+      );
+    const byUser = new Map(people.map((p) => [p.userId, p]));
+
+    const going = goers.map((row) => ({
+      userId: row.userId,
+      firstName: row.firstName,
+      lastName: byUser.get(row.userId)?.lastName ?? "",
+      branchName: byUser.get(row.userId)?.branchName ?? "",
+      signedAt: row.signedAt.toISOString(),
+      hidden: !isGoerShown(row, todayLocal),
+    }));
+
+    const waiting = await this.db
+      .select({
+        userId: schema.users.id,
+        firstName: schema.users.firstName,
+        lastName: schema.users.lastName,
+        branchName: schema.branches.name,
+        position: schema.encuentroInscripciones.waitlistPosition,
+      })
+      .from(schema.encuentroInscripciones)
+      .innerJoin(
+        schema.users,
+        and(
+          tenantWhere(schema.users, ctx),
+          eq(schema.users.id, schema.encuentroInscripciones.userId),
+        ),
+      )
+      .leftJoin(
+        schema.branches,
+        and(
+          tenantWhere(schema.branches, ctx),
+          eq(schema.branches.id, schema.users.branchId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.encuentroInscripciones, ctx),
+          eq(schema.encuentroInscripciones.encuentroId, e.id),
+          eq(schema.encuentroInscripciones.status, "espera"),
+          isNull(schema.users.deletedAt),
+        ),
+      )
+      .orderBy(
+        asc(
+          sql`COALESCE(${schema.encuentroInscripciones.waitlistPosition}, 0)`,
+        ),
+        asc(schema.encuentroInscripciones.id),
+      );
+
+    return {
+      going,
+      waitlist: waiting.map((w, index) => ({
+        userId: w.userId,
+        firstName: w.firstName ?? "",
+        lastName: w.lastName ?? "",
+        branchName: w.branchName ?? "",
+        position: w.position ?? index + 1,
+      })),
+    };
   }
 
   // ── Lectura ──
