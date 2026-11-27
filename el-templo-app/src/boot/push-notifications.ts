@@ -11,15 +11,22 @@ import { APP_SECTIONS, CONTACT_SALES_ROUTE, FALLBACK_ROUTE } from 'src/config/de
 
 const log = createLogger('PushNotificationsBoot')
 
+/** Única forma de ruta de encuentro que se acepta (T-219-45): sin `..`, sin query, sin barra final. */
+const ENCUENTRO_ROUTE_RE = /^\/encuentros\/\d+$/
+
 /**
  * Resuelve la ruta interna a la que navega el tap de una push, en el orden
  * fijo de D-03/D-04 (nunca devuelve `undefined` ni una ruta vacía):
  * 1. `destination === 'whatsapp_sales'` → /contacto-ventas (con ?text= si
  *    vino `whatsappText`, que salta directo a WhatsApp, D-03).
- * 2. `destination === 'app_section'` con `destinationSection` conocida →
+ * 2. `route` con la forma exacta `/encuentros/<n>` (fase 219, Hallazgo 1) → la página del
+ *    encuentro. Va ANTES del destino de sección: el servidor manda el aviso con destino
+ *    `mi_templo` (la app vieja, que no tiene la página, abre Mi Templo) y, además, esta ruta
+ *    (la app nueva abre la página). Cualquier otra ruta de `/encuentros` no pasa este paso.
+ * 3. `destination === 'app_section'` con `destinationSection` conocida →
  *    la ruta curada de esa sección.
- * 3. `route` (compat app vieja / fallback server-side, D-04).
- * 4. `/mi-templo` — nunca un 404.
+ * 4. `route` (compat app vieja / fallback server-side, D-04).
+ * 5. `/mi-templo` — nunca un 404.
  */
 export function resolveTapRoute(data: Record<string, string> | undefined): string {
   if (!data) return FALLBACK_ROUTE
@@ -27,6 +34,10 @@ export function resolveTapRoute(data: Record<string, string> | undefined): strin
   if (data.destination === 'whatsapp_sales') {
     const text = data.whatsappText
     return text ? `${CONTACT_SALES_ROUTE}?text=${encodeURIComponent(text)}` : CONTACT_SALES_ROUTE
+  }
+
+  if (typeof data.route === 'string' && ENCUENTRO_ROUTE_RE.test(data.route)) {
+    return data.route
   }
 
   if (data.destination === 'app_section' && data.destinationSection) {

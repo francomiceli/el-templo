@@ -70,6 +70,13 @@ const KIND_ICONS = new Map<string, string>([
   ['anuncios', 'campaign'],
   ['planes', 'card_membership'],
   ['referidos', 'group_add'],
+  // Fase 219: avisos de encuentros (`inbox_kind`).
+  ['encuentro_publicado', 'celebration'],
+  ['encuentro_recordatorio', 'event'],
+  ['encuentro_ultimo_llamado', 'celebration'],
+  ['encuentro_cambio', 'edit_location_alt'],
+  ['encuentro_cancelado', 'event_busy'],
+  ['encuentro_lugar', 'event_available'],
 ])
 
 const GIFT_KIND = 'aura_gift'

@@ -5,7 +5,7 @@
 
     <!-- Header: full bar on mobile, greeting-only on desktop Mi Templo, hidden otherwise -->
     <q-header
-      v-if="!isDesktop || isMiTemplo"
+      v-if="(!isDesktop || isMiTemplo) && !isEncuentroPage"
       :elevated="!isMiTemplo"
       class="main-header"
       :class="{ 'main-header--unified': isMiTemplo, 'main-header--desktop': isDesktop }"
@@ -457,6 +457,8 @@ watch(
 
 const isDesktop = computed(() => $q.screen.width >= 768)
 const isMiTemplo = computed(() => route.path === '/mi-templo')
+// Fase 219 (Hallazgo 4): la página del encuentro lleva la portada hasta arriba, sin el encabezado de la app.
+const isEncuentroPage = computed(() => route.name === 'encuentro')
 // Fase 214 (D-55, D-62): selector de nivel en la barra de celular, solo dentro de Entrenar.
 const showLevelSelector = computed(
   () => route.name === 'training' && authStore.isAuthenticated && userStore.activeLevel !== null,

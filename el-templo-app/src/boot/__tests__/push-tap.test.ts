@@ -79,6 +79,50 @@ describe('decideTapNavigation (P-13/H-4: el destino del push sobrevive al login)
   })
 })
 
+describe('resolveTapRoute: avisos de encuentros (Hallazgo 1, T-219-45)', () => {
+  const miTemplo = { destination: 'app_section', destinationSection: 'mi_templo' }
+
+  it('route /encuentros/<n> abre la página aunque el destino de sección sea Mi Templo', () => {
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/42' })).toBe('/encuentros/42')
+  })
+
+  it('sin destino de sección: igual abre la página', () => {
+    expect(resolveTapRoute({ route: '/encuentros/7' })).toBe('/encuentros/7')
+  })
+
+  it('id no numérico → la ruta de la sección (como siempre)', () => {
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/abc' })).toBe('/mi-templo')
+  })
+
+  it('intento de recorrido con ".." → la ruta de la sección', () => {
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/42/../x' })).toBe('/mi-templo')
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/../admin' })).toBe('/mi-templo')
+  })
+
+  it('otras formas que no son la página (sin id, con barra final, con query) → la sección', () => {
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/' })).toBe('/mi-templo')
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/42/' })).toBe('/mi-templo')
+    expect(resolveTapRoute({ ...miTemplo, route: '/encuentros/42?x=1' })).toBe('/mi-templo')
+    expect(resolveTapRoute({ ...miTemplo, route: 'https://evil.test/encuentros/42' })).toBe(
+      '/mi-templo',
+    )
+  })
+
+  it('WhatsApp sigue ganando sobre la ruta del encuentro', () => {
+    expect(resolveTapRoute({ destination: 'whatsapp_sales', route: '/encuentros/42' })).toBe(
+      '/contacto-ventas',
+    )
+  })
+
+  it('un aviso con ruta de encuentro llega a la página con sesión', () => {
+    const route = resolveTapRoute({ ...miTemplo, route: '/encuentros/42' })
+    expect(decideTapNavigation({ isAuthenticated: true, route })).toEqual({
+      kind: 'navigate',
+      route: '/encuentros/42',
+    })
+  })
+})
+
 interface FakeRouter {
   push: Mock<(to: string) => Promise<void>>
   currentRoute: { value: { name: string | symbol | null | undefined } }

@@ -143,6 +143,15 @@ describe('iconForKind', () => {
     expect(iconForKind('referidos')).toBe('group_add')
   })
 
+  it('los seis avisos de encuentros tienen ícono propio (fase 219)', () => {
+    expect(iconForKind('encuentro_publicado')).toBe('celebration')
+    expect(iconForKind('encuentro_recordatorio')).toBe('event')
+    expect(iconForKind('encuentro_ultimo_llamado')).toBe('celebration')
+    expect(iconForKind('encuentro_cambio')).toBe('edit_location_alt')
+    expect(iconForKind('encuentro_cancelado')).toBe('event_busy')
+    expect(iconForKind('encuentro_lugar')).toBe('event_available')
+  })
+
   it('otro tipo → notifications', () => {
     expect(iconForKind('otro')).toBe('notifications')
     expect(iconForKind('')).toBe('notifications')

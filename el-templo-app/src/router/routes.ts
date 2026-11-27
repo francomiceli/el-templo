@@ -97,6 +97,12 @@ const routes: RouteRecordRaw[] = [
         name: 'notifications',
         component: () => import('pages/NotificationsPage.vue'),
       },
+      // Fase 219: página del encuentro (cada fecha es un encuentro, D-29).
+      {
+        path: 'encuentros/:id',
+        name: 'encuentro',
+        component: () => import('pages/EncuentroPage.vue'),
+      },
       // "Activar invitación" (Fase 194, D-06): dentro del layout autenticado; el guard de
       // onboarding NO la intercepta (`onboardingExemptRoutes` en guards.ts).
       {
