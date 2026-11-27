@@ -568,9 +568,11 @@ export class NotificationService {
     // fallback con `fallbackRouteFor` y persiste el destino curado. Callers
     // viejos sin migrar (`jobs/tenure-milestones.ts`) siguen funcionando
     // idéntico: sin `destination`, cae al `route`/default de siempre.
-    const resolvedRoute = destination
-      ? fallbackRouteFor(destination)
-      : (route ?? "/mi-templo");
+    // Fase 219 (Hallazgo 1): `routeOverride` gana; con destino mi_templo la app
+    // vieja abre Mi Templo y la nueva usa esta ruta (página del encuentro).
+    const resolvedRoute =
+      input.routeOverride ??
+      (destination ? fallbackRouteFor(destination) : (route ?? "/mi-templo"));
 
     // Fase 215 (#30): con la categoría apagada el aviso no se empuja, pero queda
     // en la bandeja (desde la hora programada y una sola vez).
