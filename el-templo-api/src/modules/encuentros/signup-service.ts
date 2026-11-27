@@ -18,7 +18,9 @@
 //   (neto máximo +n por encuentro). Sin fila de alta no se escribe nada.
 // - DP-11: con Aura 0 o el módulo de Aura apagado no se escribe nada.
 // - DP-20: la fecha se bloquea con `SELECT ... FOR UPDATE`: dos pedidos
-//   simultáneos con un solo lugar dejan uno anotado y el otro con LLENO.
+//   simultáneos con un solo lugar dejan uno anotado y el otro con LLENO. El
+//   bloqueo es la PRIMERA lectura de la transacción (la primera lectura común
+//   fija la foto REPEATABLE READ y los conteos no verían al otro pedido).
 // - Hallazgo 2: nunca `spend`; la reversa es un movimiento negativo.
 // - T-219-22: el aviso de "¡Conseguiste lugar!" sale después del commit.
 
@@ -323,13 +325,16 @@ export class EncuentrosSignupService {
     );
 
     return await this.fastify.db.transaction(async (tx) => {
-      const viewer = await this.loadViewer(tx, ctx, userId);
-      // DP-20: la fecha queda bloqueada hasta el commit.
+      // DP-20: la fecha queda bloqueada hasta el commit. Va PRIMERO, antes de
+      // cualquier lectura común: la primera lectura común de la transacción fija
+      // la foto de la base (REPEATABLE READ) y, si el bloqueo llega después, los
+      // conteos no ven lo que otro pedido acaba de confirmar (sobrecupo).
       const loaded = await loadEncuentroWithGroup(tx, ctx, encuentroId, {
         forUpdate: true,
       });
       if (!loaded) throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
       const { encuentro, group } = loaded;
+      const viewer = await this.loadViewer(tx, ctx, userId);
 
       // D-14: ya está anotado o en espera.
       const existing = await this.liveInscription(
@@ -465,12 +470,13 @@ export class EncuentrosSignupService {
     );
 
     const outcome = await this.fastify.db.transaction(async (tx) => {
-      const viewer = await this.loadViewer(tx, ctx, userId);
+      // El bloqueo va primero (ver `attend`): sin él la foto de la base queda vieja.
       const loaded = await loadEncuentroWithGroup(tx, ctx, encuentroId, {
         forUpdate: true,
       });
       if (!loaded) throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
       const { encuentro, group } = loaded;
+      const viewer = await this.loadViewer(tx, ctx, userId);
 
       const live = await this.liveInscription(tx, ctx, encuentro.id, userId);
       if (!live) {
