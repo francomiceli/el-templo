@@ -1,6 +1,7 @@
 <!-- Comunidad (fase 215, ajustes): Fotos de perfil y Regalos de Aura en una página con pestañas,
      como Caja con su pestaña Egresos. Cada pestaña mantiene sus roles (Fotos: PHOTO_REVIEW_ROLES;
-     Regalos: dueño, admin y admin_sede). Si el rol ve una sola pestaña no se dibuja la barra. El
+     Regalos: dueño, admin y admin_sede; Encuentros, fase 219 D-19: dueño, admin y admin_sede, y solo
+     dueño y admin crean y editan). Si el rol ve una sola pestaña no se dibuja la barra. El
      gate real es el API: esto solo oculta. La pelotita de fotos pendientes y reportadas va en el
      ítem del menú y en la pestaña Fotos. -->
 <template>
@@ -27,6 +28,12 @@
         label="Regalos de Aura"
         icon="volunteer_activism"
       />
+      <q-tab
+        v-if="canSeeEncuentros"
+        :name="COMUNIDAD_TABS.encuentros"
+        :label="ENCUENTROS_ADMIN_COPY.tab"
+        icon="celebration"
+      />
     </q-tabs>
 
     <q-separator v-if="visibleTabs.length > 1" />
@@ -37,6 +44,9 @@
       </q-tab-panel>
       <q-tab-panel v-if="canSeeRegalos" :name="COMUNIDAD_TABS.regalos" class="q-pa-none">
         <RegalosTab />
+      </q-tab-panel>
+      <q-tab-panel v-if="canSeeEncuentros" :name="COMUNIDAD_TABS.encuentros" class="q-pa-none">
+        <EncuentrosTab />
       </q-tab-panel>
     </q-tab-panels>
   </q-page>
@@ -53,9 +63,15 @@ import {
   COMUNIDAD_TABS,
   type ComunidadTab,
 } from 'src/constants/comunidad';
-import { COMUNIDAD_FOTOS_ROLES, COMUNIDAD_REGALOS_ROLES } from 'src/config/templo-config';
+import {
+  COMUNIDAD_ENCUENTROS_ROLES,
+  COMUNIDAD_FOTOS_ROLES,
+  COMUNIDAD_REGALOS_ROLES,
+} from 'src/config/templo-config';
+import { ENCUENTROS_ADMIN_COPY } from 'src/constants/encuentros-copy';
 import FotosTab from 'src/components/comunidad/FotosTab.vue';
 import RegalosTab from 'src/components/comunidad/RegalosTab.vue';
+import EncuentrosTab from 'src/components/comunidad/EncuentrosTab.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -70,12 +86,17 @@ const canSeeRegalos = computed(() => {
   const role = authStore.user?.role;
   return role !== undefined && COMUNIDAD_REGALOS_ROLES.includes(role);
 });
+const canSeeEncuentros = computed(() => {
+  const role = authStore.user?.role;
+  return role !== undefined && COMUNIDAD_ENCUENTROS_ROLES.includes(role);
+});
 
 /** Pestañas que el rol ve, en el orden de la barra. */
 const visibleTabs = computed<ComunidadTab[]>(() => {
   const tabs: ComunidadTab[] = [];
   if (canSeeFotos.value) tabs.push(COMUNIDAD_TABS.fotos);
   if (canSeeRegalos.value) tabs.push(COMUNIDAD_TABS.regalos);
+  if (canSeeEncuentros.value) tabs.push(COMUNIDAD_TABS.encuentros);
   return tabs;
 });
 
