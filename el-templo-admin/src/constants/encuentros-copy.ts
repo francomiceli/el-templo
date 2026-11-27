@@ -398,6 +398,11 @@ export const ENCUENTROS_ADMIN_COPY = {
     return `Cupo de ${n} lugares`;
   },
 
+  /** Título del diálogo de anotados: "Fiesta de fin de año · sáb 19 dic". */
+  attendeesDialogTitle(title: string, dateShort: string): string {
+    return `${title} · ${dateShort}`;
+  },
+
   /** "1.º" de la lista de espera. */
   positionLabel(n: number): string {
     return `${n}.º`;

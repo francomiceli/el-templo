@@ -231,9 +231,19 @@ export const PHOTO_REVIEW_ROLES: AdminRole[] = [
  */
 export const COMUNIDAD_FOTOS_ROLES: AdminRole[] = PHOTO_REVIEW_ROLES;
 export const COMUNIDAD_REGALOS_ROLES: AdminRole[] = ['owner', 'admin', 'admin_sede'];
+/**
+ * Pestaña Encuentros (fase 219, D-19): la ven dueño, admin y admin_sede (este último solo de las sedes
+ * convocadas, lo recorta el API); solo dueño y admin crean, editan, suman fechas y cancelan. Espeja los
+ * roles de `/api/admin/encuentros`. Coach y recepción no la ven.
+ */
+export const COMUNIDAD_ENCUENTROS_ROLES: AdminRole[] = ['owner', 'admin', 'admin_sede'];
+export const COMUNIDAD_ENCUENTROS_WRITE_ROLES: AdminRole[] = ['owner', 'admin'];
 /** "Comunidad" se muestra si el rol ve al menos una pestaña (profes: ninguna, no aparece). */
 export const COMUNIDAD_ROLES: AdminRole[] = ALL_STAFF_ROLES.filter(
-  (role) => COMUNIDAD_FOTOS_ROLES.includes(role) || COMUNIDAD_REGALOS_ROLES.includes(role)
+  (role) =>
+    COMUNIDAD_FOTOS_ROLES.includes(role) ||
+    COMUNIDAD_REGALOS_ROLES.includes(role) ||
+    COMUNIDAD_ENCUENTROS_ROLES.includes(role)
 );
 
 /**
