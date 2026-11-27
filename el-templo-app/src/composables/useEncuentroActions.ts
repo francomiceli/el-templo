@@ -115,10 +115,11 @@ export function useEncuentroActions() {
     }
   }
 
-  /** Reservable: lleva a Reservas con la fecha y el horario ya ubicados (`?fecha=&horario=`). */
+  /** Reservable: lleva a Reservas con la fecha, el horario y la sede ya ubicados (`?fecha=&horario=&sede=`). */
   function goToReservas(e: MemberEncuentro): void {
     const query: Record<string, string> = { fecha: e.date }
     if (e.scheduleId !== null) query.horario = String(e.scheduleId)
+    if (e.place.branchId !== null) query.sede = String(e.place.branchId)
     void router.push({ name: 'reservas', query })
   }
 

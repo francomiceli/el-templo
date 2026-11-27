@@ -205,7 +205,11 @@
               v-for="slot in section.slots"
               :key="slot.id"
               class="slot-card"
-              :class="slotCardClass(slot)"
+              :data-schedule-id="slot.id"
+              :class="[
+                slotCardClass(slot),
+                { 'slot-card--highlight': highlightedScheduleId === slot.id },
+              ]"
               @click="onPartnerSlotTap(slot)"
             >
               <div class="slot-card__time">
@@ -430,7 +434,11 @@
               v-for="slot in section.slots"
               :key="slot.id"
               class="slot-card"
-              :class="slotCardClass(slot)"
+              :data-schedule-id="slot.id"
+              :class="[
+                slotCardClass(slot),
+                { 'slot-card--highlight': highlightedScheduleId === slot.id },
+              ]"
               @click="onTrialSlotTap(slot)"
             >
               <div class="slot-card__time">
@@ -663,7 +671,12 @@
             v-for="slot in section.slots"
             :key="slot.id"
             class="slot-card"
-            :class="[slotCardClass(slot), 'slot-card--stacked']"
+            :data-schedule-id="slot.id"
+            :class="[
+              slotCardClass(slot),
+              'slot-card--stacked',
+              { 'slot-card--highlight': highlightedScheduleId === slot.id },
+            ]"
             @click="onSlotTap(slot)"
           >
             <div class="slot-card__top">
@@ -1100,7 +1113,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import { useQuasar } from 'quasar'
 import TemploLoader from 'src/components/TemploLoader.vue'
@@ -1113,6 +1127,8 @@ import MemberAvatar from 'src/components/MemberAvatar.vue'
 import TurnoHeader from 'src/components/TurnoHeader.vue'
 import { splitDaySections } from 'src/utils/turno-sections'
 import { needsExplicitGridLoad } from 'src/utils/reservas-initial-load'
+import { deepLinkWeekAndDay, parseReservasDeepLink } from 'src/utils/reservas-deep-link'
+import { prefersReducedMotion } from 'src/utils/reduced-motion'
 import {
   availabilityLevel as availabilityLevelFor,
   availabilityText as availabilityTextFor,
@@ -1206,6 +1222,18 @@ const myAttendance = ref<AttendanceWeekRecord[]>([])
 const branchTimezone = ref<string>('America/Argentina/Buenos_Aires')
 const weekStart = ref<Date>(getMondayInTz(branchTimezone.value))
 const selectedDay = ref<DayOfWeek>(getTodayDow(branchTimezone.value))
+
+// ─── Salto desde un encuentro reservable (fase 219, EVT-04) ─────────
+// `?fecha=&horario=&sede=` ubica la sede, la semana y el día, y resalta la card 2 s.
+// Nunca reserva sola: el alumno toca "Reservar" en la card de siempre.
+const route = useRoute()
+const router = useRouter()
+const HIGHLIGHT_MS = 2000
+const highlightedScheduleId = ref<number | null>(null)
+let pendingHighlight: number | null = null
+// Mientras vale, `loadGrid` no pisa la semana elegida por el salto al adoptar la zona horaria.
+let deepLinkWeekPinned = false
+let highlightTimer: ReturnType<typeof setTimeout> | null = null
 
 // ─── Multi-branch ───────────────────────────────────────────────────
 const branches = ref<BranchOption[]>([])
@@ -2473,10 +2501,11 @@ async function loadGrid() {
     // display Monday-in-AR slots.
     const prevTz = branchTimezone.value
     branchTimezone.value = data.branchTimezone
-    if (data.branchTimezone !== prevTz) {
+    if (data.branchTimezone !== prevTz && !deepLinkWeekPinned) {
       weekStart.value = getMondayInTz(data.branchTimezone)
       selectedDay.value = getTodayDow(data.branchTimezone)
     }
+    deepLinkWeekPinned = false
 
     slots.value = data.slots
     holidays.value = data.holidays
@@ -2489,8 +2518,27 @@ async function loadGrid() {
     $q.notify({ type: 'negative', message })
     log.error('Failed to load grid', { error: message })
   } finally {
+    deepLinkWeekPinned = false
     loading.value = false
   }
+  // Con la grilla ya pintada (loading en false), resalta el horario del salto.
+  const target = pendingHighlight
+  pendingHighlight = null
+  if (target !== null) await highlightSlot(target)
+}
+
+/** Lleva la card a la vista y la resalta 2 s. Si el horario no está en la grilla, no hace nada. */
+async function highlightSlot(scheduleId: number): Promise<void> {
+  await nextTick()
+  const el = document.querySelector<HTMLElement>(`[data-schedule-id="${scheduleId}"]`)
+  if (!el) return
+  el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })
+  highlightedScheduleId.value = scheduleId
+  if (highlightTimer) clearTimeout(highlightTimer)
+  highlightTimer = setTimeout(() => {
+    highlightedScheduleId.value = null
+    highlightTimer = null
+  }, HIGHLIGHT_MS)
 }
 
 // Único que pide la grilla al cambiar la sede (fase 203, R-1): quien asigna
@@ -2510,6 +2558,11 @@ watch(trialBranchId, () => {
 })
 
 onMounted(async () => {
+  // Salto desde un encuentro reservable: se lee ya y se limpia la query para no repetirlo.
+  const deepLink = parseReservasDeepLink(route.query)
+  const deepLinkTarget = deepLink ? deepLinkWeekAndDay(deepLink.date) : null
+  if (Object.keys(route.query).length > 0) void router.replace({ name: 'reservas', query: {} })
+
   let trialFromStore = false
   if (!userStore.subscription && !userStore.subscriptionLoading) {
     await userStore.loadSubscription()
@@ -2575,16 +2628,28 @@ onMounted(async () => {
   if (isMultiBranch.value) {
     try {
       branches.value = await getBranches()
-      selectedBranchId.value = userStore.profile?.branchId ?? null
+      // La sede del salto solo vale si es una de las que el alumno puede elegir.
+      const linkBranch =
+        deepLink?.branchId != null && branches.value.some((b) => b.id === deepLink.branchId)
+          ? deepLink.branchId
+          : null
+      selectedBranchId.value = linkBranch ?? userStore.profile?.branchId ?? null
     } catch {
       // fall through
     }
+  }
+  if (deepLink && deepLinkTarget) {
+    weekStart.value = new Date(`${deepLinkTarget.mondayIso}T12:00:00Z`)
+    selectedDay.value = deepLinkTarget.dayOfWeek
+    deepLinkWeekPinned = true
+    pendingHighlight = deepLink.scheduleId
   }
   // Si la sede cambió, el watch de selectedBranchId ya pide la grilla (una vez).
   if (needsExplicitGridLoad(prevBranch, selectedBranchId.value)) loadGrid()
 })
 
 onBeforeUnmount(() => {
+  if (highlightTimer) clearTimeout(highlightTimer)
   cleanup()
   cleanupCommunityApi()
 })
@@ -3379,6 +3444,22 @@ onBeforeUnmount(() => {
       outline: 2px solid $pd-ink;
       outline-offset: 2px;
     }
+  }
+}
+
+// Salto desde un encuentro (fase 219): anillo terracota 2 s, sin reservar.
+.slot-card--highlight {
+  box-shadow:
+    0 0 0 2px #96593a,
+    0 6px 18px rgba(150, 89, 58, 0.06);
+  transition:
+    background 0.15s ease,
+    box-shadow 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-card--highlight {
+    transition: none;
   }
 }
 
