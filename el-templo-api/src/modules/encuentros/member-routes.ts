@@ -1,0 +1,88 @@
+// Module: encuentros — rutas del alumno (fase 219, plan 05)
+//
+// Registradas bajo `/api/members/encuentros`:
+//   POST   /:id/attend   "Asisto" (con `waitlist: true` pide la lista de espera)
+//   DELETE /:id/attend   darse de baja
+//
+// Privacidad y seguridad (T-219-18): ninguna ruta acepta un id de usuario. El
+// `userId` sale SIEMPRE de `request.user.userId`. Las reglas viven en
+// `EncuentrosSignupService` y se revalidan en cada pedido; la app no decide nada.
+// Los rechazos salen por `sendEncuentroError`, que conserva el `code`.
+//
+// Topes (DP-42): por IP en `config.rateLimit` y por usuario en el `preHandler`
+// (el Wi-Fi de la sede es compartido). Frenan el vaivén de Aura "Asisto" y baja.
+
+import type { FastifyPluginAsync } from "fastify";
+import { attachCountryScope } from "../shared/country-scope";
+import { perUserRateLimit } from "../shared/per-user-rate-limit";
+import { RATE_LIMITS } from "../shared/rate-limits";
+import { assertTenant } from "../shared/tenant";
+import { sendEncuentroError } from "./errors";
+import {
+  memberAttendSchema,
+  memberLeaveSchema,
+  type AdminIdParams,
+  type AttendBody,
+} from "./schemas";
+import { EncuentrosSignupService } from "./signup-service";
+
+export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.addHook("onRequest", async (request, reply) => {
+    await fastify.authenticate(request, reply);
+    if (reply.sent) return;
+    await attachCountryScope(request, fastify.db);
+  });
+
+  const signup = new EncuentrosSignupService(fastify);
+
+  // POST /:id/attend — "Asisto". Idempotente.
+  fastify.post<{ Params: AdminIdParams; Body: AttendBody | undefined }>(
+    "/:id/attend",
+    {
+      schema: memberAttendSchema,
+      config: { rateLimit: RATE_LIMITS.encuentroAttend },
+      preHandler: perUserRateLimit(
+        fastify,
+        RATE_LIMITS.encuentroAttendPerUser,
+        "encuentro-attend",
+      ),
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "encuentros.member.attend");
+        return await signup.attend(
+          ctx,
+          request.user.userId,
+          request.params.id,
+          { waitlist: request.body?.waitlist === true },
+        );
+      } catch (err: unknown) {
+        sendEncuentroError(err, reply, request.log, "encuentros.member.attend");
+      }
+    },
+  );
+
+  // DELETE /:id/attend — darse de baja. Idempotente.
+  fastify.delete<{ Params: AdminIdParams }>(
+    "/:id/attend",
+    {
+      schema: memberLeaveSchema,
+      config: { rateLimit: RATE_LIMITS.encuentroAttend },
+      preHandler: perUserRateLimit(
+        fastify,
+        RATE_LIMITS.encuentroAttendPerUser,
+        "encuentro-attend",
+      ),
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "encuentros.member.leave");
+        return await signup.leave(ctx, request.user.userId, request.params.id);
+      } catch (err: unknown) {
+        sendEncuentroError(err, reply, request.log, "encuentros.member.leave");
+      }
+    },
+  );
+};
+
+export default encuentrosMemberRoutes;

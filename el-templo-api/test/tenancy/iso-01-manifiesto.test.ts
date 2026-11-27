@@ -515,7 +515,10 @@ import {
 // GET /schedules, GET /:id, POST / y POST /cover-upload-url de
 // `/api/admin/encuentros`, las 5 `tenant-scoped` (`assertTenant` + `tenantWhere`
 // en el servicio).
-const ENTRADAS_BASELINE = 613;
+// 2026-11-27: 613 -> 615 por la inscripción del alumno a encuentros (fase 219,
+// plan 05): POST y DELETE /api/members/encuentros/:id/attend, las 2
+// `tenant-scoped` (`assertTenant` + `tenantWhere`/`tenantValues` en el servicio).
+const ENTRADAS_BASELINE = 615;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -658,7 +661,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 613 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 615 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

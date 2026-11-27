@@ -59,4 +59,11 @@ export const RATE_LIMITS = {
    */
   auraCelebration: { max: 120, timeWindow: "1 minute" },
   auraCelebrationPerUser: { max: 20, timeWindow: "1 minute" },
+  /**
+   * Fase 219 DP-42: anotarse y darse de baja de un encuentro (mismo tope para los
+   * dos). Por IP en `config` (Wi-Fi compartido en la sede) y por usuario en el
+   * `preHandler`: frena el vaivén de Aura "Asisto" y baja.
+   */
+  encuentroAttend: { max: 30, timeWindow: "1 minute" },
+  encuentroAttendPerUser: { max: 20, timeWindow: "1 minute" },
 } as const;

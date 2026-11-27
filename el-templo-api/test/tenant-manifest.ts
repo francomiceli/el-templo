@@ -1223,6 +1223,15 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "tenant-scoped",
   },
 
+  // ── encuentros del alumno ─────────────────────────────────────────────────
+  // Fase 219 (plan 05, EVT-02/EVT-05): el alumno se anota ("Asisto", con lista
+  // de espera si la pide) y se da de baja. Core, sin `moduleScope` (el Aura se
+  // acredita solo si `templo-gamification` está prendido, adentro del servicio).
+  // `userId` SIEMPRE de `request.user`; `assertTenant` + `tenantWhere` /
+  // `tenantValues` en el servicio.
+  "POST /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },
+  "DELETE /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },
+
   // ── /api/communications/tv ────────────────────────────────────────────────
   // Fase 193 Plan 07 (COM-04, D-24/D-29): CRUD admin de avisos de TV + lectura
   // del activo por sede para el control del profe. Entidad APARTE de
