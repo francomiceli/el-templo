@@ -233,6 +233,7 @@ import { useProgressionStore } from 'src/modules/progression/stores/progressionS
 import { useCommunicationsStore } from 'src/stores/useCommunicationsStore'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
+import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useSponsorsStore } from 'src/stores/useSponsorsStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import { useStretchStore } from 'src/stores/useStretchStore'
@@ -270,6 +271,7 @@ const progressionStore = useProgressionStore()
 const communicationsStore = useCommunicationsStore()
 const avisosStore = useAvisosStore()
 const novedadesStore = useNovedadesStore()
+const encuentrosStore = useEncuentrosStore()
 const sponsorsStore = useSponsorsStore()
 const todayBookingStore = useTodayBookingStore()
 const stretchStore = useStretchStore()
@@ -319,6 +321,8 @@ watch(
       avisosStore.reset()
       // Novedades de Mi Templo: la próxima sesión (otro socio/sede) arranca de cero.
       novedadesStore.reset()
+      // Encuentros (fase 219, T-219-37): el próximo encuentro y su estado no se arrastran al siguiente socio.
+      encuentrosStore.reset()
       // Patrocinadores (D-20): el feed (y sus vistas) de un socio no se arrastra al siguiente.
       sponsorsStore.reset()
       // Reservas del socio anterior + reloj: nada vivo tras el logout.
@@ -603,8 +607,6 @@ function isTabActive(tab: MobileTab): boolean {
   }
   return route.path.startsWith(tabTo)
 }
-
-
 </script>
 
 <style scoped lang="scss">
