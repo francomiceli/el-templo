@@ -709,15 +709,18 @@ export class EncuentrosAdminService {
         }
       }
 
-      await tx
-        .update(schema.encuentros)
-        .set(changes)
-        .where(
-          and(
-            tenantWhere(schema.encuentros, ctx),
-            eq(schema.encuentros.id, e.id),
-          ),
-        );
+      // Un cuerpo que repite lo que ya está (por ejemplo la misma fecha) no deja nada para escribir.
+      if (Object.keys(changes).length > 0) {
+        await tx
+          .update(schema.encuentros)
+          .set(changes)
+          .where(
+            and(
+              tenantWhere(schema.encuentros, ctx),
+              eq(schema.encuentros.id, e.id),
+            ),
+          );
+      }
 
       // DP-19: con más lugar (o sin cupo) entra la lista de espera, en orden.
       let promoted: Array<{ inscripcionId: number; userId: number }> = [];
