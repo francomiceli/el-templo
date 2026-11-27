@@ -97,6 +97,26 @@ export interface CoverUploadBody {
   filename: string;
 }
 
+// ── Tipos del alumno (plan 05) ──
+
+export interface AttendBody {
+  waitlist?: boolean;
+}
+
+export interface AttendResult {
+  state: "asiste" | "espera";
+  waitlistPosition: number | null;
+  auraAwarded: number;
+  goingCount: number;
+  waitlistCount: number;
+}
+
+export interface LeaveResult {
+  auraRemoved: number;
+  goingCount: number;
+  waitlistCount: number;
+}
+
 // ── Piezas reutilizadas ──
 
 const nullableInt = { type: ["integer", "null"] } as const;
@@ -324,6 +344,54 @@ export const coverUploadSchema = {
         publicUrl: { type: "string" },
       },
       required: ["uploadUrl", "publicUrl"],
+      additionalProperties: false,
+    },
+  },
+};
+
+// ── Schemas de ruta del alumno ──
+
+/** Pedido de anotarse: el cuerpo es opcional y solo conoce `waitlist`. */
+export const memberAttendSchema = {
+  params: idParams,
+  body: {
+    type: "object",
+    properties: { waitlist: { type: "boolean" } },
+    additionalProperties: false,
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        state: { type: "string", enum: ["asiste", "espera"] },
+        waitlistPosition: nullableInt,
+        auraAwarded: { type: "integer" },
+        goingCount: { type: "integer" },
+        waitlistCount: { type: "integer" },
+      },
+      required: [
+        "state",
+        "waitlistPosition",
+        "auraAwarded",
+        "goingCount",
+        "waitlistCount",
+      ],
+      additionalProperties: false,
+    },
+  },
+};
+
+export const memberLeaveSchema = {
+  params: idParams,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        auraRemoved: { type: "integer" },
+        goingCount: { type: "integer" },
+        waitlistCount: { type: "integer" },
+      },
+      required: ["auraRemoved", "goingCount", "waitlistCount"],
       additionalProperties: false,
     },
   },
