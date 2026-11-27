@@ -7,6 +7,7 @@ function baseInput(over: Partial<MiTemploSlotsInput> = {}): MiTemploSlotsInput {
     deadlinePassed: false,
     todayKind: 'presencial-turno',
     novedades: { loaded: true, ok: true, count: 2 },
+    encuentro: { loaded: true, ok: true, count: 1 },
     sponsors: { loaded: true, ok: true, count: 3 },
     checkIn: { settled: true, ok: true, questions: 3 },
     week: { loaded: true, ok: true, hasData: true },
@@ -105,6 +106,71 @@ describe('resolveMiTemploSlots', () => {
         baseInput({ novedades: { loaded: false, ok: null, count: 0 } }),
       )
       expect(s.records.novedades).toBeUndefined()
+    })
+  })
+
+  describe('Próximo encuentro (fase 219)', () => {
+    const pending = { loaded: false, ok: null, count: 0 }
+
+    it('sin respuesta y la última vez hubo tarjeta: esqueleto', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ encuentro: pending, hadContent: { encuentro: true } }),
+      )
+      expect(s.encuentro).toBe('skeleton')
+    })
+
+    it('sin respuesta y la última vez no hubo tarjeta (o sin flag): oculta, sin esqueleto', () => {
+      expect(
+        resolveMiTemploSlots(baseInput({ encuentro: pending, hadContent: { encuentro: false } }))
+          .encuentro,
+      ).toBe('hidden')
+      expect(resolveMiTemploSlots(baseInput({ encuentro: pending })).encuentro).toBe('hidden')
+    })
+
+    it('con tope vencido y sin respuesta: oculta aunque la última vez hubo tarjeta', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          deadlinePassed: true,
+          encuentro: pending,
+          hadContent: { encuentro: true },
+        }),
+      )
+      expect(s.encuentro).toBe('hidden')
+    })
+
+    it('respondió con un encuentro: contenido y registra true', () => {
+      const s = resolveMiTemploSlots(baseInput())
+      expect(s.encuentro).toBe('content')
+      expect(s.records.encuentro).toBe(true)
+    })
+
+    it('respondió bien sin encuentros: oculta y registra false (el esqueleto no vuelve)', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          encuentro: { loaded: true, ok: true, count: 0 },
+          hadContent: { encuentro: true },
+        }),
+      )
+      expect(s.encuentro).toBe('hidden')
+      expect(s.records.encuentro).toBe(false)
+    })
+
+    it('carga fallida: oculta, sin esqueleto colgado y sin tocar el flag (Pitfall 6)', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          encuentro: { loaded: true, ok: false, count: 0 },
+          hadContent: { encuentro: true },
+        }),
+      )
+      expect(s.encuentro).toBe('hidden')
+      expect('encuentro' in s.records).toBe(false)
+    })
+
+    it('el encuentro no mueve el lugar de Novedades ni el de los demás', () => {
+      const s = resolveMiTemploSlots(baseInput({ encuentro: pending }))
+      expect(s.novedades).toBe('content')
+      expect(s.sponsors).toBe('content')
+      expect(s.checkIn).toBe('content')
     })
   })
 
@@ -335,17 +401,18 @@ describe('resolveMiTemploSlots', () => {
   describe('Flags (D-03)', () => {
     it('records solo contiene booleanos y claves conocidas', () => {
       const s = resolveMiTemploSlots(baseInput())
-      const known = ['novedades', 'sponsors', 'checkIn', 'weekStrip', 'evaluation']
+      const known = ['novedades', 'encuentro', 'sponsors', 'checkIn', 'weekStrip', 'evaluation']
       for (const [key, value] of Object.entries(s.records)) {
         expect(known).toContain(key)
         expect(typeof value).toBe('boolean')
       }
     })
 
-    it('todo resuelto y OK registra las cinco cards', () => {
+    it('todo resuelto y OK registra las seis cards', () => {
       const s = resolveMiTemploSlots(baseInput())
       expect(s.records).toEqual({
         novedades: true,
+        encuentro: true,
         sponsors: true,
         checkIn: true,
         weekStrip: true,

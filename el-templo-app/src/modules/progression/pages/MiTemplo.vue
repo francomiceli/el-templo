@@ -4,8 +4,8 @@
          de error. Cada card reserva su lugar (esqueleto) o degrada sola; un fallo de stats solo se
          avisa con el toast de `fetchStats`.
          Orden fijo de la pila (fase 199, D-02):
-         card de hoy → Novedades → Registro del día → Patrocinadores → Tus sesiones
-         (con la evaluación si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
+         card de hoy → Novedades → Próximo encuentro (fase 219) → Registro del día → Patrocinadores →
+         Tus sesiones (con la evaluación si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
     <div
       class="mi-templo__content"
       :class="{ 'mi-templo__content--fab': todayBookingStore.fabVisible }"
@@ -32,6 +32,26 @@
         label="Cargando novedades"
       />
       <NovedadesCard v-else-if="slots.novedades === 'content'" />
+
+      <!-- Próximo encuentro (fase 219, D-20): el más cercano que todavía no empezó, debajo de Novedades.
+           Sin encuentros o con la carga fallida no aparece nada. Reserva el lugar con esqueleto solo si
+           la última vez hubo tarjeta. "Asisto" anota de un toque; el resto de la tarjeta abre la página. -->
+      <CardSkeleton
+        v-if="slots.encuentro === 'skeleton'"
+        :height="ENCUENTRO_SKELETON_PX"
+        :radius="16"
+        :label="ENCUENTROS_COPY.loadingCard"
+      />
+      <EncuentroCard
+        v-else-if="slots.encuentro === 'content' && encuentrosStore.next"
+        :encuentro="encuentrosStore.next"
+        :kicker="ENCUENTROS_COPY.kicker"
+        :now="todayBookingStore.now"
+        :busy="encuentroActions.busyId.value === encuentrosStore.next.id"
+        @open="onOpenEncuentro"
+        @attend="onAttendEncuentro"
+        @reserve="onReserveEncuentro"
+      />
 
       <!-- Registro del día (D-07): una pregunta por vez, colapsa a una línea. Se oculta
            para quien nunca tuvo plan (sin-plan-nunca), como el sketch. -->
@@ -196,6 +216,7 @@ import GeneralContent from '../components/GeneralContent.vue'
 import ProgramCtaCard from 'src/modules/programs/components/ProgramCtaCard.vue'
 import PermissionBanner from '../components/PermissionBanner.vue'
 import NovedadesCard from '../components/NovedadesCard.vue'
+import EncuentroCard from '../components/EncuentroCard.vue'
 import SponsorsCarousel from '../components/SponsorsCarousel.vue'
 import SponsorSheet from '../components/SponsorSheet.vue'
 import MemberCard from '../components/MemberCard.vue'
@@ -205,6 +226,9 @@ import AvisoCard from '../components/AvisoCard.vue'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useCardHadContentStore } from 'src/stores/useCardHadContentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
+import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
+import { useEncuentroActions } from 'src/composables/useEncuentroActions'
+import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import { useSponsorsStore, type Sponsor } from 'src/stores/useSponsorsStore'
 import { useNotificationStore } from 'src/stores/useNotificationStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
@@ -226,6 +250,8 @@ import { useRouter } from 'vue-router'
 // que al llegar el dato no salte el layout. Si cambia el diseño de una card, se actualiza acá.
 /** NovedadesCard: borde 2 + encabezado (padding 12+2, línea de 16) + stage fijo 62 + barra de progreso 3. */
 const NOVEDADES_SKELETON_PX = 97
+/** EncuentroCard (sin aviso): borde 2 + encabezado 28 (padding 12 + línea de 16) + cuerpo 100 (8 + miniatura 80 + 12) + pie 64. Con aviso suma 36, que el esqueleto no reserva. */
+const ENCUENTRO_SKELETON_PX = 194
 /** CheckInPanel en su primer estado del día (pregunta + control): borde 2 + padding 12+14 + título 24 + pregunta 8+26 + control 10+44. */
 const CHECKIN_SKELETON_PX = 140
 /** SponsorsCarousel: el `min-height` de `.sp-card`. */
@@ -243,6 +269,8 @@ const progressionStore = useProgressionStore()
 const userStore = useUserStore()
 const avisosStore = useAvisosStore()
 const novedadesStore = useNovedadesStore()
+const encuentrosStore = useEncuentrosStore()
+const encuentroActions = useEncuentroActions()
 const sponsorsStore = useSponsorsStore()
 const cardFlags = useCardHadContentStore()
 const { fetchStats, requestEvaluation } = useProgressionApi()
@@ -589,6 +617,12 @@ const slots = computed(() => {
       ok: novedadesStore.lastLoadOk,
       count: novedadesStore.novedades.length,
     },
+    // Fase 219: la tarjeta del próximo encuentro. Solo booleanos y un conteo (D-03).
+    encuentro: {
+      loaded: encuentrosStore.loaded,
+      ok: encuentrosStore.lastLoadOk,
+      count: encuentrosStore.next === null ? 0 : 1,
+    },
     sponsors: {
       loaded: sponsorsStore.loaded,
       ok: sponsorsStore.lastLoadOk,
@@ -613,6 +647,23 @@ const slots = computed(() => {
     hadContent: cardFlags.map,
   })
 })
+
+// Fase 219: acciones de la tarjeta del próximo encuentro. Leen `encuentrosStore.next` al momento del
+// toque (no se capturan en la plantilla) para no actuar sobre un encuentro que cambió mientras tanto.
+function onOpenEncuentro(): void {
+  const next = encuentrosStore.next
+  if (next) encuentroActions.openEncuentro(next.id)
+}
+
+async function onAttendEncuentro(waitlist: boolean): Promise<void> {
+  const next = encuentrosStore.next
+  if (next) await encuentroActions.attend(next, waitlist)
+}
+
+function onReserveEncuentro(): void {
+  const next = encuentrosStore.next
+  if (next) encuentroActions.goToReservas(next)
+}
 
 // Fase 213 (D-15): `card_seen` la primera vez que la card muestra "Estirar". `markCardSeen` es
 // idempotente por día y fail-open, así que este watch solo avisa cuando el botón aparece.
@@ -648,6 +699,9 @@ onMounted(() => {
   // Novedades (D-12): fail-open, en cada montaje de Mi Templo. No hay
   // pull-to-refresh en esta página, así que no hay un segundo punto de carga.
   void novedadesStore.load()
+  // Próximo encuentro (fase 219): fail-open y sin `await`. Sin encuentros o con la carga fallida la
+  // tarjeta no aparece (el store deja `next` en null y se loguea).
+  void encuentrosStore.load()
   // Patrocinadores (D-20): fail-open; el feed ya viene filtrado por país y vigencia.
   void sponsorsStore.load()
   // Estiramiento post-clase (fase 213): fail-open y sin `await`. La card arranca en `none` (= como
@@ -675,6 +729,7 @@ onMounted(() => {
 onUnmounted(() => {
   disposed = true
   deadline.cleanup()
+  encuentroActions.cleanup()
 })
 </script>
 

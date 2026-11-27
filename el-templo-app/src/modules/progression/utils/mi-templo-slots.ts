@@ -20,9 +20,10 @@ import { resolveSlot, type SlotState } from 'src/utils/load-slot'
 import type { CardKey } from 'src/composables/useCardHadContentStorage'
 import type { TodayCardKind } from './today-card'
 
-/** Las cinco cards con flag, en el orden de la pila. */
+/** Las seis cards con flag, en el orden de la pila. */
 export const MI_TEMPLO_CARD_KEYS: readonly CardKey[] = [
   'novedades',
+  'encuentro',
   'checkIn',
   'sponsors',
   'weekStrip',
@@ -36,6 +37,8 @@ export interface MiTemploSlotsInput {
   todayKind: TodayCardKind
   /** `loaded`: respondió al menos una vez. `ok`: la ÚLTIMA respuesta fue 2xx (null = nunca respondió). */
   novedades: { loaded: boolean; ok: boolean | null; count: number }
+  /** Fase 219: próximo encuentro. `count` = 1 si hay encuentro, 0 si no (nunca el contenido, D-03). */
+  encuentro: { loaded: boolean; ok: boolean | null; count: number }
   sponsors: { loaded: boolean; ok: boolean | null; count: number }
   /** `settled`/`ok` de los check-ins de hoy; `questions` = preguntas ya ordenadas (0 sin estado). */
   checkIn: { settled: boolean; ok: boolean | null; questions: number }
@@ -54,6 +57,8 @@ export interface MiTemploSlotsInput {
 
 export interface MiTemploSlots {
   novedades: SlotState
+  /** Fase 219: "Próximo encuentro", justo debajo de Novedades. */
+  encuentro: SlotState
   checkIn: SlotState
   sponsors: SlotState
   weekStrip: SlotState
@@ -73,6 +78,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const todayDefinitive = todayResolved && i.todayKind !== 'neutral'
 
   const novedadesHas = i.novedades.count > 0
+  const encuentroHas = i.encuentro.count > 0
   const sponsorsHas = i.sponsors.count > 0
   const checkInHas = i.checkIn.questions > 0 && !neverHadPlan
   // Sin ninguna respuesta buena, "0 sesiones esta semana" sería inventar: se oculta (D-16).
@@ -83,6 +89,15 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
     settled: i.novedades.loaded,
     hasContent: novedadesHas,
     hadContentLastTime: i.hadContent.novedades === true,
+    deadlinePassed,
+  })
+  // Una falla de carga no es "no hay encuentro": el store deja `next` en null y `ok` en false, la
+  // tarjeta no aparece y el flag no se pisa (Pitfall 6).
+  const encuentro = resolveSlot({
+    reserve: 'if-had-content',
+    settled: i.encuentro.loaded,
+    hasContent: encuentroHas,
+    hadContentLastTime: i.hadContent.encuentro === true,
     deadlinePassed,
   })
   const sponsors = resolveSlot({
@@ -129,10 +144,11 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
 
   const records: Partial<Record<CardKey, boolean>> = {}
   if (i.novedades.loaded && i.novedades.ok === true) records.novedades = novedadesHas
+  if (i.encuentro.loaded && i.encuentro.ok === true) records.encuentro = encuentroHas
   if (i.sponsors.loaded && i.sponsors.ok === true) records.sponsors = sponsorsHas
   if (i.checkIn.settled && i.checkIn.ok === true && todayDefinitive) records.checkIn = checkInHas
   if (i.stats.loaded && i.stats.ok === true) records.evaluation = i.stats.evaluationVisible
   if (i.week.loaded && i.week.ok && todayDefinitive) records.weekStrip = weekHas
 
-  return { novedades, checkIn, sponsors, weekStrip, evaluation, paraVos, records }
+  return { novedades, encuentro, checkIn, sponsors, weekStrip, evaluation, paraVos, records }
 }
