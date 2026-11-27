@@ -176,3 +176,8 @@ abre Mi Templo; la nueva abre la página (Hallazgo 1). Textos: `ENCUENTRO_NOTICE
 ## Lecciones de la fase 219
 
 (El orquestador agrega acá una línea por plan ejecutado.)
+
+- (plan 01) Schema en `el-templo-api/src/db/schema/encuentros.ts`: `encuentroGrupos`, `encuentros`, `encuentroInscripciones` (tipos `EncuentroGrupoRow`, `EncuentroRow`, `EncuentroInscripcionRow`). `encuentroInscripciones.liveSlot` es columna generada: nunca se escribe. Inscripción viva duplicada (`asiste`/`espera`) da `ER_DUP_ENTRY`; las bajas quedan como historial y volver a anotarse es fila nueva. Migración 0364 tomada; la 0365 es del plan 03.
+- (plan 01) SQL crudo en tests sobre tablas strict: `tenant_id = ?` en CADA `WHERE` de SELECT/UPDATE/DELETE (el sentinel lanza con `WHERE id = ?` solo). Para sembrar alumnos en tests de migraciones sirve `createTestMember` (modelo 0349).
+- (plan 01) `encuentros.branchId` no tiene cascada: un test que crea una sede con encuentros borra los encuentros antes que la sede en `afterAll`.
+- (plan 01) Conteos fijos de tenancy ahora 142/147/142; `tenant-tables`, `0192-0195` y `0196` quedaron "para CI" (setup colgado). Un vitest largo puede pasar a segundo plano a los ~180 s aunque se pase `timeout: 600000`: esperar la notificación, no relanzar.
