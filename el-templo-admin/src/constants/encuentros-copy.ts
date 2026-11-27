@@ -390,6 +390,18 @@ export const ENCUENTROS_ADMIN_COPY = {
       : `Si cambiás la fecha, la hora o el lugar, avisamos a los ${n} anotados de esta fecha.`;
   },
 
+  /** Día vacío del calendario que abre el paso a paso con esa fecha. */
+  createOnDayAria(dateLong: string): string {
+    return `Crear un encuentro el ${dateLong}`;
+  },
+
+  /** Barra del calendario para lectores de pantalla: "19:00 Fiesta, 14/20, cancelada". */
+  barAria(label: string, counter: string, cancelled: boolean): string {
+    return cancelled ? `${label}, ${counter}, cancelada` : `${label}, ${counter}`;
+  },
+
+  calendarAria: 'Calendario de encuentros',
+
   removeDateAria(dateLong: string): string {
     return `Quitar el ${dateLong}`;
   },
