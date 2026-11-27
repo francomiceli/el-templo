@@ -112,7 +112,21 @@
             :preview="preview"
             @patch="applyPatch"
           />
-          <!-- Plan 16 (tarea 2): paso 7 (Avisos y publicar). -->
+          <WizardStepAvisos
+            v-else-if="step === 6"
+            :form="form"
+            :editing="isEdit"
+            :going-count="goingCount"
+            :preview="preview"
+            @patch="applyPatch"
+          />
+
+          <div v-if="isLastStep && missing.length > 0" class="enc-missing" role="status">
+            <p class="enc-caption-strong enc-missing__title">{{ COPY.publish.missingTitle }}</p>
+            <ul class="enc-caption enc-missing__list">
+              <li v-for="message in missing" :key="message">{{ message }}</li>
+            </ul>
+          </div>
 
           <ul v-if="visibleErrors.length > 0" class="enc-caption enc-errors">
             <li v-for="message in visibleErrors" :key="message">{{ message }}</li>
@@ -141,6 +155,17 @@
           :label="COPY.nav.next"
           @click="onNext"
         />
+        <q-btn
+          v-else
+          color="primary"
+          unelevated
+          no-caps
+          class="enc-touch"
+          :label="isEdit ? COPY.publish.saveButton : COPY.publish.publishButton"
+          :loading="submitting"
+          :disable="missing.length > 0 || submitting"
+          @click="onSubmit"
+        />
       </div>
     </div>
   </div>
@@ -153,22 +178,27 @@ import { ENCUENTROS_ADMIN_COPY as COPY } from 'src/constants/encuentros-copy';
 import { useEncuentrosApi } from 'src/composables/useEncuentrosApi';
 import type { AdminEncuentroDetail, ReservableSchedule } from 'src/types/encuentros';
 import type { BranchOption } from 'src/types/member';
+import axios from 'axios';
 import { createLogger } from 'src/utils/logger';
 import {
   WIZARD_STEPS,
   emptyWizardForm,
   formFromDetail,
   isoWeekday,
+  missingForPublish,
   previewInputs,
   scheduleDayOfQdateDay,
   scheduleWeekdayName,
   shortDateEs,
   stepErrors,
   summaryPhrase,
+  toCreateBody,
+  toUpdateBody,
   weekdayPlural,
   type WizardContext,
   type WizardForm,
 } from 'src/utils/encuentro-wizard';
+import WizardStepAvisos from './wizard/WizardStepAvisos.vue';
 import WizardStepComo from './wizard/WizardStepComo.vue';
 import WizardStepCuando from './wizard/WizardStepCuando.vue';
 import WizardStepDonde from './wizard/WizardStepDonde.vue';
@@ -178,7 +208,7 @@ import WizardStepQuienes from './wizard/WizardStepQuienes.vue';
 
 const log = createLogger('EncuentroWizard');
 const $q = useQuasar();
-const { listSchedules } = useEncuentrosApi();
+const { listSchedules, create, update } = useEncuentrosApi();
 
 const props = withDefaults(
   defineProps<{
@@ -198,8 +228,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   exit: [];
-  // Los dos de abajo los dispara el plan 16 (publicar y guardar).
+  /** Se publicó el alta: el calendario salta al mes de la primera fecha. */
   published: [result: { firstDate: string; count: number }];
+  /** Se guardó la edición de una fecha: trae el detalle ya actualizado. */
   saved: [detail: AdminEncuentroDetail];
 }>();
 
@@ -218,6 +249,7 @@ const visited = ref(new Set<number>(isEdit.value ? WIZARD_STEPS.map((_, i) => i)
 /** Pasos que ya se dejaron atrás: desde ahí muestran su estado (hecho o con "!"). */
 const left = ref(new Set<number>(isEdit.value ? WIZARD_STEPS.map((_, i) => i) : []));
 const dirty = ref(false);
+const submitting = ref(false);
 const schedules = ref<ReservableSchedule[]>([]);
 
 const ctx = computed<WizardContext>(() => ({
@@ -290,6 +322,72 @@ function onExit(): void {
     ok: { label: COPY.confirm.leaveOk, flat: true, color: 'primary', noCaps: true },
     cancel: { label: COPY.confirm.leaveBack, flat: true, noCaps: true },
   }).onOk(() => emit('exit'));
+}
+
+// ── Publicar y guardar ──
+
+const isLastStep = computed(() => step.value === WIZARD_STEPS.length - 1);
+
+/** Lo que falta para publicar (pasos 1 a 6): mientras haya algo, el botón final queda apagado. */
+const missing = computed(() => missingForPublish(form, ctx.value));
+
+/** El mensaje en español del servidor (`response.data.message`), si vino. */
+function serverMessage(err: unknown): string | null {
+  if (!axios.isAxiosError(err)) return null;
+  const message: unknown = err.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : null;
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function publish(): Promise<void> {
+  const body = toCreateBody(form);
+  const result = await create(body);
+  $q.notify({ type: 'positive', message: COPY.publishedMessage(result.encuentroIds.length) });
+  dirty.value = false;
+  emit('published', {
+    firstDate: body.dates[0] ?? '',
+    count: result.encuentroIds.length,
+  });
+}
+
+async function saveChanges(detail: AdminEncuentroDetail): Promise<void> {
+  // Solo lo que cambió respecto de lo que se abrió; sin cambios no se llama al servidor (daría 400).
+  const body = toUpdateBody(formFromDetail(detail), form);
+  if (Object.keys(body).length === 0) {
+    emit('exit');
+    return;
+  }
+  const updated = await update(detail.id, body);
+  $q.notify({ type: 'positive', message: COPY.saved });
+  dirty.value = false;
+  emit('saved', updated);
+}
+
+async function onSubmit(): Promise<void> {
+  if (submitting.value || missing.value.length > 0) return;
+  const detail = isEdit.value ? props.detail : null;
+  submitting.value = true;
+  try {
+    if (detail) await saveChanges(detail);
+    else await publish();
+  } catch (err: unknown) {
+    // El paso a paso queda abierto con todo cargado. `useEncuentrosApi` ya registró el error.
+    log.warn('No se pudo enviar el encuentro', { error: errorText(err) });
+    const detailText = serverMessage(err);
+    $q.notify({
+      type: 'negative',
+      message: detail
+        ? detailText
+          ? COPY.saveErrorDetail(detailText)
+          : COPY.saveError
+        : COPY.publishError(detailText ?? 'probá de nuevo'),
+    });
+  } finally {
+    submitting.value = false;
+  }
 }
 
 // ── Riel ──
@@ -381,6 +479,9 @@ const visibleErrors = computed(() =>
 }
 .enc-body {
   @include enc-body;
+}
+.enc-caption-strong {
+  @include enc-caption-strong;
 }
 .enc-display {
   @include enc-display;
@@ -584,6 +685,24 @@ const visibleErrors = computed(() =>
   padding: 0;
   list-style: none;
   color: $enc-negative;
+}
+
+// ── Lo que falta para publicar ──
+.enc-missing {
+  margin-top: 16px;
+
+  &__title {
+    @include enc-caption-strong;
+    margin: 0 0 4px;
+    color: $enc-negative;
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: $enc-negative;
+  }
 }
 
 // ── Pie ──

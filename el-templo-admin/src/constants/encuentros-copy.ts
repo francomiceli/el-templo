@@ -309,6 +309,11 @@ export const ENCUENTROS_ADMIN_COPY = {
     return `No pudimos publicar el encuentro: ${detail.trim().replace(/[.\s]+$/, '')}.`;
   },
 
+  /** Error al guardar una edición con el mensaje del servidor. */
+  saveErrorDetail(detail: string): string {
+    return `No pudimos guardar los cambios: ${detail.trim().replace(/[.\s]+$/, '')}.`;
+  },
+
   cancelConfirmTitle(dateLong: string): string {
     return `¿Cancelar el encuentro del ${dateLong}?`;
   },
