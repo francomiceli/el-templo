@@ -1093,7 +1093,7 @@
     <!-- Fase 214 (plan 25): hoja "Quiénes van", montada una sola vez para la página. -->
     <AttendeesSheet
       v-model="attendeesOpen"
-      :schedule="attendeesSheetSlot"
+      :source="attendeesSheetSource"
       @reserve="onAttendeesReserve"
     />
   </q-page>
@@ -1143,7 +1143,7 @@ import {
   canClaimTrial,
 } from 'src/utils/special-line'
 import { extractError } from 'src/utils/extract-error'
-import type { AttendeesSheetSlot } from 'src/utils/attendees-view'
+import type { AttendeesSheetSource } from 'src/utils/attendees-view'
 import type {
   WeeklySlotView,
   BookingRecord,
@@ -1899,10 +1899,11 @@ watch([currentDayFacesKey, whoRowSignature], () => {
   void loadDayFaces()
 })
 
-const attendeesSheetSlot = computed<AttendeesSheetSlot | null>(() => {
+const attendeesSheetSource = computed<AttendeesSheetSource | null>(() => {
   const slot = attendeesSlot.value
   if (!slot) return null
   return {
+    kind: 'slot',
     scheduleId: slot.id,
     date: dateForDay(slot.dayOfWeek as DayOfWeek),
     startTime: slot.startTime,

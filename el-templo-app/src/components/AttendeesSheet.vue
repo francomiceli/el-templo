@@ -10,7 +10,7 @@
     aria-labelledby="attendees-sheet-title"
     @update:model-value="onUpdateModelValue"
   >
-    <q-card v-if="schedule" class="ash" :style="swipe.cardStyle.value">
+    <q-card v-if="source" class="ash" :style="swipe.cardStyle.value">
       <div class="ash__grab" aria-hidden="true" v-on="swipe.handlers" />
 
       <!-- Cabecera fija -->
@@ -26,13 +26,9 @@
               height="13px"
               aria-hidden="true"
             />
-            <span>de {{ schedule.maxCapacity }} lugares · {{ schedule.activityName }}</span>
+            <span>{{ subtitleLoading }}</span>
           </template>
-          <span v-else-if="data"
-            >{{ data.total }} de {{ schedule.maxCapacity }} lugares ·
-            {{ schedule.activityName }}</span
-          >
-          <span v-else>{{ schedule.maxCapacity }} lugares · {{ schedule.activityName }}</span>
+          <span v-else>{{ subtitleReady }}</span>
         </p>
       </div>
 
@@ -55,7 +51,7 @@
         <!-- Error de red o 5xx -->
         <div v-else-if="status === 'error'" class="ash__state" role="alert">
           <q-icon name="cloud_off" size="32px" class="ash__state-icon" aria-hidden="true" />
-          <p class="ash__text">No pudimos cargar quiénes van.</p>
+          <p class="ash__text">{{ errorText }}</p>
           <q-btn
             unelevated
             no-caps
@@ -67,7 +63,7 @@
 
         <!-- 404: el horario ya no existe (el pie dice "Cerrar") -->
         <div v-else-if="status === 'notfound'" class="ash__state">
-          <p class="ash__text">Este horario ya no está disponible.</p>
+          <p class="ash__text">{{ notFoundText }}</p>
         </div>
 
         <template v-else-if="data">
@@ -80,7 +76,7 @@
               aria-hidden="true"
             />
             <div>
-              <p class="ash__text ash__text--soft">{{ hiddenNoticeText(data) }}</p>
+              <p class="ash__text ash__text--soft">{{ hiddenNotice(data) }}</p>
               <button
                 v-if="data.reason === 'oculto'"
                 type="button"
@@ -94,8 +90,8 @@
 
           <!-- Nadie anotado (carrera con la grilla) -->
           <div v-else-if="data.total === 0" class="ash__state">
-            <h4 class="ash__empty-title">Todavía no hay nadie anotado</h4>
-            <p class="ash__text">Reservá y sé el primero.</p>
+            <h4 class="ash__empty-title">{{ emptyText.title }}</h4>
+            <p class="ash__text">{{ emptyText.body }}</p>
           </div>
 
           <template v-else>
@@ -191,7 +187,7 @@
           unelevated
           no-caps
           class="ash__btn"
-          :class="{ 'ash__btn--secondary': footer.kind !== 'reserve' }"
+          :class="{ 'ash__btn--secondary': footer.kind !== 'reserve' && footer.kind !== 'attend' }"
           :label="footer.label"
           @click="onFooter"
         />
@@ -212,27 +208,36 @@ import { useBackButtonClose } from 'src/composables/useBackButtonClose'
 import { useCommunityApi } from 'src/composables/useCommunityApi'
 import { useSheetSwipeDismiss } from 'src/composables/useSheetSwipeDismiss'
 import { useUserStore } from 'src/stores/useUserStore'
+import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import {
   attendeeAriaLabel,
   attendeeName,
+  encuentroHiddenNotice,
+  encuentroSheetFooter,
+  encuentroSheetSubtitle,
   sheetFooterAction,
   sheetTitle,
-  type AttendeesSheetSlot,
+  type AttendeesSheetSource,
 } from 'src/utils/attendees-view'
 import { formatAura } from 'src/utils/aura-format'
+import { longDateEs } from 'src/utils/encuentro-view'
 import { createLogger } from 'src/utils/logger'
 import { prefersReducedMotion } from 'src/utils/reduced-motion'
 import type { Attendee, SlotAttendees } from 'src/types/community'
+import type { EncuentroAttendeesView } from 'src/types/encuentros'
 
 const props = defineProps<{
   modelValue: boolean
-  schedule: AttendeesSheetSlot | null
+  /** Qué lista abrir: un horario de Reservas o un encuentro (fase 219). */
+  source: AttendeesSheetSource | null
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   /** "Reservar" o "Anotarme en la lista de espera": la página corre su propio `onSlotTap`. */
   reserve: []
+  /** Solo encuentros: "Asisto" (`false`) o "Anotarme en la lista de espera" (`true`). La página corre su acción. */
+  attend: [waitlist: boolean]
   /** Cara tocable abierta: aviso para quien necesite saberlo (el diálogo lo monta esta hoja). */
   'open-photo': [attendee: Attendee]
 }>()
@@ -255,6 +260,8 @@ const skeletonAnimation = prefersReducedMotion() ? 'none' : 'pulse'
 
 const status = ref<'loading' | 'ready' | 'notfound' | 'error'>('loading')
 const data = ref<SlotAttendees | null>(null)
+/** Solo encuentros: lo que trae el servidor y la hoja de un horario no tiene (cupo y lista de espera). */
+const encuentroMeta = ref<Pick<EncuentroAttendeesView, 'capacity' | 'waitlistCount'> | null>(null)
 const noticeClosed = ref(false)
 const photoOpen = ref(false)
 const photoAttendee = ref<Attendee | null>(null)
@@ -262,16 +269,70 @@ const photoAttendee = ref<Attendee | null>(null)
 /** Cada apertura o reintento invalida las respuestas en vuelo de la anterior. */
 let requestSeq = 0
 
-const title = computed(() =>
-  props.schedule ? sheetTitle(props.schedule.date, props.schedule.startTime) : '',
-)
+const slotSource = computed(() => (props.source?.kind === 'slot' ? props.source : null))
+const encuentroSource = computed(() => (props.source?.kind === 'encuentro' ? props.source : null))
 
-const footer = computed(() => {
-  if (!props.schedule) return { kind: 'close' as const, label: 'Cerrar' }
-  // Sin horario (404) no hay nada que reservar.
-  if (status.value === 'notfound') return { kind: 'close' as const, label: 'Cerrar' }
-  return sheetFooterAction(props.schedule.footer)
+const title = computed(() => {
+  if (slotSource.value) return sheetTitle(slotSource.value.date, slotSource.value.startTime)
+  return encuentroSource.value?.title ?? ''
 })
+
+type SheetFooter = { kind: 'attend' | 'waitlist' | 'reserve' | 'close'; label: string }
+
+const footer = computed<SheetFooter>(() => {
+  const close = { kind: 'close', label: 'Cerrar' } as const
+  // Sin horario o encuentro (404) no hay nada que reservar ni a qué anotarse.
+  if (status.value === 'notfound') return close
+  if (slotSource.value) return sheetFooterAction(slotSource.value.footer)
+  if (encuentroSource.value) return encuentroSheetFooter(encuentroSource.value.ctaState)
+  return close
+})
+
+/** Subtítulo mientras carga: el número es un esqueleto y el resto ya se sabe. */
+const subtitleLoading = computed(() => {
+  const slot = slotSource.value
+  if (slot) return `de ${slot.maxCapacity} lugares · ${slot.activityName}`
+  const enc = encuentroSource.value
+  if (!enc) return ''
+  return enc.capacity === null
+    ? `van · ${longDateEs(enc.date)}`
+    : `de ${enc.capacity} ${enc.capacity === 1 ? 'lugar' : 'lugares'}`
+})
+
+/** Subtítulo con respuesta; sin ella (error o 404) solo lo que ya se sabe del horario o encuentro. */
+const subtitleReady = computed(() => {
+  const slot = slotSource.value
+  if (slot) {
+    return data.value
+      ? `${data.value.total} de ${slot.maxCapacity} lugares · ${slot.activityName}`
+      : `${slot.maxCapacity} lugares · ${slot.activityName}`
+  }
+  const enc = encuentroSource.value
+  if (!enc) return ''
+  if (data.value && encuentroMeta.value) {
+    return encuentroSheetSubtitle({
+      capacity: encuentroMeta.value.capacity,
+      total: data.value.total,
+      waitlistCount: encuentroMeta.value.waitlistCount,
+      date: enc.date,
+    })
+  }
+  return enc.capacity === null
+    ? longDateEs(enc.date)
+    : `${enc.capacity} ${enc.capacity === 1 ? 'lugar' : 'lugares'}`
+})
+
+const notFoundText = computed(() =>
+  encuentroSource.value ? ENCUENTROS_COPY.unavailable : 'Este horario ya no está disponible.',
+)
+const errorText = computed(() =>
+  encuentroSource.value ? ENCUENTROS_COPY.sheetLoadError : 'No pudimos cargar quiénes van.',
+)
+const emptyText = computed(() =>
+  encuentroSource.value
+    ? { title: ENCUENTROS_COPY.emptyHeading, body: ENCUENTROS_COPY.emptySheet }
+    : { title: 'Todavía no hay nadie anotado', body: 'Reservá y sé el primero.' },
+)
 
 const showNotice = computed(
   () =>
@@ -284,7 +345,8 @@ function isTappable(a: Attendee): boolean {
 }
 
 /** Textos exactos de la nota cuando no se ve la lista (UI-SPEC 3c): oculto o sin plan vigente. */
-function hiddenNoticeText(d: SlotAttendees): string {
+function hiddenNotice(d: SlotAttendees): string {
+  if (encuentroSource.value) return encuentroHiddenNotice(d)
   if (d.reason === 'oculto') {
     return `Estás oculto en las listas, por eso ves solo el número: hay ${d.total} anotados.`
   }
@@ -309,17 +371,37 @@ function isNotFound(err: unknown): boolean {
   return axios.isAxiosError(err) && err.response?.status === 404
 }
 
+/** La lista de un encuentro llega con inicial `null` si no hay apellido: se normaliza al tipo de la hoja. */
+function fromEncuentro(view: EncuentroAttendeesView): SlotAttendees {
+  return {
+    total: view.total,
+    canSeeList: view.canSeeList,
+    reason: view.reason,
+    attendees: view.attendees.map((a) => ({ ...a, lastInitial: a.lastInitial ?? '' })),
+    hiddenCount: view.hiddenCount,
+    viewer: view.viewer,
+  }
+}
+
 async function load(): Promise<void> {
-  const sched = props.schedule
-  if (!sched) return
+  const source = props.source
+  if (!source) return
   const mine = ++requestSeq
   status.value = 'loading'
   data.value = null
+  encuentroMeta.value = null
   noticeClosed.value = false
   try {
-    const result = await community.getSlotAttendees(sched.scheduleId, sched.date)
-    if (mine !== requestSeq) return
-    data.value = result
+    if (source.kind === 'slot') {
+      const result = await community.getSlotAttendees(source.scheduleId, source.date)
+      if (mine !== requestSeq) return
+      data.value = result
+    } else {
+      const result = await community.getEncuentroAttendees(source.encuentroId)
+      if (mine !== requestSeq) return
+      data.value = fromEncuentro(result)
+      encuentroMeta.value = { capacity: result.capacity, waitlistCount: result.waitlistCount }
+    }
     status.value = 'ready'
   } catch (err: unknown) {
     if (mine !== requestSeq) return
@@ -365,7 +447,9 @@ function goToProfile(): void {
 function onFooter(): void {
   const kind = footer.value.kind
   close()
-  if (kind !== 'close') emit('reserve')
+  if (kind === 'attend') emit('attend', false)
+  else if (kind === 'waitlist' && encuentroSource.value) emit('attend', true)
+  else if (kind !== 'close') emit('reserve')
 }
 
 watch(
@@ -378,6 +462,7 @@ watch(
       // Invalida lo que esté en vuelo, descarta la lista y suelta el botón atrás.
       requestSeq++
       data.value = null
+      encuentroMeta.value = null
       photoOpen.value = false
       photoAttendee.value = null
       backClose.cleanup()
