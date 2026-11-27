@@ -19,6 +19,13 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
 
 - **D-03. Quien se oculta sigue sumando Aura en privado.** "Así como no aparece en la lista de reservas, tiene que haber una especie de toggle maestro y/o por partes, que le permita mostrarse o no en los distintos registros". Revoca lo dicho en la reunión (quien no participa no acumula).
 - **D-08. Barcelona: en el ranking aparecen solo quienes eligieron mostrarse.** Se mantiene la regla actual (ocultos por defecto) y se los invita con un aviso en la app.
+- **D-16. Consentimiento explícito de todos los alumnos, con un pop-up que es obligatorio responder (2026-11-27).** Franco: "Tal vez podemos agregar un pop up obligatorio para todos, informando una especie de consentimiento a aceptar". Lo pensó como hotfix y eligió meterlo en el milestone: "fijate de encastrarlo bien en el milestone de comunidad 2".
+  - Obligatorio **responder**, no aceptar: dos botones del mismo tamaño, "Mostrarme" y "Prefiero no aparecer", y con cualquiera de los dos se sigue usando la app. En Europa el consentimiento no vale si la app no deja seguir sin aceptarlo (RGPD art. 7.4). Aclara que se cambia cuando quiera desde Perfil y que el Aura se suma igual (D-03).
+  - Se guarda qué eligió, cuándo y qué versión del texto vio. Si cambia el texto, se vuelve a preguntar.
+  - Mientras no responda (app vieja o no la abrió) sigue la regla por defecto de VIS-04: adultos de Argentina visibles, España y menores ocultos. Franco eligió esto (opción A) frente a ocultar a todos hasta que respondan, para que las listas no se vacíen mientras la gente actualiza la app.
+  - Va en la fase 221 y reemplaza tres cosas: la invitación de Barcelona (COM-06), la repregunta del Olimpo a los de España que ya se mostraban (218 D-10) y la novedad de lanzamiento para Argentina.
+  - Motivo: en Argentina la comunidad se encendió el 2026-11-19 con aviso y opción de ocultarse, sin consentimiento expreso (Ley 25.326 art. 5). Se muestra nombre, inicial del apellido y foto si la subió.
+  - Abierto para el discuss de la 221: si "Mostrarme" prende también el Olimpo o el pop-up ofrece las dos partes por separado; qué ven los menores (en España, los menores de 14 necesitan permiso de los padres). El texto final lo revisa alguien de protección de datos en España antes del build.
 
 ## Barra de abajo y pestaña Comunidad
 

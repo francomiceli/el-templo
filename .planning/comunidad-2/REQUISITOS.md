@@ -10,6 +10,7 @@ Nombres que ve el alumno (D-15): la pestaña de comunidad es **Ágora**, la list
 - [ ] **VIS-02**: El alumno puede mostrarse u ocultarse por separado en cada registro (lista de anotados, Olimpo)
 - [ ] **VIS-03**: El alumno que se oculta sigue sumando Aura y viendo la suya
 - [ ] **VIS-04**: Los valores por defecto actuales se conservan: los alumnos de España y los menores de 18 arrancan ocultos
+- [ ] **VIS-05**: Al abrir la app, cada alumno responde una vez un pop-up de consentimiento ("Mostrarme" / "Prefiero no aparecer") que no se puede cerrar sin elegir pero no bloquea la app; se guarda la elección, la fecha y la versión del texto (D-16)
 
 ## Aura de profes (PROF)
 
@@ -42,7 +43,7 @@ Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`):
 - [ ] **COM-03**: El alumno puede ver la lista general
 - [ ] **COM-04**: Los empates se resuelven con una regla escrita y visible
 - [ ] **COM-05**: La lista no muestra a quien se ocultó del Olimpo ni a menores de 18
-- [ ] **COM-06**: El alumno de Barcelona que está oculto ve un aviso que lo invita a mostrarse
+- ~~**COM-06**: El alumno de Barcelona que está oculto ve un aviso que lo invita a mostrarse~~ Reemplazado por VIS-05 (D-16)
 - [ ] **COM-07**: El alumno ve en Ágora todos los encuentros próximos y puede anotarse desde ahí
 
 ## Accionables para el profe (ACC)
@@ -76,10 +77,11 @@ Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`):
 | Requisito | Fase |
 |---|---|
 | VIS-01 a VIS-04 | 218 |
+| VIS-05 | 221 |
 | PROF-01 a PROF-03 | 218 |
 | EVT-01 a EVT-06 | 219 |
 | NAV-01 a NAV-04 | 220 |
-| COM-01 a COM-07 | 221 |
+| COM-01 a COM-07 (COM-06 reemplazado por VIS-05) | 221 |
 | ACC-01 a ACC-05 | 222 |
 
 29 requisitos, 29 con fase.

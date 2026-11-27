@@ -1514,13 +1514,13 @@ Plans:
 
 **Goal**: Ágora muestra el Olimpo (quiénes más Aura sumaron esta semana) y todos los encuentros próximos
 **Depends on**: Fases 218, 219 y 220. Absorbe la fase 216
-**Requirements**: COM-01, COM-02, COM-03, COM-04, COM-05, COM-06, COM-07
+**Requirements**: VIS-05, COM-01, COM-02, COM-03, COM-04, COM-05, COM-07 (COM-06 reemplazado por VIS-05, D-16)
 **Success Criteria**:
 
 1. Un alumno con plan de una sede ve la lista de su sede y la general; uno con plan de todas las sedes puede ver además la de cada sede
 2. La lista se reinicia cada semana y los empates se ordenan con una regla que el alumno puede leer
 3. No aparece nadie que se haya ocultado del Olimpo ni ningún menor de 18
-4. Un alumno de Barcelona oculto ve un aviso para mostrarse, y al aceptarlo aparece en la lista
+4. Todo alumno, de cualquier sede, responde una vez el pop-up de consentimiento; con cualquiera de las dos respuestas sigue usando la app, y la elección queda guardada con fecha y versión del texto. Mientras no responda, rige la regla por defecto (D-16)
 5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
 **Plans:** sin planificar. Requiere `/gsd-sketch` y UI-SPEC
