@@ -1467,12 +1467,12 @@ Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 
 **Requirements**: EVT-01, EVT-02, EVT-03, EVT-04, EVT-05, EVT-06
 **Success Criteria**:
 
-1. El staff crea un encuentro de una sola fecha un domingo, y otro que se repite, sin armar un horario semanal ni cortarlo a mano
-2. Un alumno se anota, ve quiénes van y puede darse de baja
-3. El staff toma asistencia del encuentro y cada asistente recibe el Aura fijada para ese encuentro
-4. Mi Templo muestra el próximo encuentro más cercano con la cantidad de anotados
+1. Gerencia crea un encuentro de una sola fecha un domingo, y otro que se repite, sin armar un horario semanal ni cortarlo a mano
+2. Un alumno se anota con "Asisto", ve quiénes van y puede darse de baja
+3. Al anotarse el alumno recibe el Aura fijada para ese encuentro, y la pierde si se da de baja. Un encuentro marcado como reservable lleva a Reservas, donde la asistencia y el Aura son las de siempre
+4. Mi Templo muestra el próximo encuentro más cercano con la cantidad de anotados y un botón para anotarse
 
-**Plans:** sin planificar
+**Plans:** sin planificar. Discutida el 2026-11-26 (`219-CONTEXT.md`). Requiere `/gsd-sketch` y UI-SPEC antes de planificar
 
 ### Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección)
 

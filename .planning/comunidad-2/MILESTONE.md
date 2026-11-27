@@ -13,7 +13,7 @@ Que la comunidad tenga un lugar propio en la app (Ágora, con los encuentros y e
 ## Método
 
 - Una fase GSD por tanda. Rama única `feat/comunidad-2` en el worktree `/home/franco/projects/et-comunidad-2` (base `origin/master` `90f0e0460`, 2026-11-26). Fases secuenciales: cada una arranca sobre la anterior.
-- Cada fase pasa por discuss antes de planificar. Las fases 220 y 221 llevan sketch (`/gsd-sketch`) y UI-SPEC. La 222 lleva una discusión en profundidad apoyada en `research/accionables-profes-buenas-practicas.md`.
+- Cada fase pasa por discuss antes de planificar. Las fases 219, 220 y 221 llevan sketch (`/gsd-sketch`) y UI-SPEC. La 222 lleva una discusión en profundidad apoyada en `research/accionables-profes-buenas-practicas.md`.
 - Planifica el modelo caro; ejecutan `gsd-executor` en `model: sonnet`, SECUENCIALES (comparten worktree). El orquestador verifica tras cada plan (worktree limpio + `tsc --noEmit` API + vue-tsc sin sumar errores).
 - Tests de integración se escriben siempre; localmente solo se corren los archivos tocados, en foreground. La suite completa la corre CI.
 - Sin push sin OK de Franco. Staging-first. Sin bump de versión de la app dentro de las fases.
@@ -26,7 +26,7 @@ Que la comunidad tenga un lugar propio en la app (Ágora, con los encuentros y e
 | Fase | Tanda | Estado | Decisiones |
 |---|---|---|---|
 | 218 | Cimientos: visibilidad por partes, aviso sobre el Aura que regalan los profes, cierre del descuento por Aura viejo | Ejecutada el 2026-11-26: 15/15 planes, migración 0363, sin push. Pendiente CI, UAT (`218-UAT.md`) y revisar `218-DECISIONES-PLANIFICADOR.md` | D-03, D-04, D-05, D-15 |
-| 219 | Encuentros: encuentro propio, anotarse, quiénes van, asistencia con Aura, próximo encuentro en Mi Templo | Sin discutir | D-09, D-15 |
+| 219 | Encuentros: encuentro propio con "Asisto" y quiénes van, opción reservable que lleva a Reservas, Aura por anotarse, próximo encuentro en Mi Templo | Discutida el 2026-11-26 (`219-CONTEXT.md`). Requiere sketch | D-09, D-15 |
 | 220 | Barra de abajo: Oráculo (Guía y Planes en una sola sección), Ágora en el lugar de Guía | Sin discutir. Requiere sketch | D-06, D-15 |
 | 221 | Ágora: Olimpo de la semana y todos los encuentros | Sin discutir. Requiere sketch | D-07, D-08, D-09, D-15 |
 | 222 | Accionables para el profe | Sin discutir. Investigación lista en `research/` | D-12 |
