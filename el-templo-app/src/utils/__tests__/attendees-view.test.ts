@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   attendeeAriaLabel,
   attendeeName,
+  encuentroHiddenNotice,
+  encuentroSheetFooter,
+  encuentroSheetSubtitle,
   sheetFooterAction,
   sheetTitle,
   type SheetFooterInput,
@@ -109,5 +112,69 @@ describe('sheetFooterAction', () => {
       kind: 'close',
       label: 'Cerrar',
     })
+  })
+})
+
+describe('encuentroSheetSubtitle', () => {
+  it('sin cupo: cuántos van y la fecha larga', () => {
+    expect(
+      encuentroSheetSubtitle({ capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' }),
+    ).toBe('132 van · sábado 19 de diciembre')
+  })
+
+  it('con cupo y lista de espera', () => {
+    expect(
+      encuentroSheetSubtitle({ capacity: 30, total: 30, waitlistCount: 4, date: '2026-12-19' }),
+    ).toBe('30 de 30 lugares · 4 en lista de espera')
+  })
+
+  it('con cupo y sin lista de espera', () => {
+    expect(
+      encuentroSheetSubtitle({ capacity: 20, total: 14, waitlistCount: 0, date: '2026-12-19' }),
+    ).toBe('14 de 20 lugares')
+  })
+
+  it('un solo anotado sin cupo dice "va"', () => {
+    expect(
+      encuentroSheetSubtitle({ capacity: null, total: 1, waitlistCount: 0, date: '2026-12-19' }),
+    ).toBe('1 va · sábado 19 de diciembre')
+  })
+})
+
+describe('encuentroSheetFooter', () => {
+  it('asisto: anotarse', () => {
+    expect(encuentroSheetFooter('asisto')).toEqual({ kind: 'attend', label: 'Asisto' })
+  })
+
+  it('lleno: lista de espera', () => {
+    expect(encuentroSheetFooter('lleno')).toEqual({
+      kind: 'waitlist',
+      label: 'Anotarme en la lista de espera',
+    })
+  })
+
+  it('reservar: salto a Reservas', () => {
+    expect(encuentroSheetFooter('reservar')).toEqual({ kind: 'reserve', label: 'Reservar →' })
+  })
+
+  it.each(['vas', 'espera', 'reservado', 'cancelado', 'empezado', 'no_habilitado'] as const)(
+    '%s cierra',
+    (state) => {
+      expect(encuentroSheetFooter(state)).toEqual({ kind: 'close', label: 'Cerrar' })
+    },
+  )
+})
+
+describe('encuentroHiddenNotice', () => {
+  it('oculto: solo el número', () => {
+    expect(encuentroHiddenNotice({ reason: 'oculto', total: 12 })).toBe(
+      'Estás oculto en las listas, por eso ves solo el número: van 12.',
+    )
+  })
+
+  it('sin plan vigente', () => {
+    expect(encuentroHiddenNotice({ reason: 'sin_plan', total: 12 })).toBe(
+      'Van 12. La lista con nombres la ven los alumnos con plan vigente.',
+    )
   })
 })

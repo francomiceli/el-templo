@@ -353,7 +353,9 @@ export function allDateChips(e: MemberEncuentro): EncuentroDateChip[] {
 }
 
 /** Subtítulo de la hoja "Quiénes van": "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
-export function attendeesSubtitle(view: EncuentroAttendeesView): string {
+export function attendeesSubtitle(
+  view: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
+): string {
   if (view.capacity === null) {
     return `${view.total} ${goingLabel(view.total)} · ${longDateEs(view.date)}`
   }

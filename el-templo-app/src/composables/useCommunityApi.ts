@@ -1,4 +1,5 @@
 import { api } from 'src/boot/axios'
+import type { EncuentroAttendeesView } from 'src/types/encuentros'
 import type {
   CommunityVisibilityChange,
   CommunityVisibilityResponse,
@@ -15,6 +16,14 @@ export function useCommunityApi() {
   async function getSlotAttendees(scheduleId: number, date: string): Promise<SlotAttendees> {
     const response = await api.get<SlotAttendees>(
       `/members/scheduling/slots/${scheduleId}/${date}/attendees`,
+    )
+    return response.data
+  }
+
+  /** Fase 219: anotados de un encuentro en modo "Asisto" (un reservable da 404: usa la hoja del horario). */
+  async function getEncuentroAttendees(encuentroId: number): Promise<EncuentroAttendeesView> {
+    const response = await api.get<EncuentroAttendeesView>(
+      `/members/encuentros/${encuentroId}/attendees`,
     )
     return response.data
   }
@@ -56,5 +65,13 @@ export function useCommunityApi() {
     // No subscriptions or timers to clean up
   }
 
-  return { getSlotAttendees, getDayAttendees, setVisibility, markNoticeSeen, reportPhoto, cleanup }
+  return {
+    getSlotAttendees,
+    getEncuentroAttendees,
+    getDayAttendees,
+    setVisibility,
+    markNoticeSeen,
+    reportPhoto,
+    cleanup,
+  }
 }

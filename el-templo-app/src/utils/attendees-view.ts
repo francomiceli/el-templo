@@ -1,5 +1,8 @@
+import { ENCUENTROS_COPY, hiddenSheetNotice, noPlanNotice } from 'src/constants/encuentros-copy'
 import { formatAura } from 'src/utils/aura-format'
+import { attendeesSubtitle, type EncuentroCtaState } from 'src/utils/encuentro-view'
 import { parseDateParts } from 'src/utils/tz'
+import type { EncuentroAttendeesView } from 'src/types/encuentros'
 
 /**
  * Textos y reglas puras de la hoja "Quiénes van" (fase 214, plan 25, UI-SPEC Pantalla 3).
@@ -83,4 +86,56 @@ export interface AttendeesSheetSlot {
   maxCapacity: number
   /** Estado del horario para el pie. */
   footer: SheetFooterInput
+}
+
+/**
+ * Fase 219 (plan 11): de qué es la hoja. Un horario de Reservas (`slot`, igual que siempre) o un
+ * encuentro en modo "Asisto" (`encuentro`). El reservable no arma lista propia (D-07): usa `slot`.
+ */
+export type AttendeesSheetSource =
+  | ({ kind: 'slot' } & AttendeesSheetSlot)
+  | {
+      kind: 'encuentro'
+      encuentroId: number
+      title: string
+      /** YYYY-MM-DD, en la zona de la sede. */
+      date: string
+      capacity: number | null
+      /** Estado del botón de la página (D-12): decide el pie de la hoja. */
+      ctaState: EncuentroCtaState
+    }
+
+/** Subtítulo de la hoja de un encuentro: "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
+export function encuentroSheetSubtitle(
+  input: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
+): string {
+  return attendeesSubtitle(input)
+}
+
+export type EncuentroSheetFooter =
+  | { kind: 'attend'; label: string }
+  | { kind: 'waitlist'; label: string }
+  | { kind: 'reserve'; label: string }
+  | { kind: 'close'; label: string }
+
+/** Pie de la hoja de un encuentro (D-12 / DP-13): las mismas acciones que la barra de la página. */
+export function encuentroSheetFooter(state: EncuentroCtaState): EncuentroSheetFooter {
+  switch (state) {
+    case 'asisto':
+      return { kind: 'attend', label: ENCUENTROS_COPY.attend }
+    case 'lleno':
+      return { kind: 'waitlist', label: ENCUENTROS_COPY.waitlistPage }
+    case 'reservar':
+      return { kind: 'reserve', label: `${ENCUENTROS_COPY.reserve} →` }
+    default:
+      return { kind: 'close', label: 'Cerrar' }
+  }
+}
+
+/** Nota cuando quien mira no ve la lista con nombres: oculto o sin plan vigente (218 D-01). */
+export function encuentroHiddenNotice(input: {
+  reason: EncuentroAttendeesView['reason']
+  total: number
+}): string {
+  return input.reason === 'oculto' ? hiddenSheetNotice(input.total) : noPlanNotice(input.total)
 }
