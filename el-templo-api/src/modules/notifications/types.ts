@@ -73,6 +73,12 @@ export interface QueueAdHocInput {
    * `destinationSection`/`whatsappText`.
    */
   destination?: Destination;
+  /**
+   * Fase 219 (Hallazgo 1 del PATTERNS): ruta exacta que gana sobre la derivada de
+   * `destination`. Se usa con destino `mi_templo`: la app vieja abre Mi Templo y
+   * la nueva abre la página del encuentro. Solo la pasa código del servidor.
+   */
+  routeOverride?: string;
   scheduledAt?: Date;
   /**
    * Fase 215 (D-17/D-18): tipo de aviso para la bandeja (ej. `aura_gift`).
@@ -366,3 +372,124 @@ export const TEMPLATE_SEEDS: TemplateSeed[] = [
     enabledAtSeed: false,
   },
 ];
+
+// ── Fase 219: textos de los avisos de encuentros (D-21, UI-SPEC) ──
+//
+// [BORRADOR] Franco puede cambiar estos textos acá sin tocar lógica. Reciben
+// strings ya formateados (fecha larga, hora, lugar) y devuelven título y cuerpo.
+// Nunca llevan nombres de otros alumnos (T-219-07) ni "evento"/"ranking" (D-25).
+
+export interface EncuentroNotice {
+  title: string;
+  body: string;
+}
+
+function upperFirst(s: string): string {
+  return s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export const ENCUENTRO_NOTICE_COPY = {
+  /** Al publicar un encuentro de una sola fecha. */
+  published(input: {
+    title: string;
+    dateLong: string;
+    time: string;
+    place: string;
+  }): EncuentroNotice {
+    return {
+      title: `Nuevo encuentro: ${input.title}`,
+      body: `${upperFirst(input.dateLong)}, ${input.time} · ${input.place}. Mirá quiénes van.`,
+    };
+  },
+
+  /** Al publicar un grupo de 2 o más fechas (un solo aviso por grupo). */
+  publishedGroup(input: {
+    title: string;
+    count: number;
+    firstDateLong: string;
+    place: string;
+  }): EncuentroNotice {
+    return {
+      title: `Nuevo encuentro: ${input.title}`,
+      body: `${input.count} fechas desde el ${input.firstDateLong} · ${input.place}. Anotate en las que puedas.`,
+    };
+  },
+
+  /** Recordatorio del día anterior a las 10:00. */
+  reminder(input: {
+    title: string;
+    time: string;
+    place: string;
+    arrival: string | null;
+  }): EncuentroNotice {
+    const arrival = input.arrival ? ` Llegá a las ${input.arrival}.` : "";
+    return {
+      title: `Mañana: ${input.title}`,
+      body: `${input.time} en ${input.place}.${arrival}`,
+    };
+  },
+
+  /** Cambio de fecha, hora o lugar (`fields` en cualquier orden, sin repetir). */
+  change(input: {
+    title: string;
+    fields: Array<"fecha" | "hora" | "lugar">;
+    place: string;
+    time: string;
+    dateLong: string;
+  }): EncuentroNotice {
+    if (input.fields.length === 1) {
+      const [field] = input.fields;
+      if (field === "lugar") {
+        return {
+          title: `Cambió el lugar: ${input.title}`,
+          body: `Ahora es en ${input.place}.`,
+        };
+      }
+      if (field === "hora") {
+        return {
+          title: `Cambió la hora: ${input.title}`,
+          body: `Ahora empieza a las ${input.time}.`,
+        };
+      }
+      return {
+        title: `Cambió la fecha: ${input.title}`,
+        body: `Ahora es el ${input.dateLong}.`,
+      };
+    }
+    return {
+      title: `Cambiaron los datos: ${input.title}`,
+      body: "Revisá la fecha, la hora y el lugar.",
+    };
+  },
+
+  /** Cancelación de una fecha. */
+  cancelled(input: { title: string; dateLong: string }): EncuentroNotice {
+    return {
+      title: `Se canceló: ${input.title}`,
+      body: `El encuentro del ${input.dateLong} no se hace.`,
+    };
+  },
+
+  /** Último llamado, 3 días antes a las 10:00. */
+  lastCall(input: {
+    title: string;
+    weekdayDay: string;
+    going: number;
+  }): EncuentroNotice {
+    return {
+      title: `${input.title}, el ${input.weekdayDay}`,
+      body:
+        input.going > 0
+          ? `Ya van ${input.going}. ¿Te sumás?`
+          : "Todavía hay lugar. ¿Te sumás?",
+    };
+  },
+
+  /** Quien estaba en la lista de espera y consiguió lugar. */
+  promoted(input: { title: string; weekdayDay: string }): EncuentroNotice {
+    return {
+      title: "¡Conseguiste lugar!",
+      body: `Se liberó un lugar en ${input.title} del ${input.weekdayDay}. Ya tenés tu lugar.`,
+    };
+  },
+};
