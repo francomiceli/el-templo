@@ -1,0 +1,404 @@
+import {
+  ENCUENTROS_COPY,
+  auraPillAfter,
+  auraPillBefore,
+  capacityLabel,
+  changeDetail,
+  goingLabel,
+  waitlistCountLabel,
+} from 'src/constants/encuentros-copy'
+import { displayTime } from 'src/utils/attendees-view'
+import { daysBetween } from 'src/utils/short-date'
+import { parseDateParts, todayInTz } from 'src/utils/tz'
+import type {
+  ChangedField,
+  EncuentroAttendeesView,
+  EncuentroErrorCode,
+  EncuentroOtherDate,
+  MemberEncuentro,
+  MemberEncuentroFace,
+} from 'src/types/encuentros'
+
+/**
+ * Fase 219 (D-23): modelo de vista de los encuentros.
+ *
+ * PURA: sin stores, sin axios, sin reloj. El reloj (`now`) entra por parámetro, y las fechas son
+ * "YYYY-MM-DD" del día calendario de la sede (nunca se pasan por `new Date('YYYY-MM-DD')`, que corre
+ * un día en la Argentina). Los componentes reciben el resultado de estas funciones y solo lo pintan;
+ * todos los textos salen de `ENCUENTROS_COPY` (D-25).
+ */
+
+// ── Estado del botón (D-12) ─────────────────────────────────────────────────
+
+export type EncuentroCtaState =
+  | 'asisto'
+  | 'lleno'
+  | 'vas'
+  | 'espera'
+  | 'reservar'
+  | 'reservado'
+  | 'cancelado'
+  | 'empezado'
+  | 'no_habilitado'
+
+function isFull(e: MemberEncuentro): boolean {
+  return e.capacity !== null && e.goingCount >= e.capacity
+}
+
+/**
+ * Orden de precedencia: cancelado, vas / espera / reservado, empezado, no_habilitado, reservar,
+ * lleno, asisto. Quien ya está anotado sigue viendo "Vas" aunque el encuentro haya empezado.
+ */
+export function encuentroCtaState(e: MemberEncuentro): EncuentroCtaState {
+  if (e.status === 'cancelado') return 'cancelado'
+  if (e.viewer.state === 'asiste') return 'vas'
+  if (e.viewer.state === 'espera') return 'espera'
+  if (e.viewer.state === 'reservado') return 'reservado'
+  if (e.started) return 'empezado'
+  if (!e.viewer.eligible) return 'no_habilitado'
+  if (e.mode === 'reservable') return 'reservar'
+  if (isFull(e)) return 'lleno'
+  return 'asisto'
+}
+
+// ── Contador y caras ────────────────────────────────────────────────────────
+
+export interface GoingCounter {
+  /** Lo que va en negrita: "132", "14" o "Sé el primero". */
+  main: string
+  /** Lo que acompaña: "van", "de 20 lugares" o "" (con "Sé el primero"). */
+  suffix: string
+  /** Segundo renglón ("4 en lista de espera") si hay gente esperando. */
+  waitLine: string | null
+}
+
+/** D-20. */
+export function goingCounter(e: MemberEncuentro): GoingCounter {
+  const waitLine = e.waitlistCount > 0 ? waitlistCountLabel(e.waitlistCount) : null
+  if (e.goingCount <= 0) return { main: ENCUENTROS_COPY.firstOne, suffix: '', waitLine }
+  return {
+    main: String(e.goingCount),
+    suffix: e.capacity === null ? goingLabel(e.goingCount) : capacityLabel(e.capacity),
+    waitLine,
+  }
+}
+
+/**
+ * Cuántas caras lleva el pie de la tarjeta: 3 sin cupo, 2 con cupo; 0 si quien mira no puede ver la
+ * lista (oculto o sin plan), está en la espera, el cupo está lleno o la lista todavía no existe.
+ * Nunca más caras de las que mandó el servidor.
+ */
+export function cardFaceCount(e: MemberEncuentro, state: EncuentroCtaState): number {
+  if (!e.viewer.canSeeList || !e.listAvailable) return 0
+  if (state === 'espera' || state === 'lleno') return 0
+  const wanted = e.capacity === null ? 3 : 2
+  return Math.min(wanted, e.faces.length)
+}
+
+/**
+ * "Vos, Martina y 130 más" / "Martina, Lucas y 130 más" / "Martina y Lucas" / "Martina".
+ * Solo nombres de pila (nunca la inicial). `total` es la cantidad de anotados.
+ */
+export function namesLine(faces: MemberEncuentroFace[], total: number): string {
+  const names = faces.slice(0, 2).map((f) => (f.isMe ? 'Vos' : f.firstName))
+  if (names.length === 0) return ''
+  const rest = total - names.length
+  if (rest > 0) return `${names.join(', ')} y ${rest} más`
+  return names.join(' y ')
+}
+
+// ── Fechas en español ───────────────────────────────────────────────────────
+
+const WEEKDAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const WEEKDAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+const MONTHS_LONG = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+]
+const MONTHS_SHORT = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+]
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+interface DateWords {
+  weekdayLong: string
+  weekdayShort: string
+  day: number
+  monthLong: string
+  monthShort: string
+}
+
+function dateWords(date: string): DateWords {
+  const { y, m, d } = parseDateParts(date)
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  return {
+    weekdayLong: WEEKDAYS_LONG[weekday] ?? '',
+    weekdayShort: WEEKDAYS_SHORT[weekday] ?? '',
+    day: d,
+    monthLong: MONTHS_LONG[m - 1] ?? '',
+    monthShort: MONTHS_SHORT[m - 1] ?? '',
+  }
+}
+
+/** "sábado 19 de diciembre" (minúscula: va dentro de una frase). */
+export function longDateEs(date: string): string {
+  const w = dateWords(date)
+  return `${w.weekdayLong} ${w.day} de ${w.monthLong}`
+}
+
+/** "Sábado 19 de diciembre · 21:00" (tarjeta). La hora va sin cero inicial. */
+export function cardDateLine(date: string, startTime: string): string {
+  return `${capitalize(longDateEs(date))} · ${displayTime(startTime)}`
+}
+
+/** "Sábado 19 de diciembre, 21:00 hs" (página). */
+export function longDateLine(date: string, startTime: string): string {
+  return `${capitalize(longDateEs(date))}, ${displayTime(startTime)} hs`
+}
+
+/** Ficha de fecha de la miniatura y de la portada: mes en mayúsculas y día. */
+export function dateBadge(date: string): { month: string; day: number } {
+  const w = dateWords(date)
+  return { month: w.monthShort.toUpperCase(), day: w.day }
+}
+
+/** Kicker de la portada: "SÁBADO · 21:00 HS". */
+export function pageKicker(date: string, startTime: string): string {
+  return `${dateWords(date).weekdayLong.toUpperCase()} · ${displayTime(startTime)} HS`
+}
+
+/** "sáb 5 dic" (chips de otras fechas). */
+function chipDateLabel(date: string): string {
+  const w = dateWords(date)
+  return `${w.weekdayShort} ${w.day} ${w.monthShort}`
+}
+
+function localDay(now: Date): string {
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const dd = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${mm}-${dd}`
+}
+
+/**
+ * "hoy", "mañana", "en N días" (2 a 13) y "en N semanas" (desde 14, semanas hacia abajo). Hermana de
+ * `relativeDaysLabel`. Con `tz` (la zona de la sede) "hoy" es el día de esa zona; sin ella, el del
+ * teléfono. Una fecha pasada se trata como "hoy".
+ */
+export function relativeFutureLabel(date: string, now: Date, tz?: string): string {
+  const today = tz ? todayInTz(tz, now) : localDay(now)
+  const days = daysBetween(today, date)
+  if (days <= 0) return 'hoy'
+  if (days === 1) return 'mañana'
+  if (days < 14) return `en ${days} días`
+  return `en ${Math.floor(days / 7)} semanas`
+}
+
+// ── Avisos y Aura ───────────────────────────────────────────────────────────
+
+export interface ChangeNotice {
+  kind: 'cambio' | 'cancelado'
+  /** Nombre de ícono de Material. */
+  icon: 'edit_location_alt' | 'schedule' | 'event_busy'
+  /** Texto de la tarjeta (en la página es el renglón fuerte). */
+  title: string
+  /** Segundo renglón de la página. */
+  detail: string
+}
+
+const FIELD_TITLE: Record<ChangedField, string> = {
+  lugar: ENCUENTROS_COPY.noticeChangedPlace,
+  hora: ENCUENTROS_COPY.noticeChangedTime,
+  fecha: ENCUENTROS_COPY.noticeChangedDate,
+}
+
+function changeDetailFor(e: MemberEncuentro, field: ChangedField): string {
+  if (field === 'lugar') {
+    const place = e.place.name.trim()
+    return place ? changeDetail.lugar(place) : changeDetail.varios
+  }
+  if (field === 'hora') return changeDetail.hora(displayTime(e.startTime))
+  return changeDetail.fecha(longDateEs(e.date))
+}
+
+/**
+ * Aviso sobre la tarjeta y la página: solo para quien tiene inscripción viva (anotado o en la espera).
+ * La cancelación gana sobre el cambio.
+ */
+export function changeNotice(e: MemberEncuentro): ChangeNotice | null {
+  const enrolled = e.viewer.state === 'asiste' || e.viewer.state === 'espera'
+  if (!enrolled) return null
+  if (e.status === 'cancelado') {
+    return {
+      kind: 'cancelado',
+      icon: 'event_busy',
+      title: ENCUENTROS_COPY.noticeCancelledCard,
+      detail: ENCUENTROS_COPY.noticeCancelledDetail,
+    }
+  }
+  const fields = e.change?.fields ?? []
+  const first = fields[0]
+  if (first === undefined) return null
+  if (fields.length > 1) {
+    return {
+      kind: 'cambio',
+      icon: 'schedule',
+      title: ENCUENTROS_COPY.noticeChangedMany,
+      detail: changeDetail.varios,
+    }
+  }
+  return {
+    kind: 'cambio',
+    icon: first === 'lugar' ? 'edit_location_alt' : 'schedule',
+    title: FIELD_TITLE[first],
+    detail: changeDetailFor(e, first),
+  }
+}
+
+/**
+ * Pastilla de Aura (D-16, D-18): nada con Aura 0 ni en un reservable. Antes de anotarse
+ * "+1 de Aura por anotarte"; ya anotado, lo que sumó. En la espera, lleno, cancelado o empezado no
+ * se muestra (la Aura llega al conseguir lugar).
+ */
+export function auraPill(e: MemberEncuentro): string | null {
+  if (e.mode === 'reservable' || e.auraAmount <= 0) return null
+  const state = encuentroCtaState(e)
+  if (state === 'asisto') return auraPillBefore(e.auraAmount)
+  if (state === 'vas' && e.viewer.auraEarned > 0) return auraPillAfter(e.viewer.auraEarned)
+  return null
+}
+
+/** Etiqueta de a quién está abierto el encuentro. */
+export function whoLabel(e: MemberEncuentro): string {
+  if (e.mode === 'reservable') return ENCUENTROS_COPY.whoReservable
+  return e.whoCanJoin === 'todos' ? ENCUENTROS_COPY.whoEveryone : ENCUENTROS_COPY.whoActive
+}
+
+// ── Otras fechas (D-29) ─────────────────────────────────────────────────────
+
+export interface EncuentroDateChip {
+  id: number
+  date: string
+  startTime: string
+  /** "Esta", "Vas", "En espera", "Lleno", "Se canceló" o "Sin anotarte". */
+  label: string
+  current: boolean
+  /** Fecha cancelada: va tachada. */
+  struck: boolean
+  /** "sáb 5 dic". */
+  dateLabel: string
+}
+
+/** Chip de una fecha del grupo, visto desde quien mira. */
+export function otherDateChip(chip: EncuentroOtherDate, currentId: number): EncuentroDateChip {
+  const base = {
+    id: chip.id,
+    date: chip.date,
+    startTime: chip.startTime,
+    dateLabel: chipDateLabel(chip.date),
+  }
+  if (chip.id === currentId) {
+    return { ...base, label: ENCUENTROS_COPY.chipCurrent, current: true, struck: false }
+  }
+  if (chip.status === 'cancelado') {
+    return { ...base, label: ENCUENTROS_COPY.chipCancelled, current: false, struck: true }
+  }
+  let label: string = ENCUENTROS_COPY.chipNone
+  if (chip.viewerState === 'asiste') label = ENCUENTROS_COPY.chipGoing
+  else if (chip.viewerState === 'espera') label = ENCUENTROS_COPY.chipWaiting
+  else if (chip.full) label = ENCUENTROS_COPY.chipFull
+  return { ...base, label, current: false, struck: false }
+}
+
+/**
+ * Todos los chips de "Otras fechas", incluida la actual, ordenados por fecha y hora. El servidor manda
+ * solo las demás fechas del grupo: sin otras fechas no hay grupo y la lista queda vacía.
+ */
+export function allDateChips(e: MemberEncuentro): EncuentroDateChip[] {
+  if (e.otherDates.length === 0) return []
+  const current: EncuentroOtherDate = {
+    id: e.id,
+    date: e.date,
+    startTime: e.startTime,
+    status: e.status,
+    viewerState: 'none',
+    full: false,
+  }
+  return [...e.otherDates, current]
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
+    .map((c) => otherDateChip(c, e.id))
+}
+
+/** Subtítulo de la hoja "Quiénes van": "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
+export function attendeesSubtitle(view: EncuentroAttendeesView): string {
+  if (view.capacity === null) {
+    return `${view.total} ${goingLabel(view.total)} · ${longDateEs(view.date)}`
+  }
+  const base = `${view.total} ${capacityLabel(view.capacity)}`
+  return view.waitlistCount > 0 ? `${base} · ${waitlistCountLabel(view.waitlistCount)}` : base
+}
+
+// ── Mapa (T-219-39) ─────────────────────────────────────────────────────────
+
+const MAPS_SEARCH = 'https://www.google.com/maps/search/?api=1&query='
+
+/** URL de búsqueda de Google Maps. Siempre se arma acá con la consulta codificada: nunca se abre una URL que venga del servidor. */
+export function mapsUrl(query: string | null | undefined): string | null {
+  const text = query?.trim() ?? ''
+  return text ? `${MAPS_SEARCH}${encodeURIComponent(text)}` : null
+}
+
+/** "Cómo llegar" de un encuentro: la dirección escrita, o el nombre de la sede; sin ninguna, null (el link no se muestra). */
+export function mapsUrlFor(e: MemberEncuentro): string | null {
+  const address = e.place.address?.trim() ?? ''
+  if (address) return mapsUrl(address)
+  return e.place.branchId === null ? null : mapsUrl(e.place.name)
+}
+
+// ── Errores ─────────────────────────────────────────────────────────────────
+
+/** Texto de un error de la API del alumno según su `code`. Un código desconocido o ausente da el genérico de la acción. */
+export function errorMessageForCode(
+  code: EncuentroErrorCode | string | null | undefined,
+  action: 'attend' | 'leave',
+): string {
+  switch (code) {
+    case 'ENCUENTRO_LLENO':
+      return ENCUENTROS_COPY.fullJustNow
+    case 'ENCUENTRO_NO_HABILITADO':
+      return ENCUENTROS_COPY.notAllowedNote
+    case 'ENCUENTRO_EMPEZADO':
+      return action === 'leave' ? ENCUENTROS_COPY.leaveTooLate : ENCUENTROS_COPY.startedNote
+    case 'ENCUENTRO_CANCELADO':
+      return ENCUENTROS_COPY.cancelledNote
+    case 'ENCUENTRO_NO_ENCONTRADO':
+      return ENCUENTROS_COPY.unavailable
+    case 'ENCUENTRO_RESERVABLE':
+      return ENCUENTROS_COPY.reservableViaReservas
+    default:
+      return action === 'leave' ? ENCUENTROS_COPY.leaveError : ENCUENTROS_COPY.attendError
+  }
+}

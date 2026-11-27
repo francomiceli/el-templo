@@ -29,7 +29,7 @@ export function attendeeAriaLabel(a: AttendeeNameInput & { aura: number | null }
 }
 
 /** Hora como la muestra la card de Reservas: sin cero a la izquierda ("8:30"), sin segundos. */
-function displayTime(time: string): string {
+export function displayTime(time: string): string {
   const parts = time.split(':')
   return `${parseInt(parts[0], 10)}:${parts[1]}`
 }
