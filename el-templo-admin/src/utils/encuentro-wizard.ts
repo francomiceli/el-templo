@@ -1,0 +1,700 @@
+/**
+ * Reglas puras del paso a paso de encuentros del admin (fase 219, D-24, D-27, D-28, D-29).
+ *
+ * Sin Quasar, sin axios y sin reloj: "hoy" llega siempre como parámetro (`today`, YYYY-MM-DD, el día
+ * local de la sede que calcula quien llama). Los textos salen de `ENCUENTROS_ADMIN_COPY` (D-25).
+ *
+ * Formatos de fecha: el formulario guarda fechas ISO ("2026-12-19"); `q-date` habla "2026/12/19"
+ * (`qdateToIso` / `isoToQdate` convierten). El servidor es la fuente de verdad de todas las reglas: lo
+ * de acá es ayuda para no mandar cuerpos que el servidor va a rechazar (T-219-51).
+ */
+
+import { ENCUENTROS_ADMIN_COPY as COPY } from 'src/constants/encuentros-copy';
+import type {
+  AdminEncuentroDetail,
+  CoverKind,
+  CreateEncuentroBody,
+  EncuentroMode,
+  ReservableSchedule,
+  UpdateEncuentroBody,
+  WhoCanJoin,
+} from 'src/types/encuentros';
+
+// ── Constantes ──
+
+/** Tope de fechas por grupo (D-29). */
+export const MAX_DATES = 6;
+export const AURA_MIN = 0;
+export const AURA_MAX = 5;
+/** D-27: arranca en 1. */
+export const AURA_DEFAULT = 1;
+export const MAX_CAPACITY = 999;
+export const DEFAULT_COVER_KEY = 'luces';
+
+export interface WizardStepInfo {
+  /** 1 a 7. */
+  number: number;
+  label: string;
+  question: string;
+  help: string;
+}
+
+/** Los 7 pasos en el orden del UI-SPEC: "Cómo se anotan" va segundo (D-28). */
+export const WIZARD_STEPS: WizardStepInfo[] = COPY.wizard.steps.map((step, i) => ({
+  number: i + 1,
+  ...step,
+}));
+
+// ── Modelo del formulario ──
+
+export interface WizardForm {
+  title: string;
+  description: string;
+  whatToBring: string;
+  mode: EncuentroMode;
+  /** Horario de Reservas (solo reservable). */
+  scheduleId: number | null;
+  /**
+   * Día de la semana del horario elegido, 1 (lunes) a 6 (sábado), o null. Lo pone quien elige el horario
+   * (o `formFromDetail`); no viaja a la API.
+   */
+  scheduleDayOfWeek: number | null;
+  hasCapacity: boolean;
+  capacity: number | null;
+  auraAmount: number;
+  whoCanJoin: WhoCanJoin;
+  /** ISO (YYYY-MM-DD). En edición hay UNA sola (D-29, DP-46). */
+  dates: string[];
+  /** "HH:MM" o "" mientras falta. */
+  startTime: string;
+  /** "HH:MM" o "". */
+  arrivalTime: string;
+  placeKind: 'sede' | 'otro';
+  placeBranchId: number | null;
+  placeName: string;
+  placeAddress: string;
+  scopeBranchIds: number[];
+  coverKind: CoverKind;
+  coverKey: string | null;
+  coverUrl: string | null;
+  notifyOnPublish: boolean;
+}
+
+/** Lo que las reglas necesitan saber de afuera del formulario. Todo es opcional. */
+export interface WizardContext {
+  /** Se está editando una fecha ya publicada. */
+  editing?: boolean;
+  /** Anotados de la fecha que se edita (el cupo no puede bajar de ahí). */
+  goingCount?: number;
+  branches?: Array<{ id: number; name: string }>;
+  schedules?: ReservableSchedule[];
+}
+
+export function emptyWizardForm(initialDate?: string): WizardForm {
+  return {
+    title: '',
+    description: '',
+    whatToBring: '',
+    mode: 'asisto',
+    scheduleId: null,
+    scheduleDayOfWeek: null,
+    hasCapacity: false,
+    capacity: null,
+    auraAmount: AURA_DEFAULT,
+    whoCanJoin: 'activos',
+    dates: initialDate ? [initialDate] : [],
+    startTime: '',
+    arrivalTime: '',
+    placeKind: 'sede',
+    placeBranchId: null,
+    placeName: '',
+    placeAddress: '',
+    scopeBranchIds: [],
+    coverKind: 'dibujo',
+    coverKey: DEFAULT_COVER_KEY,
+    coverUrl: null,
+    notifyOnPublish: true,
+  };
+}
+
+/**
+ * Arma el formulario para editar UNA fecha (D-29, DP-46): `dates = [detail.date]` y el día del horario
+ * del detalle (para que el selector de un reservable solo deje ese día de la semana).
+ */
+export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
+  const reservable = detail.mode === 'reservable';
+  return {
+    title: detail.title,
+    description: detail.description,
+    whatToBring: detail.whatToBring ?? '',
+    mode: detail.mode,
+    scheduleId: detail.scheduleId,
+    scheduleDayOfWeek: detail.scheduleDayOfWeek,
+    // En un reservable el cupo es el del horario: no se edita acá.
+    hasCapacity: !reservable && detail.capacity !== null,
+    capacity: reservable ? null : detail.capacity,
+    auraAmount: detail.auraAmount,
+    whoCanJoin: detail.whoCanJoin,
+    dates: [detail.date],
+    startTime: detail.startTime,
+    arrivalTime: detail.arrivalTime ?? '',
+    placeKind: detail.placeBranchId === null && detail.placeName ? 'otro' : 'sede',
+    placeBranchId: detail.placeBranchId,
+    placeName: detail.placeName ?? '',
+    placeAddress: detail.placeAddress ?? '',
+    scopeBranchIds: [...detail.scopeBranchIds],
+    coverKind: detail.coverKind,
+    coverKey: detail.coverKey,
+    coverUrl: detail.coverUrl,
+    notifyOnPublish: detail.notifyOnPublish,
+  };
+}
+
+export function clampAura(n: number): number {
+  if (!Number.isFinite(n)) return AURA_DEFAULT;
+  return Math.min(AURA_MAX, Math.max(AURA_MIN, Math.trunc(n)));
+}
+
+// ── Fechas en español (tablas propias: sin Intl, para que el texto sea el mismo en todo navegador) ──
+
+const MONTHS_LONG = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+const MONTHS_SHORT = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+/** Índice = día de la semana de JavaScript y de `q-date` (domingo = 0). */
+const WEEKDAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const WEEKDAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+interface IsoParts {
+  year: number;
+  month: number;
+  day: number;
+}
+
+/** "2026-12-19" o "2026/12/19" a sus partes; null si no es una fecha real. */
+function parseIso(value: string): IsoParts | null {
+  const match = /^(\d{4})[-/](\d{2})[-/](\d{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+/** "2026/12/19" (q-date) a "2026-12-19". */
+export function qdateToIso(value: string): string {
+  return value.replace(/\//g, '-');
+}
+
+/** "2026-12-19" a "2026/12/19" (q-date). */
+export function isoToQdate(value: string): string {
+  return value.replace(/-/g, '/');
+}
+
+/** Día de la semana de JavaScript (domingo = 0) de una fecha ISO; null si no es fecha. */
+export function isoWeekday(iso: string): number | null {
+  const p = parseIso(iso);
+  return p ? new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() : null;
+}
+
+/** Suma días a una fecha ISO (aritmética en UTC: sin saltos de horario de verano). */
+export function isoAddDays(iso: string, days: number): string {
+  const p = parseIso(iso);
+  if (!p) return iso;
+  const d = new Date(Date.UTC(p.year, p.month - 1, p.day + days));
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${mm}-${dd}`;
+}
+
+/** "sábado 19 de diciembre". */
+export function longDateEs(iso: string): string {
+  const p = parseIso(iso);
+  const wd = isoWeekday(iso);
+  if (!p || wd === null) return iso;
+  return `${WEEKDAYS_LONG[wd]} ${p.day} de ${MONTHS_LONG[p.month - 1]}`;
+}
+
+/** "sáb 5 dic". */
+export function shortDateEs(iso: string): string {
+  const p = parseIso(iso);
+  const wd = isoWeekday(iso);
+  if (!p || wd === null) return iso;
+  return `${WEEKDAYS_SHORT[wd]} ${p.day} ${MONTHS_SHORT[p.month - 1]}`;
+}
+
+/** "sábado". */
+export function weekdayLongEs(iso: string): string {
+  const wd = isoWeekday(iso);
+  return wd === null ? '' : (WEEKDAYS_LONG[wd] ?? '');
+}
+
+/** "viernes" → "viernes", "sábado" → "sábados" (para "Solo los sábados"). */
+export function weekdayPlural(name: string): string {
+  return name.endsWith('s') ? name : `${name}s`;
+}
+
+/** Nombre del día de un horario de Reservas (1 = lunes ... 6 = sábado). */
+export function scheduleWeekdayName(dayOfWeek: number): string {
+  return WEEKDAYS_LONG[dayOfWeek] ?? '';
+}
+
+/** "21:00" → "21:00", "09:30" → "9:30" (la hora va sin cero inicial). */
+export function displayTime(time: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!match) return time;
+  return `${Number(match[1])}:${match[2]}`;
+}
+
+export function monthName(month: number): string {
+  return MONTHS_LONG[month - 1] ?? '';
+}
+
+function joinSpanish(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+}
+
+function sortedUnique(dates: string[]): string[] {
+  return [...new Set(dates.map(qdateToIso))].sort();
+}
+
+// ── Selector de fechas (D-05, D-28, D-29) ──
+
+/**
+ * Conversión explícita del día de `q-date` (domingo = 0, lunes = 1 ... sábado = 6) al `dayOfWeek` de
+ * `schedules` (lunes = 1 ... sábado = 6): coinciden de lunes a sábado. Reservas no abre los domingos,
+ * así que el domingo no tiene equivalente (null) y nunca coincide con un horario.
+ */
+export function scheduleDayOfQdateDay(qdateDay: number): number | null {
+  return qdateDay === 0 ? null : qdateDay;
+}
+
+export interface DateSelectOptions {
+  /** Hoy, YYYY-MM-DD (día local de la sede). */
+  today: string;
+  mode: EncuentroMode;
+  /** 1 a 6, el día del horario elegido; null si no hay horario. */
+  scheduleDayOfWeek: number | null;
+  /** Fechas ya elegidas (ISO). */
+  selected: string[];
+  /** Edición: hay UNA fecha y elegir otra la reemplaza, así que el tope de 6 no aplica. */
+  single?: boolean;
+}
+
+/**
+ * `options` de `q-date`: recibe "YYYY/MM/DD". Una fecha ya elegida siempre se puede tocar (destildar).
+ * Fuera de eso: desde hoy en adelante; en un reservable, solo el día de la semana del horario (D-28);
+ * en "Asisto" cualquier día, domingo incluido (D-05); con 6 elegidas no se suman más (D-29).
+ */
+export function isDateSelectable(qdate: string, opts: DateSelectOptions): boolean {
+  const iso = qdateToIso(qdate);
+  if (opts.selected.map(qdateToIso).includes(iso)) return true;
+  if (iso < opts.today) return false;
+  if (opts.mode === 'reservable' && opts.scheduleDayOfWeek !== null) {
+    const wd = isoWeekday(iso);
+    if (wd === null || scheduleDayOfQdateDay(wd) !== opts.scheduleDayOfWeek) return false;
+  }
+  if (!opts.single && opts.selected.length >= MAX_DATES) return false;
+  return true;
+}
+
+/**
+ * Al elegir un horario de otro día, las fechas que no caen ese día se quitan (D-28). Sin horario
+ * (`null`) no se quita nada.
+ */
+export function reconcileDatesWithSchedule(
+  dates: string[],
+  scheduleDayOfWeek: number | null
+): { kept: string[]; removed: string[] } {
+  if (scheduleDayOfWeek === null) return { kept: [...dates], removed: [] };
+  const kept: string[] = [];
+  const removed: string[] = [];
+  for (const iso of dates) {
+    const wd = isoWeekday(iso);
+    if (wd !== null && scheduleDayOfQdateDay(wd) === scheduleDayOfWeek) kept.push(iso);
+    else removed.push(iso);
+  }
+  return { kept, removed };
+}
+
+/** Ayuda debajo del selector (UI-SPEC "Selector de fechas"). Vacía si no hay fechas. */
+export function datesHelpText(dates: string[]): string {
+  const list = sortedUnique(dates);
+  const first = list[0];
+  if (first === undefined) return '';
+  return COPY.datesHelp({
+    count: list.length,
+    dateLong: longDateEs(first),
+    shortList: list.map(shortDateEs).join(' · '),
+    isSunday: isoWeekday(first) === 0,
+    atMax: list.length >= MAX_DATES,
+  });
+}
+
+// ── Validación por paso ──
+
+function validCapacity(form: WizardForm): boolean {
+  const cap = form.capacity;
+  return cap !== null && Number.isInteger(cap) && cap >= 1 && cap <= MAX_CAPACITY;
+}
+
+/** Errores del paso `step` (1 a 7). Vacía si está bien. */
+export function stepErrors(form: WizardForm, step: number, ctx: WizardContext = {}): string[] {
+  const e = COPY.errors;
+  const errors: string[] = [];
+  const reservable = form.mode === 'reservable';
+  switch (step) {
+    case 1:
+      if (!form.title.trim()) errors.push(e.name);
+      if (!form.description.trim()) errors.push(e.description);
+      break;
+    case 2:
+      if (reservable) {
+        if (form.scheduleId === null) errors.push(e.schedule);
+      } else if (form.hasCapacity) {
+        if (!validCapacity(form)) errors.push(e.capacity);
+        else if (
+          ctx.editing &&
+          ctx.goingCount !== undefined &&
+          form.capacity !== null &&
+          form.capacity < ctx.goingCount
+        ) {
+          errors.push(COPY.capacityTooLow(ctx.goingCount));
+        }
+      }
+      break;
+    case 3:
+      if (form.dates.length === 0) errors.push(e.date);
+      if (!reservable) {
+        if (!form.startTime) errors.push(e.startTime);
+        else if (form.arrivalTime && form.arrivalTime >= form.startTime) {
+          errors.push(e.arrivalBeforeStart);
+        }
+      }
+      break;
+    case 4:
+      if (!reservable) {
+        if (form.placeKind === 'sede' && form.placeBranchId === null) errors.push(e.sede);
+        if (form.placeKind === 'otro' && !form.placeName.trim()) errors.push(e.placeName);
+      }
+      break;
+    case 5:
+      if (form.scopeBranchIds.length === 0) errors.push(e.scope);
+      break;
+    case 6:
+      if (form.coverKind === 'foto' && !form.coverUrl) errors.push(e.photo);
+      break;
+    default:
+      break;
+  }
+  return errors;
+}
+
+/** Todo lo que falta para publicar (pasos 1 a 6), sin repetir y en el orden de los pasos. */
+export function missingForPublish(form: WizardForm, ctx: WizardContext = {}): string[] {
+  const all: string[] = [];
+  for (let step = 1; step <= 6; step++) all.push(...stepErrors(form, step, ctx));
+  return [...new Set(all)];
+}
+
+// ── Cuerpos para la API ──
+
+function textOrNull(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+interface PlaceFields {
+  placeBranchId: number | null;
+  placeName: string | null;
+  placeAddress: string | null;
+}
+
+/** Con sede: sin lugar escrito. Con lugar escrito: sin sede. */
+function placeFields(form: WizardForm): PlaceFields {
+  if (form.placeKind === 'sede') {
+    return { placeBranchId: form.placeBranchId, placeName: null, placeAddress: null };
+  }
+  return {
+    placeBranchId: null,
+    placeName: textOrNull(form.placeName),
+    placeAddress: textOrNull(form.placeAddress),
+  };
+}
+
+interface CoverFields {
+  coverKind: CoverKind;
+  coverKey: string | null;
+  coverUrl: string | null;
+}
+
+function coverFields(form: WizardForm): CoverFields {
+  if (form.coverKind === 'foto') {
+    return { coverKind: 'foto', coverKey: null, coverUrl: form.coverUrl };
+  }
+  return { coverKind: 'dibujo', coverKey: form.coverKey ?? DEFAULT_COVER_KEY, coverUrl: null };
+}
+
+function effectiveCapacity(form: WizardForm): number | null {
+  return form.mode === 'asisto' && form.hasCapacity && form.capacity !== null
+    ? form.capacity
+    : null;
+}
+
+/** Cuerpo del alta. Un reservable no manda cupo, Aura, llegada ni lugar (los pone el servidor). */
+export function toCreateBody(form: WizardForm): CreateEncuentroBody {
+  const reservable = form.mode === 'reservable';
+  const place: PlaceFields = reservable
+    ? { placeBranchId: null, placeName: null, placeAddress: null }
+    : placeFields(form);
+  return {
+    title: form.title.trim(),
+    description: form.description.trim(),
+    whatToBring: textOrNull(form.whatToBring),
+    mode: form.mode,
+    scheduleId: reservable ? form.scheduleId : null,
+    capacity: effectiveCapacity(form),
+    auraAmount: reservable ? 0 : clampAura(form.auraAmount),
+    whoCanJoin: form.whoCanJoin,
+    dates: sortedUnique(form.dates),
+    startTime: form.startTime,
+    arrivalTime: reservable ? null : textOrNull(form.arrivalTime),
+    ...place,
+    scopeBranchIds: [...form.scopeBranchIds],
+    ...coverFields(form),
+    notifyOnPublish: form.notifyOnPublish,
+  };
+}
+
+function sameSet(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  const sa = [...a].sort((x, y) => x - y);
+  const sb = [...b].sort((x, y) => x - y);
+  return sa.every((v, i) => v === sb[i]);
+}
+
+/**
+ * Cuerpo del PATCH de UNA fecha: SOLO lo que cambió (el servidor rechaza un cuerpo vacío con 400, así
+ * que quien llama no manda nada si el resultado es `{}`). El cambio de fecha va como `date` (nunca
+ * `dates`). El lugar viaja entero (los tres campos) si cambió algo. Un reservable no manda hora, lugar
+ * ni cupo: el servidor los rechaza con 400.
+ */
+export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncuentroBody {
+  const body: UpdateEncuentroBody = {};
+  const reservable = form.mode === 'reservable';
+
+  if (form.title.trim() !== initial.title.trim()) body.title = form.title.trim();
+  if (form.description.trim() !== initial.description.trim()) {
+    body.description = form.description.trim();
+  }
+  if (textOrNull(form.whatToBring) !== textOrNull(initial.whatToBring)) {
+    body.whatToBring = textOrNull(form.whatToBring);
+  }
+
+  const newDate = form.dates[0];
+  if (newDate !== undefined && newDate !== initial.dates[0]) body.date = qdateToIso(newDate);
+
+  if (!reservable) {
+    if (form.startTime !== initial.startTime) body.startTime = form.startTime;
+    if (textOrNull(form.arrivalTime) !== textOrNull(initial.arrivalTime)) {
+      body.arrivalTime = textOrNull(form.arrivalTime);
+    }
+    const place = placeFields(form);
+    const was = placeFields(initial);
+    if (
+      place.placeBranchId !== was.placeBranchId ||
+      place.placeName !== was.placeName ||
+      place.placeAddress !== was.placeAddress
+    ) {
+      body.placeBranchId = place.placeBranchId;
+      body.placeName = place.placeName;
+      body.placeAddress = place.placeAddress;
+    }
+    if (effectiveCapacity(form) !== effectiveCapacity(initial)) {
+      body.capacity = effectiveCapacity(form);
+    }
+  }
+
+  if (!sameSet(form.scopeBranchIds, initial.scopeBranchIds)) {
+    body.scopeBranchIds = [...form.scopeBranchIds];
+  }
+
+  const cover = coverFields(form);
+  const was = coverFields(initial);
+  if (
+    cover.coverKind !== was.coverKind ||
+    cover.coverKey !== was.coverKey ||
+    cover.coverUrl !== was.coverUrl
+  ) {
+    body.coverKind = cover.coverKind;
+    body.coverKey = cover.coverKey;
+    body.coverUrl = cover.coverUrl;
+  }
+
+  return body;
+}
+
+// ── Avisos que salen solos (paso 7, D-21, D-27) ──
+
+export interface AutoNotice {
+  key: 'publish' | 'reminder' | 'change' | 'lastCall' | 'gotSpot';
+  text: string;
+  /** Prendido (ícono verde) o apagado (ícono gris). */
+  on: boolean;
+}
+
+export function autoNotices(form: WizardForm): AutoNotice[] {
+  const t = COPY.autoNotices;
+  const reservable = form.mode === 'reservable';
+  const many = form.dates.length >= 2;
+  const lines: AutoNotice[] = [
+    {
+      key: 'publish',
+      text: t.onPublish + (many ? t.onPublishMany : ''),
+      on: form.notifyOnPublish,
+    },
+    {
+      key: 'reminder',
+      text: reservable ? t.reminderReservable : t.reminder,
+      on: !reservable,
+    },
+    { key: 'change', text: t.change, on: true },
+    {
+      key: 'lastCall',
+      text: reservable ? t.lastCallReservable : t.lastCall + (many ? t.lastCallMany : ''),
+      on: !reservable,
+    },
+  ];
+  if (!reservable && form.hasCapacity) {
+    lines.push({ key: 'gotSpot', text: t.gotSpot, on: true });
+  }
+  return lines;
+}
+
+// ── Frase que se va armando ──
+
+export interface SummaryPart {
+  text: string;
+  /** Paso al que lleva tocar esta parte (1 a 7), o null si es solo texto de unión. */
+  step: number | null;
+  /** Es un dato que falta (se pinta en rojo). */
+  missing: boolean;
+}
+
+function part(text: string, step: number | null = null, missing = false): SummaryPart {
+  return { text, step, missing };
+}
+
+function placeSummary(form: WizardForm, ctx: WizardContext): SummaryPart {
+  const s = COPY.summary;
+  if (form.mode === 'reservable') {
+    const schedule = ctx.schedules?.find((x) => x.id === form.scheduleId);
+    return schedule ? part(schedule.branchName, 2) : part(s.missingSchedule, 2, true);
+  }
+  if (form.placeKind === 'sede') {
+    const branch = ctx.branches?.find((b) => b.id === form.placeBranchId);
+    return branch ? part(branch.name, 4) : part(s.missingPlace, 4, true);
+  }
+  const name = form.placeName.trim();
+  return name ? part(name, 4) : part(s.missingPlace, 4, true);
+}
+
+function scopeSummary(form: WizardForm, ctx: WizardContext): SummaryPart {
+  const s = COPY.summary;
+  if (form.scopeBranchIds.length === 0) return part(s.missingSedes, 5, true);
+  const names = form.scopeBranchIds
+    .map((id) => ctx.branches?.find((b) => b.id === id)?.name)
+    .filter((n): n is string => typeof n === 'string');
+  if (names.length === 0) return part(`${form.scopeBranchIds.length} sedes`, 5);
+  return part(joinSpanish(names), 5);
+}
+
+function signupSummary(form: WizardForm): SummaryPart[] {
+  const s = COPY.summary;
+  if (form.mode === 'reservable') return [part(s.reservableSentence, 2)];
+  const out: SummaryPart[] = [];
+  if (form.hasCapacity) {
+    if (validCapacity(form)) {
+      out.push(part(`Cupo de ${form.capacity}, con lista de espera`, 2));
+    } else {
+      out.push(part(s.missingCapacity, 2, true));
+    }
+  } else {
+    out.push(part(s.noCapacity, 2));
+  }
+  const aura = clampAura(form.auraAmount);
+  out.push(part('. Anotarse '));
+  out.push(part(aura > 0 ? `da ${aura} de Aura` : 'no da Aura', 2));
+  out.push(part('.'));
+  return out;
+}
+
+/**
+ * La frase que se arma mientras se responde. Las partes concatenadas (`parts.map(p => p.text).join('')`)
+ * son la oración completa; las que tienen `step` llevan a su paso y las `missing` son datos que faltan.
+ */
+export function summaryPhrase(form: WizardForm, ctx: WizardContext = {}): SummaryPart[] {
+  const s = COPY.summary;
+  const title = form.title.trim();
+  const dates = sortedUnique(form.dates);
+  const parts: SummaryPart[] = [title ? part(title, 1) : part(s.missingName, 1, true), part(', ')];
+
+  const first = dates[0];
+  if (first === undefined) {
+    parts.push(part(s.missingDate, 3, true));
+  } else {
+    const dateText =
+      dates.length === 1
+        ? `el ${longDateEs(first)}`
+        : `${dates.length} fechas (${joinSpanish(dates.map(shortDateEs))})`;
+    if (form.startTime) {
+      parts.push(part(`${dateText} a las ${displayTime(form.startTime)}`, 3));
+    } else {
+      parts.push(part(dateText, 3), part(', '), part(s.missingTime, 3, true));
+    }
+  }
+
+  parts.push(part(', en '), placeSummary(form, ctx), part('.'));
+  parts.push(
+    part(` ${s.forPrefix}`),
+    part(form.whoCanJoin === 'activos' ? s.audienceActivos : s.audienceTodos, 5),
+    part(' de '),
+    scopeSummary(form, ctx),
+    part('. ')
+  );
+  parts.push(...signupSummary(form));
+  return parts;
+}
