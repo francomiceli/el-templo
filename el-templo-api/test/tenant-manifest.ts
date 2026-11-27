@@ -1210,6 +1210,19 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "tenant-scoped",
   },
 
+  // ── encuentros del admin ──────────────────────────────────────────────────
+  // Fase 219 (plan 04, EVT-01/EVT-04): calendario y alta de encuentros de
+  // gerencia. Leen owner, admin y admin_sede (acotado a sus sedes); escriben
+  // owner y admin. Core, sin `moduleScope`. `assertTenant` + `tenantWhere` /
+  // `tenantValues` en el servicio; `createdBy` sale de `request.user.userId`.
+  "GET /api/admin/encuentros": { categoria: "tenant-scoped" },
+  "GET /api/admin/encuentros/schedules": { categoria: "tenant-scoped" },
+  "GET /api/admin/encuentros/:id": { categoria: "tenant-scoped" },
+  "POST /api/admin/encuentros": { categoria: "tenant-scoped" },
+  "POST /api/admin/encuentros/cover-upload-url": {
+    categoria: "tenant-scoped",
+  },
+
   // ── /api/communications/tv ────────────────────────────────────────────────
   // Fase 193 Plan 07 (COM-04, D-24/D-29): CRUD admin de avisos de TV + lectura
   // del activo por sede para el control del profe. Entidad APARTE de

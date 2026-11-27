@@ -63,6 +63,7 @@ import { referralMemberRoutes } from "./modules/referrals/routes";
 import { referralAdminRoutes } from "./modules/referrals/admin-routes";
 import { referralPartnersAdminRoutes } from "./modules/referral-partners";
 import { sponsorsAdminRoutes, sponsorsMemberRoutes } from "./modules/sponsors";
+import { encuentrosAdminRoutes } from "./modules/encuentros/admin-routes";
 import { campaignRoutes } from "./modules/campaigns/routes";
 import { wellhubWebhookRoutes } from "./modules/wellhub/routes";
 import { wellhubOccupancyListener } from "./modules/wellhub/occupancy-listener";
@@ -312,6 +313,11 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   // eventos del socio.
   await app.register(sponsorsAdminRoutes, { prefix: "/api/admin/sponsors" });
   await app.register(sponsorsMemberRoutes, { prefix: "/api/members/sponsors" });
+
+  // Encuentros (fase 219): calendario y alta de gerencia.
+  await app.register(encuentrosAdminRoutes, {
+    prefix: "/api/admin/encuentros",
+  });
 
   // Scheduling management routes (activities, schedules, bookings, holidays)
   await app.register(schedulingAdminRoutes, {
