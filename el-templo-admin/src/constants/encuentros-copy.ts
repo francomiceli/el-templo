@@ -329,6 +329,17 @@ export const ENCUENTROS_ADMIN_COPY = {
     return hasGroup ? `${first} Las otras fechas siguen en pie.` : first;
   },
 
+  /** Reservable: no hay avisos propios (las personas están en Reservas), así que no se promete ninguno. */
+  cancelConfirmMessageReservable(hasGroup: boolean): string {
+    const first = 'Desde acá no se avisa a nadie: las reservas de ese horario viven en Reservas.';
+    return hasGroup ? `${first} Las otras fechas siguen en pie.` : first;
+  },
+
+  /** Renglón chico del contador del panel: "+4 en espera". */
+  waitlistCaption(n: number): string {
+    return `+${n} en espera`;
+  },
+
   /**
    * Debajo del selector de fechas. 1 fecha: "Cae sábado 19 de diciembre." (+ nota del domingo). 2 o más:
    * "3 fechas: sáb 5 dic · sáb 12 dic · sáb 19 dic. Cada fecha es un encuentro aparte…" (+ tope de 6).
