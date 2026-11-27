@@ -1222,6 +1222,12 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/admin/encuentros/cover-upload-url": {
     categoria: "tenant-scoped",
   },
+  // Fase 219 (plan 07, EVT-01/EVT-02/EVT-05): editar, cancelar y sumar fechas
+  // (solo owner y admin) y ver anotados (también admin_sede de sus sedes).
+  "PATCH /api/admin/encuentros/:id": { categoria: "tenant-scoped" },
+  "POST /api/admin/encuentros/:id/cancel": { categoria: "tenant-scoped" },
+  "POST /api/admin/encuentros/:id/dates": { categoria: "tenant-scoped" },
+  "GET /api/admin/encuentros/:id/attendees": { categoria: "tenant-scoped" },
 
   // ── encuentros del alumno ─────────────────────────────────────────────────
   // Fase 219 (plan 05, EVT-02/EVT-05): el alumno se anota ("Asisto", con lista

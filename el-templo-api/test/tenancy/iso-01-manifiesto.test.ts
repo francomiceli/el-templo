@@ -521,7 +521,11 @@ import {
 // 2026-11-27: 615 -> 618 por las lecturas del alumno a encuentros (fase 219,
 // plan 06): GET /next, GET /:id y GET /:id/attendees de `/api/members/encuentros`,
 // las 3 `tenant-scoped` (`assertTenant` + `tenantWhere` en el servicio).
-const ENTRADAS_BASELINE = 618;
+// 2026-11-27: 618 -> 622 por la gestión de encuentros del admin (fase 219, plan 07):
+// PATCH /:id, POST /:id/cancel, POST /:id/dates y GET /:id/attendees de
+// `/api/admin/encuentros`, las 4 `tenant-scoped` (`assertTenant` + `tenantWhere`
+// en el servicio).
+const ENTRADAS_BASELINE = 622;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;

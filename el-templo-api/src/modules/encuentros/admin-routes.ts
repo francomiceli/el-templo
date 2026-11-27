@@ -5,6 +5,10 @@
 //   GET  /schedules          horarios de Reservas elegibles para un reservable
 //   GET  /:id                detalle de una fecha
 //   POST /                   alta de un encuentro (1 a 6 fechas)
+//   PATCH /:id               edita UNA fecha (plan 07)
+//   POST /:id/cancel         cancela UNA fecha, sin tocar el Aura (plan 07)
+//   POST /:id/dates          suma fechas al grupo (plan 07)
+//   GET  /:id/attendees      anotados y lista de espera, para gerencia (plan 07)
 //   POST /cover-upload-url   URL prefirmada para la foto de portada
 //
 // Roles (D-19, DP-34): leen owner, admin y admin_sede (este último solo ve los
@@ -25,15 +29,21 @@ import { assertTenant } from "../shared/tenant";
 import { EncuentrosAdminService } from "./admin-service";
 import { ENCUENTRO_COVER_PREFIX } from "./rules";
 import {
+  adminAddDatesSchema,
+  adminAttendeesSchema,
+  adminCancelSchema,
   adminCreateSchema,
   adminDetailSchema,
   adminListSchema,
   adminScheduleListSchema,
+  adminUpdateSchema,
   coverUploadSchema,
+  type AdminAddDatesBody,
   type AdminIdParams,
   type AdminListQuery,
   type CoverUploadBody,
   type CreateEncuentroBody,
+  type UpdateEncuentroBody,
 } from "./schemas";
 
 const READ_ROLES: readonly string[] = [...ADMIN_ROLES, ADMIN_SEDE_ROLE];
@@ -140,6 +150,87 @@ export const encuentrosAdminRoutes: FastifyPluginAsync = async (fastify) => {
         return created;
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "encuentros.admin.create");
+      }
+    },
+  );
+
+  fastify.patch<{ Params: AdminIdParams; Body: UpdateEncuentroBody }>(
+    "/:id",
+    { schema: adminUpdateSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.update");
+      try {
+        return await service.updateEncuentro(
+          ctx,
+          request.params.id,
+          request.body,
+        );
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "encuentros.admin.update");
+      }
+    },
+  );
+
+  fastify.post<{ Params: AdminIdParams }>(
+    "/:id/cancel",
+    { schema: adminCancelSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.cancel");
+      try {
+        return await service.cancelEncuentro(ctx, request.params.id);
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "encuentros.admin.cancel");
+      }
+    },
+  );
+
+  fastify.post<{ Params: AdminIdParams; Body: AdminAddDatesBody }>(
+    "/:id/dates",
+    { schema: adminAddDatesSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.addDates");
+      try {
+        const created = await service.addDates(
+          ctx,
+          request.params.id,
+          request.body.dates,
+          request.user.userId,
+        );
+        reply.code(201);
+        return created;
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.addDates",
+        );
+      }
+    },
+  );
+
+  fastify.get<{ Params: AdminIdParams }>(
+    "/:id/attendees",
+    { schema: adminAttendeesSchema },
+    async (request, reply) => {
+      if (!READ_ROLES.includes(request.user.role)) return denyRead(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.attendees");
+      try {
+        return await service.listAdminAttendees(
+          ctx,
+          request.scope,
+          request.params.id,
+        );
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.attendees",
+        );
       }
     },
   );
