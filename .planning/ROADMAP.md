@@ -1509,7 +1509,7 @@ Plans:
 4. Quien eligió no aparecer no se ve en ningún lugar: quiénes van, encuentros, regalos de Aura, referidos, reportar foto y Olimpo. Un alumno de España y uno de Argentina no se ven entre sí en un encuentro
 5. Una foto cargada por el staff en la ficha se muestra a los compañeros solo si el alumno tocó "Acepto" y no subió una propia
 6. El diseño del pop-up sale de un sketch elegido por Franco. No hay revisión legal del texto (219.1 D-24): se escribe siguiendo las condiciones del informe legal
-7. La política de privacidad de la web queda actualizada con los nombres de hoy, el pop-up, el corte, los menores y la parte de España (requiere razón social, NIF y domicilio de la empresa de España antes del build)
+7. La política de privacidad de la web queda actualizada con los nombres de hoy, el pop-up, el corte, los menores y la parte de España (el responsable de España se identifica con los datos conocidos: El Templo, Av. Diagonal 368, Barcelona y el mail de contacto; la razón social y el NIF se agregan cuando estén y no frenan el build, 219.1 D-27)
 
 **Plans:** sin planificar. Discuss cerrado el 2026-11-30 (`.planning/phases/219.1-consentimiento-de-la-comunidad/219.1-CONTEXT.md`). Requiere `/gsd-sketch` y UI-SPEC
 

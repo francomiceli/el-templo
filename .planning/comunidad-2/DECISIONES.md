@@ -38,7 +38,7 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
     - Menores de 18: no se les pregunta y quedan ocultos siempre. Los 5 de Argentina que se mostraban pasan a ocultos.
     - Foto de ficha: se muestra solo si el alumno tocó "Acepto" y no subió una propia.
     - Quien no acepta no ve quiénes van ni el Olimpo (se mantiene 218 D-03), y el pop-up lo avisa en una línea.
-    - La política de privacidad de la web se actualiza en la fase, con la parte de España. Franco tiene que pasar razón social, NIF y domicilio antes del build.
+    - La política de privacidad de la web se actualiza en la fase, con la parte de España. El responsable se identifica con los datos conocidos (El Templo, Av. Diagonal 368, Barcelona, mail de contacto); la razón social y el NIF se agregan cuando estén y no frenan el build. Barcelona ve el mismo pop-up que el resto.
     - Los que ya habían elegido mostrarse (23 adultos) quedan prendidos aunque no respondan: el corte no los oculta. Franco: "deben quedar prendidos, no ocultos".
     - No hay revisión legal del texto. Franco: "no podemos revisar el texto".
 
