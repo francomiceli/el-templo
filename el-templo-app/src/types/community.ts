@@ -13,6 +13,12 @@ export interface MemberPhotoState {
   status: PhotoStatus
   pendingUrl: string | null
   rejectionReason: PhotoRejectionReason | null
+  /**
+   * Fase 219.1 (DP-44): de dónde sale la foto propia y si es la que ven los compañeros. Opcionales:
+   * una API vieja no los manda.
+   */
+  source?: 'propia' | 'ficha' | null
+  shared?: boolean
 }
 
 export type AttendeesReason = 'ok' | 'sin_plan' | 'oculto'
@@ -35,6 +41,15 @@ export interface SlotAttendees {
   viewer: { visible: boolean; noticeSeen: boolean }
 }
 
+/** Fase 219.1: respuesta al pop-up de la comunidad. */
+export type ConsentAnswer = 'acepto' | 'no_acepto'
+
+/** Fase 219.1: `required` = hay que preguntarle (nunca respondió esta versión del texto). */
+export interface CommunityConsentState {
+  required: boolean
+  answer: ConsentAnswer | null
+}
+
 /**
  * Fase 218: respuesta de `PUT /members/scheduling/attendees/visibility`. `visible` es el campo
  * heredado de la app 1.9; el estado de los tres interruptores sale de los otros cinco.
@@ -46,10 +61,21 @@ export interface CommunityVisibilityResponse {
   attendees: boolean
   olimpo: boolean
   olimpoAllowed: boolean
+  /** Fase 219.1: false para un menor de 18. Opcional: una API vieja no lo manda. */
+  allowed?: boolean
+  consent?: CommunityConsentState
 }
 
-/** Cuerpo del PUT: solo el interruptor tocado. Nunca se mezcla con el `visible` heredado. */
-export type CommunityVisibilityChange = { general?: boolean; attendees?: boolean; olimpo?: boolean }
+/**
+ * Cuerpo del PUT: solo el interruptor tocado. Nunca se mezcla con el `visible` heredado.
+ * Fase 219.1 (VIS-06): `appVersion` es la versión de la app, para el historial de elecciones.
+ */
+export type CommunityVisibilityChange = {
+  general?: boolean
+  attendees?: boolean
+  olimpo?: boolean
+  appVersion?: string | null
+}
 
 /** Cara de la fila "N anotados" de la Reservas: lo mínimo para dibujar el círculo. */
 export interface DayFace {
