@@ -267,6 +267,39 @@ export async function hiddenCommunityUserIds(
   return hidden;
 }
 
+/**
+ * Fase 219.1 (DP-21): país de la sede de cada alumno (`?? "AR"` como el resto del
+ * archivo), en UNA consulta. Un id que no existe no figura en el mapa. Sirve para
+ * comparar países entre dos alumnos (quien reporta y la dueña de una foto).
+ */
+export async function branchCountriesOf(
+  db: DbInstance,
+  ctx: TenantContext,
+  userIds: readonly number[],
+): Promise<Map<number, string>> {
+  const countries = new Map<number, string>();
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return countries;
+  const rows = await db
+    .select({
+      id: schema.users.id,
+      branchCountry: schema.branches.country,
+    })
+    .from(schema.users)
+    .leftJoin(
+      schema.branches,
+      and(
+        tenantWhere(schema.branches, ctx),
+        eq(schema.branches.id, schema.users.branchId),
+      ),
+    )
+    .where(and(tenantWhere(schema.users, ctx), inArray(schema.users.id, ids)));
+  for (const row of rows) {
+    countries.set(row.id, row.branchCountry ?? "AR");
+  }
+  return countries;
+}
+
 /** Columnas de `member_profiles` que escribe un conjunto de partes (D-02). */
 interface CommunityColumns {
   communityGeneral?: boolean;

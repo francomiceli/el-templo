@@ -45,6 +45,10 @@ import type { FastifyInstance } from "fastify";
 import * as schema from "../../db/schema";
 import type { MemberPhotoOrigin, PhotoRejectionReason } from "../../db/schema";
 import { AuraService } from "../aura/service";
+import {
+  branchCountriesOf,
+  hiddenCommunityUserIds,
+} from "../scheduling/community-service";
 import { AURA_AMOUNTS } from "../aura/amounts";
 import { AppError, NotFoundError } from "../shared/errors";
 import { isDuplicateKeyError } from "../shared/sql-errors";
@@ -482,6 +486,10 @@ export async function removeCommunityPhoto(
  * D-45: un socio reporta una foto `aprobada` de su gimnasio (propia o de ficha).
  * Un reporte por persona y foto: el repetido y el de la foto propia no suman. La foto sigue visible.
  * 404 si no existe, no es `aprobada` o es de otro gimnasio.
+ *
+ * Fase 219.1 (VIS-07, DP-21): solo se puede reportar a alguien que se podría ver.
+ * Si la dueña está oculta o es de otro país, el mismo 404 de una foto inexistente
+ * (nunca 403: no se revela que la foto existe) y no se suma el reporte.
  */
 export async function reportProfilePhoto(
   fastify: FastifyInstance,
@@ -509,6 +517,20 @@ export async function reportProfilePhoto(
     if (!row) throw new NotFoundError("No encontrado");
     // LO-04: reportar la foto propia no suma (mismo silencio que el reporte repetido).
     if (row.userId === reporterId) return;
+
+    // DP-21: oculta o de otro país = misma respuesta que una foto inexistente.
+    // Lecturas de otras tablas con `fastify.db`: la fila de la foto sigue bloqueada.
+    const hidden = await hiddenCommunityUserIds(fastify.db, ctx, [row.userId]);
+    const countries = await branchCountriesOf(fastify.db, ctx, [
+      row.userId,
+      reporterId,
+    ]);
+    if (
+      hidden.has(row.userId) ||
+      countries.get(row.userId) !== countries.get(reporterId)
+    ) {
+      throw new NotFoundError("No encontrado");
+    }
 
     const current = row.reporterIds ?? [];
     if (current.includes(reporterId)) return;
