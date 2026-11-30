@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
-status: executing
+status: Phase 219.1 executed (12/12); pending UAT 219.1-UAT.md + CI
 stopped_at: Phase 219.1 UI-SPEC approved. Sigue /gsd-plan-phase 219.1
-last_updated: "2026-11-30T18:44:23.076Z"
+last_updated: "2026-11-30T22:23:28.658Z"
 last_activity: 2026-11-30 -- Phase 219.1 execution started
 progress:
   total_phases: 47
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 Phase: 219.1 (consentimiento-de-la-comunidad) — EXECUTING
 Plan: 1 of 12
-Status: Executing Phase 219.1
+Status: Phase 219.1 executed (12/12); pending UAT 219.1-UAT.md + CI
 Last activity: 2026-11-30 -- Phase 219.1 execution started
 
 **Estado real al 2026-10-28** (detalle fase por fase en `ROADMAP.md`, tabla Progress):

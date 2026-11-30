@@ -1511,21 +1511,21 @@ Plans:
 6. El diseño del pop-up sale de un sketch elegido por Franco. No hay revisión legal del texto (219.1 D-24): se escribe siguiendo las condiciones del informe legal
 7. La política de privacidad de la web queda actualizada con los nombres de hoy, el pop-up, el corte, los menores y la parte de España (el responsable de España se identifica con los datos conocidos: El Templo, Av. Diagonal 368, Barcelona y el mail de contacto; la razón social y el NIF se agregan cuando estén y no frenan el build, 219.1 D-27)
 
-**Plans:** 12 plans (planificada el 2026-11-30; decisiones del planificador en `219.1-DECISIONES-PLANIFICADOR.md`, contrato para ejecutores en `219.1-EJECUTORES.md`)
+**Plans:** 12/12 plans complete
 
 Plans:
-- [ ] 219.1-01-PLAN.md — API: línea de base, migración 0367 (historial y columnas del perfil) y registro de tenancy
-- [ ] 219.1-02-PLAN.md — API: consentimiento, corte y menores en la regla de visibilidad y en todas sus lecturas
-- [ ] 219.1-03-PLAN.md — API: ruta del pop-up, historial desde Perfil, estado en /me y gates
-- [ ] 219.1-04-PLAN.md — API: encuentros sin cruce de países y tests de exposición en listas, caras y regalos
-- [ ] 219.1-05-PLAN.md — API: referidos y reportar foto con la regla de la comunidad
-- [ ] 219.1-06-PLAN.md — API: foto de ficha solo con Acepto, origen de la foto y Quitar
-- [ ] 219.1-07-PLAN.md — App: textos, reglas puras, cliente y estado del pop-up
-- [ ] 219.1-08-PLAN.md — App: el pop-up con botones iguales, primero que cualquier otro aviso
-- [ ] 219.1-09-PLAN.md — App: Perfil → Ágora (menor, leyendas, foto de ficha, política)
-- [ ] 219.1-10-PLAN.md — App: Mis invitados con alumnos ocultos
-- [ ] 219.1-11-PLAN.md — Web: política de privacidad con Ágora, consentimiento y España
-- [ ] 219.1-12-PLAN.md — Verificación final, UAT, plantilla de la fecha de corte y medición
+- [x] 219.1-01-PLAN.md — API: línea de base, migración 0367 (historial y columnas del perfil) y registro de tenancy
+- [x] 219.1-02-PLAN.md — API: consentimiento, corte y menores en la regla de visibilidad y en todas sus lecturas
+- [x] 219.1-03-PLAN.md — API: ruta del pop-up, historial desde Perfil, estado en /me y gates
+- [x] 219.1-04-PLAN.md — API: encuentros sin cruce de países y tests de exposición en listas, caras y regalos
+- [x] 219.1-05-PLAN.md — API: referidos y reportar foto con la regla de la comunidad
+- [x] 219.1-06-PLAN.md — API: foto de ficha solo con Acepto, origen de la foto y Quitar
+- [x] 219.1-07-PLAN.md — App: textos, reglas puras, cliente y estado del pop-up
+- [x] 219.1-08-PLAN.md — App: el pop-up con botones iguales, primero que cualquier otro aviso
+- [x] 219.1-09-PLAN.md — App: Perfil → Ágora (menor, leyendas, foto de ficha, política)
+- [x] 219.1-10-PLAN.md — App: Mis invitados con alumnos ocultos
+- [x] 219.1-11-PLAN.md — Web: política de privacidad con Ágora, consentimiento y España
+- [x] 219.1-12-PLAN.md — Verificación final, UAT, plantilla de la fecha de corte y medición
 
 ### Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección)
 
