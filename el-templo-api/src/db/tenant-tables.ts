@@ -101,6 +101,9 @@ export const GYM_OWNED_TABLES = [
   "check_in_responses",
   "class_coach_assignments",
   "coach_ratings",
+  // Historial de consentimiento de la comunidad (fase 219.1, mig 0367): nace con
+  // tenant_id y strict, ver TENANT_STRICT_MODULES.scheduling.
+  "community_consent_log",
   // Aperturas de la lista de anotados (fase 214, mig 0354): nace con tenant_id y
   // strict, ver TENANT_STRICT_MODULES.scheduling.
   "community_list_opens",
@@ -709,8 +712,11 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   ],
   // 2026-11-19 (mig 0354): suma `community_list_opens` (aperturas de la lista de
   // anotados), nace strict.
+  // 2026-11-30 (mig 0367, fase 219.1): suma `community_consent_log` (historial de
+  // consentimiento), nace strict.
   scheduling: [
     "bookings",
+    "community_consent_log",
     "community_list_opens",
     "holidays",
     "schedule_exceptions",

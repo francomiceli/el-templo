@@ -199,7 +199,8 @@ describe("Migraciones 0192-0195 — tenant_id en las 87 tablas gym-owned", () =>
     // + member_notifications (fase 215, 2026-11-18, mig 0350, nace strict en notifications) = 138.
     // + community_list_opens (fase 214, 2026-11-19, mig 0354, nace strict en scheduling) = 139.
     // + encuentro_grupos, encuentros y encuentro_inscripciones (fase 219, 2026-11-27, mig 0364, nacen strict en encuentros) = 142.
-    expect(report.gymOwnedChecked).toBe(142);
+    // + community_consent_log (fase 219.1, 2026-11-30, mig 0367, nace strict en scheduling) = 143.
+    expect(report.gymOwnedChecked).toBe(143);
   });
 
   // ─── 3. Exclusiones de diseño ───────────────────────────────────────────
