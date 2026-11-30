@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 042 · Oráculo y la barra de abajo</title>
+<!-- Figura: react-native-body-highlighter v3.2.0 (MIT, Copyright (c) ELABBASSI Hicham), ver ../019-anatomia-profes-admin/anat.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<!-- Las dos tarjetas de hoy salen tal cual del sketch 020 (variante ganadora, clase vS) -->
+<link rel="stylesheet" href="../020-guia-anatomia-app/app.css" />
+<style>
+  /* ───────── Base del sketch (no es diseño de la app) ───────── */
+  body { padding-top: 132px; background: #e3ddd3; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font-family: system-ui, sans-serif; font-size: 12.5px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .row + .row { margin-top: 8px; }
+  .vtab { border: 1px solid #d9cfc1; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; color: #3d3732; }
+  .vtab.on { background: #96593a; border-color: #96593a; color: #fff; }
+  .ctl { display: inline-flex; align-items: center; gap: 4px; color: #6b6459; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  .stage { display: flex; flex-wrap: wrap; gap: 34px; justify-content: center; padding: 18px 12px 30px; }
+  .colx { width: 390px; }
+  .colx h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; }
+  .colx p.sub { margin: 0 auto 12px; font: 12px/1.4 system-ui; color: #666; text-align: center; min-height: 50px; max-width: 370px; }
+  .notes { max-width: 980px; margin: 0 auto 60px; padding: 0 16px; font: 13px/1.5 system-ui; color: #4a443b; }
+  .notes b { color: #2c2318; }
+
+  /* ───────── Encabezado real de la app (sin cambios) ───────── */
+  .phone .appbar { gap: 8px; padding: 0 6px 0 14px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); box-shadow: 0 2px 6px rgba(0,0,0,.18); z-index: 20; }
+  .phone .appbar img.lg { width: 30px; height: 30px; border-radius: 0; background: none; padding: 0; }
+  .phone .appbar img.tt { width: auto; height: 17px; border-radius: 0; background: none; padding: 0; }
+  .phone .appbar .sp { flex: 1; }
+  .phone .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
+
+  /* ───────── Barra de abajo: los valores de MainLayout.vue ───────── */
+  .tb { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); box-shadow: 0 -2px 8px rgba(0,0,0,.2); z-index: 30; }
+  .tb button { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: #f2ede5; font: 500 10px 'Geologica', sans-serif; letter-spacing: .02em; }
+  .tb button .ic { position: relative; z-index: 0; width: 26px; height: 26px; display: grid; place-items: center; }
+  .tb button .ic img { width: 26px; height: 26px; opacity: .9; }
+  .tb button.on { color: #fff; font-weight: 700; }
+  .tb button.on .ic img { opacity: 1; }
+  .tb button.on .ic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 58px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.2); transform: translate(-50%, -50%); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #f0e6d6; box-shadow: 0 0 0 2px #7e4529; }
+  .tb .dot { position: absolute; top: 4px; right: calc(50% - 16px); }
+
+  /* ───────── Portada: las dos tarjetas de hoy, intactas ───────── */
+  .hub .kicker { font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; }
+  .hub .c .ttl { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .hub .c .txt { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .hub .c .grow { min-height: 8px; }
+  .hub .c .cta { border-radius: 10px; }
+
+  /* ───────── Título de la pantalla (con y sin) ───────── */
+  .ot { flex: none; }
+  .ot--left { padding: 2px 4px 2px; }
+  .ot--left h1 { margin: 0; font: 700 25px/1.1 'Cinzel', serif; letter-spacing: .04em; color: #2c2318; }
+  .ot--left p { margin: 3px 0 0; font-size: 13.5px; color: #5f584d; }
+  .ot--friso { display: flex; align-items: center; gap: 12px; padding: 2px 6px; }
+  .ot--friso::before, .ot--friso::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #b98a66 40%, #b98a66 60%, transparent); }
+  .ot--friso h1 { margin: 0; font: 700 15px 'Cinzel', serif; letter-spacing: .32em; text-indent: .32em; text-transform: uppercase; color: #7e4529; }
+
+  /* ═════════ Tarjeta de planes ═════════ */
+  .plan { position: relative; flex: none; width: 100%; border: 0; padding: 0; text-align: left; overflow: hidden; }
+  .k .dot, .kicker .dot { display: inline-block; margin-left: 8px; vertical-align: 0; }
+  .oA .plan .dot, .oC .plan .dot { background: #96593a; box-shadow: 0 0 0 2px #f3e3cf; }
+
+  /* A · La fila: liviana, hermana de las filas claras de la app */
+  .oA .plan { height: 104px; border-radius: 20px; background: #fff; border: 1px solid #e5dbcd; box-shadow: 0 6px 18px rgba(150,89,58,.08); display: flex; align-items: center; gap: 14px; padding: 0 14px 0 16px; }
+  .oA .plan .badge { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #f6efe6; color: #96593a; }
+  .oA .plan .badge .mi { font-size: 28px; }
+  .oA .plan .tx { flex: 1; min-width: 0; }
+  .oA .plan .k { margin: 0; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #96593a; }
+  .oA .plan .t { margin: 3px 0 0; font: 700 17px/1.2 'Montserrat', sans-serif; letter-spacing: -.01em; color: #2c2318; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oA .plan .s { margin: 3px 0 0; font-size: 13.5px; color: #5f584d; }
+  .oA .plan .kr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .oA .plan .go { flex: none; display: flex; align-items: center; margin-right: -4px; font: 600 13.5px 'Geologica', sans-serif; color: #96593a; white-space: nowrap; }
+  .oA .plan .go .mi { font-size: 20px; }
+  .oA .plan.warn .s { color: #96593a; font-weight: 600; }
+  .oA .plan.warn .badge { background: #96593a; color: #fff; }
+  .oA .plan.bad .s { color: #a03c3c; font-weight: 600; }
+  .oA .plan.bad .badge { background: #f7e6e2; color: #a03c3c; }
+  .oA .plan.none .badge { background: #2c2318; color: #f0e6d6; }
+
+  /* B · La puerta: terracota llena, con el reloj de días */
+  .oB .plan { height: 176px; border-radius: 20px; background: linear-gradient(135deg, #a9653f 0%, #7e4529 100%); color: #fff7ec; box-shadow: 0 10px 26px rgba(126,69,41,.34); }
+  .oB .plan::before { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 100% 0%, rgba(255,231,200,.22) 0%, transparent 55%); }
+  .oB .plan .in2 { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; padding: 18px 18px 16px; max-width: 66%; }
+  .oB .plan .k { margin: 0; font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #f3d9bd; }
+  .oB .plan .t { margin: 5px 0 0; font: 700 21px/1.18 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .oB .plan .s { margin: 5px 0 0; font-size: 14px; color: #f6e6d3; }
+  .oB .plan .gr { flex: 1; min-height: 6px; }
+  .oB .plan .btn { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 10px; background: #f6ecdd; color: #7e4529; font: 600 14.5px 'Geologica', sans-serif; box-shadow: 0 3px 10px rgba(60,28,12,.28); }
+  .oB .plan .dial { position: absolute; z-index: 2; right: 16px; top: 50%; transform: translateY(-50%); width: 104px; height: 104px; }
+  .oB .plan .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .oB .plan .dial .trk { fill: none; stroke: rgba(255,244,228,.22); stroke-width: 7; }
+  .oB .plan .dial .arc { fill: none; stroke: #fff2de; stroke-width: 7; stroke-linecap: round; }
+  .oB .plan .dial .n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .oB .plan .dial .n b { font: 800 30px 'Montserrat', sans-serif; }
+  .oB .plan .dial .n i { margin-top: 3px; font: normal 500 11.5px 'Geologica', sans-serif; color: #f6e6d3; }
+  .oB .plan .dial .n .mi { font-size: 40px; color: #fff2de; }
+  .oB .plan.bad { background: linear-gradient(135deg, #5a3a2a 0%, #33241a 100%); box-shadow: 0 10px 26px rgba(0,0,0,.28); }
+  .oB .plan.bad .dial .arc { stroke: #e9a48f; }
+  .oB .plan.bad .s { color: #f1c1b2; }
+
+  /* C · La tablilla: mármol grabado con la línea del plan */
+  .oC .plan { height: 164px; border-radius: 14px; background: linear-gradient(180deg, #fbf6ed 0%, #ece1cf 100%); border: 1px solid #cdb893; box-shadow: 0 6px 16px rgba(110,80,50,.16), inset 0 0 0 4px #f8f1e5, inset 0 0 0 5px #dccbad; padding: 16px 20px 14px; display: flex; flex-direction: column; color: #2c2318; }
+  .oC .plan .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .oC .plan .k { margin: 0; font: 700 12px 'Cinzel', serif; letter-spacing: .22em; text-transform: uppercase; color: #7e4529; }
+  .oC .plan .t { margin: 0; font: 700 16px 'Montserrat', sans-serif; letter-spacing: -.01em; white-space: nowrap; }
+  .oC .plan .line { position: relative; height: 46px; margin: 12px 4px 0; }
+  .oC .plan .line .trk { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: #d9c9ad; }
+  .oC .plan .line .fill { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #b98a66, #96593a); }
+  .oC .plan .line .nd { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fbf6ed; border: 2px solid #b79f7b; }
+  .oC .plan .line .nd.done { background: #96593a; border-color: #96593a; }
+  .oC .plan .line .nd.now { top: 1px; width: 20px; height: 20px; margin-left: -10px; background: #96593a; border: 3px solid #fbf6ed; box-shadow: 0 0 0 2px #96593a; }
+  .oC .plan .line .nd.end.hot { background: #fbf6ed; border-color: #96593a; box-shadow: 0 0 0 3px rgba(150,89,58,.2); }
+  .oC .plan .line .nd.end.bad { background: #a03c3c; border-color: #a03c3c; }
+  .oC .plan .line .lb { position: absolute; top: 27px; font: 500 11.5px 'Geologica', sans-serif; color: #5f584d; white-space: nowrap; transform: translateX(-50%); }
+  .oC .plan .line .lb.l { transform: none; }
+  .oC .plan .line .lb.r { transform: translateX(-100%); }
+  .oC .plan .line .lb.b { font-weight: 700; color: #2c2318; }
+  .oC .plan .line.empty .trk { background: repeating-linear-gradient(90deg, #cdb893 0 8px, transparent 8px 14px); }
+  .oC .plan .ft { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .oC .plan .s { margin: 0; font-size: 13.5px; color: #5f584d; }
+  .oC .plan .s b { color: #2c2318; }
+  .oC .plan.warn .s b { color: #96593a; }
+  .oC .plan.bad .s b { color: #a03c3c; }
+  .oC .plan .btn { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1.5px solid #96593a; color: #7e4529; font: 600 13.5px 'Geologica', sans-serif; background: rgba(255,255,255,.55); }
+
+  /* ───────── Pantalla de Planes (destino, la de hoy) y Ágora provisoria ───────── */
+  .pg.dest { padding: 0; }
+  .dest .bk { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 8px; border: 0; background: none; color: #96593a; font: 600 15px 'Geologica', sans-serif; }
+  .dest .sec { margin: 4px 14px 12px; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid #e5dbcd; }
+  .dest .sec h4 { margin: 0; font: 700 16px 'Montserrat', sans-serif; }
+  .dest .sec p { margin: 6px 0 0; font-size: 13.5px; color: #5f584d; }
+  .dest .nt { margin: 6px 18px; font: 12px/1.4 system-ui; color: #7a7164; }
+  .agora { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px 34px; }
+  .agora .ring { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid #e5dbcd; box-shadow: 0 8px 22px rgba(150,89,58,.14); color: #96593a; }
+  .agora .ring .mi { font-size: 44px; }
+  .agora h1 { margin: 22px 0 0; font: 700 28px 'Cinzel', serif; letter-spacing: .08em; }
+  .agora p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #5f584d; }
+  .agora .soon { margin-top: 18px; padding: 6px 14px; border-radius: 999px; background: #2c2318; color: #f0e6d6; font: 600 12.5px 'Geologica', sans-serif; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="litg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c47a52" /><stop offset="1" stop-color="#8a4e30" /></linearGradient></defs></svg>
+
+<div id="nav">
+  <div class="row" id="tabs"></div>
+  <div class="row" id="ctls"></div>
+</div>
+<div class="stage" id="stage"></div>
+<div class="notes">
+  <p><b>Qué es fijo en las tres:</b> las dos tarjetas de hoy ("Empezá acá" y "Tus músculos") no cambian de diseño, la tarjeta de planes va siempre primera y lleva al alumno a la pantalla de Planes de hoy. Lo que cambia entre variantes es la tarjeta de planes (forma, material y cuánto lugar ocupa), si la pantalla lleva título, y el par de íconos de la barra.</p>
+  <p><b>Se puede mezclar:</b> con "Título" e "Íconos" se prueba cualquier combinación sobre cualquier variante. Tocá la tarjeta de planes para ver a dónde lleva, y los botones Ágora y Oráculo de la barra para cambiar de pantalla. La pantalla de Ágora es provisoria: la reemplaza la fase 221 y nunca llega a las tiendas así.</p>
+  <p>Fechas de ejemplo calculadas al 30/11/2026. Los textos de la tarjeta son propuesta.</p>
+</div>
+
+<script src="../019-anatomia-profes-admin/anat.js"></script>
+<script src="../019-anatomia-profes-admin/data.js"></script>
+<script src="../019-anatomia-profes-admin/ficha.js"></script>
+<script>
+  const HUB_LIT = { chest: 'M', abs: 'M', quadriceps: 'M', 'upper-back': 'M', gluteal: 'M', deltoids: 'S', hamstring: 'Est', obliques: 'Est', calves: 'Est' }
+  const VARS = {
+    A: { name: 'La fila', sub: 'Tarjeta de planes baja y liviana, como una fila clara de la app. Sin título. Las dos tarjetas de hoy casi no pierden lugar. La más barata.', title: false, icons: 'libro' },
+    B: { name: 'La puerta', sub: 'Tarjeta de planes en terracota llena, con el reloj de los días que quedan. Título "Oráculo" arriba. Los planes pesan tanto como la guía.', title: true, icons: 'llama' },
+    C: { name: 'La tablilla', sub: 'Tarjeta de planes en mármol grabado, con la línea del plan (desde, hoy, hasta). Título en friso. La más del mundo de El Templo.', title: true, icons: 'brujula' },
+  }
+  const ICONS = {
+    libro: { label: 'Libro y grupo', oraculo: 'auto_stories', agora: 'groups' },
+    llama: { label: 'Llama y ronda', oraculo: 'local_fire_department', agora: 'diversity_3' },
+    brujula: { label: 'Brújula y charla', oraculo: 'explore', agora: 'forum' },
+  }
+  const PLANS = {
+    vigente: { cls: '', t: '3 veces por semana', s: 'Vence el 12 de diciembre', short: 'Vence el <b>12 de diciembre</b>', days: 12, of: 30, cta: 'Ver planes', from: '12 nov', to: '12 dic' },
+    porvencer: { cls: 'warn', t: '3 veces por semana', s: 'Vence en 3 días', short: '<b>Vence en 3 días</b>', days: 3, of: 30, cta: 'Renovar', from: '3 nov', to: '3 dic' },
+    vencido: { cls: 'bad', t: '3 veces por semana', s: 'Venció el 26 de noviembre', short: '<b>Venció el 26 de noviembre</b>', days: 0, of: 30, cta: 'Renovar', from: '26 oct', to: '26 nov' },
+    sinplan: { cls: 'none', t: 'Todavía no tenés plan', s: 'Mirá los planes y elegí el tuyo', short: 'Mirá los planes y elegí el tuyo', days: null, cta: 'Ver planes' },
+  }
+  const S = { v: 'todas', plan: 'vigente', aviso: 'no', t: 'auto', i: 'auto', p: 'oraculo' }
+  location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
+
+  const iconsOf = (v) => ICONS[S.i === 'auto' ? VARS[v].icons : S.i]
+  const titleOn = (v) => (S.t === 'auto' ? VARS[v].title : S.t === 'si')
+  const dot = '<span class="dot" title="Aviso"></span>'
+
+  function planCard(v) {
+    const P = PLANS[S.plan]
+    const nuevo = S.aviso === 'plan'
+    const sub = nuevo && S.plan !== 'sinplan' ? 'Te cargaron un plan nuevo' : P.s
+    const d = nuevo ? dot : ''
+    if (v === 'A') {
+      return `<button class="plan ${P.cls}" data-go="planes"><span class="badge"><span class="mi">${S.plan === 'sinplan' ? 'add' : 'card_membership'}</span></span>
+        <span class="tx"><span class="kr"><p class="k">Tu plan${d}</p><span class="go">${P.cta}<span class="mi">chevron_right</span></span></span><p class="t">${P.t}</p><p class="s">${sub}</p></span></button>`
+    }
+    if (v === 'B') {
+      const R = 44, C = 2 * Math.PI * R
+      const frac = P.days == null ? 0 : P.days / P.of
+      const dial = P.days == null
+        ? `<span class="dial"><span class="n"><span class="mi">add_circle_outline</span></span></span>`
+        : `<span class="dial"><svg viewBox="0 0 104 104"><circle class="trk" cx="52" cy="52" r="${R}"/><circle class="arc" cx="52" cy="52" r="${R}" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}"/></svg><span class="n"><b>${P.days}</b><i>${P.days === 1 ? 'día' : 'días'}</i></span></span>`
+      return `<button class="plan ${P.cls}" data-go="planes"><span class="in2"><p class="k">Tu plan${d}</p><p class="t">${P.t}</p><p class="s">${sub}</p><span class="gr"></span><span class="btn">${P.cta}</span></span>${dial}</button>`
+    }
+    const pos = P.days == null ? 0 : Math.round(100 - (P.days / P.of) * 100)
+    const line = P.days == null
+      ? `<span class="line empty"><span class="trk"></span><span class="nd" style="left:0"></span><span class="nd" style="left:100%"></span><span class="lb l" style="left:0">Hoy</span><span class="lb r" style="left:100%">Tu primer plan</span></span>`
+      : `<span class="line"><span class="trk"></span><span class="fill" style="width:${pos}%"></span>
+          <span class="nd done" style="left:0"></span><span class="lb l" style="left:0">${P.from}</span>
+          ${S.plan === 'vencido' ? '' : `<span class="nd now" style="left:${pos}%"></span><span class="lb b" style="left:${Math.min(Math.max(pos, 22), 74)}%">Hoy</span>`}
+          <span class="nd end ${S.plan === 'porvencer' ? 'hot' : S.plan === 'vencido' ? 'bad' : ''}" style="left:100%"></span><span class="lb r ${S.plan === 'vigente' ? '' : 'b'}" style="left:100%">${P.to}</span></span>`
+    return `<button class="plan ${P.cls}" data-go="planes"><span class="hd"><p class="k">Tu plan${d}</p><p class="t">${P.t}</p></span>${line}
+      <span class="ft"><p class="s">${nuevo && S.plan !== 'sinplan' ? '<b>Te cargaron un plan nuevo</b>' : P.short}</p><span class="btn">${P.cta}</span></span></button>`
+  }
+
+  function title(v) {
+    if (!titleOn(v)) return ''
+    if (v === 'C') return `<div class="ot ot--friso"><h1>Oráculo</h1></div>`
+    return `<div class="ot ot--left"><h1>Oráculo</h1><p>Tu plan, la guía y tu cuerpo.</p></div>`
+  }
+
+  function hub(v) {
+    const dg = S.aviso === 'guia' ? dot : ''
+    return `<div class="hub">${title(v)}${planCard(v)}
+      <button class="c guia"><div class="bg"></div><div class="in"><p class="kicker">Empezá acá${dg}</p><h2 class="ttl">Cómo es entrenar en El Templo</h2><p class="txt">Tu semana, las clases, los niveles. 7 historias cortas.</p><div class="grow"></div><span class="cta">Ver la guía</span></div></button>
+      <button class="c cuerpo"><div class="fig-side">${figure(HUB_LIT)}</div><div class="in"><p class="kicker">Tus músculos</p><h2 class="ttl">Qué trabaja cada ejercicio</h2><p class="txt">Tocá un músculo: qué hace y en qué ejercicios lo usás.</p><div class="grow"></div><span class="cta">Explorar</span></div></button></div>`
+  }
+
+  function tabbar(v) {
+    const I = iconsOf(v)
+    const on = S.p === 'agora' ? 'agora' : 'oraculo'
+    const tabs = [['mitemplo', 'Mi Templo', '<span class="mi">account_balance</span>'], ['agora', 'Ágora', `<span class="mi">${I.agora}</span>`], ['entrenar', 'Entrenar', '<img src="assets/entrenar.svg" alt="" />'], ['reservas', 'Reservas', '<span class="mi">event_available</span>'], ['oraculo', 'Oráculo', `<span class="mi">${I.oraculo}</span>`]]
+    return `<div class="tb">${tabs.map(([k, l, ic]) => `<button class="${k === on ? 'on' : ''}" data-tab="${k}"><span class="ic">${ic}</span>${l}${k === 'oraculo' && S.aviso !== 'no' ? dot : ''}</button>`).join('')}</div>`
+  }
+
+  function phone(v) {
+    const I = iconsOf(v)
+    const body = S.p === 'agora'
+      ? `<div class="pg"><div class="agora"><span class="ring"><span class="mi">${I.agora}</span></span><h1>Ágora</h1><p>La comunidad de El Templo. Acá vas a encontrar el Olimpo de la semana y los encuentros.</p><span class="soon">Muy pronto</span></div></div>`
+      : S.p === 'planes'
+        ? `<div class="pg dest"><button class="bk" data-tab="oraculo"><span class="mi">chevron_left</span>Oráculo</button>
+            <div class="sec"><h4>Tu plan</h4><p>La línea de tiempo de tu plan y tu próxima membresía, como está hoy.</p></div>
+            <div class="sec"><h4>Planes por objetivos</h4><p>El catálogo de programas, como está hoy.</p></div>
+            <div class="sec"><h4>Planes regulares</h4><p>Los planes de tu sede, como están hoy.</p></div>
+            <p class="nt">Sketch: es la pantalla de Planes de hoy, sin cambios. Lo único nuevo es la flecha para volver a Oráculo. El botón Oráculo de la barra sigue marcado.</p></div>`
+        : `<div class="pg hubpg">${hub(v)}</div>`
+    return `<div class="phone vS o${v}"><div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
+      <div class="stack">${body}</div>${tabbar(v)}</div>`
+  }
+
+  function render() {
+    document.getElementById('tabs').innerHTML = [['todas', 'Las tres juntas'], ...Object.entries(VARS).map(([k, x]) => [k, `${k} · ${x.name}`])]
+      .map(([k, l]) => `<button class="vtab${S.v === k ? ' on' : ''}" data-set="v=${k}">${l}</button>`).join('')
+    const ctl = (label, key, opts) => `<span class="ctl"><span>${label}</span>${opts.map(([val, l]) => `<button class="${S[key] === val ? 'on' : ''}" data-set="${key}=${val}">${l}</button>`).join('')}</span>`
+    document.getElementById('ctls').innerHTML =
+      ctl('Pantalla:', 'p', [['oraculo', 'Oráculo'], ['planes', 'Tocó la tarjeta de planes'], ['agora', 'Ágora (provisoria)']]) +
+      ctl('Plan:', 'plan', [['vigente', 'vigente'], ['porvencer', 'por vencer'], ['vencido', 'vencido'], ['sinplan', 'sin plan']]) +
+      ctl('Aviso:', 'aviso', [['no', 'ninguno'], ['plan', 'le cargaron un plan'], ['guia', 'alumno nuevo sin ver la guía']]) +
+      ctl('Título:', 't', [['auto', 'el de cada variante'], ['si', 'con'], ['no', 'sin']]) +
+      ctl('Íconos:', 'i', [['auto', 'los de cada variante'], ...Object.entries(ICONS).map(([k, x]) => [k, x.label])])
+    const list = S.v === 'todas' ? Object.keys(VARS) : [S.v]
+    document.getElementById('stage').innerHTML = list.map((v) => `<div class="colx"><h3>${v} · ${VARS[v].name}</h3><p class="sub">${VARS[v].sub}</p>${phone(v)}</div>`).join('')
+    fitFigures(document.getElementById('stage'))
+    history.replaceState(null, '', '#' + Object.entries(S).map(([k, val]) => `${k}=${val}`).join('&'))
+  }
+
+  document.addEventListener('click', (e) => {
+    const set = e.target.closest('[data-set]')
+    if (set) { const [k, val] = set.dataset.set.split('='); S[k] = val; return render() }
+    const tab = e.target.closest('[data-tab]')
+    if (tab && (tab.dataset.tab === 'agora' || tab.dataset.tab === 'oraculo')) { S.p = tab.dataset.tab; return render() }
+    if (e.target.closest('[data-go="planes"]')) { S.p = 'planes'; render() }
+  })
+  render()
+</script>
+</body>
+</html>
