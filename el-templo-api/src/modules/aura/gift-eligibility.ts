@@ -53,6 +53,11 @@ import {
 import { ALL_STAFF_ROLES } from "../shared/permissions";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import {
+  consentColumns,
+  consentFacts,
+  getConsentCutoff,
+} from "../scheduling/community-consent";
+import {
   appearsInAttendees,
   listAccess,
 } from "../scheduling/community-visibility";
@@ -317,6 +322,7 @@ export async function listEligibleClassmates(
       branchCountry: schema.branches.country,
       preference: schema.memberProfiles.communityVisible,
       general: schema.memberProfiles.communityGeneral,
+      ...consentColumns,
     })
     .from(schema.attendance)
     .innerJoin(
@@ -397,6 +403,8 @@ export async function listEligibleClassmates(
   // (check-in forzado): se queda la primera.
   const seen = new Set<number>();
   const eligible: Array<{ classmate: Classmate; orderKey: number }> = [];
+  // El corte se lee UNA vez para toda la lista (DP-7).
+  const consentCutoff = await getConsentCutoff(db, ctx);
   for (const row of rows) {
     if (seen.has(row.userId)) continue;
     seen.add(row.userId);
@@ -413,6 +421,7 @@ export async function listEligibleClassmates(
       dateOfBirth: row.dateOfBirth,
       branchCountry: row.branchCountry,
       todayLocal,
+      ...consentFacts(row, consentCutoff),
     });
     if (!visible && !includeHidden) continue;
     eligible.push({

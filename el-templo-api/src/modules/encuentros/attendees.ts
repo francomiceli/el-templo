@@ -4,8 +4,8 @@
 // espera no cuenta en "van".
 //
 // - Sale de las inscripciones `asiste` vivas de cuentas no borradas.
-// - Quien se oculta (general o quiénes van, o es menor / de sede fuera de AR sin
-//   haberse activado) no genera fila: solo cuenta en `total` y en `hiddenCount`
+// - Quien se oculta (general o quiénes van, es menor de 18, está oculto por el
+//   corte sin respuesta o es de sede fuera de AR sin haberse activado) no genera fila: solo cuenta en `total` y en `hiddenCount`
 //   (`appearsInAttendees`).
 // - Quien mira ve la lista con reciprocidad: staff, o alumno con plan en vigor y
 //   visible (`listAccess`). Si no, solo el número.
@@ -18,9 +18,11 @@ import type { FastifyInstance } from "fastify";
 import * as schema from "../../db/schema";
 import { shownAuraByUsers } from "../aura/earned";
 import { resolveCommunityPhotos } from "../members/profile-photo-service";
+import { consentColumns, consentFacts } from "../scheduling/community-consent";
 import {
   appearsInAttendees,
   listAccess,
+  type ConsentAnswer,
   type ListAccessReason,
 } from "../scheduling/community-visibility";
 import {
@@ -57,6 +59,10 @@ export interface EncuentroGoerRow {
   branchCountry: string | null;
   communityVisible: boolean | null;
   communityGeneral: boolean | null;
+  /** Ultima respuesta al pop-up (219.1); null = nunca respondio. */
+  consent: ConsentAnswer | null;
+  /** D-23: ya se mostraba antes de la fase 219.1. */
+  priorShown: boolean;
   signedAt: Date;
 }
 
@@ -78,6 +84,7 @@ export async function loadEncuentroGoers(
       branchCountry: schema.branches.country,
       communityVisible: schema.memberProfiles.communityVisible,
       communityGeneral: schema.memberProfiles.communityGeneral,
+      ...consentColumns,
       signedAt: schema.encuentroInscripciones.signedAt,
     })
     .from(schema.encuentroInscripciones)
@@ -122,14 +129,21 @@ export async function loadEncuentroGoers(
     branchCountry: row.branchCountry,
     communityVisible: row.communityVisible ?? null,
     communityGeneral: row.communityGeneral ?? null,
+    consent: row.consent ?? null,
+    priorShown: row.priorShown ?? false,
     signedAt: row.signedAt,
   }));
 }
 
-/** Aparece en la lista: general Y quiénes van (218). */
+/**
+ * Aparece en la lista: general Y quiénes van (218), mayor de 18 (D-13) y no
+ * oculto por el corte sin respuesta (D-03, D-11). `consentCutoff` lo lee quien
+ * llama una sola vez (`getConsentCutoff` o `state.consentInput`).
+ */
 export function isGoerShown(
   row: EncuentroGoerRow,
   todayLocal: string,
+  consentCutoff: string | null,
 ): boolean {
   return appearsInAttendees({
     general: row.communityGeneral,
@@ -137,6 +151,7 @@ export function isGoerShown(
     dateOfBirth: row.dateOfBirth,
     branchCountry: row.branchCountry ?? "AR",
     todayLocal,
+    ...consentFacts(row, consentCutoff),
   });
 }
 
@@ -181,7 +196,9 @@ export async function buildEncuentroAttendees(
     };
   }
 
-  const shownAll = rows.filter((row) => isGoerShown(row, input.todayLocal));
+  const shownAll = rows.filter((row) =>
+    isGoerShown(row, input.todayLocal, state.consentInput.consentCutoff),
+  );
   // Quien mira va primero si aparece; el resto conserva el orden de inscripción.
   const ordered = [
     ...shownAll.filter((row) => row.userId === viewerUserId),

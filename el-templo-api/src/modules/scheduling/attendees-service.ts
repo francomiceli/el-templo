@@ -23,6 +23,9 @@
 // - D-44: sin interruptor de encendido.
 // - Fase 218: el general apagado tambien oculta (D-02): `visibleBookers` usa
 //   `appearsInAttendees` (general Y quienes van).
+// - Fase 219.1: tambien oculta el corte sin respuesta (D-03, D-11) y todo
+//   menor de 18 (D-13); el corte sale de `state.consentInput` sin consulta
+//   extra.
 // - D-68: las cuentas borradas no cuentan en ningun numero.
 //
 // Solo se puede pedir un horario que quien mira ve en su grilla: activo, de una
@@ -54,6 +57,7 @@ import {
 } from "../shared/date-utils";
 import { BadRequestError, NotFoundError } from "../shared/errors";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
+import { consentColumns, consentFacts } from "./community-consent";
 import {
   appearsInAttendees,
   listAccess,
@@ -161,6 +165,7 @@ async function loadSlotBookers(
       branchCountry: schema.branches.country,
       preference: schema.memberProfiles.communityVisible,
       general: schema.memberProfiles.communityGeneral,
+      ...consentColumns,
     })
     .from(schema.bookings)
     .innerJoin(
@@ -204,7 +209,11 @@ async function loadSlotBookers(
 type SlotBooker = Awaited<ReturnType<typeof loadSlotBookers>>[number];
 
 /** Los ocultos no generan fila (T-214-17-05). Conserva el orden. */
-function visibleBookers(rows: SlotBooker[], today: string): SlotBooker[] {
+function visibleBookers(
+  rows: SlotBooker[],
+  today: string,
+  consentCutoff: string | null,
+): SlotBooker[] {
   return rows.filter((row) =>
     appearsInAttendees({
       general: row.general ?? null,
@@ -212,6 +221,7 @@ function visibleBookers(rows: SlotBooker[], today: string): SlotBooker[] {
       dateOfBirth: row.dateOfBirth,
       branchCountry: row.branchCountry,
       todayLocal: today,
+      ...consentFacts(row, consentCutoff),
     }),
   );
 }
@@ -301,7 +311,7 @@ export class AttendeesService {
 
     // Una sola consulta: reservas vigentes no-trial de cuentas no borradas.
     const rows = await loadSlotBookers(db, ctx, [scheduleId], date);
-    const shown = visibleBookers(rows, today);
+    const shown = visibleBookers(rows, today, state.consentInput.consentCutoff);
     const shownIds = shown.map((row) => row.userId);
 
     const [photos, aura] = await Promise.all([
@@ -407,7 +417,7 @@ export class AttendeesService {
     }
 
     const rows = await loadSlotBookers(db, ctx, [...totals.keys()], date);
-    const shown = visibleBookers(rows, today);
+    const shown = visibleBookers(rows, today, state.consentInput.consentCutoff);
 
     // Quién tiene foto (solo base, sin firmar) para darle prioridad.
     const picked = await pickCommunityPhotos(

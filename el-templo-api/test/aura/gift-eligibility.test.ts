@@ -257,7 +257,7 @@ describe("Fase 215-04: elegibilidad del regalo", () => {
       expect(conFlag).not.toContain(prueba.id);
     });
 
-    it("excluye al menor sin preferencia, pero entra el menor que eligió mostrarse", async () => {
+    it("excluye a todo menor, también al que tiene community_visible = 1 (D-13)", async () => {
       const giver = await darAlumno();
       const menor = await companiero({ dateOfBirth: yearsAgo(cls.today, 10) });
       const menorVisible = await companiero({
@@ -269,7 +269,7 @@ describe("Fase 215-04: elegibilidad del regalo", () => {
       const ids = lista.map((c) => c.userId);
 
       expect(ids).not.toContain(menor.id);
-      expect(ids).toContain(menorVisible.id);
+      expect(ids).not.toContain(menorVisible.id);
     });
 
     it("excluye a quien vino de prueba, aunque esa reserva esté cancelada", async () => {

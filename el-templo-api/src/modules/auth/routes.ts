@@ -29,6 +29,10 @@ import {
 import { EmailService } from "../email";
 import { appBranchName } from "../shared/app-branch-name";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
+import {
+  consentFacts,
+  getConsentCutoff,
+} from "../scheduling/community-consent";
 import { resolveCommunityVisibility } from "../scheduling/community-visibility";
 import { SegmentationService } from "../segmentation/service";
 import { SubscriptionService } from "../subscriptions/service";
@@ -1116,6 +1120,9 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           communityGeneral: memberProfiles.communityGeneral,
           communityOlimpo: memberProfiles.communityOlimpo,
           communityNoticeSeenAt: memberProfiles.communityNoticeSeenAt,
+          communityConsent: memberProfiles.communityConsent,
+          communityConsentVersion: memberProfiles.communityConsentVersion,
+          communityPriorShown: memberProfiles.communityPriorShown,
         })
         .from(memberProfiles)
         .where(
@@ -1136,9 +1143,12 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 
       // Fase 214 (D-05, D-06, D-47): visibilidad efectiva en la lista de
       // anotados (preferencia guardada o regla por defecto a la fecha local de
-      // la sede) y si ya vio el aviso. Sale de la lectura de arriba, sin
-      // consulta extra. Fase 218 (D-01, D-02, D-09): el estado de las tres
-      // piezas (general, quiénes van y Olimpo) sale de la misma regla pura.
+      // la sede) y si ya vio el aviso. Sale de la lectura de arriba. Fase 218
+      // (D-01, D-02, D-09): el estado de las tres piezas (general, quiénes van
+      // y Olimpo) sale de la misma regla pura. Fase 219.1: la regla suma el
+      // consentimiento, la foto previa y la fecha de corte (una consulta a
+      // `tenant_settings`, DP-35) y oculta a los menores (D-13).
+      const consentCutoff = await getConsentCutoff(fastify.db, ctx);
       const communityVisibility = resolveCommunityVisibility({
         general: profileRows[0]?.communityGeneral ?? null,
         attendees: profileRows[0]?.communityVisible ?? null,
@@ -1146,6 +1156,13 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         dateOfBirth: user.dateOfBirth,
         branchCountry,
         todayLocal: todayInTz(branchTimezone),
+        ...consentFacts(
+          {
+            consent: profileRows[0]?.communityConsent ?? null,
+            priorShown: profileRows[0]?.communityPriorShown ?? null,
+          },
+          consentCutoff,
+        ),
       });
       const communityVisible = communityVisibility.inAttendees;
       const communityNoticeSeen =

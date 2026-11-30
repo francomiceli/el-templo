@@ -6,8 +6,10 @@
 //
 // - D-05 / D-06: cada alumno tiene una preferencia guardada en el servidor
 //   (`member_profiles.community_visible`, NULL = regla por defecto). La
-//   preferencia explicita le gana a la regla: un menor puede activarse y un
-//   adulto puede ocultarse.
+//   preferencia explicita le gana a la regla: un adulto puede ocultarse.
+//   Fase 219.1 (D-13): un menor de 18 no aparece en nada, en ningun pais, y no
+//   puede prender nada (reemplaza a la D-05 de la 214 que dejaba activarse a
+//   un menor).
 // - D-07: reciprocidad. Un alumno solo ve la lista si el mismo es visible.
 // - D-09: un alumno sin plan en vigor ve solo el numero de anotados.
 // - D-11: por defecto son visibles todos salvo los menores de 18 y los de
@@ -20,6 +22,14 @@
 // - Fase 218 (D-01, D-02, D-03, D-09, D-10): interruptor general y partes
 //   ("quienes van" y "Olimpo"). Ver `resolveCommunityVisibility`,
 //   `olimpoAccess` y `planCommunityUpdate` al final del archivo.
+// - Fase 219.1 (consentimiento): la entrada de la regla suma la ultima
+//   respuesta al pop-up (`consent`), la marca de quien ya se mostraba antes de
+//   la fase (`priorShown`, D-23) y la fecha de corte del gimnasio
+//   (`consentCutoff`, D-03 / D-11: desde ese dia, quien no respondio y no se
+//   mostraba antes queda oculto). La reciprocidad (D-19) sale de
+//   `inAttendees`: quien no aparece tampoco ve, sin cambios en `listAccess`.
+//   El campo es obligatorio en el tipo (DP-34): el compilador marca cada
+//   lectura de visibilidad que lo olvide.
 
 const ADULT_AGE = 18;
 const DEFAULT_COUNTRY = "AR";
@@ -90,6 +100,58 @@ export interface CommunityPreferences {
   olimpo: boolean | null;
 }
 
+export const CONSENT_ANSWERS = ["acepto", "no_acepto"] as const;
+export type ConsentAnswer = (typeof CONSENT_ANSWERS)[number];
+
+/**
+ * Lo que la regla necesita saber del consentimiento (fase 219.1). `consent`
+ * es la ultima respuesta al pop-up de cualquier version (null = nunca
+ * respondio); `priorShown` es D-23 (ya se mostraba antes de la fase);
+ * `consentCutoff` es "YYYY-MM-DD" o null (sin corte).
+ */
+export interface CommunityConsentInput {
+  consent: ConsentAnswer | null;
+  priorShown: boolean;
+  consentCutoff: string | null;
+}
+
+/**
+ * Valida la fecha de corte guardada en `tenant_settings`: solo "YYYY-MM-DD"
+ * que sea una fecha real. Cualquier otra cosa es "sin corte" (DP-6): un error
+ * de carga nunca oculta a nadie.
+ */
+export function parseConsentCutoff(
+  value: string | null | undefined,
+): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCFullYear(year);
+  const roundTrip = `${String(date.getUTCFullYear()).padStart(4, "0")}-${String(
+    date.getUTCMonth() + 1,
+  ).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+  return roundTrip === value ? value : null;
+}
+
+/**
+ * D-03 / D-11: el corte oculta a quien nunca respondio y no se mostraba antes
+ * de la fase (D-23). El dia del corte ya cuenta (`todayLocal >= corte`).
+ */
+export function hiddenByCutoff(
+  input: CommunityConsentInput & { todayLocal: string },
+): boolean {
+  return (
+    input.consent === null &&
+    !input.priorShown &&
+    input.consentCutoff !== null &&
+    input.todayLocal >= input.consentCutoff
+  );
+}
+
 export interface CommunityVisibility {
   /** Lo que muestra el interruptor general: prendido solo si aparece en algo. */
   general: boolean;
@@ -99,6 +161,8 @@ export interface CommunityVisibility {
   olimpo: boolean;
   /** Si puede estar en el Olimpo (false para un menor de 18, COM-05). */
   olimpoAllowed: boolean;
+  /** D-13: false para un menor de 18; la comunidad es para mayores. */
+  allowed: boolean;
   /** Aparece en las listas de quienes van (general Y quienes van). */
   inAttendees: boolean;
   /** Aparece en el Olimpo (general Y Olimpo). */
@@ -108,40 +172,100 @@ export interface CommunityVisibility {
 /**
  * Resuelve el estado efectivo de las tres piezas (D-01, D-02, D-09, D-10). La
  * preferencia explicita del alumno le gana a la regla por defecto (D-05): un
- * menor puede activar "quienes van" y un adulto puede ocultarse.
+ * adulto puede ocultarse.
+ *
+ * Fase 219.1: un menor de 18 queda fuera de todo y no puede entrar (D-13,
+ * `allowed` y `olimpoAllowed` en false), sin mirar lo que haya guardado. Un
+ * adulto oculto por el corte (D-03 / D-11) tiene el general apagado a efectos
+ * de la regla, aunque no haya guardado nada.
  *
  * Con el general apagado el alumno no aparece en nada, pero el estado de cada
  * parte se conserva aparte. Sin preferencia, cada parte usa la regla por
- * defecto (adulto y sede argentina), y el Olimpo exige ser mayor de 18.
+ * defecto (adulto y sede argentina).
  */
 export function resolveCommunityVisibility(
-  input: CommunityPreferences & DefaultVisibilityInput,
+  input: CommunityPreferences & DefaultVisibilityInput & CommunityConsentInput,
 ): CommunityVisibility {
-  const generalOn = input.general ?? true;
+  if (isMinor(input.dateOfBirth, input.todayLocal)) {
+    return {
+      general: false,
+      attendees: false,
+      olimpo: false,
+      olimpoAllowed: false,
+      allowed: false,
+      inAttendees: false,
+      inOlimpo: false,
+    };
+  }
+  const generalOn = (input.general ?? true) && !hiddenByCutoff(input);
   const attendees = input.attendees ?? defaultVisible(input);
-  const olimpoAllowed = !isMinor(input.dateOfBirth, input.todayLocal);
-  const olimpo = olimpoAllowed && (input.olimpo ?? defaultVisible(input));
+  const olimpo = input.olimpo ?? defaultVisible(input);
   const inAttendees = generalOn && attendees;
   const inOlimpo = generalOn && olimpo;
   return {
     general: inAttendees || inOlimpo,
     attendees,
     olimpo,
-    olimpoAllowed,
+    olimpoAllowed: true,
+    allowed: true,
     inAttendees,
     inOlimpo,
   };
 }
 
 /**
- * Aparece en las listas de quienes van. Los dos campos son obligatorios en el
- * tipo para que ningun llamador pueda olvidar el general.
+ * Aparece en las listas de quienes van. Los campos son obligatorios en el
+ * tipo para que ningun llamador pueda olvidar el general ni el consentimiento
+ * (DP-34).
  */
 export function appearsInAttendees(
   input: Pick<CommunityPreferences, "general" | "attendees"> &
-    DefaultVisibilityInput,
+    DefaultVisibilityInput &
+    CommunityConsentInput,
 ): boolean {
   return resolveCommunityVisibility({ ...input, olimpo: null }).inAttendees;
+}
+
+/**
+ * D-12 / D-20: tiene que responder el pop-up quien tiene cuenta de alumno, es
+ * mayor de 18 y su ultima respuesta es de otra version del texto (o ninguna).
+ * Quien cumple 18 hoy pasa a tener que responder (D-15). Un oculto por el
+ * corte tambien responde: la regla no mira el corte. A quien respondio
+ * "No acepto" en la version vigente no se le vuelve a preguntar.
+ */
+export function consentRequired(input: {
+  isMember: boolean;
+  dateOfBirth: string | null;
+  todayLocal: string;
+  answeredVersion: string | null;
+  currentVersion: string;
+}): boolean {
+  return (
+    input.isMember &&
+    !isMinor(input.dateOfBirth, input.todayLocal) &&
+    input.answeredVersion !== input.currentVersion
+  );
+}
+
+/**
+ * Que columnas guarda cada respuesta del pop-up (D-10): "Acepto" prende las
+ * tres partes; "No acepto" apaga solo el general y conserva las partes.
+ */
+export function planConsentAnswer(answer: ConsentAnswer): CommunityColumnSet {
+  return answer === "acepto"
+    ? { general: true, attendees: true, olimpo: true }
+    : { general: false };
+}
+
+/**
+ * D-16 / D-17 / DP-22 / DP-23: la foto de la ficha se comparte solo con
+ * "Acepto" y mientras el alumno no la haya quitado.
+ */
+export function showFichaPhoto(input: {
+  consent: ConsentAnswer | null;
+  fichaHidden: boolean;
+}): boolean {
+  return input.consent === "acepto" && !input.fichaHidden;
 }
 
 export type OlimpoAccessReason = "ok" | "sin_plan" | "menor" | "oculto";
@@ -205,21 +329,34 @@ export type CommunityColumnSet = Partial<
 /**
  * Que columnas guardar cuando el alumno toca un interruptor (D-02, D-05, D-08).
  *
+ * - Un menor de 18 no puede prender nada (D-13, DP-14): cualquier intento de
+ *   prender, incluido el contrato viejo `visible: true`, se rechaza antes de
+ *   calcular nada. Apagar si se puede.
  * - Contrato viejo: `visible: false` deja oculto de todo (las tres en false,
  *   asi un codigo anterior a la 218 que solo lee `attendees` tampoco lo
  *   muestra tras un rollback); `visible: true` prende general y quienes van
  *   sin tocar el Olimpo.
  * - Contrato nuevo: apagar el general NO pisa las partes. Prenderlo las
  *   devuelve como estaban y, si con eso no aparecería en ningun lado, prende
- *   las partes que no vinieron en este cambio (el Olimpo solo si es mayor).
- * - Un menor no puede prender el Olimpo.
+ *   las partes que no vinieron en este cambio.
  */
 export function planCommunityUpdate(
-  current: CommunityPreferences & DefaultVisibilityInput,
+  current: CommunityPreferences &
+    DefaultVisibilityInput &
+    CommunityConsentInput,
   change: CommunityChange,
-):
-  | { ok: true; set: CommunityColumnSet }
-  | { ok: false; reason: "olimpo_menor" } {
+): { ok: true; set: CommunityColumnSet } | { ok: false; reason: "menor" } {
+  const minor = isMinor(current.dateOfBirth, current.todayLocal);
+  if (minor) {
+    const turnsOn =
+      change.kind === "legacy"
+        ? change.visible
+        : change.general === true ||
+          change.attendees === true ||
+          change.olimpo === true;
+    if (turnsOn) return { ok: false, reason: "menor" };
+  }
+
   if (change.kind === "legacy") {
     return {
       ok: true,
@@ -227,11 +364,6 @@ export function planCommunityUpdate(
         ? { general: true, attendees: true }
         : { general: false, attendees: false, olimpo: false },
     };
-  }
-
-  const minor = isMinor(current.dateOfBirth, current.todayLocal);
-  if (change.olimpo === true && minor) {
-    return { ok: false, reason: "olimpo_menor" };
   }
 
   const set: CommunityColumnSet = {};
@@ -243,7 +375,7 @@ export function planCommunityUpdate(
     const resolved = resolveCommunityVisibility({ ...current, ...set });
     if (!(resolved.attendees || resolved.olimpo)) {
       if (change.attendees === undefined) set.attendees = true;
-      if (change.olimpo === undefined && !minor) set.olimpo = true;
+      if (change.olimpo === undefined) set.olimpo = true;
     }
   }
   return { ok: true, set };

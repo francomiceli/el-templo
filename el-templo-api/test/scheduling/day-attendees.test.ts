@@ -475,7 +475,7 @@ describe("Caras de los anotados del dia (D-59 revisada)", () => {
     ).toEqual(hoja.attendees.slice(0, 4).map((a) => [a.firstName, a.isMe]));
   });
 
-  it("el oculto por preferencia y el menor no tienen cara pero cuentan en el total; el menor con preferencia visible si", async () => {
+  it("el oculto por preferencia y los menores (también el que tiene community_visible = 1) no tienen cara pero cuentan en el total (D-13)", async () => {
     const yo = await crearAlumnoConPlan();
     const oculto = await crearAlumnoConPlan();
     await guardarPreferencia(oculto.id, false);
@@ -502,12 +502,12 @@ describe("Caras de los anotados del dia (D-59 revisada)", () => {
     expect(slot?.total).toBe(5);
     expect(slot?.faces.map((f) => f.firstName)).toEqual([
       yo.firstName,
-      menorActivado.firstName,
       visible.firstName,
     ]);
     const crudo = JSON.stringify(body);
     expect(crudo).not.toContain(oculto.firstName);
     expect(crudo).not.toContain(menor.firstName);
+    expect(crudo).not.toContain(menorActivado.firstName);
   });
 
   it("un alumno de sede ES sin preferencia no tiene cara pero cuenta (D-11)", async () => {

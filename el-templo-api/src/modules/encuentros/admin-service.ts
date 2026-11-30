@@ -41,6 +41,7 @@ import {
   type TenantContext,
 } from "../shared/tenant";
 import { getR2PublicBase } from "../shared/video-url";
+import { getConsentCutoff } from "../scheduling/community-consent";
 import { isGoerShown, loadEncuentroGoers } from "./attendees";
 import {
   notifyEncuentroCancelled,
@@ -940,6 +941,9 @@ export class EncuentrosAdminService {
 
     const todayLocal = todayInTz(e.timezone, now);
     const goers = await loadEncuentroGoers(this.db, ctx, e.id);
+    // El staff ve a todos; `hidden` solo marca a quien los alumnos no ven
+    // (preferencias, corte sin respuesta y menores).
+    const consentCutoff = await getConsentCutoff(this.db, ctx);
     const people = await this.db
       .select({
         userId: schema.users.id,
@@ -977,7 +981,7 @@ export class EncuentrosAdminService {
       lastName: byUser.get(row.userId)?.lastName ?? "",
       branchName: byUser.get(row.userId)?.branchName ?? "",
       signedAt: row.signedAt.toISOString(),
-      hidden: !isGoerShown(row, todayLocal),
+      hidden: !isGoerShown(row, todayLocal, consentCutoff),
     }));
 
     const waiting = await this.db

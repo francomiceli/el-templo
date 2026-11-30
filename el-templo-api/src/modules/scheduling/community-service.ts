@@ -15,6 +15,8 @@
 // El `userId` sale siempre del JWT: ninguna ruta acepta el id de otra persona.
 //
 // Fase 218: general, quienes van y Olimpo (D-01, D-02, D-09).
+// Fase 219.1: consentimiento, fecha de corte y menores (DP-34): cada lectura
+// de visibilidad pasa `consentColumns` + `getConsentCutoff` a la regla.
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -28,12 +30,21 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
+import { COMMUNITY_CONSENT_CURRENT_VERSION } from "./community-consent-text";
+import {
+  consentColumns,
+  consentFacts,
+  getConsentCutoff,
+} from "./community-consent";
 import {
   appearsInAttendees,
+  consentRequired,
   planCommunityUpdate,
   resolveCommunityVisibility,
   type CommunityChange,
+  type CommunityConsentInput,
   type CommunityPreferences,
+  type ConsentAnswer,
   type CommunityVisibility,
   type DefaultVisibilityInput,
 } from "./community-visibility";
@@ -52,8 +63,23 @@ export interface ViewerCommunityState {
   preferences: CommunityPreferences;
   /** Datos con los que se resuelven las reglas por defecto de este alumno. */
   defaultInput: DefaultVisibilityInput;
+  /**
+   * Consentimiento, foto previa y corte con los que se resolvio la regla
+   * (D-03, D-23). Quien escribe preferencias lo pasa a `planCommunityUpdate`.
+   */
+  consentInput: CommunityConsentInput;
   /** Estado efectivo de las tres piezas (fase 218). */
   visibility: CommunityVisibility;
+  /**
+   * Consentimiento del pop-up (219.1): ultima respuesta y su version, y si
+   * tiene que responder (D-12, D-20: alumno adulto con respuesta de otra
+   * version o ninguna; un oculto por el corte tambien).
+   */
+  consent: {
+    answer: ConsentAnswer | null;
+    version: string | null;
+    required: boolean;
+  };
   noticeSeen: boolean;
   isStaff: boolean;
   /** Plan en vigor segun `activeMemberExists`, nunca `users.status`. */
@@ -80,6 +106,8 @@ export async function getViewerCommunityState(
       general: schema.memberProfiles.communityGeneral,
       olimpo: schema.memberProfiles.communityOlimpo,
       noticeSeenAt: schema.memberProfiles.communityNoticeSeenAt,
+      ...consentColumns,
+      consentVersion: schema.memberProfiles.communityConsentVersion,
     })
     .from(schema.users)
     .leftJoin(
@@ -103,17 +131,20 @@ export async function getViewerCommunityState(
 
   // Consulta aparte: `activeMemberExists` es un EXISTS correlacionado y no va
   // dentro de un `.select()`.
-  const planRows = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(
-      and(
-        tenantWhere(schema.users, ctx),
-        eq(schema.users.id, userId),
-        activeMemberExists(schema.users.id, ctx),
-      ),
-    )
-    .limit(1);
+  const [planRows, consentCutoff] = await Promise.all([
+    db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(
+        and(
+          tenantWhere(schema.users, ctx),
+          eq(schema.users.id, userId),
+          activeMemberExists(schema.users.id, ctx),
+        ),
+      )
+      .limit(1),
+    getConsentCutoff(db, ctx),
+  ]);
 
   const branchCountry = row.branchCountry ?? "AR";
   const todayLocal = todayInTz(row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE);
@@ -128,9 +159,11 @@ export async function getViewerCommunityState(
     attendees: preference,
     olimpo: row.olimpo ?? null,
   };
+  const consentInput = consentFacts(row, consentCutoff);
   const visibility = resolveCommunityVisibility({
     ...preferences,
     ...defaultInput,
+    ...consentInput,
   });
 
   return {
@@ -138,7 +171,19 @@ export async function getViewerCommunityState(
     preference,
     preferences,
     defaultInput,
+    consentInput,
     visibility,
+    consent: {
+      answer: consentInput.consent,
+      version: row.consentVersion ?? null,
+      required: consentRequired({
+        isMember: row.role === "member",
+        dateOfBirth: row.dateOfBirth,
+        todayLocal,
+        answeredVersion: row.consentVersion ?? null,
+        currentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+      }),
+    },
     noticeSeen: row.noticeSeenAt !== null,
     isStaff: STAFF_ROLES.includes(row.role),
     hasPlanInEffect: planRows.length > 0,
@@ -173,6 +218,7 @@ export async function hiddenCommunityUserIds(
       branchTimezone: schema.branches.timezone,
       preference: schema.memberProfiles.communityVisible,
       general: schema.memberProfiles.communityGeneral,
+      ...consentColumns,
     })
     .from(schema.users)
     .leftJoin(
@@ -191,6 +237,8 @@ export async function hiddenCommunityUserIds(
     )
     .where(and(tenantWhere(schema.users, ctx), inArray(schema.users.id, ids)));
 
+  // El corte se lee UNA vez para todos los ids (DP-7).
+  const consentCutoff = await getConsentCutoff(db, ctx);
   for (const row of rows) {
     const visible = appearsInAttendees({
       general: row.general ?? null,
@@ -198,6 +246,7 @@ export async function hiddenCommunityUserIds(
       dateOfBirth: row.dateOfBirth,
       branchCountry: row.branchCountry ?? "AR",
       todayLocal: todayInTz(row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE, now),
+      ...consentFacts(row, consentCutoff),
     });
     if (!visible) hidden.add(row.id);
   }
@@ -216,7 +265,8 @@ export async function hiddenCommunityUserIds(
  * - Contrato nuevo: apagar el general no pisa las partes (D-02); prenderlo
  *   vuelve a las partes como estaban y, si no aparecería en nada, prende las
  *   dos (decisión 5).
- * - Un menor que pide el Olimpo recibe 400 y no se guarda nada.
+ * - Un menor que intenta prender cualquier cosa recibe 400 y no se guarda
+ *   nada (D-13, DP-14).
  */
 export async function setCommunityVisibility(
   db: DbInstance,
@@ -226,10 +276,11 @@ export async function setCommunityVisibility(
 ): Promise<ViewerCommunityState> {
   const state = await getViewerCommunityState(db, ctx, userId);
   const plan = planCommunityUpdate(
-    { ...state.preferences, ...state.defaultInput },
+    { ...state.preferences, ...state.defaultInput, ...state.consentInput },
     change,
   );
-  if (!plan.ok) throw new BadRequestError("El Olimpo es para mayores de 18.");
+  if (!plan.ok)
+    throw new BadRequestError("La comunidad es para mayores de 18.");
 
   // Solo las claves presentes: nunca se pisa una parte que no vino (D-02).
   const cols: {

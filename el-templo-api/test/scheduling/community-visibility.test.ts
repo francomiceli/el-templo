@@ -313,18 +313,24 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
     expect(mostrado?.olimpo).toBe(false);
   });
 
-  it("un menor no es visible por defecto y la preferencia explícita le gana", async () => {
+  it("un menor no es visible y no puede prender nada, ni con el contrato viejo (D-13, DP-14)", async () => {
     const socio = await crearSocio({
       dateOfBirth: yearsAgo(testBranchToday, 17),
     });
 
     expect((await me(socio.token)).communityVisible).toBe(false);
 
-    const res = await put(socio.token, { visible: true });
-    expect(res.statusCode, res.body).toBe(200);
+    for (const body of [
+      { visible: true },
+      { attendees: true },
+      { general: true },
+    ]) {
+      const res = await put(socio.token, body);
+      expect(res.statusCode, res.body).toBe(400);
+    }
+    expect(await perfil(socio.id)).toBeUndefined();
     const despues = await me(socio.token);
-    expect(despues.communityVisible).toBe(true);
-    // Mostrarse en quiénes van no abre el Olimpo a un menor (D-09).
+    expect(despues.communityVisible).toBe(false);
     expect(despues.communityOlimpo).toBe(false);
     expect(despues.communityOlimpoAllowed).toBe(false);
   });
@@ -450,7 +456,7 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
     expect(body.communityOlimpo).toBe(false);
   });
 
-  it("un menor que pide { olimpo: true } recibe 400 y no se guarda nada", async () => {
+  it("un menor que pide { olimpo: true } recibe 400 y no se guarda nada (D-13)", async () => {
     const socio = await crearSocio({
       dateOfBirth: yearsAgo(testBranchToday, 17),
     });

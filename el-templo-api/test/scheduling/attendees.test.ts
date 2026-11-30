@@ -575,7 +575,7 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
     expect(JSON.stringify(body)).not.toContain(oculto.firstName);
   });
 
-  it("un menor sin preferencia queda oculto y con community_visible = 1 aparece", async () => {
+  it("un menor queda oculto aunque tenga community_visible = 1 (D-13)", async () => {
     const yo = await crearAlumnoConPlan();
     const menor = await crearPersona({ dateOfBirth: yearsAgo(today, 15) });
     const menorActivado = await crearPersona({
@@ -589,10 +589,11 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
     const body = await pedirOk(yo.token);
 
     expect(body.total).toBe(3);
-    expect(body.hiddenCount).toBe(1);
-    expect(body.attendees.map((a) => a.firstName).sort()).toEqual(
-      [yo.firstName, menorActivado.firstName].sort(),
-    );
+    expect(body.hiddenCount).toBe(2);
+    expect(body.attendees.map((a) => a.firstName)).toEqual([yo.firstName]);
+    const crudo = JSON.stringify(body);
+    expect(crudo).not.toContain(menor.firstName);
+    expect(crudo).not.toContain(menorActivado.firstName);
   });
 
   it("un alumno de sede ES sin preferencia queda oculto (D-11)", async () => {
