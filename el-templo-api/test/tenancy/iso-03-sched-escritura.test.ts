@@ -1644,12 +1644,93 @@ describe("visibilidad del alumno en la lista de anotados — PUT /api/members/sc
     expect(body).toMatchObject({ visible: true, noticeSeen: false });
     // Fase 218: la respuesta trae las tres piezas y olimpoAllowed. Su valor
     // depende de la sede y la edad del socio del gimnasio 2: solo el tipo.
-    for (const campo of ["general", "attendees", "olimpo", "olimpoAllowed"]) {
+    for (const campo of [
+      "general",
+      "attendees",
+      "olimpo",
+      "olimpoAllowed",
+      "allowed",
+    ]) {
       expect(
         typeof body[campo],
         `${RUTA}: ${campo} tiene que ser boolean.`,
       ).toBe("boolean");
     }
+  });
+});
+
+describe("respuesta al pop-up de la comunidad — POST /api/members/scheduling/attendees/consent", () => {
+  const RUTA = "POST /api/members/scheduling/attendees/consent";
+
+  /** Foto del historial de consentimiento de El Templo (aislamiento de la escritura del gimnasio 2). */
+  async function historialDeElTemplo(): Promise<unknown[]> {
+    return consultar(
+      sql`SELECT /* tenant-safe: foto del historial de El Templo para afirmar que la escritura del gimnasio 2 no lo toca */ id, user_id, source, answer FROM community_consent_log WHERE tenant_id = ${TENANT_TEMPLO} ORDER BY id`,
+    );
+  }
+
+  it("aislamiento: la respuesta del socio del gimnasio 2 nace con tenant_id = TENANT_DOS y el historial de El Templo no cambia", async () => {
+    const antes = await historialDeElTemplo();
+    const res = await comoMemberGimnasioDos(
+      "POST",
+      "/attendees/consent",
+      gym2.socios[0].token,
+      { answer: "acepto", textVersion: "v1" },
+    );
+    expect(
+      res.statusCode,
+      porQueImportaElControl(RUTA, gym2.socios[0].id) +
+        ` Respuesta: ${res.body}`,
+    ).toBe(200);
+
+    const filas = await consultar<{ id: number; t: number; source: string }>(
+      sql`SELECT /* tenant-safe: la asercion ES leer el tenant_id de la fila escrita por el socio del gimnasio 2 */ id, tenant_id AS t, source FROM community_consent_log WHERE user_id = ${gym2.socios[0].id}`,
+    );
+    expect(
+      filas.length,
+      `${RUTA}: la respuesta tiene que dejar UNA fila en el historial del socio del gimnasio ${TENANT_DOS}.`,
+    ).toBe(1);
+    expect(
+      Number(filas[0].t),
+      `${RUTA}: la fila del historial tiene que nacer con tenant_id = ${TENANT_DOS}.`,
+    ).toBe(TENANT_DOS);
+    expect(filas[0].source).toBe("popup");
+
+    const perfiles = await consultar<{ t: number; consent: string }>(
+      sql`SELECT /* tenant-safe: la asercion ES leer el tenant_id de la fila de perfil escrita por el socio del gimnasio 2 */ tenant_id AS t, community_consent AS consent FROM member_profiles WHERE user_id = ${gym2.socios[0].id}`,
+    );
+    expect(perfiles.length).toBe(1);
+    expect(Number(perfiles[0].t)).toBe(TENANT_DOS);
+    expect(perfiles[0].consent).toBe("acepto");
+
+    const despues = await historialDeElTemplo();
+    expect(
+      despues,
+      `${RUTA}: ninguna fila del historial de El Templo puede cambiar por la escritura del gimnasio ${TENANT_DOS}.`,
+    ).toEqual(antes);
+  });
+
+  it("control: el socio de El Templo responde 200 y queda su propia fila con tenant_id = TENANT_TEMPLO", async () => {
+    const templo = await createTestMember(app, {
+      email: `consent-iso-${sufijo()}@test.com`,
+      branchId: fx.templo.branchId,
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: `${MEMBER_BASE}/attendees/consent`,
+      headers: { authorization: `Bearer ${templo.token}` },
+      payload: { answer: "acepto", textVersion: "v1" },
+    });
+    expect(
+      res.statusCode,
+      porQueImportaElControl(RUTA, templo.id) + ` Respuesta: ${res.body}`,
+    ).toBe(200);
+
+    const filas = await consultar<{ t: number }>(
+      sql`SELECT /* tenant-safe: la asercion ES leer el tenant_id de la fila escrita por el socio de El Templo */ tenant_id AS t FROM community_consent_log WHERE user_id = ${templo.id}`,
+    );
+    expect(filas.length).toBe(1);
+    expect(Number(filas[0].t)).toBe(TENANT_TEMPLO);
   });
 });
 

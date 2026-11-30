@@ -286,6 +286,8 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
       attendees: false,
       olimpo: false,
       olimpoAllowed: true,
+      allowed: true,
+      consent: { required: true, answer: null },
     });
     // community_visible queda en 0: un rollback del deploy tampoco lo muestra.
     const oculto = await perfil(socio.id);
@@ -306,6 +308,8 @@ describe("Fase 214-16: visibilidad de la comunidad (D-05, D-06, D-47)", () => {
       attendees: true,
       olimpo: false,
       olimpoAllowed: true,
+      allowed: true,
+      consent: { required: true, answer: null },
     });
     const mostrado = await perfil(socio.id);
     expect(mostrado?.general).toBe(true);

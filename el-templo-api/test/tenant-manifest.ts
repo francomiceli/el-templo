@@ -1353,6 +1353,12 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/members/scheduling/attendees/notice-seen": {
     categoria: "tenant-scoped",
   },
+  // Fase 219.1 (D-01, D-04): respuesta al pop-up de la comunidad. Upsert en
+  // member_profiles (strict) + fila en community_consent_log (strict) en una
+  // transacción, `userId` del JWT.
+  "POST /api/members/scheduling/attendees/consent": {
+    categoria: "tenant-scoped",
+  },
   // Fase 214 (D-01..D-09): anotados de un horario y fecha. Solo lectura, cada
   // tabla del join con `tenantWhere`.
   "GET /api/members/scheduling/slots/:scheduleId/:date/attendees": {

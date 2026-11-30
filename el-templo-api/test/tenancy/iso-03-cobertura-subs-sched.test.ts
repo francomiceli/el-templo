@@ -209,7 +209,10 @@ export const EXCEPCIONES_NOMBRADAS: Readonly<Record<string, string>> = {};
 // 2026-11-20: 77 -> 78 por las caras de los anotados del dia en la Reservas:
 // GET /api/members/scheduling/day-attendees (iso-03-sched-lecturas.test.ts),
 // tenant-scoped.
-const CASOS_BASELINE = 78;
+// 2026-11-30: 78 -> 79 por la respuesta al pop-up de la comunidad (fase 219.1,
+// plan 03): POST /api/members/scheduling/attendees/consent
+// (iso-03-sched-escritura.test.ts), tenant-scoped.
+const CASOS_BASELINE = 79;
 
 /** Los cuatro archivos de la batería ISO-03 de subs+scheduling. */
 const ARCHIVOS_BATERIA = [
@@ -354,7 +357,7 @@ describe("cobertura de la batería ISO-03 de subs+scheduling — contra el manif
     ).toEqual([]);
   });
 
-  it("la batería cubre exactamente las 78 rutas de subscriptions/scheduling del baseline", () => {
+  it("la batería cubre exactamente las 79 rutas de subscriptions/scheduling del baseline", () => {
     expect(
       RUTAS_SUBS_SCHED.length,
       `El manifiesto tiene ${RUTAS_SUBS_SCHED.length} rutas de ` +
