@@ -39,7 +39,8 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
     - Foto de ficha: se muestra solo si el alumno tocó "Acepto" y no subió una propia.
     - Quien no acepta no ve quiénes van ni el Olimpo (se mantiene 218 D-03), y el pop-up lo avisa en una línea.
     - La política de privacidad de la web se actualiza en la fase, con la parte de España. Franco tiene que pasar razón social, NIF y domicilio antes del build.
-  - El texto final lo revisa alguien de protección de datos en España antes del build.
+    - Los que ya habían elegido mostrarse (23 adultos) quedan prendidos aunque no respondan: el corte no los oculta. Franco: "deben quedar prendidos, no ocultos".
+    - No hay revisión legal del texto. Franco: "no podemos revisar el texto".
 
 ## Barra de abajo y pestaña Comunidad
 
