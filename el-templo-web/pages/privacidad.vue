@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // deploy: política con la dirección del socio, redeploy tras fix de tests me-address (paths-filter, 2026-11-05)
 // deploy: política con la comunidad (214+215), redeploy tras dos CI rojos (el último push solo tocó api+admin, paths-filter, 2026-11-19)
+// deploy: política con el consentimiento de la comunidad y España (fase 219.1)
 useHead({
   title: "Política de Privacidad | El Templo",
   meta: [
@@ -28,7 +29,7 @@ useHead({
     <div class="privacy__container">
       <h1 class="privacy__title">Política de Privacidad</h1>
       <p class="privacy__updated">
-        Última actualización: 18 de noviembre de 2026
+        Última actualización: 30 de noviembre de 2026
       </p>
 
       <section class="privacy__section">
@@ -37,6 +38,11 @@ useHead({
           Somos El Templo, un espacio de entrenamiento funcional y calistenia.
           Operamos la app móvil "El Templo" y el sitio web eltemplo.org. Ante
           cualquier consulta podés escribirnos a
+          <a href="mailto:comunidad@eltemplo.org">comunidad@eltemplo.org</a>.
+        </p>
+        <p>
+          En España, el responsable de tus datos es El Templo, Av. Diagonal 368,
+          Barcelona. Contacto:
           <a href="mailto:comunidad@eltemplo.org">comunidad@eltemplo.org</a>.
         </p>
       </section>
@@ -72,6 +78,12 @@ useHead({
           Se guarda en el mismo almacenamiento privado.
         </p>
         <p>
+          El equipo de El Templo también puede cargar una foto en tu ficha. Tus
+          compañeros la ven solo si aceptaste aparecer en Ágora y no subiste una
+          propia. La podés cambiar o quitar desde Mi Perfil, y quitarla no
+          cambia tu ficha.
+        </p>
+        <p>
           También usamos herramientas de diagnóstico para detectar errores
           técnicos, sin recopilar datos personales.
         </p>
@@ -98,14 +110,45 @@ useHead({
       </section>
 
       <section class="privacy__section">
-        <h2>Comunidad: quién va a tu clase y el Aura</h2>
+        <h2>Ágora: la comunidad de El Templo</h2>
         <p>
-          En Reservas, los alumnos con plan vigente pueden ver quiénes están
-          anotados en una clase. De cada persona se muestra solo el nombre de
-          pila, la inicial del apellido, la foto de perfil (si tiene una
-          aprobada) y su Aura, los puntos que se suman entrenando. Si el equipo
-          de El Templo cargó una foto tuya en tu ficha, también puede mostrarse
-          ahí. Nunca se muestran tu email, tu teléfono ni otros datos.
+          Si participás en Ágora, los demás alumnos ven tu nombre de pila, la
+          inicial de tu apellido, tu foto (si tenés una aprobada o, si no, la de
+          tu ficha) y tu Aura, los puntos que se suman entrenando. Lo ven en
+          quiénes van de las clases, en quiénes van de los encuentros y en el
+          Olimpo, cuando esté disponible. Nunca se muestran tu email, tu
+          teléfono ni otros datos.
+        </p>
+        <p>
+          Lo ven solo los alumnos con plan vigente que también aparecen. Quien
+          no aparece tampoco ve a los demás: si no participás, no ves quiénes
+          van ni el Olimpo.
+        </p>
+        <p>
+          La app te lo pregunta con un aviso que tiene dos botones, "Acepto" y
+          "No acepto". Al aceptar confirmás que sos mayor de 18. No hace falta
+          aceptar para usar la app, y tu entrenamiento y tu plan son los mismos
+          en los dos casos. Tu Aura se suma igual.
+        </p>
+        <p>
+          Lo podés cambiar cuando quieras desde Mi Perfil → Ágora: "Mostrarme a
+          mis compañeros" prende o apaga todo, y con "Aparecer en quiénes van" y
+          "Aparecer en el Olimpo" elegís cada parte.
+        </p>
+        <p>
+          Si no respondés, dejás de aparecer 30 días después de publicada la
+          actualización de la app. Hasta ese momento seguís como estabas. Si
+          antes ya habías elegido mostrarte, seguís así hasta que respondas.
+        </p>
+        <p>
+          Guardamos tu respuesta, la fecha en que la diste, la versión del texto
+          que viste, la versión de la app y la sede y el país de tu cuenta en
+          ese momento. También guardamos cada cambio que hacés después en Mi
+          Perfil.
+        </p>
+        <p>
+          En un encuentro no se ven entre sí los alumnos de Argentina y los de
+          España.
         </p>
         <p>
           Cada foto la revisa el equipo de El Templo antes de que otro alumno
@@ -114,17 +157,12 @@ useHead({
           que la revisa.
         </p>
         <p>
-          Si preferís no aparecer, podés ocultarte desde Mi Perfil → Comunidad,
-          apagando "Aparecer en las listas de la clase". Mientras estés oculto
-          no aparecés en ninguna lista, tampoco ves quiénes van, y no das ni
-          recibís regalos de Aura. Si sos menor de 18 años, arrancás oculto
-          hasta que lo actives.
-        </p>
-        <p>
           Los compañeros de una clase y los profes pueden regalarte Aura
           eligiendo un motivo de una lista (por ejemplo, "Buena energía"), sin
-          mensajes escritos. Ves quién te lo regaló, salvo que esa persona esté
-          oculta. El equipo de El Templo puede ver los regalos y anular uno si
+          mensajes escritos. Entre compañeros, quien no aparece en Ágora no
+          regala ni recibe. Un profe sí puede regalarte Aura aunque no
+          aparezcas. Ves quién te lo regaló, salvo que esa persona no aparezca
+          en Ágora. El equipo de El Templo puede ver los regalos y anular uno si
           hace falta.
         </p>
       </section>
@@ -135,8 +173,36 @@ useHead({
           Solo acceden a ellos los entrenadores y administradores de El Templo
           para gestionar tu entrenamiento, y una herramienta de diagnóstico para
           monitoreo técnico (sin datos personales). Los otros alumnos ven
-          únicamente lo que se describe en "Comunidad", y solo si no te
-          ocultaste.
+          únicamente lo que se describe en "Ágora", y solo si aceptaste
+          aparecer.
+        </p>
+      </section>
+
+      <section class="privacy__section">
+        <h2>España y el RGPD</h2>
+        <p>
+          Si estás en España, la base legal para que aparezcas en Ágora es tu
+          consentimiento (RGPD, art. 6.1.a). Lo podés retirar cuando quieras
+          desde Mi Perfil, tan fácil como lo diste, y no tiene consecuencias en
+          tu entrenamiento ni en tu plan.
+        </p>
+        <p>
+          Tenés derecho a acceder a tus datos, rectificarlos, suprimirlos,
+          oponerte a su uso, pedir que limitemos su tratamiento y pedir su
+          portabilidad. Escribinos a
+          <a href="mailto:comunidad@eltemplo.org">comunidad@eltemplo.org</a>.
+          También podés presentar una reclamación ante la Agencia Española de
+          Protección de Datos (aepd.es).
+        </p>
+      </section>
+
+      <section class="privacy__section">
+        <h2>Tus derechos en Argentina</h2>
+        <p>
+          En Argentina, la Agencia de Acceso a la Información Pública es el
+          órgano de control de la Ley 25.326 de Protección de los Datos
+          Personales y atiende las denuncias y reclamos de quienes consideran
+          vulnerados sus derechos.
         </p>
       </section>
 
@@ -145,6 +211,11 @@ useHead({
         <p>
           La app no está dirigida a menores de 13 años. Si creés que un menor
           nos proporcionó datos personales, contactanos para que los eliminemos.
+        </p>
+        <p>
+          Ágora es para mayores de 18 años. Los menores no ven el aviso y no
+          aparecen en ningún lugar de Ágora. Al aceptar, declarás que sos mayor
+          de 18.
         </p>
       </section>
 
@@ -176,6 +247,11 @@ useHead({
           de forma permanente en un plazo máximo de 30 días a partir de la
           solicitud.
         </p>
+        <p>
+          El historial de tus respuestas a Ágora (qué elegiste, cuándo y con qué
+          versión del texto) se conserva aunque borres tu cuenta, sin tus datos
+          personales, como prueba de lo que elegiste.
+        </p>
       </section>
 
       <section class="privacy__section">
@@ -193,7 +269,8 @@ useHead({
           personales (nombre, email, teléfono, DNI, dirección), foto de perfil,
           historial de reservas y asistencia, sesiones de entrenamiento,
           progreso y preferencias. Desde el momento en que pedís la eliminación,
-          dejás de aparecer en las listas de la comunidad.
+          dejás de aparecer en Ágora. El historial de tus respuestas a Ágora no
+          se elimina: queda sin tus datos personales.
         </p>
         <p>
           Para más detalles, visitá nuestra página de
@@ -206,7 +283,11 @@ useHead({
         <p>
           Si actualizamos esta política, lo publicamos acá con la nueva fecha.
           Seguir usando la app o el sitio después de un cambio implica aceptar
-          la versión actualizada.
+          la versión actualizada, salvo en lo que se refiere a Ágora, que
+          necesita tu respuesta.
+        </p>
+        <p>
+          Si cambia lo que se muestra en Ágora, la app te vuelve a preguntar.
         </p>
       </section>
     </div>
