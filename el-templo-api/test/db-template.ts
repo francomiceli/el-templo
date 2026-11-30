@@ -4,7 +4,7 @@
  * Antes cada corrida de vitest armaba la base de cada worker corriendo todas las
  * migraciones (~2.000 sentencias, de 3 a 7 minutos en local). Ahora:
  *
- *   1. `ensureTemplate()` arma UNA base plantilla (`eltemplo_tpl_<huella>`) con
+ *   1. `ensureTemplate()` arma UNA base plantilla (`eltemplo_test_tpl_<huella>`) con
  *      las migraciones y la siembra de siempre, y la deja marcada como lista.
  *      La huella sale del nombre y el contenido de cada migración más este
  *      archivo (la siembra vive acá): si cambia algo, la plantilla se rearma.
@@ -37,8 +37,17 @@ const DB_PASSWORD = process.env.DB_PASSWORD || "";
 
 const MIGRATIONS_DIR = path.resolve(__dirname, "..", "src", "db", "migrations");
 
-/** Prefijo de las plantillas. No empieza con `eltemplo_test_`, así la limpieza de cada corrida no las toca. */
-const TEMPLATE_PREFIX = "eltemplo_tpl_";
+/**
+ * Prefijo de las plantillas. TIENE que empezar con `eltemplo_test`: varias
+ * migraciones se saltean datos con `DATABASE() NOT REGEXP '^eltemplo_test'`
+ * (p. ej. la 0126 no crea cuentas de staff para que `admin@test.com` quede en
+ * id 2, que muchos tests usan fijo). Con otro nombre la plantilla recibía esos
+ * datos y los tests fallaban (CI de staging, 2026-11-30). La limpieza de cada
+ * corrida (`test/setup-global.ts`) excluye este prefijo.
+ */
+export const TEMPLATE_PREFIX = "eltemplo_test_tpl_";
+/** Patrón LIKE del prefijo, con los `_` escapados (en LIKE `_` es comodín). */
+export const TEMPLATE_LIKE = "eltemplo\\_test\\_tpl\\_%";
 /** Tabla que marca una plantilla terminada. Una plantilla sin ella quedó a medias y se rearma. */
 const READY_TABLE = "_template_ready";
 /** Cuántas plantillas se guardan (una por combinación de migraciones: ramas o worktrees distintos). */
@@ -294,7 +303,7 @@ async function pruneTemplates(
 ): Promise<void> {
   const [rows] = (await conn.query(
     "SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE ?",
-    [`${TEMPLATE_PREFIX}%`],
+    [TEMPLATE_LIKE],
   )) as unknown as [Array<{ name: string }>];
   const ready: Array<{ name: string; builtAt: number }> = [];
   for (const { name } of rows) {
@@ -320,7 +329,7 @@ export async function dropAllTemplates(): Promise<void> {
   try {
     const [rows] = (await conn.query(
       "SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE ?",
-      [`${TEMPLATE_PREFIX}%`],
+      [TEMPLATE_LIKE],
     )) as unknown as [Array<{ name: string }>];
     for (const { name } of rows) {
       await conn.query(`DROP DATABASE IF EXISTS \`${name}\``);

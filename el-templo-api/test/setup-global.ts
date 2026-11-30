@@ -15,7 +15,7 @@
 import dotenv from "dotenv";
 import mysql from "mysql2/promise";
 import path from "path";
-import { dropAllTemplates, ensureTemplate } from "./db-template";
+import { TEMPLATE_LIKE, dropAllTemplates, ensureTemplate } from "./db-template";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env.development") });
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
@@ -35,10 +35,13 @@ export async function setup(): Promise<void> {
 
   // Drop any leftover per-worker DBs (e.g. eltemplo_test_1, _2, ...) plus the
   // legacy unsuffixed `eltemplo_test`. Keeps disk tidy across local dev runs.
+  // The templates (eltemplo_test_tpl_*) are kept: they are reused across runs.
   const [rows] = (await conn.query(
     `SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA
-     WHERE SCHEMA_NAME = 'eltemplo_test'
-        OR SCHEMA_NAME LIKE 'eltemplo_test\\_%'`,
+     WHERE (SCHEMA_NAME = 'eltemplo_test'
+            OR SCHEMA_NAME LIKE 'eltemplo_test\\_%')
+       AND SCHEMA_NAME NOT LIKE ?`,
+    [TEMPLATE_LIKE],
   )) as unknown as [Array<{ name: string }>];
 
   for (const row of rows) {
