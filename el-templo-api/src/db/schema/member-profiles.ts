@@ -97,6 +97,21 @@ export const memberProfiles = mysqlTable(
     // aparece. Sin `.notNull()` ni default: NULL no congela ningún valor.
     communityGeneral: boolean("community_general"),
     communityOlimpo: boolean("community_olimpo"),
+    // Fase 219.1, migración 0367 (D-04, D-23, DP-2, DP-22): consentimiento de la
+    // comunidad. `communityConsent` es la última respuesta al pop-up (de cualquier
+    // versión del texto), con su versión y su fecha. `communityPriorShown` es la
+    // foto de la migración: el alumno ya había elegido mostrarse antes de la fase
+    // (D-23), nadie la escribe después. `communityFichaHiddenAt` es la marca de
+    // "Quitar" la foto de ficha (DP-22).
+    communityConsent: mysqlEnum("community_consent", ["acepto", "no_acepto"]),
+    communityConsentVersion: varchar("community_consent_version", {
+      length: 32,
+    }),
+    communityConsentAt: timestamp("community_consent_at"),
+    communityPriorShown: boolean("community_prior_shown")
+      .notNull()
+      .default(false),
+    communityFichaHiddenAt: timestamp("community_ficha_hidden_at"),
     // Fase 215 (#33), migración 0353: marca de la celebración de Aura. Es el id del
     // último movimiento del ledger que ya no hace falta celebrar. NULL = nunca se
     // consultó (la primera consulta fija la marca sin celebrar el historial). Vive
