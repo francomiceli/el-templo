@@ -3,18 +3,29 @@
        columnata del logo, el halo ni el borde que fluye. El marco es QUIETO; lo único que se
        mueve es el destello del botón primario (solo con prefers-reduced-motion: no-preference). -->
   <div class="pd-frame">
-    <div class="pd-card" :class="{ 'pd-card--light': tone === 'light' }">
+    <div
+      class="pd-card"
+      :class="{ 'pd-card--light': tone === 'light', 'pd-card--with-actions': hasActions }"
+    >
       <span v-if="tone !== 'light'" class="pd-line" aria-hidden="true" />
-      <div class="pd-content">
+      <!-- Decoración opcional fuera de la zona que scrollea (p. ej. marca de agua del logo). -->
+      <slot name="decor" />
+      <!-- Con pie fijo (`#actions`) la zona de contenido scrollea y es alcanzable con el teclado. -->
+      <div class="pd-content" :tabindex="hasActions ? 0 : undefined">
         <q-icon v-if="icon" :name="icon" size="40px" class="pd-icon" aria-hidden="true" />
         <p v-if="kicker" class="pd-kicker">{{ kicker }}</p>
         <slot />
+      </div>
+      <div v-if="hasActions" class="pd-actions">
+        <slot name="actions" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, useSlots } from 'vue'
+
 /**
  * Marco compartido de los pop-ups de Mi Templo (calificar, sugerencia, vencimiento, aviso) y,
  * con `tone="light"`, de los diálogos de trámite (Reservas, eliminar cuenta, elegir sede; sketch 012 A).
@@ -40,6 +51,11 @@ withDefaults(
   }>(),
   { kicker: undefined, icon: undefined, tone: 'dark' },
 )
+
+// Slot opcional `#actions` (fase 219.1): pie fijo con los botones. Sin el slot, el DOM y los estilos
+// de los cuatro pop-ups que ya usan la card no cambian.
+const slots = useSlots()
+const hasActions = computed(() => slots.actions !== undefined)
 </script>
 
 <style lang="scss" scoped>
@@ -76,6 +92,57 @@ $cream-3: $pd-cream-3;
 .pd-content {
   position: relative;
   z-index: 2;
+}
+
+// Con pie fijo (`#actions`, fase 219.1): columna flexible con alto máximo. El contenido scrollea y el pie
+// queda siempre a la vista. La señal de "hay más texto" es solo CSS (`background-attachment: local`):
+// medir el scroll desde JavaScript y escribir estado puede colgar iOS en bucle (trampa de WebKit).
+// Las sombras usan la superficie del tono oscuro (el único que hoy lleva `#actions`).
+.pd-card--with-actions {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+
+  .pd-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient($surface 30%, rgba(44, 35, 24, 0)) top / 100% 32px no-repeat local,
+      linear-gradient(rgba(44, 35, 24, 0), $surface 70%) bottom / 100% 32px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)) top / 100% 12px
+        no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)) bottom /
+        100% 12px no-repeat scroll;
+
+    &:focus-visible {
+      outline: 2px solid $cream-2;
+      outline-offset: -2px;
+    }
+  }
+}
+
+.pd-actions {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding-top: 16px;
+}
+
+// Pantallas muy bajas (celular apaisado con letra grande): el pie deja de estar fijo y scrollea toda la card.
+@media (max-height: 400px) {
+  .pd-card--with-actions {
+    overflow-y: auto;
+
+    .pd-content {
+      flex: 0 0 auto;
+      overflow: visible;
+      background: none;
+    }
+  }
 }
 
 .pd-line {
