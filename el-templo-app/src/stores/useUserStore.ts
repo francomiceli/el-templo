@@ -11,7 +11,7 @@ import { fullLineLabel, sameSpecialLine } from 'src/utils/special-line'
 import type { MemberPlanStatus } from 'src/types/plan-status'
 import type { MemberEnrollmentProgress } from 'src/modules/programs/types'
 import type { TrialEligibility } from 'src/composables/useSchedulingApi'
-import type { MemberPhotoState } from 'src/types/community'
+import type { CommunityConsentState, MemberPhotoState } from 'src/types/community'
 
 // Fase 199 (D-05): el tipo vive en types/ para que utilidades puras lo usen sin Pinia.
 export type { MemberPlanStatus }
@@ -86,6 +86,9 @@ export interface UserProfile {
   communityAttendees?: boolean
   communityOlimpo?: boolean
   communityOlimpoAllowed?: boolean
+  // Fase 219.1; una API vieja no los manda. `communityAllowed` es false para un menor de 18.
+  communityAllowed?: boolean
+  communityConsent?: CommunityConsentState
 }
 
 export interface MemberSubscription {
@@ -451,6 +454,8 @@ export const useUserStore = defineStore('user', () => {
     attendees?: boolean
     olimpo?: boolean
     olimpoAllowed?: boolean
+    allowed?: boolean
+    consent?: CommunityConsentState
   }) {
     if (!profile.value) return
     const next = { ...profile.value }
@@ -459,6 +464,8 @@ export const useUserStore = defineStore('user', () => {
     if (view.attendees !== undefined) next.communityAttendees = view.attendees
     if (view.olimpo !== undefined) next.communityOlimpo = view.olimpo
     if (view.olimpoAllowed !== undefined) next.communityOlimpoAllowed = view.olimpoAllowed
+    if (view.allowed !== undefined) next.communityAllowed = view.allowed
+    if (view.consent !== undefined) next.communityConsent = view.consent
     profile.value = next
   }
 

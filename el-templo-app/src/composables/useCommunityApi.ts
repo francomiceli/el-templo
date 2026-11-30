@@ -3,6 +3,7 @@ import type { EncuentroAttendeesView } from 'src/types/encuentros'
 import type {
   CommunityVisibilityChange,
   CommunityVisibilityResponse,
+  ConsentAnswer,
   DayAttendees,
   SlotAttendees,
 } from 'src/types/community'
@@ -53,12 +54,33 @@ export function useCommunityApi() {
     return response.data
   }
 
+  /**
+   * Fase 219.1: responde el pop-up de la comunidad. La app manda solo la versión del texto que vio:
+   * la huella la calcula el servidor. Devuelve la misma forma que `setVisibility`.
+   */
+  async function answerConsent(body: {
+    answer: ConsentAnswer
+    textVersion: string
+    appVersion: string | null
+  }): Promise<CommunityVisibilityResponse> {
+    const response = await api.post<CommunityVisibilityResponse>(
+      '/members/scheduling/attendees/consent',
+      body,
+    )
+    return response.data
+  }
+
   async function markNoticeSeen(): Promise<void> {
     await api.post('/members/scheduling/attendees/notice-seen')
   }
 
   async function reportPhoto(photoId: number): Promise<void> {
     await api.post(`/members/profile-photos/${photoId}/report`)
+  }
+
+  /** Fase 219.1 (DP-22): el alumno quita la foto de la ficha de la comunidad (no borra ninguna foto). */
+  async function hideFichaPhoto(): Promise<void> {
+    await api.delete('/members/profile-photo/ficha')
   }
 
   function cleanup() {
@@ -70,6 +92,8 @@ export function useCommunityApi() {
     getEncuentroAttendees,
     getDayAttendees,
     setVisibility,
+    answerConsent,
+    hideFichaPhoto,
     markNoticeSeen,
     reportPhoto,
     cleanup,
