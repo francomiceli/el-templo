@@ -1539,7 +1539,7 @@ Plans:
 3. Las notificaciones, enlaces y la apertura automática de "Empezá acá" siguen llegando a su contenido
 4. El diseño sale de un sketch elegido por Franco (el nombre ya está decidido: Oráculo)
 
-**Plans:** sin planificar. Sketch elegido: 041 variante A. Requiere UI-SPEC
+**Plans:** sin planificar. Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch pendiente: 042 (no tiene todavía). Requiere UI-SPEC
 
 ### Phase 221: Ágora — Olimpo de la semana y encuentros
 
@@ -1554,7 +1554,7 @@ Plans:
 4. El Olimpo respeta la respuesta del pop-up de consentimiento de la 219.1 y la parte "Olimpo" del Perfil
 5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
-**Plans:** sin planificar. Sketch elegido: 041 variante A. Requiere UI-SPEC
+**Plans:** sin planificar. Sketch pendiente: no tiene todavía. Requiere UI-SPEC
 
 ### Phase 222: Accionables para el profe
 
