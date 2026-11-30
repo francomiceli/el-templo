@@ -2,7 +2,7 @@
 sketch: 041
 name: consentimiento-comunidad
 question: "¿Cómo se ve el pop-up de consentimiento de la comunidad: pop-up oscuro (A), hoja clara con la vista de los demás (B) o pantalla completa con el pórtico (C)?"
-winner: null
+winner: "A"
 tags: [app, comunidad, consentimiento, pop-up, perfil, fase-219.1]
 ---
 
@@ -12,7 +12,7 @@ Fase 219.1 (milestone Comunidad 2). Decisiones en `.planning/phases/219.1-consen
 
 ## Design Question
 
-¿Cómo se ve el pop-up que cada alumno adulto responde una vez al abrir la app, con una sola decisión ("Acepto" o "No acepto"), texto corto y dos botones del mismo tamaño ("Acepto" lleno, "No acepto" contorneado)? Cada variante es una dirección de arte distinta: cambia la forma (pop-up, hoja, pantalla completa), el material y la tipografía.
+¿Cómo se ve el pop-up que cada alumno adulto responde una vez al abrir la app, con una sola decisión ("Acepto" o "No acepto"), texto corto y dos botones del mismo peso? Cada variante es una dirección de arte distinta: cambia la forma (pop-up, hoja, pantalla completa), el material y la tipografía.
 
 ## How to View
 
@@ -23,9 +23,9 @@ Arriba se elige la variante (o las tres juntas), el momento (pop-up, después de
 
 ## Variants
 
-- **A: La estela** — pop-up oscuro en el centro, hermano de los que ya tiene la app (plan por vencer, notificaciones) y de la card oscura de Mi Templo. "Acepto" crema lleno y "No acepto" contorneado, uno al lado del otro. La más barata de construir.
-- **B: Así te ven** — hoja clara desde abajo. En vez de explicarlo solo con palabras, muestra la ficha del alumno tal cual aparece en quiénes van (foto, nombre de pila, inicial, Aura) al lado de otros compañeros. "Acepto" terracota lleno y "No acepto" contorneado. Suma un componente nuevo (la vista previa).
-- **C: El umbral** — pantalla completa: la foto del templo, piedra oscura, título tallado en Cinzel y dos puertas de borde a borde ("Acepto" de piedra, "No acepto" contorneada). La más ceremonial y la que más tapa la app.
+- **A: La estela** — pop-up oscuro en el centro, hermano de los que ya tiene la app (plan por vencer, notificaciones) y de la card oscura de Mi Templo. Botones crema llenos, iguales, uno al lado del otro. La más barata de construir.
+- **B: Así te ven** — hoja clara desde abajo. En vez de explicarlo solo con palabras, muestra la ficha del alumno tal cual aparece en quiénes van (foto, nombre de pila, inicial, Aura) al lado de otros compañeros. Botones con borde terracota sobre blanco, iguales. Suma un componente nuevo (la vista previa).
+- **C: El umbral** — pantalla completa: la foto del templo, piedra oscura, título tallado en Cinzel y dos puertas de piedra iguales de borde a borde. La más ceremonial y la que más tapa la app.
 
 ## What to Look For
 
@@ -46,6 +46,10 @@ Arriba se elige la variante (o las tres juntas), el momento (pop-up, después de
 
 ## Ronda 2 (2026-11-30)
 
-Franco pidió: título "Nueva Comunidad de El Templo"; el texto arranca con "Al participar de la comunidad…" y sigue con "Si no participás…"; "Selección confirmada" después de cualquiera de las dos respuestas; y el botón "No acepto" contorneado, no relleno como "Acepto". Este último cambia 219.1 D-08 (botones del mismo peso): Claude avisó que es el patrón que el informe legal marca como riesgo en España, y Franco lo decide igual (ver 219.1 D-28).
+Franco pidió: título "Nueva Comunidad de El Templo"; el texto arranca con "Al participar de la comunidad…" y sigue con "Si no participás…"; "Selección confirmada" después de cualquiera de las dos respuestas; y el botón "No acepto" contorneado, no relleno como "Acepto". Sobre el botón contorneado, Claude avisó que es el patrón que el informe legal marca como riesgo en España y Franco lo retiró: "dejalo como estaba entonces". Los dos botones quedan iguales.
+
+## Elección (2026-11-30)
+
+★ **A · La estela.** Franco: "vamos con la A". Claude opinaba que la B inclina más a aceptar (muestra la ficha del alumno entre compañeros); Franco eligió la A.
 
 Nombres y caras son inventados.

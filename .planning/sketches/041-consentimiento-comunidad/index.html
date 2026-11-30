@@ -229,11 +229,11 @@
 <script>
 const VARS = {
   A: { name: 'La estela', sub: 'Pop-up oscuro en el centro, hermano de los que ya tiene la app.',
-       notes: ['Es el lenguaje de los pop-ups de hoy (plan por vencer, notificaciones) y de la card oscura de Mi Templo.', 'Botones del mismo tamaño, uno al lado del otro: "Acepto" crema lleno y "No acepto" contorneado.', 'La más barata de construir: un diálogo como los que ya existen.'] },
+       notes: ['Es el lenguaje de los pop-ups de hoy (plan por vencer, notificaciones) y de la card oscura de Mi Templo.', 'Los dos botones son iguales: crema lleno, uno al lado del otro.', 'La más barata de construir: un diálogo como los que ya existen.'] },
   B: { name: 'Así te ven', sub: 'Hoja clara desde abajo que muestra cómo te ven los demás.',
-       notes: ['En vez de explicarlo solo con palabras, muestra tu ficha tal cual aparece en quiénes van: foto, nombre de pila, inicial y Aura.', 'El dorado se usa solo en el Aura.', 'Botones del mismo tamaño: "Acepto" terracota lleno y "No acepto" contorneado.', 'Suma un componente nuevo (la vista previa), que usa las caras que ya existen en quiénes van.'] },
+       notes: ['En vez de explicarlo solo con palabras, muestra tu ficha tal cual aparece en quiénes van: foto, nombre de pila, inicial y Aura.', 'El dorado se usa solo en el Aura.', 'Los dos botones son iguales: borde terracota sobre blanco.', 'Suma un componente nuevo (la vista previa), que usa las caras que ya existen en quiénes van.'] },
   C: { name: 'El umbral', sub: 'Pantalla completa: el pórtico, piedra oscura y dos puertas.',
-       notes: ['Se siente como un momento aparte, antes de entrar. Es la más ceremonial y la que más tapa la app.', 'Título tallado en Cinzel, como la fecha de la card de hoy.', 'Los botones son dos puertas de borde a borde: "Acepto" de piedra y "No acepto" contorneada.', 'Usa la foto del templo que ya está en la app.'] },
+       notes: ['Se siente como un momento aparte, antes de entrar. Es la más ceremonial y la que más tapa la app.', 'Título tallado en Cinzel, como la fecha de la card de hoy.', 'Los dos botones son dos puertas de piedra iguales, de borde a borde.', 'Usa la foto del templo que ya está en la app.'] },
 };
 const T = {
   kicker: 'Ágora',
@@ -248,7 +248,7 @@ const T = {
   flashNo: 'Selección confirmada',
   flashLink: 'Abre eltemplo.org/privacidad en el navegador',
 };
-const S = { v: 'todas', s: 'popup', edad: 'texto', foto: '1' };
+const S = { v: 'A', s: 'popup', edad: 'texto', foto: '1' };
 location.hash.slice(1).split('&').forEach(kv => { const [k, v] = kv.split('='); if (k in S && v) S[k] = decodeURIComponent(v); });
 
 const rnd = (i, m) => { const x = Math.sin(i * 127.1 + m * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -272,7 +272,7 @@ function popup(v) {
       <div class="a-head"><p class="a-k">${T.kicker}</p><h2 class="a-title">${T.title}</h2></div>
       <div class="a-body"><p>${T.p1}</p><p>${T.p2}${ageInText()}</p><a class="a-link" data-act="link">${T.link}<span class="mi">chevron_right</span></a></div>
       ${ageLine('a-age')}
-      <div class="a-btns"><button class="a-btn" data-act="si">${T.si}</button><button class="a-btn a-btn--out" data-act="no">${T.no}</button></div>
+      <div class="a-btns"><button class="a-btn" data-act="si">${T.si}</button><button class="a-btn" data-act="no">${T.no}</button></div>
     </div></div>`;
   if (v === 'B') return `<div class="ov ov--b"><div class="b-sheet" role="dialog" aria-modal="true">
       <p class="b-k">${T.kicker}</p><h2 class="b-title">${T.title}</h2>
@@ -284,7 +284,7 @@ function popup(v) {
       <div class="b-text"><p>${T.p1b}</p><p>${T.p2}${ageInText()}</p></div>
       <a class="b-link" data-act="link">${T.link}<span class="mi">chevron_right</span></a>
       ${ageLine('b-age')}
-      <div class="b-btns"><button class="b-btn b-btn--fill" data-act="si">${T.si}</button><button class="b-btn" data-act="no">${T.no}</button></div>
+      <div class="b-btns"><button class="b-btn" data-act="si">${T.si}</button><button class="b-btn" data-act="no">${T.no}</button></div>
     </div></div>`;
   return `<div class="ov ov--c" role="dialog" aria-modal="true"><div class="c-hero"></div>
       <div class="c-body"><p class="c-k">Antes de entrar al Ágora</p><h2 class="c-title">${T.title}</h2><div class="c-rule"><i></i></div>
@@ -292,7 +292,7 @@ function popup(v) {
         <a class="c-link" data-act="link">${T.link}<span class="mi">chevron_right</span></a></div>
       ${ageLine('c-age')}
       <div class="c-lintel"></div>
-      <div class="c-doors"><button class="c-door" data-act="si">${T.si}</button><button class="c-door c-door--out" data-act="no">${T.no}</button></div>
+      <div class="c-doors"><button class="c-door" data-act="si">${T.si}</button><button class="c-door" data-act="no">${T.no}</button></div>
     </div>`;
 }
 
@@ -315,7 +315,7 @@ function phone(v) {
 }
 
 function render() {
-  document.getElementById('tabs').innerHTML = [['todas', 'Las tres juntas'], ...Object.entries(VARS).map(([k, x]) => [k, `${k} · ${x.name}`])]
+  document.getElementById('tabs').innerHTML = [['todas', 'Las tres juntas'], ...Object.entries(VARS).map(([k, x]) => [k, `${k === 'A' ? '★ ' : ''}${k} · ${x.name}`])]
     .map(([k, l]) => `<button class="variant-tab${S.v === k ? ' active' : ''}" data-set="v=${k}">${l}</button>`).join('');
   const ctl = (label, key, opts) => `<span class="ctl"><span>${label}</span>${opts.map(([val, l]) => `<button class="${S[key] === val || (key === 's' && val === 'popup' && S.s === 'link') ? 'on' : ''}" data-set="${key}=${val}">${l}</button>`).join('')}</span>`;
   document.getElementById('ctls').innerHTML =
