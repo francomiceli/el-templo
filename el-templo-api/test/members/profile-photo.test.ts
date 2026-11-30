@@ -188,6 +188,21 @@ async function seedPhoto(
   return { id: inserted.id, storageKey };
 }
 
+/** Fase 219.1 (D-16): la foto de ficha solo se comparte con "Acepto". */
+async function seedAcepto(userId: number) {
+  const cols = {
+    communityGeneral: true,
+    communityVisible: true,
+    communityOlimpo: true,
+    communityConsent: "acepto" as const,
+    communityConsentVersion: "v1",
+  };
+  await app.db
+    .insert(schema.memberProfiles)
+    .values(tenantValues(CTX, { userId, ...cols }))
+    .onDuplicateKeyUpdate({ set: cols });
+}
+
 async function setPhotoUrl(userId: number, photoUrl: string | null) {
   await app.db
     .update(schema.users)
@@ -788,6 +803,9 @@ describe("resolveCommunityPhotos", () => {
       sourceUrl: urlB,
     });
     const propia = await seedPhoto(conPropia.id, { status: "aprobada" });
+    // Fase 219.1 (D-16): la de ficha solo se ve con Acepto.
+    await seedAcepto(soloFicha.id);
+    await seedAcepto(conPropia.id);
 
     const res = await resolveCommunityPhotos(app, CTX, [
       soloFicha.id,
@@ -799,6 +817,22 @@ describe("resolveCommunityPhotos", () => {
       photoId: espejo.id,
     });
     expect(res.get(conPropia.id)?.photoId).toBe(propia.id);
+  });
+
+  it("espejo de ficha vigente pero sin respuesta al pop-up: ausente del Map (D-17)", async () => {
+    mockPrivateMedia();
+    const sinRespuesta = await createTestMember(app);
+    const url = `${PUBLIC_URL}/members/photos/${sinRespuesta.id}-1700000000000.jpg`;
+    await setPhotoUrl(sinRespuesta.id, url);
+    await seedPhoto(sinRespuesta.id, {
+      origin: "ficha",
+      status: "aprobada",
+      sourceUrl: url,
+    });
+
+    const res = await resolveCommunityPhotos(app, CTX, [sinRespuesta.id]);
+
+    expect(res.has(sinRespuesta.id)).toBe(false);
   });
 
   it("espejo viejo, fila fallida o sin nada: ausente del Map; no escribe ni copia", async () => {

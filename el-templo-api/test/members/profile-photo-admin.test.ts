@@ -78,6 +78,8 @@ interface MeBody {
     status: "none" | "pendiente" | "aprobada" | "rechazada";
     pendingUrl: string | null;
     rejectionReason: string | null;
+    source: "propia" | "ficha" | null;
+    shared: boolean;
   };
 }
 
@@ -698,6 +700,8 @@ describe("GET /auth/me (foto)", () => {
       status: "none",
       pendingUrl: null,
       rejectionReason: null,
+      source: null,
+      shared: false,
     });
   });
 
@@ -768,6 +772,10 @@ describe("GET /auth/me (foto)", () => {
     expect(segmento?.[1]).toBeDefined();
     expect(segmento?.[1]).not.toBe(String(m.id));
     expect(me.photo.status).toBe("aprobada");
+    // Fase 219.1 (DP-44): el alumno ve su foto de ficha aunque no haya aceptado,
+    // identificada como "ficha" y todavía no compartida.
+    expect(me.photo.source).toBe("ficha");
+    expect(me.photo.shared).toBe(false);
   });
 
   it("sin storage configurado: /me responde igual, con las URLs nulas", async () => {

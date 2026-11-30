@@ -391,6 +391,24 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
       .onDuplicateKeyUpdate({ set: cols });
   }
 
+  /**
+   * Fase 219.1 (D-16): la foto de la ficha solo la ven los compañeros de quien
+   * tocó "Acepto" en el pop-up.
+   */
+  async function guardarAcepto(userId: number): Promise<void> {
+    const cols = {
+      communityGeneral: true,
+      communityVisible: true,
+      communityOlimpo: true,
+      communityConsent: "acepto" as const,
+      communityConsentVersion: "v1",
+    };
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(CTX, { userId, ...cols }))
+      .onDuplicateKeyUpdate({ set: cols });
+  }
+
   async function sedeEspana(): Promise<number> {
     if (esBranchId === null) {
       const [{ id }] = await app.db
@@ -732,6 +750,8 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
       status: "aprobada",
       sourceUrl: urlFicha,
     });
+    // Fase 219.1 (D-16): la de ficha solo se ve con Acepto.
+    await guardarAcepto(conFicha.id);
     for (const persona of [yo, conFotoPropia, conFicha]) {
       await reservar(persona.id);
     }
@@ -841,6 +861,7 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
     const sinEspejo = await crearAlumnoConPlan();
     const fallida = await crearAlumnoConPlan();
     const nada = await crearAlumnoConPlan();
+    const sinRespuesta = await crearAlumnoConPlan();
     const fotoPropia = await seedMemberPhoto(app, propia.id, {
       status: "aprobada",
     });
@@ -850,6 +871,16 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
       origin: "ficha",
       status: "aprobada",
       sourceUrl: urlEspejada,
+    });
+    // Fase 219.1 (D-16): la de ficha solo se ve con Acepto.
+    await guardarAcepto(espejada.id);
+    // Espejo aprobado y vigente, pero sin respuesta al pop-up: no se comparte (D-17).
+    const urlSinRespuesta = `${FOTO_PUBLIC_URL}/members/photos/${sinRespuesta.id}-1700000000003.jpg`;
+    await setUserPhotoUrl(app, sinRespuesta.id, urlSinRespuesta);
+    await seedMemberPhoto(app, sinRespuesta.id, {
+      origin: "ficha",
+      status: "aprobada",
+      sourceUrl: urlSinRespuesta,
     });
     await setUserPhotoUrl(
       app,
@@ -863,7 +894,15 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
       status: "fallida",
       sourceUrl: urlFallida,
     });
-    for (const persona of [yo, propia, espejada, sinEspejo, fallida, nada]) {
+    for (const persona of [
+      yo,
+      propia,
+      espejada,
+      sinEspejo,
+      fallida,
+      nada,
+      sinRespuesta,
+    ]) {
       await reservar(persona.id);
     }
     const filasAntes = await app.db
@@ -883,7 +922,7 @@ describe("Fase 214-17: anotados del horario (D-01..D-09)", () => {
       `https://r2.test/get/${espejo.storageKey}`,
     );
     expect(fila(espejada)?.photoId).toBe(espejo.id);
-    for (const persona of [sinEspejo, fallida, nada, yo]) {
+    for (const persona of [sinEspejo, fallida, nada, yo, sinRespuesta]) {
       expect(fila(persona)?.photoUrl).toBeNull();
       expect(fila(persona)?.photoId).toBeNull();
     }

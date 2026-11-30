@@ -1284,6 +1284,7 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/members/profile-photo/upload-url": { categoria: "tenant-scoped" },
   "POST /api/members/profile-photo/confirm": { categoria: "tenant-scoped" },
   "DELETE /api/members/profile-photo": { categoria: "tenant-scoped" },
+  "DELETE /api/members/profile-photo/ficha": { categoria: "tenant-scoped" },
   "POST /api/members/profile-photos/:photoId/report": {
     categoria: "tenant-scoped",
   },
