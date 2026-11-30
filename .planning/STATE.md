@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
-status: verifying
+status: executing
 stopped_at: Phase 219.1 UI-SPEC approved. Sigue /gsd-plan-phase 219.1
-last_updated: "2026-11-30T17:40:55.920Z"
-last_activity: 2026-11-11
+last_updated: "2026-11-30T18:31:32.286Z"
+last_activity: 2026-11-30 -- Phase 219.1 planning complete
 progress:
   total_phases: 47
   completed_phases: 19
-  total_plans: 442
+  total_plans: 454
   completed_plans: 398
   percent: 40
 ---
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 Phase: 213 (Estiramiento post-clase) — EJECUTADA 13/13, pendiente UAT (213-UAT.md) y OK de Franco para push a staging
 Plan: 13 of 13 (completo)
-Status: Phase complete — ready for verification
-Last activity: 2026-11-11
+Status: Ready to execute
+Last activity: 2026-11-30 -- Phase 219.1 planning complete
 
 **Estado real al 2026-10-28** (detalle fase por fase en `ROADMAP.md`, tabla Progress):
 
