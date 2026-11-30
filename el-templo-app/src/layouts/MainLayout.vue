@@ -198,6 +198,10 @@
       </div>
     </q-footer>
 
+    <!-- Fase 219.1 (D-01, D-20): consentimiento de la comunidad. Va primero que todo; mientras esté
+         pendiente ningún otro pop-up se abre. -->
+    <CommunityConsentDialog />
+
     <!-- First-login soft pre-prompt for push notifications (native only). -->
     <PushPermissionDialog />
 
@@ -232,6 +236,7 @@ import { useUserStore } from 'stores/useUserStore'
 import { useProgressionStore } from 'src/modules/progression/stores/progressionStore'
 import { useCommunicationsStore } from 'src/stores/useCommunicationsStore'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
+import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useSponsorsStore } from 'src/stores/useSponsorsStore'
@@ -239,6 +244,7 @@ import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import { useStretchStore } from 'src/stores/useStretchStore'
 import { useAuraGiftsStore } from 'src/stores/useAuraGiftsStore'
 import { useCardHadContentStore } from 'src/stores/useCardHadContentStore'
+import CommunityConsentDialog from 'src/components/CommunityConsentDialog.vue'
 import PushPermissionDialog from 'src/components/PushPermissionDialog.vue'
 import ImprovementPromptDialog from 'src/components/ImprovementPromptDialog.vue'
 import RatingPromptDialog from 'src/components/RatingPromptDialog.vue'
@@ -270,6 +276,7 @@ const userStore = useUserStore()
 const progressionStore = useProgressionStore()
 const communicationsStore = useCommunicationsStore()
 const avisosStore = useAvisosStore()
+const consentStore = useCommunityConsentStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
 const sponsorsStore = useSponsorsStore()
@@ -303,7 +310,9 @@ watch(
   () => authStore.isAuthenticated,
   (isAuth) => {
     if (isAuth) {
-      void avisosStore.evaluate()
+      // Fase 219.1 (D-20, Propuesto 1): primero se confirma el perfil fresco; la cola de avisos
+      // (el `evaluate` del store de avisos) espera a que `consentStore.gate` sea 'clear' (watch de abajo).
+      void consentStore.ensureChecked()
       // Pelotita de Planes: el flag viene en plan-status, que viaja dentro de la carga del socio.
       // ensureMemberState comparte la promesa con el boot y con Mi Templo, y cubre el boot con token
       // y el login recién hecho (el boot no corre en ese caso). Fase 203 (SC-4): un solo plan-status.
@@ -319,6 +328,8 @@ watch(
       void inboxStore.refreshCount()
     } else {
       avisosStore.reset()
+      // Consentimiento de la comunidad (fase 219.1): la respuesta de esta apertura no se arrastra al siguiente socio.
+      consentStore.reset()
       // Novedades de Mi Templo: la próxima sesión (otro socio/sede) arranca de cero.
       novedadesStore.reset()
       // Encuentros (fase 219, T-219-37): el próximo encuentro y su estado no se arrastran al siguiente socio.
@@ -338,6 +349,18 @@ watch(
       // Fase 215 (T-215-19-01): el contador del socio anterior no se arrastra al siguiente.
       inboxStore.reset()
     }
+  },
+  { immediate: true },
+)
+
+// Fase 219.1 (D-20, Propuesto 1: un pop-up por apertura): la cola de avisos del servidor (vencimiento,
+// aviso del staff, calificar, sugerencia) solo se evalúa cuando no hay nada que preguntar del
+// consentimiento ('clear'). Con 'handled' (respondió o usó "Responder la próxima vez") no se evalúa en
+// esta apertura; `evaluate` ya es idempotente por apertura.
+watch(
+  () => consentStore.gate,
+  (gate) => {
+    if (gate === 'clear' && authStore.isAuthenticated) void avisosStore.evaluate()
   },
   { immediate: true },
 )
@@ -418,10 +441,11 @@ onUnmounted(() => {
 // Fase 195 (D-14): pedido de reseña nativa de las tiendas, neutral (sin
 // preguntar antes si le gusta la app). `maybeRequestReview` decide solo: nada
 // en web, nada antes de 14 días de uso, y como mucho una vez cada 120 días.
+// Fase 219.1 (Propuesto 1): tampoco se pide mientras el pop-up de la comunidad esté pendiente o recién atendido.
 watch(
-  () => authStore.isAuthenticated,
-  (isAuth) => {
-    if (isAuth) void maybeRequestReview()
+  () => authStore.isAuthenticated && consentStore.gate === 'clear',
+  (ready) => {
+    if (ready) void maybeRequestReview()
   },
   { immediate: true },
 )
@@ -437,11 +461,15 @@ watch(
 // próximo login. Si el socio cambia de tab antes del final, GuiaPage ya
 // registró "seen" y actualizó `userStore.profile` — no vuelven a abrirse solas.
 let introStoriesChecked = false
+// Fase 219.1 (Propuesto 1): decide solo con `gate` 'clear'. Con 'handled' marca la decisión sin abrir nada
+// (la Guía vuelve a abrirse sola en la próxima apertura); con 'unknown' o 'pending' espera.
 watch(
-  () => userStore.profile,
-  (profile) => {
+  [() => userStore.profile, () => consentStore.gate],
+  ([profile, gate]) => {
     if (!profile || introStoriesChecked) return
+    if (gate === 'unknown' || gate === 'pending') return
     introStoriesChecked = true
+    if (gate === 'handled') return
     if (
       profile.role === 'member' &&
       profile.onboardingCompleted &&

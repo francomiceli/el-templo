@@ -9,12 +9,7 @@
         sumar.
       </p>
 
-      <AddressFields
-        v-model:street="street"
-        v-model:number="number"
-        dark
-        @submit="onSave"
-      />
+      <AddressFields v-model:street="street" v-model:number="number" dark @submit="onSave" />
 
       <p v-if="errorMessage" class="pd-help address-prompt__error" role="alert">
         {{ errorMessage }}
@@ -50,6 +45,7 @@ import { Preferences } from '@capacitor/preferences'
 import { useAuthStore } from 'stores/useAuthStore'
 import { useUserStore } from 'stores/useUserStore'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
+import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
 import { useAddressPromptStorage } from 'src/composables/useAddressPromptStorage'
 import { createLogger } from 'src/utils/logger'
 import { extractError } from 'src/utils/extract-error'
@@ -69,6 +65,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const userStore = useUserStore()
 const avisosStore = useAvisosStore()
+const consentStore = useCommunityConsentStore()
 const promptStorage = useAddressPromptStorage()
 
 /** Respiro para que Mi Templo termine de dibujarse antes de abrir el pop-up. */
@@ -91,6 +88,7 @@ const quietMoment = computed(
   () =>
     shouldAskAddress(userStore.profile) &&
     route.path === '/mi-templo' &&
+    consentStore.gate === 'clear' &&
     avisosStore.evaluated &&
     !avisosStore.loading &&
     avisosStore.prompt === null,

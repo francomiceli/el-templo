@@ -41,6 +41,7 @@ import { ref, watch } from 'vue'
 import { Preferences } from '@capacitor/preferences'
 import { Capacitor } from '@capacitor/core'
 import { useAuthStore } from 'stores/useAuthStore'
+import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
 import { useNotificationStore } from 'src/stores/useNotificationStore'
 import { usePushNotifications } from 'src/composables/usePushNotifications'
 import { createLogger } from 'src/utils/logger'
@@ -53,6 +54,7 @@ const ASKED_KEY = PUSH_PERMISSION_ASKED_KEY
 
 const log = createLogger('PushPermissionDialog')
 const authStore = useAuthStore()
+const consentStore = useCommunityConsentStore()
 const notificationStore = useNotificationStore()
 const { requestPermission, checkPermission } = usePushNotifications()
 
@@ -62,6 +64,8 @@ const requesting = ref(false)
 async function shouldShow(): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false
   if (!authStore.isAuthenticated) return false
+  // Fase 219.1 (Propuesto 1): espera al pop-up de la comunidad. No marca "ya se preguntó".
+  if (consentStore.gate !== 'clear') return false
 
   // Already asked on this device — never show again regardless of the answer.
   const { value: asked } = await Preferences.get({ key: ASKED_KEY })
@@ -111,10 +115,11 @@ async function evaluate() {
 
 // Trigger when the user becomes authenticated (covers login AND already-logged-in
 // users opening the app). Runs once per session thanks to the asked flag.
+// Fase 219.1: también espera a que el pop-up de la comunidad no esté pendiente (`gate` 'clear').
 watch(
-  () => authStore.isAuthenticated,
-  (isAuth) => {
-    if (isAuth) void evaluate()
+  () => authStore.isAuthenticated && consentStore.gate === 'clear',
+  (ready) => {
+    if (ready) void evaluate()
   },
   { immediate: true },
 )
