@@ -196,8 +196,12 @@ export async function buildEncuentroAttendees(
     };
   }
 
-  const shownAll = rows.filter((row) =>
-    isGoerShown(row, input.todayLocal, state.consentInput.consentCutoff),
+  // Fase 219.1 (VIS-07, DP-19): un alumno de Argentina y uno de España no se ven
+  // entre sí en un encuentro; el número de anotados (`total`) sigue contando a todos.
+  const shownAll = rows.filter(
+    (row) =>
+      (row.branchCountry ?? "AR") === state.branchCountry &&
+      isGoerShown(row, input.todayLocal, state.consentInput.consentCutoff),
   );
   // Quien mira va primero si aparece; el resto conserva el orden de inscripción.
   const ordered = [
