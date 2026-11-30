@@ -1503,14 +1503,15 @@ Plans:
 **Requirements**: VIS-05, VIS-06, VIS-07, VIS-08
 **Success Criteria**:
 
-1. Al abrir la app, todo alumno de cualquier sede responde una vez un pop-up con una sola decisión (acepta o no, botones grandes abajo, del mismo peso). Con las dos respuestas sigue usando la app. Hasta la fecha de corte, quien no respondió sigue con la regla por defecto; después queda oculto
-2. El pop-up dice en lenguaje llano qué ven los compañeros, dónde, cómo cambiarlo desde Perfil y que el Aura se suma igual, con enlace a la política de privacidad
+1. Al abrir la app, todo alumno adulto de cualquier sede responde una vez un pop-up con una sola decisión ("Acepto" o "No acepto", botones grandes abajo, del mismo peso). Con las dos respuestas sigue usando la app. Hasta la fecha de corte (30 días desde que la app está publicada), quien no respondió sigue con la regla por defecto; después queda oculto. Los menores de 18 no ven el pop-up y quedan ocultos siempre
+2. El pop-up dice en pocas palabras qué ven los demás alumnos, dónde, que quien no acepta tampoco ve a los demás y cómo cambiarlo desde Perfil, con enlace a la política de privacidad
 3. Cada respuesta y cada cambio desde Perfil quedan en un historial que no se pisa (qué eligió, cuándo, versión del texto, versión de la app). Si cambia el texto, se vuelve a preguntar
 4. Quien eligió no aparecer no se ve en ningún lugar: quiénes van, encuentros, regalos de Aura, referidos, reportar foto y Olimpo. Un alumno de España y uno de Argentina no se ven entre sí en un encuentro
-5. Una foto cargada por el staff en la ficha no se muestra a los compañeros si el alumno no la eligió
+5. Una foto cargada por el staff en la ficha se muestra a los compañeros solo si el alumno tocó "Acepto" y no subió una propia
 6. El diseño del pop-up sale de un sketch elegido por Franco, y el texto pasa por la revisión de protección de datos de España antes del build
+7. La política de privacidad de la web queda actualizada con los nombres de hoy, el pop-up, el corte, los menores y la parte de España (requiere razón social, NIF y domicilio de la empresa de España antes del build)
 
-**Plans:** sin planificar. Requiere discuss (con el informe legal de 2026-11-27), `/gsd-sketch` y UI-SPEC
+**Plans:** sin planificar. Discuss cerrado el 2026-11-30 (`.planning/phases/219.1-consentimiento-de-la-comunidad/219.1-CONTEXT.md`). Requiere `/gsd-sketch` y UI-SPEC
 
 ### Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección)
 

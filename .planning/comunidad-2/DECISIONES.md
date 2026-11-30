@@ -31,7 +31,15 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
     - **Fecha de corte (opción C, reemplaza la A).** Quien no respondió sigue con la regla por defecto (adultos de AR visibles) durante un plazo fijo desde el lanzamiento (a definir en el discuss; se propuso 30 días). Al vencer, los que no respondieron pasan solos a ocultos. Así el período sin consentimiento expreso tiene un final conocido y las listas no se vacían de golpe.
     - **Una sola decisión para todo** (quiénes van, Olimpo, encuentros, regalos, foto), no una por cosa. El informe recomendaba separar por finalidad (RGPD considerando 43, EDPB 05/2020 paras 42-44). Lo que lo compensa: los interruptores por partes de la 218 siguen en Perfil, y el pop-up lo dice.
     - **Botones:** se responde abajo, con botones grandes. Interpretación de Claude, a confirmar con el sketch: "Acepto" y "No acepto" del mismo tamaño. Si uno se viera más chico o apagado, sería el patrón engañoso que señala la EDPB 03/2022.
-  - Abierto para el discuss de la 219.1: si "Mostrarme" prende también el Olimpo o el pop-up ofrece las dos partes por separado; qué ven los menores (en España, los menores de 14 necesitan permiso de los padres). El texto final lo revisa alguien de protección de datos en España antes del build.
+  - **Cerrado en el discuss de la 219.1 (2026-11-30)**, detalle en `.planning/phases/219.1-consentimiento-de-la-comunidad/219.1-CONTEXT.md`:
+    - El pop-up cubre todo (nombre de pila, inicial, foto y Aura) en un texto corto. Franco: "no puede ser algo así tan largo como un términos y condiciones". Sin reglas de convivencia.
+    - Botones "Acepto" y "No acepto". "Acepto" prende todo, Olimpo incluido. Se saca la frase "Tu Aura se suma igual" del pop-up (la regla de D-03 no cambia).
+    - Fecha de corte: 30 días desde que la app está publicada.
+    - Menores de 18: no se les pregunta y quedan ocultos siempre. Los 5 de Argentina que se mostraban pasan a ocultos.
+    - Foto de ficha: se muestra solo si el alumno tocó "Acepto" y no subió una propia.
+    - Quien no acepta no ve quiénes van ni el Olimpo (se mantiene 218 D-03), y el pop-up lo avisa en una línea.
+    - La política de privacidad de la web se actualiza en la fase, con la parte de España. Franco tiene que pasar razón social, NIF y domicilio antes del build.
+  - El texto final lo revisa alguien de protección de datos en España antes del build.
 
 ## Barra de abajo y pestaña Comunidad
 
