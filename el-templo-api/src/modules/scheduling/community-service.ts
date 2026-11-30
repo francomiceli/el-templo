@@ -22,7 +22,11 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
-import { BadRequestError, NotFoundError } from "../shared/errors";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+} from "../shared/errors";
 import { ALL_STAFF_ROLES } from "../shared/permissions";
 import { activeMemberExists } from "../shared/active-member";
 import {
@@ -30,8 +34,13 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
-import { COMMUNITY_CONSENT_CURRENT_VERSION } from "./community-consent-text";
 import {
+  COMMUNITY_CONSENT_CURRENT_VERSION,
+  consentTextHash,
+  isKnownConsentVersion,
+} from "./community-consent-text";
+import {
+  appendConsentLog,
   consentColumns,
   consentFacts,
   getConsentCutoff,
@@ -40,10 +49,12 @@ import {
   appearsInAttendees,
   consentRequired,
   planCommunityUpdate,
+  planConsentAnswer,
   resolveCommunityVisibility,
   type CommunityChange,
   type CommunityConsentInput,
   type CommunityPreferences,
+  type CommunityColumnSet,
   type ConsentAnswer,
   type CommunityVisibility,
   type DefaultVisibilityInput,
@@ -81,6 +92,8 @@ export interface ViewerCommunityState {
     required: boolean;
   };
   noticeSeen: boolean;
+  /** Rol del usuario: solo `member` responde el pop-up (DP-10, DP-43). */
+  role: string;
   isStaff: boolean;
   /** Plan en vigor segun `activeMemberExists`, nunca `users.status`. */
   hasPlanInEffect: boolean;
@@ -185,6 +198,7 @@ export async function getViewerCommunityState(
       }),
     },
     noticeSeen: row.noticeSeenAt !== null,
+    role: row.role,
     isStaff: STAFF_ROLES.includes(row.role),
     hasPlanInEffect: planRows.length > 0,
     branchId: row.branchId,
@@ -253,6 +267,68 @@ export async function hiddenCommunityUserIds(
   return hidden;
 }
 
+/** Columnas de `member_profiles` que escribe un conjunto de partes (D-02). */
+interface CommunityColumns {
+  communityGeneral?: boolean;
+  communityVisible?: boolean;
+  communityOlimpo?: boolean;
+}
+
+/** Solo las claves presentes: nunca se pisa una parte que no vino (D-02). */
+function columnsOf(set: CommunityColumnSet): CommunityColumns {
+  const cols: CommunityColumns = {};
+  if (set.general !== undefined) cols.communityGeneral = set.general;
+  if (set.attendees !== undefined) cols.communityVisible = set.attendees;
+  if (set.olimpo !== undefined) cols.communityOlimpo = set.olimpo;
+  return cols;
+}
+
+/** Preferencias guardadas con las claves de `set` encima (lo que queda tras escribir). */
+function preferencesAfter(
+  current: CommunityPreferences,
+  set: CommunityColumnSet,
+): CommunityPreferences {
+  return {
+    general: set.general ?? current.general,
+    attendees: set.attendees ?? current.attendees,
+    olimpo: set.olimpo ?? current.olimpo,
+  };
+}
+
+/**
+ * Respuesta compartida de las dos rutas de comunidad del alumno (contrato
+ * 219.1): el estado releido, con `allowed` (falso para un menor, D-13) y el
+ * consentimiento que la app necesita para decidir si pregunta.
+ */
+export interface CommunityStateResponse {
+  visible: boolean;
+  noticeSeen: boolean;
+  general: boolean;
+  attendees: boolean;
+  olimpo: boolean;
+  olimpoAllowed: boolean;
+  allowed: boolean;
+  consent: { required: boolean; answer: ConsentAnswer | null };
+}
+
+export function communityStateResponse(
+  state: ViewerCommunityState,
+): CommunityStateResponse {
+  return {
+    visible: state.visible,
+    noticeSeen: state.noticeSeen,
+    general: state.visibility.general,
+    attendees: state.visibility.attendees,
+    olimpo: state.visibility.olimpo,
+    olimpoAllowed: state.visibility.olimpoAllowed,
+    allowed: state.visibility.allowed,
+    consent: {
+      required: state.consent.required,
+      answer: state.consent.answer,
+    },
+  };
+}
+
 /**
  * Guarda la preferencia del alumno (D-05, fase 218) y devuelve el estado
  * releido. La regla la decide `planCommunityUpdate`: este método no agrega
@@ -267,12 +343,16 @@ export async function hiddenCommunityUserIds(
  *   dos (decisión 5).
  * - Un menor que intenta prender cualquier cosa recibe 400 y no se guarda
  *   nada (D-13, DP-14).
+ * - Fase 219.1 (D-04, VIS-06): cada cambio escribe UNA fila `perfil` en el
+ *   historial, en la misma transaccion que el upsert. `appVersion` es null si
+ *   la app no la manda (app vieja = version desconocida).
  */
 export async function setCommunityVisibility(
   db: DbInstance,
   ctx: TenantContext,
   userId: number,
   change: CommunityChange,
+  appVersion: string | null = null,
 ): Promise<ViewerCommunityState> {
   const state = await getViewerCommunityState(db, ctx, userId);
   const plan = planCommunityUpdate(
@@ -282,26 +362,106 @@ export async function setCommunityVisibility(
   if (!plan.ok)
     throw new BadRequestError("La comunidad es para mayores de 18.");
 
-  // Solo las claves presentes: nunca se pisa una parte que no vino (D-02).
-  const cols: {
-    communityGeneral?: boolean;
-    communityVisible?: boolean;
-    communityOlimpo?: boolean;
-  } = {};
-  if (plan.set.general !== undefined) cols.communityGeneral = plan.set.general;
-  if (plan.set.attendees !== undefined) {
-    cols.communityVisible = plan.set.attendees;
-  }
-  if (plan.set.olimpo !== undefined) cols.communityOlimpo = plan.set.olimpo;
+  const cols = columnsOf(plan.set);
 
   if (Object.keys(cols).length > 0) {
-    // Upsert sin mirar `affectedRows` (mysql2 usa FOUND_ROWS): un socio
-    // freemium puede no tener fila de `member_profiles`.
-    await db
-      .insert(schema.memberProfiles)
-      .values(tenantValues(ctx, { userId, ...cols }))
-      .onDuplicateKeyUpdate({ set: cols });
+    await db.transaction(async (tx) => {
+      // Upsert sin mirar `affectedRows` (mysql2 usa FOUND_ROWS): un socio
+      // freemium puede no tener fila de `member_profiles`.
+      await tx
+        .insert(schema.memberProfiles)
+        .values(tenantValues(ctx, { userId, ...cols }))
+        .onDuplicateKeyUpdate({ set: cols });
+      await appendConsentLog(tx, ctx, {
+        userId,
+        source: "perfil",
+        answer: null,
+        preferences: preferencesAfter(state.preferences, plan.set),
+        textVersion: null,
+        textHash: null,
+        appVersion,
+        branchId: state.branchId,
+        country: state.branchCountry,
+      });
+    });
   }
+  return getViewerCommunityState(db, ctx, userId);
+}
+
+/**
+ * Guarda la respuesta al pop-up de la comunidad (fase 219.1).
+ *
+ * - D-01 / D-10: "acepto" prende general, quiénes van y Olimpo; "no_acepto"
+ *   apaga solo el general y deja las partes como estaban.
+ * - D-04: una fila `popup` en el historial (respuesta, version y huella del
+ *   texto calculada aca, version de la app, sede y pais, preferencias
+ *   resultantes), en la misma transaccion que `member_profiles`.
+ * - D-13 / DP-15: un menor no responde (400, nada se escribe).
+ * - DP-3: version de texto desconocida = 400 sin escribir.
+ * - DP-10 / DP-43: solo una cuenta de alumno responde; el staff recibe 403.
+ * - DP-12: responder marca visto el aviso de la 214 (`COALESCE`: la primera
+ *   marca no se pisa).
+ */
+export async function answerCommunityConsent(
+  db: DbInstance,
+  ctx: TenantContext,
+  userId: number,
+  input: {
+    answer: ConsentAnswer;
+    textVersion: string;
+    appVersion: string | null;
+  },
+): Promise<ViewerCommunityState> {
+  const state = await getViewerCommunityState(db, ctx, userId);
+  if (state.role !== "member") {
+    throw new ForbiddenError("Solo los alumnos responden este aviso.");
+  }
+  if (!state.visibility.allowed) {
+    throw new BadRequestError("La comunidad es para mayores de 18.");
+  }
+  if (!isKnownConsentVersion(input.textVersion)) {
+    throw new BadRequestError("No reconocemos esta versión del texto.");
+  }
+
+  const set = planConsentAnswer(input.answer);
+  const cols = columnsOf(set);
+  // Redondeado al segundo: TIMESTAMP no guarda fraccion y MySQL redondea.
+  const now = new Date(Math.round(Date.now() / 1000) * 1000);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.memberProfiles)
+      .values(
+        tenantValues(ctx, {
+          userId,
+          ...cols,
+          communityConsent: input.answer,
+          communityConsentVersion: input.textVersion,
+          communityConsentAt: now,
+          communityNoticeSeenAt: now,
+        }),
+      )
+      .onDuplicateKeyUpdate({
+        set: {
+          ...cols,
+          communityConsent: input.answer,
+          communityConsentVersion: input.textVersion,
+          communityConsentAt: now,
+          communityNoticeSeenAt: sql`COALESCE(community_notice_seen_at, VALUES(community_notice_seen_at))`,
+        },
+      });
+    await appendConsentLog(tx, ctx, {
+      userId,
+      source: "popup",
+      answer: input.answer,
+      preferences: preferencesAfter(state.preferences, set),
+      textVersion: input.textVersion,
+      textHash: consentTextHash(input.textVersion),
+      appVersion: input.appVersion,
+      branchId: state.branchId,
+      country: state.branchCountry,
+    });
+  });
   return getViewerCommunityState(db, ctx, userId);
 }
 

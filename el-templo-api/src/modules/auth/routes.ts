@@ -33,7 +33,11 @@ import {
   consentFacts,
   getConsentCutoff,
 } from "../scheduling/community-consent";
-import { resolveCommunityVisibility } from "../scheduling/community-visibility";
+import { COMMUNITY_CONSENT_CURRENT_VERSION } from "../scheduling/community-consent-text";
+import {
+  consentRequired,
+  resolveCommunityVisibility,
+} from "../scheduling/community-visibility";
 import { SegmentationService } from "../segmentation/service";
 import { SubscriptionService } from "../subscriptions/service";
 import {
@@ -1149,13 +1153,14 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       // consentimiento, la foto previa y la fecha de corte (una consulta a
       // `tenant_settings`, DP-35) y oculta a los menores (D-13).
       const consentCutoff = await getConsentCutoff(fastify.db, ctx);
+      const todayLocal = todayInTz(branchTimezone);
       const communityVisibility = resolveCommunityVisibility({
         general: profileRows[0]?.communityGeneral ?? null,
         attendees: profileRows[0]?.communityVisible ?? null,
         olimpo: profileRows[0]?.communityOlimpo ?? null,
         dateOfBirth: user.dateOfBirth,
         branchCountry,
-        todayLocal: todayInTz(branchTimezone),
+        todayLocal,
         ...consentFacts(
           {
             consent: profileRows[0]?.communityConsent ?? null,
@@ -1245,6 +1250,19 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         communityAttendees: communityVisibility.attendees,
         communityOlimpo: communityVisibility.olimpo,
         communityOlimpoAllowed: communityVisibility.olimpoAllowed,
+        // Fase 219.1 (D-12, D-13, D-20): la regla de quién tiene que responder
+        // la decide el servidor; la app no la recalcula.
+        communityAllowed: communityVisibility.allowed,
+        communityConsent: {
+          required: consentRequired({
+            isMember: user.role === "member",
+            dateOfBirth: user.dateOfBirth,
+            todayLocal,
+            answeredVersion: profileRows[0]?.communityConsentVersion ?? null,
+            currentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+          }),
+          answer: profileRows[0]?.communityConsent ?? null,
+        },
         // Phase 115 (R1, D-15): bar challenge attempt fields. Always present
         // in the response — null for users who haven't participated.
         barChallengeCompleted: user.barChallengeCompleted,

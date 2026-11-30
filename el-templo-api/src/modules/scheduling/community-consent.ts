@@ -16,10 +16,15 @@ import type { MySql2Database } from "drizzle-orm/mysql2";
 import { and, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { AuraTx } from "../aura/service";
-import { tenantWhere, type TenantContext } from "../shared/tenant";
+import {
+  tenantValues,
+  tenantWhere,
+  type TenantContext,
+} from "../shared/tenant";
 import {
   parseConsentCutoff,
   type CommunityConsentInput,
+  type CommunityPreferences,
   type ConsentAnswer,
 } from "./community-visibility";
 
@@ -68,4 +73,45 @@ export function consentFacts(
     priorShown: row.priorShown ?? false,
     consentCutoff,
   };
+}
+
+export interface ConsentLogEntry {
+  userId: number;
+  source: "popup" | "perfil";
+  /** Solo las filas `popup` traen la respuesta. */
+  answer: ConsentAnswer | null;
+  /** Las tres preferencias guardadas DESPUES del evento (null = sin elegir). */
+  preferences: CommunityPreferences;
+  textVersion: string | null;
+  textHash: string | null;
+  appVersion: string | null;
+  branchId: number | null;
+  country: string | null;
+}
+
+/**
+ * Unico lugar que escribe el historial de consentimiento. Solo INSERT: nunca
+ * UPDATE ni DELETE (D-04, T-219.1-01). El llamador lo invoca dentro de la misma
+ * transaccion que escribe `member_profiles` (T-219.1-16).
+ */
+export async function appendConsentLog(
+  db: DbOrTx,
+  ctx: TenantContext,
+  entry: ConsentLogEntry,
+): Promise<void> {
+  await db.insert(schema.communityConsentLog).values(
+    tenantValues(ctx, {
+      userId: entry.userId,
+      source: entry.source,
+      answer: entry.answer,
+      general: entry.preferences.general,
+      attendees: entry.preferences.attendees,
+      olimpo: entry.preferences.olimpo,
+      textVersion: entry.textVersion,
+      textHash: entry.textHash,
+      appVersion: entry.appVersion,
+      branchId: entry.branchId,
+      country: entry.country,
+    }),
+  );
 }

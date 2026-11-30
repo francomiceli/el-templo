@@ -1079,10 +1079,50 @@ export const reserveTrialSchema = {
 } as const;
 
 /**
+ * Fase 219.1: respuesta compartida de las dos rutas de comunidad del alumno
+ * (PUT visibility y POST consent). Todo campo que viaja se declara: Ajv corre
+ * con `removeAdditional` y descarta el que falte.
+ */
+export const communityStateResponseSchema = {
+  type: "object",
+  required: [
+    "visible",
+    "noticeSeen",
+    "general",
+    "attendees",
+    "olimpo",
+    "olimpoAllowed",
+    "allowed",
+    "consent",
+  ],
+  properties: {
+    visible: { type: "boolean" },
+    noticeSeen: { type: "boolean" },
+    general: { type: "boolean" },
+    attendees: { type: "boolean" },
+    olimpo: { type: "boolean" },
+    olimpoAllowed: { type: "boolean" },
+    allowed: { type: "boolean" },
+    consent: {
+      type: "object",
+      required: ["required", "answer"],
+      properties: {
+        required: { type: "boolean" },
+        answer: {
+          type: ["string", "null"],
+          enum: ["acepto", "no_acepto", null],
+        },
+      },
+    },
+  },
+} as const;
+
+/**
  * Fase 214 (D-05, D-06) y fase 218 (D-01, D-02): preferencia de visibilidad del
  * alumno. `visible` es el contrato de la app 1.9.x; los otros tres son los
  * interruptores de la 218. El id sale del JWT, nunca del body. Sin `required`:
  * el servidor rechaza con 400 un cuerpo vacío o que mezcle los dos contratos.
+ * Fase 219.1: `appVersion` (opcional) queda en el historial (VIS-06).
  */
 export const communityVisibilitySchema = {
   body: {
@@ -1093,28 +1133,33 @@ export const communityVisibilitySchema = {
       general: { type: "boolean" },
       attendees: { type: "boolean" },
       olimpo: { type: "boolean" },
+      appVersion: { type: ["string", "null"], maxLength: 32 },
     },
   },
   response: {
-    200: {
-      type: "object",
-      required: [
-        "visible",
-        "noticeSeen",
-        "general",
-        "attendees",
-        "olimpo",
-        "olimpoAllowed",
-      ],
-      properties: {
-        visible: { type: "boolean" },
-        noticeSeen: { type: "boolean" },
-        general: { type: "boolean" },
-        attendees: { type: "boolean" },
-        olimpo: { type: "boolean" },
-        olimpoAllowed: { type: "boolean" },
-      },
+    200: communityStateResponseSchema,
+  },
+};
+
+/**
+ * Fase 219.1 (D-01, D-04): respuesta al pop-up de la comunidad. El id sale del
+ * JWT, nunca del body (`additionalProperties: false` descarta un `userId`).
+ */
+export const communityConsentSchema = {
+  body: {
+    type: "object",
+    additionalProperties: false,
+    required: ["answer", "textVersion"],
+    properties: {
+      answer: { type: "string", enum: ["acepto", "no_acepto"] },
+      textVersion: { type: "string", minLength: 1, maxLength: 32 },
+      appVersion: { type: ["string", "null"], maxLength: 32 },
     },
+  },
+  response: {
+    200: communityStateResponseSchema,
+    400: errorSchema,
+    403: errorSchema,
   },
 };
 

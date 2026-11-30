@@ -89,6 +89,7 @@ import {
   cancelTrialSchema,
   trialEligibilitySchema,
   communityVisibilitySchema,
+  communityConsentSchema,
   communityNoticeSeenSchema,
   slotAttendeesSchema,
   dayAttendeesSchema,
@@ -100,10 +101,15 @@ import {
 } from "./schemas";
 import type { DayOfWeek, AffectedScheduleRef } from "./types";
 import {
+  answerCommunityConsent,
+  communityStateResponse,
   markCommunityNoticeSeen,
   setCommunityVisibility,
 } from "./community-service";
-import { parseCommunityChange } from "./community-visibility";
+import {
+  parseCommunityChange,
+  type ConsentAnswer,
+} from "./community-visibility";
 
 import { ALL_STAFF_ROLES } from "../shared/permissions";
 import {
@@ -1444,6 +1450,7 @@ export const schedulingMemberRoutes: FastifyPluginAsync = async (fastify) => {
       general?: boolean;
       attendees?: boolean;
       olimpo?: boolean;
+      appVersion?: string | null;
     };
   }>(
     "/attendees/visibility",
@@ -1467,15 +1474,9 @@ export const schedulingMemberRoutes: FastifyPluginAsync = async (fastify) => {
           ctx,
           request.user.userId,
           parsed.change,
+          request.body.appVersion ?? null,
         );
-        return {
-          visible: state.visible,
-          noticeSeen: state.noticeSeen,
-          general: state.visibility.general,
-          attendees: state.visibility.attendees,
-          olimpo: state.visibility.olimpo,
-          olimpoAllowed: state.visibility.olimpoAllowed,
-        };
+        return communityStateResponse(state);
       } catch (err: unknown) {
         handleServiceError(
           err,
@@ -1483,6 +1484,47 @@ export const schedulingMemberRoutes: FastifyPluginAsync = async (fastify) => {
           request.log,
           "member community visibility",
         );
+      }
+    },
+  );
+
+  // POST /attendees/consent — fase 219.1 (D-01, D-04, D-10, DP-17): respuesta al
+  // pop-up de la comunidad. El id sale del JWT, nunca del body. Dos topes: por
+  // IP (Wi-Fi compartido en la sede) y por alumno (cada pedido suma una fila al
+  // historial). Solo rol member: el staff recibe 403 sin escribir (DP-43).
+  fastify.post<{
+    Body: {
+      answer: ConsentAnswer;
+      textVersion: string;
+      appVersion?: string | null;
+    };
+  }>(
+    "/attendees/consent",
+    {
+      schema: communityConsentSchema,
+      config: { rateLimit: RATE_LIMITS.communityConsent },
+      preHandler: perUserRateLimit(
+        fastify,
+        RATE_LIMITS.communityConsentPerUser,
+        "community-consent",
+      ),
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "scheduling.community.consent");
+        const state = await answerCommunityConsent(
+          fastify.db,
+          ctx,
+          request.user.userId,
+          {
+            answer: request.body.answer,
+            textVersion: request.body.textVersion,
+            appVersion: request.body.appVersion ?? null,
+          },
+        );
+        return communityStateResponse(state);
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "member community consent");
       }
     },
   );

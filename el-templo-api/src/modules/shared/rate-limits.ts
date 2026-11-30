@@ -35,6 +35,14 @@ export const RATE_LIMITS = {
    */
   attendeesPerUser: { max: 40, timeWindow: "1 minute" },
   /**
+   * Fase 219.1: respuesta al pop-up de la comunidad, por IP. Alto como
+   * `attendees`: una clase entera abre la app desde el Wi-Fi de la sede al
+   * mismo tiempo.
+   */
+  communityConsent: { max: 120, timeWindow: "1 minute" },
+  /** Fase 219.1: por alumno; cada pedido suma una fila al historial, así nadie lo infla. */
+  communityConsentPerUser: { max: 10, timeWindow: "1 minute" },
+  /**
    * 2026-11-20: caras de los anotados de TODO el dia en la Reservas (una
    * llamada por dia/sede que mira el alumno, no por horario). Mismos topes que
    * `attendees`, pero en su propio balde para no gastar el de la lista abierta.
