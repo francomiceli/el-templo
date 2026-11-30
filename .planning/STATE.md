@@ -4,8 +4,8 @@ milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
 stopped_at: Phase 219.1 UI-SPEC approved. Sigue /gsd-plan-phase 219.1
-last_updated: "2026-11-30T18:31:32.286Z"
-last_activity: 2026-11-30 -- Phase 219.1 planning complete
+last_updated: "2026-11-30T18:44:23.076Z"
+last_activity: 2026-11-30 -- Phase 219.1 execution started
 progress:
   total_phases: 47
   completed_phases: 19
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 **Core value (v6.0):** El Templo pasa de "una gimnasia hardcodeada" a "el tenant #1 de una plataforma multi-tenant", **sin downtime y sin que el staff note nada**. Alcance: tablas `tenants`/`tenant_settings` + `tenant_id` denormalizado en las 87 tablas gym-owned + las 5 capas de enforcement (scope server-side, helpers `tenantWhere`/`tenantValues` + `TenantContext`, sentinel de pool mysql2, lint en CI, manifiesto de rutas fail-closed + batería de aislamiento), y adopción módulo a módulo en orden estricto de criticidad: finance → members → subscriptions → scheduling → analytics → resto core. 11 fases (166-176), 24 REQ-IDs (FUND/COL/CON/ISO/ADO/MOD). Reglas duras: `tenant_id` SIEMPRE server-side (jamás payload ni JWT); migraciones incrementales compatibles con código viejo (nullable → backfill → NOT NULL); staging-first estricto; reservar bloque de numeración al arrancar la 166 (**actualizado 2026-07-27: la 166 aplicó 0190 y 0191 en `eltemplo_staging` y en `eltemplo` — el tope en producción es 0191 y las fases siguientes reservan desde 0192**). **Gate del MILESTONE (no de una fase): el tenant 2 no se onboardea hasta que la batería de aislamiento (ISO-03) esté verde sobre el 100% de las rutas core `tenant-scoped`.** Diseño CERRADO en `.docs/saas-multitenancy/` (README + docs 03/04/05/06, §8 resuelto 2026-07-26) — no re-litigar en discuss/plan-phase.
-**Current focus:** Phase 213 — Estiramiento post-clase
+**Current focus:** Phase 219.1 — consentimiento-de-la-comunidad
 
 ## Current Position
 
-Phase: 213 (Estiramiento post-clase) — EJECUTADA 13/13, pendiente UAT (213-UAT.md) y OK de Franco para push a staging
-Plan: 13 of 13 (completo)
-Status: Ready to execute
-Last activity: 2026-11-30 -- Phase 219.1 planning complete
+Phase: 219.1 (consentimiento-de-la-comunidad) — EXECUTING
+Plan: 1 of 12
+Status: Executing Phase 219.1
+Last activity: 2026-11-30 -- Phase 219.1 execution started
 
 **Estado real al 2026-10-28** (detalle fase por fase en `ROADMAP.md`, tabla Progress):
 
