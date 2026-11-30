@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: verifying
-stopped_at: Phase 219.1 context gathered (discuss cerrado, 22 decisiones). Sigue /gsd-sketch y UI-SPEC antes de planificar
-last_updated: "2026-11-30T16:49:41.384Z"
+stopped_at: Phase 219.1 UI-SPEC approved. Sigue /gsd-plan-phase 219.1
+last_updated: "2026-11-30T17:40:55.920Z"
 last_activity: 2026-11-11
 progress:
   total_phases: 47
@@ -1044,9 +1044,9 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 
 ## Session Continuity
 
-Last session: 2026-11-30T16:49:41.336Z
-Stopped at: Phase 219.1 context gathered (discuss cerrado, 22 decisiones). Sigue /gsd-sketch y UI-SPEC antes de planificar
-Resume file: .planning/phases/219.1-consentimiento-de-la-comunidad/219.1-CONTEXT.md
+Last session: 2026-11-30T17:40:55.899Z
+Stopped at: Phase 219.1 UI-SPEC approved. Sigue /gsd-plan-phase 219.1
+Resume file: .planning/phases/219.1-consentimiento-de-la-comunidad/219.1-UI-SPEC.md
 
 **Planned Phase:** 114 (Reporte tabular de sesiones de prueba) — 7 plans — 2026-05-12T18:39:04.628Z
 
