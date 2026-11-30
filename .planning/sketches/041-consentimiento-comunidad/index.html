@@ -113,6 +113,8 @@
   .a-btn { height: 54px; border: 0; border-radius: 12px; background: #f2ede5; color: #2c2318; font: 700 15.5px 'Montserrat', sans-serif; letter-spacing: .01em; transition: transform .1s ease, background .15s ease; }
   .a-btn:hover { background: #fff; }
   .a-btn:active { transform: scale(.97); }
+  .a-btn--out { background: transparent; color: #f2ede5; box-shadow: inset 0 0 0 1.5px rgba(242,237,229,.78); }
+  .a-btn--out:hover { background: rgba(242,237,229,.08); }
 
   /* ═════════ B · Así te ven: hoja clara con la vista de los demás ═════════ */
   .ov--b { background: rgba(24,19,14,.52); align-items: flex-end; }
@@ -139,6 +141,8 @@
   .b-btn { height: 56px; border-radius: 14px; background: #fff; border: 1.5px solid #96593a; color: #7e4529; font: 700 16px 'Montserrat', sans-serif; transition: transform .1s ease, background .15s ease; }
   .b-btn:hover { background: #f6ede4; }
   .b-btn:active { transform: scale(.97); }
+  .b-btn--fill { background: #96593a; color: #fff; }
+  .b-btn--fill:hover { background: #7e4529; }
 
   /* ═════════ C · El umbral: pantalla completa, piedra y pórtico ═════════ */
   .ov--c { flex-direction: column; background: #1c1713; color: #f2ede5; }
@@ -159,6 +163,7 @@
   .c-door { height: 82px; border: 0; background: linear-gradient(180deg, #efe6d6, #d6c7af); color: #2c2318; font: 700 15px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; transition: filter .15s ease; }
   .c-door:hover { filter: brightness(1.06); }
   .c-door:active { filter: brightness(.94); }
+  .c-door--out { background: #1c1713; color: #efe6d6; box-shadow: inset 0 0 0 1.5px #d6c7af; }
 
   /* ───────── Perfil (igual en las tres) ───────── */
   .pf { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; padding: 14px 16px; }
@@ -224,23 +229,23 @@
 <script>
 const VARS = {
   A: { name: 'La estela', sub: 'Pop-up oscuro en el centro, hermano de los que ya tiene la app.',
-       notes: ['Es el lenguaje de los pop-ups de hoy (plan por vencer, notificaciones) y de la card oscura de Mi Templo.', 'Los dos botones son iguales: crema lleno, uno al lado del otro.', 'La más barata de construir: un diálogo como los que ya existen.'] },
+       notes: ['Es el lenguaje de los pop-ups de hoy (plan por vencer, notificaciones) y de la card oscura de Mi Templo.', 'Botones del mismo tamaño, uno al lado del otro: "Acepto" crema lleno y "No acepto" contorneado.', 'La más barata de construir: un diálogo como los que ya existen.'] },
   B: { name: 'Así te ven', sub: 'Hoja clara desde abajo que muestra cómo te ven los demás.',
-       notes: ['En vez de explicarlo solo con palabras, muestra tu ficha tal cual aparece en quiénes van: foto, nombre de pila, inicial y Aura.', 'El dorado se usa solo en el Aura.', 'Los dos botones son iguales: borde terracota sobre blanco.', 'Suma un componente nuevo (la vista previa), que usa las caras que ya existen en quiénes van.'] },
+       notes: ['En vez de explicarlo solo con palabras, muestra tu ficha tal cual aparece en quiénes van: foto, nombre de pila, inicial y Aura.', 'El dorado se usa solo en el Aura.', 'Botones del mismo tamaño: "Acepto" terracota lleno y "No acepto" contorneado.', 'Suma un componente nuevo (la vista previa), que usa las caras que ya existen en quiénes van.'] },
   C: { name: 'El umbral', sub: 'Pantalla completa: el pórtico, piedra oscura y dos puertas.',
-       notes: ['Se siente como un momento aparte, antes de entrar. Es la más ceremonial y la que más tapa la app.', 'Título tallado en Cinzel, como la fecha de la card de hoy.', 'Los dos botones son dos puertas de piedra iguales, de borde a borde.', 'Usa la foto del templo que ya está en la app.'] },
+       notes: ['Se siente como un momento aparte, antes de entrar. Es la más ceremonial y la que más tapa la app.', 'Título tallado en Cinzel, como la fecha de la card de hoy.', 'Los botones son dos puertas de borde a borde: "Acepto" de piedra y "No acepto" contorneada.', 'Usa la foto del templo que ya está en la app.'] },
 };
 const T = {
   kicker: 'Ágora',
-  title: 'Aparecer en la comunidad',
-  p1: 'Los demás alumnos ven tu <b>nombre de pila</b>, la <b>inicial de tu apellido</b>, tu <b>foto</b> y tu <b>Aura</b> en quiénes van, en los encuentros y en el Olimpo.',
-  p1b: 'Los demás alumnos ven tu nombre de pila, la inicial de tu apellido, tu foto y tu Aura en quiénes van, en los encuentros y en el Olimpo.',
-  p2: 'Si no aceptás, vos tampoco ves a los demás. Lo cambiás cuando quieras en Perfil.',
+  title: 'Nueva Comunidad de El Templo',
+  p1: 'Al participar de la comunidad, los demás alumnos ven tu <b>nombre de pila</b>, la <b>inicial de tu apellido</b>, tu <b>foto</b> y tu <b>Aura</b> en quiénes van, en los encuentros y en el Olimpo.',
+  p1b: 'Al participar de la comunidad, los demás alumnos ven tu nombre de pila, la inicial de tu apellido, tu foto y tu Aura en quiénes van, en los encuentros y en el Olimpo.',
+  p2: 'Si no participás, vos tampoco ves a los demás. Lo cambiás cuando quieras en Perfil.',
   age: 'Al aceptar confirmás que sos mayor de 18.',
   link: 'Política de privacidad',
   si: 'Acepto', no: 'No acepto',
-  flashSi: 'Listo, tus compañeros ya te ven.',
-  flashNo: 'Listo, no aparecés en ninguna lista.',
+  flashSi: 'Selección confirmada',
+  flashNo: 'Selección confirmada',
   flashLink: 'Abre eltemplo.org/privacidad en el navegador',
 };
 const S = { v: 'todas', s: 'popup', edad: 'texto', foto: '1' };
@@ -267,7 +272,7 @@ function popup(v) {
       <div class="a-head"><p class="a-k">${T.kicker}</p><h2 class="a-title">${T.title}</h2></div>
       <div class="a-body"><p>${T.p1}</p><p>${T.p2}${ageInText()}</p><a class="a-link" data-act="link">${T.link}<span class="mi">chevron_right</span></a></div>
       ${ageLine('a-age')}
-      <div class="a-btns"><button class="a-btn" data-act="si">${T.si}</button><button class="a-btn" data-act="no">${T.no}</button></div>
+      <div class="a-btns"><button class="a-btn" data-act="si">${T.si}</button><button class="a-btn a-btn--out" data-act="no">${T.no}</button></div>
     </div></div>`;
   if (v === 'B') return `<div class="ov ov--b"><div class="b-sheet" role="dialog" aria-modal="true">
       <p class="b-k">${T.kicker}</p><h2 class="b-title">${T.title}</h2>
@@ -279,7 +284,7 @@ function popup(v) {
       <div class="b-text"><p>${T.p1b}</p><p>${T.p2}${ageInText()}</p></div>
       <a class="b-link" data-act="link">${T.link}<span class="mi">chevron_right</span></a>
       ${ageLine('b-age')}
-      <div class="b-btns"><button class="b-btn" data-act="si">${T.si}</button><button class="b-btn" data-act="no">${T.no}</button></div>
+      <div class="b-btns"><button class="b-btn b-btn--fill" data-act="si">${T.si}</button><button class="b-btn" data-act="no">${T.no}</button></div>
     </div></div>`;
   return `<div class="ov ov--c" role="dialog" aria-modal="true"><div class="c-hero"></div>
       <div class="c-body"><p class="c-k">Antes de entrar al Ágora</p><h2 class="c-title">${T.title}</h2><div class="c-rule"><i></i></div>
@@ -287,13 +292,13 @@ function popup(v) {
         <a class="c-link" data-act="link">${T.link}<span class="mi">chevron_right</span></a></div>
       ${ageLine('c-age')}
       <div class="c-lintel"></div>
-      <div class="c-doors"><button class="c-door" data-act="si">${T.si}</button><button class="c-door" data-act="no">${T.no}</button></div>
+      <div class="c-doors"><button class="c-door" data-act="si">${T.si}</button><button class="c-door c-door--out" data-act="no">${T.no}</button></div>
     </div>`;
 }
 
 function phone(v) {
   const flash = S.s === 'si' ? `<div class="flash"><span class="mi">check_circle</span>${T.flashSi}</div>`
-    : S.s === 'no' ? `<div class="flash"><span class="mi">visibility_off</span>${T.flashNo}</div>`
+    : S.s === 'no' ? `<div class="flash"><span class="mi">check_circle</span>${T.flashNo}</div>`
     : S.s === 'link' ? `<div class="flash" style="z-index:7"><span class="mi">open_in_new</span>${T.flashLink}</div>` : '';
   const showPopup = S.s === 'popup' || S.s === 'link';
   return `<div class="phone" data-v="${v}">
