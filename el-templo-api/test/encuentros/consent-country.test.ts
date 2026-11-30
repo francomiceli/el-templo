@@ -9,7 +9,9 @@
  *   (2) Lo mismo al revés para el alumno de España.
  *   (3) /:id: `goingCount` 2 y `faces` sin la cara del otro país.
  *   (4) Un tercer alumno de Argentina ve a A y no a E.
- *   (5) Ninguna respuesta lleva claves de dato personal.
+ *   (5) Un encuentro de un solo país: quien tocó "No acepto" no aparece ni ve
+ *       la lista (consentimiento en encuentros, D-19); el total cuenta a todos.
+ *   Todas: ninguna respuesta lleva claves de dato personal.
  *
  * COMO CORRERLO
  * -------------
@@ -98,6 +100,27 @@ async function firstNameOf(userId: number): Promise<string> {
       and(tenantWhere(schema.users, ENC_CTX), eq(schema.users.id, userId)),
     );
   return row?.firstName ?? "";
+}
+
+/** Alumno adulto con plan que tocó "No acepto" (general apagado). */
+async function decliningMember(branchId: number): Promise<Member> {
+  const seeded = await seedMemberWithPlan(app, { branchId, planId });
+  planId = seeded.planId;
+  const set = {
+    communityGeneral: false,
+    communityConsent: "no_acepto" as const,
+    communityConsentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+    communityConsentAt: new Date(),
+  };
+  await app.db
+    .insert(schema.memberProfiles)
+    .values(tenantValues(ENC_CTX, { userId: seeded.id, ...set }))
+    .onDuplicateKeyUpdate({ set });
+  return {
+    id: seeded.id,
+    token: seeded.token,
+    firstName: await firstNameOf(seeded.id),
+  };
 }
 
 /** Alumno adulto con plan y con "Acepto" guardado (las tres partes en 1). */
@@ -238,5 +261,43 @@ describe("encuentro con sedes de dos países (VIS-07, DP-19)", () => {
     const ficha = (await get(third.token, `/${id}`)).json() as MemberEncuentro;
     expect(ficha.goingCount).toBe(2);
     expect(ficha.faces.map((f) => f.firstName)).toEqual([a.firstName]);
+  });
+
+  it("(5) en un encuentro de un solo país, quien tocó 'No acepto' no aparece y tampoco ve la lista; el total cuenta a todos (D-19)", async () => {
+    const seed = await seedEncuentro(app, {
+      dates: [addDays(localToday(tz), 6)],
+      scopeBranchIds: [branchAr],
+    });
+    const id = seed.encuentroIds[0];
+    const a = await acceptedMember(branchAr);
+    const n = await decliningMember(branchAr);
+    for (const m of [a, n]) {
+      await seedInscripcion(app, {
+        encuentroId: id,
+        userId: m.id,
+        status: "asiste",
+      });
+    }
+
+    const comoA = await get(a.token, `/${id}/attendees`);
+    expect(comoA.statusCode, comoA.body).toBe(200);
+    const viewA = comoA.json() as EncuentroAttendeesView;
+    expect(viewA.canSeeList).toBe(true);
+    expect(viewA.total).toBe(2);
+    expect(viewA.attendees.map((x) => x.firstName)).toEqual([a.firstName]);
+    expect(viewA.attendees.map((x) => x.firstName)).not.toContain(n.firstName);
+    expect(viewA.hiddenCount).toBe(1);
+
+    const fichaA = (await get(a.token, `/${id}`)).json() as MemberEncuentro;
+    expect(fichaA.goingCount).toBe(2);
+    expect(fichaA.faces.map((f) => f.firstName)).toEqual([a.firstName]);
+
+    const comoN = await get(n.token, `/${id}/attendees`);
+    expect(comoN.statusCode, comoN.body).toBe(200);
+    const viewN = comoN.json() as EncuentroAttendeesView;
+    expect(viewN.canSeeList).toBe(false);
+    expect(viewN.total).toBe(2);
+    expect(viewN.attendees).toHaveLength(0);
+    assertNoForbiddenKeys(viewN);
   });
 });
