@@ -119,32 +119,73 @@
       <section v-if="showCommunity" id="comunidad" ref="communityRef" class="profile-section">
         <h2 class="profile-title">{{ COMMUNITY_SECTION_TITLE }}</h2>
         <div class="profile-card">
-          <button
-            v-if="userStore.profile?.photo !== undefined"
-            type="button"
-            class="profile-row profile-row--link"
-            @click="photoOpen = true"
-          >
-            <q-icon name="photo_camera" size="22px" class="profile-row__icon" aria-hidden="true" />
-            <div class="profile-row__text">
-              <span class="profile-row__label">Foto de perfil</span>
-              <span
-                class="profile-row__value profile-row__value--regular"
-                :class="{
-                  'profile-row__value--terra': photoRow.tone === 'terra',
-                  'profile-row__value--neg': photoRow.tone === 'neg',
-                }"
-                >{{ photoRow.value }}</span
-              >
-              <span class="profile-row__caption">{{ photoRow.caption }}</span>
+          <template v-if="userStore.profile?.photo !== undefined">
+            <!-- Fase 219.1 (Propuesto 4, D-16/D-17): la foto de la ficha que ven los compañeros. -->
+            <div v-if="photoModel.kind === 'ficha'" class="profile-row profile-row--ficha">
+              <MemberAvatar
+                :size="40"
+                :url="photoState?.url ?? null"
+                :first-name="userStore.profile?.firstName ?? null"
+                :last-initial="lastInitial"
+              />
+              <div class="profile-row__text">
+                <span class="profile-row__value profile-row__value--regular">{{
+                  photoModel.value
+                }}</span>
+                <span class="profile-row__caption">{{ photoModel.caption }}</span>
+                <span class="profile-row__links">
+                  <button
+                    type="button"
+                    class="profile-row__go profile-row__go--link"
+                    :aria-label="FICHA_CHANGE_ARIA"
+                    @click="photoOpen = true"
+                  >
+                    {{ FICHA_CHANGE_LABEL }}
+                  </button>
+                  <button
+                    type="button"
+                    class="profile-row__go profile-row__go--link"
+                    :aria-label="FICHA_REMOVE_ARIA"
+                    :aria-disabled="fichaRemoving"
+                    @click="onRemoveFicha"
+                  >
+                    {{ FICHA_REMOVE_LABEL }}
+                  </button>
+                </span>
+              </div>
             </div>
-            <q-icon
-              name="chevron_right"
-              size="22px"
-              class="profile-row__chevron"
-              aria-hidden="true"
-            />
-          </button>
+            <button
+              v-else
+              type="button"
+              class="profile-row profile-row--link"
+              @click="photoOpen = true"
+            >
+              <q-icon
+                name="photo_camera"
+                size="22px"
+                class="profile-row__icon"
+                aria-hidden="true"
+              />
+              <div class="profile-row__text">
+                <span class="profile-row__label">Foto de perfil</span>
+                <span
+                  class="profile-row__value profile-row__value--regular"
+                  :class="{
+                    'profile-row__value--terra': photoModel.tone === 'terra',
+                    'profile-row__value--neg': photoModel.tone === 'neg',
+                  }"
+                  >{{ photoModel.value }}</span
+                >
+                <span class="profile-row__caption">{{ photoModel.caption }}</span>
+              </div>
+              <q-icon
+                name="chevron_right"
+                size="22px"
+                class="profile-row__chevron"
+                aria-hidden="true"
+              />
+            </button>
+          </template>
           <label
             v-for="row in switchRows"
             :key="row.key"
@@ -154,11 +195,17 @@
           >
             <div class="profile-row__text profile-row__value--grow">
               <span class="profile-row__value profile-row__value--regular">{{ row.label }}</span>
-              <span class="profile-row__caption">{{ row.caption }}</span>
+              <span
+                v-if="row.caption"
+                :id="`community-caption-${row.key}`"
+                class="profile-row__caption"
+                >{{ row.caption }}</span
+              >
             </div>
             <q-toggle
               :model-value="row.value"
               :disable="row.disabled || switchSaving"
+              :aria-describedby="row.caption ? `community-caption-${row.key}` : undefined"
               color="primary"
               @update:model-value="(next: boolean) => onSwitchChange(row.key, next)"
             />
@@ -180,6 +227,27 @@
             </div>
             <q-icon
               name="chevron_right"
+              size="22px"
+              class="profile-row__chevron"
+              aria-hidden="true"
+            />
+          </button>
+          <!-- Fase 219.1 (Propuesto 9): la política, a un toque de donde se cambia la elección. -->
+          <button
+            type="button"
+            class="profile-row profile-row--link"
+            :aria-label="POLICY_ROW_ARIA"
+            @click="openExternal(PRIVACY_POLICY_URL)"
+          >
+            <q-icon name="policy" size="22px" class="profile-row__icon" aria-hidden="true" />
+            <div class="profile-row__text">
+              <span class="profile-row__value profile-row__value--regular">{{
+                POLICY_ROW_VALUE
+              }}</span>
+              <span class="profile-row__caption">{{ POLICY_ROW_CAPTION }}</span>
+            </div>
+            <q-icon
+              name="open_in_new"
               size="22px"
               class="profile-row__chevron"
               aria-hidden="true"
@@ -384,14 +452,28 @@ import {
   defaultPreferences,
   visibleNotificationCategories,
 } from 'src/utils/notification-categories'
-import { rejectionReasonLabel } from 'src/utils/photo-messages'
 import {
   COMMUNITY_SECTION_TITLE,
+  communityPhotoRow,
   communitySwitchNotice,
   communitySwitchRows,
+  FICHA_CHANGE_ARIA,
+  FICHA_CHANGE_LABEL,
+  FICHA_REMOVE_ARIA,
+  FICHA_REMOVE_CONFIRM,
+  FICHA_REMOVE_ERROR,
+  FICHA_REMOVE_LABEL,
+  FICHA_REMOVED_NOTICE,
   landingSwitchKey,
+  POLICY_ROW_ARIA,
+  POLICY_ROW_CAPTION,
+  POLICY_ROW_VALUE,
   type CommunitySwitchKey,
 } from 'src/utils/community-switches'
+import { confirmDialog } from 'src/utils/confirm-dialog'
+import { openExternal } from 'src/utils/open-external'
+import { getAppVersion } from 'src/utils/app-version'
+import { PRIVACY_POLICY_URL } from 'src/constants/community-consent-copy'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { ADDRESS_PROMPT_LOCALITY, composeAddress, splitAddress } from 'src/utils/member-address'
 
@@ -458,43 +540,41 @@ const auraEarned = computed<number | null>(() =>
   userStore.auraVisible ? (userStore.profile?.auraEarned ?? null) : null,
 )
 
-interface PhotoRow {
-  value: string
-  caption: string
-  tone: 'ink' | 'terra' | 'neg'
+// Fase 219.1: qué dice la fila de foto (propia o la de ficha que ven los compañeros) lo decide
+// `communityPhotoRow`, con test.
+const photoModel = computed(() =>
+  communityPhotoRow({
+    photo: photoState.value,
+    general: userStore.profile?.communityGeneral,
+    allowed: userStore.profile?.communityAllowed,
+    profilePhotoAura: AURA_AMOUNTS_UI.profilePhoto,
+  }),
+)
+
+// "Quitar" la foto de la ficha (D-17, DP-22): solo marca, no borra ninguna foto ni toca la ficha.
+const fichaRemoving = ref(false)
+function onRemoveFicha(): void {
+  if (fichaRemoving.value) return
+  confirmDialog($q, { ...FICHA_REMOVE_CONFIRM }).onOk(() => {
+    void removeFicha()
+  })
 }
-const photoRow = computed<PhotoRow>(() => {
-  const state = photoState.value
-  switch (state?.status) {
-    case 'pendiente':
-      return {
-        value: 'En revisión',
-        caption: 'La ven tus compañeros cuando la aprobemos.',
-        tone: 'ink',
-      }
-    case 'aprobada':
-      return {
-        value: 'Aprobada',
-        caption: 'Aparece en las listas de la clase.',
-        tone: 'ink',
-      }
-    case 'rechazada': {
-      // Supuesto registrado en 214-DECISIONES-AUTONOMAS.md §5 (D-69).
-      const label = rejectionReasonLabel(state.rejectionReason)
-      return {
-        value: 'No fue aprobada',
-        caption: label ? `Motivo: ${label}. Podés subir otra.` : 'Podés subir otra.',
-        tone: 'neg',
-      }
-    }
-    default:
-      return {
-        value: 'Subí tu foto',
-        caption: `La primera foto aprobada suma ${AURA_AMOUNTS_UI.profilePhoto} de Aura.`,
-        tone: 'terra',
-      }
+async function removeFicha(): Promise<void> {
+  if (fichaRemoving.value) return
+  fichaRemoving.value = true
+  try {
+    await community.hideFichaPhoto()
+    await userStore.refreshProfile()
+    $q.notify({ type: 'positive', message: FICHA_REMOVED_NOTICE })
+  } catch (err: unknown) {
+    log.error('No se pudo quitar la foto de la ficha', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    $q.notify({ type: 'negative', message: FICHA_REMOVE_ERROR })
+  } finally {
+    fichaRemoving.value = false
   }
-})
+}
 
 // Fase 218: tres interruptores (general, quiénes van, Olimpo). Qué se ve prendido y qué se puede
 // tocar lo decide `communitySwitchRows`; el estado sale siempre de lo que devuelve el servidor.
@@ -505,6 +585,7 @@ const switchRows = computed(
       attendees: userStore.profile?.communityAttendees,
       olimpo: userStore.profile?.communityOlimpo,
       olimpoAllowed: userStore.profile?.communityOlimpoAllowed,
+      allowed: userStore.profile?.communityAllowed,
     }) ?? [],
 )
 const switchSaving = ref(false)
@@ -524,10 +605,13 @@ async function onSwitchChange(key: CommunitySwitchKey, next: boolean): Promise<v
     attendees: p?.communityAttendees,
     olimpo: p?.communityOlimpo,
     olimpoAllowed: p?.communityOlimpoAllowed,
+    allowed: p?.communityAllowed,
+    consent: p?.communityConsent,
   }
   userStore.setCommunitySwitches({ [key]: next })
   try {
-    const view = await community.setVisibility({ [key]: next })
+    // VIS-06 / DP-31: cada cambio manda la versión de la app para el historial de elecciones.
+    const view = await community.setVisibility({ [key]: next, appVersion: await getAppVersion() })
     userStore.setCommunitySwitches(view)
     $q.notify({ type: 'positive', message: communitySwitchNotice(key, next) })
   } catch (err: unknown) {
@@ -910,6 +994,29 @@ onBeforeUnmount(() => {
     font-size: 13px;
     font-weight: 600;
     color: $pd-terra-ink;
+  }
+
+  // Fase 219.1: "Cambiar" y "Quitar" de la foto de ficha (Propuesto 4). Tocables de 44 de alto.
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  &__go--link {
+    @include pd-hit-44;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:focus-visible {
+      outline: 2px solid $pd-terra-ink;
+      outline-offset: 2px;
+    }
   }
 
   &__chevron {
