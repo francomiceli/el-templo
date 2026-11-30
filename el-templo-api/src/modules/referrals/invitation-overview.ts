@@ -31,6 +31,7 @@ import {
 } from "../shared/date-utils";
 import type { CountryCode } from "../shared/country-scope";
 import { BOOKING_CANCEL_WINDOW_MINUTES } from "../scheduling/booking-constants";
+import { hiddenCommunityUserIds } from "../scheduling/community-service";
 import { paidSinceActivationSql } from "./invitation-purchase";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { deriveMembershipCoveredUntilBatch } from "../subscriptions/coverage";
@@ -79,7 +80,16 @@ export interface OverviewLink {
   status: "pending" | "qualified" | "revoked";
 }
 
+/**
+ * Quién mira el overview. Fase 219.1 (VIS-07, DP-20): al alumno (`member`) se le
+ * aplica la regla de la comunidad (los ocultos no llevan nombre y quien invitó
+ * viaja como "Nombre I."); al staff (`staff`, ficha del admin) no (DP-39).
+ */
+export type ReferralAudience = "member" | "staff";
+
 export interface InvitationOverviewInput {
+  /** Quién mira (fase 219.1): define si se aplica la regla de la comunidad a los nombres. */
+  audience: ReferralAudience;
   /** Código legible del socio (lazy, ya generado por el servicio). */
   referralCode: string;
   /** Vínculos no-revoked del usuario en ambas direcciones (ya cargados). */
@@ -113,7 +123,12 @@ export class InvitationOverview {
     this.rules = new InvitationRules(db, log);
   }
 
-  /** Bloques `invitations` e `invitedBy` del overview del usuario. */
+  /**
+   * Bloques `invitations` e `invitedBy` del overview del usuario.
+   *
+   * Fase 219.1 (VIS-07, DP-20): con `audience: "member"` se aplica la regla de la
+   * comunidad a los nombres (una consulta por bloque); con `"staff"`, no.
+   */
   async build(
     ctx: TenantContext,
     userId: number,
@@ -136,7 +151,12 @@ export class InvitationOverview {
       input.settings,
     );
     const invitees = await this.buildInvitees(ctx, userId, input, today);
-    const invitedBy = await this.buildInvitedBy(ctx, userId, today);
+    const invitedBy = await this.buildInvitedBy(
+      ctx,
+      userId,
+      today,
+      input.audience,
+    );
 
     return {
       invitations: {
@@ -235,6 +255,15 @@ export class InvitationOverview {
       [...invitedIds, ...legacyLinks.map((link) => link.referredId)],
       ctx,
     );
+    // Fase 219.1 (DP-20): al alumno, los invitados ocultos viajan sin nombre
+    // (el estado, los accesos y el descuento siguen). UNA consulta para todos.
+    const hidden =
+      input.audience === "member"
+        ? await hiddenCommunityUserIds(this.db, ctx, [
+            ...invitedIds,
+            ...legacyLinks.map((link) => link.referredId),
+          ])
+        : new Set<number>();
     const isCovered = (id: number): boolean => {
       const covered = coveredMap.get(id) ?? null;
       return covered !== null && covered >= today;
@@ -263,7 +292,9 @@ export class InvitationOverview {
       return {
         invitationId: row.id,
         userId: row.invitedUserId,
-        ...nameParts(row.firstName, row.lastName),
+        ...(hidden.has(row.invitedUserId)
+          ? { firstName: "", lastInitial: "" }
+          : nameParts(row.firstName, row.lastName)),
         state: deriveInviteeState({
           purchased,
           membershipCoveredUntil: coveredMap.get(row.invitedUserId) ?? null,
@@ -286,8 +317,10 @@ export class InvitationOverview {
       return {
         invitationId: null,
         userId: link.referredId,
-        firstName: name?.firstName ?? "",
-        lastInitial: name?.lastInitial ?? "",
+        firstName: hidden.has(link.referredId) ? "" : (name?.firstName ?? ""),
+        lastInitial: hidden.has(link.referredId)
+          ? ""
+          : (name?.lastInitial ?? ""),
         state: deriveInviteeState({
           purchased: link.status === "qualified",
           membershipCoveredUntil: coveredMap.get(link.referredId) ?? null,
@@ -398,6 +431,7 @@ export class InvitationOverview {
     ctx: TenantContext,
     userId: number,
     today: string,
+    audience: ReferralAudience,
   ): Promise<InvitedByView | null> {
     const i = schema.invitations;
     const [row] = await this.db
@@ -437,12 +471,23 @@ export class InvitationOverview {
     if (!row) return null;
 
     const branches = await loadTrainedBranches(this.db, ctx, [row.id]);
+    // Fase 219.1 (DP-20): al alumno nunca le llega el apellido completo de quien
+    // lo invitó ("Nombre I."), y si esa persona está oculta, vacío.
+    let inviterName = [row.inviterFirstName, row.inviterLastName]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    if (audience === "member") {
+      const hidden = await hiddenCommunityUserIds(this.db, ctx, [
+        row.inviterId,
+      ]);
+      inviterName = hidden.has(row.inviterId)
+        ? ""
+        : shortCommunityName(row.inviterFirstName, row.inviterLastName);
+    }
     return {
       inviterId: row.inviterId,
-      inviterName: [row.inviterFirstName, row.inviterLastName]
-        .filter(Boolean)
-        .join(" ")
-        .trim(),
+      inviterName,
       activatedAt: row.activatedAt.toISOString(),
       accessesUsed: accessesUsed(row.classesBudget, row.classesRemaining) ?? 0,
       accessesBudget: row.classesBudget ?? 0,
@@ -479,4 +524,16 @@ function nameParts(
 ): { firstName: string; lastInitial: string } {
   const initial = (lastName ?? "").trim().charAt(0).toUpperCase();
   return { firstName: (firstName ?? "").trim(), lastInitial: initial };
+}
+
+/**
+ * Nombre de pila + inicial del apellido con punto ("María P."; "María" sin
+ * apellido). Fase 219.1 (DP-20): lo único que el alumno ve de otro alumno.
+ */
+export function shortCommunityName(
+  firstName: string | null,
+  lastName: string | null,
+): string {
+  const { firstName: first, lastInitial } = nameParts(firstName, lastName);
+  return lastInitial === "" ? first : `${first} ${lastInitial}.`.trim();
 }

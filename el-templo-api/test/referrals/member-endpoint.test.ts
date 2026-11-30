@@ -182,7 +182,8 @@ describe("GET /api/members/referrals — member overview", () => {
     expect(body.referred).toHaveLength(0);
     expect(body.referredBy).not.toBeNull();
     expect(body.referredBy?.userId).toBe(bringer.id);
-    expect(body.referredBy?.fullName).toBe("Ana Gómez");
+    // Fase 219.1 (DP-20): al alumno le llega nombre + inicial, no el apellido.
+    expect(body.referredBy?.fullName).toBe("Ana G.");
     expect(body.referredBy?.state).toBe("active");
   });
 

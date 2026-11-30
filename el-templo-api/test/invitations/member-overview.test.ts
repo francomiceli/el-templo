@@ -140,7 +140,8 @@ describe("Fase 194-19 — overview de invitaciones", () => {
   }
 
   async function overviewOf(userId: number): Promise<ReferralOverview> {
-    return service.getReferralOverview(ctx.tenant, userId);
+    // Fase 219.1: la misma audiencia que usa la ruta del alumno.
+    return service.getReferralOverview(ctx.tenant, userId, "member");
   }
 
   function byUser(
@@ -498,7 +499,9 @@ describe("Fase 194-19 — overview de invitaciones", () => {
     const firstOverview = await overviewOf(first.userId);
     expect(firstOverview.invitedBy).toEqual({
       inviterId: inviter.id,
-      inviterName: expect.stringContaining("Fixture"),
+      // Fase 219.1 (DP-20): al alumno le llega nombre + inicial ("Nombre F."),
+      // nunca el apellido completo (que empieza con "Fixture").
+      inviterName: expect.stringMatching(/^\S+ F\.$/),
       activatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       accessesUsed: 1,
       accessesBudget: 4,
@@ -584,7 +587,7 @@ describe("Fase 194-19 — overview de invitaciones", () => {
         await new InvitationOverview(app.db, app.log).build(
           ctx.tenant,
           userId,
-          { referralCode: "X", links: [], percent: 0 },
+          { audience: "member", referralCode: "X", links: [], percent: 0 },
         );
         return spy.mock.calls.length;
       } finally {
@@ -619,7 +622,7 @@ describe("Fase 194-19 — overview de invitaciones", () => {
         await new InvitationOverview(app.db, app.log).build(
           ctx.tenant,
           userId,
-          { referralCode: "X", links: rows, percent: 0 },
+          { audience: "member", referralCode: "X", links: rows, percent: 0 },
         );
         return spy.mock.calls.length;
       } finally {

@@ -54,7 +54,12 @@ import { referralCopyVariant } from "./ab-variant";
 import { isDuplicateKeyError } from "./duplicate-key";
 import { getReferralConfig } from "./referral-config";
 import { getInvitationSettings } from "./invitation-settings";
-import { InvitationOverview } from "./invitation-overview";
+import {
+  InvitationOverview,
+  shortCommunityName,
+  type ReferralAudience,
+} from "./invitation-overview";
+import { hiddenCommunityUserIds } from "../scheduling/community-service";
 import type {
   ReferralAssignmentResult,
   ReferralConfig,
@@ -396,6 +401,37 @@ export class ReferralService {
   }
 
   /**
+   * Fase 219.1 (VIS-07, DP-20): nombre por userId para el ALUMNO, en dos queries
+   * (una de nombres y una de `hiddenCommunityUserIds`): los ocultos van con
+   * nombre vacío y el resto como "Nombre I.".
+   */
+  private async communityNamesById(
+    ctx: TenantContext,
+    userIds: number[],
+  ): Promise<Map<number, string>> {
+    const nameMap = new Map<number, string>();
+    if (userIds.length === 0) return nameMap;
+    const hidden = await hiddenCommunityUserIds(this.db, ctx, userIds);
+    const rows = await this.db
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(users)
+      .where(and(tenantWhere(users, ctx), inArray(users.id, userIds)));
+    for (const row of rows) {
+      nameMap.set(
+        row.id,
+        hidden.has(row.id)
+          ? ""
+          : shortCommunityName(row.firstName, row.lastName),
+      );
+    }
+    return nameMap;
+  }
+
+  /**
    * Fuente de datos de las pantallas de visibilidad (fase 158, VIS-01/VIS-03):
    * compone en un shape único el código (lazy), el descuento vigente con
    * desglose y ambos lados del vínculo con estado derivado. LEE, no altera la
@@ -412,9 +448,15 @@ export class ReferralService {
   // `users`, tabla strict; sin filtro, la ficha de un socio podria mostrar el
   // nombre de un homonimo de OTRO gimnasio si `referrals` (no strict todavia)
   // alguna vez enlazara ids cruzados.
+  //
+  // Fase 219.1 (VIS-07, DP-20): `audience` es OBLIGATORIO. Con "member" (la ruta
+  // del alumno) se aplica la regla de la comunidad a los nombres de las
+  // contrapartes (ocultos = vacío, el resto "Nombre I."); con "staff" (la ficha
+  // del admin) nada cambia: nombres completos (DP-39).
   async getReferralOverview(
     ctx: TenantContext,
     userId: number,
+    audience: ReferralAudience,
   ): Promise<ReferralOverview> {
     const referralCode = await this.generateReferralCode(ctx, userId);
 
@@ -466,7 +508,10 @@ export class ReferralService {
       counterpartyIds,
       ctx,
     );
-    const nameMap = await this.fullNamesById(ctx, counterpartyIds);
+    const nameMap =
+      audience === "member"
+        ? await this.communityNamesById(ctx, counterpartyIds)
+        : await this.fullNamesById(ctx, counterpartyIds);
 
     for (const link of links) {
       const isReferrer = link.referrerId === userId;
@@ -517,6 +562,7 @@ export class ReferralService {
       this.db,
       this.log,
     ).build(ctx, userId, {
+      audience,
       referralCode,
       links,
       percent,

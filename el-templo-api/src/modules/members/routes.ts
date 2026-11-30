@@ -2653,7 +2653,11 @@ export const memberRoutes: FastifyPluginAsync = async (fastify) => {
           allowedRoles: INVITATION_ROLES,
         });
         const referralService = new ReferralService(fastify.db, fastify.log);
-        return await referralService.getReferralOverview(ctx, targetId);
+        return await referralService.getReferralOverview(
+          ctx,
+          targetId,
+          "staff",
+        );
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "get member referrals");
       }

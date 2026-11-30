@@ -55,7 +55,7 @@ export const referralMemberRoutes: FastifyPluginAsync = async (fastify) => {
     // socio autenticado, nunca del body.
     await attachCountryScope(request, fastify.db);
     const ctx = assertTenant(request.scope, "referrals.overview");
-    return service.getReferralOverview(ctx, userId);
+    return service.getReferralOverview(ctx, userId, "member");
   });
 
   // POST /api/members/referrals/cta-click — A/B copy test: registra el tap en el

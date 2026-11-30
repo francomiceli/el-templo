@@ -83,7 +83,11 @@ describe("Mis invitados — conditions", () => {
   async function conditionsOf(
     userId: number,
   ): Promise<InvitationConditionsView> {
-    const overview = await service.getReferralOverview(ctx.tenant, userId);
+    const overview = await service.getReferralOverview(
+      ctx.tenant,
+      userId,
+      "member",
+    );
     return overview.invitations.conditions;
   }
 

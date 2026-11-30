@@ -138,6 +138,29 @@ function postComo(url: string, token: string) {
   });
 }
 
+/**
+ * Fase 219.1 (DP-20, DP-46): al alumno le llega nombre de pila + inicial del
+ * apellido ("Test I."), no el apellido completo. El nombre de pila se lee de
+ * `users` (strict: con `tenantWhere`). Ambos referrers comparten nombre y
+ * apellido a propósito: el aislamiento lo prueban las aserciones por `userId`,
+ * no el nombre.
+ */
+async function nombreCortoEsperado(
+  tenantId: number,
+  referrerId: number,
+): Promise<string> {
+  const [row] = await app.db
+    .select({ firstName: schema.users.firstName })
+    .from(schema.users)
+    .where(
+      and(
+        tenantWhere(schema.users, { tenantId }),
+        eq(schema.users.id, referrerId),
+      ),
+    );
+  return `${row?.firstName ?? ""} ${APELLIDO_COLISION.charAt(0).toUpperCase()}.`;
+}
+
 /** Mensaje compartido de los rojos de AISLAMIENTO. */
 function porQueImportaElAislamiento(ruta: string, detalle: string): string {
   return (
@@ -219,7 +242,11 @@ describe("ver mis referidos — GET /api/members/referrals", () => {
         `referredBy.userId coincide con el referrer de El Templo (${templo.referrerId}) — filtró por apellido en vez de por tenant`,
       ),
     ).not.toBe(templo.referrerId);
-    expect(body.referredBy?.fullName).toContain(APELLIDO_COLISION);
+    // Fase 219.1 (DP-20): al alumno le llega nombre + inicial; el aislamiento lo
+    // prueba `referredBy.userId` (arriba).
+    expect(body.referredBy?.fullName).toBe(
+      await nombreCortoEsperado(TENANT_DOS, dos.referrerId),
+    );
   });
 
   it("control: el referido de El Templo ve a SU referrer por userId, no al del gimnasio 2", async () => {
@@ -230,7 +257,11 @@ describe("ver mis referidos — GET /api/members/referrals", () => {
     };
     expect(body.referredBy?.userId).toBe(templo.referrerId);
     expect(body.referredBy?.userId).not.toBe(dos.referrerId);
-    expect(body.referredBy?.fullName).toContain(APELLIDO_COLISION);
+    // Fase 219.1 (DP-20): al alumno le llega nombre + inicial; el aislamiento lo
+    // prueba `referredBy.userId` (arriba).
+    expect(body.referredBy?.fullName).toBe(
+      await nombreCortoEsperado(TENANT_TEMPLO, templo.referrerId),
+    );
   });
 });
 
@@ -808,9 +839,7 @@ async function seguimientoDe(
 describe("contador del aviso rojo — GET /api/admin/referrals/invitations/pending-count (acotado al gimnasio)", () => {
   const RUTA = "GET /api/admin/referrals/invitations/pending-count";
 
-  async function leerContador(
-    token: string,
-  ): Promise<{
+  async function leerContador(token: string): Promise<{
     open: number;
     uncontacted: number;
     selfActivatedWithoutBooking: number;
