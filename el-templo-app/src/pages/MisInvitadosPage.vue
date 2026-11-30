@@ -80,7 +80,13 @@
           <div class="invitados-card">
             <div class="invitados-row">
               <div class="invitados-avatar" aria-hidden="true">
-                {{ initialOf(overview.invitedBy.inviterName) }}
+                <q-icon
+                  v-if="!overview.invitedBy.inviterName.trim()"
+                  name="visibility_off"
+                  size="18px"
+                  aria-hidden="true"
+                />
+                <template v-else>{{ initialOf(overview.invitedBy.inviterName) }}</template>
               </div>
               <div class="invitados-row__text">
                 <span class="invitados-row__value">{{
@@ -110,10 +116,16 @@
                 class="invitados-row"
               >
                 <div class="invitados-avatar" aria-hidden="true">
-                  {{ initialOf(invitee.firstName) }}
+                  <q-icon
+                    v-if="!invitee.firstName.trim()"
+                    name="visibility_off"
+                    size="18px"
+                    aria-hidden="true"
+                  />
+                  <template v-else>{{ initialOf(invitee.firstName) }}</template>
                 </div>
                 <div class="invitados-row__text">
-                  <span class="invitados-row__value">{{ inviteeName(invitee) }}</span>
+                  <span class="invitados-row__value">{{ inviteeDisplayName(invitee) }}</span>
                   <span v-if="inviteeCaption(invitee)" class="invitados-row__caption">{{
                     inviteeCaption(invitee)
                   }}</span>
@@ -178,6 +190,7 @@ import {
   activeInviteesText,
   shareMessage,
   inviterDisplayName,
+  inviteeDisplayName,
   type InviteeState,
   type InvitedByStage,
 } from 'src/utils/invitation-view'
@@ -276,10 +289,6 @@ function initialOf(firstName: string): string {
 
 function discountNote(invitee: InviteeView): string {
   return inviteeDiscountNote(invitee, overview.value?.invitations.invitees ?? [])
-}
-
-function inviteeName(invitee: InviteeView): string {
-  return invitee.lastInitial ? `${invitee.firstName} ${invitee.lastInitial}.` : invitee.firstName
 }
 
 function inviteeCaption(invitee: InviteeView): string {

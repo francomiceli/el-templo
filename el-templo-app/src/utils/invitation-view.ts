@@ -155,15 +155,34 @@ export function shareMessage(firstName: string | null, url: string): string {
 }
 
 /**
+ * Fase 219.1 (VIS-07, DP-20, DP-30) [BORRADOR]: la API manda el nombre vacío de quien está oculto
+ * en la comunidad (invitado o quien me invitó). Este es el texto que lo reemplaza en la pantalla.
+ */
+export const HIDDEN_PERSON_LABEL = 'Oculto en la comunidad'
+
+/**
+ * Nombre de un invitado para mostrar: "María P." con apellido, "María" sin él y
+ * HIDDEN_PERSON_LABEL cuando la API manda el nombre vacío (oculto en la comunidad). La inicial
+ * del apellido sola nunca se muestra: sin nombre de pila la persona es "oculta".
+ */
+export function inviteeDisplayName(invitee: { firstName: string; lastInitial: string }): string {
+  const firstName = invitee.firstName.trim()
+  if (!firstName) return HIDDEN_PERSON_LABEL
+  const lastInitial = invitee.lastInitial.trim()
+  return lastInitial ? `${firstName} ${lastInitial}.` : firstName
+}
+
+/**
  * Nombre de quien me invitó para mostrar en la app: "nombre de pila + inicial del apellido"
- * ("María Pérez" → "María P."), igual que la lista "Invitaste a" (T-194-63). El servidor manda el
- * nombre completo (lo usa también la ficha del admin): acá se toma la primera palabra como nombre
- * y la inicial de la última como apellido. Un solo nombre queda tal cual.
+ * ("María Pérez" → "María P."), igual que la lista "Invitaste a" (T-194-63). El servidor manda
+ * "María P." (o vacío si está oculto en la comunidad); con una API anterior llegaba el nombre
+ * completo: la primera palabra es el nombre y la inicial de la última el apellido. Un solo
+ * nombre queda tal cual; sin nombre, HIDDEN_PERSON_LABEL.
  */
 export function inviterDisplayName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return ''
+  if (parts.length === 0) return HIDDEN_PERSON_LABEL
   if (parts.length === 1) return parts[0]
-  const initial = parts[parts.length - 1].charAt(0).toUpperCase()
-  return `${parts[0]} ${initial}.`
+  const last = parts[parts.length - 1]
+  return `${parts[0]} ${last.charAt(0).toUpperCase()}.`
 }

@@ -14,6 +14,8 @@ import {
   activeInviteesText,
   shareMessage,
   inviterDisplayName,
+  inviteeDisplayName,
+  HIDDEN_PERSON_LABEL,
   type InviteeState,
 } from '../invitation-view'
 
@@ -124,7 +126,26 @@ describe('invitation-view (Fase 194-27)', () => {
     expect(inviterDisplayName('María Pérez')).toBe('María P.')
     expect(inviterDisplayName('  juan   carlos   gómez ')).toBe('juan G.')
     expect(inviterDisplayName('Valen')).toBe('Valen')
-    expect(inviterDisplayName('')).toBe('')
-    expect(inviterDisplayName('   ')).toBe('')
+    expect(inviterDisplayName('María P.')).toBe('María P.')
+  })
+
+  it('HIDDEN_PERSON_LABEL es "Oculto en la comunidad"', () => {
+    expect(HIDDEN_PERSON_LABEL).toBe('Oculto en la comunidad')
+  })
+
+  it('inviterDisplayName sin nombre (oculto en la comunidad) muestra el texto de oculto', () => {
+    expect(inviterDisplayName('')).toBe(HIDDEN_PERSON_LABEL)
+    expect(inviterDisplayName('   ')).toBe(HIDDEN_PERSON_LABEL)
+  })
+
+  it('inviteeDisplayName: con apellido, sin apellido y oculto', () => {
+    expect(inviteeDisplayName({ firstName: 'María', lastInitial: 'P' })).toBe('María P.')
+    expect(inviteeDisplayName({ firstName: 'María', lastInitial: '' })).toBe('María')
+    expect(inviteeDisplayName({ firstName: '', lastInitial: '' })).toBe(HIDDEN_PERSON_LABEL)
+    expect(inviteeDisplayName({ firstName: '  ', lastInitial: '' })).toBe(HIDDEN_PERSON_LABEL)
+  })
+
+  it('inviteeDisplayName no filtra la inicial del apellido si falta el nombre de pila', () => {
+    expect(inviteeDisplayName({ firstName: '', lastInitial: 'P' })).toBe(HIDDEN_PERSON_LABEL)
   })
 })
