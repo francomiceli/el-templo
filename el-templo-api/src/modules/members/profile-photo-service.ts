@@ -49,6 +49,7 @@ import {
   branchCountriesOf,
   hiddenCommunityUserIds,
 } from "../scheduling/community-service";
+import { showFichaPhoto } from "../scheduling/community-visibility";
 import { AURA_AMOUNTS } from "../aura/amounts";
 import { AppError, NotFoundError } from "../shared/errors";
 import { isDuplicateKeyError } from "../shared/sql-errors";
@@ -559,6 +560,13 @@ let warnedNoStorage = false;
 export interface PickedCommunityPhoto {
   id: number;
   storageKey: string;
+  /** De dónde sale: la que subió el alumno o el espejo de la ficha. */
+  source: "propia" | "ficha";
+  /**
+   * Si es la que ven los compañeros: la propia siempre; la de ficha solo con
+   * "Acepto" (D-16). Fuera de la vista propia, toda elección es compartida.
+   */
+  shared: boolean;
 }
 
 /**
@@ -567,15 +575,23 @@ export interface PickedCommunityPhoto {
  * actual. SOLO base de datos, sin firmar ni tocar el storage: sirve para saber
  * quién tiene foto antes de decidir a quién mostrar (caras de la Reservas,
  * 2026-11-23). Sin foto, el usuario no va en el Map.
+ *
+ * Fase 219.1 (VIS-08): la de ficha solo con "Acepto" en el pop-up y sin
+ * "Quitar" (`showFichaPhoto`); ningún llamador tiene que cambiar. La
+ * opción de vista propia (solo `getOwnPhotoState`, DP-44) no exige el
+ * consentimiento a la de ficha, solo que no haya marca de "Quitar": el alumno
+ * ve SU foto como siempre y `shared` dice si sus compañeros también la ven.
  */
 export async function pickCommunityPhotos(
   fastify: FastifyInstance,
   ctx: TenantContext,
   userIds: readonly number[],
+  opts: { forOwner?: boolean } = {},
 ): Promise<Map<number, PickedCommunityPhoto>> {
   const chosen = new Map<number, PickedCommunityPhoto>();
   if (userIds.length === 0) return chosen;
   const ids = [...new Set(userIds)];
+  const ownView = opts.forOwner === true;
 
   const [photos, users] = await Promise.all([
     fastify.db
@@ -596,8 +612,20 @@ export async function pickCommunityPhotos(
       )
       .orderBy(schema.memberPhotos.id),
     fastify.db
-      .select({ id: schema.users.id, photoUrl: schema.users.photoUrl })
+      .select({
+        id: schema.users.id,
+        photoUrl: schema.users.photoUrl,
+        consent: schema.memberProfiles.communityConsent,
+        fichaHiddenAt: schema.memberProfiles.communityFichaHiddenAt,
+      })
       .from(schema.users)
+      .leftJoin(
+        schema.memberProfiles,
+        and(
+          tenantWhere(schema.memberProfiles, ctx),
+          eq(schema.memberProfiles.userId, schema.users.id),
+        ),
+      )
       .where(
         and(
           tenantWhere(schema.users, ctx),
@@ -609,8 +637,19 @@ export async function pickCommunityPhotos(
   if (photos.length === 0) return chosen;
 
   const currentFichaUrl = new Map<number, string>();
+  // Usuarios cuya foto de ficha puede elegirse, y si los demás la ven.
+  const fichaAllowed = new Map<number, boolean>();
   for (const user of users) {
     if (user.photoUrl !== null) currentFichaUrl.set(user.id, user.photoUrl);
+    const shared = showFichaPhoto({
+      consent: user.consent ?? null,
+      fichaHidden: user.fichaHiddenAt !== null,
+    });
+    if (ownView) {
+      if (user.fichaHiddenAt === null) fichaAllowed.set(user.id, shared);
+    } else if (shared) {
+      fichaAllowed.set(user.id, true);
+    }
   }
 
   // Por usuario: la propia aprobada gana a la de ficha; entre varias, la última.
@@ -618,12 +657,23 @@ export async function pickCommunityPhotos(
   const ficha = new Map<number, PickedCommunityPhoto>();
   for (const photo of photos) {
     if (photo.origin === "alumno") {
-      own.set(photo.userId, { id: photo.id, storageKey: photo.storageKey });
+      own.set(photo.userId, {
+        id: photo.id,
+        storageKey: photo.storageKey,
+        source: "propia",
+        shared: true,
+      });
     } else if (
       photo.sourceUrl !== null &&
-      photo.sourceUrl === currentFichaUrl.get(photo.userId)
+      photo.sourceUrl === currentFichaUrl.get(photo.userId) &&
+      fichaAllowed.has(photo.userId)
     ) {
-      ficha.set(photo.userId, { id: photo.id, storageKey: photo.storageKey });
+      ficha.set(photo.userId, {
+        id: photo.id,
+        storageKey: photo.storageKey,
+        source: "ficha",
+        shared: fichaAllowed.get(photo.userId) === true,
+      });
     }
   }
   for (const id of ids) {
@@ -1046,6 +1096,10 @@ export interface OwnPhotoState {
   status: "none" | "pendiente" | "aprobada" | "rechazada";
   pendingUrl: string | null;
   rejectionReason: PhotoRejectionReason | null;
+  /** Fase 219.1 (DP-44): de dónde sale `url`; null sin foto o con la ficha quitada. */
+  source: "propia" | "ficha" | null;
+  /** Fase 219.1 (DP-44): si `url` es la que ven los compañeros cuando aparece. */
+  shared: boolean;
 }
 
 /**
@@ -1075,17 +1129,23 @@ export async function getOwnPhotoState(
     .orderBy(desc(schema.memberPhotos.id))
     .limit(50);
 
+  // DP-44: vista propia (la única llamada del código con esta opción): el alumno ve SU foto de
+  // ficha aunque todavía no haya respondido el pop-up.
+  const picked = await pickCommunityPhotos(fastify, ctx, [userId], {
+    forOwner: true,
+  });
   let url: string | null = null;
   try {
     url =
       (
-        await resolveCommunityPhotos(fastify, ctx, [userId], {
+        await signCommunityPhotos(fastify, picked, {
           expiresSec: AVATAR_ME_GET_EXPIRES_SEC,
         })
       ).get(userId)?.url ?? null;
   } catch (err: unknown) {
     if (!(err instanceof ProfilePhotoStorageUnavailableError)) throw err;
   }
+  const pick = picked.get(userId);
 
   const pending = rows.find((row) => row.status === "pendiente");
   let pendingUrl: string | null = null;
@@ -1116,7 +1176,33 @@ export async function getOwnPhotoState(
     pendingUrl,
     rejectionReason:
       status === "rechazada" ? (latest?.rejectionReason ?? null) : null,
+    source: url !== null && pick ? pick.source : null,
+    shared: url !== null && pick ? pick.shared : false,
   };
+}
+
+/**
+ * "Quitar" la foto de ficha (D-17, DP-22): estampa la marca en `member_profiles`
+ * y nada más. NO borra `users.photo_url`, el espejo de `member_photos` ni el
+ * objeto del storage (Hallazgo 3: la ficha es del equipo), y tampoco escribe en
+ * el historial de consentimiento (DP-24). Idempotente: la primera marca queda.
+ * La marca vale también para una foto nueva que cargue el equipo.
+ */
+export async function hideFichaPhoto(
+  fastify: FastifyInstance,
+  ctx: TenantContext,
+  userId: number,
+): Promise<void> {
+  // Redondeado al segundo: TIMESTAMP no guarda fracción y MySQL redondea.
+  const now = new Date(Math.round(Date.now() / 1000) * 1000);
+  await fastify.db
+    .insert(schema.memberProfiles)
+    .values(tenantValues(ctx, { userId, communityFichaHiddenAt: now }))
+    .onDuplicateKeyUpdate({
+      set: {
+        communityFichaHiddenAt: sql`COALESCE(community_ficha_hidden_at, VALUES(community_ficha_hidden_at))`,
+      },
+    });
 }
 
 /**

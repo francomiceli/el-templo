@@ -18,11 +18,13 @@ import { assertTenant } from "../shared/tenant";
 import {
   profilePhotoConfirmSchema,
   profilePhotoDeleteSchema,
+  profilePhotoFichaHideSchema,
   profilePhotoReportSchema,
   profilePhotoUploadUrlSchema,
 } from "./profile-photo-schemas";
 import {
   confirmProfilePhoto,
+  hideFichaPhoto,
   removeCommunityPhoto,
   reportProfilePhoto,
   requestProfilePhotoUpload,
@@ -128,6 +130,30 @@ export const profilePhotoMemberRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(204).send();
       } catch (err: unknown) {
         sendPhotoError(err, reply, request.log, "members.profile_photo.remove");
+      }
+    },
+  );
+
+  // Fase 219.1 (D-17, DP-22): "Quitar" la foto de la ficha. Solo estampa una
+  // marca en `member_profiles`: no borra la ficha ni el espejo (Hallazgo 3).
+  fastify.delete(
+    "/profile-photo/ficha",
+    { schema: profilePhotoFichaHideSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(
+          request.scope,
+          "members.profile_photo.hide_ficha",
+        );
+        await hideFichaPhoto(fastify, ctx, request.user.userId);
+        return reply.code(204).send();
+      } catch (err: unknown) {
+        sendPhotoError(
+          err,
+          reply,
+          request.log,
+          "members.profile_photo.hide_ficha",
+        );
       }
     },
   );

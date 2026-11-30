@@ -89,6 +89,14 @@ export const profilePhotoDeleteSchema = {
   },
 } as const;
 
+/** `DELETE /profile-photo/ficha`: el alumno quita la foto de la ficha (219.1). */
+export const profilePhotoFichaHideSchema = {
+  response: {
+    204: { type: "null" },
+    404: errorSchema,
+  },
+} as const;
+
 /** `POST /profile-photos/:photoId/report`. */
 export const profilePhotoReportSchema = {
   params: {

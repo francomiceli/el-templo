@@ -1202,6 +1202,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         status: "none",
         pendingUrl: null,
         rejectionReason: null,
+        source: null,
+        shared: false,
       };
       try {
         photo = await getOwnPhotoState(fastify, ctx, userId);
