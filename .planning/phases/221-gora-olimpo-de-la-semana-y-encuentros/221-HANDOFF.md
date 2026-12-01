@@ -4,6 +4,8 @@ Escrito el 2026-12-01 a las 19:10, antes de un posible corte por el límite de u
 
 Para retomar, decile a Claude: **"retomá la 221 desde el handoff"** (`.planning/phases/221-gora-olimpo-de-la-semana-y-encuentros/221-HANDOFF.md`).
 
+> **Actualización 19:35:** los planes 19 y 20 terminaron y la copia temporal YA SE JUNTÓ con la principal (commit `bafbdc090`) y se borró, junto con su rama. Todo está ahora en `/home/franco/projects/et-comunidad-2`, rama `feat/comunidad-2`. De los pasos de abajo solo quedan el 3 (si falta `221-21-API-RESULTADOS.md`), el 6 (plan 21) y el 7 (cierre). La tabla y los pasos 2, 4 y 5 quedan como registro.
+
 ## Dónde está cada cosa
 
 | Copia de trabajo | Rama | Qué tiene |
