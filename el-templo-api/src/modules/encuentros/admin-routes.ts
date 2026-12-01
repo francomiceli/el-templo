@@ -11,8 +11,8 @@
 //   GET  /:id/attendees      anotados y lista de espera, para gerencia (plan 07)
 //   POST /cover-upload-url   URL prefirmada para la foto de portada
 //
-// Roles (D-19, DP-34): leen owner, admin y admin_sede (este último solo ve los
-// encuentros que convocan alguna de sus sedes); escriben solo owner y admin.
+// Roles (D-19, 221 DP-12): leen owner, admin y admin_sede (este último ve los
+// encuentros de su país y, sin sedes asignadas, ninguno); escriben solo owner y admin.
 // Las reglas viven en `EncuentrosAdminService`; acá solo se controla el acceso.
 // `createdBy` sale SIEMPRE de `request.user.userId`, nunca del body.
 

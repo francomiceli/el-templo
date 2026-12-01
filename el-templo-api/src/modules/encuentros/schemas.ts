@@ -44,7 +44,8 @@ export interface CreateEncuentroBody {
   placeBranchId?: number | null;
   placeName?: string | null;
   placeAddress?: string | null;
-  scopeBranchIds: number[];
+  /** Fase 221 (D-22): lo manda un panel viejo y se ignora. */
+  scopeBranchIds?: number[];
   /** Fase 221 (DP-11): país del encuentro cuando el lugar no es una sede. */
   country?: "AR" | "ES";
   coverKind: "dibujo" | "foto";
@@ -404,7 +405,6 @@ export const adminCreateSchema = {
       "whoCanJoin",
       "dates",
       "startTime",
-      "scopeBranchIds",
       "coverKind",
       "notifyOnPublish",
     ],
@@ -428,10 +428,10 @@ export const adminCreateSchema = {
       placeBranchId: nullableInt,
       placeName: { type: ["string", "null"], maxLength: 80 },
       placeAddress: { type: ["string", "null"], maxLength: 120 },
+      // 221 D-22: se acepta de un panel viejo y se ignora.
       scopeBranchIds: {
         type: "array",
         items: { type: "integer" },
-        minItems: 1,
         maxItems: 100,
       },
       country: { type: "string", enum: ["AR", "ES"] },
@@ -470,10 +470,10 @@ export const adminUpdateSchema = {
       placeName: { type: ["string", "null"], maxLength: 80 },
       placeAddress: { type: ["string", "null"], maxLength: 120 },
       capacity: { type: ["integer", "null"], minimum: 1, maximum: 999 },
+      // 221 D-22: se acepta de un panel viejo y se ignora.
       scopeBranchIds: {
         type: "array",
         items: { type: "integer" },
-        minItems: 1,
         maxItems: 100,
       },
       coverKind: { type: "string", enum: ["dibujo", "foto"] },

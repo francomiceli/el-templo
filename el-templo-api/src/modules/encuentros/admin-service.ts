@@ -8,12 +8,13 @@
 // Decisiones que implementa:
 // - D-03: el lugar es una sede del gimnasio O un texto escrito; un texto no crea sedes.
 // - D-05: en modo "Asisto" un domingo es una fecha válida.
-// - D-11: las sedes convocadas tienen que ser del gimnasio; sin sedes, 400.
+// - 221 D-22: un encuentro es para todas las sedes de su país: no hay sedes
+//   convocadas (un pedido viejo que las mande se acepta y se ignora).
 // - D-16 / D-27: Aura por anotarse de 0 a 5 (el admin siempre lo manda).
 // - D-18 / D-28: un reservable toma hora y lugar del horario, sin cupo propio y
 //   con Aura 0; cada fecha cae el día de la semana del horario.
-// - D-19 / DP-34: el admin_sede solo ve los encuentros que convocan alguna de
-//   sus sedes.
+// - 221 DP-12: el admin_sede ve los encuentros cuyo lugar es una de sus sedes o
+//   que son de su país; sin ninguna sede asignada no ve ninguno.
 // - DP-39: una portada con foto solo se acepta si es del R2 propio.
 // - DP-45 / DP-46: los números de un reservable salen de Reservas, en una consulta
 //   agrupada, y el detalle trae el día de la semana del horario.
@@ -58,6 +59,7 @@ import {
   activeGroupSize,
   branchInfo,
   liveCountsByEncuentro,
+  countryTimezone,
   loadEncuentroWithGroup,
   reservableSlotCounts,
   resolveEncuentroTimezone,
@@ -176,14 +178,23 @@ function resolveCover(
   return { coverKey: null, coverUrl: cleaned };
 }
 
-/** `true` si la fecha convoca (o tiene de lugar) alguna de las sedes permitidas. */
-export function touchesBranches(
-  row: { scopeBranchIds: number[]; branchId: number | null },
-  allowed: readonly number[] | null,
+/**
+ * Quién ve una fecha en el panel (221 DP-12). Sin recorte por sede (`enforced`
+ * nulo) ve todas. Con recorte, una lista de sedes VACÍA significa "no ve nada" y
+ * se resuelve ANTES de mirar el país (si no, un administrador de sede sin sedes
+ * asignadas vería, con los nombres completos de los anotados, todo su país).
+ * Con sedes, ve la fecha si su lugar es una de ellas o si es de su país.
+ */
+export function visibleToScope(
+  row: { country: string; branchId: number | null },
+  scope: { enforced: readonly number[] | null; country: string | null },
 ): boolean {
-  if (allowed === null) return true;
-  if (row.branchId !== null && allowed.includes(row.branchId)) return true;
-  return row.scopeBranchIds.some((id) => allowed.includes(id));
+  if (scope.enforced === null) return true;
+  if (scope.enforced.length === 0) return false;
+  if (row.branchId !== null && scope.enforced.includes(row.branchId)) {
+    return true;
+  }
+  return scope.country !== null && row.country === scope.country;
 }
 
 interface ScheduleRow {
@@ -198,6 +209,17 @@ export class EncuentrosAdminService {
 
   private get db() {
     return this.fastify.db;
+  }
+
+  /** Lo que ve quien pide el panel: ver `visibleToScope` (221 DP-12). */
+  private canSee(
+    row: Pick<EncuentroRow, "country" | "branchId">,
+    scope: CountryScope,
+  ): boolean {
+    return visibleToScope(row, {
+      enforced: enforcedBranchIds(scope),
+      country: scope.country,
+    });
   }
 
   // ── Alta ──
@@ -223,9 +245,6 @@ export class EncuentrosAdminService {
     ) {
       throw new BadRequestError("El Aura por anotarse va de 0 a 5.");
     }
-
-    // D-11: sedes convocadas, todas del gimnasio.
-    const scopeBranchIds = await this.assertScope(ctx, body.scopeBranchIds);
 
     const mode = body.mode;
     let startTime = body.startTime;
@@ -272,18 +291,10 @@ export class EncuentrosAdminService {
     const timesError = validateTimes(startTime, arrivalTime);
     if (timesError) throw new BadRequestError(timesError);
 
-    // DP-4: zona de la sede del lugar o de la primera convocada.
     const info = await branchInfo(
       this.db,
       ctx,
-      placeBranchId === null
-        ? scopeBranchIds
-        : [placeBranchId, ...scopeBranchIds],
-    );
-    const timezone = resolveEncuentroTimezone(
-      placeBranchId,
-      scopeBranchIds,
-      info,
+      placeBranchId === null ? [] : [placeBranchId],
     );
 
     // D-22 / DP-11: el país sale del lugar, del pedido o de quien crea.
@@ -303,6 +314,13 @@ export class EncuentrosAdminService {
       throw new BadRequestError("Elegí el país del encuentro.");
     }
     const country = resolvedCountry.country;
+
+    // 221 D-22: zona de la sede del lugar o, en "otro lugar", la de su país.
+    const timezone = resolveEncuentroTimezone(
+      placeBranchId,
+      await countryTimezone(this.db, ctx, country),
+      info,
+    );
 
     const dates = [...body.dates];
     if (dates.some((d) => !isRealDate(d))) {
@@ -358,7 +376,8 @@ export class EncuentrosAdminService {
             placeName,
             placeAddress,
             capacity,
-            scopeBranchIds,
+            // Ya no se usa para decidir nada (221 D-22): la columna se conserva.
+            scopeBranchIds: [],
             country,
             timezone,
             createdBy: userId,
@@ -402,19 +421,6 @@ export class EncuentrosAdminService {
       )
       .limit(1);
     return row ?? null;
-  }
-
-  /** Sedes convocadas: sin repetidas, ordenadas y todas del gimnasio (D-11). */
-  private async assertScope(
-    ctx: TenantContext,
-    branchIds: readonly number[],
-  ): Promise<number[]> {
-    const scopeBranchIds = [...new Set(branchIds)].sort((a, b) => a - b);
-    if (scopeBranchIds.length === 0) {
-      throw new BadRequestError("Elegí al menos una sede.");
-    }
-    await assertBranchesBelongToTenant(this.db, ctx, scopeBranchIds);
-    return scopeBranchIds;
   }
 
   /** Lugar (D-03): una sede del gimnasio O un texto escrito; el texto no crea sedes. */
@@ -498,9 +504,9 @@ export class EncuentrosAdminService {
 
   /**
    * Edita UNA fecha (D-29). Reglas: no se toca el modo, el horario, el Aura ni
-   * "quién puede anotarse" (DP-36); el cupo no baja de los anotados; las sedes
-   * solo se suman; en un reservable la hora, el lugar y el cupo son los del
-   * horario y la fecha cae el día del horario. Si el cupo sube o se quita, entra
+   * "quién puede anotarse" (DP-36); el cupo no baja de los anotados; las
+   * sedes convocadas de un panel viejo se ignoran; en un reservable la hora, el
+   * lugar y el cupo son los del horario y la fecha cae el día del horario. Si el cupo sube o se quita, entra
    * la lista de espera en la misma transacción (DP-19). Los anotados reciben el
    * aviso de cambio DESPUÉS del commit (DP-28).
    */
@@ -530,7 +536,10 @@ export class EncuentrosAdminService {
       if (hasStarted(now, e.encuentroDate, e.startTime, e.timezone)) {
         throw new BadRequestError("El encuentro ya empezó.");
       }
-      const provided = Object.values(body).some((v) => v !== undefined);
+      // 221 D-22: `scopeBranchIds` de un panel viejo no cuenta como cambio.
+      const provided = Object.entries(body).some(
+        ([key, value]) => key !== "scopeBranchIds" && value !== undefined,
+      );
       if (!provided) throw new BadRequestError("No hay nada para cambiar.");
 
       const mode = g.signupMode;
@@ -557,19 +566,6 @@ export class EncuentrosAdminService {
         changes.coverKind = kind;
         changes.coverKey = cover.coverKey;
         changes.coverUrl = cover.coverUrl;
-      }
-
-      // Sedes convocadas: solo se suman (D-11).
-      let scopeBranchIds = e.scopeBranchIds;
-      if (body.scopeBranchIds !== undefined) {
-        const wanted = [...new Set(body.scopeBranchIds)];
-        if (!e.scopeBranchIds.every((b) => wanted.includes(b))) {
-          throw new BadRequestError(
-            "Las sedes convocadas solo se pueden sumar.",
-          );
-        }
-        scopeBranchIds = await this.assertScope(ctx, wanted);
-        changes.scopeBranchIds = scopeBranchIds;
       }
 
       // Hora, lugar y cupo.
@@ -629,7 +625,7 @@ export class EncuentrosAdminService {
           const info = await branchInfo(
             tx,
             ctx,
-            branchId === null ? scopeBranchIds : [branchId, ...scopeBranchIds],
+            branchId === null ? [] : [branchId],
           );
           // D-22: el país no se edita, así que el lugar tiene que ser del mismo.
           if (branchId !== null) {
@@ -640,7 +636,11 @@ export class EncuentrosAdminService {
               );
             }
           }
-          timezone = resolveEncuentroTimezone(branchId, scopeBranchIds, info);
+          timezone = resolveEncuentroTimezone(
+            branchId,
+            await countryTimezone(tx, ctx, e.country),
+            info,
+          );
           changes.timezone = timezone;
         }
         if (body.capacity !== undefined) {
@@ -932,7 +932,8 @@ export class EncuentrosAdminService {
             placeName: e.placeName,
             placeAddress: e.placeAddress,
             capacity: e.capacity,
-            scopeBranchIds: e.scopeBranchIds,
+            // Ya no se usa para decidir nada (221 D-22): la columna se conserva.
+            scopeBranchIds: [],
             country: e.country,
             timezone: e.timezone,
             createdBy: userId,
@@ -955,16 +956,7 @@ export class EncuentrosAdminService {
     now: Date = new Date(),
   ): Promise<AdminAttendeesView> {
     const loaded = await loadEncuentroWithGroup(this.db, ctx, id);
-    if (
-      !loaded ||
-      !touchesBranches(
-        {
-          scopeBranchIds: loaded.encuentro.scopeBranchIds,
-          branchId: loaded.encuentro.branchId,
-        },
-        enforcedBranchIds(scope),
-      )
-    ) {
+    if (!loaded || !this.canSee(loaded.encuentro, scope)) {
       throw new NotFoundError("No encontramos ese encuentro.");
     }
     const { encuentro: e, group: g } = loaded;
@@ -1111,16 +1103,7 @@ export class EncuentrosAdminService {
         asc(schema.encuentros.id),
       );
 
-    const allowed = enforcedBranchIds(scope);
-    const visible = rows.filter((r) =>
-      touchesBranches(
-        {
-          scopeBranchIds: r.encuentro.scopeBranchIds,
-          branchId: r.encuentro.branchId,
-        },
-        allowed,
-      ),
-    );
+    const visible = rows.filter((r) => this.canSee(r.encuentro, scope));
     const { summaries } = await this.buildSummaries(ctx, visible);
     return summaries;
   }
@@ -1132,16 +1115,7 @@ export class EncuentrosAdminService {
     id: number,
   ): Promise<AdminEncuentroDetail> {
     const loaded = await loadEncuentroWithGroup(this.db, ctx, id);
-    if (
-      !loaded ||
-      !touchesBranches(
-        {
-          scopeBranchIds: loaded.encuentro.scopeBranchIds,
-          branchId: loaded.encuentro.branchId,
-        },
-        enforcedBranchIds(scope),
-      )
-    ) {
+    if (!loaded || !this.canSee(loaded.encuentro, scope)) {
       throw new NotFoundError("No encontramos ese encuentro.");
     }
     return this.buildDetail(ctx, loaded);

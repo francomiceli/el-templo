@@ -8,8 +8,8 @@
 // Decisiones:
 // - D-28 / DP-45: un reservable cuenta con las reservas de su horario en esa
 //   fecha (misma cuenta que la grilla de Reservas), en UNA consulta agrupada.
-// - DP-4: la zona horaria de un encuentro sale de la sede del lugar o, si no,
-//   de la primera sede convocada.
+// - 221 D-22: la zona horaria de un encuentro sale de la sede del lugar o, si no
+//   hay sede, de la zona de su país (`countryTimezone`).
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -265,24 +265,44 @@ export async function branchInfo(
 }
 
 /**
- * DP-4: la sede del lugar; si no hay, la menor de las convocadas; si no, la zona
- * del gimnasio por defecto.
+ * Zona de un país: la de la sede activa y no virtual de menor id de ese país; si
+ * no hay ninguna, la zona del gimnasio por defecto (221 D-22).
+ */
+export async function countryTimezone(
+  db: DbOrTx,
+  ctx: TenantContext,
+  country: string,
+): Promise<string> {
+  const [row] = await db
+    .select({ timezone: schema.branches.timezone })
+    .from(schema.branches)
+    .where(
+      and(
+        tenantWhere(schema.branches, ctx),
+        eq(schema.branches.country, country),
+        eq(schema.branches.isActive, true),
+        eq(schema.branches.isVirtual, false),
+      ),
+    )
+    .orderBy(asc(schema.branches.id))
+    .limit(1);
+  return row?.timezone || DEFAULT_TENANT_TIMEZONE;
+}
+
+/**
+ * 221 D-22 (cambia el DP-4 de la 219): la sede del lugar; si no hay, la zona de
+ * su país (`countryTz`, de `countryTimezone`).
  */
 export function resolveEncuentroTimezone(
   placeBranchId: number | null,
-  scopeBranchIds: readonly number[],
+  countryTz: string,
   info: ReadonlyMap<number, BranchInfo>,
 ): string {
   if (placeBranchId !== null) {
     const place = info.get(placeBranchId);
     if (place) return place.timezone;
   }
-  const sorted = [...scopeBranchIds].sort((a, b) => a - b);
-  for (const id of sorted) {
-    const scoped = info.get(id);
-    if (scoped) return scoped.timezone;
-  }
-  return DEFAULT_TENANT_TIMEZONE;
+  return countryTz;
 }
 
 /**

@@ -336,7 +336,6 @@ export function validCreateBody(
     startTime: "10:00",
     arrivalTime: "09:30",
     placeBranchId: branchId,
-    scopeBranchIds: [branchId],
     coverKind: "dibujo",
     coverKey: "luces",
     notifyOnPublish: false,

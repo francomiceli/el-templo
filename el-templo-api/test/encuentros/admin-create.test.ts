@@ -6,11 +6,13 @@
  *   (b) D-29: 1 a 6 fechas en un mismo grupo; 7 fechas, 400 sin guardar nada.
  *   (c) D-05: un domingo es válido en modo "Asisto".
  *   (d) D-03: lugar escrito, sin crear sedes.
- *   (e) D-11: sin sedes o con una sede de otro gimnasio, 400 sin guardar.
+ *   (e) 221 D-22: sin sedes convocadas (un pedido viejo que las manda se ignora),
+ *       y la zona de un "otro lugar" sale del país del encuentro.
  *   (f) D-28: reservable (horario activo, día de la semana, hora y lugar del
  *       horario, cupo NULL y Aura 0).
  *   (g) Fecha pasada, llegada posterior al inicio y Aura fuera de 0..5.
- *   (h) D-19 / DP-34: roles de alta y alcance del admin_sede.
+ *   (h) D-19 / DP-12: roles de alta y alcance del admin_sede (por país, y sin
+ *       sedes asignadas no ve nada).
  *   (i) DP-39: portada con foto solo del R2 propio.
  *   (j) Rango de lectura (62 días) y campos del calendario.
  *   (k) Horarios elegibles y números de un reservable (DP-45, DP-46).
@@ -49,6 +51,7 @@ import {
   seedActiveMember,
   seedBooking,
   seedEncuentro,
+  seedInscripcion,
   seedSchedule,
   validCreateBody,
 } from "./_fixtures";
@@ -385,59 +388,105 @@ describe("alta de encuentros — modo Asisto", () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// (e) Sedes convocadas
+// (e) Sin sedes convocadas (221 D-22)
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe("alta de encuentros — sedes convocadas (D-11)", () => {
-  it("(e) sin sedes convocadas da 400 y no guarda nada", async () => {
-    const res = await post(
-      owner,
-      validCreateBody(branchA, { scopeBranchIds: [] }, tz),
-    );
+describe("alta de encuentros — sin sedes convocadas (221 D-22)", () => {
+  it("(e) un pedido sin scopeBranchIds crea el encuentro y la lista guardada queda vacía", async () => {
+    const body = validCreateBody(branchA, {}, tz);
+    expect(body).not.toHaveProperty("scopeBranchIds");
 
-    expect(res.statusCode).toBe(400);
-    expect(await allEncuentros()).toHaveLength(0);
-    expect(await allGroups()).toHaveLength(0);
+    const res = await post(owner, body);
+
+    expect(res.statusCode, res.body).toBe(201);
+    const created = JSON.parse(res.body) as { groupId: number };
+    const rows = await encuentroRows(created.groupId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].scopeBranchIds).toEqual([]);
   });
 
-  it("(e2) una sede de otro gimnasio da 400 y no guarda nada", async () => {
+  it("(e2) un panel viejo que manda scopeBranchIds (aun con una sede de otro gimnasio) no rompe y se ignora", async () => {
     const res = await post(
       owner,
       validCreateBody(
         branchA,
-        { scopeBranchIds: [branchA, gym2.branchId] },
+        { scopeBranchIds: [branchB, branchA, branchB, gym2.branchId] },
         tz,
       ),
     );
 
-    expect(res.statusCode).toBe(400);
-    expect(await allEncuentros()).toHaveLength(0);
-    expect(await allGroups()).toHaveLength(0);
+    expect(res.statusCode, res.body).toBe(201);
+    const created = JSON.parse(res.body) as { groupId: number };
+    expect((await encuentroRows(created.groupId))[0].scopeBranchIds).toEqual(
+      [],
+    );
 
+    const empty = await post(
+      owner,
+      validCreateBody(branchA, { scopeBranchIds: [] }, tz),
+    );
+    expect(empty.statusCode, empty.body).toBe(201);
+  });
+
+  it("(e3) un lugar de otro gimnasio sigue dando 400 y no guarda nada", async () => {
     const foreignPlace = await post(
       owner,
       validCreateBody(branchA, { placeBranchId: gym2.branchId }, tz),
     );
+
     expect(foreignPlace.statusCode).toBe(400);
     expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
   });
 
-  it("(e3) las sedes convocadas se guardan ordenadas y sin repetir", async () => {
+  it("(e4) las fechas que se suman a un grupo nuevo también guardan la lista vacía", async () => {
     const res = await post(
       owner,
       validCreateBody(
         branchA,
-        { scopeBranchIds: [branchB, branchA, branchB] },
+        { dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)] },
         tz,
       ),
     );
 
-    expect(res.statusCode).toBe(201);
-    const body = JSON.parse(res.body) as { groupId: number };
-    const rows = await encuentroRows(body.groupId);
-    expect(rows[0].scopeBranchIds).toEqual(
-      [branchA, branchB].sort((a, b) => a - b),
+    expect(res.statusCode, res.body).toBe(201);
+    const created = JSON.parse(res.body) as { groupId: number };
+    const rows = await encuentroRows(created.groupId);
+    expect(rows.map((r) => r.scopeBranchIds)).toEqual([[], []]);
+  });
+
+  it("(e5) un 'otro lugar' de España toma la zona de la sede de España, y uno de Argentina la de Argentina", async () => {
+    const spain = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { placeBranchId: null, placeName: "Parque de Madrid", country: "ES" },
+        tz,
+      ),
     );
+    expect(spain.statusCode, spain.body).toBe(201);
+    const spainRows = await encuentroRows(
+      (JSON.parse(spain.body) as { groupId: number }).groupId,
+    );
+    expect(spainRows[0]).toMatchObject({
+      country: "ES",
+      timezone: "Europe/Madrid",
+      branchId: null,
+    });
+
+    const argentina = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { placeBranchId: null, placeName: "Plaza del barrio", country: "AR" },
+        tz,
+      ),
+    );
+    expect(argentina.statusCode, argentina.body).toBe(201);
+    const argentinaRows = await encuentroRows(
+      (JSON.parse(argentina.body) as { groupId: number }).groupId,
+    );
+    expect(argentinaRows[0]).toMatchObject({ country: "AR", timezone: tz });
   });
 });
 
@@ -657,16 +706,23 @@ describe("encuentros del admin — roles y alcance (D-19, DP-34)", () => {
     expect(await allGroups()).toHaveLength(0);
   });
 
-  it("(h2) coach y alumno no leen; admin_sede lee solo lo que convoca su sede", async () => {
+  it("(h2) coach y alumno no leen; admin_sede lee los de su país, de cualquier sede, y no los de otro país", async () => {
     const mine = await seedEncuentro(app, {
       title: "De mi sede",
       branchId: branchA,
       scopeBranchIds: [branchA],
     });
-    const other = await seedEncuentro(app, {
-      title: "De la otra sede",
+    const sameCountry = await seedEncuentro(app, {
+      title: "De otra sede de mi país",
       branchId: branchB,
       scopeBranchIds: [branchB],
+    });
+    const otherCountry = await seedEncuentro(app, {
+      title: "De otro país",
+      branchId: branchEs,
+      scopeBranchIds: [branchEs],
+      country: "ES",
+      timezone: "Europe/Madrid",
     });
     const today = localToday(tz);
     const url = `${BASE}?from=${today}&to=${addDays(today, 30)}`;
@@ -679,33 +735,48 @@ describe("encuentros del admin — roles y alcance (D-19, DP-34)", () => {
     const ids = (
       JSON.parse(res.body) as { encuentros: Array<{ id: number }> }
     ).encuentros.map((e) => e.id);
-    expect(ids).toEqual(mine.encuentroIds);
+    expect(ids.sort((a, b) => a - b)).toEqual(
+      [...mine.encuentroIds, ...sameCountry.encuentroIds].sort((a, b) => a - b),
+    );
 
     const ownerRes = await get(owner, url);
     const ownerIds = (
       JSON.parse(ownerRes.body) as { encuentros: Array<{ id: number }> }
     ).encuentros.map((e) => e.id);
     expect(ownerIds.sort((a, b) => a - b)).toEqual(
-      [...mine.encuentroIds, ...other.encuentroIds].sort((a, b) => a - b),
+      [
+        ...mine.encuentroIds,
+        ...sameCountry.encuentroIds,
+        ...otherCountry.encuentroIds,
+      ].sort((a, b) => a - b),
     );
 
-    const detailMine = await get(
+    for (const visible of [mine, sameCountry]) {
+      const detail = await get(
+        tokens.adminSede,
+        `${BASE}/${visible.encuentroIds[0]}`,
+      );
+      expect(detail.statusCode).toBe(200);
+    }
+    const hidden = await get(
       tokens.adminSede,
-      `${BASE}/${mine.encuentroIds[0]}`,
+      `${BASE}/${otherCountry.encuentroIds[0]}`,
     );
-    expect(detailMine.statusCode).toBe(200);
-    const detailOther = await get(
-      tokens.adminSede,
-      `${BASE}/${other.encuentroIds[0]}`,
-    );
-    expect(detailOther.statusCode).toBe(404);
+    expect(hidden.statusCode).toBe(404);
   });
 
-  it("(h3) un encuentro que convoca varias sedes lo ve el admin_sede de una de ellas", async () => {
-    const both = await seedEncuentro(app, {
+  it("(h3) un encuentro 'en otro lugar' lo ve el admin_sede de su país y no el de otro país", async () => {
+    const here = await seedEncuentro(app, {
       branchId: null,
       placeName: "Parque",
-      scopeBranchIds: [branchA, branchB],
+      scopeBranchIds: [],
+    });
+    const abroad = await seedEncuentro(app, {
+      branchId: null,
+      placeName: "Parque de Madrid",
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
     });
     const today = localToday(tz);
 
@@ -717,7 +788,84 @@ describe("encuentros del admin — roles y alcance (D-19, DP-34)", () => {
     const ids = (
       JSON.parse(res.body) as { encuentros: Array<{ id: number }> }
     ).encuentros.map((e) => e.id);
-    expect(ids).toEqual(both.encuentroIds);
+    expect(ids).toEqual(here.encuentroIds);
+    expect(
+      (await get(tokens.adminSede, `${BASE}/${here.encuentroIds[0]}`))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await get(tokens.adminSede, `${BASE}/${abroad.encuentroIds[0]}`))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it("(h4) T-221-84: un admin_sede SIN sedes asignadas no ve nada, ni siquiera lo de su país ni los nombres de los anotados", async () => {
+    const email = uniqueEmail("enc-sin-sedes");
+    const userId = await createStaffUser(app, {
+      email,
+      password: "pass123456",
+      firstName: "Sin",
+      lastName: "Sedes",
+      role: "admin_sede",
+      branchId: branchA,
+    });
+    const noSedes = await getAuthToken(app, email, "pass123456");
+
+    const withPlace = await seedEncuentro(app, {
+      title: "Con sede, de mi país",
+      branchId: branchA,
+      scopeBranchIds: [branchA],
+    });
+    const elsewhere = await seedEncuentro(app, {
+      title: "En otro lugar, de mi país",
+      branchId: null,
+      placeName: "Parque",
+      scopeBranchIds: [],
+    });
+    const member = await seedActiveMember(app, { branchId: branchA });
+    await seedInscripcion(app, {
+      encuentroId: elsewhere.encuentroIds[0],
+      userId: member.id,
+      status: "asiste",
+    });
+    const today = localToday(tz);
+    const listUrl = `${BASE}?from=${today}&to=${addDays(today, 30)}`;
+
+    // Control: con su sede asignada (la que sembró el helper) sí los ve.
+    const before = await get(noSedes, listUrl);
+    expect(before.statusCode).toBe(200);
+    expect(
+      (JSON.parse(before.body) as { encuentros: unknown[] }).encuentros,
+    ).toHaveLength(2);
+    const seenBefore = await get(
+      noSedes,
+      `${BASE}/${elsewhere.encuentroIds[0]}/attendees`,
+    );
+    expect(seenBefore.statusCode).toBe(200);
+    expect(seenBefore.body).toContain("Alumno");
+
+    // Se le quitan todas las sedes: queda como un admin_sede sin asignar.
+    await app.db
+      .delete(schema.userBranches)
+      .where(
+        and(
+          tenantWhere(schema.userBranches, ENC_CTX),
+          eq(schema.userBranches.userId, userId),
+        ),
+      );
+
+    const list = await get(noSedes, listUrl);
+    expect(list.statusCode).toBe(200);
+    expect(
+      (JSON.parse(list.body) as { encuentros: unknown[] }).encuentros,
+    ).toEqual([]);
+    for (const seeded of [withPlace, elsewhere]) {
+      const id = seeded.encuentroIds[0];
+      expect((await get(noSedes, `${BASE}/${id}`)).statusCode).toBe(404);
+      const attendees = await get(noSedes, `${BASE}/${id}/attendees`);
+      expect(attendees.statusCode).toBe(404);
+      expect(attendees.body).not.toContain("Alumno");
+    }
   });
 });
 
@@ -1127,10 +1275,10 @@ describe("encuentros del admin — segundo gimnasio", () => {
   });
 
   it("(l2) lo que crea el gimnasio 2 queda en su gimnasio, con sus sedes", async () => {
-    // Un admin del gimnasio 2 no puede convocar la sede del gimnasio 1.
+    // Un admin del gimnasio 2 no puede poner de lugar la sede del gimnasio 1.
     const cross = await post(
       gym2.adminToken,
-      validCreateBody(gym2.branchId, { scopeBranchIds: [branchA] }, tz),
+      validCreateBody(gym2.branchId, { placeBranchId: branchA }, tz),
     );
     expect(cross.statusCode).toBe(400);
 

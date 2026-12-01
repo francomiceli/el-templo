@@ -10,12 +10,12 @@
  *   (3) Hallazgo 7: dos cambios seguidos llegan los dos a la bandeja.
  *   (4) DP-19: subir o quitar el cupo hace entrar a la lista de espera, con Aura.
  *   (5) Campos fijos (DP-36), cupo menor a los anotados, body vacío.
- *   (6) Las sedes solo se suman.
+ *   (6) 221 D-22: scopeBranchIds de un panel viejo se acepta y se ignora.
  *   (7) Reservable: hora y lugar son del horario; la fecha cae el día del horario.
  *   (8) Cancelar una fecha: las demás siguen, el Aura no se toca, avisos.
  *   (9) Sumar fechas: copia la fecha, sin aviso de publicación, tope de 6.
  *   (10) Anotados para gerencia (ocultos marcados) y números de un reservable.
- *   (11) Roles: admin_sede no escribe, y lee solo las de su sede.
+ *   (11) Roles: admin_sede no escribe, y lee las de su país.
  *   (12) Segundo gimnasio: 404 en todo.
  *   (13) Una fecha cancelada o empezada no se edita ni se cancela.
  *
@@ -645,26 +645,71 @@ describe("editar una fecha — cupo, campos fijos y sedes", () => {
     expect(group.whoCanJoin).toBe("activos");
   });
 
-  it("(6) las sedes convocadas solo se suman", async () => {
+  it("(6) un PATCH con SOLO scopeBranchIds da 400 y no cambia nada", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       scopeBranchIds: [branchA],
     });
     const id = encuentroIds[0];
 
-    const remove = await patch(owner, id, { scopeBranchIds: [branchB] });
-    expect(remove.statusCode).toBe(400);
+    const res = await patch(owner, id, { scopeBranchIds: [branchB] });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toBe("No hay nada para cambiar.");
     expect((await encuentroRow(id)).scopeBranchIds).toEqual([branchA]);
+  });
 
-    const foreign = await patch(owner, id, {
-      scopeBranchIds: [branchA, branchB + 100000],
+  it("(6b) un PATCH con un título y scopeBranchIds cambia el título y deja la lista guardada como estaba", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      scopeBranchIds: [branchA],
     });
-    expect(foreign.statusCode).toBe(400);
+    const id = encuentroIds[0];
 
-    const add = await patch(owner, id, { scopeBranchIds: [branchA, branchB] });
-    expect(add.statusCode).toBe(200);
-    expect((add.json() as Detail).scopeBranchIds).toEqual(
-      [branchA, branchB].sort((x, y) => x - y),
+    const res = await patch(owner, id, {
+      title: "Nuevo título",
+      scopeBranchIds: [branchB, branchB + 100000],
+    });
+
+    expect(res.statusCode, res.body).toBe(200);
+    const detail = res.json() as Detail & { country: string };
+    expect(detail.title).toBe("Nuevo título");
+    // El detalle sigue trayendo la lista guardada y el país.
+    expect(detail.scopeBranchIds).toEqual([branchA]);
+    expect(detail.country).toBe("AR");
+    expect((await encuentroRow(id)).scopeBranchIds).toEqual([branchA]);
+  });
+
+  it("(6c) cambiar el lugar de una sede a 'otro lugar' deja la zona del país del encuentro", async () => {
+    const spain = await seedEncuentro(app, {
+      branchId: branchEs,
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+    const argentina = await seedEncuentro(app, {
+      branchId: branchA,
+      scopeBranchIds: [],
+      // Se siembra con una zona que no es la del país para ver que la edición la corrige.
+      timezone: "America/Montevideo",
+    });
+
+    const toSpainPark = await patch(owner, spain.encuentroIds[0], {
+      placeBranchId: null,
+      placeName: "Parque de Madrid",
+    });
+    expect(toSpainPark.statusCode, toSpainPark.body).toBe(200);
+    expect((toSpainPark.json() as Detail & { timezone: string }).timezone).toBe(
+      "Europe/Madrid",
     );
+    expect((await encuentroRow(spain.encuentroIds[0])).timezone).toBe(
+      "Europe/Madrid",
+    );
+
+    const toArgentinaPark = await patch(owner, argentina.encuentroIds[0], {
+      placeBranchId: null,
+      placeName: "Plaza del barrio",
+    });
+    expect(toArgentinaPark.statusCode, toArgentinaPark.body).toBe(200);
+    expect((await encuentroRow(argentina.encuentroIds[0])).timezone).toBe(tz);
   });
 });
 
@@ -1062,14 +1107,20 @@ describe("anotados para gerencia", () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("gestión de encuentros — roles", () => {
-  it("(11) admin_sede y coach no escriben; admin_sede ve los anotados de su sede y no los de otra", async () => {
+  it("(11) admin_sede y coach no escriben; admin_sede ve los anotados de los encuentros de su país y no los de otro país", async () => {
     const mine = await seedEncuentro(app, {
       branchId: branchA,
-      scopeBranchIds: [branchA],
+      scopeBranchIds: [],
     });
     const other = await seedEncuentro(app, {
+      branchId: branchEs,
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+    const sameCountry = await seedEncuentro(app, {
       branchId: branchB,
-      scopeBranchIds: [branchB],
+      scopeBranchIds: [],
     });
     const member = await newMember();
     await seedInscripcion(app, {
@@ -1099,6 +1150,9 @@ describe("gestión de encuentros — roles", () => {
         (g) => g.userId,
       ),
     ).toEqual([member.id]);
+    expect(
+      (await attendeesReq(adminSede, sameCountry.encuentroIds[0])).statusCode,
+    ).toBe(200);
     expect(
       (await attendeesReq(adminSede, other.encuentroIds[0])).statusCode,
     ).toBe(404);
