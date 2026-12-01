@@ -1,0 +1,12 @@
+-- Índice para sumar el Aura de una semana de todo el gimnasio (fase 221, Olimpo, D-01, DP-3).
+-- La consulta de la suma semanal (aura/olimpo-totals.ts, weeklyAuraTotals) filtra aura_transactions por
+--   tenant_id = ? AND created_at >= ? AND created_at < ?
+-- y agrupa por user_id.
+-- Ningún índice de la tabla empieza por la fecha: el único (unique_user_source_ref) empieza por user_id,
+-- así que sumar una semana obligaba a recorrer el historial entero del gimnasio.
+-- NO se midió en producción. Se agrega igual porque el libro crece cada mes y la consulta corre en cada
+-- apertura de Ágora, así que el costo solo puede ir para arriba.
+-- Orden de columnas: tenant_id (igualdad) y created_at (rango). Mismo criterio que la mig 0361 (bookings).
+-- Escrita a mano (db:generate está roto por drift previo, ver el skill el-templo-db-migrations).
+-- Sin punto y coma en los comentarios (el parser corta por ellos). Solo índice, sin datos.
+CREATE INDEX `idx_aura_transactions_tenant_created` ON `aura_transactions` (`tenant_id`, `created_at`);

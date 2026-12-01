@@ -6,6 +6,7 @@ import {
   timestamp,
   mysqlEnum,
   uniqueIndex,
+  index,
 } from "drizzle-orm/mysql-core";
 import { relations } from "drizzle-orm";
 import { users } from "./users";
@@ -57,6 +58,12 @@ export const auraTransactions = mysqlTable(
       table.sourceType,
       table.referenceType,
       table.referenceId,
+    ),
+    // Fase 221, migración 0368: suma semanal del Olimpo (tenant + rango de fechas).
+    // Sin esto MySQL recorría el libro entero: ningún otro índice empieza por la fecha.
+    index("idx_aura_transactions_tenant_created").on(
+      table.tenantId,
+      table.createdAt,
     ),
   ],
 );
