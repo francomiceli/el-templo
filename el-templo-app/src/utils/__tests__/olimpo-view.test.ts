@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  boardAnnounceText,
+  olimpoEmptyView,
+  olimpoGateView,
   olimpoBoardState,
   olimpoComboKey,
   olimpoCutLine,
@@ -417,5 +420,80 @@ describe('skeletonRowCount', () => {
     [10, 10],
   ])('tenía %i filas: %i esqueletos', (previous, expected) => {
     expect(skeletonRowCount(previous)).toBe(expected)
+  })
+})
+
+describe('olimpoGateView', () => {
+  it('oculto lleva al Perfil, menor no tiene botón, sin plan lleva a Planes, ok no tiene cartel', () => {
+    const oculto = olimpoGateView('oculto')
+    expect(oculto?.action).toBe('perfil')
+    expect(oculto?.cta).toBe('Ir a mi Perfil')
+    expect(oculto?.body).toContain('participá de la comunidad de El Templo')
+    expect(oculto?.body).not.toContain('eligieron aparecer')
+    const menor = olimpoGateView('menor')
+    expect(menor?.title).toBe('El Olimpo es para mayores de 18')
+    expect(menor?.action).toBeNull()
+    expect(menor?.cta).toBeNull()
+    const sinPlan = olimpoGateView('sin_plan')
+    expect(sinPlan?.action).toBe('planes')
+    expect(sinPlan?.cta).toBe('Ver planes')
+    expect(olimpoGateView('ok')).toBeNull()
+  })
+})
+
+describe('olimpoEmptyView', () => {
+  it('el período en curso tiene título, frase y enlace', () => {
+    expect(olimpoEmptyView('week', 'esta')).toEqual({
+      title: 'Esta semana todavía no hay nadie',
+      body: 'Sumá Aura y subí al Olimpo.',
+      link: true,
+      linkText: 'Ver la semana pasada',
+    })
+    expect(olimpoEmptyView('month', 'esta')).toEqual({
+      title: 'Este mes todavía no hay nadie',
+      body: 'Sumá Aura y subí al Olimpo.',
+      link: true,
+      linkText: 'Ver el mes pasado',
+    })
+  })
+
+  it('el período pasado solo dice la frase, sin enlace', () => {
+    expect(olimpoEmptyView('week', 'pasada')).toEqual({
+      title: null,
+      body: 'La semana pasada no hubo nadie en esta tabla.',
+      link: false,
+      linkText: null,
+    })
+    expect(olimpoEmptyView('month', 'pasada').body).toBe(
+      'El mes pasado no hubo nadie en esta tabla.',
+    )
+  })
+})
+
+describe('boardAnnounceText', () => {
+  it('nombra la tabla, la sede y el período', () => {
+    const base = { tableName: 'Aura de la semana', scopeName: 'Mario Bravo' }
+    expect(boardAnnounceText({ ...base, kind: 'week', period: 'esta' })).toBe(
+      'Aura de la semana, Mario Bravo, esta semana',
+    )
+    expect(boardAnnounceText({ ...base, kind: 'week', period: 'pasada' })).toBe(
+      'Aura de la semana, Mario Bravo, semana pasada',
+    )
+    expect(
+      boardAnnounceText({
+        tableName: 'Aura del mes',
+        scopeName: 'Todas las sedes',
+        kind: 'month',
+        period: 'esta',
+      }),
+    ).toBe('Aura del mes, Todas las sedes, este mes')
+    expect(
+      boardAnnounceText({
+        tableName: 'Aura del mes',
+        scopeName: 'Todas las sedes',
+        kind: 'month',
+        period: 'pasada',
+      }),
+    ).toBe('Aura del mes, Todas las sedes, mes pasado')
   })
 })

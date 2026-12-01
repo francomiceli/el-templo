@@ -142,6 +142,37 @@ describe('agora-copy: un texto por tipo de período (D-29)', () => {
   })
 })
 
+describe('agora-copy: lista, vacío y carteles (plan 18)', () => {
+  it('textos fijos y por tipo de período', () => {
+    expect(AGORA_COPY.olimpoLoading).toBe('Cargando el Olimpo')
+    expect(AGORA_COPY.olimpoLoadError).toBe('No pudimos cargar el Olimpo.')
+    expect(AGORA_COPY.emptyBody).toBe('Sumá Aura y subí al Olimpo.')
+    expect(copy.emptyPeriodTitle('week')).toBe('Esta semana todavía no hay nadie')
+    expect(copy.emptyPeriodTitle('month')).toBe('Este mes todavía no hay nadie')
+    expect(copy.seeLastPeriod('week')).toBe('Ver la semana pasada')
+    expect(copy.seeLastPeriod('month')).toBe('Ver el mes pasado')
+    expect(copy.emptyLastPeriod('week')).toBe('La semana pasada no hubo nadie en esta tabla.')
+    expect(copy.emptyLastPeriod('month')).toBe('El mes pasado no hubo nadie en esta tabla.')
+    expect(copy.periodAnnounce('week', 'esta')).toBe('esta semana')
+    expect(copy.periodAnnounce('week', 'pasada')).toBe('semana pasada')
+    expect(copy.periodAnnounce('month', 'esta')).toBe('este mes')
+    expect(copy.periodAnnounce('month', 'pasada')).toBe('mes pasado')
+    expect(copy.boardAnnounce('Aura recibida', 'Mario Bravo', 'esta semana')).toBe(
+      'Aura recibida, Mario Bravo, esta semana',
+    )
+  })
+
+  it('carteles: nada señala a quien se ocultó', () => {
+    const gate = copy.OLIMPO_GATE_COPY
+    expect(gate.ocultoCta).toBe('Ir a mi Perfil')
+    expect(gate.menorTitle).toBe('El Olimpo es para mayores de 18')
+    for (const text of Object.values(gate)) {
+      expect(text.toLowerCase(), text).not.toContain('eligieron aparecer')
+      expect(text.toLowerCase(), text).not.toContain('ocult')
+    }
+  })
+})
+
 describe('agora-copy: vocabulario', () => {
   it('el recorrido junta textos de las constantes (el test de vocabulario no es vacío)', () => {
     const texts = collectTexts(copy)

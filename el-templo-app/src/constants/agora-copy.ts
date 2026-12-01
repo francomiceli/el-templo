@@ -49,6 +49,11 @@ export const AGORA_COPY = {
   ruleButtonAria: 'Cómo se arma esta tabla',
   /** Encabezado del globo de la regla. */
   ruleLead: 'Cómo se arma.',
+  /** Esqueleto del Olimpo, para el lector de pantalla. */
+  olimpoLoading: 'Cargando el Olimpo',
+  olimpoLoadError: 'No pudimos cargar el Olimpo.',
+  /** Debajo del título de una lista vacía. */
+  emptyBody: 'Sumá Aura y subí al Olimpo.',
 } as const
 
 /** "1.º", "2.º": el puesto que manda el servidor. */
@@ -128,6 +133,46 @@ export function meNoRankAria(kind: OlimpoPeriodKind): string {
     ? 'Todavía no tenés puesto este mes'
     : 'Todavía no tenés puesto esta semana'
 }
+
+/** Lista vacía del período en curso: "Esta semana todavía no hay nadie" / "Este mes todavía no hay nadie". */
+export function emptyPeriodTitle(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Este mes todavía no hay nadie' : 'Esta semana todavía no hay nadie'
+}
+
+/** Enlace de la lista vacía que lleva al período anterior. */
+export function seeLastPeriod(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Ver el mes pasado' : 'Ver la semana pasada'
+}
+
+/** Lista vacía del período anterior (sin enlace). */
+export function emptyLastPeriod(kind: OlimpoPeriodKind): string {
+  return kind === 'month'
+    ? 'El mes pasado no hubo nadie en esta tabla.'
+    : 'La semana pasada no hubo nadie en esta tabla.'
+}
+
+/** El período en minúscula, para el anuncio del lector de pantalla. */
+export function periodAnnounce(kind: OlimpoPeriodKind, key: OlimpoPeriodKey): string {
+  if (kind === 'month') return key === 'esta' ? 'este mes' : 'mes pasado'
+  return key === 'esta' ? 'esta semana' : 'semana pasada'
+}
+
+/** Anuncio al llegar la lista: "Aura de la semana, Mario Bravo, esta semana". */
+export function boardAnnounce(table: string, scope: string, period: string): string {
+  return `${table}, ${scope}, ${period}`
+}
+
+/** Carteles de quien no puede ver el Olimpo (D-17): el motivo lo manda el servidor. */
+export const OLIMPO_GATE_COPY = {
+  ocultoTitle: 'El Olimpo de la semana', // [BORRADOR]
+  ocultoBody:
+    'Para verlo y ser parte, participá de la comunidad de El Templo. Lo activás desde tu Perfil.', // [BORRADOR]
+  ocultoCta: 'Ir a mi Perfil',
+  menorTitle: 'El Olimpo es para mayores de 18', // [BORRADOR]
+  menorBody: 'Tu Aura sigue sumando igual.', // [BORRADOR]
+  sinPlanTitle: 'El Olimpo es para alumnos con plan vigente', // [BORRADOR]
+  sinPlanBody: 'Con un plan activo vas a poder verlo y ser parte.', // [BORRADOR]
+} as const
 
 // ── Encuentros ──────────────────────────────────────────────────────────────
 

@@ -1,11 +1,16 @@
 import {
   AGORA_COPY,
+  OLIMPO_GATE_COPY,
+  boardAnnounce,
+  emptyLastPeriod,
+  emptyPeriodTitle,
   meAria,
   meNoAura,
   meNoRankAria,
   meOtherBranch,
   meTied,
   moreTied,
+  periodAnnounce,
   periodGroupAria,
   periodNextAria,
   periodPrevAria,
@@ -13,10 +18,13 @@ import {
   periodTitle,
   rankLabel,
   rowAria,
+  seeLastPeriod,
 } from 'src/constants/agora-copy'
+import { PLAN_CARD_COPY } from 'src/constants/oraculo-copy'
 import { weekRangeLabel } from 'src/modules/training/utils/weekLabels'
 import type {
   OlimpoBoardData,
+  OlimpoAccessReason,
   OlimpoBoardEntry,
   OlimpoMe,
   OlimpoMeKind,
@@ -236,4 +244,77 @@ export function periodBarView(
     prevAria: periodPrevAria(kind),
     nextAria: periodNextAria(kind),
   }
+}
+
+// ── Carteles y lista vacía (plan 18) ────────────────────────────────────────
+
+export type OlimpoGateAction = 'perfil' | 'planes'
+
+export interface OlimpoGateView {
+  title: string
+  body: string
+  /** Texto del botón, o `null` si el cartel no lo tiene. */
+  cta: string | null
+  action: OlimpoGateAction | null
+}
+
+/** Cartel de quien no puede ver el Olimpo, según el motivo que manda el servidor. `null` con `ok`. */
+export function olimpoGateView(reason: OlimpoAccessReason): OlimpoGateView | null {
+  if (reason === 'oculto') {
+    return {
+      title: OLIMPO_GATE_COPY.ocultoTitle,
+      body: OLIMPO_GATE_COPY.ocultoBody,
+      cta: OLIMPO_GATE_COPY.ocultoCta,
+      action: 'perfil',
+    }
+  }
+  if (reason === 'menor') {
+    return {
+      title: OLIMPO_GATE_COPY.menorTitle,
+      body: OLIMPO_GATE_COPY.menorBody,
+      cta: null,
+      action: null,
+    }
+  }
+  if (reason === 'sin_plan') {
+    return {
+      title: OLIMPO_GATE_COPY.sinPlanTitle,
+      body: OLIMPO_GATE_COPY.sinPlanBody,
+      cta: PLAN_CARD_COPY.ctaView,
+      action: 'planes',
+    }
+  }
+  return null
+}
+
+export interface OlimpoEmptyView {
+  /** `null` en el período pasado: solo va la frase. */
+  title: string | null
+  body: string
+  /** Hay enlace para ir al período pasado (solo desde el período en curso). */
+  link: boolean
+  linkText: string | null
+}
+
+/** Lista vacía (típico del lunes): con enlace al período pasado si es el que está en curso. */
+export function olimpoEmptyView(kind: OlimpoPeriodKind, period: OlimpoPeriodKey): OlimpoEmptyView {
+  if (period === 'esta') {
+    return {
+      title: emptyPeriodTitle(kind),
+      body: AGORA_COPY.emptyBody,
+      link: true,
+      linkText: seeLastPeriod(kind),
+    }
+  }
+  return { title: null, body: emptyLastPeriod(kind), link: false, linkText: null }
+}
+
+/** Anuncio para el lector de pantalla al llegar la lista: "Aura de la semana, Mario Bravo, esta semana". */
+export function boardAnnounceText(input: {
+  tableName: string
+  scopeName: string
+  kind: OlimpoPeriodKind
+  period: OlimpoPeriodKey
+}): string {
+  return boardAnnounce(input.tableName, input.scopeName, periodAnnounce(input.kind, input.period))
 }
