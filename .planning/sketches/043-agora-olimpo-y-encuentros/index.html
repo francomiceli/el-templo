@@ -237,6 +237,17 @@
   .vC .join h4 { font: 700 16px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #f0d9b8; }
   .vC .join p { color: #d9cbb6; }
   .vC .join .cta { background: #f6ecdd; color: #7e4529; box-shadow: none; }
+
+  /* ══════════════ ★ D · ELEGIDA: el armado de la C (encuentros primero, en fila) con el Olimpo de la B (lista clara) ══════════════ */
+  .vD .ol { padding: 0 16px; }
+  .vD .wkbar { margin: -8px -8px 8px; }
+  .vD .board .me { border-top: 1px solid #e5dbcd; background: #fbf3e2; padding: 0 14px 0 6px; }
+  .vD .board .me .p { width: 36px; text-align: center; color: #96593a; }
+  .vD .empty + .board { margin-top: 10px; }
+  .vD .join { margin: 0 16px; padding: 28px 22px; border-radius: 16px; background: #fff; border: 1px solid #e5dbcd; color: #2c2318; }
+  .vD .join h4 { margin-top: 8px; font: 700 18px 'Montserrat', sans-serif; letter-spacing: 0; text-transform: none; color: #2c2318; }
+  .vD .join p { color: #5f584d; }
+  .vD .join .cta { background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; box-shadow: 0 4px 14px rgba(126,69,41,.35); }
 </style>
 </head>
 <body>
@@ -274,10 +285,11 @@ const faces = (list, n, size) => `<span class="faces">${list.slice(0, n).map((p)
 const aura = (n) => `${n} <i class="gold">✦</i>`
 
 /* ───────── Estado ───────── */
-const S = { v: 'A', tab: 'sem', sc: 'sede', wk: 'esta', who: 'fuera', mom: 'medio', enc: 'varios', tip: '0', nom: 'llano', pt: '0', bt: 'olimpo', exp: '0' }
+const S = { v: 'D', tab: 'sem', sc: 'sede', wk: 'esta', who: 'fuera', mom: 'medio', enc: 'varios', tip: '0', nom: 'llano', pt: '0', bt: 'olimpo', exp: '0' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
 
 const VARS = {
+  D: { name: 'Encuentros primero, Olimpo en lista', sub: 'ELEGIDA. El armado de la C (encuentros arriba, en una fila que se desliza) con el Olimpo como se ve en la B: lista clara, una fila por alumno.' },
   A: { name: 'La escalinata', sub: 'El Olimpo arriba y los encuentros debajo, en una sola pantalla. Cada puesto es un escalón de mármol y los empatados comparten el escalón.' },
   B: { name: 'Las tablillas', sub: 'Dos pestañas arriba: Olimpo y Encuentros. Lista clara, una fila por alumno, tu fila fija abajo. La más simple de construir.' },
   C: { name: 'Las estelas', sub: 'Los encuentros primero, en una fila que se desliza. Debajo, cada tabla del Olimpo es una estela oscura: sumar una tabla es sumar una estela.' },
@@ -394,14 +406,31 @@ function viewB() {
   const tabs = `<div class="tabs"><button class="${S.bt === 'olimpo' ? 'on' : ''}" data-set="bt=olimpo">Olimpo</button><button class="${S.bt === 'encuentros' ? 'on' : ''}" data-set="bt=encuentros">Encuentros${S.pt === '1' ? '<span class="dot"></span>' : ''}</button></div>`
   if (S.bt === 'encuentros') { const up = upcoming(); return `${tabs}<div class="pg"><div class="list">${up.length ? up.map(encCard).join('') : noEnc}</div><p class="sub2">Ya pasaron</p>${pastRows()}</div>` }
   if (S.who === 'oculto') return `${tabs}<div class="pg">${joinCard('<span class="mi">groups</span>')}</div>`
-  const rows = b.groups.map((g) => {
+  const rows = olimpoRows(b)
+  return `${tabs}<div class="pg">${olimpoB(b, rows)}</div><div class="mebar">${meRow(b)}</div>`
+}
+function olimpoRows(b) {
+  return b.groups.map((g) => {
     const cut = g.people.length > 4 ? 3 : g.people.length
     return g.people.slice(0, cut).map((p, j) => `<div class="r${j ? ' tie' : ''}${g.rank === 1 ? ' top' : ''}${p.me ? ' mine' : ''}"><span class="p">${ord(g.rank)}</span>${av(p, 36)}<span class="nm">${short(p)}</span><span class="au">${aura(g.score)}</span></div>`).join('') + (cut < g.people.length ? `<div class="r tie more">y ${g.people.length - cut} más con ${g.score} de Aura</div>` : '')
   }).join('')
-  return `${tabs}<div class="pg"><div class="wkbar"><button data-set="wk=pasada" ${S.wk === 'pasada' ? 'disabled' : ''} aria-label="Semana anterior"><span class="mi">chevron_left</span></button><div style="text-align:center"><b>${WEEK[S.wk]}</b><br><span>${WKD[S.wk]}</span></div><button data-set="wk=esta" ${S.wk === 'esta' ? 'disabled' : ''} aria-label="Semana siguiente"><span class="mi">chevron_right</span></button></div><div class="seg">${['sem', 'rec'].map((t) => `<button class="${S.tab === t ? 'on' : ''}" data-set="tab=${t}">${tname(t)[0]}</button>`).join('')}</div>
+}
+function olimpoB(b, rows, meInside) {
+  return `<div class="wkbar"><button data-set="wk=pasada" ${S.wk === 'pasada' ? 'disabled' : ''} aria-label="Semana anterior"><span class="mi">chevron_left</span></button><div style="text-align:center"><b>${WEEK[S.wk]}</b><br><span>${WKD[S.wk]}</span></div><button data-set="wk=esta" ${S.wk === 'esta' ? 'disabled' : ''} aria-label="Semana siguiente"><span class="mi">chevron_right</span></button></div><div class="seg">${['sem', 'rec'].map((t) => `<button class="${S.tab === t ? 'on' : ''}" data-set="tab=${t}">${tname(t)[0]}</button>`).join('')}</div>
     <div class="bar2"><div class="sc">${scopes().map(([k, l]) => `<button class="${S.sc === k ? 'on' : ''}" data-set="sc=${k}">${l}</button>`).join('')}</div></div>
     <div class="cap"><span>${tname(S.tab)[1]}</span>${tipBtn('r2')}</div>
-    ${rows ? `<div class="board">${rows}</div>` : `<div class="empty">${vacio}</div>`}</div><div class="mebar">${meRow(b)}</div>`
+    ${rows ? `<div class="board">${rows}${meInside ? meRow(b) : ''}</div>` : `<div class="empty">${vacio}</div>${meInside ? `<div class="board">${meRow(b)}</div>` : ''}`}`
+}
+
+/* ───────── ★ D · Elegida: armado de la C con el Olimpo de la B ───────── */
+function viewD() {
+  const up = upcoming()
+  const b = board(S.tab, S.sc, S.wk)
+  const olimpo = S.who === 'oculto' ? joinCard('<span class="mi" style="font-size:40px;color:#96593a">groups</span>') : `<div class="ol">${olimpoB(b, olimpoRows(b), true)}</div>`
+  return `<div class="pg"><div class="hd"><h2>Encuentros</h2><span>${up.length ? `${up.length} próximos` : ''}</span></div>
+    <div class="rail${up.length ? '' : ' one'}">${up.length ? up.map(encCard).join('') : noEnc}</div>
+    <div class="hd" style="margin-top:8px"><h2>Olimpo</h2></div>${olimpo}
+    <p class="sub2">Encuentros que ya pasaron</p><div class="pastbox" style="margin-top:0">${pastRows()}</div></div>`
 }
 
 /* ───────── C · Las estelas ───────── */
@@ -430,15 +459,15 @@ function tabbar() {
   return `<div class="tb">${tabs.map(([l, ic]) => `<span class="t${l === 'Ágora' ? ' on' : ''}"><span class="ic">${ic}</span>${l}${l === 'Ágora' && S.pt === '1' ? '<span class="dot"></span>' : ''}</span>`).join('')}</div>`
 }
 function phone(v) {
-  const body = v === 'A' ? viewA() : v === 'B' ? viewB() : viewC()
-  return `<div class="phone v${v}"><div class="sb"><span>9:41</span><span><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div><div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
+  const body = v === 'A' ? viewA() : v === 'B' ? viewB() : v === 'C' ? viewC() : viewD()
+  return `<div class="phone ${v === 'D' ? 'vC vB vD' : 'v' + v}"><div class="sb"><span>9:41</span><span><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div><div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
     <div class="stack">${body}</div>${tabbar()}<div class="safe"><i></i></div></div>`
 }
 function render() {
   if (!scopes().some(([k]) => k === S.sc)) S.sc = 'sede'
   const keep = {}
   document.querySelectorAll('.phone').forEach((ph) => { const pg = ph.querySelector('.pg'); if (pg) keep[ph.className] = pg.scrollTop })
-  document.getElementById('tabs').innerHTML = [...Object.entries(VARS).map(([k, x]) => [k, `${k} · ${x.name}`]), ['todas', 'Todas juntas']].map(([k, l]) => `<button class="vtab${S.v === k ? ' on' : ''}" data-set="v=${k}">${l}</button>`).join('')
+  document.getElementById('tabs').innerHTML = [...Object.entries(VARS).map(([k, x]) => [k, `${k === 'D' ? '★ ' : ''}${k} · ${x.name}`]), ['todas', 'Todas juntas']].map(([k, l]) => `<button class="vtab${S.v === k ? ' on' : ''}" data-set="v=${k}">${l}</button>`).join('')
   const ctl = (label, key, opts) => `<span class="ctl"><span>${label}</span>${opts.map(([val, l]) => `<button class="${S[key] === val ? 'on' : ''}" data-set="${key}=${val}">${l}</button>`).join('')}</span>`
   document.getElementById('ctls').innerHTML =
     ctl('Quién mira:', 'who', [['fuera', 'no está entre los 10'], ['dentro', 'está entre los 10'], ['multi', 'plan de todas las sedes'], ['oculto', 'no participa de la comunidad']]) +

@@ -2,7 +2,7 @@
 sketch: 043
 name: agora-olimpo-y-encuentros
 question: "¿Cómo se arma Ágora con el Olimpo (dos tablas, por sede y general, dos semanas) y los encuentros: Olimpo arriba en una escalinata de mármol (A), dos pestañas con lista clara (B) o encuentros primero y una estela oscura por tabla (C)?"
-winner: null
+winner: "D (el armado de la C con el Olimpo como se ve en la B)"
 tags: [app, agora, olimpo, encuentros, comunidad, fase-221]
 ---
 
@@ -37,6 +37,14 @@ Dentro del teléfono funcionan: cambiar de tabla, de sede, de semana, abrir la r
 - **A: La escalinata** — el Olimpo arriba y los encuentros debajo, en una sola pantalla. Mármol claro con frontón. Cada puesto es un escalón y los empatados comparten el escalón, con sus caras juntas. Las tablas son dos botones grandes; la semana, dos palabras arriba. Tu fila es una barra terracota al pie de la escalinata.
 - **B: Las tablillas** — dos pestañas arriba, Olimpo y Encuentros. Lista clara con una fila por alumno; los empatados repiten el número en gris. La semana se cambia con flechas y muestra las fechas. Tu fila queda fija sobre la barra de abajo. La más simple de construir y la que más se parece al resto de la app.
 - **C: Las estelas** — los encuentros primero, en una fila que se desliza. Debajo, cada tabla del Olimpo es una estela oscura con frontón y el Aura en dorado; se pasa de una a otra deslizando. Muestra cinco puestos y "Ver los 10 puestos". Sumar una tabla es sumar una estela.
+
+## Elección de Franco (2026-12-01)
+
+★ **D · Encuentros primero, Olimpo en lista.** Franco: "la opción C, pero la parte de olimpo que se vea como se ve en la opción B".
+
+Queda el armado de la C: los encuentros arriba, en una fila que se desliza, el Olimpo debajo y al final los encuentros que ya pasaron. El Olimpo se ve como en la B: la semana con flechas y fechas, las dos tablas en un control de dos botones, las sedes en una fila, la regla en la **i** y una lista clara con una fila por alumno, donde los empatados repiten el número en gris. No hay estelas oscuras ni tablas que se deslizan. Tu fila queda como última fila de la lista, resaltada (en la B estaba fija sobre la barra de abajo; acá el Olimpo no ocupa toda la pantalla). Se sumó al sketch como variante D y es la que abre por defecto.
+
+Sin decidir todavía: los nombres de las tablas y qué hacer con el hallazgo de la numeración (abajo).
 
 ## What to Look For
 

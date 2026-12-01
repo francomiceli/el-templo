@@ -1,9 +1,9 @@
 # Phase 221: Ágora — Olimpo de la semana y encuentros - Context
 
 **Gathered:** 2026-12-01
-**Status:** Discuss cerrado. Sketch 043 hecho (`.planning/sketches/043-agora-olimpo-y-encuentros/`), falta que Franco elija variante; después el UI-SPEC. El sketch dejó un hallazgo sobre los empates en "Aura recibida" (ver su README) que hay que resolver antes del UI-SPEC
+**Status:** Discuss cerrado. Sketch 043 elegido por Franco (variante D, ver D-28); sigue el UI-SPEC. El sketch dejó un hallazgo sobre los empates en "Aura recibida" (ver su README) que hay que resolver antes del UI-SPEC
 
-Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de fases anteriores como "218 D-xx", "219 D-xx", "219.1 D-xx", "220 D-xx". Las de este documento son D-01 a D-27 de la fase 221.
+Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de fases anteriores como "218 D-xx", "219 D-xx", "219.1 D-xx", "220 D-xx". Las de este documento son D-01 a D-28 de la fase 221.
 
 <domain>
 ## Phase Boundary
@@ -83,6 +83,7 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
 ### Armado de Ágora
 
 - **D-26:** **El sketch 043 prueba alternativas** de qué va primero y cómo conviven Olimpo y encuentros (por ejemplo Olimpo arriba, encuentros arriba, dos pestañas). Franco elige viéndolo. El sketch tiene que resolver dos tablas, sede y general, dos semanas, la fila propia, el cartel de quien no lo ve, la lista de próximos y la de pasados.
+- **D-28:** **Elección de Franco sobre el sketch 043 (2026-12-01): variante D.** Franco: "la opción C, pero la parte de olimpo que se vea como se ve en la opción B". Armado: encuentros arriba en una fila que se desliza, Olimpo debajo, encuentros pasados al final. El Olimpo es la lista clara de la B: semana con flechas y fechas, las dos tablas en un control de dos botones, sedes en una fila, regla en la "i", una fila por alumno con el número repetido en gris para los empatados, y la fila propia como última fila resaltada. Sin estelas oscuras ni tablas que se deslizan. Con tres tablas o más el control de dos botones no alcanza: el UI-SPEC define cómo crece (D-10).
 - **D-27:** **Novedades se queda en Mi Templo** y el movimiento público de regalos no entra (era de la fase 216, que esta absorbe). Franco no pidió moverlos.
 
 ### Claude's Discretion
@@ -125,7 +126,7 @@ Temas que Franco eligió no discutir. Quedan a criterio de Claude y se le muestr
 ### Sketches
 - `.planning/sketches/039-encuentros-app/` — tarjeta A "La plaza" del encuentro, que se reusa
 - `.planning/sketches/042-oraculo-y-barra/` — barra con Ágora y pantalla provisoria
-- `.planning/sketches/043-agora-olimpo-y-encuentros/` — tres armados de Ágora (D-26). Sin variante elegida todavía
+- `.planning/sketches/043-agora-olimpo-y-encuentros/` — armados de Ágora (D-26). Elegida la variante D (D-28); el README lista los textos propuestos y el hallazgo de la numeración
 
 </canonical_refs>
 
