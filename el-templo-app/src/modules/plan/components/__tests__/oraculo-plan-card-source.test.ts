@@ -78,7 +78,7 @@ describe('OraculoPlanCard: envuelve a Tu plan en terracota (lectura del .vue)', 
   })
 
   it('la raíz es la que emite open al tocar cualquier parte de la tarjeta (D-10)', () => {
-    const root = CARD.template.trimStart().match(/^<div\b[^>]*>/)?.[0] ?? ''
+    const root = CARD.template.match(/^\s*<template>\s*(<div\b[^>]*>)/)?.[1] ?? ''
     expect(root).toContain('class="oraculo-plan"')
     expect(root).toContain(`@click="emit('open')"`)
   })

@@ -64,19 +64,19 @@ describe('oraculo-copy: nada sin usar', () => {
 
   it('el recorrido de archivos encontró código de la app', () => {
     expect(files.length).toBeGreaterThan(100)
-    expect(usage).toContain('NoveltyDot')
+    expect(usage.includes('NoveltyDot')).toBe(true)
   })
 
   for (const [name, value] of Object.entries(copy)) {
     if (value !== null && typeof value === 'object') {
       for (const key of Object.keys(value)) {
         it(`${name}.${key} se usa en la app`, () => {
-          expect(usage).toContain(`${name}.${key}`)
+          expect(usage.includes(`${name}.${key}`), `${name}.${key} sin uso`).toBe(true)
         })
       }
     } else {
       it(`${name} se usa en la app`, () => {
-        expect(usage).toContain(name)
+        expect(usage.includes(name), `${name} sin uso`).toBe(true)
       })
     }
   }

@@ -21,8 +21,6 @@ export interface TimelinePill {
   icon?: 'check' | 'pause' | 'schedule'
 }
 
-export type CurrentState = 'paused' | 'expiring'
-
 export interface CurrentNode {
   kind: 'current'
   name: string
@@ -33,16 +31,6 @@ export interface CurrentNode {
   /** 0..100, o null si no hay fin de período para medirlo. */
   progress: number | null
   pill: TimelinePill | null
-  /** "Del 1 nov al 30 nov" o "Desde el 1 nov": el rango solo, sin los días. */
-  range: string
-  /** Días hasta el fin: 0 = vence hoy, negativo = fin ya pasado, null = sin fecha de fin. */
-  daysLeft: number | null
-  /** "quedan 12 días" / "queda 1 día" / "vence hoy". Null sin fin o con el fin ya pasado. */
-  daysLeftLabel: string | null
-  /** Saldo de un pase especial con tope. Null en cualquier otro plan. */
-  classesLeft: number | null
-  /** Lo que explica la pill: "En pausa…" ('paused') o "Vence pronto" ('expiring'). Null sin pill. */
-  state: CurrentState | null
 }
 
 export interface GapNode {
@@ -77,15 +65,7 @@ export interface TimelineCta {
 
 export type PlanTimelineModel =
   | { kind: 'timeline'; kicker: 'Tu plan'; nodes: TimelineNode[] }
-  | {
-      kind: 'no-plan'
-      kicker: 'Tu plan'
-      title: string
-      text: string
-      /** Fecha corta en que venció el último plan ("26 nov"). Null si no tenía fecha de fin. */
-      expiredOn: string | null
-      cta: TimelineCta
-    }
+  | { kind: 'no-plan'; kicker: 'Tu plan'; title: string; text: string; cta: TimelineCta }
   | { kind: 'welcome'; kicker: 'Bienvenido'; title: string; text: string; cta: TimelineCta }
 
 const NO_RENEWAL_TEXT =
@@ -148,19 +128,12 @@ function currentProgress(item: PlanSummaryItem, daysLeft: number | null): number
   return clampPercent((100 * daysLeft) / total)
 }
 
-/** Qué explica la pill. La pausa gana. La pill se arma a partir de este estado: no se separan. */
-function currentState(item: PlanSummaryItem, daysLeft: number | null): CurrentState | null {
-  if (item.status === 'paused') return 'paused'
-  if (!isSpecial(item) && daysLeft !== null && daysLeft <= EXPIRING_SOON_DAYS) return 'expiring'
-  return null
-}
-
 function currentPill(
   item: PlanSummaryItem,
-  state: CurrentState | null,
+  daysLeft: number | null,
   today: string,
 ): TimelinePill | null {
-  if (state === 'paused') {
+  if (item.status === 'paused') {
     return {
       text: item.pauseEndDate
         ? `En pausa hasta el ${formatShortDateEs(item.pauseEndDate, today)}`
@@ -169,28 +142,26 @@ function currentPill(
       icon: 'pause',
     }
   }
-  if (state === 'expiring') return { text: 'Vence pronto', tone: 'low', icon: 'schedule' }
+  if (!isSpecial(item) && daysLeft !== null && daysLeft <= EXPIRING_SOON_DAYS) {
+    return { text: 'Vence pronto', tone: 'low', icon: 'schedule' }
+  }
   return null
 }
 
 function buildCurrent(item: PlanSummaryItem, today: string): CurrentNode {
   const daysLeft = item.endDate === null ? null : daysBetween(today, item.endDate)
-  const range = periodRange(item, today)
   // Fin ya pasado (pausa con fecha vieja): no se cuenta un vencimiento que no aplica.
-  const daysLeftLabel = daysLeft === null || daysLeft < 0 ? null : daysLeftText(daysLeft)
-  const state = currentState(item, daysLeft)
+  const period =
+    daysLeft === null || daysLeft < 0
+      ? periodRange(item, today)
+      : `${periodRange(item, today)} · ${daysLeftText(daysLeft)}`
   return {
     kind: 'current',
     name: item.planName,
     meta: currentMeta(item),
-    period: daysLeftLabel === null ? range : `${range} · ${daysLeftLabel}`,
+    period,
     progress: currentProgress(item, daysLeft),
-    pill: currentPill(item, state, today),
-    range,
-    daysLeft,
-    daysLeftLabel,
-    classesLeft: hasClassBalance(item) ? item.classesRemaining : null,
-    state,
+    pill: currentPill(item, daysLeft, today),
   }
 }
 
@@ -246,14 +217,14 @@ export function buildPlanTimeline(summary: PlanSummary, today: string): PlanTime
 
   const last = history[0]
   if (last) {
-    const expiredOn = last.endDate ? formatShortDateEs(last.endDate, today) : null
-    const venció = expiredOn ? ` venció el ${expiredOn}.` : ' venció.'
+    const venció = last.endDate
+      ? ` venció el ${formatShortDateEs(last.endDate, today)}.`
+      : ' venció.'
     return {
       kind: 'no-plan',
       kicker: 'Tu plan',
       title: 'Sin plan activo',
       text: `Tu último plan, ${last.planName},${venció}`,
-      expiredOn,
       cta: {
         label: 'Renovar por WhatsApp',
         message: `Hola! Quiero renovar mi plan ${last.planName}.`,

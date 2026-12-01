@@ -1,12 +1,9 @@
 <template>
   <q-page class="guia-home">
-    <div class="guia-home__hub">
-      <!-- Título de la pantalla: elección provisoria (DP-7). Sacarlo es ponerle a este bloque la clase de solo lector de pantalla; el h1 se conserva. -->
-      <header class="oraculo__title">
-        <h1 class="oraculo__h1">{{ ORACULO_TAB_LABEL }}</h1>
-        <p class="oraculo__sub">{{ ORACULO_SUBTITLE }}</p>
-      </header>
+    <!-- Sin título visible (D-22): el h1 es solo para lector de pantalla. -->
+    <h1 class="guia-home__sr">{{ ORACULO_TAB_LABEL }}</h1>
 
+    <div class="guia-home__hub">
       <!-- Tarjeta de planes: solo dibuja el modelo. Al tocarla va a Planes (D-10). -->
       <OraculoPlanCard :model="planCard" @open="abrirPlanes" />
 
@@ -58,11 +55,8 @@
 /**
  * Fase 220: esta página es la portada de Oráculo (conserva el nombre de archivo y la ruta
  * `guia-inicio`, DP-2 y DP-21). Existe siempre, con o sin ANATOMIA_ALUMNOS_ENABLED (DP-6): apagado
- * solo se oculta la tarjeta "Tus músculos". Orden fijo para todos (D-08): título, tarjeta de planes,
- * "Empezá acá", "Tus músculos".
- *
- * El título es un bloque aparte (elección provisoria, DP-7): sacarlo es ponerle al `<header>` la clase
- * de solo lector de pantalla; el `<h1>` se conserva.
+ * solo se oculta la tarjeta "Tus músculos". Orden fijo para todos (D-08): tarjeta de planes,
+ * "Empezá acá", "Tus músculos". Sin título visible (D-22): el `<h1>` queda solo para lector de pantalla.
  *
  * Fase 200 D12 (sketch 020 "Síntesis"): las dos tarjetas de hoy. D13: "Ver la guía" va a la ruta
  * `guia`, que sigue siendo las historias de siempre.
@@ -76,7 +70,7 @@ import BodyFigure from 'src/components/anatomy/BodyFigure.vue'
 import NoveltyDot from 'src/components/NoveltyDot.vue'
 import OraculoPlanCard from 'src/modules/plan/components/OraculoPlanCard.vue'
 import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
-import { ORACULO_SUBTITLE, ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
+import { ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { NOCHE_GRADIENT, sceneBackgroundStyle } from 'src/constants/sceneVeil'
 import { branchToday } from 'src/modules/plan/utils/branch-today'
 import { buildPlanCard } from 'src/modules/plan/utils/plan-card'
@@ -177,29 +171,16 @@ function abrirTuCuerpo(): void {
   background-color: transparent;
 }
 
-// Título de la pantalla: elección provisoria, todo el título vive en este bloque.
-.oraculo__title {
-  flex: none;
-  padding: 0 4px;
-}
-
-.oraculo__h1 {
-  margin: 0;
-  font-family: 'Cinzel', serif;
-  font-weight: 700;
-  font-size: 28px;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  color: $pd-ink;
-}
-
-.oraculo__sub {
-  margin: 4px 0 0;
-  font-family: 'Geologica', sans-serif;
-  font-weight: 400;
-  font-size: 14px;
-  line-height: 1.4;
-  color: $pd-ink-2;
+.guia-home__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 // El hub crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su contenido:

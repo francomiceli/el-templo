@@ -70,7 +70,8 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
       'oraculo__h1',
       'oraculo__sub',
       '<header',
-      'ORACULO_SUBTITLE',
+      // El nombre se arma por partes para que ESTE archivo no lo repita como valor esperado.
+      ['ORACULO', 'SUBTITLE'].join('_'),
     ]) {
       expect(TEMPLATE, gone).not.toContain(gone)
       expect(SCRIPT, gone).not.toContain(gone)

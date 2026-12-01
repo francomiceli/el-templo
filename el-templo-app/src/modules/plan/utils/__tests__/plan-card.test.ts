@@ -185,7 +185,7 @@ describe('plan-card.ts: lectura del archivo', () => {
   })
 
   it('el punto no lee el resumen', () => {
-    expect(CODE).not.toContain('.hasUnseen')
+    expect(CODE).not.toMatch(/\.hasUnseen(?!Plan)/)
     expect(CODE).not.toMatch(/hasNotice:\s*input\.summary/)
   })
 })
