@@ -7,10 +7,7 @@
     @click="emit('open')"
   >
     <span class="oraculo-plan__in">
-      <span class="oraculo-plan__kicker">
-        {{ model.label }}
-        <NoveltyDot v-if="model.dot" />
-      </span>
+      <span class="oraculo-plan__kicker"> {{ model.label }}<NoveltyDot v-if="model.dot" /> </span>
       <span v-if="model.title !== null" class="oraculo-plan__ttl">{{ model.title }}</span>
       <span v-else class="oraculo-plan__skel oraculo-plan__skel--ttl" aria-hidden="true" />
       <span v-if="model.situation !== null" class="oraculo-plan__sit">{{ model.situation }}</span>

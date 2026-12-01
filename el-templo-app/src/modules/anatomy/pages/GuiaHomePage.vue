@@ -1,8 +1,15 @@
 <template>
   <q-page class="guia-home">
-    <h1 class="guia-home__sr">Guía</h1>
-
     <div class="guia-home__hub">
+      <!-- Título de la pantalla: elección provisoria (DP-7). Sacarlo es ponerle a este bloque la clase de solo lector de pantalla; el h1 se conserva. -->
+      <header class="oraculo__title">
+        <h1 class="oraculo__h1">{{ ORACULO_TAB_LABEL }}</h1>
+        <p class="oraculo__sub">{{ ORACULO_SUBTITLE }}</p>
+      </header>
+
+      <!-- Tarjeta de planes: solo dibuja el modelo. Al tocarla va a Planes (D-10). -->
+      <OraculoPlanCard :model="planCard" @open="abrirPlanes" />
+
       <!-- Empezá acá: oscura con la foto de las barras. Abre las historias de siempre (ruta `guia`). -->
       <button
         type="button"
@@ -11,7 +18,9 @@
         @click="abrirHistorias"
       >
         <span class="guia-home__in">
-          <span class="guia-home__kicker guia-home__kicker--dark">Empezá acá</span>
+          <span class="guia-home__kicker guia-home__kicker--dark"
+            >Empezá acá<NoveltyDot v-if="notices.intro"
+          /></span>
           <span class="guia-home__ttl">Cómo es entrenar en El Templo</span>
           <span class="guia-home__txt guia-home__txt--dark">
             Tu semana, las clases, los niveles. 7 historias cortas.
@@ -21,8 +30,13 @@
         </span>
       </button>
 
-      <!-- Tus músculos: blanca con el cuerpo encendido asomando a la derecha. -->
-      <button type="button" class="guia-home__card guia-home__card--cuerpo" @click="abrirTuCuerpo">
+      <!-- Tus músculos: blanca con el cuerpo encendido asomando a la derecha. Con el interruptor de anatomía apagado la portada igual existe, y esta tarjeta no (la ruta `tu-cuerpo` no se registra). -->
+      <button
+        v-if="showTusMusculos"
+        type="button"
+        class="guia-home__card guia-home__card--cuerpo"
+        @click="abrirTuCuerpo"
+      >
         <span class="guia-home__fig" aria-hidden="true">
           <BodyFigure side="front" :lit="[]" :roles="HUB_ROLES" :height="380" />
         </span>
@@ -42,15 +56,84 @@
 
 <script setup lang="ts">
 /**
- * Fase 200 D12 (sketch 020 "Síntesis"): portada de la Guía con dos cards de media pantalla. Solo
- * existe con ANATOMIA_ALUMNOS_ENABLED (la ruta `guia-inicio` no se registra apagado). D13: "Ver la
- * guía" va a la ruta `guia`, que sigue siendo las historias de siempre.
+ * Fase 220: esta página es la portada de Oráculo (conserva el nombre de archivo y la ruta
+ * `guia-inicio`, DP-2 y DP-21). Existe siempre, con o sin ANATOMIA_ALUMNOS_ENABLED (DP-6): apagado
+ * solo se oculta la tarjeta "Tus músculos". Orden fijo para todos (D-08): título, tarjeta de planes,
+ * "Empezá acá", "Tus músculos".
+ *
+ * El título es un bloque aparte (elección provisoria, DP-7): sacarlo es ponerle al `<header>` la clase
+ * de solo lector de pantalla; el `<h1>` se conserva.
+ *
+ * Fase 200 D12 (sketch 020 "Síntesis"): las dos tarjetas de hoy. D13: "Ver la guía" va a la ruta
+ * `guia`, que sigue siendo las historias de siempre.
+ *
+ * Esta página carga el resumen del plan, arma el modelo y navega; la tarjeta solo dibuja. Nunca marca
+ * el plan como "visto" (D-13): eso lo hace Planes al abrirse.
  */
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BodyFigure from 'src/components/anatomy/BodyFigure.vue'
+import NoveltyDot from 'src/components/NoveltyDot.vue'
+import OraculoPlanCard from 'src/modules/plan/components/OraculoPlanCard.vue'
+import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
+import { ORACULO_SUBTITLE, ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { NOCHE_GRADIENT, sceneBackgroundStyle } from 'src/constants/sceneVeil'
+import { branchToday } from 'src/modules/plan/utils/branch-today'
+import { buildPlanCard } from 'src/modules/plan/utils/plan-card'
+import { MEMBER_STATE_MAX_AGE_MS, useUserStore } from 'src/stores/useUserStore'
+import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
+import { oraculoNotices } from 'src/utils/nav-tabs'
+import { createLogger } from 'src/utils/logger'
 
+const log = createLogger('GuiaHomePage')
 const router = useRouter()
+const userStore = useUserStore()
+const planSummaryStore = usePlanSummaryStore()
+
+// Sin el interruptor, la ruta `tu-cuerpo` no existe: la tarjeta tampoco.
+const showTusMusculos = ANATOMIA_ALUMNOS_ENABLED
+
+// Los avisos salen de la MISMA función y con las mismas entradas que el botón de la barra, así la
+// tarjeta y el botón nunca se contradicen.
+const notices = computed(() =>
+  oraculoNotices({
+    role: userStore.profile?.role ?? null,
+    introStoriesSeenAt: userStore.profile?.introStoriesSeenAt,
+    memberSince: userStore.profile?.memberSince,
+    hasUnseenPlanUpdate: userStore.planStatus?.hasUnseenPlanUpdate,
+    now: new Date(),
+  }),
+)
+
+const today = computed(() => branchToday(userStore.profile))
+
+const planCard = computed(() =>
+  buildPlanCard({
+    summary: planSummaryStore.summary,
+    today: today.value,
+    loadFailed: planSummaryStore.lastLoadOk === false,
+    hasUnseenPlan: notices.value.plan,
+  }),
+)
+
+async function cargarPlan(): Promise<void> {
+  const result = await planSummaryStore.load()
+  if (result.status === 'ok') {
+    // El servidor no tiene nada sin ver: un aviso viejo en memoria no corresponde. Solo memoria.
+    if (!result.summary.hasUnseen) userStore.clearPlanUpdateUnseen()
+  } else if (result.status === 'error') {
+    log.warn('No se pudo cargar el resumen del plan en Oráculo', { error: result.message })
+  }
+  // 'stale': se deslogueó a mitad de pedido, no se toca nada.
+}
+
+// Se carga en CADA entrada a la portada. Con un resumen en memoria la tarjeta lo muestra al instante
+// y se actualiza sola cuando llega el nuevo. El aviso de plan sale del mismo estado que usan Mi
+// Templo, Entrenar y Perfil.
+onMounted(() => {
+  void userStore.ensureMemberState({ maxAgeMs: MEMBER_STATE_MAX_AGE_MS })
+  void cargarPlan()
+})
 
 // Misma foto y velo que la Guía (`/bars-open.webp`, sin URLs nuevas).
 const fotoStyle = sceneBackgroundStyle(NOCHE_GRADIENT)
@@ -67,6 +150,10 @@ const HUB_ROLES: Record<string, 'fuerte' | 'sostiene'> = {
   hamstring: 'sostiene',
   obliques: 'sostiene',
   calves: 'sostiene',
+}
+
+function abrirPlanes(): void {
+  void router.push({ name: 'planes' })
 }
 
 function abrirHistorias(): void {
@@ -90,34 +177,52 @@ function abrirTuCuerpo(): void {
   background-color: transparent;
 }
 
-.guia-home__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+// Título de la pantalla: elección provisoria, todo el título vive en este bloque.
+.oraculo__title {
+  flex: none;
+  padding: 0 4px;
 }
 
-// Las dos cards se reparten el alto disponible (flex 1 con base 0: nunca empujan al q-page).
+.oraculo__h1 {
+  margin: 0;
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  color: $pd-ink;
+}
+
+.oraculo__sub {
+  margin: 4px 0 0;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.4;
+  color: $pd-ink-2;
+}
+
+// El hub crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su contenido:
+// con poco alto la página scrollea con el scroll normal de `q-page` (DP-11). Las dos tarjetas de hoy
+// se reparten lo que sobra por partes iguales (flex 1 con base 0) y miden al menos 248.
 .guia-home__hub {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
   padding: 14px;
 }
 
+// `display: flex` en columna + `flex: 1 1 auto` en `__in` (DP-31): cuando el alto de la tarjeta sale del
+// mínimo (248) y no de un alto definido, `height: 100%` no se resuelve y el botón dejaría de quedar
+// pegado abajo. Sin cambio de aspecto buscado.
 .guia-home__card {
   position: relative;
-  display: block;
+  display: flex;
   flex: 1 1 0;
+  flex-direction: column;
   width: 100%;
-  min-height: 0;
+  min-height: 248px;
   padding: 0;
   overflow: hidden;
   border: 1px solid $pd-light-line;
@@ -146,6 +251,7 @@ function abrirTuCuerpo(): void {
   position: relative;
   z-index: 2;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   height: 100%;
   padding: 20px 18px 18px;
