@@ -575,7 +575,7 @@ describe("Fase 221-12: aviso del lunes del Olimpo", () => {
         const pantalla = await servicio.getBoard(
           ENC_CTX,
           persona.id,
-          { sede: "todas", semana: "pasada" },
+          { sede: "todas", periodo: "pasada" },
           now,
         );
         expect(pantalla.board?.me?.kind).toBe("puesto");

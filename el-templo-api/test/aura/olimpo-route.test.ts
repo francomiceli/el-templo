@@ -6,7 +6,7 @@
  *
  *   Acceso (D-17, reciprocidad)
  *     - visible con plan: ve; oculto, menor y sin plan: reciben el motivo y NINGÚN
- *       nombre, ni tablas, ni sedes, ni semanas; el equipo ve y no figura; sin
+ *       nombre, ni tablas, ni sedes, ni períodos; el equipo ve y no figura; sin
  *       token 401.
  *   Sedes (COM-02, D-12, DP-22)
  *     - plan de una sede: la suya y "Todas las sedes"; plan de todas las sedes:
@@ -63,6 +63,10 @@ import {
   olimpoWeekWindow,
   type OlimpoWeekWindow,
 } from "../../src/modules/aura/olimpo-week";
+import {
+  olimpoMonthWindow,
+  type OlimpoPeriodWindow,
+} from "../../src/modules/aura/olimpo-period";
 import type { OlimpoResponse } from "../../src/modules/aura/olimpo-service";
 import { CONSENT_CUTOFF_SETTING_KEY } from "../../src/modules/scheduling/community-consent";
 import { COMMUNITY_CONSENT_CURRENT_VERSION } from "../../src/modules/scheduling/community-consent-text";
@@ -379,6 +383,19 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
     await fila(p.id, { amount, createdAt: en(window, offset) });
   }
 
+  /** Suma `amount` de asistencia el día `dia` (YYYY-MM-DD) a mediodía de la zona (D-29). */
+  async function sumaEn(
+    p: Persona,
+    amount: number,
+    dia: string,
+    zone = tz,
+  ): Promise<void> {
+    await fila(p.id, {
+      amount,
+      createdAt: buildClassDateTime(dia, "12:00", zone),
+    });
+  }
+
   // ── Pedidos ────────────────────────────────────────────────────────────────
 
   function pedir(
@@ -414,7 +431,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
     expect(body.access).toEqual({ canSee: false, reason });
     expect(body.tables).toEqual([]);
     expect(body.scopes).toEqual([]);
-    expect(body.weeks).toEqual([]);
+    expect(body.periods).toEqual([]);
     expect(body.selected).toBeNull();
     expect(body.board).toBeNull();
   }
@@ -538,7 +555,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
     ];
 
     it.each(SIN_VER)(
-      "$titulo: recibe el motivo y ningún nombre, ni tablas, ni sedes, ni semanas",
+      "$titulo: recibe el motivo y ningún nombre, ni tablas, ni sedes, ni períodos",
       async ({ reason, perfil, plan, menor }) => {
         const otros = [await alumno(), await alumno(), await alumno()];
         for (const o of otros) await suma(o, 50);
@@ -585,7 +602,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
   // ── Selección y sedes (COM-01, COM-02, D-12, DP-22) ────────────────────────
 
   describe("sedes y selección", () => {
-    it("sin parámetros: la primera tabla, su sede y esta semana, con las tablas y las semanas del registro", async () => {
+    it("sin parámetros: la primera tabla, su sede y esta semana, con las tablas (y su período) y los períodos de la tabla", async () => {
       const yo = await alumno();
 
       const { body } = await ver(yo);
@@ -593,19 +610,24 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       expect(body.selected).toEqual({
         table: "semana",
         scope: String(branchAr),
-        week: "esta",
+        period: "esta",
       });
       expect(body.tables).toEqual(
-        OLIMPO_TABLES.map(({ key, name, blurb, rule }) => ({
+        OLIMPO_TABLES.map(({ key, name, blurb, rule, period }) => ({
           key,
           name,
           blurb,
           rule,
+          period,
         })),
       );
-      expect(body.weeks).toEqual([
-        { key: "esta", monday: esta.monday },
-        { key: "pasada", monday: pasada.monday },
+      expect(body.periods).toEqual([
+        { key: "esta", start: esta.monday, end: addDays(esta.monday, 6) },
+        {
+          key: "pasada",
+          start: pasada.monday,
+          end: addDays(pasada.monday, 6),
+        },
       ]);
     });
 
@@ -700,9 +722,17 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         400,
       );
       expect((await pedir(yo.token, { sede: "abc" })).statusCode).toBe(400);
-      expect((await pedir(yo.token, { semana: "futura" })).statusCode).toBe(
+      expect((await pedir(yo.token, { periodo: "futuro" })).statusCode).toBe(
         400,
       );
+      expect((await pedir(yo.token, { tabla: "mes" })).statusCode).toBe(200);
+    });
+
+    it("el parámetro viejo de la semana ya no existe: se ignora y no cambia el período", async () => {
+      const yo = await alumno();
+      const viejo = ["sema", "na"].join("");
+      const { body } = await ver(yo, { [viejo]: "pasada" });
+      expect(body.selected?.period).toBe("esta");
     });
 
     it("'todas' suma a los alumnos de dos sedes y la sede concreta solo a los suyos", async () => {
@@ -1052,7 +1082,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       ]);
     });
 
-    it("semana pasada: figura quien sumó la semana anterior y no quien sumó solo esta; el lunes de cada semana llega en la respuesta", async () => {
+    it("semana pasada: figura quien sumó la semana anterior y no quien sumó solo esta; el primer y el último día de cada semana llegan en la respuesta", async () => {
       const soloPasada = await alumno();
       const soloEsta = await alumno();
       const ambas = await alumno();
@@ -1070,18 +1100,360 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       await suma(ambas, 7, 3, esta);
       await suma(ocultoHoy, 50, 1, pasada);
 
-      const anterior = (await ver(yo, { semana: "pasada" })).body;
-      expect(anterior.selected?.week).toBe("pasada");
+      const anterior = (await ver(yo, { periodo: "pasada" })).body;
+      expect(anterior.selected?.period).toBe("pasada");
       expect(nombres(anterior)).toEqual([soloPasada.nombre, ambas.nombre]);
       expect(anterior.board?.rows.map((r) => r.aura)).toEqual([10, 5]);
-      expect(anterior.weeks).toEqual([
-        { key: "esta", monday: esta.monday },
-        { key: "pasada", monday: pasada.monday },
+      expect(anterior.periods).toEqual([
+        { key: "esta", start: esta.monday, end: addDays(esta.monday, 6) },
+        {
+          key: "pasada",
+          start: pasada.monday,
+          end: addDays(pasada.monday, 6),
+        },
       ]);
 
-      const actual = (await ver(yo, { semana: "esta" })).body;
+      const actual = (await ver(yo, { periodo: "esta" })).body;
       expect(nombres(actual)).toEqual([soloEsta.nombre, ambas.nombre]);
       expect(actual.board?.rows.map((r) => r.aura)).toEqual([20, 7]);
+    });
+  });
+
+  // ── Tabla mensual (D-29) ───────────────────────────────────────────────────
+
+  describe("tabla mensual (D-29)", () => {
+    const MADRID = "Europe/Madrid";
+    let mesEsta: OlimpoPeriodWindow;
+    let mesPasada: OlimpoPeriodWindow;
+    let mesEstaEs: OlimpoPeriodWindow;
+    const MES = { tabla: "mes" };
+    const MES_Y_SEDE: Array<Record<string, string>> = [
+      { tabla: "mes" },
+      { tabla: "mes", sede: "todas" },
+    ];
+
+    beforeAll(() => {
+      const now = new Date();
+      mesEsta = olimpoMonthWindow(tz, now, "esta");
+      mesPasada = olimpoMonthWindow(tz, now, "pasada");
+      mesEstaEs = olimpoMonthWindow(MADRID, now, "esta");
+    });
+
+    it("las tres tablas y su período: la mensual elige el mes y sus fechas; la semanal y la recibida, la semana", async () => {
+      const yo = await alumno();
+
+      const mes = (await ver(yo, MES)).body;
+      expect(mes.tables.map((t) => [t.key, t.period])).toEqual([
+        ["semana", "week"],
+        ["recibida", "week"],
+        ["mes", "month"],
+      ]);
+      expect(mes.selected).toEqual({
+        table: "mes",
+        scope: String(branchAr),
+        period: "esta",
+      });
+      expect(mes.periods).toEqual([
+        { key: "esta", start: mesEsta.start, end: mesEsta.end },
+        { key: "pasada", start: mesPasada.start, end: mesPasada.end },
+      ]);
+      expect(mesEsta.start.endsWith("-01")).toBe(true);
+
+      const recibida = (await ver(yo, { tabla: "recibida" })).body;
+      expect(recibida.periods).toEqual([
+        { key: "esta", start: esta.monday, end: addDays(esta.monday, 6) },
+        {
+          key: "pasada",
+          start: pasada.monday,
+          end: addDays(pasada.monday, 6),
+        },
+      ]);
+    });
+
+    it("Aura del mes suma todo el mes: los días 1, 15 y el último suman 18, y la semanal no llega", async () => {
+      const yo = await alumno();
+      const p = await alumno();
+      await sumaEn(p, 5, mesEsta.start);
+      await sumaEn(p, 6, addDays(mesEsta.start, 14));
+      await sumaEn(p, 7, mesEsta.end);
+
+      const mes = (await ver(yo, MES)).body;
+      expect(nombres(mes)).toEqual([p.nombre]);
+      expect(mes.board?.rows.map((r) => r.aura)).toEqual([18]);
+
+      const semana = (await ver(yo, { tabla: "semana" })).body;
+      for (const r of semana.board?.rows ?? []) {
+        expect(r.aura).toBeLessThan(18);
+      }
+    });
+
+    it("'Este mes' y 'Mes pasado': cada fila cae en su mes y selected.period acompaña", async () => {
+      const yo = await alumno();
+      const soloPasado = await alumno();
+      const soloEste = await alumno();
+      await sumaEn(soloPasado, 10, addDays(mesPasada.start, 9));
+      await sumaEn(soloEste, 20, mesEsta.start);
+
+      const pasado = (await ver(yo, { ...MES, periodo: "pasada" })).body;
+      expect(pasado.selected?.period).toBe("pasada");
+      expect(nombres(pasado)).toEqual([soloPasado.nombre]);
+
+      const actual = (await ver(yo, { ...MES, periodo: "esta" })).body;
+      expect(actual.selected?.period).toBe("esta");
+      expect(nombres(actual)).toEqual([soloEste.nombre]);
+    });
+
+    it("el mes empieza a la medianoche de la sede de quien mira, en Buenos Aires y en España", async () => {
+      const yo = await alumno();
+      const justo = await alumno();
+      const antes = await alumno();
+      await fila(justo.id, { amount: 10, createdAt: mesEsta.from });
+      await fila(antes.id, {
+        amount: 20,
+        createdAt: new Date(mesEsta.from.getTime() - 1000),
+      });
+
+      const actual = (await ver(yo, MES)).body;
+      expect(nombres(actual)).toEqual([justo.nombre]);
+      const pasado = (await ver(yo, { ...MES, periodo: "pasada" })).body;
+      expect(nombres(pasado)).toEqual([antes.nombre]);
+
+      const yoEs = await alumno({ branchId: branchEs });
+      const justoEs = await alumno({ branchId: branchEs });
+      const antesEs = await alumno({ branchId: branchEs });
+      await fila(justoEs.id, { amount: 10, createdAt: mesEstaEs.from });
+      await fila(antesEs.id, {
+        amount: 20,
+        createdAt: new Date(mesEstaEs.from.getTime() - 1000),
+      });
+
+      const actualEs = (await ver(yoEs, MES)).body;
+      expect(nombres(actualEs)).toEqual([justoEs.nombre]);
+      expect(actualEs.periods[0]).toEqual({
+        key: "esta",
+        start: mesEstaEs.start,
+        end: mesEstaEs.end,
+      });
+      const pasadoEs = (await ver(yoEs, { ...MES, periodo: "pasada" })).body;
+      expect(nombres(pasadoEs)).toEqual([antesEs.nombre]);
+    });
+
+    it.each([
+      {
+        titulo: "oculto (Olimpo apagado)",
+        reason: "oculto",
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        } as Perfil,
+      },
+      {
+        titulo: "menor de 18",
+        reason: "menor",
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: true,
+        } as Perfil,
+        menor: true,
+      },
+      { titulo: "sin plan vigente", reason: "sin_plan", plan: false },
+    ])(
+      "con la tabla del mes, $titulo recibe el motivo y ningún nombre, ni tablas, ni sedes, ni períodos",
+      async ({ reason, perfil, plan, menor }) => {
+        const otros = [await alumno(), await alumno()];
+        for (const o of otros) await sumaEn(o, 50, mesEsta.start);
+        const yo = await alumno({
+          ...(perfil ? { perfil } : {}),
+          ...(plan === undefined ? {} : { plan }),
+          ...(menor ? { nacimiento: yearsAgo(today, 16) } : {}),
+        });
+        await sumaEn(yo, 99, mesEsta.start);
+
+        for (const query of [MES, { ...MES, periodo: "pasada" }]) {
+          const { body, raw } = await ver(yo, query);
+          esVacia(body, reason);
+          for (const o of otros) {
+            expect(raw).not.toContain(o.nombre);
+            expect(raw).not.toContain(o.apellido);
+          }
+        }
+      },
+    );
+
+    it("oculto, menor, 'No acepto', sin consentimiento vigente, sin plan, del equipo y de España con 999 de Aura: ninguno figura en la tabla del mes", async () => {
+      const visibleAlto = await alumno();
+      const yo = await alumno();
+      await sumaEn(visibleAlto, 40, mesEsta.start);
+      await sumaEn(yo, 10, addDays(mesEsta.start, 1));
+
+      const oculto = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        },
+      });
+      const menor = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: true,
+        },
+        nacimiento: yearsAgo(today, 16),
+      });
+      const noAcepto = await alumno({
+        perfil: {
+          communityGeneral: false,
+          communityConsent: "no_acepto",
+          communityConsentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+          communityConsentAt: new Date(),
+        },
+      });
+      const sinConsentimiento = await alumno({ perfil: null });
+      const sinPlan = await alumno({ plan: false });
+      const profe = await equipo();
+      const deEspana = await alumno({ branchId: branchEs });
+      await ponerCorte(today);
+
+      const motivos: Array<[string, Persona]> = [
+        ["oculto", oculto],
+        ["menor", menor],
+        ["no acepto", noAcepto],
+        ["sin consentimiento vigente", sinConsentimiento],
+        ["sin plan", sinPlan],
+        ["equipo", profe],
+        ["otro país", deEspana],
+      ];
+      for (const [, p] of motivos) {
+        await fila(p.id, {
+          amount: 999,
+          createdAt:
+            p === deEspana
+              ? buildClassDateTime(addDays(mesEstaEs.start, 1), "12:00", MADRID)
+              : buildClassDateTime(addDays(mesEsta.start, 1), "12:00", tz),
+        });
+      }
+
+      for (const query of MES_Y_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        for (const [motivo, p] of motivos) {
+          expect(raw, `${motivo} figura en la respuesta`).not.toContain(
+            p.nombre,
+          );
+          expect(raw, `${motivo}: apellido`).not.toContain(p.apellido);
+        }
+        expect(nombres(body)).toEqual([visibleAlto.nombre, yo.nombre]);
+        expect(body.board?.rows.map((r) => r.rank)).toEqual([1, 2]);
+        expect(body.board?.rows.map((r) => r.aura)).toEqual([40, 10]);
+        expect(body.board?.me?.rank).toBe(2);
+      }
+    });
+
+    it("cruce de países con la tabla del mes, en los dos sentidos", async () => {
+      // Argentina mira: no ve al de España ni su sede.
+      const yo = await alumno();
+      const otro = await alumno();
+      const espanol = await alumno({ branchId: branchEs });
+      await sumaEn(yo, 10, mesEsta.start);
+      await sumaEn(otro, 20, mesEsta.start);
+      await sumaEn(espanol, 999, mesEstaEs.start, MADRID);
+
+      for (const query of MES_Y_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        expect(raw).not.toContain(espanol.nombre);
+        expect(nombres(body)).toEqual([otro.nombre, yo.nombre]);
+        expect(body.scopes.map((s) => s.key)).not.toContain(String(branchEs));
+      }
+      expect(
+        (await pedir(yo.token, { ...MES, sede: String(branchEs) })).statusCode,
+      ).toBe(403);
+
+      // España mira: ve a los de España (también al de 999) y no a los de Argentina.
+      const yoEs = await alumno({ branchId: branchEs });
+      const otroEs = await alumno({ branchId: branchEs });
+      await sumaEn(yoEs, 10, mesEstaEs.start, MADRID);
+      await sumaEn(otroEs, 20, mesEstaEs.start, MADRID);
+      for (const query of MES_Y_SEDE) {
+        const { body, raw } = await ver(yoEs, query);
+        for (const p of [yo, otro]) {
+          expect(raw).not.toContain(p.nombre);
+        }
+        expect(nombres(body)).toEqual([
+          espanol.nombre,
+          otroEs.nombre,
+          yoEs.nombre,
+        ]);
+        expect(body.scopes.map((s) => s.key)).not.toContain(String(branchAr));
+      }
+      expect(
+        (await pedir(yoEs.token, { ...MES, sede: String(branchAr) }))
+          .statusCode,
+      ).toBe(403);
+    });
+
+    it("quien se ocultó hoy no figura en 'Mes pasado' aunque haya sumado ese mes (DP-7)", async () => {
+      const yo = await alumno();
+      const visible = await alumno();
+      const ocultoHoy = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        },
+      });
+      await sumaEn(visible, 10, addDays(mesPasada.start, 3));
+      await sumaEn(ocultoHoy, 500, addDays(mesPasada.start, 3));
+
+      const { body, raw } = await ver(yo, { ...MES, periodo: "pasada" });
+      expect(nombres(body)).toEqual([visible.nombre]);
+      expect(raw).not.toContain(ocultoHoy.nombre);
+    });
+
+    it("un alumno de otro gimnasio no figura en la tabla del mes", async () => {
+      const yo = await alumno();
+      const delTemplo = await alumno();
+      await sumaEn(delTemplo, 10, mesEsta.start);
+
+      const gym2 = await seedSecondTenant(app);
+      secondTenantUsed = true;
+      const ctx2 = { tenantId: TENANT_DOS };
+      const socio = gym2.socios[0];
+      await app.db.insert(schema.subscriptions).values(
+        tenantValues(ctx2, {
+          userId: socio.id,
+          planId: gym2.planId,
+          branchId: gym2.branchId,
+          status: "active" as const,
+          startDate: addDays(today, -10),
+          endDate: addDays(today, 10),
+          pricePaid: 15000,
+          currency: "ARS" as const,
+          priceTypeApplied: "regular" as const,
+        }),
+      );
+      await app.db
+        .insert(schema.memberProfiles)
+        .values(tenantValues(ctx2, { userId: socio.id, ...ACEPTO }));
+      const [socioRow] = await app.db
+        .select({ firstName: schema.users.firstName })
+        .from(schema.users)
+        .where(
+          and(tenantWhere(schema.users, ctx2), eq(schema.users.id, socio.id)),
+        );
+      await fila(socio.id, {
+        amount: 999,
+        createdAt: buildClassDateTime(mesEsta.start, "12:00", tz),
+        tenantId: TENANT_DOS,
+      });
+      expect(socioRow.firstName).toBeTruthy();
+
+      for (const query of MES_Y_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        expect(raw).not.toContain(socioRow.firstName as string);
+        expect(nombres(body)).toEqual([delTemplo.nombre]);
+      }
     });
   });
 
@@ -1107,10 +1479,10 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       expect(Object.keys(body).sort()).toEqual([
         "access",
         "board",
+        "periods",
         "scopes",
         "selected",
         "tables",
-        "weeks",
       ]);
       expect(raw).not.toContain(yo.apellido);
       expect(raw).not.toContain(otro.apellido);

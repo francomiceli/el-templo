@@ -2,17 +2,19 @@
 //
 // JSON Schemas de `GET /api/members/aura/olimpo` (fase 221, COM-01 a COM-05).
 //
-// Query: solo claves cerradas (tabla, sede, semana). Ningún id de usuario entra.
+// Query: solo claves cerradas (tabla, sede, periodo). Ningún id de usuario entra.
+// D-29: `periodo` (esta | pasada) significa lo que diga el período de la tabla
+// elegida: la semana o el mes.
 // Respuesta: cada nivel declara TODOS sus campos con `additionalProperties: false`
 // (fast-json-stringify descarta lo que no está declarado, y el schema estricto
 // garantiza que nada más salga del servidor).
 import { OLIMPO_TABLE_KEYS } from "./olimpo-tables";
-import { OLIMPO_WEEK_KEYS, type OlimpoWeekKey } from "./olimpo-week";
+import { OLIMPO_PERIOD_KEYS, type OlimpoPeriodKey } from "./olimpo-period";
 
 export interface OlimpoQuery {
   tabla?: string;
   sede?: string;
-  semana?: OlimpoWeekKey;
+  periodo?: OlimpoPeriodKey;
 }
 
 /**
@@ -30,7 +32,7 @@ const strictObject = (
   additionalProperties: false,
 });
 
-const weekEnum = { type: "string", enum: [...OLIMPO_WEEK_KEYS] };
+const periodEnum = { type: "string", enum: [...OLIMPO_PERIOD_KEYS] };
 
 const olimpoQuerySchema = {
   type: "object",
@@ -38,7 +40,7 @@ const olimpoQuerySchema = {
   properties: {
     tabla: { type: "string", enum: [...OLIMPO_TABLE_KEYS] },
     sede: { type: "string", pattern: "^(todas|[1-9][0-9]{0,9})$" },
-    semana: weekEnum,
+    periodo: periodEnum,
   },
 } as const;
 
@@ -93,6 +95,7 @@ const olimpoResponseSchema = strictObject({
       name: { type: "string" },
       blurb: { type: "string" },
       rule: { type: "string" },
+      period: { type: "string", enum: ["week", "month"] },
     }),
   },
   scopes: {
@@ -103,18 +106,19 @@ const olimpoResponseSchema = strictObject({
       mine: { type: "boolean" },
     }),
   },
-  weeks: {
+  periods: {
     type: "array",
     items: strictObject({
-      key: weekEnum,
-      monday: { type: "string" },
+      key: periodEnum,
+      start: { type: "string" },
+      end: { type: "string" },
     }),
   },
   selected: strictObject(
     {
       table: { type: "string" },
       scope: { type: "string" },
-      week: weekEnum,
+      period: periodEnum,
     },
     true,
   ),

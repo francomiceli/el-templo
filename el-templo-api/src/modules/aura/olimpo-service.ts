@@ -1,8 +1,8 @@
 // Module: aura — lectura del Olimpo (fase 221, COM-01 a COM-05, D-06 a D-17)
 /**
  * Arma la respuesta de `GET /api/members/aura/olimpo`: quién ve el Olimpo, qué
- * sedes puede elegir, qué tablas y semanas hay, y la lista ya ordenada, con su
- * puesto, la marca de empate, el corte en 10 y el puesto propio.
+ * sedes puede elegir, qué tablas hay, los períodos de la tabla elegida y la lista
+ * ya ordenada, con su puesto, la marca de empate, el corte en 10 y el puesto propio.
  *
  * Decisiones que implementa:
  * - D-17 / 218 D-03 (reciprocidad): el servidor decide quién ve el Olimpo. Quien
@@ -15,8 +15,12 @@
  * - D-06 / D-07 / D-14 / D-14b: puestos, empates y corte los reparte `rankOlimpo`.
  *   La respuesta nunca trae más de `OLIMPO_BOARD_SIZE` filas.
  * - D-15: el puesto propio se calcula para quien pide y para nadie más.
- * - D-16 / DP-7: la semana pasada se calcula en el momento, con el mismo código.
- * - DP-8: la semana empieza según la hora de la sede de quien mira.
+ * - D-16 / DP-7: el período pasado se calcula en el momento, con el mismo código.
+ * - DP-8: el período empieza según la hora de la sede de quien mira.
+ * - D-29: cada tabla decide el tamaño de su período (`period`: semana o mes). El
+ *   parámetro `periodo` (esta | pasada) se lee según la tabla elegida, y
+ *   `periods` trae las fechas de ESA tabla (primer y último día, ambos
+ *   incluidos): la app no calcula fechas.
  * - DP-20: el equipo ve el Olimpo y no figura (`me` es null).
  * - DP-22: el servidor arma las sedes que puede ver cada uno; una sede fuera de
  *   esa lista es 403.
@@ -48,11 +52,12 @@ import {
 } from "./olimpo-tables";
 import { weeklyAuraTotals } from "./olimpo-totals";
 import {
-  OLIMPO_WEEK_KEYS,
-  olimpoWeekWindow,
-  type OlimpoWeekKey,
-  type OlimpoWeekWindow,
-} from "./olimpo-week";
+  OLIMPO_PERIOD_KEYS,
+  olimpoPeriodWindow,
+  type OlimpoPeriodKey,
+  type OlimpoPeriodKind,
+  type OlimpoPeriodWindow,
+} from "./olimpo-period";
 
 type DbInstance = MySql2Database<typeof schema>;
 
@@ -96,14 +101,21 @@ export interface OlimpoBoardView {
 
 export interface OlimpoResponse {
   access: { canSee: boolean; reason: OlimpoAccessReasonCode };
-  tables: Array<{ key: string; name: string; blurb: string; rule: string }>;
+  tables: Array<{
+    key: string;
+    name: string;
+    blurb: string;
+    rule: string;
+    period: OlimpoPeriodKind;
+  }>;
   scopes: OlimpoScope[];
-  weeks: Array<{ key: OlimpoWeekKey; monday: string }>;
-  selected: { table: string; scope: string; week: OlimpoWeekKey } | null;
+  /** Los períodos de la tabla ELEGIDA, en el orden esta, pasada. */
+  periods: Array<{ key: OlimpoPeriodKey; start: string; end: string }>;
+  selected: { table: string; scope: string; period: OlimpoPeriodKey } | null;
   board: OlimpoBoardView | null;
 }
 
-/** Quien sumó esa semana Y puede figurar hoy en el Olimpo del país. */
+/** Quien sumó en ese período Y puede figurar hoy en el Olimpo del país. */
 export interface OlimpoCountryEntry {
   userId: number;
   branchId: number | null;
@@ -113,8 +125,8 @@ export interface OlimpoCountryEntry {
 }
 
 /**
- * Los alumnos del país que sumaron Aura en la semana y pueden figurar, con su
- * suma. La usa también el aviso del lunes (plan 12): por eso no recibe a quien
+ * Los alumnos del país que sumaron Aura en el período de la tabla y pueden
+ * figurar, con su suma. La usa también el aviso del lunes (plan 12): por eso no recibe a quien
  * mira.
  *
  * Orden: PRIMERO la suma de la semana (usa el índice de la migración 0368 y trae
@@ -134,15 +146,20 @@ export async function olimpoCountryEntries(
     country: string;
     timezone: string;
     table: OlimpoTableDef;
-    week: OlimpoWeekKey;
+    period: OlimpoPeriodKey;
     now: Date;
   },
 ): Promise<{
-  window: OlimpoWeekWindow;
+  window: OlimpoPeriodWindow;
   members: Map<number, OlimpoMemberRow>;
   entries: OlimpoCountryEntry[];
 }> {
-  const window = olimpoWeekWindow(input.timezone, input.now, input.week);
+  const window = olimpoPeriodWindow(
+    input.table.period,
+    input.timezone,
+    input.now,
+    input.period,
+  );
   const totals = await weeklyAuraTotals(db, ctx, input.table, window);
 
   const withAura: number[] = [];
@@ -224,7 +241,7 @@ function emptyResponse(reason: OlimpoAccessReasonCode): OlimpoResponse {
     access: { canSee: false, reason },
     tables: [],
     scopes: [],
-    weeks: [],
+    periods: [],
     selected: null,
     board: null,
   };
@@ -325,24 +342,29 @@ export class OlimpoService {
     // f. Selección.
     const table = olimpoTable(query.tabla ?? OLIMPO_TABLES[0].key);
     if (!table) throw new BadRequestError("Esa tabla no existe.");
-    const week: OlimpoWeekKey = query.semana ?? "esta";
+    const period: OlimpoPeriodKey = query.periodo ?? "esta";
     const scope = query.sede ?? defaultScope;
     if (!scopes.some((s) => s.key === scope)) {
       throw new ForbiddenError("Esa tabla no está disponible.");
     }
 
-    // g. Las dos semanas, con la hora de la sede de quien mira.
-    const weeks = OLIMPO_WEEK_KEYS.map((key) => ({
-      key,
-      monday: olimpoWeekWindow(state.branchTimezone, now, key).monday,
-    }));
+    // g. Los dos períodos de la tabla elegida, con la hora de la sede de quien mira.
+    const periods = OLIMPO_PERIOD_KEYS.map((key) => {
+      const { start, end } = olimpoPeriodWindow(
+        table.period,
+        state.branchTimezone,
+        now,
+        key,
+      );
+      return { key, start, end };
+    });
 
     // h. La lista del país y el recorte por sede.
     const { members, entries } = await olimpoCountryEntries(this.db, ctx, {
       country: state.branchCountry,
       timezone: state.branchTimezone,
       table,
-      week,
+      period,
       now,
     });
     const inScope =
@@ -420,15 +442,16 @@ export class OlimpoService {
 
     return {
       access: { canSee: true, reason: "ok" },
-      tables: OLIMPO_TABLES.map(({ key, name, blurb, rule }) => ({
+      tables: OLIMPO_TABLES.map(({ key, name, blurb, rule, period }) => ({
         key,
         name,
         blurb,
         rule,
+        period,
       })),
       scopes,
-      weeks,
-      selected: { table: table.key, scope, week },
+      periods,
+      selected: { table: table.key, scope, period },
       board: { rows, cut: ranked.cut, me },
     };
   }

@@ -199,6 +199,9 @@ export async function runOlimpoWeeklyNotice(
   }
   const table = olimpoTable("semana");
   if (!table) throw new Error("Falta la tabla semana del Olimpo");
+  if (table.period !== "week") {
+    throw new Error("El aviso del lunes usa una tabla semanal");
+  }
 
   const notifications = new NotificationService(db, log);
   for (const { country, timezone } of await branchCountryZones(db, ctx)) {
@@ -216,7 +219,7 @@ export async function runOlimpoWeeklyNotice(
       country,
       timezone,
       table,
-      week: "pasada",
+      period: "pasada",
       now,
     });
     const recipients = olimpoTopRanks(entries, OLIMPO_NOTICE_MAX_RANK).filter(
