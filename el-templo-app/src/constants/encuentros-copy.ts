@@ -135,6 +135,14 @@ export function auraPillBefore(amount: number): string {
   return `+${amount} de Aura por anotarte`
 }
 
+/**
+ * Fase 220.1 (UI-SPEC §1): nombre accesible del botón Asisto cuando el pie muestra el Aura de fondo.
+ * El número de fondo es decorativo (aria-hidden): el dato va acá.
+ */
+export function attendWithAura(amount: number): string {
+  return `${ENCUENTROS_COPY.attend}. Sumás ${amount} de Aura`
+}
+
 /** Pastilla de Aura ya anotado. */
 export function auraPillAfter(amount: number): string {
   return `Sumaste ${amount} de Aura por anotarte` // [BORRADOR]

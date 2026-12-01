@@ -84,14 +84,15 @@ export function goingCounter(e: MemberEncuentro): GoingCounter {
 }
 
 /**
- * Cuántas caras lleva el pie de la tarjeta: 3 sin cupo, 2 con cupo; 0 si quien mira no puede ver la
+ * Cuántas caras lleva el pie de la tarjeta: 3 sin cupo y sin Aura de fondo, 2 con cupo o con el Aura
+ * de fondo de la fase 220.1 (UI-SPEC §1: el número necesita lugar); 0 si quien mira no puede ver la
  * lista (oculto o sin plan), está en la espera, el cupo está lleno o la lista todavía no existe.
  * Nunca más caras de las que mandó el servidor.
  */
 export function cardFaceCount(e: MemberEncuentro, state: EncuentroCtaState): number {
   if (!e.viewer.canSeeList || !e.listAvailable) return 0
   if (state === 'espera' || state === 'lleno') return 0
-  const wanted = e.capacity === null ? 3 : 2
+  const wanted = e.capacity === null && asistoAuraBackdrop(e) === null ? 3 : 2
   return Math.min(wanted, e.faces.length)
 }
 
@@ -289,6 +290,19 @@ export function auraPill(e: MemberEncuentro): string | null {
   if (state === 'asisto') return auraPillBefore(e.auraAmount)
   if (state === 'vas' && e.viewer.auraEarned > 0) return auraPillAfter(e.viewer.auraEarned)
   return null
+}
+
+/**
+ * Fase 220.1 (D-09, D-10): el Aura que el pie de la tarjeta muestra de fondo en la zona del botón
+ * "Asisto", o null si no corresponde mostrar nada. Solo cuando el botón que se ve es "Asisto" (reusa
+ * `encuentroCtaState` a propósito: no puede haber fondo de "Asisto" con otro botón a la vista), el
+ * encuentro no es reservable y da más de 0. Se escribe `!(auraAmount > 0)` para que `NaN` también dé
+ * null. El número es el Aura real del encuentro (`auraAmount`), nunca uno escrito a mano. La tarjeta
+ * de Ágora (fase 221) lo hereda (D-11). `auraPill` es la pastilla de la PÁGINA del encuentro y no cambia.
+ */
+export function asistoAuraBackdrop(e: MemberEncuentro): number | null {
+  if (e.mode === 'reservable' || !(e.auraAmount > 0)) return null
+  return encuentroCtaState(e) === 'asisto' ? e.auraAmount : null
 }
 
 /** Etiqueta de a quién está abierto el encuentro. */
