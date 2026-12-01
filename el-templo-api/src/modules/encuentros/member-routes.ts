@@ -2,6 +2,8 @@
 //
 // Registradas bajo `/api/members/encuentros`:
 //   GET    /next           el próximo encuentro (tarjeta de Mi Templo)
+//   GET    /unseen-count   cuántos encuentros nuevos de su país no vio (punto de Ágora)
+//   POST   /seen           marca que entró a Ágora (apaga el punto)
 //   GET    /:id            la página de un encuentro
 //   GET    /:id/attendees  quiénes van (solo modo "Asisto")
 //   POST   /:id/attend     "Asisto" (con `waitlist: true` pide la lista de espera)
@@ -20,14 +22,18 @@ import { attachCountryScope } from "../shared/country-scope";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
+import { markAgoraSeen, unseenEncuentroIds } from "./agora-seen";
 import { sendEncuentroError } from "./errors";
 import { EncuentrosMemberReadService } from "./member-read-service";
+import { loadMemberViewer } from "./queries";
 import {
   memberAttendSchema,
   memberAttendeesSchema,
   memberDetailSchema,
   memberLeaveSchema,
   memberNextSchema,
+  memberSeenSchema,
+  memberUnseenCountSchema,
   type AdminIdParams,
   type AttendBody,
 } from "./schemas";
@@ -53,6 +59,66 @@ export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
       sendEncuentroError(err, reply, request.log, "encuentros.member.next");
     }
   });
+
+  // GET /unseen-count — cuántos encuentros nuevos del país no vio (221 D-24). Va
+  // ANTES de `/:id`. Del equipo (no es alumno): 0. Sin nombres ni fotos.
+  fastify.get(
+    "/unseen-count",
+    { schema: memberUnseenCountSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(
+          request.scope,
+          "encuentros.member.unseenCount",
+        );
+        const viewer = await loadMemberViewer(
+          fastify.db,
+          ctx,
+          request.user.userId,
+        );
+        const ids = await unseenEncuentroIds(fastify.db, ctx, viewer);
+        return { count: ids.size };
+      } catch (err: unknown) {
+        sendEncuentroError(
+          err,
+          reply,
+          request.log,
+          "encuentros.member.unseenCount",
+        );
+      }
+    },
+  );
+
+  // POST /seen — el alumno entró a Ágora con la lista cargada: apaga el punto.
+  // Sin cuerpo ni id: el usuario sale del token. Si no es alumno, no escribe.
+  fastify.post(
+    "/seen",
+    {
+      schema: memberSeenSchema,
+      config: { rateLimit: RATE_LIMITS.encuentroAttend },
+      preHandler: perUserRateLimit(
+        fastify,
+        RATE_LIMITS.encuentroAttendPerUser,
+        "encuentro-seen",
+      ),
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "encuentros.member.seen");
+        const viewer = await loadMemberViewer(
+          fastify.db,
+          ctx,
+          request.user.userId,
+        );
+        if (viewer) {
+          await markAgoraSeen(fastify.db, ctx, viewer.userId);
+        }
+        return reply.code(204).send();
+      } catch (err: unknown) {
+        sendEncuentroError(err, reply, request.log, "encuentros.member.seen");
+      }
+    },
+  );
 
   // GET /:id — la página de un encuentro.
   fastify.get<{ Params: AdminIdParams }>(

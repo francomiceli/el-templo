@@ -50,6 +50,8 @@ export const LAST_CALL_FEW_WITHOUT_CAPACITY = 10;
 /** Un reservable a más de estos días no muestra la lista de quiénes van (DP-22). */
 export const MEMBER_LIST_MAX_DAYS_AHEAD = 31;
 export const ADMIN_RANGE_MAX_DAYS = 62;
+/** Cuántos encuentros próximos trae Ágora como máximo (DP-18). Más no entran en una fila que se desliza. */
+export const AGORA_UPCOMING_LIMIT = 30;
 
 // ── Tipos ──
 

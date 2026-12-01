@@ -1238,7 +1238,13 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // Fase 219 (plan 06, EVT-03/EVT-06): el próximo encuentro, la página y quiénes
   // van. Solo lectura; la visibilidad (218) y el 404 indistinguible viven en el
   // servicio, con `assertTenant` + `tenantWhere` en cada tabla.
+  // Fase 221 (plan 08, D-24): `POST /seen` marca que el alumno entró a Ágora y
+  // `GET /unseen-count` dice cuántos encuentros nuevos de su país no vio.
+  // `userId` del token, sin nombres ni fotos; `assertTenant` + `tenantWhere` /
+  // `tenantValues` en `agora-seen.ts`.
   "GET /api/members/encuentros/next": { categoria: "tenant-scoped" },
+  "GET /api/members/encuentros/unseen-count": { categoria: "tenant-scoped" },
+  "POST /api/members/encuentros/seen": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/:id": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/:id/attendees": { categoria: "tenant-scoped" },
   "POST /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },

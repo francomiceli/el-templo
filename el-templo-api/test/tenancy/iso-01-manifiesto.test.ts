@@ -534,7 +534,11 @@ import {
 // 2026-12-01: 624 -> 625 por la tabla del Olimpo (fase 221, plan 04):
 // GET /api/members/aura/olimpo, `templo-module` de `templo-gamification`
 // (registrada dentro de `temploGamificationModule`).
-const ENTRADAS_BASELINE = 625;
+// 2026-12-01: 625 -> 627 por el "visto" de Ágora (fase 221, plan 08):
+// POST /api/members/encuentros/seen y GET /api/members/encuentros/unseen-count,
+// las dos `tenant-scoped` (`assertTenant` + `tenantValues`/`tenantWhere` en
+// `agora-seen.ts`).
+const ENTRADAS_BASELINE = 627;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -677,7 +681,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 625 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 627 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

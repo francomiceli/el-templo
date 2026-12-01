@@ -800,3 +800,19 @@ export const memberAttendeesSchema = {
     }),
   },
 };
+
+// ── Schemas de ruta del alumno: lo nuevo de Ágora (fase 221, plan 08) ──
+
+/** `POST /seen`: marca que el alumno entró a Ágora. Sin cuerpo; responde 204. */
+export const memberSeenSchema = {
+  response: {
+    204: { type: "null" },
+  },
+};
+
+/** `GET /unseen-count`: cuántos encuentros próximos de su país no vio (el punto del botón). */
+export const memberUnseenCountSchema = {
+  response: {
+    200: strictObject({ count: { type: "integer" } }),
+  },
+};
