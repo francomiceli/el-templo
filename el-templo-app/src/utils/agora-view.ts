@@ -1,6 +1,7 @@
 import { pastCountText, upcomingCount } from 'src/constants/agora-copy'
 import type { AgoraListStatus } from 'src/stores/useAgoraStore'
 import type { PastEncuentro } from 'src/types/agora'
+import type { ConsentGate } from 'src/utils/community-consent-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
 import { longDateEs, relativeFutureLabel } from 'src/utils/encuentro-view'
 
@@ -48,4 +49,17 @@ export function pastCountView(item: PastEncuentro): { strong: string | null; tex
     strong: item.count > 0 ? String(item.count) : null,
     text: pastCountText(item.countKind, item.count),
   }
+}
+
+/**
+ * Cuándo la página marca "visto" (221 D-24, DP-23, T-221-72): con la lista de próximos bien cargada, sin un pop-up
+ * de consentimiento encima (`gate === 'clear'`, regla de la 220) y una sola vez por entrada. Con la carga fallida no
+ * se marca nada: el alumno no vio la lista.
+ */
+export function shouldMarkAgoraSeen(input: {
+  upcomingStatus: AgoraListStatus
+  gate: ConsentGate
+  marked: boolean
+}): boolean {
+  return input.upcomingStatus === 'ok' && input.gate === 'clear' && !input.marked
 }

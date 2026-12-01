@@ -3,6 +3,7 @@ import {
   pastCountView,
   pastDateLine,
   railKicker,
+  shouldMarkAgoraSeen,
   upcomingCountLabel,
   upcomingRailState,
 } from 'src/utils/agora-view'
@@ -87,5 +88,26 @@ describe('upcomingRailState (estados de la fila de encuentros)', () => {
     ['error', 2, 'list'],
   ] as const)('%s con %i: %s', (status, count, expected) => {
     expect(upcomingRailState(status, count)).toBe(expected)
+  })
+})
+
+describe('shouldMarkAgoraSeen (221 D-24, T-221-72)', () => {
+  it('verdadero solo con la lista cargada, el consentimiento resuelto y sin marcar todavía', () => {
+    expect(shouldMarkAgoraSeen({ upcomingStatus: 'ok', gate: 'clear', marked: false })).toBe(true)
+  })
+
+  it.each(['loading', 'error', 'idle'] as const)('falso con la lista en %s', (upcomingStatus) => {
+    expect(shouldMarkAgoraSeen({ upcomingStatus, gate: 'clear', marked: false })).toBe(false)
+  })
+
+  it.each(['unknown', 'pending', 'handled'] as const)(
+    'falso con el consentimiento en %s',
+    (gate) => {
+      expect(shouldMarkAgoraSeen({ upcomingStatus: 'ok', gate, marked: false })).toBe(false)
+    },
+  )
+
+  it('falso si ya se marcó en esta entrada', () => {
+    expect(shouldMarkAgoraSeen({ upcomingStatus: 'ok', gate: 'clear', marked: true })).toBe(false)
   })
 })

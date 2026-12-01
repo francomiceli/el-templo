@@ -230,3 +230,14 @@ describe('MainLayout: aspecto del punto (DP-23)', () => {
     expect(STYLE).not.toContain('#f0e6d6')
   })
 })
+
+describe('MainLayout: punto de Ágora (221 D-24)', () => {
+  it('buildNavTabs recibe agoraUnseen ligado al conteo del store de Ágora', () => {
+    const call = SCRIPT.slice(SCRIPT.indexOf('buildNavTabs({'))
+    expect(call.slice(0, call.indexOf('})'))).toContain('agoraUnseen: agoraStore.unseenCount')
+  })
+
+  it('la plantilla no cambia: el punto se dibuja con tab.dot en la barra y en el riel', () => {
+    expect(DOT_TAGS).toHaveLength(2)
+  })
+})

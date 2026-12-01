@@ -10,12 +10,14 @@
  * - D-13: dentro de Planes el aviso de "plan cargado" no se cuenta; el de Empezá acá sí.
  * - D-14: el aviso de Empezá acá vale solo para alumnos nuevos que no abrieron las historias.
  * - D-15: el punto no mira cuánto le queda al plan.
- * - D-16: Ágora, Entrenar y Reservas nunca llevan punto.
+ * - D-16 (220): Entrenar y Reservas nunca llevan punto. 221 D-24: Ágora lleva punto por encuentros nuevos sin ver,
+ *   y no se dibuja estando en Ágora. Propuesta 15 (221): la página de un encuentro marca Ágora.
  * - DP-3: Oráculo se marca en la Guía, en la portada, en Tus músculos y en Planes.
  * - DP-6: el botón Oráculo apunta siempre a la portada (no se mira el interruptor de anatomía).
  *
  * Sin Vue, sin router, sin stores.
  */
+import { agoraDotLabel } from 'src/constants/agora-copy'
 import { AGORA_TAB_LABEL, ORACULO_DOT_LABELS, ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { isIntroPending, type IntroPendingInput } from 'src/modules/guia/new-member'
 
@@ -25,6 +27,7 @@ export const GUIA_PATH = '/training/guia'
 export const PLANES_PATH = '/planes'
 export const AGORA_PATH = '/agora'
 export const AGORA_ROUTE_NAME = 'agora'
+export const ENCUENTROS_PATH = '/encuentros'
 
 export type NavTabKey = 'mi-templo' | 'agora' | 'entrenar' | 'reservas' | 'oraculo'
 
@@ -56,7 +59,7 @@ export const NAV_TABS: readonly NavTab[] = [
     // estas dos líneas (Ágora y Oráculo) y nada más.
     icon: 'groups',
     label: AGORA_TAB_LABEL,
-    match: [AGORA_PATH],
+    match: [AGORA_PATH, ENCUENTROS_PATH],
   },
   {
     key: 'entrenar',
@@ -126,6 +129,8 @@ export interface NavTabsInput {
   notices: OraculoNotices
   path: string
   evaluationEligible: boolean
+  /** Encuentros próximos del país que el alumno todavía no vio (lo manda el servidor). El Olimpo no cuenta. */
+  agoraUnseen: number
 }
 
 export function navTabDot(key: NavTabKey, input: NavTabsInput): NavTabDot | null {
@@ -141,6 +146,10 @@ export function navTabDot(key: NavTabKey, input: NavTabsInput): NavTabDot | null
       return null
     }
     case 'agora':
+      if (input.agoraUnseen > 0 && !pathIsUnder(input.path, AGORA_PATH)) {
+        return { label: agoraDotLabel(input.agoraUnseen) }
+      }
+      return null
     case 'entrenar':
     case 'reservas':
       return null

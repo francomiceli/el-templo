@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import * as copy from '../agora-copy'
 import {
   AGORA_COPY,
+  agoraDotLabel,
   meAria,
   meNoAura,
   meNoRankAria,
@@ -78,6 +79,11 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(meAria({ rank: 14, aura: 15, tiedWith: 1 })).toBe(
       'Tu puesto: 14, compartido con 1 más, 15 de Aura',
     )
+  })
+
+  it('el punto del botón Ágora tiene texto para lector de pantalla (221 D-24)', () => {
+    expect(agoraDotLabel(1)).toBe('Novedad: encuentro nuevo')
+    expect(agoraDotLabel(4)).toBe('Novedades: 4 encuentros nuevos')
   })
 
   it('encuentros: contador de próximos y cuántos fueron o se anotaron', () => {
@@ -194,6 +200,8 @@ describe('agora-copy: vocabulario', () => {
       meAria({ rank: 3, aura: 25, tiedWith: 0 }),
       upcomingCount(1),
       upcomingCount(3),
+      agoraDotLabel(1),
+      agoraDotLabel(4),
     ]
     for (const kind of ['week', 'month'] as const) {
       for (const key of ['esta', 'pasada'] as const) {

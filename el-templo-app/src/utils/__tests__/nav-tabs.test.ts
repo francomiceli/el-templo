@@ -43,7 +43,12 @@ const PLAN_ONLY: OraculoNotices = { plan: true, intro: false }
 const INTRO_ONLY: OraculoNotices = { plan: false, intro: true }
 const BOTH: OraculoNotices = { plan: true, intro: true }
 
-const baseInput: NavTabsInput = { notices: NONE, path: '/mi-templo', evaluationEligible: false }
+const baseInput: NavTabsInput = {
+  notices: NONE,
+  path: '/mi-templo',
+  evaluationEligible: false,
+  agoraUnseen: 0,
+}
 const withInput = (patch: Partial<NavTabsInput>): NavTabsInput => ({ ...baseInput, ...patch })
 
 describe('lista de botones', () => {
@@ -125,6 +130,9 @@ describe('botón activo', () => {
     ['/mi-templo', 'mi-templo'],
     ['/agora', 'agora'],
     ['/agora/olimpo', 'agora'],
+    ['/encuentros/5', 'agora'],
+    ['/encuentros', 'agora'],
+    ['/encuentrosXYZ', null],
     ['/training', 'entrenar'],
     ['/training/session/2026-01-01', 'entrenar'],
     ['/training/conquer/evolucion', 'entrenar'],
@@ -135,7 +143,7 @@ describe('botón activo', () => {
     ['/planes', 'oraculo'],
     ['/planes/x', 'oraculo'],
     ['/reservas', 'reservas'],
-    ['/encuentros/12', null],
+    ['/encuentros/12', 'agora'],
     ['/profile', null],
     ['/notificaciones', null],
     ['/planesXYZ', null],
@@ -267,8 +275,50 @@ describe('navTabDot', () => {
     )
   })
 
-  it.each(['agora', 'entrenar', 'reservas'] as const)('%s nunca lleva punto (D-16)', (key) => {
+  it.each(['entrenar', 'reservas'] as const)('%s nunca lleva punto', (key) => {
     expect(navTabDot(key, withInput({ notices: BOTH, evaluationEligible: true }))).toBeNull()
+    expect(navTabDot(key, withInput({ agoraUnseen: 5 }))).toBeNull()
+  })
+
+  describe('Ágora (221 D-24)', () => {
+    it('sin encuentros nuevos no lleva punto', () => {
+      expect(navTabDot('agora', withInput({ agoraUnseen: 0 }))).toBeNull()
+    })
+
+    it('con uno: punto con el texto del singular', () => {
+      expect(navTabDot('agora', withInput({ agoraUnseen: 1, path: '/mi-templo' }))).toEqual({
+        label: 'Novedad: encuentro nuevo',
+      })
+    })
+
+    it('con varios: punto con el texto del plural', () => {
+      expect(navTabDot('agora', withInput({ agoraUnseen: 3 }))).toEqual({
+        label: 'Novedades: 3 encuentros nuevos',
+      })
+    })
+
+    it.each(['/agora', '/agora/algo'])('estando en %s no se dibuja', (path) => {
+      expect(navTabDot('agora', withInput({ agoraUnseen: 2, path }))).toBeNull()
+    })
+
+    it('en la página de un encuentro sí se dibuja (DP-23)', () => {
+      expect(navTabDot('agora', withInput({ agoraUnseen: 2, path: '/encuentros/5' }))).toEqual({
+        label: 'Novedades: 2 encuentros nuevos',
+      })
+    })
+
+    it('el Olimpo no prende el punto: la entrada no trae ningún dato suyo', () => {
+      expect(Object.keys(baseInput).sort()).toEqual(
+        ['agoraUnseen', 'evaluationEligible', 'notices', 'path'].sort(),
+      )
+    })
+
+    it('no cambia los puntos de Oráculo ni de Mi Templo', () => {
+      const base = withInput({ notices: BOTH, evaluationEligible: true })
+      const con = withInput({ notices: BOTH, evaluationEligible: true, agoraUnseen: 4 })
+      expect(navTabDot('oraculo', con)).toEqual(navTabDot('oraculo', base))
+      expect(navTabDot('mi-templo', con)).toEqual(navTabDot('mi-templo', base))
+    })
   })
 })
 

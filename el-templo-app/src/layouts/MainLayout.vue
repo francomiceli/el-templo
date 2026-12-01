@@ -266,6 +266,7 @@ import { TIPS_CONTENT } from 'src/config/tips-content'
 import { isNewMember } from 'src/modules/guia/new-member'
 import { decideIntroAutoOpen, INTRO_AUTO_OPEN_ROUTE } from 'src/modules/guia/intro-auto-open'
 import { buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
+import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { maybeRequestReview } from 'src/utils/in-app-review'
 import { DEFAULT_BRANCH_TZ } from 'src/utils/tz'
@@ -283,6 +284,7 @@ const avisosStore = useAvisosStore()
 const consentStore = useCommunityConsentStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
+const agoraStore = useAgoraStore()
 const sponsorsStore = useSponsorsStore()
 const todayBookingStore = useTodayBookingStore()
 const stretchStore = useStretchStore()
@@ -587,6 +589,7 @@ const navTabs = computed(() =>
     notices: oraculoNoticesNow.value,
     path: route.path,
     evaluationEligible: progressionStore.evaluationEligible,
+    agoraUnseen: agoraStore.unseenCount,
   }),
 )
 </script>

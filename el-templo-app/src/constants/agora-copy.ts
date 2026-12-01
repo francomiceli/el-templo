@@ -195,3 +195,11 @@ export function pastCountText(kind: PastCountKind, n: number): string {
   if (n === 0) return 'Nadie se anotó'
   return n === 1 ? 'anotado' : 'anotados'
 }
+
+/**
+ * Texto para lector de pantalla del punto del botón Ágora (221 D-24, Pantalla 5): cuántos encuentros nuevos hay.
+ * [BORRADOR]
+ */
+export function agoraDotLabel(n: number): string {
+  return n === 1 ? 'Novedad: encuentro nuevo' : `Novedades: ${n} encuentros nuevos`
+}
