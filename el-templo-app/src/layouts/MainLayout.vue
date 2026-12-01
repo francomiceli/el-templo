@@ -86,10 +86,11 @@
       <nav class="desktop-rail__nav">
         <router-link
           v-for="tab in navTabs"
-          :key="'rail-' + tab.to"
+          :key="'rail-' + tab.key"
           :to="tab.to"
           class="desktop-rail__tab"
-          :class="{ 'desktop-rail__tab--active': isTabActive(tab) }"
+          :class="{ 'desktop-rail__tab--active': tab.active }"
+          :aria-current="tab.active ? 'page' : undefined"
         >
           <q-icon :name="tab.icon" :size="tab.size ?? '24px'" />
           <span class="desktop-rail__label">{{ tab.label }}</span>
@@ -181,10 +182,11 @@
       <div class="mobile-tabs">
         <router-link
           v-for="tab in navTabs"
-          :key="tab.to"
+          :key="tab.key"
           :to="tab.to"
           class="mobile-tab"
-          :class="{ 'mobile-tab--active': isTabActive(tab) }"
+          :class="{ 'mobile-tab--active': tab.active }"
+          :aria-current="tab.active ? 'page' : undefined"
         >
           <q-icon :name="tab.icon" :size="tab.size ?? '24px'" />
           <span class="mobile-tab__label">{{ tab.label }}</span>
@@ -262,7 +264,9 @@ import HeaderLevelDropdown from 'src/modules/training/components/HeaderLevelDrop
 import { useTipsSeenStorage } from 'src/composables/useTipsSeenStorage'
 import { TIPS_CONTENT } from 'src/config/tips-content'
 import { isNewMember } from 'src/modules/guia/new-member'
-import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
+import { decideIntroAutoOpen, INTRO_AUTO_OPEN_ROUTE } from 'src/modules/guia/intro-auto-open'
+import { buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
+import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { maybeRequestReview } from 'src/utils/in-app-review'
 import { DEFAULT_BRANCH_TZ } from 'src/utils/tz'
 import { nextHeaderPhotoHidden, showsBarPhoto, shownPhotoUrl } from 'src/utils/bar-profile-photo'
@@ -285,6 +289,7 @@ const stretchStore = useStretchStore()
 const giftsStore = useAuraGiftsStore()
 const cardFlags = useCardHadContentStore()
 const inboxStore = useNotificationsInboxStore()
+const planSummaryStore = usePlanSummaryStore()
 
 // Fase 193 (D-20/D-21): hidrata el número de ventas del servidor + el texto
 // por defecto de WhatsApp una vez por sesión, mismo patrón `watch` +
@@ -334,6 +339,8 @@ watch(
       novedadesStore.reset()
       // Encuentros (fase 219, T-219-37): el próximo encuentro y su estado no se arrastran al siguiente socio.
       encuentrosStore.reset()
+      // Resumen del plan (fase 220, T-220-01): el plan del alumno anterior no se arrastra al siguiente.
+      planSummaryStore.reset()
       // Patrocinadores (D-20): el feed (y sus vistas) de un socio no se arrastra al siguiente.
       sponsorsStore.reset()
       // Reservas del socio anterior + reloj: nada vivo tras el logout.
@@ -463,22 +470,21 @@ watch(
 let introStoriesChecked = false
 // Fase 219.1 (Propuesto 1): decide solo con `gate` 'clear'. Con 'handled' marca la decisión sin abrir nada
 // (la Guía vuelve a abrirse sola en la próxima apertura); con 'unknown' o 'pending' espera.
+// Fase 220 (D-03, D-04): la decisión vive en `intro-auto-open.ts` con su tabla de verdad; navega a las
+// historias, no a la portada de Oráculo.
 watch(
   [() => userStore.profile, () => consentStore.gate],
   ([profile, gate]) => {
-    if (!profile || introStoriesChecked) return
-    if (gate === 'unknown' || gate === 'pending') return
+    const decision = decideIntroAutoOpen({
+      profile,
+      gate,
+      alreadyChecked: introStoriesChecked,
+      routeName: route.name,
+      now: new Date(),
+    })
+    if (decision === 'wait') return
     introStoriesChecked = true
-    if (gate === 'handled') return
-    if (
-      profile.role === 'member' &&
-      profile.onboardingCompleted &&
-      !profile.introStoriesSeenAt &&
-      isNewMember(profile.memberSince) &&
-      route.name !== 'guia'
-    ) {
-      void router.push({ name: 'guia' })
-    }
+    if (decision === 'open') void router.push(INTRO_AUTO_OPEN_ROUTE)
   },
   { immediate: true },
 )
@@ -531,20 +537,6 @@ const showCheckInFab = computed(() => {
   return route.path === '/mi-templo' || route.path === '/reservas'
 })
 
-// "Empezá acá" (Franco, 2026-09-24): TODOS los socios ven un "1" rojo sobre
-// Guía hasta que abren las historias; al abrirlas, EmpezaAcaPage registra
-// `introStoriesSeenAt` en el perfil y la pelotita desaparece.
-const showIntroBadge = computed(() => {
-  const profile = userStore.profile
-  return !!profile && profile.role === 'member' && !profile.introStoriesSeenAt
-})
-
-// Sketch 028: punto en la tab Planes cuando el staff cargó una membresía y el socio todavía no abrió
-// Planes. Dentro de Planes no se muestra (la página lo apaga al abrir, con el POST `seen`).
-const showPlanBadge = computed(
-  () => userStore.planStatus?.hasUnseenPlanUpdate === true && !route.path.startsWith('/planes'),
-)
-
 // SPEC "Empezá acá" A2 — tip de primer uso del QR de check-in: se muestra
 // una sola vez por socio (useTipsSeenStorage), la primera vez que el FAB se
 // vuelve visible. `qrTipChecked` evita re-consultar el storage en cada
@@ -577,66 +569,26 @@ async function dismissQrTip() {
   if (userId) await tipsStorage.markSeen(userId, 'qr-checkin')
 }
 
-interface MobileTab {
-  to: string
-  icon: string
-  label: string
-  size?: string
-  badge?: boolean
-  /** Punto mientras el socio no abrió "Empezá acá". */
-  introBadge?: boolean
-  /** Punto mientras haya un plan cargado por el staff que el socio todavía no vio en Planes. */
-  planBadge?: boolean
-  /** Prefijo de ruta con el que la tab se marca activa, si no es el propio `to`. */
-  match?: string
-}
+// Fase 220: la lista de botones, el botón activo y el punto viven en `src/utils/nav-tabs.ts` (con
+// tests); la barra de abajo y el riel recorren esta misma `navTabs`. Los avisos usan las mismas
+// entradas que la portada de Oráculo, así el botón y las tarjetas no se contradicen.
+const oraculoNoticesNow = computed(() =>
+  oraculoNotices({
+    role: userStore.profile?.role ?? null,
+    introStoriesSeenAt: userStore.profile?.introStoriesSeenAt,
+    memberSince: userStore.profile?.memberSince,
+    hasUnseenPlanUpdate: userStore.planStatus?.hasUnseenPlanUpdate,
+    now: new Date(),
+  }),
+)
 
-const mobileTabs = computed<MobileTab[]>(() => {
-  const tabs: MobileTab[] = [
-    { to: '/mi-templo', icon: 'account_balance', label: 'Mi Templo', badge: true },
-    {
-      // Fase 200 P1/D12: con el flag ON la tab abre la portada (Empezá acá + Tu cuerpo); apagado,
-      // las historias directo como hoy. `match` mantiene la tab activa en todo /training/guia*.
-      to: ANATOMIA_ALUMNOS_ENABLED ? '/training/guia/inicio' : '/training/guia',
-      match: '/training/guia',
-      icon: 'menu_book',
-      label: 'Guía',
-      size: '26px',
-      introBadge: true,
-    },
-    { to: '/training', icon: 'img:/icons/entrenar.svg', label: 'Entrenar', size: '26px' },
-  ]
-  tabs.push({ to: '/reservas', icon: 'event_available', label: 'Reservas' })
-  tabs.push({ to: '/planes', icon: 'card_membership', label: 'Planes', planBadge: true })
-  return tabs
-})
-
-interface TabDot {
-  /** Texto para lectores de pantalla; sin él el punto es solo decorativo. */
-  label?: string
-}
-
-/** Un único punto por tab (evaluación en Mi Templo, "Empezá acá" en Guía, plan cargado en Planes). */
-function dotFor(tab: MobileTab): TabDot | null {
-  if (tab.badge && progressionStore.evaluationEligible) return {}
-  if (tab.introBadge && showIntroBadge.value) return { label: 'Novedad: Empezá acá' }
-  if (tab.planBadge && showPlanBadge.value) return { label: 'Novedad: plan cargado' }
-  return null
-}
-
-const navTabs = computed(() => mobileTabs.value.map((tab) => ({ ...tab, dot: dotFor(tab) })))
-
-function isTabActive(tab: MobileTab): boolean {
-  const tabTo = tab.match ?? tab.to
-  // Exact match for /training to avoid matching /training/guia
-  if (tabTo === '/training') {
-    return (
-      route.path === '/training' ||
-      (route.path.startsWith('/training') && !route.path.startsWith('/training/guia'))
-    )
-  }
-  return route.path.startsWith(tabTo)
-}
+const navTabs = computed(() =>
+  buildNavTabs({
+    notices: oraculoNoticesNow.value,
+    path: route.path,
+    evaluationEligible: progressionStore.evaluationEligible,
+  }),
+)
 </script>
 
 <style scoped lang="scss">
@@ -980,14 +932,11 @@ function isTabActive(tab: MobileTab): boolean {
   left: 38px;
 }
 
-// Punto de novedad (evaluación, Guía, plan cargado) en la barra y el rail. Crema con aro oscuro:
+// Punto de novedad (evaluación, Empezá acá y plan cargado) en la barra y el rail. Crema con aro oscuro:
 // un `q-badge` color primary era terracota sobre el degradé terracota y no se veía (sketch 028).
+// Fase 220: el aspecto sale del mixin compartido con el punto de las tarjetas de Oráculo.
 .tab-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #f0e6d6;
-  box-shadow: 0 0 0 2px #7e4529;
+  @include pd-novelty-dot;
 }
 
 .with-desktop-rail {

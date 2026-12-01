@@ -1,0 +1,232 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+// Fase 220 (NAV-02, NAV-03, NAV-04; T-220-01, T-220-04, T-220-20, T-220-21): primer test de
+// `MainLayout.vue`. El layout no se puede montar en un test (no hay @vue/test-utils y no se instala),
+// así que se lee como texto, igual que `community-consent-dialog-source.test.ts`. Lo que fija:
+// la barra de abajo y el riel recorren la misma lista de `nav-tabs.ts`, el layout no vuelve a
+// escribir lógica de la barra, y la apertura automática de "Empezá acá" pasa por la función pura
+// sin consumir la oportunidad con el pop-up de consentimiento pendiente.
+
+function read(relative: string): string {
+  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
+}
+
+const SOURCE = read('../MainLayout.vue')
+
+function stripLineAndBlockComments(code: string): string {
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+}
+
+const TEMPLATE = SOURCE.slice(0, SOURCE.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '')
+const SCRIPT = stripLineAndBlockComments(
+  SOURCE.slice(SOURCE.indexOf('<script'), SOURCE.indexOf('</script>')),
+)
+const STYLE = stripLineAndBlockComments(SOURCE.slice(SOURCE.indexOf('<style')))
+
+// Etiquetas de apertura de los dos botones de la lista (ningún atributo lleva `>`).
+const LIST_TAGS = TEMPLATE.match(/<router-link\b[^>]*v-for="tab in navTabs"[^>]*>/g) ?? []
+const DOT_TAGS = TEMPLATE.match(/<span\b[^>]*v-if="tab\.dot"[^>]*>/g) ?? []
+
+const ARIA_CURRENT = `:aria-current="tab.active ? 'page' : undefined"`
+
+describe('MainLayout: barra y riel con la misma lista (lectura del .vue)', () => {
+  it('la plantilla tiene exactamente dos recorridos de navTabs (barra y riel)', () => {
+    expect(TEMPLATE.match(/v-for="tab in navTabs"/g) ?? []).toHaveLength(2)
+    expect(LIST_TAGS).toHaveLength(2)
+  })
+
+  it('los dos botones llevan :to="tab.to", la clase activa por tab.active y las claves por tab.key', () => {
+    for (const tag of LIST_TAGS) {
+      expect(tag).toContain(':to="tab.to"')
+      expect(tag).toMatch(/:class="\{ '[a-z_-]+--active': tab\.active \}"/)
+      expect(tag).toMatch(/:key="('rail-' \+ )?tab\.key"/)
+    }
+    // Las claves no usan la dirección (dos botones pueden compartirla) ni el índice.
+    expect(LIST_TAGS.some((tag) => /:key="[^"]*tab\.to/.test(tag))).toBe(false)
+    expect(LIST_TAGS.some((tag) => /:key="[^"]*index/.test(tag))).toBe(false)
+  })
+
+  it('los dos botones marcan aria-current="page" con la misma expresión (propuesta 20)', () => {
+    for (const tag of LIST_TAGS) expect(tag).toContain(ARIA_CURRENT)
+    expect(TEMPLATE.split(ARIA_CURRENT).length - 1).toBeGreaterThanOrEqual(2)
+  })
+
+  it('el riel usa las clases de riel y la barra las de barra, sin cruzarse', () => {
+    const [rail, bar] = LIST_TAGS
+    expect(rail).toContain('desktop-rail__tab')
+    expect(rail).not.toContain('mobile-tab')
+    expect(bar).toContain('mobile-tab')
+    expect(bar).not.toContain('desktop-rail')
+  })
+
+  it('hay exactamente dos puntos (barra y riel), con role="status" y el texto de la lista', () => {
+    expect(DOT_TAGS).toHaveLength(2)
+    for (const tag of DOT_TAGS) {
+      expect(tag).toContain('role="status"')
+      expect(tag).toContain(':aria-label="tab.dot.label"')
+      expect(tag).toContain('tab-dot')
+    }
+  })
+})
+
+describe('MainLayout: sin lógica propia de la barra (lectura del .vue)', () => {
+  it('el script arma la barra con buildNavTabs y los avisos con oraculoNotices', () => {
+    expect(SCRIPT).toContain('buildNavTabs(')
+    expect(SCRIPT).toContain('oraculoNotices(')
+  })
+
+  it('no quedan las funciones ni los computed viejos de la barra', () => {
+    expect(SCRIPT).not.toContain('function dotFor')
+    expect(SCRIPT).not.toContain('function isTabActive')
+    expect(SCRIPT).not.toContain('showIntroBadge')
+    expect(SCRIPT).not.toContain('showPlanBadge')
+    expect(SCRIPT).not.toContain('mobileTabs')
+    expect(SCRIPT).not.toContain("startsWith('/planes')")
+    expect(SCRIPT).not.toContain("startsWith('/training")
+  })
+
+  it('no hay etiquetas ni íconos de la barra escritos en el layout', () => {
+    for (const word of ["'Guía'", "'Planes'", "'Oráculo'", "'Ágora'"]) {
+      expect(SCRIPT).not.toContain(word)
+    }
+    for (const word of [
+      'menu_book',
+      'card_membership',
+      'auto_stories',
+      'ANATOMIA_ALUMNOS_ENABLED',
+    ]) {
+      expect(SCRIPT).not.toContain(word)
+      expect(TEMPLATE).not.toContain(word)
+    }
+  })
+
+  it('al punto le pasa las mismas entradas que la portada de Oráculo', () => {
+    const start = SCRIPT.indexOf('oraculoNotices({')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const call = SCRIPT.slice(start, SCRIPT.indexOf('})', start))
+    expect(call).toContain('userStore.planStatus?.hasUnseenPlanUpdate')
+    expect(call).toContain('introStoriesSeenAt: userStore.profile?.introStoriesSeenAt')
+    expect(call).toContain('memberSince: userStore.profile?.memberSince')
+    expect(call).toContain('role: userStore.profile?.role')
+  })
+
+  it('al buildNavTabs le pasa avisos, la ruta actual y la evaluación', () => {
+    const start = SCRIPT.indexOf('buildNavTabs({')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const call = SCRIPT.slice(start, SCRIPT.indexOf('})', start))
+    expect(call).toContain('path: route.path')
+    expect(call).toContain('evaluationEligible: progressionStore.evaluationEligible')
+    expect(call).toContain('notices:')
+  })
+})
+
+describe('MainLayout: apertura automática de "Empezá acá" (D-03, D-04)', () => {
+  const FROM = SCRIPT.indexOf('decideIntroAutoOpen(')
+
+  it('decide con la función pura, con el gate y el intento ya hecho como entradas', () => {
+    expect(FROM).toBeGreaterThanOrEqual(0)
+    const call = SCRIPT.slice(FROM, SCRIPT.indexOf('})', FROM))
+    expect(call).toContain('gate')
+    expect(call).toContain('alreadyChecked: introStoriesChecked')
+    expect(call).toContain('profile')
+  })
+
+  it('el watch observa el perfil y consentStore.gate', () => {
+    const start = SCRIPT.lastIndexOf('watch(', FROM)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const head = SCRIPT.slice(start, FROM)
+    expect(head).toContain('() => userStore.profile')
+    expect(head).toContain('() => consentStore.gate')
+  })
+
+  it('navega solo con INTRO_AUTO_OPEN_ROUTE: ni a mano a las historias ni a la portada', () => {
+    expect(SCRIPT).toContain('router.push(INTRO_AUTO_OPEN_ROUTE)')
+    expect(SCRIPT).not.toContain("router.push({ name: 'guia' })")
+    expect(SCRIPT).not.toContain("name: 'guia-inicio'")
+    expect(SCRIPT).not.toContain("name: 'guia'")
+  })
+
+  it('no queda ninguna condición del perfil ni del gate escrita en la apertura', () => {
+    expect(SCRIPT).not.toContain('profile.introStoriesSeenAt')
+    expect(SCRIPT).not.toContain('profile.onboardingCompleted')
+    expect(SCRIPT).not.toContain("gate === 'handled'")
+    expect(SCRIPT).not.toContain("gate === 'pending'")
+    expect(SCRIPT).not.toContain("gate === 'unknown'")
+  })
+
+  it('"wait" sale ANTES de marcar el intento y el intento se marca antes de navegar (D-04)', () => {
+    const wait = SCRIPT.indexOf("if (decision === 'wait') return", FROM)
+    const mark = SCRIPT.indexOf('introStoriesChecked = true', FROM)
+    const push = SCRIPT.indexOf('router.push(INTRO_AUTO_OPEN_ROUTE)', FROM)
+    expect(wait).toBeGreaterThanOrEqual(0)
+    expect(mark).toBeGreaterThanOrEqual(0)
+    expect(push).toBeGreaterThanOrEqual(0)
+    expect(wait).toBeLessThan(mark)
+    expect(mark).toBeLessThan(push)
+  })
+
+  it('el intento se marca en un solo lugar', () => {
+    expect(SCRIPT.match(/introStoriesChecked = true/g) ?? []).toHaveLength(1)
+  })
+
+  it('la navegación vive dentro de la rama decision === "open"', () => {
+    const open = SCRIPT.indexOf("decision === 'open'", FROM)
+    const push = SCRIPT.indexOf('router.push(INTRO_AUTO_OPEN_ROUTE)', FROM)
+    expect(open).toBeGreaterThanOrEqual(0)
+    expect(open).toBeLessThan(push)
+    const between = SCRIPT.slice(open, push)
+    expect(between).not.toContain(';')
+    expect(between).not.toContain('}')
+  })
+})
+
+describe('MainLayout: lo demás del layout sigue intacto', () => {
+  it('la cola de avisos y el pedido de reseña siguen esperando el gate (219.1, T-220-20)', () => {
+    expect(SCRIPT).toContain("gate === 'clear' && authStore.isAuthenticated")
+    expect(SCRIPT).toContain('maybeRequestReview')
+    expect(SCRIPT).toContain("consentStore.gate === 'clear'")
+  })
+
+  it('isNewMember se sigue usando solo para el tip del QR', () => {
+    expect(SCRIPT.match(/isNewMember\(/g) ?? []).toHaveLength(1)
+    expect(SCRIPT).toContain('isNewMember(userStore.profile?.memberSince)')
+  })
+})
+
+describe('MainLayout: cierre de sesión (T-220-01)', () => {
+  it('limpia el resumen del plan junto a los demás reset, en la rama de logout', () => {
+    expect(SCRIPT.match(/planSummaryStore\.reset\(\)/g) ?? []).toHaveLength(1)
+    const encuentros = SCRIPT.indexOf('encuentrosStore.reset()')
+    const plan = SCRIPT.indexOf('planSummaryStore.reset()')
+    expect(encuentros).toBeGreaterThanOrEqual(0)
+    expect(plan).toBeGreaterThan(encuentros)
+    // Entre uno y otro no se cierra la rama; y antes del cierre del watch no hay otro bloque.
+    expect(SCRIPT.slice(encuentros, plan)).not.toContain('}')
+    const close = SCRIPT.indexOf('{ immediate: true }', plan)
+    expect(close).toBeGreaterThan(plan)
+    const tail = SCRIPT.slice(plan, close)
+    expect(tail).toContain('inboxStore.reset()')
+    // La rama de logout es la `else` del watch de isAuthenticated.
+    const branch = SCRIPT.lastIndexOf('} else {', plan)
+    expect(branch).toBeGreaterThanOrEqual(0)
+    expect(SCRIPT.slice(branch, plan)).toContain('avisosStore.reset()')
+  })
+
+  it('el layout no marca "visto" ni toca el pedido del resumen (D-13)', () => {
+    expect(SCRIPT).not.toContain('markPlanSummarySeen')
+    expect(SCRIPT).not.toContain('plan-summary')
+  })
+})
+
+describe('MainLayout: aspecto del punto (DP-23)', () => {
+  it('.tab-dot usa el mixin compartido y ya no escribe los valores a mano', () => {
+    const start = STYLE.indexOf('.tab-dot {')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const rule = STYLE.slice(start, STYLE.indexOf('}', start))
+    expect(rule).toContain('@include pd-novelty-dot')
+    expect(STYLE).not.toContain('box-shadow: 0 0 0 2px #7e4529')
+    expect(STYLE).not.toContain('#f0e6d6')
+  })
+})
