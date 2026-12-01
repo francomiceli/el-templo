@@ -14,9 +14,11 @@
  *   (9) Salir de la espera renumera.
  *   (10) D-10 / DP-15: "solo activos" vs "todos".
  *   (11) Baja y alta después del inicio.
- *   (12) No convocado, otro gimnasio, cancelado y reservable.
+ *   (12) Otro país (221 D-22), otro gimnasio, cancelado y reservable.
  *   (13) D-09: no crea reservas.
  *   (14) Staff no se anota.
+ *   (16) 221 D-22: se anota y se da de baja en cualquier sede de su país, y en
+ *        ninguna de otro país.
  *
  * COMO CORRERLO
  * -------------
@@ -33,7 +35,7 @@ import {
   afterEach,
 } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   cleanAllTestData,
   createStaffUser,
@@ -67,6 +69,10 @@ const BASE = "/api/members/encuentros";
 
 let app: FastifyInstance;
 let branchA: number;
+/** Otra sede de Argentina (221 D-22: anotarse a un encuentro de otra sede del país). */
+let branchB: number;
+/** Sede de España (221 D-22: un encuentro de otro país no admite anotarse). */
+let branchEs: number;
 let tz: string;
 let seq = 0;
 
@@ -186,11 +192,49 @@ beforeAll(async () => {
   const branch = await firstBranch(app);
   branchA = branch.id;
   tz = branch.timezone;
+  const suffix = Date.now().toString(36).slice(-6);
+  const [rowB] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede B signup ${suffix}`,
+        code: `SB${suffix}`.slice(0, 20),
+        country: "AR" as const,
+        isActive: true,
+        timezone: tz,
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchB = rowB.id;
+  const [rowEs] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede ES signup ${suffix}`,
+        code: `SE${suffix}`.slice(0, 20),
+        country: "ES" as const,
+        isActive: true,
+        timezone: "Europe/Madrid",
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchEs = rowEs.id;
 });
 
 afterAll(async () => {
   await cleanAllTestData(app);
   await limpiarSegundoGimnasio(app);
+  // Las sedes se borran DESPUÉS de la limpieza: los encuentros no tienen cascada.
+  await app.db
+    .delete(schema.branches)
+    .where(
+      and(
+        tenantWhere(schema.branches, ENC_CTX),
+        inArray(schema.branches.id, [branchB, branchEs]),
+      ),
+    );
   await app.close();
 });
 
@@ -501,11 +545,13 @@ describe("inscripción — quién puede anotarse", () => {
     expect(await balance(late.id)).toBe(0);
   });
 
-  it("(12) no convocado, de otro gimnasio, cancelado y reservable rechazan con su código", async () => {
+  it("(12) de otro país (221 D-22), de otro gimnasio, cancelado y reservable rechazan con su código", async () => {
     const member = await newMember();
 
     const elsewhere = await seedEncuentro(app, {
-      scopeBranchIds: [branchA + 100000],
+      country: "ES",
+      branchId: branchEs,
+      timezone: "Europe/Madrid",
     });
     const notCalled = await attend(member.token, elsewhere.encuentroIds[0]);
     expect(notCalled.statusCode).toBe(404);
@@ -618,5 +664,112 @@ describe("inscripción — quién puede anotarse", () => {
       payload: {},
     });
     expect(anonymous.statusCode).toBe(401);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Fase 221 (D-22): lo único que separa un encuentro es el país
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("inscripción — por país (221)", () => {
+  function memberB(): Promise<Member> {
+    return seedActiveMember(app, { branchId: branchB });
+  }
+
+  function memberEs(): Promise<Member> {
+    return seedActiveMember(app, { branchId: branchEs });
+  }
+
+  it("(16a) D-22: un alumno de la sede B se anota a un encuentro cuyo lugar es la sede A y suma el Aura", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      branchId: branchA,
+      auraAmount: 1,
+    });
+    const member = await memberB();
+
+    const res = await attend(member.token, encuentroIds[0]);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ state: "asiste", auraAwarded: 1 });
+    const rows = await inscripciones(encuentroIds[0], member.id);
+    expect(rows.map((r) => r.status)).toEqual(["asiste"]);
+    expect((await ledger(member.id)).map((e) => e.amount)).toEqual([1]);
+    expect(await balance(member.id)).toBe(1);
+  });
+
+  it("(16b) D-22: un alumno de España no se anota a un encuentro de Argentina: 404, sin inscripción ni Aura", async () => {
+    const { encuentroIds } = await seedEncuentro(app, { auraAmount: 1 });
+    const member = await memberEs();
+
+    const res = await attend(member.token, encuentroIds[0]);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json().code).toBe("ENCUENTRO_NO_ENCONTRADO");
+    expect(await inscripciones(encuentroIds[0])).toHaveLength(0);
+    expect(await ledger(member.id)).toHaveLength(0);
+    expect(await balance(member.id)).toBe(0);
+  });
+
+  it("(16c) D-22: y a la inversa, un alumno de Argentina no se anota a un encuentro de España", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      country: "ES",
+      branchId: branchEs,
+      timezone: "Europe/Madrid",
+      auraAmount: 1,
+    });
+    const member = await newMember();
+
+    const res = await attend(member.token, encuentroIds[0]);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json().code).toBe("ENCUENTRO_NO_ENCONTRADO");
+    expect(await inscripciones(encuentroIds[0])).toHaveLength(0);
+    expect(await balance(member.id)).toBe(0);
+
+    // En su propio país, el alumno de España sí se anota.
+    const own = await memberEs();
+    const ok = await attend(own.token, encuentroIds[0]);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ state: "asiste" });
+  });
+
+  it("(16d) D-22: sin inscripción viva, pedir la baja de un encuentro de otro país da 404", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+    const member = await memberEs();
+
+    const res = await leave(member.token, encuentroIds[0]);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json().code).toBe("ENCUENTRO_NO_ENCONTRADO");
+  });
+
+  it("(16e) quien tiene una inscripción viva en un encuentro de otro país se puede dar de baja", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+    const member = await memberEs();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: member.id,
+      status: "asiste",
+    });
+
+    const res = await leave(member.token, encuentroIds[0]);
+
+    expect(res.statusCode).toBe(200);
+    const rows = await inscripciones(encuentroIds[0], member.id);
+    expect(rows.map((r) => r.status)).toEqual(["baja"]);
+  });
+
+  it("(16f) D-22: sin inscripción viva, la baja en otra sede del mismo país es idempotente (200)", async () => {
+    const { encuentroIds } = await seedEncuentro(app, { branchId: branchA });
+    const member = await memberB();
+
+    const res = await leave(member.token, encuentroIds[0]);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      auraRemoved: 0,
+      goingCount: 0,
+      waitlistCount: 0,
+    });
   });
 });

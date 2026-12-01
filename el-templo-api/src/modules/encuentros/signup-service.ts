@@ -23,6 +23,9 @@
 //   fija la foto REPEATABLE READ y los conteos no verían al otro pedido).
 // - Hallazgo 2: nunca `spend`; la reversa es un movimiento negativo.
 // - T-219-22: el aviso de "¡Conseguiste lugar!" sale después del commit.
+// - 221 D-22: cualquiera se anota a un encuentro de su país, sea de la sede que
+//   sea; a uno de otro país no (404). El control corre después de "ya está
+//   anotado" (quien tiene inscripción viva recibe su estado).
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -42,12 +45,18 @@ import {
 } from "../shared/tenant";
 import { EncuentroError } from "./errors";
 import { notifyPromoted } from "./notices";
-import { liveCountsByEncuentro, loadEncuentroWithGroup } from "./queries";
+import {
+  liveCountsByEncuentro,
+  loadEncuentroWithGroup,
+  loadMemberViewer,
+  type MemberViewer,
+} from "./queries";
 import {
   ENCUENTRO_AURA_REFERENCE,
   canJoin,
   decideAttend,
   hasStarted,
+  sameCountry,
   slotsToPromote,
 } from "./rules";
 import type { AttendResult, LeaveResult } from "./schemas";
@@ -55,11 +64,6 @@ import type { AttendResult, LeaveResult } from "./schemas";
 export interface PromotedInscripcion {
   inscripcionId: number;
   userId: number;
-}
-
-interface ViewerRow {
-  status: string | null;
-  branchId: number | null;
 }
 
 interface LiveInscripcion {
@@ -220,26 +224,18 @@ export class EncuentrosSignupService {
     this.aura = new AuraService(fastify.db);
   }
 
-  /** Quien mira tiene que ser un alumno vivo del gimnasio (staff y borrados: 404). */
+  /**
+   * Quien mira tiene que ser un alumno vivo del gimnasio (staff y borrados: 404).
+   * Se lee con `loadMemberViewer` dentro de la transacción (221 D-21).
+   */
   private async loadViewer(
     tx: AuraTx,
     ctx: TenantContext,
     userId: number,
-  ): Promise<ViewerRow> {
-    const [row] = await tx
-      .select({
-        role: schema.users.role,
-        status: schema.users.status,
-        branchId: schema.users.branchId,
-        deletedAt: schema.users.deletedAt,
-      })
-      .from(schema.users)
-      .where(and(tenantWhere(schema.users, ctx), eq(schema.users.id, userId)))
-      .limit(1);
-    if (!row || row.role !== "member" || row.deletedAt !== null) {
-      throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
-    }
-    return { status: row.status, branchId: row.branchId };
+  ): Promise<MemberViewer> {
+    const viewer = await loadMemberViewer(tx, ctx, userId);
+    if (!viewer) throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
+    return viewer;
   }
 
   private async liveInscription(
@@ -352,10 +348,7 @@ export class EncuentrosSignupService {
         };
       }
 
-      if (
-        viewer.branchId === null ||
-        !encuentro.scopeBranchIds.includes(viewer.branchId)
-      ) {
+      if (!sameCountry(encuentro.country, viewer.country)) {
         throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
       }
       if (group.signupMode === "reservable") {
@@ -480,10 +473,7 @@ export class EncuentrosSignupService {
 
       const live = await this.liveInscription(tx, ctx, encuentro.id, userId);
       if (!live) {
-        if (
-          viewer.branchId === null ||
-          !encuentro.scopeBranchIds.includes(viewer.branchId)
-        ) {
+        if (!sameCountry(encuentro.country, viewer.country)) {
           throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
         }
         return {
