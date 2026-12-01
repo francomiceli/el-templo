@@ -3,7 +3,7 @@
 **Gathered:** 2026-12-01
 **Status:** Discuss cerrado. Sketch 043 elegido por Franco (variante D, ver D-28); sigue el UI-SPEC. El hallazgo del sketch sobre los empates quedó resuelto en D-14 (10 alumnos en total) y los nombres de las tablas en D-09
 
-Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de fases anteriores como "218 D-xx", "219 D-xx", "219.1 D-xx", "220 D-xx". Las de este documento son D-01 a D-28 de la fase 221.
+Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de fases anteriores como "218 D-xx", "219 D-xx", "219.1 D-xx", "220 D-xx". Las de este documento son D-01 a D-29 de la fase 221.
 
 <domain>
 ## Phase Boundary
@@ -57,6 +57,12 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
 
 - **D-09:** En esta fase hay **dos tablas**: Aura de la semana (D-01 a D-05) y **Aura recibida de otros** en la semana (regalos de profes más regalos de compañeros). Nombres que ve el alumno, elegidos por Franco el 2026-12-01: **"Aura de la semana"** y **"Aura recibida"** (descartó "Hazañas" y "Ofrendas"). Franco: "podría haber dos tablas, aura total de la semana y mayor cantidad de aura recibida por otros (profes + compañeros)".
 - **D-10:** **Va a haber más tablas.** Franco: "la idea es que en el futuro haya más tablas así que tiene que estar pensado así". La API y la pantalla tratan cada tabla como un elemento de una lista (clave, nombre, regla, qué Aura suma), no como dos casos escritos a mano. Sumar la tercera no debería tocar la pantalla.
+- **D-29 (sumado por Franco el 2026-12-01, con la fase en ejecución):** una **tercera tabla, mensual**. Franco: "al terminar: me gustaría incluir a los dos rankings pensados, un tercero que sea el ranking mensual". Definido con él:
+  - **Qué suma:** lo mismo que "Aura de la semana" (D-01 a D-03b), acumulado en el mes calendario. Los premios de una sola vez siguen sin contar.
+  - **Períodos:** "Este mes" y "Mes pasado". Al elegir la tabla mensual, el selector de período se mueve por mes. El mes va del día 1 al último, en la hora del país del alumno.
+  - **Sin aviso** al cerrar el mes, por ahora.
+  - Criterio de Claude: se llama **"Aura del mes"** (a confirmar en el UAT), se ve por sede y general como las otras, con los mismos empates, el mismo corte en 10 y la misma fila propia. Es la primera tabla cuyo período no es la semana: la lista de tablas de la API pasa a decir qué período usa cada una, y la app no lo da por sabido.
+  - **Cuándo se hace:** después del plan 20 y ANTES de la verificación final (plan 21), con planes propios, para que la verificación y el UAT la incluyan.
 - **D-11:** Cada tabla se ve **por sede y general**. La general es de **todas las sedes del país del alumno**: Argentina y España no se mezclan. No cambia el texto del pop-up de consentimiento ni la política de privacidad.
 - **D-12:** El alumno con plan de una sede ve su sede y la general. El de plan de todas las sedes ve además la de cada sede de su país (COM-02).
 - **D-13:** El **Olimpo de sedes** (sede contra sede) no entra. Queda para más adelante.
