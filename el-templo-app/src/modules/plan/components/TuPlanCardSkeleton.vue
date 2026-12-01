@@ -3,7 +3,13 @@
        en esqueleto (kicker, nodo actual con su marcador, nombre, dos líneas de detalle y la barra).
        Así la card ya se ve "premium" mientras carga y al llegar el dato no cambia de forma. Alto
        reservado = el de la card resuelta más común (200 px, el mismo que tenía el bloque plano). -->
-  <section class="tps-frame" role="status" aria-busy="true" aria-label="Cargando tu plan">
+  <section
+    class="tps-frame"
+    :class="{ 'tps-frame--terracota': tone === 'terracota' }"
+    role="status"
+    aria-busy="true"
+    aria-label="Cargando tu plan"
+  >
     <div class="tps-card">
       <span class="tps-line" aria-hidden="true" />
       <div class="tps-body" aria-hidden="true">
@@ -14,13 +20,30 @@
             <q-skeleton dark animation="none" type="text" width="62%" height="24px" />
             <q-skeleton dark animation="none" type="text" width="44%" height="16px" />
             <q-skeleton dark animation="none" type="text" width="70%" height="16px" />
-            <q-skeleton dark animation="none" type="rect" width="100%" height="6px" class="tps-bar" />
+            <q-skeleton
+              dark
+              animation="none"
+              type="rect"
+              width="100%"
+              height="6px"
+              class="tps-bar"
+            />
           </div>
         </div>
       </div>
     </div>
   </section>
 </template>
+
+<script setup lang="ts">
+withDefaults(
+  defineProps<{
+    /** `terracota`: la tarjeta de planes de Oráculo (D-21). Por defecto la oscura de Planes. */
+    tone?: 'dark' | 'terracota'
+  }>(),
+  { tone: 'dark' },
+)
+</script>
 
 <style scoped lang="scss">
 @import 'src/css/premium-card';
@@ -67,5 +90,18 @@
 .tps-bar {
   margin-top: 6px;
   border-radius: 3px;
+}
+
+// Tono terracota (Oráculo, D-21): mismos colores de marco, superficie y línea que `TuPlanCard`.
+.tps-frame--terracota {
+  @include pd-frame-terracota;
+
+  .tps-card {
+    @include pd-card-terracota;
+  }
+
+  .tps-line {
+    @include pd-line-terracota;
+  }
 }
 </style>

@@ -1,12 +1,16 @@
 <template>
   <!-- Sketch 028 D: card OSCURA hermana de los pop-ups (marco degradé quieto + línea luminosa) con la
        línea de tiempo adentro: actual -> hueco -> próxima. Sin "Cubierto hasta…" y sin montos. -->
-  <section class="tp-frame" aria-label="Tu plan">
+  <section
+    class="tp-frame"
+    :class="{ 'tp-frame--terracota': tone === 'terracota' }"
+    aria-label="Tu plan"
+  >
     <div class="tp-card">
       <span class="tp-line" aria-hidden="true" />
 
       <template v-if="model.kind === 'timeline'">
-        <p class="tp-kicker tp-kicker--head">{{ model.kicker }}</p>
+        <p class="tp-kicker tp-kicker--head">{{ model.kicker }}<slot name="kicker-extra" /></p>
         <ol class="tp-tl">
           <li v-for="(node, i) in model.nodes" :key="i" class="tp-node">
             <!-- Actual -->
@@ -75,11 +79,11 @@
       </template>
 
       <!-- Sin plan activo / nunca tuvo plan -->
-      <div v-else class="tp-top">
-        <p class="tp-kicker">{{ model.kicker }}</p>
+      <div v-else class="tp-top" :class="{ 'tp-top--no-cta': !showCta }">
+        <p class="tp-kicker">{{ model.kicker }}<slot name="kicker-extra" /></p>
         <div class="tp-now-name">{{ model.title }}</div>
         <div class="tp-meta">{{ model.text }}</div>
-        <button type="button" class="tp-cta" @click="emit('cta', model.cta.message)">
+        <button v-if="showCta" type="button" class="tp-cta" @click="emit('cta', model.cta.message)">
           <q-icon
             name="img:/icons/whatsapp.svg"
             size="20px"
@@ -89,6 +93,11 @@
           {{ model.cta.label }}
         </button>
       </div>
+
+      <!-- Fase 220 (plan 08): acciones propias de quien usa la tarjeta (el botón "Ver planes" de Oráculo). -->
+      <div v-if="$slots.actions" class="tp-actions">
+        <slot name="actions" />
+      </div>
     </div>
   </section>
 </template>
@@ -96,7 +105,16 @@
 <script setup lang="ts">
 import type { PlanTimelineModel } from '../utils/plan-timeline'
 
-defineProps<{ model: PlanTimelineModel }>()
+withDefaults(
+  defineProps<{
+    model: PlanTimelineModel
+    /** `terracota`: la tarjeta de planes de Oráculo (D-21). Por defecto la oscura de Planes. */
+    tone?: 'dark' | 'terracota'
+    /** `false`: sin el botón de WhatsApp de "sin plan" / "bienvenido" (Oráculo lleva el suyo). */
+    showCta?: boolean
+  }>(),
+  { tone: 'dark', showCta: true },
+)
 
 const emit = defineEmits<{
   /** El socio tocó el botón de WhatsApp; lleva el texto prellenado. */
@@ -356,6 +374,86 @@ $tp-low-tint: #f7e6e2;
   &__icon {
     // El SVG de WhatsApp es verde: sobre el botón terracota se ve en blanco.
     filter: brightness(0) invert(1);
+  }
+}
+
+// ── Con acciones propias y sin el botón de WhatsApp (Oráculo) ──
+.tp-top--no-cta {
+  padding-bottom: 6px;
+}
+
+.tp-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+// ── Tono terracota (Oráculo, D-21): cambian SOLO los colores, tomados del sketch 042 (variante D).
+// Va al final para pisar a las reglas de arriba; los textos van en #f2ede5 / #fff porque los cremas de
+// la tarjeta oscura no llegan a AA sobre terracota. Los marcadores de hueco y confirmado se leen bien
+// o se pasan a crema. ──
+.tp-frame--terracota {
+  @include pd-frame-terracota;
+
+  .tp-card {
+    @include pd-card-terracota;
+  }
+
+  .tp-line {
+    @include pd-line-terracota;
+  }
+
+  .tp-kicker,
+  .tp-meta,
+  .tp-k2,
+  .tp-d2 {
+    color: $pd-terra-text;
+  }
+
+  .tp-now-name,
+  .tp-next-name {
+    color: $pd-terra-text-strong;
+  }
+
+  .tp-node::before {
+    background: rgba(255, 244, 228, 0.38);
+  }
+
+  .tp-mk {
+    background: #8a4f31;
+  }
+
+  .tp-mk--now {
+    background: $pd-terra-btn-bg;
+    color: $pd-btn-b;
+    box-shadow: 0 0 0 4px rgba(255, 244, 228, 0.26);
+  }
+
+  .tp-mk--next {
+    border-color: $pd-terra-soft;
+  }
+
+  // Confirmada: el `.tp-mk` de arriba la pintaría de terracota con el tilde oscuro; conserva su crema.
+  .tp-mk--ok {
+    background: $pd-cream;
+    color: $pd-surface;
+  }
+
+  .tp-mk--gap {
+    border-color: $pd-terra-soft;
+  }
+
+  .tp-mk--none {
+    border-color: rgba(255, 244, 228, 0.62);
+  }
+
+  .tp-bar {
+    background: rgba(255, 244, 228, 0.26);
+
+    > i {
+      background: linear-gradient(90deg, $pd-terra-soft, #fff);
+    }
   }
 }
 

@@ -570,3 +570,35 @@ $pd-wa-b: #0f6b52;
   background: $pd-cream;
   box-shadow: 0 0 0 2px $pd-btn-b;
 }
+
+// Fase 220 (plan 08, D-21): tono TERRACOTA de la tarjeta "Tu plan" (sketch 042, variante D). Mismo marco
+// con degradé quieto y misma línea luminosa que la tarjeta oscura; cambian solo los colores. Lo usan
+// `TuPlanCard.vue`, `TuPlanCardSkeleton.vue` y el estado de error de `OraculoPlanCard.vue`.
+// Contraste del texto sobre la superficie (#96593a la parte más clara, #7e4529 la más oscura):
+// #f2ede5 4.8:1 / 6.5:1 y #ffffff 5.5:1 / 7.4:1. Los cremas de la tarjeta oscura NO llegan a AA acá.
+$pd-terra-text: #f2ede5;
+$pd-terra-text-strong: #fff;
+$pd-terra-soft: #f3d9bd; // borde punteado de la próxima y relleno de la barra
+$pd-terra-btn-bg: #f6ecdd; // fondo del botón "Ver planes" y del marcador del plan actual
+
+@mixin pd-frame-terracota {
+  background: linear-gradient(
+    115deg,
+    #5e3620 0%,
+    #c98a63 30%,
+    #f6dcc0 45%,
+    #c98a63 60%,
+    #5e3620 100%
+  );
+  background-size: 250% 250%;
+  background-position: 0% 50%;
+}
+
+@mixin pd-card-terracota {
+  background: linear-gradient(135deg, $pd-terra-ink 0%, $pd-btn-b 100%);
+  color: $pd-terra-text-strong;
+}
+
+@mixin pd-line-terracota {
+  background: linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent);
+}
