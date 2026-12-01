@@ -667,15 +667,17 @@ describe("Fase 194 Pitfall 10 — reservas pendientes cuentan contra el saldo de
     );
   });
 
-  it("pack presencial sin pendientes: reserva días seguidos (sin límite semanal)", async () => {
+  // La ventana de reserva del socio es de 2 días (MEMBER_BOOKING_WINDOW_DAYS),
+  // así que no se pueden encadenar más reservas propias: que no hay límite
+  // semanal lo garantiza classesPerWeek NULL (getMemberClassesPerWeek).
+  it("pack presencial con saldo: reserva normal dentro de la ventana", async () => {
     const { token } = await seedMember({
       plan: "pack",
       classesRemaining: 20,
       pendingFar: 0,
     });
-    for (let i = 1; i <= 4; i++) {
-      expect((await reserve(token, addDays(today, i))).statusCode).toBe(201);
-    }
+    expect((await reserve(token, addDays(today, 1))).statusCode).toBe(201);
+    expect((await reserve(token, addDays(today, 2))).statusCode).toBe(201);
   });
 
   it("socio con presencial normal: sin conteo de pendientes (comportamiento sin cambios)", async () => {

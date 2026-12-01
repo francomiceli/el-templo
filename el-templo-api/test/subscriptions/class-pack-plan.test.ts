@@ -4,7 +4,7 @@
  * período) y `classesPerWeek` NULL.
  *
  *   - CRUD: el tope ahora se admite en presencial, pero solo sin clases/semana
- *     y en modo flexible. Online y paquete lo siguen rechazando.
+ *     y en modo flexible. Online lo sigue rechazando (paquete no entra por POST).
  *   - Alta, renovación y cambio de plan (now y after_current) otorgan las 20
  *     clases: antes los dos caminos de cambio de plan perdían el tope y dejaban
  *     al socio con saldo NULL = ilimitado.
@@ -141,19 +141,19 @@ describe("Pack de clases presencial — tope total sin límite semanal", () => {
     expect(res.body.message).toMatch(/reserva flexible/);
   });
 
-  it("paquete y online con tope → 400", async () => {
-    for (const planCategory of ["paquete", "online_regular"]) {
-      const res = await postPlan({
-        ...packPlan,
-        name: `Tope en ${planCategory}`,
-        planCategory,
-        grantsAllPrograms: true,
-      });
-      expect(res.statusCode).toBe(400);
-      expect(res.body.message).toMatch(
-        /Solo los planes especiales y presenciales aceptan tope total/,
-      );
-    }
+  // `paquete` no entra por el POST (el schema no lo admite: nace por
+  // migración), así que el rechazo del tope se prueba con online.
+  it("online con tope → 400", async () => {
+    const res = await postPlan({
+      ...packPlan,
+      name: "Tope en online",
+      planCategory: "online_regular",
+      grantsAllPrograms: true,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toMatch(
+      /Solo los planes especiales y presenciales aceptan tope total/,
+    );
   });
 
   it("PUT: un presencial con clases/semana pasa a pack mandando ambas cosas", async () => {
