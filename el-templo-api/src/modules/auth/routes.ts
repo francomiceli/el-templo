@@ -63,7 +63,7 @@ import {
   RefreshTokenError,
 } from "./refresh-token-service";
 import { enabledModulesFor } from "../shared/module-flags";
-import { earnedAuraForUser } from "../aura/earned";
+import { auraAwardedForReference, earnedAuraForUser } from "../aura/earned";
 import {
   getOwnPhotoState,
   removeCommunityPhoto,
@@ -1194,6 +1194,30 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         }
       }
 
+      // Fase 220.1 (D-13, DP-13): la app muestra un "+5" en la zona de la foto
+      // solo a quien todavía puede cobrar ese Aura. Va fuera de `photo` porque
+      // la app reemplaza ese objeto al subir o quitar una foto. Si la lectura
+      // falla, false: nunca se promete.
+      let profilePhotoAuraAvailable = false;
+      if (enabledModules.includes("templo-gamification")) {
+        try {
+          profilePhotoAuraAvailable =
+            (await auraAwardedForReference(
+              fastify.db,
+              ctx,
+              userId,
+              "profile_photo",
+              "profile_photo",
+              userId,
+            )) === 0;
+        } catch (err: unknown) {
+          request.log.warn(
+            { err, userId },
+            "No se pudo leer si el Aura de la foto sigue disponible",
+          );
+        }
+      }
+
       // Fase 214 (D-32, D-43): la foto propia y su estado. Siempre URL firmada
       // del bucket privado (la URL pública de la ficha nunca sale por acá). Si
       // la lectura falla, sin foto: nunca rompe /me.
@@ -1276,6 +1300,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         memberSince: user.createdAt.toISOString(),
         enabledModules,
         auraEarned,
+        profilePhotoAuraAvailable,
         // Fase 214 (D-32, D-43): foto propia firmada y su estado.
         photoUrl: photo.url,
         photo,
