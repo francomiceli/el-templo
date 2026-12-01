@@ -24,6 +24,10 @@ $pd-ink: #2c2318;
 $pd-ink-2: #5f584d;
 $pd-terra-ink: #96593a; // íconos / acentos sobre crema, 5.2:1
 $pd-light-line: #e5dbcd; // borde decorativo de las filas (sedes) y separadores
+// Fase 221 (UI-SPEC, tokens nuevos de Ágora). Eran valores sueltos en cada componente.
+$pd-sand: #f3ede4; // arena: pastilla de lista de espera, fila propia y fila "Vos" del Olimpo
+$pd-light-line-soft: #f0e8dc; // separador suave: pie de la tarjeta del encuentro, filas del Olimpo y pasados
+$pd-seg-track: #e6dccb; // pista del control de tablas del Olimpo
 // Borde de los controles tocables sobre la PÁGINA crema (#f2ede5): chip de sede, fichas de día y cards
 // de horario de Reservas (WCAG 1.4.11). Cálido, no gris: 3.32:1 sobre la página #f2ede5, 3.65:1 sobre
 // la card #fbf8f3 y 3.87:1 sobre blanco (antes #e5dbcd: 1.17 / 1.29 / 1.37).

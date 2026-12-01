@@ -40,6 +40,7 @@ describe('agora-copy: textos del UI-SPEC', () => {
   it('textos fijos', () => {
     expect(AGORA_COPY.me).toBe('Vos')
     expect(AGORA_COPY.ruleTie).toBe('Si dos tienen la misma Aura, comparten el puesto.')
+    expect(AGORA_COPY.newLabel).toBe('Nuevo')
     expect(AGORA_COPY.ruleCut).toBe(
       'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.',
     )

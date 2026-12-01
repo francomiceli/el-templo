@@ -28,6 +28,14 @@ import type {
  * todos los textos salen de `ENCUENTROS_COPY` (D-25).
  */
 
+/**
+ * Alto del esqueleto de la tarjeta del encuentro, medido de sus estilos para que al llegar el dato no salte
+ * el layout (Mi Templo y la fila de Ágora lo comparten). EncuentroCard (sin aviso): borde 2 + encabezado 28
+ * (padding 12 + línea de 16) + cuerpo 100 (8 + miniatura 80 + 12) + pie 64. Con aviso suma 36, que el
+ * esqueleto no reserva. Si cambia el diseño de la tarjeta, se actualiza acá.
+ */
+export const ENCUENTRO_CARD_SKELETON_PX = 194
+
 // ── Estado del botón (D-12) ─────────────────────────────────────────────────
 
 export type EncuentroCtaState =

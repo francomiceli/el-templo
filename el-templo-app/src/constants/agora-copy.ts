@@ -24,6 +24,8 @@ import type { OlimpoPeriodKey, OlimpoPeriodKind, PastCountKind } from 'src/types
 export const AGORA_COPY = {
   /** La fila propia dice "Vos" (el mismo texto de `attendeeName`). */
   me: 'Vos',
+  /** La marca de un encuentro que el alumno todavía no vio (Propuesta 7): va con el punto de novedad. */
+  newLabel: 'Nuevo',
   ruleTie: 'Si dos tienen la misma Aura, comparten el puesto.',
   ruleCut:
     'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.', // [BORRADOR]

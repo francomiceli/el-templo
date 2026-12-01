@@ -38,7 +38,7 @@
            la última vez hubo tarjeta. "Asisto" anota de un toque; el resto de la tarjeta abre la página. -->
       <CardSkeleton
         v-if="slots.encuentro === 'skeleton'"
-        :height="ENCUENTRO_SKELETON_PX"
+        :height="ENCUENTRO_CARD_SKELETON_PX"
         :radius="16"
         :label="ENCUENTROS_COPY.loadingCard"
       />
@@ -234,6 +234,7 @@ import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
+import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
 import { useSponsorsStore, type Sponsor } from 'src/stores/useSponsorsStore'
 import { useNotificationStore } from 'src/stores/useNotificationStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
@@ -255,8 +256,6 @@ import { useRouter } from 'vue-router'
 // que al llegar el dato no salte el layout. Si cambia el diseño de una card, se actualiza acá.
 /** NovedadesCard: borde 2 + encabezado (padding 12+2, línea de 16) + stage fijo 62 + barra de progreso 3. */
 const NOVEDADES_SKELETON_PX = 97
-/** EncuentroCard (sin aviso): borde 2 + encabezado 28 (padding 12 + línea de 16) + cuerpo 100 (8 + miniatura 80 + 12) + pie 64. Con aviso suma 36, que el esqueleto no reserva. */
-const ENCUENTRO_SKELETON_PX = 194
 /** CheckInPanel en su primer estado del día (pregunta + control): borde 2 + padding 12+14 + título 24 + pregunta 8+26 + control 10+44. */
 const CHECKIN_SKELETON_PX = 140
 /** SponsorsCarousel: el `min-height` de `.sp-card`. */
