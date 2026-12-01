@@ -1539,7 +1539,16 @@ Plans:
 3. Las notificaciones, enlaces y la apertura automática de "Empezá acá" siguen llegando a su contenido
 4. El diseño sale de un sketch elegido por Franco (el nombre ya está decidido: Oráculo)
 
-**Plans:** sin planificar. Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch pendiente: 042 (no tiene todavía). Requiere UI-SPEC
+**Plans:** 7 plans. Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch 042 con elección provisoria (variante B, falta que Franco elija). UI-SPEC: `220-UI-SPEC.md`. Solo app, sin migración
+
+Plans:
+- [ ] 220-01-PLAN.md — App: línea de base, textos y resumen del plan compartido (Planes lo usa)
+- [ ] 220-02-PLAN.md — App: lógica pura de la barra (botones, botón activo, punto unificado, apertura automática) y portada registrada siempre
+- [ ] 220-03-PLAN.md — App: modelo puro de la tarjeta de planes, un test por estado
+- [ ] 220-04-PLAN.md — App: tarjeta de planes (variante B provisoria) y portada de Oráculo
+- [ ] 220-05-PLAN.md — App: Ágora provisoria, volver a Oráculo y textos que nombraban Guía y Planes
+- [ ] 220-06-PLAN.md — App: barra de abajo y riel con Ágora y Oráculo, punto unificado y primer test del layout
+- [ ] 220-07-PLAN.md — Verificación final, trazabilidad y guía de prueba manual
 
 ### Phase 221: Ágora — Olimpo de la semana y encuentros
 
