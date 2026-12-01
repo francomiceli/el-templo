@@ -20,6 +20,11 @@
  * asistencia (`manual_adjustment` + `ATTENDANCE_REVERSAL_REFERENCE`): se agrega
  * al filtro como par explícito.
  *
+ * D-29: "Aura del mes" suma lo mismo que "Aura de la semana" acumulado en el mes
+ * calendario. Comparte A PROPÓSITO el filtro de la semanal (una sola definición de
+ * qué cuenta: si cambia la lista cerrada, cambian las dos). Lo que las distingue
+ * es `period`: cada tabla dice de qué tamaño es su período.
+ *
  * Los textos son [BORRADOR] del UI-SPEC salvo los dos nombres (D-09, elegidos por
  * Franco el 2026-12-01).
  *
@@ -29,6 +34,7 @@ import { and, inArray, or, sql, type SQL } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { GIFT_REFERENCE } from "./gift-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
+import type { OlimpoPeriodKind } from "./olimpo-period";
 import type { AuraSourceType } from "./types";
 
 export interface OlimpoTableDef {
@@ -40,6 +46,8 @@ export interface OlimpoTableDef {
   blurb: string;
   /** La frase propia del tooltip. */
   rule: string;
+  /** D-29: de qué tamaño es el período de la tabla; la pantalla lo usa para los rótulos y la ventana de la suma. */
+  period: OlimpoPeriodKind;
   /** Condición sobre aura_transactions. Va SIEMPRE en un .where(), junto a tenantWhere. */
   filter: () => SQL;
 }
@@ -59,7 +67,10 @@ export const OLIMPO_WEEK_SOURCES = [
   "program_week_completion",
 ] as const satisfies readonly AuraSourceType[];
 
-/** Aura de la semana: la lista cerrada, más la reversa de asistencia (D-03b). */
+/**
+ * Aura de la semana: la lista cerrada, más la reversa de asistencia (D-03b).
+ * También la usa `mes` (D-29).
+ */
 function weekFilter(): SQL {
   /* tenant-safe: fragmento de WHERE que solo nombra columnas, no lee filas. Quien lo usa lo combina SIEMPRE con tenantWhere(schema.auraTransactions, ctx) (weeklyAuraTotals, plan 03) */
   const reversal = and(
@@ -95,6 +106,7 @@ export const OLIMPO_TABLES: readonly OlimpoTableDef[] = [
     name: "Aura de la semana",
     blurb: "Clases, entrenamientos, encuentros y regalos",
     rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros, más la que te regalan. Los premios de una sola vez no cuentan.",
+    period: "week",
     filter: weekFilter,
   },
   {
@@ -102,7 +114,16 @@ export const OLIMPO_TABLES: readonly OlimpoTableDef[] = [
     name: "Aura recibida",
     blurb: "La que te dieron profes y compañeros",
     rule: "Suma el Aura que te regalaron tus profes y tus compañeros en la semana.",
+    period: "week",
     filter: receivedFilter,
+  },
+  {
+    key: "mes",
+    name: "Aura del mes",
+    blurb: "Clases, entrenamientos, encuentros y regalos",
+    rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros del mes, más la que te regalan. Los premios de una sola vez no cuentan.",
+    period: "month",
+    filter: weekFilter,
   },
 ];
 

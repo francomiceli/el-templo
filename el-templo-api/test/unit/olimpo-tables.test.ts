@@ -33,12 +33,24 @@ const OUT_OF_WEEK = [
 const FORBIDDEN_WORD = ["ran", "king"].join("");
 
 describe("OLIMPO_TABLES", () => {
-  it("tiene exactamente dos tablas, en el orden semana y recibida", () => {
-    expect(OLIMPO_TABLES.map((t) => t.key)).toEqual(["semana", "recibida"]);
+  it("tiene exactamente tres tablas, en el orden semana, recibida y mes", () => {
+    expect(OLIMPO_TABLES.map((t) => t.key)).toEqual([
+      "semana",
+      "recibida",
+      "mes",
+    ]);
+  });
+
+  it("cada tabla dice su período: semana y recibida de una semana, mes de un mes (D-29)", () => {
+    expect(OLIMPO_TABLES.map((t) => [t.key, t.period])).toEqual([
+      ["semana", "week"],
+      ["recibida", "week"],
+      ["mes", "month"],
+    ]);
   });
 
   it("los textos son los del contrato, letra por letra", () => {
-    const [semana, recibida] = OLIMPO_TABLES;
+    const [semana, recibida, mes] = OLIMPO_TABLES;
     expect(semana).toMatchObject({
       key: "semana",
       name: "Aura de la semana",
@@ -51,6 +63,17 @@ describe("OLIMPO_TABLES", () => {
       blurb: "La que te dieron profes y compañeros",
       rule: "Suma el Aura que te regalaron tus profes y tus compañeros en la semana.",
     });
+    expect(mes).toMatchObject({
+      key: "mes",
+      name: "Aura del mes",
+      blurb: "Clases, entrenamientos, encuentros y regalos",
+      rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros del mes, más la que te regalan. Los premios de una sola vez no cuentan.",
+    });
+  });
+
+  it("la regla de mes no habla de lunes ni de semana", () => {
+    const mes = olimpoTable("mes");
+    expect(mes?.rule).not.toMatch(/lunes|semana/i);
   });
 
   it("cada nombre mide 18 caracteres o menos", () => {
@@ -63,6 +86,7 @@ describe("OLIMPO_TABLES", () => {
     const keys = OLIMPO_TABLES.map((t) => t.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(OLIMPO_TABLE_KEYS).toEqual(keys);
+    expect(OLIMPO_TABLE_KEYS).toEqual(["semana", "recibida", "mes"]);
   });
 
   it("ningún nombre, bajada ni regla contiene la palabra prohibida", () => {
@@ -98,6 +122,16 @@ describe("el SQL de cada filtro", () => {
     expect(q.params).toEqual([...OLIMPO_WEEK_SOURCES, "attendance_reversal"]);
   });
 
+  it("mes: el mismo SQL y los mismos parámetros que semana, y no el de recibida (D-29)", () => {
+    const mes = render("mes");
+    const semana = render("semana");
+    expect(mes.sql).toBe(semana.sql);
+    expect(mes.params).toEqual(semana.params);
+    expect(mes.params).toEqual([...OLIMPO_WEEK_SOURCES, "attendance_reversal"]);
+    expect(mes.sql).toContain("<=>");
+    expect(mes.sql).not.toBe(render("recibida").sql);
+  });
+
   it("recibida: solo tipo social con las referencias de lo recibido, sin el punto de quien regala", () => {
     const q = render("recibida");
     expect(q.params).toEqual(["aura_gift", "aura_gift_void"]);
@@ -110,6 +144,7 @@ describe("olimpoTable", () => {
   it("devuelve la tabla por clave y null si no existe", () => {
     expect(olimpoTable("semana")).toBe(OLIMPO_TABLES[0]);
     expect(olimpoTable("recibida")).toBe(OLIMPO_TABLES[1]);
+    expect(olimpoTable("mes")).toBe(OLIMPO_TABLES[2]);
     expect(olimpoTable("otra")).toBeNull();
   });
 });
