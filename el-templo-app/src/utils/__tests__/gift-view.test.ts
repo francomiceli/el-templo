@@ -190,10 +190,23 @@ describe('textos de la fila y de la hoja', () => {
     expect(givenTodayText(givenAnonymous('tecnica', 2))).toBe('Diste 2 de Aura por Buena técnica')
   })
 
-  it('givenTodayText anónimo sin monto del servidor usa el valor del regalo de un alumno (1)', () => {
+  it('givenTodayText anónimo sin monto del servidor usa el valor del regalo de un alumno (2)', () => {
     expect(givenTodayText({ receiver: { firstName: '', anonymous: true }, reason: 'ayudo' })).toBe(
-      'Diste 1 de Aura por Me ayudó',
+      'Diste 2 de Aura por Me ayudó',
     )
+    expect(
+      givenTodayText({ receiver: { firstName: '', anonymous: true }, reason: 'energia' }),
+    ).toBe('Diste 2 de Aura por Buena energía')
+  })
+
+  it('givenTodayText anónimo con amount 1 (un regalo anterior a la fase 220.1) dice 1', () => {
+    expect(
+      givenTodayText({
+        receiver: { firstName: '', anonymous: true },
+        reason: 'energia',
+        amount: 1,
+      }),
+    ).toBe('Diste 1 de Aura por Buena energía')
   })
 
   it('sheetSubtitle de hoy y de ayer', () => {
@@ -221,13 +234,15 @@ describe('textos de la fila y de la hoja', () => {
     expect(sheetFooterLabel({ person: 'Sofía', reason: true, sending: true })).toBe('Dando Aura…')
   })
 
-  it('sheetHelp con y sin persona', () => {
-    expect(sheetHelp('Sofía')).toBe(
-      'A Sofía le llega un aviso con tu nombre y el motivo. A vos no te descuenta nada.',
-    )
+  it('sheetHelp con y sin persona: el compañero suma 2 y quien regala suma 1 (220.1 D-06)', () => {
     expect(sheetHelp(null)).toBe(
-      'A esa persona le llega un aviso con tu nombre y el motivo. A vos no te descuenta nada.',
+      'Tu compañero suma 2 de Aura y vos sumás 1 por regalar. Le llega un aviso con tu nombre y el motivo.',
     )
+    expect(sheetHelp('Sofía')).toBe(
+      'Sofía suma 2 de Aura y vos sumás 1 por regalar. Le llega un aviso con tu nombre y el motivo.',
+    )
+    expect(sheetHelp(null)).not.toContain('descuenta')
+    expect(sheetHelp('Sofía')).not.toContain('descuenta')
   })
 
   it('weeklyCapNote según cuántos', () => {
@@ -245,7 +260,7 @@ describe('textos de la fila y de la hoja', () => {
 
   it('blockedAriaLabel y giveSuccessMessage', () => {
     expect(blockedAriaLabel('Martín D.')).toBe('Martín D. Ya le diste 2 esta semana')
-    expect(giveSuccessMessage('Sofía')).toBe('Le diste Aura a Sofía')
+    expect(giveSuccessMessage('Sofía')).toBe('Le diste 2 de Aura a Sofía. Sumaste 1.')
   })
 })
 
@@ -365,5 +380,23 @@ describe('ningún texto promete privacidad (D-22)', () => {
       ].map((e) => giveErrorOutcome(e, 'Sofía').message),
     ]
     for (const t of textos) expect(t.toLowerCase()).not.toContain('privad')
+  })
+})
+
+describe('220.1: los textos del regalo no prometen discreción ni dicen "ranking"', () => {
+  it('sheetHelp, giveSuccessMessage y givenTodayText', () => {
+    const textos: string[] = [
+      sheetHelp(null),
+      sheetHelp('Sofía'),
+      giveSuccessMessage('Sofía'),
+      givenTodayText({ receiver: { firstName: '', anonymous: true }, reason: 'ayudo' }),
+      givenTodayText({ receiver: { firstName: 'Sofía' }, reason: 'ayudo' }),
+    ]
+    for (const t of textos) {
+      const low = t.toLowerCase()
+      expect(low).not.toContain('ranking')
+      expect(low).not.toContain('anónim')
+      expect(low).not.toContain('nadie se entera')
+    }
   })
 })
