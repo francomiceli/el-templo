@@ -1,3 +1,4 @@
+import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { giftReasonLabel } from 'src/constants/gift-reasons'
 import type { GiftUnavailableReason, GivenGift, PendingGift } from 'src/types/aura-gifts'
 
@@ -80,8 +81,9 @@ export function giftCardAriaLabel(first: PendingGift, todayLocal: string): strin
 
 /**
  * Fila "Le diste Aura a Sofía · Buena energía" (nombre de pila). Si quien recibió hoy está oculto
- * o no tiene nombre (`receiver.anonymous`) no se nombra a nadie ni se dice "Alguien": "Diste 1 de
- * Aura por Buena energía".
+ * o no tiene nombre (`receiver.anonymous`) no se nombra a nadie ni se dice "Alguien": "Diste 2 de
+ * Aura por Buena energía". Sin `amount` del servidor se usa lo que vale hoy el regalo de un alumno
+ * (`AURA_AMOUNTS_UI.giftMember`); los regalos anteriores a la fase 220.1 traen su `amount` (1).
  */
 export function givenTodayText(g: {
   receiver: { firstName: string; anonymous?: boolean }
@@ -89,7 +91,7 @@ export function givenTodayText(g: {
   amount?: number
 }): string {
   if (g.receiver.anonymous === true) {
-    return `Diste ${g.amount ?? 1} de Aura por ${giftReasonLabel(g.reason)}`
+    return `Diste ${g.amount ?? AURA_AMOUNTS_UI.giftMember} de Aura por ${giftReasonLabel(g.reason)}`
   }
   return `Le diste Aura a ${g.receiver.firstName} · ${giftReasonLabel(g.reason)}`
 }
@@ -130,10 +132,14 @@ export function sheetFooterLabel(s: SheetFooterInput): string {
   return 'Elegí a quién y por qué'
 }
 
-/** Ayuda de la hoja, con o sin persona elegida (nombre de pila). */
+/**
+ * Ayuda de la hoja, con o sin persona elegida (nombre de pila). Fase 220.1 D-06 (UI-SPEC §3, DP-9):
+ * dice cuánto suma cada uno antes de regalar. Los números salen de `AURA_AMOUNTS_UI`. Se conserva el
+ * aviso con el nombre de quien regala (fase 215 D-22): ningún texto promete discreción.
+ */
 export function sheetHelp(person: string | null): string {
-  const who = person ? `A ${person}` : 'A esa persona'
-  return `${who} le llega un aviso con tu nombre y el motivo. A vos no te descuenta nada.`
+  const who = person ?? 'Tu compañero'
+  return `${who} suma ${AURA_AMOUNTS_UI.giftMember} de Aura y vos sumás ${AURA_AMOUNTS_UI.giftGiver} por regalar. Le llega un aviso con tu nombre y el motivo.`
 }
 
 /**
@@ -154,9 +160,9 @@ export function blockedAriaLabel(name: string): string {
   return `${name} Ya le diste 2 esta semana`
 }
 
-/** Aviso corto de confirmación tras el 201. */
+/** Aviso corto de confirmación tras el 201 (fase 220.1, UI-SPEC §3): lo que recibió y lo que sumaste. */
 export function giveSuccessMessage(firstName: string): string {
-  return `Le diste Aura a ${firstName}`
+  return `Le diste ${AURA_AMOUNTS_UI.giftMember} de Aura a ${firstName}. Sumaste ${AURA_AMOUNTS_UI.giftGiver}.`
 }
 
 // ---------------------------------------------------------------------------
