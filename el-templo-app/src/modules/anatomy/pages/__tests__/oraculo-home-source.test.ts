@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-// Fase 220 (D-07, D-08, D-12, D-13, D-19, DP-6, DP-7, DP-11): la portada de Oráculo, leída como texto
-// (no hay @vue/test-utils y no se instala). Este test NO fija el estilo del título ni nada de la
-// variante de la tarjeta de planes (condición 4 del UI-SPEC).
+// Fase 220 (D-07, D-08, D-12, D-13, D-22, DP-6, DP-7, DP-11): la portada de Oráculo, leída como texto
+// (no hay @vue/test-utils y no se instala). Este test NO fija nada del aspecto de la tarjeta de planes:
+// eso vive en OraculoPlanCard.vue y en su propio test.
 
 const SOURCE = readFileSync(fileURLToPath(new URL('../GuiaHomePage.vue', import.meta.url)), 'utf8')
 
@@ -45,9 +45,9 @@ function bodyAfter(text: string, head: string): string {
 }
 
 describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
-  it('D-08: título, tarjeta de planes, "Empezá acá", "Tus músculos", en ese orden', () => {
+  it('D-08: tarjeta de planes, "Empezá acá", "Tus músculos", en ese orden (el h1 va primero, para lector de pantalla)', () => {
     const pos = [
-      TEMPLATE.indexOf('oraculo__title'),
+      TEMPLATE.indexOf('<h1'),
       TEMPLATE.indexOf('<OraculoPlanCard'),
       TEMPLATE.indexOf('guia-home__card--guia'),
       TEMPLATE.indexOf('guia-home__card--cuerpo'),
@@ -57,17 +57,34 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     expect(new Set(pos).size).toBe(4)
   })
 
-  it('D-19: un solo <h1>, dentro del <header class="oraculo__title">, con el texto de la constante', () => {
+  it('D-22: la pantalla no muestra título: un solo <h1>, solo para lector de pantalla, con la constante', () => {
     expect(TEMPLATE.match(/<h1\b/g) ?? []).toHaveLength(1)
-    const headerStart = TEMPLATE.indexOf('<header class="oraculo__title"')
-    const headerEnd = TEMPLATE.indexOf('</header>')
-    expect(headerStart).toBeGreaterThanOrEqual(0)
-    const h1 = TEMPLATE.indexOf('<h1')
-    expect(h1).toBeGreaterThan(headerStart)
-    expect(h1).toBeLessThan(headerEnd)
-    expect(TEMPLATE).toContain('ORACULO_TAB_LABEL')
+    const h1 = openingTag(TEMPLATE, '<h1')
+    expect(h1).toContain('class="guia-home__sr"')
+    expect(FLAT).toContain('<h1 class="guia-home__sr">{{ ORACULO_TAB_LABEL }}</h1>')
     expect(TEMPLATE).not.toContain('Guía')
     expect(TEMPLATE).not.toContain('Oráculo')
+    // Sin título visible: ni encabezado propio, ni bajada, ni los estilos que los dibujaban.
+    for (const gone of [
+      'oraculo__title',
+      'oraculo__h1',
+      'oraculo__sub',
+      '<header',
+      'ORACULO_SUBTITLE',
+    ]) {
+      expect(TEMPLATE, gone).not.toContain(gone)
+      expect(SCRIPT, gone).not.toContain(gone)
+      expect(STYLE, gone).not.toContain(gone)
+    }
+  })
+
+  it('D-22: la clase guia-home__sr oculta el h1 sin sacarlo del árbol de accesibilidad', () => {
+    const sr = bodyAfter(STYLE, '.guia-home__sr {')
+    expect(sr).toContain('position: absolute')
+    expect(sr).toContain('clip: rect(0, 0, 0, 0)')
+    expect(sr).toContain('width: 1px')
+    expect(sr).not.toContain('display: none')
+    expect(sr).not.toContain('visibility: hidden')
   })
 
   it('D-07: las dos tarjetas de hoy conservan sus textos', () => {
