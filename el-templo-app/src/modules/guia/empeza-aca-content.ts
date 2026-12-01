@@ -21,6 +21,9 @@
  * que estaban en oscuro) — el criterio ahora es 100% "reposo/cierre vs.
  * contenido", no alternancia visual.
  *
+ * Revisión de la fase 220 (2026-11-30): "Planes" pasó a "Oráculo" en "Todo en tu bolsillo" y el botón del
+ * cierre lleva a la portada de Oráculo; los dos textos son [BORRADOR] hasta que Franco los confirme.
+ *
  * Revisión 2026-10-23 (sketch 023): las slides de día llevan el texto en un panel blanco centrado
  * (lo resuelve `GuiaPage.vue` según `theme`) y todas muestran la pista "Tocá para seguir" abajo.
  */
@@ -209,8 +212,8 @@ export const EMPEZA_ACA_SLIDES: EmpezaAcaSlide[] = [
         rest: ' — la sesión del día, bloque por bloque, con los mismos ejercicios de la clase presencial. Para repasar o no cortar la racha cuando no podés venir.',
       },
       {
-        bold: 'Planes',
-        rest: ' — nuestra oferta de suscripciones para entrenar presencialmente o desde donde te encuentres.',
+        bold: 'Oráculo',
+        rest: ' — tu plan, nuestra oferta de suscripciones para entrenar presencialmente o desde donde te encuentres, esta guía y tus músculos.',
       },
     ],
   },
@@ -222,6 +225,6 @@ export const EMPEZA_ACA_SLIDES: EmpezaAcaSlide[] = [
     title: 'EL MÉTODO FUNCIONA\nSI ENTRENÁS',
     body: ['Nos vemos en la próxima clase.'],
     cta: { label: 'Reservá tu próxima clase', routeName: 'reservas' },
-    secondaryCta: { label: 'Ver la Guía', routeName: 'guia' },
+    secondaryCta: { label: 'Ir a Oráculo', routeName: 'guia-inicio' },
   },
 ]

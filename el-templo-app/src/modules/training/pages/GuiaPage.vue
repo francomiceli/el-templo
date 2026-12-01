@@ -339,13 +339,10 @@ function onSceneTap(e: MouseEvent) {
   }
 }
 
-// El secondaryCta del cierre ("Ver la Guía") apuntaba a la ruta `guia` de
-// cuando era un glosario SEPARADO de las historias — con la fusión (SPEC "La
-// Guía pasa a ser las historias") esa ruta es la que ya estamos viendo:
-// `router.push` a la misma ruta es un no-op silencioso de vue-router. Sin
-// tocar el texto aprobado del botón, se reinterpreta como "reiniciar la
-// historia desde el slide 1" cuando el destino es la ruta actual — mismo
-// espíritu ("volver a ver la Guía") sin un click que no hace nada.
+// El secondaryCta del cierre ("Ir a Oráculo") lleva a la portada de Oráculo (ruta `guia-inicio`):
+// ya no apunta a esta misma pantalla. La guarda `routeName === route.name` queda para cualquier
+// botón que apunte a la pantalla en la que ya se está (hoy ninguno): ahí `router.push` sería un
+// no-op silencioso de vue-router, así que se reinicia la historia desde el slide 1.
 function onCtaClick(routeName: string) {
   if (storyNav.isLast.value) {
     reportCompletion()

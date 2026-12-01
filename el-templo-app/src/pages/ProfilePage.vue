@@ -104,7 +104,7 @@
                 >No pudimos cargar tu plan</span
               >
             </div>
-            <span class="profile-row__go">Ver en Planes</span>
+            <span class="profile-row__go">{{ PLAN_CARD_COPY.ctaView }}</span>
             <q-icon
               name="chevron_right"
               size="22px"
@@ -259,7 +259,7 @@
       <section class="profile-section">
         <h2 class="profile-title">Ajustes</h2>
         <!-- SPEC "La Guía pasa a ser las historias" (2026-09-24): se retira la entrada "Empezá acá"
-             de Ajustes — la Guía ya tiene su propio tab en el nav. -->
+             de Ajustes — las historias viven en Oráculo (barra de abajo). -->
         <div class="profile-card">
           <router-link to="/change-password" class="profile-row profile-row--link">
             <q-icon name="lock" size="22px" class="profile-row__icon" aria-hidden="true" />
@@ -474,6 +474,7 @@ import { confirmDialog } from 'src/utils/confirm-dialog'
 import { openExternal } from 'src/utils/open-external'
 import { getAppVersion } from 'src/utils/app-version'
 import { PRIVACY_POLICY_URL } from 'src/constants/community-consent-copy'
+import { PLAN_CARD_COPY } from 'src/constants/oraculo-copy'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { ADDRESS_PROMPT_LOCALITY, composeAddress, splitAddress } from 'src/utils/member-address'
 
