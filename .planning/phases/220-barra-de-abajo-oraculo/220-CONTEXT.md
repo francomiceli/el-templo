@@ -1,9 +1,9 @@
 # Phase 220: Barra de abajo — Oráculo (Guía y Planes en una sola sección) - Context
 
 **Gathered:** 2026-11-30
-**Status:** Discuss cerrado. Sigue el sketch 042 (la fase no tiene sketch todavía), después el UI-SPEC y después el plan
+**Status:** Discuss cerrado, sketch 042 elegido por Franco (D-21 a D-23), planes 01 a 06 ejecutados. Sigue el plan 08 (tarjeta elegida) y el 07 (verificación final)
 
-Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de la 219.1 como "219.1 D-xx". Las de este documento son D-01 a D-20 de la fase 220.
+Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de la 219.1 como "219.1 D-xx". Las de este documento son D-01 a D-23 de la fase 220.
 
 <domain>
 ## Phase Boundary
@@ -62,6 +62,15 @@ Requisitos: NAV-01 a NAV-04 (`.planning/comunidad-2/REQUISITOS.md:37-40`). Ojo: 
 - **D-18:** Los íconos de los dos botones nuevos **salen del sketch**: cada variante propone su par y Franco elige viéndolos en la barra real, al lado de Mi Templo, Entrenar y Reservas. El libro abierto (`auto_stories`) y el grupo de personas (`groups`) que aparecen de decorado en los sketches 039 y 041 son una alternativa más, no una decisión.
 - **D-19:** El título de la pantalla lo define el sketch: algunas variantes llevan "Oráculo" arriba (con o sin una línea que explique qué hay) y otras arrancan directo con las tarjetas, como hoy la portada de Guía.
 - **D-20:** El sketch tiene que mostrar la tarjeta de planes en sus situaciones: con plan vigente, por vencer, vencido, sin plan, y con el punto de "plan cargado". Y la barra con Oráculo activo y con Ágora activo.
+
+### Elección de Franco sobre el sketch 042 (2026-11-30, después de ejecutar los planes 01 a 06)
+
+Franco: "del sketch 42 iría con la B, tal vez podés usar la tarjeta premium que ya está ahí para eso, sumarle el botón de ver planes, y usar el color este terracota para la card en este caso (por eso la elección B); y que no tenga título de oráculo".
+
+- **D-21:** La tarjeta de planes de Oráculo es **la tarjeta premium "Tu plan" que ya existe en Planes** (`TuPlanCard.vue`: marco degradé, línea luminosa y línea de tiempo), con la superficie en **terracota** y un botón **"Ver planes"**. Eligió la B por el color, no por el reloj de días: el reloj no va. La tarjeta dice exactamente lo mismo que "Tu plan" porque es el mismo componente y el mismo modelo. Dibujada en el sketch 042 como variante D.
+- **D-22:** La pantalla **no lleva título "Oráculo"** visible. Reemplaza a D-19. El `<h1>` queda solo para lectores de pantalla, como estaba antes de la fase.
+- **D-23:** Íconos de la barra: quedan el libro abierto (Oráculo) y el grupo de personas (Ágora). Franco respondió sobre la propuesta que los incluía y no los objetó; se confirman en el UAT. Cierra D-18.
+- Interpretación de Claude, a confirmar en el UAT: en la tarjeta de Oráculo el botón es siempre "Ver planes" y no se muestra el botón de WhatsApp que "Tu plan" tiene dentro de Planes cuando no hay plan (está a un toque). Se muestra la línea de tiempo completa, igual que en Planes (con la próxima membresía si está cargada); el sketch deja ver la alternativa "solo el plan actual", que es más baja.
 
 ### Claude's Discretion
 

@@ -2,8 +2,7 @@
 sketch: 042
 name: oraculo-y-barra
 question: "¿Cómo se ve la tarjeta de planes que se suma a la portada de Guía para formar Oráculo: fila liviana (A), puerta en terracota con el reloj de días (B) o tablilla de mármol con la línea del plan (C)? ¿Con qué íconos quedan Oráculo y Ágora en la barra, y la pantalla lleva título?"
-winner: null
-provisional: "B"
+winner: "D (B en terracota con la tarjeta premium Tu plan, sin título)"
 tags: [app, oraculo, agora, barra-inferior, planes, guia, fase-220]
 ---
 
@@ -58,7 +57,15 @@ La tarjeta de planes y los botones Ágora y Oráculo de la barra funcionan.
 - **Volver desde Planes:** una flecha "‹ Oráculo" arriba. El botón Oráculo de la barra sigue marcado.
 - **Pases especiales** (los que tienen saldo de clases en vez de fecha): no están dibujados. En la B el reloj mostraría las clases que quedan.
 
-## Elección provisoria (2026-11-30)
+## Elección de Franco (2026-11-30)
+
+★ **D · Tu plan en terracota.** Franco: "del sketch 42 iría con la B, tal vez podés usar la tarjeta premium que ya está ahí para eso, sumarle el botón de ver planes, y usar el color este terracota para la card en este caso (por eso la elección B); y que no tenga título de oráculo".
+
+Eligió la B por el color. La tarjeta es la premium "Tu plan" que ya existe en Planes (marco degradé, línea luminosa, línea de tiempo), en terracota y con el botón "Ver planes". Sin título. Se sumó al sketch como variante D, dibujada con los textos reales de la app. Íconos: libro abierto y grupo de personas (no los objetó).
+
+El control "Línea de tiempo" deja ver la alternativa de mostrar solo el plan actual, que es más baja. Se implementa la completa, igual que en Planes.
+
+## Elección provisoria anterior (2026-11-30, reemplazada)
 
 Franco pidió seguir con el plan y la ejecución sin frenar, así que Claude avanzó con una elección provisoria. **No es la elección de Franco: falta que la mire.**
 

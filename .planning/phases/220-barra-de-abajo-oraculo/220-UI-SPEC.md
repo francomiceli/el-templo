@@ -32,6 +32,15 @@ El modelo de formato es `219.1-UI-SPEC.md`.
 
 ---
 
+## Elección de Franco del 2026-11-30 (MANDA sobre lo que sigue)
+
+Franco eligió sobre el sketch 042 (CONTEXT D-21 a D-23). Lo que cambia en este contrato:
+
+- **Tarjeta de planes:** ya no es la tarjeta con reloj de días. Es la tarjeta premium "Tu plan" existente (`TuPlanCard.vue`) en tono terracota, con el botón "Ver planes". Las secciones "Pantalla 2 — Tarjeta de planes" (anatomía, reloj, tabla de estados) quedan REEMPLAZADAS por el contrato de `220-08-PLAN.md` y por la variante D del sketch 042. Los estados son los de `buildPlanTimeline` (línea de tiempo, sin plan, bienvenida) más cargando y error.
+- **Título:** la pantalla no lleva título visible. La sección "Bloque del título" queda sin efecto; el `<h1>` es solo para lectores de pantalla.
+- **Botón:** siempre "Ver planes". "Renovar" no se usa.
+- **Sin cambios:** el punto de aviso, la barra y el riel, Ágora provisoria, las vueltas a Oráculo, los textos que nombraban pestañas viejas, accesibilidad, y el alto mínimo de 248 de las dos tarjetas de hoy.
+
 ## Hallazgo de medidas que condiciona la pantalla (leer primero)
 
 El marco del sketch mide 390×844 **sin barra de estado ni áreas seguras**: le quedan 732 px entre el encabezado y la barra de abajo. En un teléfono real quedan menos (estimado, no medido en dispositivo: alto de pantalla menos encabezado de 50, barra de 56 y áreas seguras):
