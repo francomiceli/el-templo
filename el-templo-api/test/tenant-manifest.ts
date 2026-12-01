@@ -1245,6 +1245,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "GET /api/members/encuentros/next": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/unseen-count": { categoria: "tenant-scoped" },
   "POST /api/members/encuentros/seen": { categoria: "tenant-scoped" },
+  // Fase 221 (plan 09, D-25): los últimos encuentros que ya pasaron, con cuántos
+  // fueron o se anotaron. Solo números. `assertTenant` + `tenantWhere` en
+  // `agora-past.ts`.
+  "GET /api/members/encuentros/past": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/:id": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/:id/attendees": { categoria: "tenant-scoped" },
   "POST /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },

@@ -816,3 +816,37 @@ export const memberUnseenCountSchema = {
     200: strictObject({ count: { type: "integer" } }),
   },
 };
+
+/** Un encuentro que ya pasó (fase 221, plan 09). Solo números, ninguna persona. */
+export interface PastEncuentro {
+  id: number;
+  title: string;
+  date: string;
+  cover: { kind: "dibujo" | "foto"; key: string | null; url: string | null };
+  /** Anotados o asistentes, según `countKind`. */
+  count: number;
+  countKind: "anotados" | "fueron";
+}
+
+/** `GET /past`: los últimos encuentros que ya pasaron, con cuántos fueron o se anotaron. */
+export const memberPastSchema = {
+  response: {
+    200: strictObject({
+      items: {
+        type: "array",
+        items: strictObject({
+          id: { type: "integer" },
+          title: { type: "string" },
+          date: { type: "string" },
+          cover: strictObject({
+            kind: { type: "string", enum: ["dibujo", "foto"] },
+            key: nullableString,
+            url: nullableString,
+          }),
+          count: { type: "integer" },
+          countKind: { type: "string", enum: ["anotados", "fueron"] },
+        }),
+      },
+    }),
+  },
+};

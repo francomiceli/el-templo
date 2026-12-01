@@ -538,7 +538,10 @@ import {
 // POST /api/members/encuentros/seen y GET /api/members/encuentros/unseen-count,
 // las dos `tenant-scoped` (`assertTenant` + `tenantValues`/`tenantWhere` en
 // `agora-seen.ts`).
-const ENTRADAS_BASELINE = 627;
+// 2026-12-01: 627 -> 628 por los encuentros que ya pasaron (fase 221, plan 09):
+// GET /api/members/encuentros/past, `tenant-scoped` (`assertTenant` +
+// `tenantWhere` en `agora-past.ts`).
+const ENTRADAS_BASELINE = 628;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -681,7 +684,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 627 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 628 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

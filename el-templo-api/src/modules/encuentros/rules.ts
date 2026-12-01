@@ -52,6 +52,10 @@ export const MEMBER_LIST_MAX_DAYS_AHEAD = 31;
 export const ADMIN_RANGE_MAX_DAYS = 62;
 /** Cuántos encuentros próximos trae Ágora como máximo (DP-18). Más no entran en una fila que se desliza. */
 export const AGORA_UPCOMING_LIMIT = 30;
+/** Hace cuántos días como máximo empezó un encuentro que Ágora muestra como pasado (Propuesta 11). */
+export const AGORA_PAST_DAYS = 30;
+/** Cuántos encuentros pasados muestra Ágora como máximo (Propuesta 11). */
+export const AGORA_PAST_LIMIT = 5;
 
 // ── Tipos ──
 

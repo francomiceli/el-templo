@@ -4,6 +4,7 @@
 //   GET    /next           el próximo encuentro (tarjeta de Mi Templo)
 //   GET    /unseen-count   cuántos encuentros nuevos de su país no vio (punto de Ágora)
 //   POST   /seen           marca que entró a Ágora (apaga el punto)
+//   GET    /past           los últimos encuentros que ya pasaron, con cuántos
 //   GET    /:id            la página de un encuentro
 //   GET    /:id/attendees  quiénes van (solo modo "Asisto")
 //   POST   /:id/attend     "Asisto" (con `waitlist: true` pide la lista de espera)
@@ -22,6 +23,7 @@ import { attachCountryScope } from "../shared/country-scope";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
+import { listPastEncuentros } from "./agora-past";
 import { markAgoraSeen, unseenEncuentroIds } from "./agora-seen";
 import { sendEncuentroError } from "./errors";
 import { EncuentrosMemberReadService } from "./member-read-service";
@@ -32,6 +34,7 @@ import {
   memberDetailSchema,
   memberLeaveSchema,
   memberNextSchema,
+  memberPastSchema,
   memberSeenSchema,
   memberUnseenCountSchema,
   type AdminIdParams,
@@ -119,6 +122,23 @@ export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
       }
     },
   );
+
+  // GET /past — los últimos encuentros que ya pasaron, con cuántos fueron o se
+  // anotaron (221 D-25). Va ANTES de `/:id`. Solo números, ninguna persona. Del
+  // equipo: lista vacía.
+  fastify.get("/past", { schema: memberPastSchema }, async (request, reply) => {
+    try {
+      const ctx = assertTenant(request.scope, "encuentros.member.past");
+      const viewer = await loadMemberViewer(
+        fastify.db,
+        ctx,
+        request.user.userId,
+      );
+      return await listPastEncuentros(fastify.db, ctx, viewer);
+    } catch (err: unknown) {
+      sendEncuentroError(err, reply, request.log, "encuentros.member.past");
+    }
+  });
 
   // GET /:id — la página de un encuentro.
   fastify.get<{ Params: AdminIdParams }>(
