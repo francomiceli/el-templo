@@ -7,16 +7,18 @@
  * sede.
  *
  * Cobertura (EVT-02, EVT-06):
- *   (a) D-21.1: publicar → un aviso por activo convocado con token; ni otra
- *       sede, ni inactivo, ni opt-out `anuncios`, ni sin token; dos ticks no duplican.
+ *   (a) D-21.1 / 221 D-21: publicar → un aviso por activo CON TOKEN de todo el
+ *       país del encuentro (de cualquier sede); ni otro país, ni inactivo, ni
+ *       opt-out `anuncios`, ni sin token; dos ticks no duplican.
  *   (b) D-27: grupo de varias fechas → UN aviso por alumno, ruta a la primera.
  *   (c) "Avisar al publicar" apagado → nada.
  *   (d) D-21.2 / DP-27: recordatorio a las 10:00 del día anterior, solo a
  *       `asiste`, una vez; grupo publicado tarde → se reclama sin encolar; no
  *       sale después del inicio; una fecha cancelada no avisa.
  *   (e) D-27: un reservable no tiene recordatorio ni último llamado.
- *   (f) D-21.4 / DP-26: último llamado a convocados sin inscripción; no con cupo
- *       lleno ni publicado menos de 48 h antes.
+ *   (f) D-21.4 / DP-26 / 221 D-21: último llamado a los alumnos activos del país
+ *       sin inscripción; ni de otro país, ni con cupo lleno ni publicado menos de
+ *       48 h antes.
  *   (g) DP-26: grupo de varias fechas con muchos anotados no manda último llamado.
  *   (h) Segundo gimnasio: el tick de un gimnasio no toca al otro.
  *   (i) Hallazgo 1 / DP-33: `mi_templo` y ruta `/encuentros/<id>` en cada fila.
@@ -30,7 +32,7 @@ process.env.DRY_RUN = "true";
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { cleanAllTestData, createTestApp } from "../helpers";
 import * as schema from "../../src/db/schema";
 import {
@@ -64,6 +66,7 @@ const CTX_DOS: TenantContext = { tenantId: TENANT_DOS };
 let app: FastifyInstance;
 let branchA: number;
 let branchB: number;
+let branchEs: number;
 let tz: string;
 let today: string;
 let seq = 0;
@@ -195,6 +198,22 @@ beforeAll(async () => {
     )
     .$returningId();
   branchB = row.id;
+
+  // Fase 221: una sede de España para los casos de país del aviso.
+  const [rowEs] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede ES enc push ${suffix}`,
+        code: `EQ${suffix}`.slice(0, 20),
+        country: "ES" as const,
+        isActive: true,
+        timezone: "Europe/Madrid",
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchEs = rowEs.id;
 });
 
 afterAll(async () => {
@@ -205,7 +224,7 @@ afterAll(async () => {
     .where(
       and(
         tenantWhere(schema.branches, ENC_CTX),
-        eq(schema.branches.id, branchB),
+        inArray(schema.branches.id, [branchB, branchEs]),
       ),
     );
   await app.close();
@@ -220,10 +239,12 @@ beforeEach(async () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("avisos de encuentros — al publicar", () => {
-  it("(a) avisa a los activos de la sede convocada con token, una sola vez", async () => {
+  it("(a) avisa a los activos del país con token, de cualquier sede, una sola vez", async () => {
     const ok1 = await reachableMember();
     const ok2 = await reachableMember();
+    // 221 D-21: antes solo llegaba a las sedes convocadas; ahora a todo el país.
     const otraSede = await reachableMember({ branchId: branchB });
+    const deEspana = await reachableMember({ branchId: branchEs });
     const inactivo = await reachableMember();
     await setUserStatus(app, inactivo, "inactivo");
     const optOut = await reachableMember();
@@ -239,11 +260,11 @@ describe("avisos de encuentros — al publicar", () => {
     });
 
     const first = await tick();
-    expect(first).toMatchObject({ published: 1, queued: 3, failed: 0 });
+    expect(first).toMatchObject({ published: 1, queued: 4, failed: 0 });
 
     const rows = await pending(ENC_CTX, "encuentro_publicado");
-    expect(idsOf(rows)).toEqual(sorted([ok1, ok2, otraCategoria]));
-    for (const excluded of [otraSede, inactivo, optOut, sinToken]) {
+    expect(idsOf(rows)).toEqual(sorted([ok1, ok2, otraSede, otraCategoria]));
+    for (const excluded of [deEspana, inactivo, optOut, sinToken]) {
       expect(idsOf(rows)).not.toContain(excluded);
     }
     const [row] = rows;
@@ -259,7 +280,7 @@ describe("avisos de encuentros — al publicar", () => {
     // Segundo tick: no vuelve a salir.
     const second = await tick();
     expect(second).toMatchObject({ published: 0, queued: 0, failed: 0 });
-    expect(await pending(ENC_CTX, "encuentro_publicado")).toHaveLength(3);
+    expect(await pending(ENC_CTX, "encuentro_publicado")).toHaveLength(4);
   });
 
   it("(b) un grupo de 3 fechas manda UN aviso por alumno, con la ruta a la primera", async () => {
@@ -291,22 +312,24 @@ describe("avisos de encuentros — al publicar", () => {
     expect((await groupRow(groupId)).publishPushQueuedAt).toBeNull();
   });
 
-  it("(c2) las sedes convocadas se suman entre fechas del mismo grupo", async () => {
+  it("(c2) la audiencia es el país del encuentro: la lista vieja de sedes de cada fecha no cuenta", async () => {
     const enA = await reachableMember();
     const enB = await reachableMember({ branchId: branchB });
-    const { groupId, encuentroIds } = await seedEncuentro(app, {
+    const enEs = await reachableMember({ branchId: branchEs });
+    const { groupId } = await seedEncuentro(app, {
       notifyOnPublish: true,
       dates: [addDays(today, 10), addDays(today, 12)],
+      // Datos viejos: una fecha con una sola sede y la otra con una lista de otro país.
       scopeBranchIds: [branchA],
     });
-    // La segunda fecha suma la sede B (D-11: las sedes solo se suman).
     await app.db
       .update(schema.encuentros)
-      .set({ scopeBranchIds: [branchA, branchB] })
+      .set({ scopeBranchIds: [branchEs] })
       .where(
         and(
           tenantWhere(schema.encuentros, ENC_CTX),
-          eq(schema.encuentros.id, encuentroIds[1]),
+          eq(schema.encuentros.groupId, groupId),
+          eq(schema.encuentros.encuentroDate, addDays(today, 12)),
         ),
       );
 
@@ -314,7 +337,28 @@ describe("avisos de encuentros — al publicar", () => {
 
     const rows = await pending(ENC_CTX, "encuentro_publicado");
     expect(idsOf(rows)).toEqual(sorted([enA, enB]));
+    expect(idsOf(rows)).not.toContain(enEs);
     expect(rows.every((r) => r.inboxRefId === groupId)).toBe(true);
+  });
+
+  it("(c3) un encuentro de España avisa a los alumnos de España y a nadie de Argentina", async () => {
+    const enA = await reachableMember();
+    const enEs1 = await reachableMember({ branchId: branchEs });
+    const enEs2 = await reachableMember({ branchId: branchEs });
+    await seedEncuentro(app, {
+      notifyOnPublish: true,
+      branchId: branchEs,
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+
+    const result = await tick();
+
+    expect(result).toMatchObject({ published: 1, queued: 2, failed: 0 });
+    const rows = await pending(ENC_CTX, "encuentro_publicado");
+    expect(idsOf(rows)).toEqual(sorted([enEs1, enEs2]));
+    expect(idsOf(rows)).not.toContain(enA);
   });
 });
 
@@ -517,7 +561,7 @@ describe("avisos de encuentros — reservables", () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("avisos de encuentros — último llamado", () => {
-  it("(f) sale 3 días antes a los convocados sin inscripción viva", async () => {
+  it("(f) sale 3 días antes a los activos del país sin inscripción viva", async () => {
     const date = addDays(today, 10);
     const { encuentroIds } = await seedEncuentro(app, {
       dates: [date],
@@ -530,6 +574,7 @@ describe("avisos de encuentros — último llamado", () => {
     const enEspera = await reachableMember();
     const bajaPrevia = await reachableMember();
     const otraSede = await reachableMember({ branchId: branchB });
+    const deEspana = await reachableMember({ branchId: branchEs });
     const optOut = await reachableMember();
     await setPreference(optOut, "anuncios", false);
     const sinToken = await reachableMember({ token: false });
@@ -557,8 +602,8 @@ describe("avisos de encuentros — último llamado", () => {
     expect(result).toMatchObject({ lastCalls: 1, failed: 0 });
 
     const rows = await pending(ENC_CTX, "encuentro_ultimo_llamado");
-    expect(idsOf(rows)).toEqual(sorted([libre1, libre2, bajaPrevia]));
-    for (const excluded of [anotado, enEspera, otraSede, optOut, sinToken]) {
+    expect(idsOf(rows)).toEqual(sorted([libre1, libre2, bajaPrevia, otraSede]));
+    for (const excluded of [anotado, enEspera, deEspana, optOut, sinToken]) {
       expect(idsOf(rows)).not.toContain(excluded);
     }
     const [row] = rows;
@@ -571,7 +616,38 @@ describe("avisos de encuentros — último llamado", () => {
     // Una sola vez por fecha.
     const again = await tick(at(addDays(date, -3), "10:10"));
     expect(again).toMatchObject({ lastCalls: 0, queued: 0 });
-    expect(await pending(ENC_CTX, "encuentro_ultimo_llamado")).toHaveLength(3);
+    expect(await pending(ENC_CTX, "encuentro_ultimo_llamado")).toHaveLength(4);
+  });
+
+  it("(f1b) el último llamado de un encuentro de España llega a España y a nadie de Argentina", async () => {
+    const date = addDays(today, 10);
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [date],
+      branchId: branchEs,
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+    const enEs = await reachableMember({ branchId: branchEs });
+    const enEsAnotado = await reachableMember({ branchId: branchEs });
+    const enA = await reachableMember();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: enEsAnotado,
+      status: "asiste",
+    });
+
+    const madridNow = buildClassDateTime(
+      addDays(date, -3),
+      "10:05",
+      "Europe/Madrid",
+    );
+    const result = await tick(madridNow);
+
+    expect(result).toMatchObject({ lastCalls: 1, failed: 0 });
+    const rows = await pending(ENC_CTX, "encuentro_ultimo_llamado");
+    expect(idsOf(rows)).toEqual([enEs]);
+    expect(idsOf(rows)).not.toContain(enA);
   });
 
   it("(f2) con el cupo lleno no sale (y la fecha queda reclamada)", async () => {
@@ -679,7 +755,8 @@ describe("avisos de encuentros — segundo gimnasio", () => {
           encuentroDate: date,
           startTime: "21:00",
           branchId: gym2.branchId,
-          scopeBranchIds: [gym2.branchId],
+          scopeBranchIds: [],
+          country: "AR",
           timezone: tz,
         }),
       )

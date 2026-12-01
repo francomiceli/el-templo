@@ -15,8 +15,8 @@
  *    encuentro, solo a las inscripciones `asiste`, solo en modo "Asisto" (los
  *    reservables los recuerda Reservas). Si el grupo se publicó DESPUÉS de esa
  *    hora la fecha se reclama sin encolar: el aviso de publicación ya la nombró.
- *  - Último llamado (D-21.4 / DP-26): 3 días antes a las 10:00, a los convocados
- *    activos sin inscripción viva en esa fecha, solo en modo "Asisto". No sale
+ *  - Último llamado (D-21.4 / DP-26): 3 días antes a las 10:00, a los alumnos
+ *    activos del país sin inscripción viva en esa fecha, solo en modo "Asisto". No sale
  *    con el cupo lleno, ni si el grupo se publicó menos de 48 h antes de esa
  *    hora, ni en grupos de varias fechas con muchos anotados (`shouldSendLastCall`).
  *
@@ -30,8 +30,9 @@
  *
  * AUDIENCIA (DP-24, DP-25, DP-32)
  * -------------------------------
- * Socios `role = 'member'`, `status = 'activo'`, sin `deleted_at`, de las sedes
- * convocadas (`scope_branch_ids`; vacío = nadie, igual que al anotarse). Se
+ * Socios `role = 'member'`, `status = 'activo'`, sin `deleted_at`, de CUALQUIER
+ * sede del país del encuentro (221 D-21: `encuentros.country` contra el país de
+ * la sede de cada socio) y de ningún otro país. Se
  * respeta la categoría de `notification_preferences` (`anuncios` para publicar y
  * último llamado, `entrenamiento` para el recordatorio) y solo se encola a quien
  * tiene device token. Todo pasa por `tenantWhere`/`tenantValues` con el `ctx` del
@@ -146,23 +147,32 @@ async function loadPushFilters(
   };
 }
 
-/** Misma definición de "activo" que Novedades (DP-24). Sin sedes no hay audiencia. */
-async function activeMembersInBranches(
+/**
+ * Misma definición de "activo" que Novedades (DP-24), de las sedes del país
+ * pedido (221 D-21). Un alumno sin sede no es de ningún país: no entra.
+ */
+async function activeMembersInCountry(
   db: DbOrTx,
   ctx: TenantContext,
-  branchIds: readonly number[],
+  country: string,
 ): Promise<number[]> {
-  if (branchIds.length === 0) return [];
   const rows = await db
     .select({ id: schema.users.id })
     .from(schema.users)
+    .innerJoin(
+      schema.branches,
+      and(
+        tenantWhere(schema.branches, ctx),
+        eq(schema.branches.id, schema.users.branchId),
+      ),
+    )
     .where(
       and(
         tenantWhere(schema.users, ctx),
         eq(schema.users.role, "member"),
         eq(schema.users.status, "activo"),
         isNull(schema.users.deletedAt),
-        inArray(schema.users.branchId, [...branchIds]),
+        eq(schema.branches.country, country),
       ),
     );
   return rows.map((r) => r.id);
@@ -277,7 +287,6 @@ async function queuePublishPushes(
         // Sin fechas por venir no hay nada que avisar: queda reclamado.
         if (!first) return { queued: 0 };
 
-        const scope = [...new Set(dates.flatMap((e) => e.scopeBranchIds))];
         const info = await branchInfo(tx, ctx, [
           ...(first.branchId === null ? [] : [first.branchId]),
         ]);
@@ -300,7 +309,7 @@ async function queuePublishPushes(
                 place,
               });
 
-        const members = await activeMembersInBranches(tx, ctx, scope);
+        const members = await activeMembersInCountry(tx, ctx, first.country);
         const filters = await loadPushFilters(tx, ctx, CATEGORY_ANNOUNCEMENTS);
         const recipients = reachable(members, filters);
         await insertRows(
@@ -551,11 +560,7 @@ async function queueLastCallPushes(
         });
         if (publishedTooLate || !worthIt) return { skipped: true, queued: 0 };
 
-        const members = await activeMembersInBranches(
-          tx,
-          ctx,
-          e.scopeBranchIds,
-        );
+        const members = await activeMembersInCountry(tx, ctx, e.country);
         const liveRows = await tx
           .select({ userId: schema.encuentroInscripciones.userId })
           .from(schema.encuentroInscripciones)
