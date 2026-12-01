@@ -349,7 +349,11 @@
           <div class="text-h6">¿Anular este regalo?</div>
           <div v-if="voidTarget" class="text-body2 text-grey-8 q-mt-xs">
             A {{ voidTarget.receiverName }} se le descuentan {{ voidTarget.amount }} de Aura.
-            {{ voidTarget.giverName }} no recupera el regalo de esa clase. No se le avisa a nadie.
+            {{ voidTarget.giverName }} no recupera el regalo de esa clase.
+            <template v-if="voidTarget.giverKind === 'alumno'">
+              Si {{ voidTarget.giverName }} sumó Aura por regalar, también se le retira.
+            </template>
+            No se le avisa a nadie.
           </div>
         </q-card-section>
         <q-card-actions align="right">

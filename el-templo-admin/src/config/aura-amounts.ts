@@ -6,6 +6,6 @@
  */
 export const AURA_AMOUNTS = {
   profilePhoto: 5,
-  // Fase 215: lo que suma el regalo de un alumno (el del profe es configurable).
-  giftMember: 1,
+  // Fase 220.1 D-01: lo que suma el regalo de un alumno (era 1). Quien regala suma 1 aparte (D-02); el del profe es configurable.
+  giftMember: 2,
 } as const;
