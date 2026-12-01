@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   allDateChips,
   attendeesSubtitle,
+  asistoAuraBackdrop,
   auraPill,
   cardDateLine,
   cardFaceCount,
@@ -22,6 +23,7 @@ import {
 import {
   ENCUENTROS_COPY,
   attendSuccess,
+  attendWithAura,
   auraNoteLabel,
   capacityLabel,
   changeDetail,
@@ -210,8 +212,8 @@ describe('goingCounter (D-20)', () => {
 })
 
 describe('cardFaceCount', () => {
-  it('3 caras sin cupo', () => {
-    expect(cardFaceCount(make(), 'asisto')).toBe(3)
+  it('3 caras sin cupo y sin Aura de fondo', () => {
+    expect(cardFaceCount(make({ auraAmount: 0 }), 'asisto')).toBe(3)
   })
 
   it('2 caras con cupo', () => {
@@ -237,6 +239,113 @@ describe('cardFaceCount', () => {
 
   it('no pasa de las caras que mandó el servidor', () => {
     expect(cardFaceCount(make({ faces: [face('Martina')] }), 'asisto')).toBe(1)
+  })
+
+  // Fase 220.1 (UI-SPEC §1): con el Aura de fondo el pie dibuja como máximo 2 caras.
+  describe('con el Aura de fondo (fase 220.1)', () => {
+    const rows: Array<{
+      name: string
+      e: MemberEncuentro
+      state: Parameters<typeof cardFaceCount>[1]
+      expected: number
+    }> = [
+      {
+        name: 'sin cupo, Aura 1, botón Asisto: 2 (antes 3)',
+        e: make(),
+        state: 'asisto',
+        expected: 2,
+      },
+      {
+        name: 'sin cupo, Aura 3, botón Asisto: 2',
+        e: make({ auraAmount: 3 }),
+        state: 'asisto',
+        expected: 2,
+      },
+      {
+        name: 'sin cupo, Aura 0: 3 (no hay fondo)',
+        e: make({ auraAmount: 0 }),
+        state: 'asisto',
+        expected: 3,
+      },
+      {
+        name: 'sin cupo, Aura NaN: 3 (no hay fondo)',
+        e: make({ auraAmount: Number.NaN }),
+        state: 'asisto',
+        expected: 3,
+      },
+      {
+        name: 'anotado (botón Vas) con Aura 3: 3 (no hay fondo, no se achica)',
+        e: make({ auraAmount: 3 }, { state: 'asiste' }),
+        state: 'vas',
+        expected: 3,
+      },
+      {
+        name: 'cancelado con Aura 3: 3 (no hay fondo)',
+        e: make({ auraAmount: 3, status: 'cancelado' }),
+        state: 'cancelado',
+        expected: 3,
+      },
+      {
+        name: 'reservable con Aura 3: 3 (no hay fondo)',
+        e: make({ mode: 'reservable', scheduleId: 7, auraAmount: 3 }),
+        state: 'reservar',
+        expected: 3,
+      },
+      {
+        name: 'con cupo y Aura: 2',
+        e: make({ capacity: 20, goingCount: 14, auraAmount: 3 }),
+        state: 'asisto',
+        expected: 2,
+      },
+      {
+        name: 'con cupo y sin Aura: 2 (la regla no agrega caras)',
+        e: make({ capacity: 20, goingCount: 14, auraAmount: 0 }),
+        state: 'asisto',
+        expected: 2,
+      },
+      {
+        name: 'con fondo y una sola cara del servidor: 1',
+        e: make({ faces: [face('Martina')] }),
+        state: 'asisto',
+        expected: 1,
+      },
+      {
+        name: 'con fondo, sin permiso para ver la lista: 0',
+        e: make({}, { canSeeList: false, listReason: 'oculto' }),
+        state: 'asisto',
+        expected: 0,
+      },
+      {
+        name: 'con fondo, lista no disponible: 0',
+        e: make({ listAvailable: false, faces: [] }),
+        state: 'asisto',
+        expected: 0,
+      },
+      {
+        name: 'en lista de espera con Aura: 0',
+        e: make({ auraAmount: 3 }, { state: 'espera' }),
+        state: 'espera',
+        expected: 0,
+      },
+      {
+        name: 'lleno con Aura: 0',
+        e: make({ capacity: 20, goingCount: 20, auraAmount: 3 }),
+        state: 'lleno',
+        expected: 0,
+      },
+    ]
+
+    it.each(rows)('$name', ({ e, state, expected }) => {
+      expect(cardFaceCount(e, state)).toBe(expected)
+    })
+
+    it('coherencia: si hay Aura de fondo, el pie dibuja 2 caras o menos', () => {
+      for (const row of rows) {
+        if (asistoAuraBackdrop(row.e) !== null) {
+          expect(cardFaceCount(row.e, encuentroCtaState(row.e))).toBeLessThanOrEqual(2)
+        }
+      }
+    })
   })
 })
 
@@ -445,6 +554,81 @@ describe('auraPill (D-16, D-18)', () => {
     expect(auraPill(make({ capacity: 5, goingCount: 5 }))).toBeNull()
     expect(auraPill(make({ status: 'cancelado' }))).toBeNull()
     expect(auraPill(make({ started: true }))).toBeNull()
+  })
+})
+
+describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
+  const rows: Array<{ name: string; e: MemberEncuentro; expected: number | null }> = [
+    { name: 'Aura 1, botón Asisto: 1', e: make({ auraAmount: 1 }), expected: 1 },
+    { name: 'Aura 3, botón Asisto: 3 (el Aura real)', e: make({ auraAmount: 3 }), expected: 3 },
+    { name: 'Aura 5, botón Asisto: 5', e: make({ auraAmount: 5 }), expected: 5 },
+    {
+      name: 'con cupo y lugar libre: se muestra',
+      e: make({ capacity: 20, goingCount: 14, auraAmount: 2 }),
+      expected: 2,
+    },
+    { name: 'Aura 0: nada', e: make({ auraAmount: 0 }), expected: null },
+    { name: 'Aura negativa: nada (nunca "+-1")', e: make({ auraAmount: -1 }), expected: null },
+    { name: 'Aura NaN: nada (nunca "+NaN")', e: make({ auraAmount: Number.NaN }), expected: null },
+    {
+      name: 'ya anotado: nada',
+      e: make({ auraAmount: 3 }, { state: 'asiste' }),
+      expected: null,
+    },
+    {
+      name: 'en lista de espera: nada',
+      e: make({ auraAmount: 3 }, { state: 'espera' }),
+      expected: null,
+    },
+    {
+      name: 'cupo lleno (el botón es Lista de espera): nada',
+      e: make({ capacity: 20, goingCount: 20, auraAmount: 3 }),
+      expected: null,
+    },
+    { name: 'cancelado: nada', e: make({ auraAmount: 3, status: 'cancelado' }), expected: null },
+    { name: 'ya empezó: nada', e: make({ auraAmount: 3, started: true }), expected: null },
+    {
+      name: 'alumno no habilitado: nada',
+      e: make({ auraAmount: 3 }, { eligible: false }),
+      expected: null,
+    },
+    {
+      name: 'reservable con Aura 0: nada',
+      e: make({ mode: 'reservable', scheduleId: 7, auraAmount: 0 }),
+      expected: null,
+    },
+    {
+      name: 'reservable con Aura 3 (dato que el servidor no manda hoy): nada',
+      e: make({ mode: 'reservable', scheduleId: 7, auraAmount: 3 }),
+      expected: null,
+    },
+  ]
+
+  it('la tabla tiene al menos 13 filas', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(13)
+  })
+
+  it.each(rows)('$name', ({ e, expected }) => {
+    expect(asistoAuraBackdrop(e)).toBe(expected)
+  })
+
+  it('coherencia con el botón: si hay fondo, el botón que se ve es Asisto', () => {
+    for (const row of rows) {
+      if (asistoAuraBackdrop(row.e) !== null) {
+        expect(encuentroCtaState(row.e)).toBe('asisto')
+      }
+    }
+  })
+})
+
+describe('attendWithAura (fase 220.1, nombre accesible del botón Asisto)', () => {
+  it('dice cuánta Aura suma', () => {
+    expect(attendWithAura(3)).toBe('Asisto. Sumás 3 de Aura')
+    expect(attendWithAura(1)).toBe('Asisto. Sumás 1 de Aura')
+  })
+
+  it('arranca con lo que se ve escrito en el botón', () => {
+    expect(attendWithAura(2).startsWith(ENCUENTROS_COPY.attend)).toBe(true)
   })
 })
 
