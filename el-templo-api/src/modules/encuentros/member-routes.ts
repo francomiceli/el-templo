@@ -4,6 +4,7 @@
 //   GET    /next           el próximo encuentro (tarjeta de Mi Templo)
 //   GET    /unseen-count   cuántos encuentros nuevos de su país no vio (punto de Ágora)
 //   POST   /seen           marca que entró a Ágora (apaga el punto)
+//   GET    /upcoming       todos los próximos de su país (lista de Ágora)
 //   GET    /past           los últimos encuentros que ya pasaron, con cuántos
 //   GET    /:id            la página de un encuentro
 //   GET    /:id/attendees  quiénes van (solo modo "Asisto")
@@ -37,6 +38,7 @@ import {
   memberPastSchema,
   memberSeenSchema,
   memberUnseenCountSchema,
+  memberUpcomingSchema,
   type AdminIdParams,
   type AttendBody,
 } from "./schemas";
@@ -119,6 +121,36 @@ export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(204).send();
       } catch (err: unknown) {
         sendEncuentroError(err, reply, request.log, "encuentros.member.seen");
+      }
+    },
+  );
+
+  // GET /upcoming — todos los próximos encuentros del país de quien mira, cada
+  // uno con el mismo objeto que `GET /:id` y si es nuevo (221 D-21, D-24). Va
+  // ANTES de `/:id`. Lleva caras de varias personas: mismos topes que la lista de
+  // quiénes van (por IP y por usuario). Del equipo: lista vacía.
+  fastify.get(
+    "/upcoming",
+    {
+      schema: memberUpcomingSchema,
+      config: { rateLimit: RATE_LIMITS.attendees },
+      preHandler: perUserRateLimit(
+        fastify,
+        RATE_LIMITS.attendeesPerUser,
+        "encuentro-upcoming",
+      ),
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "encuentros.member.upcoming");
+        return await reader.listUpcoming(ctx, request.user.userId);
+      } catch (err: unknown) {
+        sendEncuentroError(
+          err,
+          reply,
+          request.log,
+          "encuentros.member.upcoming",
+        );
       }
     },
   );

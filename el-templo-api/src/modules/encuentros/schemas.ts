@@ -817,6 +817,37 @@ export const memberUnseenCountSchema = {
   },
 };
 
+/** `GET /upcoming`: la lista de próximos de Ágora (fase 221, plan 11). */
+export interface UpcomingEncuentroItem {
+  encuentro: MemberEncuentro;
+  /** Nuevo para quien mira (D-24): sale de `unseenEncuentroIds`. */
+  isNew: boolean;
+}
+
+export interface UpcomingEncuentros {
+  items: UpcomingEncuentroItem[];
+  unseenCount: number;
+}
+
+/**
+ * `GET /upcoming`: cada elemento lleva el MISMO objeto de encuentro que `GET /:id`
+ * y, aparte, si es nuevo (`isNew` va en el objeto que envuelve, no en el encuentro).
+ */
+export const memberUpcomingSchema = {
+  response: {
+    200: strictObject({
+      items: {
+        type: "array",
+        items: strictObject({
+          encuentro: memberEncuentroResponse,
+          isNew: { type: "boolean" },
+        }),
+      },
+      unseenCount: { type: "integer" },
+    }),
+  },
+};
+
 /** Un encuentro que ya pasó (fase 221, plan 09). Solo números, ninguna persona. */
 export interface PastEncuentro {
   id: number;

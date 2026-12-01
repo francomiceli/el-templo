@@ -1249,6 +1249,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // fueron o se anotaron. Solo números. `assertTenant` + `tenantWhere` en
   // `agora-past.ts`.
   "GET /api/members/encuentros/past": { categoria: "tenant-scoped" },
+  // Fase 221 (plan 11, D-21): la lista de próximos de Ágora, con el mismo
+  // encuentro que `GET /:id`. `assertTenant` + `tenantWhere` en
+  // `member-read-service.ts` y `agora-seen.ts`.
+  "GET /api/members/encuentros/upcoming": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/:id": { categoria: "tenant-scoped" },
   "GET /api/members/encuentros/:id/attendees": { categoria: "tenant-scoped" },
   "POST /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },

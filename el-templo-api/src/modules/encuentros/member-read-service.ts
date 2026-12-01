@@ -26,6 +26,9 @@
 //   convocadas ya no se lee.
 // - 221 DP-18: armar un encuentro se separa en leer una vez (`loadViewContext`,
 //   para uno o varios) y armar sin consultar (`assembleView`).
+// - 221 D-21, Propuestas 10 y 24, DP-18: `listUpcoming` arma todos los próximos
+//   del país con esos dos pasos (la cantidad de consultas no crece con la
+//   cantidad de encuentros) y marca cuáles son nuevos (`unseenEncuentroIds`).
 //
 // Todas las consultas nombran el gimnasio con `tenantWhere` (CON-06).
 
@@ -50,6 +53,7 @@ import {
 } from "../shared/date-utils";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { buildEncuentroAttendees, loadEncuentroFacesBatch } from "./attendees";
+import { unseenEncuentroIds } from "./agora-seen";
 import { EncuentroError } from "./errors";
 import {
   activeDatesByGroup,
@@ -67,6 +71,7 @@ import {
 } from "./queries";
 import {
   ENCUENTRO_AURA_REFERENCE,
+  AGORA_UPCOMING_LIMIT,
   MEMBER_LIST_MAX_DAYS_AHEAD,
   canJoin,
   hasStarted,
@@ -77,6 +82,7 @@ import type {
   EncuentroAttendeesView,
   MemberEncuentro,
   MemberEncuentroFace,
+  UpcomingEncuentros,
 } from "./schemas";
 
 /** Caras que trae la página y la tarjeta (la lista completa va por `/attendees`). */
@@ -341,6 +347,52 @@ export class EncuentrosMemberReadService {
       pairs.push({ encuentro, group });
     }
     return pairs;
+  }
+
+  /**
+   * Todos los próximos encuentros del país de quien mira (de cualquier sede), en
+   * orden de fecha, hora e id, hasta `AGORA_UPCOMING_LIMIT`. Cada fecha es un
+   * elemento (Propuesta 10) con el mismo `MemberEncuentro` que `GET /:id` y si es
+   * nuevo para quien mira; `unseenCount` sale de la misma regla (D-24). Un
+   * encuentro al que no puede anotarse no llega y un cancelado solo llega a quien
+   * estaba anotado (Propuesta 24): son los filtros de `getNext`. Quien no es
+   * alumno, o no tiene país, recibe la lista vacía.
+   */
+  async listUpcoming(
+    ctx: TenantContext,
+    userId: number,
+    now: Date = new Date(),
+  ): Promise<UpcomingEncuentros> {
+    const viewer = await this.loadViewer(ctx, userId);
+    if (!viewer || viewer.country === null) {
+      return { items: [], unseenCount: 0 };
+    }
+    const pairs = await this.upcomingPairs(
+      ctx,
+      viewer,
+      now,
+      AGORA_UPCOMING_LIMIT,
+    );
+    if (pairs.length === 0) {
+      const unseen = await unseenEncuentroIds(
+        this.fastify.db,
+        ctx,
+        viewer,
+        now,
+      );
+      return { items: [], unseenCount: unseen.size };
+    }
+    const [vc, unseen] = await Promise.all([
+      this.loadViewContext(ctx, viewer, pairs, now),
+      unseenEncuentroIds(this.fastify.db, ctx, viewer, now),
+    ]);
+    return {
+      items: pairs.map((pair) => ({
+        encuentro: this.assembleView(viewer, pair, vc, now),
+        isNew: unseen.has(pair.encuentro.id),
+      })),
+      unseenCount: unseen.size,
+    };
   }
 
   /** La página de un encuentro. 404 si no es visible para quien mira. */
