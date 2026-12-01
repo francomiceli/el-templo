@@ -12,6 +12,8 @@ import type { MemberPlanStatus } from 'src/types/plan-status'
 import type { MemberEnrollmentProgress } from 'src/modules/programs/types'
 import type { TrialEligibility } from 'src/composables/useSchedulingApi'
 import type { CommunityConsentState, MemberPhotoState } from 'src/types/community'
+import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
+import { photoAuraHint } from 'src/utils/photo-aura-hint'
 
 // Fase 199 (D-05): el tipo vive en types/ para que utilidades puras lo usen sin Pinia.
 export type { MemberPlanStatus }
@@ -78,6 +80,8 @@ export interface UserProfile {
   // Foto de perfil aprobada (URL firmada) y estado completo de la foto propia.
   photoUrl?: string | null
   photo?: MemberPhotoState
+  // Fase 220.1; una API vieja no lo manda. true = todavía puede cobrar el Aura de la foto.
+  profilePhotoAuraAvailable?: boolean
   // Preferencia de aparecer en la lista de anotados y si ya vio el aviso.
   communityVisible?: boolean
   communityNoticeSeen?: boolean
@@ -271,6 +275,18 @@ export const useUserStore = defineStore('user', () => {
   // Fase 214 (D-58): la ficha de Aura se dibuja solo si hay número, sin mirar el rol.
   const auraVisible = computed(
     () => profile.value?.auraEarned !== null && profile.value?.auraEarned !== undefined,
+  )
+
+  // Fase 220.1 (D-12, D-13): Aura que se muestra en la zona de la foto, o null. Una sola cuenta para
+  // Mi Templo y Perfil.
+  const profilePhotoAura = computed<number | null>(() =>
+    photoAuraHint({
+      photo: profile.value?.photo,
+      auraVisible: auraVisible.value,
+      auraAvailable: profile.value?.profilePhotoAuraAvailable,
+      communityAllowed: profile.value?.communityAllowed,
+      amount: AURA_AMOUNTS_UI.profilePhoto,
+    }),
   )
 
   const fullName = computed(() => {
@@ -1091,6 +1107,7 @@ export const useUserStore = defineStore('user', () => {
     // Getters
     fullName,
     auraVisible,
+    profilePhotoAura,
     displayLevel,
     subscriptionStatusLabel,
     subscriptionStatusColor,
