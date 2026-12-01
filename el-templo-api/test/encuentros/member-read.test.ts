@@ -3,7 +3,7 @@
  * MySQL real.
  *
  * Cobertura (EVT-03, EVT-04, EVT-06):
- *   (1)  /next devuelve el más cercano convocado a la sede, con `goingCount`.
+ *   (1)  /next devuelve el más cercano del país (221 D-21), con `goingCount`.
  *   (2)  /next sin encuentros → `{ encuentro: null }`.
  *   (3)  D-10: un "solo activos" no sale en /next para un no activo; /:id lo
  *        abre con `viewer.eligible` falso.
@@ -16,7 +16,9 @@
  *   (10) DP-31: `change` y `previousName` solo para quien está anotado.
  *   (11) D-07 / DP-21 / DP-22: reservable con reservas, espera y más de 31 días.
  *   (12) /:id/attendees: total, ocultos y reservable → 404.
- *   (13) 404 indistinguible: sede no convocada, otro gimnasio, id inexistente.
+ *   (13) 404 indistinguible: otro país, otro gimnasio, id inexistente.
+ *   (14) 221 D-21/D-22/D-23: quien mira ve los encuentros de todas las sedes de
+ *        su país (la sede del lugar no importa) y nada de otro país.
  *
  * COMO CORRERLO
  * -------------
@@ -33,7 +35,7 @@ import {
   afterEach,
 } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { cleanAllTestData, createTestApp, createTestMember } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
@@ -65,6 +67,10 @@ const BASE = "/api/members/encuentros";
 
 let app: FastifyInstance;
 let branchA: number;
+/** Otra sede de Argentina (221 D-21: ver encuentros de otra sede del mismo país). */
+let branchB: number;
+/** Sede de España (221 D-21: un encuentro de otro país no se ve). */
+let branchEs: number;
 let tz: string;
 
 interface Member {
@@ -153,11 +159,49 @@ beforeAll(async () => {
   const branch = await firstBranch(app);
   branchA = branch.id;
   tz = branch.timezone;
+  const suffix = Date.now().toString(36).slice(-6);
+  const [rowB] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede B member-read ${suffix}`,
+        code: `MB${suffix}`.slice(0, 20),
+        country: "AR" as const,
+        isActive: true,
+        timezone: tz,
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchB = rowB.id;
+  const [rowEs] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede ES member-read ${suffix}`,
+        code: `ME${suffix}`.slice(0, 20),
+        country: "ES" as const,
+        isActive: true,
+        timezone: "Europe/Madrid",
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchEs = rowEs.id;
 });
 
 afterAll(async () => {
   await cleanAllTestData(app);
   await limpiarSegundoGimnasio(app);
+  // Las sedes se borran DESPUÉS de la limpieza: los encuentros no tienen cascada.
+  await app.db
+    .delete(schema.branches)
+    .where(
+      and(
+        tenantWhere(schema.branches, ENC_CTX),
+        inArray(schema.branches.id, [branchB, branchEs]),
+      ),
+    );
   await app.close();
 });
 
@@ -174,7 +218,7 @@ afterEach(async () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("lecturas del alumno — próximo encuentro", () => {
-  it("(1) /next devuelve el más cercano convocado a la sede, con cuántos van", async () => {
+  it("(1) /next devuelve el más cercano del país, con cuántos van (221 D-21)", async () => {
     const today = localToday(tz);
     const far = await seedEncuentro(app, {
       dates: [addDays(today, 12)],
@@ -184,11 +228,13 @@ describe("lecturas del alumno — próximo encuentro", () => {
       dates: [addDays(today, 5)],
       title: "Cercano",
     });
-    // Más cercano todavía, pero convoca a otra sede.
+    // Más cercano todavía, pero es de otro país (221 D-21).
     await seedEncuentro(app, {
       dates: [addDays(today, 2)],
-      scopeBranchIds: [branchA + 100000],
-      title: "De otra sede",
+      country: "ES",
+      branchId: branchEs,
+      timezone: "Europe/Madrid",
+      title: "De otro país",
     });
     // Ya empezó: ayer.
     await seedEncuentro(app, {
@@ -622,11 +668,13 @@ describe("lecturas del alumno — reservable", () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("lecturas del alumno — 404 indistinguible", () => {
-  it("(13) sede no convocada, otro gimnasio e id inexistente dan el mismo 404", async () => {
+  it("(13) otro país, otro gimnasio e id inexistente dan el mismo 404 (221 D-21)", async () => {
     const viewer = await newMember();
 
     const elsewhere = await seedEncuentro(app, {
-      scopeBranchIds: [branchA + 100000],
+      country: "ES",
+      branchId: branchEs,
+      timezone: "Europe/Madrid",
     });
     const gym2 = await seedSecondTenant(app);
     const [group] = await app.db
@@ -661,5 +709,124 @@ describe("lecturas del alumno — 404 indistinguible", () => {
       }
     }
     expect(await next(viewer.token)).toBeNull();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Fase 221 (D-21, D-22, D-23): lo único que separa un encuentro es el país
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("lecturas del alumno — por país (221)", () => {
+  /** Alumno activo de la sede B de Argentina. */
+  function memberB(): Promise<Member> {
+    return seedActiveMember(app, { branchId: branchB });
+  }
+
+  /** Alumno activo de la sede de España. */
+  function memberEs(): Promise<Member> {
+    return seedActiveMember(app, { branchId: branchEs });
+  }
+
+  it("(14a) D-21: un alumno de la sede B abre el encuentro cuyo lugar es la sede A (200)", async () => {
+    const seed = await seedEncuentro(app, {
+      branchId: branchA,
+      title: "En la sede A",
+    });
+    const id = seed.encuentroIds[0];
+    const viewer = await memberB();
+
+    const opened = await detail(viewer.token, id);
+    expect(opened.id).toBe(id);
+    expect(opened.title).toBe("En la sede A");
+    expect(opened.place.branchId).toBe(branchA);
+    const list = await get(viewer.token, `/${id}/attendees`);
+    expect(list.statusCode).toBe(200);
+  });
+
+  it("(14b) D-23: el próximo es el más cercano del país aunque sea de otra sede", async () => {
+    const today = localToday(tz);
+    await seedEncuentro(app, {
+      dates: [addDays(today, 10)],
+      branchId: branchB,
+      title: "En mi sede, a 10 días",
+    });
+    const nearer = await seedEncuentro(app, {
+      dates: [addDays(today, 5)],
+      branchId: branchA,
+      title: "En otra sede, a 5 días",
+    });
+    const viewer = await memberB();
+
+    const found = await next(viewer.token);
+
+    expect(found?.id).toBe(nearer.encuentroIds[0]);
+    expect(found?.title).toBe("En otra sede, a 5 días");
+  });
+
+  it("(14c) D-21: un alumno de España no ve un encuentro de Argentina, y a la inversa", async () => {
+    const today = localToday(tz);
+    const ar = await seedEncuentro(app, {
+      dates: [addDays(today, 5)],
+      title: "De Argentina",
+    });
+    const es = await seedEncuentro(app, {
+      dates: [addDays(today, 6)],
+      country: "ES",
+      branchId: branchEs,
+      timezone: "Europe/Madrid",
+      title: "De España",
+    });
+    const viewerEs = await memberEs();
+    const viewerAr = await newMember();
+    const missing = await get(viewerEs.token, "/999999999");
+
+    // España: ni la tarjeta ni la página ni la lista de Argentina; el 404 es el de un id que no existe.
+    expect((await next(viewerEs.token))?.id).toBe(es.encuentroIds[0]);
+    for (const path of [
+      `/${ar.encuentroIds[0]}`,
+      `/${ar.encuentroIds[0]}/attendees`,
+    ]) {
+      const res = await get(viewerEs.token, path);
+      expect(res.statusCode).toBe(404);
+      expect(res.json().code).toBe("ENCUENTRO_NO_ENCONTRADO");
+      expect(res.json()).toEqual(missing.json());
+    }
+
+    // Argentina: lo mismo al revés.
+    expect((await next(viewerAr.token))?.id).toBe(ar.encuentroIds[0]);
+    for (const path of [
+      `/${es.encuentroIds[0]}`,
+      `/${es.encuentroIds[0]}/attendees`,
+    ]) {
+      const res = await get(viewerAr.token, path);
+      expect(res.statusCode).toBe(404);
+      expect(res.json().code).toBe("ENCUENTRO_NO_ENCONTRADO");
+      expect(res.json()).toEqual(missing.json());
+    }
+  });
+
+  it("(14d) D-21: sin otro encuentro en su país, /next de un alumno de España da null aunque haya uno de Argentina", async () => {
+    await seedEncuentro(app, { title: "Solo de Argentina" });
+    const viewerEs = await memberEs();
+
+    const res = await get(viewerEs.token, "/next");
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ encuentro: null });
+  });
+
+  it("(14e) quien tiene una inscripción viva en un encuentro de otro país lo sigue viendo", async () => {
+    const seed = await seedEncuentro(app, { title: "De Argentina" });
+    const id = seed.encuentroIds[0];
+    const viewerEs = await memberEs();
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: viewerEs.id,
+      status: "asiste",
+    });
+
+    const opened = await detail(viewerEs.token, id);
+    expect(opened.viewer.state).toBe("asiste");
+    expect((await next(viewerEs.token))?.id).toBe(id);
   });
 });

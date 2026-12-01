@@ -6,7 +6,8 @@
 //
 // Decisiones que implementa:
 // - D-20 / EVT-06: `getNext` devuelve el más cercano que no empezó entre los
-//   convocados a la sede de quien mira, o `null` (sin encuentros no hay tarjeta).
+//   del país de quien mira (221 D-21, D-23; de cualquier sede), o `null` (sin
+//   encuentros no hay tarjeta).
 // - D-10 / UI-SPEC 11: un "solo activos" no aparece en `/next` para un alumno no
 //   activo; si entra por link, `GET /:id` responde con `viewer.eligible = false`.
 // - UI-SPEC 9: un cancelado solo lo ve quien tenía inscripción viva, y hasta su
@@ -19,12 +20,14 @@
 // - DP-23 / D-29: `otherDates` = las demás fechas del grupo que no empezaron; una
 //   cancelada solo si quien mira estaba anotado.
 // - DP-31: `change` solo para quien tiene inscripción viva y antes del inicio.
-// - T-219-25: otro gimnasio, sede no convocada o cancelado sin inscripción
+// - T-219-25: otro gimnasio, otro país o cancelado sin inscripción viva
 //   responden el mismo 404 `ENCUENTRO_NO_ENCONTRADO`.
+// - 221 D-22: lo único que separa un encuentro es el país; la lista de sedes
+//   convocadas ya no se lee.
 //
 // Todas las consultas nombran el gimnasio con `tenantWhere` (CON-06).
 
-import { and, asc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, or } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import * as schema from "../../db/schema";
 import type {
@@ -52,10 +55,12 @@ import {
   branchInfo,
   liveCountsByEncuentro,
   loadEncuentroWithGroup,
+  loadMemberViewer,
   reservableSlotCounts,
   slotKey,
   type GroupDate,
   type LiveCounts,
+  type MemberViewer,
 } from "./queries";
 import {
   ENCUENTRO_AURA_REFERENCE,
@@ -63,6 +68,7 @@ import {
   canJoin,
   hasStarted,
   placeLabel,
+  sameCountry,
 } from "./rules";
 import type {
   EncuentroAttendeesView,
@@ -75,11 +81,7 @@ const FACES_LIMIT = 6;
 /** Fechas candidatas que mira `getNext` (el resto queda más lejos que cualquier tarjeta). */
 const NEXT_CANDIDATES_LIMIT = 40;
 
-interface ViewerRow {
-  userId: number;
-  status: string | null;
-  branchId: number | null;
-}
+type ViewerRow = MemberViewer;
 
 interface ViewerLive {
   id: number;
@@ -95,18 +97,7 @@ export class EncuentrosMemberReadService {
     ctx: TenantContext,
     userId: number,
   ): Promise<ViewerRow | null> {
-    const [row] = await this.fastify.db
-      .select({
-        role: schema.users.role,
-        status: schema.users.status,
-        branchId: schema.users.branchId,
-        deletedAt: schema.users.deletedAt,
-      })
-      .from(schema.users)
-      .where(and(tenantWhere(schema.users, ctx), eq(schema.users.id, userId)))
-      .limit(1);
-    if (!row || row.role !== "member" || row.deletedAt !== null) return null;
-    return { userId, status: row.status, branchId: row.branchId };
+    return loadMemberViewer(this.fastify.db, ctx, userId);
   }
 
   /** Inscripciones vivas de quien mira en las fechas pedidas, por id de fecha. */
@@ -193,7 +184,7 @@ export class EncuentrosMemberReadService {
 
   /**
    * El próximo encuentro de quien mira: el primero (por fecha y hora) que no
-   * empezó, convocado a su sede (o con inscripción viva) y elegible.
+   * empezó, de su país (o con inscripción viva) y elegible (221 D-21, D-23).
    */
   async getNext(
     ctx: TenantContext,
@@ -228,14 +219,15 @@ export class EncuentrosMemberReadService {
       );
     const liveIds = liveRows.map((row) => row.encuentroId);
 
-    const convenedHere =
-      viewer.branchId === null
+    // Sin país (sin sede) no se ve nada, salvo lo que ya tiene inscripción viva.
+    const inCountry =
+      viewer.country === null
         ? undefined
-        : sql`JSON_CONTAINS(scope_branch_ids, ${JSON.stringify(viewer.branchId)})`;
+        : eq(schema.encuentros.country, viewer.country);
     const reach =
       liveIds.length > 0
-        ? or(convenedHere, inArray(schema.encuentros.id, liveIds))
-        : convenedHere;
+        ? or(inCountry, inArray(schema.encuentros.id, liveIds))
+        : inCountry;
     if (!reach) return { encuentro: null };
 
     const candidates = await db
@@ -335,9 +327,9 @@ export class EncuentrosMemberReadService {
   }
 
   /**
-   * Carga la fecha y aplica las reglas de visibilidad: otro gimnasio, sede no
-   * convocada (sin inscripción viva) y cancelado sin inscripción viva o ya
-   * empezado dan el mismo 404.
+   * Carga la fecha y aplica las reglas de visibilidad: otro gimnasio, otro país
+   * (sin inscripción viva) y cancelado sin inscripción viva o ya empezado dan el
+   * mismo 404.
    */
   private async loadVisible(
     ctx: TenantContext,
@@ -356,10 +348,9 @@ export class EncuentrosMemberReadService {
     const { encuentro, group } = loaded;
 
     const live = (await this.viewerLiveByEncuentro(ctx, userId, [id])).has(id);
-    const convened =
-      viewer.branchId !== null &&
-      encuentro.scopeBranchIds.includes(viewer.branchId);
-    if (!convened && !live) throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
+    const reachable = sameCountry(encuentro.country, viewer.country);
+    if (!reachable && !live)
+      throw new EncuentroError("ENCUENTRO_NO_ENCONTRADO");
     if (
       encuentro.status === "cancelado" &&
       (!live ||

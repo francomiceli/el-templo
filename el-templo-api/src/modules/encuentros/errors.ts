@@ -5,8 +5,8 @@
 // (misma idea que `sendGiftError` de la 215). La app decide el texto por el
 // `code`, no por el `message`.
 //
-// - Un encuentro ajeno, no convocado a la sede de quien mira o cancelado sin
-//   inscripción viva responde 404 `ENCUENTRO_NO_ENCONTRADO`: no revela que existe.
+// - Un encuentro ajeno, de otro país que el de quien mira, o cancelado sin
+//   inscripción viva, responde 404 `ENCUENTRO_NO_ENCONTRADO`: no revela que existe.
 // - Ningún mensaje lleva datos de otras personas.
 
 import type { FastifyBaseLogger, FastifyReply } from "fastify";

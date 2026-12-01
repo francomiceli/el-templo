@@ -1,7 +1,12 @@
 /**
- * Fase 219.1 (plan 04, VIS-07 / DP-19) — un encuentro convocado a sedes de dos
+ * Fase 219.1 (plan 04, VIS-07 / DP-19) — un encuentro con anotados de dos
  * países: cada alumno ve nombres y caras solo de su país, y "cuántos van" sigue
  * contando a todos.
+ *
+ * Fase 221 (plan 06): un encuentro ya no convoca a sedes de dos países (D-22:
+ * tiene UN país). El único modo en que dos países coinciden es la inscripción
+ * viva de quien se anotó antes del cambio: el escenario siembra un encuentro de
+ * Argentina con una inscripción viva de un alumno de España.
  *
  * Cobertura:
  *   (1) /:id/attendees: el alumno de Argentina ve solo a los de Argentina;
@@ -174,11 +179,11 @@ beforeEach(async () => {
   planId = undefined;
 });
 
-describe("encuentro con sedes de dos países (VIS-07, DP-19)", () => {
+describe("encuentro con anotados de dos países (VIS-07, DP-19; 221 D-22)", () => {
   async function scenario() {
     const seed = await seedEncuentro(app, {
       dates: [addDays(localToday(tz), 6)],
-      scopeBranchIds: [branchAr, branchEs],
+      country: "AR",
     });
     const id = seed.encuentroIds[0];
     const a = await acceptedMember(branchAr);
@@ -266,7 +271,7 @@ describe("encuentro con sedes de dos países (VIS-07, DP-19)", () => {
   it("(5) en un encuentro de un solo país, quien tocó 'No acepto' no aparece y tampoco ve la lista; el total cuenta a todos (D-19)", async () => {
     const seed = await seedEncuentro(app, {
       dates: [addDays(localToday(tz), 6)],
-      scopeBranchIds: [branchAr],
+      country: "AR",
     });
     const id = seed.encuentroIds[0];
     const a = await acceptedMember(branchAr);

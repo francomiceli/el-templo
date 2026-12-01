@@ -50,6 +50,55 @@ export interface SlotCounts extends LiveCounts {
   capacity: number;
 }
 
+/**
+ * Quien mira como alumno: su estado, su sede y el país de esa sede (221 D-21).
+ * `country` es `null` solo si no tiene sede (no pasa: `users.branch_id` es NOT NULL).
+ */
+export interface MemberViewer {
+  userId: number;
+  status: string | null;
+  branchId: number | null;
+  country: string | null;
+}
+
+/**
+ * Único lugar donde se lee "quien mira" un encuentro (221 D-21 a D-23): el
+ * alumno, su sede y el país de la sede. `null` si no es un alumno vivo del
+ * gimnasio (equipo, cuenta borrada, ajeno). Sirve con la conexión o con una
+ * transacción.
+ */
+export async function loadMemberViewer(
+  db: DbOrTx,
+  ctx: TenantContext,
+  userId: number,
+): Promise<MemberViewer | null> {
+  const [row] = await db
+    .select({
+      role: schema.users.role,
+      status: schema.users.status,
+      branchId: schema.users.branchId,
+      deletedAt: schema.users.deletedAt,
+      branchCountry: schema.branches.country,
+    })
+    .from(schema.users)
+    .leftJoin(
+      schema.branches,
+      and(
+        tenantWhere(schema.branches, ctx),
+        eq(schema.branches.id, schema.users.branchId),
+      ),
+    )
+    .where(and(tenantWhere(schema.users, ctx), eq(schema.users.id, userId)))
+    .limit(1);
+  if (!row || row.role !== "member" || row.deletedAt !== null) return null;
+  return {
+    userId,
+    status: row.status,
+    branchId: row.branchId,
+    country: row.branchId === null ? null : (row.branchCountry ?? "AR"),
+  };
+}
+
 /** Clave del mapa de `reservableSlotCounts`. */
 export function slotKey(scheduleId: number, date: string): string {
   return `${scheduleId}|${date}`;
