@@ -1,7 +1,8 @@
 <!-- Fase 219 (plan 10, D-20, D-23): tarjeta "Próximo encuentro" de Mi Templo (variante A, "La plaza").
      Presentacional: recibe el encuentro y lo pinta con el modelo de vista de `encuentro-view.ts`. No
      habla con la API ni con stores: avisa con eventos (`open`, `attend`, `reserve`), así la fase 221 la
-     reusa. Todo texto sale de `ENCUENTROS_COPY` y sus funciones (D-25). Sin azul; el dorado no se usa. -->
+     reusa. Todo texto sale de `ENCUENTROS_COPY` y sus funciones (D-25). Sin azul; el dorado se usa solo
+     en el Aura de fondo del pie (fase 220.1, D-09): la tarjeta de Ágora (fase 221, D-11) lo hereda. -->
 <template>
   <article
     class="enc-card"
@@ -50,7 +51,7 @@
       </div>
     </div>
 
-    <div class="enc-card__foot">
+    <div class="enc-card__foot" :class="{ 'enc-card__foot--aura': auraBackdrop !== null }">
       <span v-if="faces.length > 0" class="enc-card__faces" aria-hidden="true">
         <span v-for="(face, i) in faces" :key="i" class="enc-card__face">
           <MemberAvatar
@@ -70,12 +71,19 @@
         <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>
       </div>
 
+      <span v-if="auraBackdrop !== null" class="enc-card__aura" aria-hidden="true">
+        <span class="enc-card__aura-num"
+          >+{{ auraBackdrop }}<span class="enc-card__aura-spark">✦</span></span
+        >
+      </span>
+
       <q-btn
         v-if="state === 'asisto'"
         unelevated
         no-caps
         class="enc-card__cta"
         :label="ENCUENTROS_COPY.attend"
+        :aria-label="auraBackdrop !== null ? attendWithAura(auraBackdrop) : undefined"
         :loading="busy"
         @click.stop="emit('attend', false)"
       />
@@ -117,8 +125,14 @@
 import { computed } from 'vue'
 import EncuentroCover from 'src/components/EncuentroCover.vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
-import { ENCUENTROS_COPY, datesCountLabel, waitPositionLabel } from 'src/constants/encuentros-copy'
 import {
+  ENCUENTROS_COPY,
+  attendWithAura,
+  datesCountLabel,
+  waitPositionLabel,
+} from 'src/constants/encuentros-copy'
+import {
+  asistoAuraBackdrop,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -147,6 +161,7 @@ const emit = defineEmits<{
 }>()
 
 const state = computed(() => encuentroCtaState(props.encuentro))
+const auraBackdrop = computed(() => asistoAuraBackdrop(props.encuentro))
 const notice = computed(() => changeNotice(props.encuentro))
 const counter = computed(() => goingCounter(props.encuentro))
 const faces = computed(() =>
@@ -400,6 +415,88 @@ $wait-bg: #f3ede4;
 
   &__counter-wait {
     font-size: 13px;
+  }
+
+  // Fase 220.1 (D-09, UI-SPEC §1): el Aura de fondo. Único uso del dorado en la tarjeta. Decorativo
+  // (aria-hidden): el dato va en el nombre del botón. Si el número no entra al lado del contador, salta a
+  // un segundo renglón que queda fuera de la vista: nunca se dibuja debajo del texto y no se mide nada
+  // desde JavaScript (DP-11).
+  &__foot--aura {
+    background: linear-gradient(90deg, #fff 30%, $pd-gold-tint 100%);
+    overflow: hidden;
+  }
+
+  // Con el fondo, el contador deja de estirarse: el lugar que sobra es de la caja del número.
+  &__foot--aura &__counter {
+    flex: 0 1 auto;
+  }
+
+  // La caja toma el lugar que sobra, con alto fijo. El puntal (::before) ocupa el primer renglón; si el
+  // número no entra a su lado pasa al segundo renglón, que empieza a los 64 px y queda recortado.
+  // Márgenes negativos: compensan el relleno del pie (no lo agranda) y dejan que el botón la pise 4 px.
+  &__aura {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    align-content: flex-start;
+    height: 64px;
+    margin: -8px -16px -12px 0;
+    overflow: hidden;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 0;
+      height: 64px;
+    }
+  }
+
+  &__aura-num {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: $pd-aura-spark;
+    opacity: 0.5;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  &__aura-spark {
+    font-size: 14px;
+    letter-spacing: 0;
+    margin: 3px 0 0 3px;
+  }
+
+  // Tamaño por ancho de pantalla, mobile-first: hasta 374 px vale lo de arriba (40 px y chispa de 14).
+  @media (min-width: 375px) {
+    &__aura-num {
+      font-size: 48px;
+    }
+
+    &__aura-spark {
+      font-size: 18px;
+      margin-top: 4px;
+    }
+  }
+
+  @media (min-width: 430px) {
+    &__aura-num {
+      font-size: 60px;
+    }
+
+    &__aura-spark {
+      font-size: 22px;
+      margin-top: 6px;
+    }
   }
 
   &__cta {
