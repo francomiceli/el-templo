@@ -176,7 +176,12 @@
 
     <!-- Fase 215 (D-14): hoja "Dar Aura". Una sola, abierta desde la fila de regalo de la card con
          la clase que vence antes. Tras dar o si los pendientes quedaron viejos la hoja emite `stale` y se vuelven a pedir. -->
-    <GiveAuraSheet v-model="giftSheetOpen" :gift="giftToGive" @stale="giftsStore.load()" />
+    <GiveAuraSheet
+      v-model="giftSheetOpen"
+      :gift="giftToGive"
+      @given="onGiftGiven"
+      @stale="giftsStore.load()"
+    />
   </q-page>
 </template>
 
@@ -333,6 +338,12 @@ const todayGift = computed(() => {
     receiver: state.gift.receiver,
   }
 })
+// Fase 220.1 (D-02, DP-7): quien regala suma Aura. Se vuelve a pedir el perfil para que la ficha de
+// Aura muestre el punto; `refreshProfile` no lanza y, si falla, queda el perfil anterior. No se
+// celebra (D-06).
+function onGiftGiven(): void {
+  void userStore.refreshProfile()
+}
 // Marca tocada en el carrusel de patrocinadores: abre la hoja de detalle (plan 19).
 const selectedSponsor = ref<Sponsor | null>(null)
 const sheetOpen = computed({
