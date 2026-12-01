@@ -618,7 +618,7 @@ Cálida sin azul; el dorado es solo para Aura (219 UI-SPEC). Estilos: `@import '
 | `el-templo-app/src/utils/olimpo-view.ts` (+ test) | `utils/encuentro-view.ts` |
 | `el-templo-app/src/utils/agora-deep-link.ts` (+ test) | `utils/reservas-deep-link.ts` |
 | `el-templo-app/src/constants/agora-copy.ts` (+ test) | `constants/oraculo-copy.ts` |
-| `el-templo-app/src/modules/agora/components/AgoraEncuentrosRail.vue`, `AgoraPastEncuentros.vue`, `OlimpoPanel.vue`, `OlimpoWeekBar.vue`, `OlimpoTables.vue`, `OlimpoScopes.vue`, `OlimpoRuleTip.vue`, `OlimpoBoard.vue`, `OlimpoGate.vue` (+ tests de fuente) | `modules/plan/components/OraculoPlanCard.vue`, `components/AttendeesSheet.vue`, `components/CardSkeleton.vue` |
+| `el-templo-app/src/modules/agora/components/AgoraEncuentrosRail.vue`, `AgoraPastEncuentros.vue`, `OlimpoPanel.vue`, `OlimpoPeriodBar.vue`, `OlimpoTables.vue`, `OlimpoScopes.vue`, `OlimpoRuleTip.vue`, `OlimpoBoard.vue`, `OlimpoGate.vue` (+ tests de fuente) | `modules/plan/components/OraculoPlanCard.vue`, `components/AttendeesSheet.vue`, `components/CardSkeleton.vue` |
 
 ### (b) Archivos existentes que se modifican
 
