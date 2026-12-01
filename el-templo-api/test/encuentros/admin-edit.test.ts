@@ -26,7 +26,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   cleanAllTestData,
   createStaffUser,
@@ -63,6 +63,7 @@ const MEMBERS = "/api/members/encuentros";
 let app: FastifyInstance;
 let branchA: number;
 let branchB: number;
+let branchEs: number;
 let tz: string;
 let owner: string;
 let adminSede: string;
@@ -310,17 +311,34 @@ beforeAll(async () => {
     )
     .$returningId();
   branchB = branchBRow.id;
+
+  // Fase 221: una sede de España para los casos de país del encuentro.
+  const [branchEsRow] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede ES encuentros edit ${suffix}`,
+        code: `EF${suffix}`.slice(0, 20),
+        country: "ES" as const,
+        isActive: true,
+        timezone: "Europe/Madrid",
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchEs = branchEsRow.id;
 });
 
 afterAll(async () => {
   await cleanAllTestData(app);
   await limpiarSegundoGimnasio(app);
+  // Las sedes se borran DESPUÉS de la limpieza: los encuentros no tienen cascada.
   await app.db
     .delete(schema.branches)
     .where(
       and(
         tenantWhere(schema.branches, ENC_CTX),
-        eq(schema.branches.id, branchB),
+        inArray(schema.branches.id, [branchB, branchEs]),
       ),
     );
   await app.close();
@@ -1143,5 +1161,66 @@ describe("gestión de encuentros — segundo gimnasio", () => {
       title: "Encuentro del otro gimnasio",
       status: "activo",
     });
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Fase 221 (plan 05): el país del encuentro no cambia
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("Fase 221: país del encuentro al editar", () => {
+  it("sumar fechas a un encuentro de España deja las fechas nuevas con país ES", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      branchId: branchEs,
+      scopeBranchIds: [branchEs],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+
+    const res = await addDatesReq(owner, encuentroIds[0], [
+      addDays(today(), 20),
+      addDays(today(), 21),
+    ]);
+
+    expect(res.statusCode, res.body).toBe(201);
+    const created = (res.json() as { encuentroIds: number[] }).encuentroIds;
+    expect(created).toHaveLength(2);
+    for (const id of created) {
+      expect((await encuentroRow(id)).country).toBe("ES");
+    }
+  });
+
+  it("cambiar el lugar a una sede de otro país da 400 y el encuentro no cambia", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      branchId: branchA,
+      scopeBranchIds: [branchA],
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { placeBranchId: branchEs });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toBe(
+      "El lugar tiene que ser del mismo país del encuentro.",
+    );
+    const row = await encuentroRow(id);
+    expect(row.branchId).toBe(branchA);
+    expect(row.country).toBe("AR");
+  });
+
+  it("cambiar el lugar a otra sede del mismo país da 200 y el país sigue igual", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      branchId: branchA,
+      scopeBranchIds: [branchA],
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { placeBranchId: branchB });
+
+    expect(res.statusCode, res.body).toBe(200);
+    expect((res.json() as { country: string }).country).toBe("AR");
+    const row = await encuentroRow(id);
+    expect(row.branchId).toBe(branchB);
+    expect(row.country).toBe("AR");
   });
 });

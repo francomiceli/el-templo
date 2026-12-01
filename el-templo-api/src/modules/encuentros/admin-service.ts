@@ -33,7 +33,11 @@ import { readAffectedRows } from "../shared/affected-rows";
 import { enforcedBranchIds } from "../shared/branch-access";
 import type { CountryScope } from "../shared/country-scope";
 import { addDays, todayInTz } from "../shared/date-utils";
-import { BadRequestError, NotFoundError } from "../shared/errors";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+} from "../shared/errors";
 import { isModuleEnabled } from "../shared/module-flags";
 import {
   tenantValues,
@@ -76,6 +80,7 @@ import {
   isOwnCoverUrl,
   mergeChangedFields,
   placeLabel,
+  resolveEncuentroCountry,
   startInstant,
   validateEncuentroDates,
   validateTimes,
@@ -205,6 +210,7 @@ export class EncuentrosAdminService {
     ctx: TenantContext,
     userId: number,
     body: CreateEncuentroBody,
+    actor: { country: string | null; isOwner: boolean },
     now: Date = new Date(),
   ): Promise<{ groupId: number; encuentroIds: number[] }> {
     const title = cleanTitle(body.title);
@@ -280,6 +286,24 @@ export class EncuentrosAdminService {
       info,
     );
 
+    // D-22 / DP-11: el país sale del lugar, del pedido o de quien crea.
+    const resolvedCountry = resolveEncuentroCountry({
+      placeCountry:
+        placeBranchId === null
+          ? null
+          : (info.get(placeBranchId)?.country ?? null),
+      bodyCountry: body.country ?? null,
+      actorCountry: actor.country,
+      actorIsOwner: actor.isOwner,
+    });
+    if (!resolvedCountry.ok) {
+      if (resolvedCountry.reason === "ajeno") {
+        throw new ForbiddenError("No podés crear un encuentro para otro país.");
+      }
+      throw new BadRequestError("Elegí el país del encuentro.");
+    }
+    const country = resolvedCountry.country;
+
     const dates = [...body.dates];
     if (dates.some((d) => !isRealDate(d))) {
       throw new BadRequestError("Hay una fecha que no existe.");
@@ -335,6 +359,7 @@ export class EncuentrosAdminService {
             placeAddress,
             capacity,
             scopeBranchIds,
+            country,
             timezone,
             createdBy: userId,
           }),
@@ -606,6 +631,15 @@ export class EncuentrosAdminService {
             ctx,
             branchId === null ? scopeBranchIds : [branchId, ...scopeBranchIds],
           );
+          // D-22: el país no se edita, así que el lugar tiene que ser del mismo.
+          if (branchId !== null) {
+            const placeCountry = info.get(branchId)?.country ?? null;
+            if (placeCountry !== e.country) {
+              throw new BadRequestError(
+                "El lugar tiene que ser del mismo país del encuentro.",
+              );
+            }
+          }
           timezone = resolveEncuentroTimezone(branchId, scopeBranchIds, info);
           changes.timezone = timezone;
         }
@@ -899,6 +933,7 @@ export class EncuentrosAdminService {
             placeAddress: e.placeAddress,
             capacity: e.capacity,
             scopeBranchIds: e.scopeBranchIds,
+            country: e.country,
             timezone: e.timezone,
             createdBy: userId,
           }),
@@ -1153,6 +1188,7 @@ export class EncuentrosAdminService {
       placeName: e.placeName,
       placeAddress: e.placeAddress,
       scopeBranchIds: e.scopeBranchIds,
+      country: e.country,
       auraAmount: g.auraAmount,
       whoCanJoin: g.whoCanJoin,
       notifyOnPublish: g.notifyOnPublish,

@@ -349,3 +349,53 @@ export function displayTime(time: string): string {
 export function capitalizeFirst(s: string): string {
   return s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+// ── País del encuentro (fase 221, D-22 y DP-11) ──
+
+export type EncuentroCountry = "AR" | "ES";
+
+function asEncuentroCountry(value: string | null): EncuentroCountry | null {
+  return value === "AR" || value === "ES" ? value : null;
+}
+
+/**
+ * ¿Quien mira es del país del encuentro? `null` es "sin sede" (sin país): no ve
+ * ningún encuentro, igual que antes de la fase.
+ */
+export function sameCountry(
+  encuentroCountry: string,
+  viewerCountry: string | null,
+): boolean {
+  return viewerCountry !== null && encuentroCountry === viewerCountry;
+}
+
+/**
+ * País de un encuentro nuevo (DP-11). Sale, en este orden, de la sede del lugar,
+ * del país del pedido y del país de quien lo crea. Quien no es dueño solo crea
+ * para su propio país: con el lugar o el pedido en otro, `ajeno`. Un valor que no
+ * es AR ni ES, o ninguna fuente, es `falta`.
+ */
+export function resolveEncuentroCountry(input: {
+  placeCountry: string | null;
+  bodyCountry: string | null;
+  actorCountry: string | null;
+  actorIsOwner: boolean;
+}):
+  | { ok: true; country: EncuentroCountry }
+  | { ok: false; reason: "falta" | "ajeno" } {
+  const { placeCountry, bodyCountry, actorCountry, actorIsOwner } = input;
+
+  const explicit = placeCountry !== null ? placeCountry : bodyCountry;
+  if (explicit !== null) {
+    const country = asEncuentroCountry(explicit);
+    if (country === null) return { ok: false, reason: "falta" };
+    if (!actorIsOwner && actorCountry !== country) {
+      return { ok: false, reason: "ajeno" };
+    }
+    return { ok: true, country };
+  }
+
+  const own = asEncuentroCountry(actorCountry);
+  if (own === null) return { ok: false, reason: "falta" };
+  return { ok: true, country: own };
+}

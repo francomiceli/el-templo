@@ -145,6 +145,7 @@ export const encuentrosAdminRoutes: FastifyPluginAsync = async (fastify) => {
           ctx,
           request.user.userId,
           request.body,
+          { country: request.scope.country, isOwner: request.scope.isOwner },
         );
         reply.code(201);
         return created;

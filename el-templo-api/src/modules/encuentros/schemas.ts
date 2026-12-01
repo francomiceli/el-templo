@@ -45,6 +45,8 @@ export interface CreateEncuentroBody {
   placeName?: string | null;
   placeAddress?: string | null;
   scopeBranchIds: number[];
+  /** Fase 221 (DP-11): país del encuentro cuando el lugar no es una sede. */
+  country?: "AR" | "ES";
   coverKind: "dibujo" | "foto";
   coverKey?: string | null;
   coverUrl?: string | null;
@@ -110,6 +112,8 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   placeName: string | null;
   placeAddress: string | null;
   scopeBranchIds: number[];
+  /** Fase 221 (D-22): país del encuentro. */
+  country: string;
   auraAmount: number;
   whoCanJoin: WhoCanJoin;
   notifyOnPublish: boolean;
@@ -288,6 +292,7 @@ const detailProperties = {
   placeName: nullableString,
   placeAddress: nullableString,
   scopeBranchIds: { type: "array", items: { type: "integer" } },
+  country: { type: "string" },
   auraAmount: { type: "integer" },
   whoCanJoin: { type: "string", enum: ["activos", "todos"] },
   notifyOnPublish: { type: "boolean" },
@@ -429,6 +434,7 @@ export const adminCreateSchema = {
         minItems: 1,
         maxItems: 100,
       },
+      country: { type: "string", enum: ["AR", "ES"] },
       coverKind: { type: "string", enum: ["dibujo", "foto"] },
       coverKey: { type: ["string", "null"], maxLength: 20 },
       coverUrl: { type: ["string", "null"], maxLength: 500 },

@@ -25,6 +25,8 @@ import {
   mergeChangedFields,
   placeLabel,
   reminderSendAt,
+  resolveEncuentroCountry,
+  sameCountry,
   shortDateEs,
   shouldSendLastCall,
   slotsToPromote,
@@ -359,5 +361,131 @@ describe("isOwnCoverUrl", () => {
     expect(isOwnCoverUrl("https://cdn.x/encuentros/portadas/1-a.jpg", "")).toBe(
       false,
     );
+  });
+});
+
+describe("sameCountry (fase 221, D-22)", () => {
+  it("el mismo país es true y otro país es false", () => {
+    expect(sameCountry("AR", "AR")).toBe(true);
+    expect(sameCountry("ES", "ES")).toBe(true);
+    expect(sameCountry("AR", "ES")).toBe(false);
+    expect(sameCountry("ES", "AR")).toBe(false);
+  });
+
+  it("quien mira sin país (sin sede) no ve ningún encuentro", () => {
+    expect(sameCountry("AR", null)).toBe(false);
+    expect(sameCountry("ES", null)).toBe(false);
+  });
+});
+
+describe("resolveEncuentroCountry (fase 221, DP-11)", () => {
+  it("con el lugar en España, el dueño crea para España aunque el pedido y su país digan AR", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: "ES",
+        bodyCountry: "AR",
+        actorCountry: "AR",
+        actorIsOwner: true,
+      }),
+    ).toEqual({ ok: true, country: "ES" });
+  });
+
+  it("un administrador que no es dueño no crea con el lugar en otro país", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: "ES",
+        bodyCountry: null,
+        actorCountry: "AR",
+        actorIsOwner: false,
+      }),
+    ).toEqual({ ok: false, reason: "ajeno" });
+  });
+
+  it("un administrador que no es dueño crea con el lugar en su propio país", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: "AR",
+        bodyCountry: null,
+        actorCountry: "AR",
+        actorIsOwner: false,
+      }),
+    ).toEqual({ ok: true, country: "AR" });
+  });
+
+  it("sin país propio, quien no es dueño no crea en ninguno", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: "AR",
+        bodyCountry: null,
+        actorCountry: null,
+        actorIsOwner: false,
+      }),
+    ).toEqual({ ok: false, reason: "ajeno" });
+  });
+
+  it("sin lugar, el país del pedido gana para el dueño", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: null,
+        bodyCountry: "ES",
+        actorCountry: "AR",
+        actorIsOwner: true,
+      }),
+    ).toEqual({ ok: true, country: "ES" });
+  });
+
+  it("sin lugar ni pedido, toma el país de quien crea", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: null,
+        bodyCountry: null,
+        actorCountry: "ES",
+        actorIsOwner: false,
+      }),
+    ).toEqual({ ok: true, country: "ES" });
+  });
+
+  it("sin nada de dónde sacarlo, falta", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: null,
+        bodyCountry: null,
+        actorCountry: null,
+        actorIsOwner: true,
+      }),
+    ).toEqual({ ok: false, reason: "falta" });
+  });
+
+  it("sin lugar, quien no es dueño no crea con un país del pedido que no es el suyo", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: null,
+        bodyCountry: "ES",
+        actorCountry: "AR",
+        actorIsOwner: false,
+      }),
+    ).toEqual({ ok: false, reason: "ajeno" });
+  });
+
+  it("quien no es dueño puede mandar su propio país en el pedido", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: null,
+        bodyCountry: "AR",
+        actorCountry: "AR",
+        actorIsOwner: false,
+      }),
+    ).toEqual({ ok: true, country: "AR" });
+  });
+
+  it("un país del lugar que no es AR ni ES es falta", () => {
+    expect(
+      resolveEncuentroCountry({
+        placeCountry: "BR",
+        bodyCountry: null,
+        actorCountry: "AR",
+        actorIsOwner: true,
+      }),
+    ).toEqual({ ok: false, reason: "falta" });
   });
 });

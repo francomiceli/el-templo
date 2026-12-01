@@ -23,7 +23,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   cleanAllTestData,
   createStaffUser,
@@ -59,6 +59,7 @@ let app: FastifyInstance;
 let branchA: number;
 let tz: string;
 let branchB: number;
+let branchEs: number;
 let owner: string;
 let gym2: SegundoGimnasio;
 let seq = 0;
@@ -171,17 +172,34 @@ beforeAll(async () => {
     )
     .$returningId();
   branchB = branchBRow.id;
+
+  // Fase 221: una sede de España para los casos de país del encuentro.
+  const [branchEsRow] = await app.db
+    .insert(schema.branches)
+    .values(
+      tenantValues(ENC_CTX, {
+        name: `Sede ES encuentros ${suffix}`,
+        code: `ES${suffix}`.slice(0, 20),
+        country: "ES" as const,
+        isActive: true,
+        timezone: "Europe/Madrid",
+        isVirtual: false,
+      }),
+    )
+    .$returningId();
+  branchEs = branchEsRow.id;
 });
 
 afterAll(async () => {
   await cleanAllTestData(app);
   await limpiarSegundoGimnasio(app);
+  // Las sedes se borran DESPUÉS de la limpieza: los encuentros no tienen cascada.
   await app.db
     .delete(schema.branches)
     .where(
       and(
         tenantWhere(schema.branches, ENC_CTX),
-        eq(schema.branches.id, branchB),
+        inArray(schema.branches.id, [branchB, branchEs]),
       ),
     );
   await app.close();
@@ -1139,5 +1157,137 @@ describe("encuentros del admin — segundo gimnasio", () => {
       `${BASE}/${JSON.parse(ok.body).encuentroIds[0]}`,
     );
     expect(detail.statusCode).toBe(404);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Fase 221 (plan 05): el país del encuentro
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("Fase 221: país del encuentro", () => {
+  async function countriesOf(groupId: number): Promise<string[]> {
+    return (await encuentroRows(groupId)).map((r) => r.country);
+  }
+
+  it("con el lugar en una sede de Argentina, las fechas quedan con país AR", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)] },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    expect(await countriesOf(body.groupId)).toEqual(["AR", "AR"]);
+  });
+
+  it("con el lugar en una sede de España, el dueño crea para ES aunque el pedido diga AR", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchEs, { country: "AR" }, tz),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    expect(await countriesOf(body.groupId)).toEqual(["ES"]);
+  });
+
+  it("un administrador que no es dueño, de Argentina, no crea con el lugar en España: 403 y nada guardado", async () => {
+    const res = await post(tokens.admin, validCreateBody(branchEs, {}, tz));
+
+    expect(res.statusCode).toBe(403);
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("en otro lugar con country ES, el dueño crea para ES", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { placeBranchId: null, placeName: "Parque de Madrid", country: "ES" },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    expect(await countriesOf(body.groupId)).toEqual(["ES"]);
+  });
+
+  it("en otro lugar sin country toma el país de quien crea", async () => {
+    const res = await post(
+      tokens.admin,
+      validCreateBody(
+        branchA,
+        { placeBranchId: null, placeName: "Plaza del barrio" },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    expect(await countriesOf(body.groupId)).toEqual(["AR"]);
+  });
+
+  it("en otro lugar con country ES, un administrador de Argentina que no es dueño recibe 403 y no se guarda nada", async () => {
+    const res = await post(
+      tokens.admin,
+      validCreateBody(
+        branchA,
+        { placeBranchId: null, placeName: "Parque de Madrid", country: "ES" },
+        tz,
+      ),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("un country que no es AR ni ES da 400 y no se guarda nada", async () => {
+    const res = await post(owner, {
+      ...validCreateBody(branchA, {}, tz),
+      country: "BR",
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+    expect(await allGroups()).toHaveLength(0);
+  });
+
+  it("un reservable toma el país de la sede del horario", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchEs,
+      dayOfWeek: 3,
+      startTime: "19:30",
+    });
+
+    const res = await post(owner, {
+      ...validCreateBody(branchA, {}, tz),
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      dates: [nextWeekday(3)],
+      placeBranchId: null,
+    });
+
+    expect(res.statusCode, res.body).toBe(201);
+    const body = JSON.parse(res.body) as { groupId: number };
+    expect(await countriesOf(body.groupId)).toEqual(["ES"]);
+  });
+
+  it("el detalle del panel trae el país del encuentro", async () => {
+    const created = await post(owner, validCreateBody(branchEs, {}, tz));
+    expect(created.statusCode).toBe(201);
+    const id = (JSON.parse(created.body) as { encuentroIds: number[] })
+      .encuentroIds[0];
+
+    const detail = await get(owner, `${BASE}/${id}`);
+
+    expect(detail.statusCode).toBe(200);
+    expect((JSON.parse(detail.body) as { country: string }).country).toBe("ES");
   });
 });
