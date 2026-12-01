@@ -109,7 +109,7 @@ Si un plan y el contrato de este documento difieren, manda el contrato y el desv
 
 | Gate | Cuándo se dispara en esta fase | Qué se actualiza |
 |---|---|---|
-| ISO-01 manifiesto | planes 04, 08 y 09 (rutas nuevas) | `el-templo-api/test/tenant-manifest.ts`: una entrada por ruta con la clave `"<MÉTODO> <url>"`. `el-templo-api/test/tenancy/iso-01-manifiesto.test.ts`: `ENTRADAS_BASELINE`, el número del título del `it` ("…exactamente las N entradas…") y una línea de historia en el comentario de arriba. El punto de partida es el número que anotó la línea de base (se espera 624): plan 04 suma 1, plan 08 suma 3, plan 09 suma 1 |
+| ISO-01 manifiesto | planes 04, 08, 09 y 11 (rutas nuevas) | `el-templo-api/test/tenant-manifest.ts`: una entrada por ruta con la clave `"<MÉTODO> <url>"`. `el-templo-api/test/tenancy/iso-01-manifiesto.test.ts`: `ENTRADAS_BASELINE`, el número del título del `it` ("…exactamente las N entradas…") y una línea de historia en el comentario de arriba. El punto de partida es el número que anotó la línea de base (se espera 624): plan 04 suma 1 (`GET /olimpo`), plan 08 suma 2 (`POST /seen` y `GET /unseen-count`), plan 09 suma 1 (`GET /past`), plan 11 suma 1 (`GET /upcoming`). Total 624 → 629 |
 | ISO-01, guard de módulo | plan 04 | la ruta del Olimpo se registra en `temploGamificationModule` (`modules/aura/module.ts`), nunca con un `app.register` suelto. Su entrada: `{ categoria: "templo-module", modulo: "templo-gamification" }` |
 | ISO-03 cobertura | nunca | `/api/members/aura/*` y `/api/members/encuentros/*` no están bajo ningún prefijo cubierto |
 | CON-06 lint | todos los planes de API | `pnpm --dir el-templo-api lint:tenant` da `DISCREPANCIAS: 0` |
@@ -132,6 +132,9 @@ Las rutas de `/api/members/encuentros/*` van al manifiesto como `{ categoria: "t
   es de la fase y NO se arregla. Un rojo nuevo sí.
 - Nunca ids de `users` fijos: siempre `registerUser`, `seedActiveMember`, `seedMemberWithPlan`,
   `createStaffUser`.
+- No existe el alumno "sin sede": `users.branch_id` es NOT NULL con clave foránea (`db/schema/users.ts`), así que
+  ningún test lo siembra. Prohibido hacer `ALTER` en la base de tests para forzarlo. La regla "sin país no ve ni se
+  anota" se prueba solo con el unitario `sameCountry(x, null)` (plan 05).
 - **Fechas:** nada de fechas fijas que venzan ni de UTC contra la hora de la sede. El día de hoy sale de
   `todayInTz(tz)` (o `localToday(tz)` de `test/encuentros/_fixtures.ts`), nunca de `toISOString()`. La semana
   y "lunes" se prueban con un `now` inyectado (los servicios de esta fase lo reciben como último parámetro) o
@@ -151,7 +154,7 @@ Las rutas de `/api/members/encuentros/*` van al manifiesto como `{ categoria: "t
   `el-templo-app/src/modules/plan/components/__tests__/oraculo-plan-card-source.test.ts`: `readFileSync` con
   `fileURLToPath(new URL(...))`, plantilla con espacios colapsados, comentarios quitados antes de buscar).
 - **Admin:** no tiene vitest propio. Sus tests se corren con el vitest de la app y una config temporal en el
-  scratchpad (plan 11 dice cómo). Cada archivo de test NUEVO del admin suma un `TS2307` esperado en `vue-tsc`.
+  scratchpad (plan 13 dice cómo). Cada archivo de test NUEVO del admin suma un `TS2307` esperado en `vue-tsc`.
 - **Tests honestos:** cada test tiene que fallar si se rompe la regla que cubre. Antes de dar un test por
   bueno se hace la mutación que el plan indica, se ve el rojo y se vuelve atrás. El SUMMARY anota cada
   mutación y su resultado.
@@ -238,6 +241,10 @@ Una sola fuente de verdad para los nombres y las formas que comparten los planes
 /** Reversa de una asistencia: la escribe AuraService.spend como manual_adjustment. */
 export const ATTENDANCE_REVERSAL_REFERENCE = "attendance_reversal";
 ```
+
+Es la ÚNICA definición del texto en `src/`: `attendance/service.ts` (que la escribe), `aura/movement-labels.ts` (que
+la usa para decir "Asistencia anulada", y que borra su constante local `REVERSAL_REFERENCE`) y `olimpo-tables.ts`
+la importan de acá. Plan 02.
 
 `el-templo-api/src/modules/aura/olimpo-tables.ts` (nuevo):
 
@@ -338,11 +345,16 @@ export interface OlimpoMemberRow {
   firstName: string;
   lastInitial: string | null;
 }
-/** Alumnos (rol member) no borrados, del país, con plan en vigor y dentro del Olimpo HOY. */
+/**
+ * Alumnos (rol member) no borrados, del país, con plan en vigor y dentro del Olimpo HOY.
+ * `userIds` (opcional) recorta la consulta a esos ids SIN saltear ninguna regla de visibilidad; con `[]` devuelve
+ * `[]` sin consultar. Es un recorte de rendimiento: el Olimpo suma primero la semana y pide la visibilidad solo de
+ * quienes sumaron (plan 04), en vez de leer a todos los alumnos activos del país en cada pedido.
+ */
 export async function olimpoMemberRows(
   db: DbInstance,
   ctx: TenantContext,
-  input: { country: string; now?: Date },
+  input: { country: string; now?: Date; userIds?: readonly number[] },
 ): Promise<OlimpoMemberRow[]>;
 ```
 
@@ -358,7 +370,10 @@ export function weeklyAuraTotalsQuery(db, ctx, table: OlimpoTableDef, window: { 
 export async function weeklyAuraTotals(db, ctx, table, window): Promise<Map<number, OlimpoTotal>>;
 ```
 
-Una consulta: `SUM(amount)`, `MAX(created_at)`, `MAX(id)` agrupado por `user_id`, con
+Orden en `olimpoCountryEntries` (plan 04): primero `weeklyAuraTotals`, se quedan los ids con total mayor que 0,
+después `olimpoMemberRows({ userIds })` y `entries` es la intersección (quien sumó y está en el Olimpo): esa
+intersección es la compuerta de privacidad de la lista. `weeklyAuraTotals` devuelve a todos los que sumaron, de
+cualquier país. Una consulta: `SUM(amount)`, `MAX(created_at)`, `MAX(id)` agrupado por `user_id`, con
 `tenantWhere(schema.auraTransactions, ctx)`, `created_at >= from`, `created_at < to` y `table.filter()`. Usa
 el índice `idx_aura_transactions_tenant_created (tenant_id, created_at)` de la migración 0368.
 
@@ -416,14 +431,17 @@ interface OlimpoResponse {
   `export function sameCountry(encuentroCountry: string, viewerCountry: string | null): boolean`
   (`null` = sin sede = no ve ningún encuentro, igual que hoy) y
   `export function resolveEncuentroCountry(input: { placeCountry; bodyCountry; actorCountry; actorIsOwner })`,
-  que devuelve `{ ok: true, country }` o `{ ok: false, reason: "falta" | "ajeno" }`.
-- Quien mira (`ViewerRow` de `member-read-service.ts` y el de `signup-service.ts`) suma
-  `country: string | null`, leído con un `leftJoin` a `branches`.
+  que devuelve `{ ok: true, country }` o `{ ok: false, reason: "falta" | "ajeno" }`. Quien no es dueño y crea con
+  el lugar (o el `country` del pedido) en un país que no es el suyo recibe "ajeno" (403).
+- "Quien mira" (el alumno, su sede y su país) se lee en UN solo lugar: `loadMemberViewer(db, ctx, userId)` de
+  `queries.ts` (la crea el plan 06 con un `leftJoin` a `branches`). `member-read-service.ts` y `signup-service.ts`
+  la usan en lugar de sus dos `select` propios, y los planes 08 a 11 la reusan.
 - Alta del admin (`POST /api/admin/encuentros`): `scopeBranchIds` deja de ser obligatorio y se ignora;
   suma `country?: "AR" | "ES"`. El país sale, en este orden: de la sede del lugar (o del horario en un
   reservable); si no hay sede, de `country` del cuerpo; si no vino, del país de quien crea
   (`request.scope.country`); si nada de eso existe, 400 "Elegí el país del encuentro.". Quien no es dueño no
-  puede mandar un `country` distinto del suyo (403).
+  puede crear para un país distinto del suyo: ni con un `country` distinto en el pedido ni con el lugar en una
+  sede de otro país (403).
 - Edición: `scopeBranchIds` se acepta y se ignora. Cambiar el lugar a una sede de otro país → 400 "El lugar
   tiene que ser del mismo país del encuentro.".
 - Detalle del admin: suma `country` y sigue devolviendo `scopeBranchIds` (compatibilidad con una pestaña vieja).
@@ -431,14 +449,16 @@ interface OlimpoResponse {
   no hay, la zona del país (la sede activa y no virtual de menor id de ese país); si no, la del gimnasio.
 - `admin_sede`: ve un encuentro si su lugar es una de sus sedes o si es de su país (DP-12). La regla
   vive en `visibleToScope(row, scope)` de `admin-service.ts`, que reemplaza a `touchesBranches`.
-- Quien mira un encuentro como alumno se lee con `loadMemberViewer(db, ctx, userId)` de `queries.ts`
-  (`{ userId, status, branchId, country }`, o `null` si no es un alumno vivo del gimnasio).
+- Quien mira un encuentro como alumno se lee con `loadMemberViewer(db, ctx, userId)` de `queries.ts` (plan 06;
+  `{ userId, status, branchId, country }`, o `null` si no es un alumno vivo del gimnasio).
 - Avisos (`push.ts`): la audiencia es "alumnos activos del país del encuentro"
   (`activeMembersInCountry(db, ctx, country)`).
 
-### Encuentros en Ágora (planes 08 y 09)
+### Encuentros en Ágora (planes 08 a 11)
 
-Columna nueva `member_profiles.agora_seen_at TIMESTAMP NULL` (migración 0370).
+Columna nueva `member_profiles.agora_seen_at TIMESTAMP NULL` (migración 0370, plan 08). Reparto: plan 08 =
+`POST /seen` y `GET /unseen-count` (más `unseenEncuentroIds`); plan 09 = `GET /past`; plan 10 = el armado de un
+encuentro por lotes (refactor, sin rutas ni cambios de respuesta); plan 11 = `GET /upcoming`.
 
 `el-templo-api/src/modules/encuentros/rules.ts` suma `AGORA_UPCOMING_LIMIT = 30`, `AGORA_PAST_DAYS = 30`,
 `AGORA_PAST_LIMIT = 5`.
@@ -461,17 +481,19 @@ Columna nueva `member_profiles.agora_seen_at TIMESTAMP NULL` (migración 0370).
   al menos una asistencia tomada de ese horario y esa fecha (`attendance`), y si no `anotados` (las reservas).
 - Quien no es alumno (equipo, cuenta borrada): `items: []`, `count: 0` y el `POST` no escribe nada.
 
-### Aviso del lunes (plan 10)
+### Aviso del lunes (plan 12)
 
 `el-templo-api/src/modules/aura/olimpo-push.ts` (nuevo, NO en `src/jobs/`):
 
 ```ts
 export const OLIMPO_NOTICE_LOCAL_TIME = "10:00";
+/** Tope: pasada esta hora local esa semana no se avisa (nunca de noche, ni tras una caída del servidor). */
+export const OLIMPO_NOTICE_LATEST_LOCAL_TIME = "20:00";
 export const OLIMPO_NOTICE_MAX_RANK = 10;
 export const OLIMPO_NOTICE_INBOX_KIND = "olimpo_semana";
 export const OLIMPO_NOTICE_ROUTE = "/agora?semana=pasada&sedes=todas";
 export const OLIMPO_NOTICE_SETTING_PREFIX = "olimpo.notified_week.";
-/** Pura. `due` solo si en `tz` es lunes y ya pasaron las 10:00. `closedMonday` = lunes de la semana que terminó. */
+/** Pura. `due` solo si en `tz` es lunes y la hora local está desde las 10:00 (incluida) hasta las 20:00 (excluida). `closedMonday` = lunes de la semana que terminó. */
 export function olimpoNoticeDue(tz: string, now: Date): { due: boolean; closedMonday: string };
 export async function runOlimpoWeeklyNotice(
   db: DbInstance,
@@ -494,14 +516,14 @@ export async function runOlimpoWeeklyNotice(
   `mi_templo`, `routeOverride: OLIMPO_NOTICE_ROUTE`, `inboxKind: OLIMPO_NOTICE_INBOX_KIND`,
   `inboxRefId` = `closedMonday` como número `YYYYMMDD`.
 
-### Admin (plan 11)
+### Admin (plan 13)
 
 `WizardForm` pierde `scopeBranchIds` y suma `country: 'AR' | 'ES' | null`. `CreateEncuentroBody` pierde
 `scopeBranchIds` y suma `country?`. Funciones puras nuevas en `utils/encuentro-wizard.ts`:
 `branchCountries(branches)`, `needsCountryQuestion(form, branches)`, `encuentroCountryOf(form, ctx)`,
 `countryLabel(code)`.
 
-### App (`el-templo-app/src`, planes 12 a 17)
+### App (`el-templo-app/src`, planes 14 a 20)
 
 ```ts
 // types/agora.ts (nuevo): espejo exacto de las respuestas de la API

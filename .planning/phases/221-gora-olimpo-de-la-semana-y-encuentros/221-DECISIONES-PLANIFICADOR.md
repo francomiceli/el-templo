@@ -13,14 +13,15 @@ Cinco cosas donde el código no dice lo mismo que el CONTEXT o el UI-SPEC, o don
 que Franco puede no esperar.
 
 1. **Sacar las "sedes convocadas" cambia quién ve qué en el panel** (DP-12): un administrador de sede pasa a
-   ver todos los encuentros de su país, no solo los de su sede.
+   ver todos los encuentros de su país, no solo los de su sede (uno sin sedes asignadas sigue sin ver nada).
 2. **La fase lleva tres migraciones** (DP-2 y DP-3). El CONTEXT decía "probablemente no lleva migración".
 3. **El Olimpo de España va a estar casi vacío** (DP-21): allá nadie aparece por defecto, solo quien respondió
    "Acepto" o prendió la parte a mano.
 4. **Una asistencia anulada no siempre resta** (DP-4): si el alumno ya gastó ese Aura en un descuento, hoy la
    anulación no deja ningún movimiento, así que tampoco resta en el Olimpo.
-5. **El aviso del lunes sale una vez o ninguna** (DP-15): si el servidor estuvo caído todo el lunes, esa
-   semana no hay aviso. Nunca sale dos veces.
+5. **El aviso del lunes sale una vez o ninguna** (DP-15): sale el lunes entre las 10:00 y las 20:00. Si el
+   servidor estuvo caído en esa franja, esa semana no hay aviso (no sale de noche ni el martes). Nunca sale dos
+   veces.
 
 ---
 
@@ -163,13 +164,24 @@ que Franco puede no esperar.
   la tabla, vacía en los encuentros nuevos, y nada la lee.
 - **Por qué no se borra:** staging y producción comparten el servidor de base de datos. Borrar una columna
   desde staging rompería el código que esté corriendo en producción hasta que se actualice.
+- **El relleno se puede repetir:** staging y producción comparten servidor, así que la migración puede volver
+  a correr con código nuevo ya en uso. El `UPDATE` deja afuera a los encuentros "en otro lugar" con la lista de
+  convocadas vacía (la forma de todo encuentro nuevo), para no pisar con `AR` a uno de España. Un test lo
+  corre dos veces con una fila así.
+- **Efecto a saber:** un encuentro viejo que convocaba sedes de DOS países queda con un solo país (el de su lugar
+  o el de su primera sede convocada). Revisar en producción cuáles son necesita el OK de Franco (implica entrar
+  al servidor): queda anotado para el UAT.
 - **Alternativas descartadas:** (a) deducir el país cada vez desde la sede o desde las convocadas, que deja
   vivo el dato que D-22 manda eliminar; (b) seguir llenando las convocadas con "todas las sedes del país",
   que envejece el día que abre una sede.
 
-### DP-10. Un alumno sin sede asignada no ve encuentros
+### DP-10. Un alumno sin sede asignada no ve encuentros (regla pura, sin caso de integración)
 
-- Es lo que pasa hoy. No se le inventa un país.
+- La regla es la de hoy: sin país no se ve ni se anota, y no se le inventa uno (`sameCountry(x, null)` da falso,
+  probado con un unitario en el plan 05).
+- **Ese caso no existe en los datos:** `users.branch_id` es NOT NULL con clave foránea, así que no se puede
+  sembrar un alumno sin sede en un test de integración. Prohibido hacer `ALTER` en la base de tests para
+  forzarlo. El código conserva el `null` como tipado defensivo.
 
 ### DP-11. De dónde sale el país al crear un encuentro
 
@@ -177,7 +189,8 @@ que Franco puede no esperar.
   "En otro lugar", la respuesta a "¿En qué país?"; si esa pregunta no se mostró, el país de quien lo crea.
 - **Cuándo se muestra la pregunta (Propuesta 22):** solo con "En otro lugar" y solo si quien crea ve sedes
   de más de un país en el panel.
-- **Límite:** quien no es dueño no puede crear un encuentro para un país que no es el suyo.
+- **Límite:** quien no es dueño no puede crear un encuentro para un país que no es el suyo, ni mandando un
+  país distinto en el pedido ni poniendo el lugar en una sede de otro país (403 en los dos casos).
 - **Al editar:** el lugar se puede cambiar, pero no a una sede de otro país. El país de un encuentro
   publicado no cambia (ya hay gente anotada de ese país).
 
@@ -187,6 +200,10 @@ que Franco puede no esperar.
 - **Cómo queda:** con D-22 todo encuentro es para todas las sedes de su país, así que "convoca a mi sede"
   pasa a ser "es de mi país". Ve todos los de su país. Sigue sin poder crear ni editar (eso es de dueños y
   administradores, y no cambia).
+- **Sin sedes asignadas:** en este repo una lista de sedes vacía significa "no ve nada" (`enforcedBranchIds`,
+  `branch-access.ts`). Un administrador de sede sin sedes asignadas sigue sin ver ningún encuentro: la regla del
+  país no le abre la lista (si no, vería los nombres completos de los anotados, también los que se ocultaron).
+  Lo que puede escribir (crear y editar) no cambia con esta fase.
 - **Alternativa más cerrada:** que vea solo los que se hacen en una de sus sedes. Dejaría de ver encuentros
   "en otro lugar" a los que sus propios alumnos están anotados.
 
@@ -209,7 +226,7 @@ que Franco puede no esperar.
   asistencia. Si no hay ninguna, se toma como "no se tomó asistencia" y dice "anotados" con las reservas
   (Propuesta 12).
 - **Supuesto a verificar al ejecutar:** que después de pasada la clase las reservas sigan contándose igual
-  que antes. El plan 08 lo comprueba con un test y, si no es así, cuenta las reservas por su cuenta.
+  que antes. El plan 09 lo comprueba con un test y, si no es así, cuenta las reservas por su cuenta.
 
 ### DP-13. "Nuevo" es por fecha, y cuenta desde la última vez que el alumno entró a Ágora
 
@@ -236,15 +253,17 @@ que Franco puede no esperar.
 ### DP-15. Un paso más del proceso que ya corre cada 5 minutos, con una marca por país y semana
 
 - **Qué se hace:** no hay tarea programada nueva. El proceso que cada 5 minutos despacha notificaciones
-  suma un paso: si en ese país es lunes y ya son las 10:00, y esa semana todavía no se avisó, arma la lista
+  suma un paso: si en ese país es lunes, son entre las 10:00 y las 20:00, y esa semana todavía no se avisó, arma la lista
   general de la semana que terminó y avisa.
 - **Cómo evita repetir:** una marca "semana avisada" por país, guardada en los ajustes del gimnasio. No hace
   falta tabla nueva.
 - **Orden elegido:** primero se arma la lista, después se marca la semana, después se envía. Si la lista
   falla, se reintenta a los 5 minutos. Si algo falla mientras se envía, esa semana algunos se quedan sin
   aviso: nunca llega dos veces.
-- **Solo el lunes:** si el servidor estuvo caído todo el lunes, no se avisa el martes. Un "terminaste la
-  semana en el puesto 3" que llega el martes a la noche confunde más de lo que suma.
+- **Solo el lunes y de día:** el aviso sale el lunes entre las 10:00 y las 20:00 de la hora de cada país. Si el
+  servidor estuvo caído y no se corrió en esa franja, la semana se pierde a propósito: no sale de noche ni el
+  martes. Un "terminaste la semana en el puesto 3" que llega a las once de la noche, o el martes, confunde más
+  de lo que suma (D-20 pide una hora razonable de la mañana).
 - **Alternativa:** una tarea programada propia, como el cierre semanal de tableros. Dispara un control de
   tenancy que obliga a tocar su lista de tareas y no aporta nada.
 
@@ -264,10 +283,10 @@ que Franco puede no esperar.
 
 ### DP-26. Riesgo anotado: tests viejos que corren el proceso completo un lunes
 
-- Cinco archivos de test corren el proceso de 5 minutos entero con la hora real. Un lunes después de las
-  10:00 el paso nuevo también corre adentro.
+- Cinco archivos de test corren el proceso de 5 minutos entero con la hora real. Un lunes entre las 10:00 y
+  las 20:00 el paso nuevo también corre adentro.
 - Solo actúa si hay alumnos visibles con Aura sumada la semana anterior y con el teléfono registrado. El plan
-  10 revisa esos cinco archivos y anota si alguno puede cambiar de resultado un lunes.
+  12 revisa esos cinco archivos y anota si alguno puede cambiar de resultado un lunes.
 
 ---
 
@@ -307,19 +326,25 @@ que Franco puede no esperar.
 
 ## Método
 
-### DP-30. Dieciocho planes, en este orden
+### DP-30. Veintiún planes, en este orden
 
 01 línea de base · 02 a 04 Olimpo en la API (reglas, datos, ruta) · 05 a 07 encuentros por país (país
-guardado y alta; lado del alumno; panel sin sedes convocadas y avisos) · 08 marca de visto y pasados ·
-09 lista de próximos · 10 aviso del lunes · 11 panel · 12 base de la app · 13 sección Encuentros ·
-14 y 15 Olimpo en la app · 16 punto de aviso y barra · 17 apertura desde la notificación ·
-18 verificación y UAT.
+guardado y alta; lado del alumno; panel sin sedes convocadas y avisos) · 08 marca de visto y conteo de nuevos ·
+09 encuentros pasados · 10 armado de un encuentro por lotes · 11 lista de próximos · 12 aviso del lunes ·
+13 panel · 14 base de la app · 15 tarjeta del encuentro · 16 fila, pasados y página de Ágora · 17 controles del
+Olimpo · 18 lista y panel del Olimpo · 19 punto de aviso y barra · 20 apertura desde la notificación ·
+21 verificación y UAT.
 
-La consigna sugería entre 12 y 16. Quedaron 18 porque sacar las sedes convocadas se partió en tres pasos
+La consigna sugería entre 12 y 16. Quedaron 21 porque sacar las sedes convocadas se partió en tres pasos
 que dejan todos los tests en verde después de cada uno (primero se guarda el país, después el alumno pasa
-a mirar el país, y recién al final el panel deja de mandar las sedes).
+a mirar el país, y recién al final el panel deja de mandar las sedes), y porque la revisión del verificador
+partió tres planes que eran demasiado grandes (marca de visto y pasados; refactor del armado y lista; tarjeta
+y fila de Ágora). Cada plan lleva 1 a 3 tareas.
 
 La API va entera antes que la app para que cada pantalla se escriba contra respuestas ya probadas.
+
+Reparto de lo que suma al manifiesto de rutas (624 → 629): plan 04 suma 1, plan 08 suma 2, plan 09 suma 1,
+plan 11 suma 1. Migraciones: 0368 en el plan 03, 0369 en el plan 05, 0370 en el plan 08.
 
 ### DP-31. Primero se anota qué fallaba antes
 
@@ -339,6 +364,23 @@ plantilla y posibles rutas nuevas. Al traer master a la rama hay que revisar a m
 del manifiesto de rutas (esta fase lo lleva de 624 a 629) y `gift-service.ts`. No es de esta fase.
 
 ---
+
+### DP-34. Primero la suma de la semana, después la visibilidad solo de quienes sumaron
+
+- **Qué se hace:** el Olimpo suma primero lo que ganó cada alumno en la semana (con el índice de la 0368) y
+  recién después pregunta quién de esos puede figurar (`olimpoMemberRows` con la lista de ids). La lista final
+  es la intersección: la compuerta de privacidad.
+- **Alternativa:** leer a todos los alumnos activos del país en cada pedido y cruzar después. Más simple, y
+  más lento cada vez que alguien abre Ágora.
+- **Quien mira y no sumó nada:** no necesita estar en la lista de ids: su fila propia dice "sin Aura" y el
+  acceso se decide aparte (`olimpoAccess`).
+
+### DP-35. Una sola definición de "quien mira" y de la reversa de asistencia
+
+- `loadMemberViewer` (plan 06) reemplaza a los dos `select` que armaban "quién mira" en Mi Templo y en anotarse;
+  los planes 08 a 11 la reusan.
+- `ATTENDANCE_REVERSAL_REFERENCE` (plan 02) es el único lugar donde está escrito `attendance_reversal` en
+  `src/`: la asistencia, las etiquetas de movimientos y el Olimpo la importan.
 
 ## Lo que el código contradice o hace más caro de lo que suponían el CONTEXT y el UI-SPEC
 
@@ -372,8 +414,8 @@ migración en la rama, master, staging y los demás worktrees.
 - Que `origin/master` y `origin/staging` locales estén al día (no se hizo `git fetch`).
 - Que MySQL acepte pedir el plan de la consulta desde un test (si no, el plan 03 comprueba el índice de otra
   forma y lo anota).
-- Que se pueda contar las consultas de un pedido espiando la conexión de test (si no, el plan 09 lo anota).
+- Que se pueda contar las consultas de un pedido espiando la conexión de test (si no, el plan 11 lo anota).
 - Que las reservas de una clase ya pasada se cuenten igual que antes de empezar (DP-19).
 - Que nadie pueda darse de baja de un encuentro después de empezado (de eso depende que "anotados" de un
-  pasado sea el número de cuando empezó; el plan 08 lo comprueba).
+  pasado sea el número de cuando empezó; el plan 09 lo comprueba).
 - Todo lo visual: nadie vio Ágora en un navegador ni en un teléfono. Los anchos son cuentas, no medidas.
