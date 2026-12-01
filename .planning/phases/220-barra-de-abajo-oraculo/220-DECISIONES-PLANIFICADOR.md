@@ -133,6 +133,15 @@ DP-20, DP-27, DP-31, y la tabla de las 20 propuestas del UI-SPEC al final.
     ocultar "Tus músculos" con el interruptor apagado. **Franco: mirar en el UAT que las dos tarjetas se vean
     como antes.**
 
+### Agregada en la revisión del plan
+
+32. **Un pase con saldo de clases que vence hoy dice "Vence hoy" y muestra el saldo en el reloj.** El UI-SPEC
+    no fijaba ese cruce. Opciones: (a) que la línea diga el saldo ("Te quedan 3 de 8 clases") y "vence hoy" no
+    aparezca; (b) que la línea diga "Vence hoy" y el reloj muestre las 3 clases. Se eligió (b): es lo que sale
+    de aplicar las reglas del UI-SPEC tal cual, y coincide con la tarjeta "Tu plan" de adentro, que para ese
+    caso muestra las dos cosas (el saldo y, en el período, "vence hoy"). El botón dice "Ver planes", porque un
+    pase especial nunca dice "Renovar". Tiene su test.
+
 ## Las 20 propuestas del UI-SPEC
 
 Todas entran tal cual salvo la 13. Los textos marcados [BORRADOR] son nuevos y Franco no los vio.

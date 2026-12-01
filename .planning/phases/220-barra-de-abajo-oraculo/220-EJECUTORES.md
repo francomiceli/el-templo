@@ -61,6 +61,10 @@ Lectura obligatoria antes de ejecutar cualquier plan de la fase 220.
 - **Vitest de la app corre en `environment: 'node'`, sin plugin de Vue:** un `.vue` no se puede importar desde
   un test. El único alias que resuelve es `src/` (los de Quasar, como `stores/` o `boot/`, no). Fechas de los
   tests relativas al año en curso o con el reloj por parámetro: nunca una fecha fija que venza.
+- **La suite completa de la app ya tiene 2 tests rojos antes de la fase**, los dos en
+  `el-templo-app/test/level-display.test.ts` (hay 6 niveles y el test espera 5). Quedan anotados en
+  `220-TYPECHECK-BASELINE.md`. PROHIBIDO arreglarlos en esta fase: están fuera de alcance. La suite completa se
+  corre con `--exclude test/level-display.test.ts` (plan 07).
 - La fase es solo app: no debería hacer falta ningún test de integración de la API. Si algún plan llegara a
   correr uno, va con `--hookTimeout=480000`, un archivo por vez.
 - **Commits:** `feat(220-NN): ...`, `test(220-NN): ...`, `docs(220-NN): ...`. `git add` por ruta explícita
@@ -80,6 +84,7 @@ llamadas.
 | App test puro | `cd /home/franco/projects/et-comunidad-2/el-templo-app && timeout 300 pnpm exec vitest run <archivos>` | verde |
 | App lint | `cd /home/franco/projects/et-comunidad-2/el-templo-app && node_modules/.bin/eslint <archivos tocados>` | 0 errores |
 | Formato | `cd /home/franco/projects/et-comunidad-2/el-templo-app && node_modules/.bin/prettier --write <archivos tocados>` (rutas, nunca carpetas) | antes de `git add` |
+| Estilos (SCSS) | `cd /home/franco/projects/et-comunidad-2/el-templo-app && NODE_PATH=$PWD/node_modules node ../.planning/phases/220-barra-de-abajo-oraculo/220-scss-check.cjs <archivos .vue>` | imprime `OK` por cada archivo y sale con 0. Con salida 1, algún `<style lang="scss">` no compila (token o mixin sin importar, llave sin cerrar) |
 
 Notas:
 
@@ -87,6 +92,12 @@ Notas:
   (`el-templo-web/node_modules/.bin/vue-tsc`): `el-templo-app/node_modules/.bin` no lo trae. Tarda entre 1 y 3
   minutos y termina con salida 2 (hay errores de base): eso es normal. Lo que importa es la comparación de
   pares. La CI NO typechequea la app: este control local es el único.
+- **Nadie más compila el SCSS.** Vitest (node), eslint y `vue-tsc` no compilan los `<style lang="scss">`: un
+  `$token` o un `@include` sin su `@import` recién fallaría en el build de CI. Por eso el chequeo de estilos
+  (`220-scss-check.cjs`, en la carpeta de la fase; usa `@vue/compiler-sfc` y `sass`, ya instalados) es
+  obligatorio en cada tarea que crea o edita un `.vue` con estilos. Se corre desde `el-templo-app/`, con rutas
+  relativas a esa carpeta. Todo `.vue` nuevo con tokens o mixins empieza sus estilos con
+  `@import 'src/css/premium-card';` (y `@import 'src/css/brand';` si usa `$brand-*`), como `GuiaHomePage.vue`.
 - Si `vue-tsc` no imprime nada y la comparación da vacío, NO es un verde: comprobar que el comando terminó
   (correrlo sin el `grep` y mirar las últimas líneas).
 
