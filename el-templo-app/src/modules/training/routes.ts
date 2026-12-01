@@ -104,15 +104,17 @@ const routes: RouteRecordRaw[] = [
   },
   // Fase 200 P1/D13: la portada de la Guía y Tu cuerpo viven en rutas NUEVAS bajo /training/guia/…
   // La ruta `guia` de arriba sigue siendo las historias (deep links, avisos, auto-abrir de socios
-  // nuevos). Con ANATOMIA_ALUMNOS_ENABLED apagado estas tres rutas no existen.
+  // nuevos).
+  // Fase 220 (DP-6): la portada es la de Oráculo y existe siempre porque lleva la tarjeta de planes.
+  // Con ANATOMIA_ALUMNOS_ENABLED apagado no existen las dos rutas de Tus músculos.
+  {
+    path: 'training/guia/inicio',
+    name: 'guia-inicio',
+    component: () => import('src/modules/anatomy/pages/GuiaHomePage.vue'),
+    meta: { requiresAuth: true },
+  },
   ...(ANATOMIA_ALUMNOS_ENABLED
     ? [
-        {
-          path: 'training/guia/inicio',
-          name: 'guia-inicio',
-          component: () => import('src/modules/anatomy/pages/GuiaHomePage.vue'),
-          meta: { requiresAuth: true },
-        } satisfies RouteRecordRaw,
         {
           path: 'training/guia/cuerpo',
           name: 'tu-cuerpo',

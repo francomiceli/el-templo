@@ -48,7 +48,8 @@ export const ENTRENAR_DESAFIOS_ENABLED = false
 /**
  * Fase 200: lo de anatomía para socios (Guía en dos cards, Tu cuerpo, cuerpo tocable de
  * Entrenar). Prendido en todos los entornos por decisión de Franco (2026-10-22), con el
- * contenido en borrador. Con false, la Guía abre las historias como antes y el cuerpo de
- * Entrenar no es tocable.
+ * contenido en borrador. Con false, la portada de Oráculo sigue existiendo (lleva la tarjeta
+ * de planes), se oculta la tarjeta "Tus músculos" con sus pantallas y el cuerpo de Entrenar no es
+ * tocable (fase 220, DP-6).
  */
 export const ANATOMIA_ALUMNOS_ENABLED = true
