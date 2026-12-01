@@ -49,3 +49,41 @@ describe('PlanesPage: de dónde sale el resumen del plan (lectura del .vue)', ()
     expect(SCRIPT).toContain('resolvePlanesView(')
   })
 })
+
+// Fase 220 (plan 05, D-10, propuesta 15, T-220-18): el enlace de vuelta a Oráculo es lo único que
+// se suma a la plantilla de Planes.
+const TEMPLATE = stripComments(SOURCE.slice(0, scriptStart))
+const BACK_LINK = TEMPLATE.match(/<router-link\b[\s\S]*?<\/router-link>/)?.[0] ?? ''
+
+describe('PlanesPage: enlace de vuelta a Oráculo (lectura del .vue)', () => {
+  it('el enlace existe, es un router-link y va ANTES de "Tu plan"', () => {
+    expect(BACK_LINK).toContain('planes-back')
+    const backAt = TEMPLATE.indexOf('planes-back')
+    const tuPlanAt = TEMPLATE.indexOf('view.tuPlan')
+    expect(backAt).toBeGreaterThan(-1)
+    expect(tuPlanAt).toBeGreaterThan(backAt)
+  })
+
+  it('no depende de ningún v-if: se ve también mientras carga y en escritorio', () => {
+    expect(BACK_LINK).not.toContain('v-if')
+    expect(BACK_LINK).not.toContain('v-show')
+  })
+
+  it('lleva a la ruta de la portada por nombre, nunca con router.back()', () => {
+    expect(BACK_LINK).toContain('ORACULO_HOME_ROUTE_NAME')
+    expect(SCRIPT).not.toContain('router.back(')
+    expect(TEMPLATE).not.toContain('$router.back')
+  })
+
+  it('la palabra "Oráculo" sale de la constante, no de la plantilla', () => {
+    expect(BACK_LINK).toContain('ORACULO_TAB_LABEL')
+    expect(TEMPLATE).not.toContain('Oráculo')
+  })
+
+  it('el resto de Planes sigue igual', () => {
+    expect(TEMPLATE).toContain('Planes por objetivos')
+    expect(TEMPLATE).toContain('Planes regulares')
+    expect(TEMPLATE).toContain('No pudimos cargar tu plan.')
+    expect(TEMPLATE).toContain('<TuPlanCard')
+  })
+})

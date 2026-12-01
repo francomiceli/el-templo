@@ -23,8 +23,8 @@
           <button
             type="button"
             class="tu-cuerpo__back"
-            aria-label="Volver a la Guía"
-            @click="volverALaGuia"
+            :aria-label="ORACULO_BACK_ARIA"
+            @click="volverAOraculo"
           >
             <q-icon name="arrow_back" size="20px" aria-hidden="true" />
           </button>
@@ -101,6 +101,8 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import TemploLoader from 'src/components/TemploLoader.vue'
+import { ORACULO_BACK_ARIA } from 'src/constants/oraculo-copy'
+import { ORACULO_HOME_ROUTE_NAME } from 'src/utils/nav-tabs'
 import BodyFigure from 'src/components/anatomy/BodyFigure.vue'
 import { isZoneSlug } from 'src/components/anatomy/zones'
 import type { ZoneSlug } from 'src/components/anatomy/zones'
@@ -157,8 +159,8 @@ function vistaDeRegion(vista: VistaFigura): VistaCuerpo {
   return vista === 'both' ? vistaActual.value : vista
 }
 
-function volverALaGuia(): void {
-  void router.push({ name: 'guia-inicio' })
+function volverAOraculo(): void {
+  void router.push({ name: ORACULO_HOME_ROUTE_NAME })
 }
 
 function reintentar(): void {
@@ -316,7 +318,7 @@ onMounted(async () => {
   box-shadow: 0 4px 14px rgba(150, 89, 58, 0.06);
 }
 
-// Volver a la Guía: círculo de 36 como la × de la hoja, área tocable de 44.
+// Volver a Oráculo: círculo de 36 como la × de la hoja, área tocable de 44.
 .tu-cuerpo__back {
   @include pd-hit-44;
   position: absolute;

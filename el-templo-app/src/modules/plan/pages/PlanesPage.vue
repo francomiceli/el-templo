@@ -4,6 +4,13 @@
        el fondo `.app-bg` del layout. -->
   <q-page class="planes-page">
     <div class="planes-wrap">
+      <!-- Fase 220 (D-10): vuelta a la portada de Oráculo. Va siempre a la portada, venga de donde
+           venga el alumno, y se ve también mientras la pantalla carga. -->
+      <router-link :to="{ name: ORACULO_HOME_ROUTE_NAME }" class="planes-back">
+        <q-icon name="chevron_left" size="24px" aria-hidden="true" />
+        {{ ORACULO_TAB_LABEL }}
+      </router-link>
+
       <!-- Fase 203 (D-04): la página aparece completa de una vez. Mientras falta algo, cada
            sección conserva su lugar con un esqueleto (mismo orden, nunca se reordena); antes de
            que llegue todo, las tres están en esqueleto. Ver `resolvePlanesView`. -->
@@ -125,6 +132,8 @@ import { api } from 'src/boot/axios'
 import { useUserStore } from 'src/stores/useUserStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { createLogger } from 'src/utils/logger'
+import { ORACULO_HOME_ROUTE_NAME } from 'src/utils/nav-tabs'
+import { ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { formatPrice } from 'src/utils/format-price'
 import { buildWhatsAppUrl } from 'src/utils/whatsapp'
 import { useProgramsApi } from 'src/modules/programs/composables/useProgramsApi'
@@ -377,6 +386,29 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 16px;
   padding: 16px 16px 28px;
+}
+
+// Fase 220 (D-10): enlace de vuelta a Oráculo. Sobre la página no va terracota claro (no llega a
+// AA), por eso `$pd-kicker-ink`. Los márgenes negativos suman 44 px de alto y alinean la flecha con
+// el borde de las tarjetas.
+.planes-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  margin: -8px 0 -8px -8px;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.4;
+  color: $pd-kicker-ink;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid $pd-terra-ink;
+    outline-offset: 2px;
+  }
 }
 
 .planes-empty {
