@@ -63,6 +63,8 @@ La tarjeta de planes y los botones Ágora y Oráculo de la barra funcionan.
 
 Eligió la B por el color. La tarjeta es la premium "Tu plan" que ya existe en Planes (marco degradé, línea luminosa, línea de tiempo), en terracota y con el botón "Ver planes". Sin título. Se sumó al sketch como variante D, dibujada con los textos reales de la app. Íconos: libro abierto y grupo de personas (no los objetó).
 
+**Ajuste del 2026-12-01.** Franco: "está bien la D pero el botón gigante de ver planes no, que sea del mismo tamaño que los otros". El botón "Ver planes" dejó de ocupar todo el ancho: mide lo mismo que "Ver la guía" y "Explorar" (46 de alto, ancho según el texto, a la izquierda). Con esto la D queda confirmada.
+
 El control "Línea de tiempo" deja ver la alternativa de mostrar solo el plan actual, que es más baja. Se implementa la completa, igual que en Planes.
 
 ## Elección provisoria anterior (2026-11-30, reemplazada)

@@ -68,14 +68,18 @@ const emit = defineEmits<{ open: [] }>()
 }
 
 // Botón "Ver planes": claro sobre la terracota, sin destello. Va dentro de la tarjeta (hueco `actions`
-// de Tu plan o la tarjeta de error), sobre la línea luminosa.
+// de Tu plan o la tarjeta de error), sobre la línea luminosa. Mide lo mismo que "Ver la guía" y
+// "Explorar" de las otras dos tarjetas (46 de alto, ancho según el texto, a la izquierda): Franco pidió
+// que no ocupe todo el ancho.
 .oraculo-plan__btn {
   position: relative;
   z-index: 2;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: stretch;
+  align-self: flex-start;
+  width: auto;
+  flex: none;
   box-sizing: border-box;
   min-height: 46px;
   margin: 4px 18px 12px;

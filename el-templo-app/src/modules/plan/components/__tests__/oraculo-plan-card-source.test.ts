@@ -190,6 +190,20 @@ describe('OraculoPlanCard: solo dibuja (lectura del .vue)', () => {
     }
   })
 
+  it('el botón mide como los de las otras dos tarjetas: ancho según el texto, no todo el ancho', () => {
+    const rule = /\.oraculo-plan__btn \{([\s\S]*?)\n {2}&:focus-visible/.exec(CARD.style)?.[1] ?? ''
+    for (const piece of [
+      'display: inline-flex',
+      'align-self: flex-start',
+      'width: auto',
+      'padding: 0 20px',
+    ]) {
+      expect(rule, piece).toContain(piece)
+    }
+    expect(rule).not.toContain('stretch')
+    expect(rule).not.toContain('width: 100%')
+  })
+
   it('los estilos no tienen movimiento, botón con destello, dorado ni azul', () => {
     for (const forbidden of [
       'animation',
