@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanHistoryItem, PlanSummary, PlanSummaryItem } from '../../types'
+import type { PlanSummary, PlanSummaryItem } from '../../types'
 import {
   buildPlanTimeline,
   EXPIRING_SOON_DAYS,
@@ -9,41 +9,7 @@ import {
   type NextNode,
   type PlanTimelineModel,
 } from '../plan-timeline'
-
-// Todo relativo al año en curso: el test no vence con el calendario.
-const Y = new Date().getFullYear()
-const TODAY = `${Y}-10-28`
-const d = (mmdd: string, year = Y): string => `${year}-${mmdd}`
-
-function item(over: Partial<PlanSummaryItem> = {}): PlanSummaryItem {
-  return {
-    id: 1,
-    planId: 10,
-    planName: 'Mensual 3x semana',
-    planCategory: 'regular',
-    status: 'active',
-    startDate: d('10-20'),
-    endDate: d('11-19'),
-    pauseEndDate: null,
-    classesPerWeek: 3,
-    classesRemaining: null,
-    classesBudget: null,
-    isNew: false,
-    ...over,
-  }
-}
-
-function summary(over: Partial<PlanSummary> = {}): PlanSummary {
-  return { current: null, next: null, history: [], hasUnseen: false, ...over }
-}
-
-const hist = (over: Partial<PlanHistoryItem> = {}): PlanHistoryItem => ({
-  id: 99,
-  planName: 'Libre mensual',
-  startDate: d('09-01'),
-  endDate: d('09-30'),
-  ...over,
-})
+import { d, hist, inDays, item, summary, TODAY, Y } from './plan-fixtures'
 
 function nodes(model: PlanTimelineModel) {
   if (model.kind !== 'timeline') throw new Error(`se esperaba timeline, vino ${model.kind}`)
@@ -444,9 +410,6 @@ describe('buildPlanTimeline · invariantes', () => {
     }
   })
 })
-
-// Día calendario a N días de TODAY, sin pasar por la zona del equipo.
-const inDays = (n: number): string => new Date(Date.UTC(Y, 9, 28 + n)).toISOString().slice(0, 10)
 
 describe('buildPlanTimeline · datos para la tarjeta de Oráculo', () => {
   const pase = (over: Partial<PlanSummaryItem> = {}) =>
