@@ -26,6 +26,7 @@ import { validateQrToken } from "../shared/qr-token";
 import { CHECKIN_WINDOW_MS } from "../shared/checkin-window";
 import { isCoachLikeRole } from "../shared/permissions";
 import { memberCoveredUntilSql } from "../shared/covered-until";
+import { ATTENDANCE_REVERSAL_REFERENCE } from "../aura/ledger-references";
 import {
   tenantWhere,
   tenantValues,
@@ -1443,7 +1444,7 @@ export class AttendanceService {
           userId: attRecord.memberId,
           amount: credited,
           description: `Reversa asistencia #${attendanceId}`,
-          referenceType: "attendance_reversal",
+          referenceType: ATTENDANCE_REVERSAL_REFERENCE,
         });
       } else {
         this.log.info(

@@ -19,8 +19,7 @@ import {
   giftVoidLabel,
   type GiftLabelInput,
 } from "./gift-rules";
-
-const REVERSAL_REFERENCE = "attendance_reversal";
+import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 
 /** Título que se muestra si la fecha del encuentro ya no existe (fila borrada). */
 const ENCUENTRO_FALLBACK_TITLE = "Encuentro";
@@ -83,7 +82,7 @@ export function auraMovementLabel(
   }
 
   if (sourceType === "manual_adjustment") {
-    return referenceType === REVERSAL_REFERENCE
+    return referenceType === ATTENDANCE_REVERSAL_REFERENCE
       ? "Asistencia anulada"
       : "Ajuste de Aura";
   }
