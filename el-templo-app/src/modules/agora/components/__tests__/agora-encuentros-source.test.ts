@@ -395,6 +395,41 @@ describe('AgoraPage: la página (lectura del .vue)', () => {
     expect(past).toContain('padding: 24px 16px 0')
   })
 
+  it('marca visto solo cuando shouldMarkAgoraSeen lo permite, y una sola vez en el script (221 D-24)', () => {
+    expect(PAGE.script).toContain('shouldMarkAgoraSeen(')
+    expect(PAGE.script.match(/markSeen\(/g) ?? []).toHaveLength(1)
+    const cond = PAGE.script.search(/if \(\s*shouldMarkAgoraSeen\(/)
+    const flag = PAGE.script.indexOf('marked.value = true')
+    const mark = PAGE.script.indexOf('store.markSeen()')
+    expect(cond).toBeGreaterThanOrEqual(0)
+    expect(flag).toBeGreaterThan(cond)
+    expect(mark).toBeGreaterThan(flag)
+    expect(PAGE.script.slice(flag, mark)).not.toContain('}')
+  })
+
+  it('un watch mira el estado de la lista y el consentimiento, no solo el montaje', () => {
+    expect(PAGE.script).toContain('useCommunityConsentStore()')
+    const at = PAGE.script.indexOf('shouldMarkAgoraSeen(')
+    const start = PAGE.script.lastIndexOf('watch(', at)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const head = PAGE.script.slice(start, at)
+    expect(head).toContain('() => store.upcomingStatus')
+    expect(head).toContain('() => consentStore.gate')
+    expect(PAGE.script.slice(at)).toContain('{ immediate: true }')
+  })
+
+  it('no marca antes de que llegue la lista de ESTA entrada (el store guarda la de la visita anterior)', () => {
+    expect(PAGE.script).toContain('const listFresh = ref(false)')
+    expect(PAGE.script).toMatch(
+      /store\.loadUpcoming\(\)\.then\(\(result\) => \{\s*if \(result === 'ok'\) listFresh\.value = true/,
+    )
+    expect(PAGE.script).toContain("upcomingStatus: fresh ? upcomingStatus : 'loading'")
+  })
+
+  it('la página no pide el conteo del punto: lo pide el layout', () => {
+    expect(PAGE.script).not.toContain('refreshUnseenCount(')
+  })
+
   it('no mide el layout, no se mueve y no habla de a quiénes se convocó', () => {
     expectNoMeasuring(PAGE)
     expectNoMotion(PAGE)

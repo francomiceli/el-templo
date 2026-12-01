@@ -241,3 +241,43 @@ describe('MainLayout: punto de Ágora (221 D-24)', () => {
     expect(DOT_TAGS).toHaveLength(2)
   })
 })
+
+describe('MainLayout: el conteo del punto de Ágora espera al consentimiento (221 D-24, 220 D-04)', () => {
+  it('se pide dentro del watch de consentStore.gate, en la rama clear con sesión iniciada', () => {
+    const evaluate = SCRIPT.indexOf('avisosStore.evaluate()')
+    expect(evaluate).toBeGreaterThanOrEqual(0)
+    const start = SCRIPT.lastIndexOf('watch(', evaluate)
+    const end = SCRIPT.indexOf('{ immediate: true }', evaluate)
+    const block = SCRIPT.slice(start, end)
+    expect(block).toContain('() => consentStore.gate')
+    expect(block).toMatch(
+      /if \(gate === 'clear' && authStore\.isAuthenticated\) \{[^}]*void agoraStore\.refreshUnseenCount\(\)/,
+    )
+  })
+
+  it('no se pide en el watch de isAuthenticated (ahí no se sabe si hay un pop-up pendiente)', () => {
+    const login = SCRIPT.indexOf('void inboxStore.refreshCount()')
+    expect(login).toBeGreaterThanOrEqual(0)
+    const start = SCRIPT.lastIndexOf('watch(', login)
+    const end = SCRIPT.indexOf('{ immediate: true }', login)
+    expect(SCRIPT.slice(start, end)).not.toContain('refreshUnseenCount(')
+  })
+
+  it('onVisibilityChange lo vuelve a pedir, solo con consentStore.gate en clear', () => {
+    const start = SCRIPT.indexOf('function onVisibilityChange(): void {')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const body = SCRIPT.slice(start, SCRIPT.indexOf('\n}\n', start))
+    expect(body).toMatch(
+      /if \(consentStore\.gate === 'clear'\)\s*\{?\s*void agoraStore\.refreshUnseenCount\(\)/,
+    )
+    expect(body.match(/refreshUnseenCount\(/g) ?? []).toHaveLength(1)
+  })
+
+  it('al cerrar sesión se vacía lo de Ágora, en la rama de logout', () => {
+    expect(SCRIPT.match(/agoraStore\.reset\(\)/g) ?? []).toHaveLength(1)
+    const reset = SCRIPT.indexOf('agoraStore.reset()')
+    const branch = SCRIPT.lastIndexOf('} else {', reset)
+    expect(branch).toBeGreaterThanOrEqual(0)
+    expect(SCRIPT.slice(branch, reset)).toContain('avisosStore.reset()')
+  })
+})

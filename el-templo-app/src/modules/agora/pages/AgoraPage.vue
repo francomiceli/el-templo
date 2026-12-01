@@ -24,10 +24,12 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
+import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
+import { shouldMarkAgoraSeen } from 'src/utils/agora-view'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import type { MemberEncuentro } from 'src/types/encuentros'
 import AgoraEncuentrosRail from '../components/AgoraEncuentrosRail.vue'
@@ -37,13 +39,42 @@ import OlimpoPanel from '../components/OlimpoPanel.vue'
 const store = useAgoraStore()
 const actions = useEncuentroActions()
 const todayBookingStore = useTodayBookingStore()
+const consentStore = useCommunityConsentStore()
 // El plan 20 usa esta referencia para llevar el foco al título del Olimpo.
 const olimpoPanel = ref<InstanceType<typeof OlimpoPanel> | null>(null)
 
+// UI-SPEC Pantalla 5 y DP-23: el punto del botón se apaga una vez por entrada, con la lista bien cargada y sin un
+// pop-up de consentimiento encima. Si la carga falla no se marca nada. `markSeen` no toca `upcoming`: los "Nuevo"
+// de las tarjetas siguen a la vista mientras el alumno está acá.
+// `listFresh`: el store conserva la lista de la visita anterior (`upcomingStatus` ya vale 'ok' al montar); sin esta
+// marca el "visto" saldría antes de que el servidor responda esta carga y le quitaría los "Nuevo" (el servidor
+// los calcula con la hora del último "visto").
+const marked = ref(false)
+const listFresh = ref(false)
+
 onMounted(() => {
-  void store.loadUpcoming()
+  void store.loadUpcoming().then((result) => {
+    if (result === 'ok') listFresh.value = true
+  })
   void store.loadPast()
 })
+
+watch(
+  [() => store.upcomingStatus, () => consentStore.gate, listFresh],
+  ([upcomingStatus, gate, fresh]) => {
+    if (
+      shouldMarkAgoraSeen({
+        upcomingStatus: fresh ? upcomingStatus : 'loading',
+        gate,
+        marked: marked.value,
+      })
+    ) {
+      marked.value = true
+      void store.markSeen()
+    }
+  },
+  { immediate: true },
+)
 
 /**
  * "Asisto" o "Lista de espera" desde una tarjeta. Si el servidor respondió (anotado o cupo lleno justo antes)
