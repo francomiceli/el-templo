@@ -18,6 +18,8 @@
  *   (11) Roles: admin_sede no escribe, y lee las de su país.
  *   (12) Segundo gimnasio: 404 en todo.
  *   (13) Una fecha cancelada o empezada no se edita ni se cancela.
+ *   221 CR-01: un `admin` que no es dueño solo ve y toca encuentros de su país
+ *       (404 en detalle, anotados, editar, cancelar y sumar fechas).
  *
  * COMO CORRERLO
  * -------------
@@ -277,7 +279,9 @@ async function guardarPartes(
     .onDuplicateKeyUpdate({ set: cols });
 }
 
-async function staffToken(role: "admin_sede" | "coach"): Promise<string> {
+async function staffToken(
+  role: "admin" | "admin_sede" | "coach",
+): Promise<string> {
   seq += 1;
   const email = `enc-edit-${role}-${seq}-${Date.now().toString(36)}@test.com`;
   await createStaffUser(app, {
@@ -1276,5 +1280,214 @@ describe("Fase 221: país del encuentro al editar", () => {
     const row = await encuentroRow(id);
     expect(row.branchId).toBe(branchB);
     expect(row.country).toBe("AR");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Fase 221 (plan 23, CR-01): un `admin` que no es dueño queda en su país
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("Fase 221 CR-01: el admin que no es dueño solo toca los encuentros de su país", () => {
+  /** Un encuentro de España con un alumno de España anotado. */
+  async function seedSpain(): Promise<{ id: number; member: Member }> {
+    const { encuentroIds } = await seedEncuentro(app, {
+      title: "Encuentro de España",
+      branchId: branchEs,
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+    const member = await seedActiveMember(app, { branchId: branchEs });
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: member.id,
+      status: "asiste",
+    });
+    return { id: encuentroIds[0], member };
+  }
+
+  async function countGroupRows(groupId: number): Promise<number> {
+    const rows = await app.db
+      .select({ id: schema.encuentros.id })
+      .from(schema.encuentros)
+      .where(
+        and(
+          tenantWhere(schema.encuentros, ENC_CTX),
+          eq(schema.encuentros.groupId, groupId),
+        ),
+      );
+    return rows.length;
+  }
+
+  it("detalle y anotados de un encuentro de España dan 404 al admin de Argentina, sin ningún apellido; el dueño los ve", async () => {
+    const admin = await staffToken("admin");
+    const spain = await seedSpain();
+
+    const detail = await app.inject({
+      method: "GET",
+      url: `${BASE}/${spain.id}`,
+      headers: authed(admin),
+    });
+    expect(detail.statusCode).toBe(404);
+    expect(detail.body).not.toContain("Encuentro de España");
+
+    const attendees = await attendeesReq(admin, spain.id);
+    expect(attendees.statusCode).toBe(404);
+    expect(attendees.body).not.toContain("Alumno");
+
+    // Controles: el dueño lee ambos (aunque su ?country= diga otra cosa: es un
+    // filtro de pantalla, no un permiso).
+    const ownerDetail = await app.inject({
+      method: "GET",
+      url: `${BASE}/${spain.id}?country=AR`,
+      headers: authed(owner),
+    });
+    expect(ownerDetail.statusCode).toBe(200);
+    const ownerSees = await attendeesReq(owner, spain.id);
+    expect(ownerSees.statusCode).toBe(200);
+    expect(ownerSees.body).toContain("Alumno");
+  });
+
+  it("editar un encuentro de España da 404 al admin de Argentina y no cambia nada; el dueño sí edita", async () => {
+    const admin = await staffToken("admin");
+    const spain = await seedSpain();
+
+    const denied = await patch(admin, spain.id, { title: "Hackeado" });
+    expect(denied.statusCode).toBe(404);
+    expect((await encuentroRow(spain.id)).title).toBe("Encuentro de España");
+    expect(await notices(spain.member.id, "encuentro_cambio")).toHaveLength(0);
+
+    const allowed = await patch(owner, spain.id, { title: "Cambiado" });
+    expect(allowed.statusCode).toBe(200);
+    expect((await encuentroRow(spain.id)).title).toBe("Cambiado");
+  });
+
+  it("cancelar un encuentro de España da 404 al admin de Argentina, sigue activo y sin avisos; el dueño sí cancela", async () => {
+    const admin = await staffToken("admin");
+    const spain = await seedSpain();
+
+    const denied = await cancel(admin, spain.id);
+    expect(denied.statusCode).toBe(404);
+    expect((await encuentroRow(spain.id)).status).toBe("activo");
+    expect(await notices(spain.member.id, "encuentro_cancelado")).toHaveLength(
+      0,
+    );
+
+    const allowed = await cancel(owner, spain.id);
+    expect(allowed.statusCode).toBe(200);
+    expect((await encuentroRow(spain.id)).status).toBe("cancelado");
+    expect(await notices(spain.member.id, "encuentro_cancelado")).toHaveLength(
+      1,
+    );
+  });
+
+  it("sumar fechas a un encuentro de España da 404 al admin de Argentina y no crea ninguna; el dueño sí suma", async () => {
+    const admin = await staffToken("admin");
+    const spain = await seedSpain();
+    const groupId = (await encuentroRow(spain.id)).groupId;
+    expect(await countGroupRows(groupId)).toBe(1);
+
+    const denied = await addDatesReq(admin, spain.id, [addDays(today(), 20)]);
+    expect(denied.statusCode).toBe(404);
+    expect(await countGroupRows(groupId)).toBe(1);
+
+    const allowed = await addDatesReq(owner, spain.id, [addDays(today(), 20)]);
+    expect(allowed.statusCode).toBe(201);
+    expect(await countGroupRows(groupId)).toBe(2);
+  });
+
+  it("el mismo admin de Argentina sí puede todo sobre un encuentro de Argentina", async () => {
+    const admin = await staffToken("admin");
+    const { encuentroIds } = await seedEncuentro(app, {
+      title: "Encuentro de Argentina",
+      branchId: branchA,
+      scopeBranchIds: [],
+    });
+    const id = encuentroIds[0];
+    const member = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: member.id,
+      status: "asiste",
+    });
+
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `${BASE}/${id}`,
+          headers: authed(admin),
+        })
+      ).statusCode,
+    ).toBe(200);
+    const attendees = await attendeesReq(admin, id);
+    expect(attendees.statusCode).toBe(200);
+    expect(attendees.body).toContain("Alumno");
+    expect((await patch(admin, id, { title: "Editado" })).statusCode).toBe(200);
+    expect(
+      (await addDatesReq(admin, id, [addDays(today(), 20)])).statusCode,
+    ).toBe(201);
+    expect((await cancel(admin, id)).statusCode).toBe(200);
+    expect((await encuentroRow(id)).status).toBe("cancelado");
+  });
+
+  it("un admin sin país resuelto no ve ni toca nada, ni siquiera lo de Argentina", async () => {
+    seq += 1;
+    const email = `enc-edit-sin-pais-${seq}-${Date.now().toString(36)}@test.com`;
+    const adminId = await createStaffUser(app, {
+      email,
+      password: "pass123456",
+      firstName: "Sin",
+      lastName: "Pais",
+      role: "admin",
+      branchId: branchA,
+    });
+    const adminNoCountry = await getAuthToken(app, email, "pass123456");
+    const { encuentroIds } = await seedEncuentro(app, {
+      title: "Encuentro de Argentina",
+      branchId: branchA,
+      scopeBranchIds: [],
+    });
+    const id = encuentroIds[0];
+    // Control: con su país (Argentina) lo ve.
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `${BASE}/${id}`,
+          headers: authed(adminNoCountry),
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    // Datos corruptos: el admin pierde su país.
+    await app.db
+      .update(schema.users)
+      .set({ country: null })
+      .where(
+        and(tenantWhere(schema.users, ENC_CTX), eq(schema.users.id, adminId)),
+      );
+
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `${BASE}/${id}`,
+          headers: authed(adminNoCountry),
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect((await attendeesReq(adminNoCountry, id)).statusCode).toBe(404);
+    expect((await patch(adminNoCountry, id, { title: "X" })).statusCode).toBe(
+      404,
+    );
+    expect((await cancel(adminNoCountry, id)).statusCode).toBe(404);
+    expect(
+      (await addDatesReq(adminNoCountry, id, [addDays(today(), 20)]))
+        .statusCode,
+    ).toBe(404);
+    const row = await encuentroRow(id);
+    expect(row.title).toBe("Encuentro de Argentina");
+    expect(row.status).toBe("activo");
   });
 });

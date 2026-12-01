@@ -179,17 +179,27 @@ function resolveCover(
 }
 
 /**
- * Quién ve una fecha en el panel (221 DP-12). Sin recorte por sede (`enforced`
- * nulo) ve todas. Con recorte, una lista de sedes VACÍA significa "no ve nada" y
- * se resuelve ANTES de mirar el país (si no, un administrador de sede sin sedes
- * asignadas vería, con los nombres completos de los anotados, todo su país).
- * Con sedes, ve la fecha si su lugar es una de ellas o si es de su país.
+ * Quién ve y toca una fecha en el panel (221 DP-12 y CR-01). Orden:
+ * 1. el dueño ve todo (su `?country=` es un filtro de pantalla, no un permiso);
+ * 2. sin recorte por sede (`enforced` nulo, rol `admin`) ve solo su país, y sin
+ *    país resuelto no ve nada (mismo criterio que `canAccessBranch`);
+ * 3. con recorte, una lista de sedes VACÍA significa "no ve nada" y se resuelve
+ *    ANTES de mirar el país (si no, un administrador de sede sin sedes asignadas
+ *    vería, con los nombres completos de los anotados, todo su país);
+ * 4. con sedes, ve la fecha si su lugar es una de ellas o si es de su país.
  */
 export function visibleToScope(
   row: { country: string; branchId: number | null },
-  scope: { enforced: readonly number[] | null; country: string | null },
+  scope: {
+    enforced: readonly number[] | null;
+    country: string | null;
+    isOwner: boolean;
+  },
 ): boolean {
-  if (scope.enforced === null) return true;
+  if (scope.isOwner) return true;
+  if (scope.enforced === null) {
+    return scope.country !== null && row.country === scope.country;
+  }
   if (scope.enforced.length === 0) return false;
   if (row.branchId !== null && scope.enforced.includes(row.branchId)) {
     return true;
@@ -219,6 +229,7 @@ export class EncuentrosAdminService {
     return visibleToScope(row, {
       enforced: enforcedBranchIds(scope),
       country: scope.country,
+      isOwner: scope.isOwner,
     });
   }
 
@@ -512,6 +523,7 @@ export class EncuentrosAdminService {
    */
   async updateEncuentro(
     ctx: TenantContext,
+    scope: CountryScope,
     id: number,
     body: UpdateEncuentroBody,
     now: Date = new Date(),
@@ -528,7 +540,9 @@ export class EncuentrosAdminService {
       const loaded = await loadEncuentroWithGroup(tx, ctx, id, {
         forUpdate: true,
       });
-      if (!loaded) throw new NotFoundError("No encontramos ese encuentro.");
+      if (!loaded || !this.canSee(loaded.encuentro, scope)) {
+        throw new NotFoundError("No encontramos ese encuentro.");
+      }
       const { encuentro: e, group: g } = loaded;
       if (e.status === "cancelado") {
         throw new BadRequestError("Una fecha cancelada no se edita.");
@@ -825,11 +839,14 @@ export class EncuentrosAdminService {
    */
   async cancelEncuentro(
     ctx: TenantContext,
+    scope: CountryScope,
     id: number,
     now: Date = new Date(),
   ): Promise<AdminCancelResult> {
     const loaded = await loadEncuentroWithGroup(this.db, ctx, id);
-    if (!loaded) throw new NotFoundError("No encontramos ese encuentro.");
+    if (!loaded || !this.canSee(loaded.encuentro, scope)) {
+      throw new NotFoundError("No encontramos ese encuentro.");
+    }
     const { encuentro: e, group: g } = loaded;
     if (e.status === "cancelado") {
       throw new BadRequestError("Esa fecha ya estaba cancelada.");
@@ -873,6 +890,7 @@ export class EncuentrosAdminService {
    */
   async addDates(
     ctx: TenantContext,
+    scope: CountryScope,
     id: number,
     dates: string[],
     userId: number,
@@ -883,7 +901,9 @@ export class EncuentrosAdminService {
       const loaded = await loadEncuentroWithGroup(tx, ctx, id, {
         forUpdate: true,
       });
-      if (!loaded) throw new NotFoundError("No encontramos ese encuentro.");
+      if (!loaded || !this.canSee(loaded.encuentro, scope)) {
+        throw new NotFoundError("No encontramos ese encuentro.");
+      }
       const { encuentro: e, group: g } = loaded;
 
       if (dates.some((d) => !isRealDate(d))) {

@@ -164,6 +164,7 @@ export const encuentrosAdminRoutes: FastifyPluginAsync = async (fastify) => {
       try {
         return await service.updateEncuentro(
           ctx,
+          request.scope,
           request.params.id,
           request.body,
         );
@@ -180,7 +181,11 @@ export const encuentrosAdminRoutes: FastifyPluginAsync = async (fastify) => {
       if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
       const ctx = assertTenant(request.scope, "encuentros.admin.cancel");
       try {
-        return await service.cancelEncuentro(ctx, request.params.id);
+        return await service.cancelEncuentro(
+          ctx,
+          request.scope,
+          request.params.id,
+        );
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "encuentros.admin.cancel");
       }
@@ -196,6 +201,7 @@ export const encuentrosAdminRoutes: FastifyPluginAsync = async (fastify) => {
       try {
         const created = await service.addDates(
           ctx,
+          request.scope,
           request.params.id,
           request.body.dates,
           request.user.userId,

@@ -869,6 +869,95 @@ describe("encuentros del admin — roles y alcance (D-19, DP-34)", () => {
   });
 });
 
+describe("Fase 221 CR-01: la lista del panel de un admin que no es dueño", () => {
+  it("(h5) un admin de Argentina no ve en su lista los encuentros de España ni recibe sus nombres; el dueño ve los dos países", async () => {
+    const argentina = await seedEncuentro(app, {
+      title: "Lista de Argentina",
+      branchId: branchA,
+      scopeBranchIds: [],
+    });
+    const spain = await seedEncuentro(app, {
+      title: "Lista de España",
+      branchId: branchEs,
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+    const elsewhereSpain = await seedEncuentro(app, {
+      title: "Lista de España en otro lugar",
+      branchId: null,
+      placeName: "Parque de Madrid",
+      scopeBranchIds: [],
+      country: "ES",
+      timezone: "Europe/Madrid",
+    });
+    const today = localToday(tz);
+    const url = `${BASE}?from=${today}&to=${addDays(today, 30)}`;
+
+    const res = await get(tokens.admin, url);
+    expect(res.statusCode).toBe(200);
+    const ids = (
+      JSON.parse(res.body) as { encuentros: Array<{ id: number }> }
+    ).encuentros.map((e) => e.id);
+    expect(ids).toEqual(argentina.encuentroIds);
+    expect(res.body).not.toContain("Lista de España");
+
+    const ownerRes = await get(owner, url);
+    const ownerIds = (
+      JSON.parse(ownerRes.body) as { encuentros: Array<{ id: number }> }
+    ).encuentros.map((e) => e.id);
+    expect(ownerIds.sort((a, b) => a - b)).toEqual(
+      [
+        ...argentina.encuentroIds,
+        ...spain.encuentroIds,
+        ...elsewhereSpain.encuentroIds,
+      ].sort((a, b) => a - b),
+    );
+    // El ?country= del dueño es un filtro de pantalla, no le quita ni le da permisos.
+    const ownerAr = await get(owner, `${url}&country=AR`);
+    expect(ownerAr.statusCode).toBe(200);
+  });
+
+  it("(h6) un admin sin país resuelto no ve nada en la lista", async () => {
+    const email = uniqueEmail("enc-admin-sin-pais");
+    const adminId = await createStaffUser(app, {
+      email,
+      password: "pass123456",
+      firstName: "Sin",
+      lastName: "Pais",
+      role: "admin",
+      branchId: branchA,
+    });
+    const token = await getAuthToken(app, email, "pass123456");
+    await seedEncuentro(app, {
+      title: "Lista de Argentina",
+      branchId: branchA,
+      scopeBranchIds: [],
+    });
+    const today = localToday(tz);
+    const url = `${BASE}?from=${today}&to=${addDays(today, 30)}`;
+
+    // Control: con su país (Argentina, tomado de su sede) lo ve.
+    const before = await get(token, url);
+    expect(
+      (JSON.parse(before.body) as { encuentros: unknown[] }).encuentros,
+    ).toHaveLength(1);
+
+    await app.db
+      .update(schema.users)
+      .set({ country: null })
+      .where(
+        and(tenantWhere(schema.users, ENC_CTX), eq(schema.users.id, adminId)),
+      );
+
+    const after = await get(token, url);
+    expect(after.statusCode).toBe(200);
+    expect(
+      (JSON.parse(after.body) as { encuentros: unknown[] }).encuentros,
+    ).toEqual([]);
+  });
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 // (i) Portada
 // ═══════════════════════════════════════════════════════════════════════════
