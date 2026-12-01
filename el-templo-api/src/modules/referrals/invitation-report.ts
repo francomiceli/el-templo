@@ -80,12 +80,11 @@ export interface InvitationReport {
 }
 
 /** Primer día del mes siguiente a `month` ('YYYY-MM' -> 'YYYY-MM-01'). */
+// La versión anterior devolvía el primer día del MISMO mes ('2026-11' ->
+// '2026-11-01'), así que el reporte dejaba afuera los descuentos del mes `to`
+// (por defecto, el mes en curso).
 function nextMonthStart(month: string): string {
-  const [year, mon] = month.split("-").map(Number);
-  const total = year * 12 + mon; // mes (base 1) + 1 mes, en meses absolutos
-  const nextYear = Math.floor((total - 1) / 12);
-  const nextMon = total - nextYear * 12;
-  return `${String(nextYear).padStart(4, "0")}-${String(nextMon).padStart(2, "0")}-01`;
+  return `${shiftMonth(month, 1)}-01`;
 }
 
 /** Todos los meses de `from` a `to` inclusive ('YYYY-MM'). Ambos ya validados. */

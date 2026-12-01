@@ -26,11 +26,7 @@ import {
   removeCheckInSchema,
 } from "./schemas";
 
-import {
-  ATTENDANCE_ROLES,
-  CHECKIN_ROSTER_ROLES,
-  isCoachLikeRole,
-} from "../shared/permissions";
+import { ATTENDANCE_ROLES, CHECKIN_ROSTER_ROLES } from "../shared/permissions";
 import { attachCountryScope } from "../shared/country-scope";
 import { assertTenant, tenantWhere } from "../shared/tenant";
 import { DEFAULT_TENANT_TIMEZONE } from "../shared/date-utils";
@@ -144,10 +140,12 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
           { includeCheckIns },
         );
 
-        // Fase 215 (D-15): solo un profe consulta regalos. Para el resto del
-        // staff `coachGiftAmount` y `gift` van en null sin tocar la base.
-        // Fase 218 (D-12): el umbral del aviso y cuántos regalos lleva el profe
-        // en esta sesión; también null para el resto del staff.
+        // Fase 215 (D-15): solo quien da el regalo de profe consulta regalos
+        // (profes, admin de sede, admin o con el permiso por persona, ver
+        // `aura/coach-gift-givers.ts`). Para el resto del staff
+        // `coachGiftAmount` y `gift` van en null.
+        // Fase 218 (D-12): el umbral del aviso y cuántos regalos lleva quien
+        // regala en esta sesión; también null para el resto del staff.
         let coachGiftAmount: number | null = null;
         let coachGiftWarnAfter: number | null = null;
         let coachGiftsInSession: number | null = null;
@@ -156,7 +154,11 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
               ReturnType<typeof giftService.coachGiftStatesForSlot>
             >["byMember"]
           | null = null;
-        if (isCoachLikeRole(request.user.role)) {
+        const giftViewer = {
+          userId: request.user.userId,
+          scope: request.scope,
+        };
+        if (await giftService.canGiveCoachGifts(ctx, giftViewer)) {
           const [slot] = await fastify.db
             .select({
               branchId: schema.schedules.branchId,
@@ -180,11 +182,7 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
           if (slot) {
             const gifts = await giftService.coachGiftStatesForSlot(
               ctx,
-              {
-                userId: request.user.userId,
-                role: request.user.role,
-                branchIds: request.scope.branchIds,
-              },
+              giftViewer,
               {
                 scheduleId: request.params.scheduleId,
                 date: request.params.date,
