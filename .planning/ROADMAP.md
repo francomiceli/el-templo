@@ -1539,7 +1539,7 @@ Plans:
 3. Las notificaciones, enlaces y la apertura automática de "Empezá acá" siguen llegando a su contenido
 4. El diseño sale de un sketch elegido por Franco (el nombre ya está decidido: Oráculo)
 
-**Plans:** 8 plans (el 08 se ejecuta antes del 07). Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch 042 con elección provisoria (variante B, falta que Franco elija). UI-SPEC: `220-UI-SPEC.md`. Solo app, sin migración
+**Plans:** 8 plans (el 08 se ejecuta antes del 07). Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch 042 elegido por Franco el 2026-11-30: variante D (Tu plan en terracota, sin título). UI-SPEC: `220-UI-SPEC.md`. Solo app, sin migración
 
 Plans:
 - [x] 220-01-PLAN.md — App: línea de base, textos y resumen del plan compartido (Planes lo usa)
