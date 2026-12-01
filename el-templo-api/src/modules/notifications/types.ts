@@ -493,3 +493,19 @@ export const ENCUENTRO_NOTICE_COPY = {
     };
   },
 };
+
+// ── Fase 221: aviso del lunes a quienes llegaron al Olimpo (D-19, D-20) ──
+//
+// [BORRADOR] texto del UI-SPEC (Propuesta 13), Franco puede cambiarlo acá sin
+// tocar lógica. No nombra a nadie, no promete premios, no dice cuánto faltó y
+// no usa la palabra prohibida. Recibe solo dos números.
+
+export const OLIMPO_NOTICE_COPY = {
+  /** Lunes: el puesto con el que cerró la semana entre todas las sedes del país. */
+  weekly(input: { rank: number; aura: number }): EncuentroNotice {
+    return {
+      title: "Llegaste al Olimpo",
+      body: `Terminaste la semana en el puesto ${input.rank} entre todas las sedes, con ${input.aura} de Aura. Mirá cómo quedó.`,
+    };
+  },
+};
