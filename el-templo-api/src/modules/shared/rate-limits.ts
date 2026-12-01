@@ -35,6 +35,13 @@ export const RATE_LIMITS = {
    */
   attendeesPerUser: { max: 40, timeWindow: "1 minute" },
   /**
+   * Fase 221: la tabla del Olimpo. Lista con nombres y fotos de varias personas,
+   * igual que "quiénes van": mismos topes que `attendees`, por IP (Wi-Fi
+   * compartido en la sede) y por usuario.
+   */
+  olimpo: { max: 120, timeWindow: "1 minute" },
+  olimpoPerUser: { max: 40, timeWindow: "1 minute" },
+  /**
    * Fase 219.1: respuesta al pop-up de la comunidad, por IP. Alto como
    * `attendees`: una clase entera abre la app desde el Wi-Fi de la sede al
    * mismo tiempo.

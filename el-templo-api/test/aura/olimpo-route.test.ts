@@ -1,0 +1,1203 @@
+/**
+ * Fase 221 (plan 04, COM-01 a COM-05) — `GET /api/members/aura/olimpo`.
+ *
+ * Por HTTP, con el token de cada persona. La privacidad se prueba motivo por
+ * motivo, sin mirar el código:
+ *
+ *   Acceso (D-17, reciprocidad)
+ *     - visible con plan: ve; oculto, menor y sin plan: reciben el motivo y NINGÚN
+ *       nombre, ni tablas, ni sedes, ni semanas; el equipo ve y no figura; sin
+ *       token 401.
+ *   Sedes (COM-02, D-12, DP-22)
+ *     - plan de una sede: la suya y "Todas las sedes"; plan de todas las sedes:
+ *       además cada sede del país, por orden alfabético; una sede que no le toca
+ *       da 403; una sede ajena de otro país también.
+ *   Lista (COM-05, D-04, D-06, D-07, D-11, D-14, D-14b, D-15, D-16)
+ *     - cinco motivos distintos (oculto, menor, sin plan, equipo, otro país) más
+ *       "No acepto" y "sin consentimiento vigente", todos con 999 de Aura:
+ *       ninguno figura, ni en la lista de su sede ni en la general;
+ *     - cruce de países EN LOS DOS SENTIDOS;
+ *     - empates (1, 1, 3), corte en 10, puesto propio, semana pasada, tabla
+ *       "recibida", sin Aura y reversa.
+ *   Forma y aislamiento
+ *     - cada fila trae exactamente ocho claves y nunca un dato personal; otro
+ *       gimnasio no se cruza; sin el módulo de Aura la ruta da 404; tope por
+ *       usuario.
+ *
+ * Personas siempre por fábrica (nunca ids fijos). El libro se siembra con
+ * `createdAt` explícito dentro de la semana de la zona de cada país.
+ *
+ * COMO CORRERLO
+ * -------------
+ *   pnpm exec vitest run test/aura/olimpo-route.test.ts --hookTimeout=480000
+ */
+
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
+import type { FastifyInstance } from "fastify";
+import { and, eq } from "drizzle-orm";
+import {
+  cleanAllTestData,
+  createStaffUser,
+  createTestApp,
+  createTestPlan,
+  getAuthToken,
+} from "../helpers";
+import * as schema from "../../src/db/schema";
+import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
+import {
+  addDays,
+  buildClassDateTime,
+} from "../../src/modules/shared/date-utils";
+import { GIFT_REFERENCE } from "../../src/modules/aura/gift-rules";
+import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
+import { OLIMPO_TABLES } from "../../src/modules/aura/olimpo-tables";
+import {
+  olimpoWeekWindow,
+  type OlimpoWeekWindow,
+} from "../../src/modules/aura/olimpo-week";
+import type { OlimpoResponse } from "../../src/modules/aura/olimpo-service";
+import { CONSENT_CUTOFF_SETTING_KEY } from "../../src/modules/scheduling/community-consent";
+import { COMMUNITY_CONSENT_CURRENT_VERSION } from "../../src/modules/scheduling/community-consent-text";
+import { setModuleFlag } from "../fixtures/module-flags";
+import {
+  TENANT_DOS,
+  limpiarSegundoGimnasio,
+  seedSecondTenant,
+} from "../fixtures/second-tenant";
+import {
+  ENC_CTX,
+  firstBranch,
+  localToday,
+  ownerToken,
+  seedActiveMember,
+  seedMemberWithPlan,
+} from "../encuentros/_fixtures";
+
+const URL_OLIMPO = "/api/members/aura/olimpo";
+
+/** Claves que NUNCA pueden salir en una respuesta con personas. */
+const FORBIDDEN_KEYS = [
+  "lastName",
+  "phone",
+  "email",
+  "userId",
+  "memberId",
+  "role",
+  "status",
+  "branchId",
+  "dateOfBirth",
+] as const;
+
+const ROW_KEYS = [
+  "aura",
+  "firstName",
+  "isMe",
+  "lastInitial",
+  "photoUrl",
+  "rank",
+  "repeat",
+  "shared",
+].sort();
+
+/** Nombres de pila de las personas de un test: solo letras y ninguno contiene a otro. */
+const NOMBRES = [
+  "Aldana",
+  "Bruno",
+  "Camila",
+  "Dario",
+  "Elena",
+  "Fabian",
+  "Gisela",
+  "Hernan",
+  "Ivana",
+  "Julian",
+  "Karina",
+  "Lautaro",
+  "Mariana",
+  "Nicolas",
+  "Olivia",
+  "Pablo",
+  "Quimey",
+  "Rocio",
+  "Sofia",
+  "Tomas",
+  "Ulises",
+  "Valeria",
+  "Wanda",
+  "Ximena",
+] as const;
+
+const ACEPTO = {
+  communityGeneral: true,
+  communityVisible: true,
+  communityOlimpo: true,
+  communityConsent: "acepto" as const,
+  communityConsentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+};
+
+/** Pedidos con la sede por defecto y con la general. */
+const CON_Y_SIN_SEDE: Array<Record<string, string>> = [{}, { sede: "todas" }];
+
+type Perfil = Partial<typeof schema.memberProfiles.$inferInsert>;
+type SourceType = typeof schema.auraTransactions.$inferInsert.sourceType;
+
+interface Persona {
+  id: number;
+  token: string;
+  nombre: string;
+  apellido: string;
+  branchId: number;
+}
+
+function assertNoForbiddenKeys(json: unknown, path = "$"): void {
+  if (Array.isArray(json)) {
+    json.forEach((item, i) => assertNoForbiddenKeys(item, `${path}[${i}]`));
+    return;
+  }
+  if (json !== null && typeof json === "object") {
+    for (const [key, value] of Object.entries(json)) {
+      expect(
+        (FORBIDDEN_KEYS as readonly string[]).includes(key),
+        `clave prohibida "${key}" en ${path}`,
+      ).toBe(false);
+      assertNoForbiddenKeys(value, `${path}.${key}`);
+    }
+  }
+}
+
+/** Misma fecha con `years` años menos. */
+function yearsAgo(today: string, years: number): string {
+  const md = today.slice(4) === "-02-29" ? "-02-28" : today.slice(4);
+  return `${Number(today.slice(0, 4)) - years}${md}`;
+}
+
+describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
+  let app: FastifyInstance;
+  let branchAr: number;
+  let branchAr2: number;
+  let branchEs: number;
+  let tz: string;
+  let today: string;
+  let esta: OlimpoWeekWindow;
+  let pasada: OlimpoWeekWindow;
+  let estaEs: OlimpoWeekWindow;
+  let planId: number | undefined;
+  let planMultiId: number | undefined;
+  let secondTenantUsed = false;
+  let nombreSeq = 0;
+  let refSeq = 700000;
+  let ipSeq = 0;
+  let mailSeq = 0;
+
+  // ── Siembra ────────────────────────────────────────────────────────────────
+
+  function nextIp(): string {
+    ipSeq += 1;
+    return `10.221.${(ipSeq >> 8) & 255}.${ipSeq & 255}`;
+  }
+
+  async function limpiarCorte(): Promise<void> {
+    await app.db
+      .delete(schema.tenantSettings)
+      .where(
+        and(
+          tenantWhere(schema.tenantSettings, ENC_CTX),
+          eq(schema.tenantSettings.settingKey, CONSENT_CUTOFF_SETTING_KEY),
+        ),
+      );
+  }
+
+  async function ponerCorte(desde: string): Promise<void> {
+    await limpiarCorte();
+    await app.db.insert(schema.tenantSettings).values(
+      tenantValues(ENC_CTX, {
+        settingKey: CONSENT_CUTOFF_SETTING_KEY,
+        settingValue: desde,
+      }),
+    );
+  }
+
+  async function guardarPerfil(userId: number, set: Perfil): Promise<void> {
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(ENC_CTX, { userId, ...set }))
+      .onDuplicateKeyUpdate({ set });
+  }
+
+  /**
+   * Alumno de una sede. Por defecto con plan vigente y "Acepto". `perfil: null` =
+   * sin fila de perfil; `plan: false` = sin plan; `multi` = plan de todas las
+   * sedes; `nacimiento` = fecha de nacimiento.
+   */
+  async function alumno(
+    opts: {
+      branchId?: number;
+      perfil?: Perfil | null;
+      plan?: boolean;
+      multi?: boolean;
+      nacimiento?: string;
+    } = {},
+  ): Promise<Persona> {
+    const branchId = opts.branchId ?? branchAr;
+    const nombre = NOMBRES[nombreSeq % NOMBRES.length];
+    nombreSeq += 1;
+    const apellido = `Ap${nombre}`;
+
+    let seeded: { id: number; token: string };
+    if (opts.plan === false) {
+      seeded = await seedActiveMember(app, { branchId });
+    } else if (opts.multi) {
+      if (planMultiId === undefined) {
+        const plan = await createTestPlan(app, await ownerToken(app), {
+          name: `Plan todas las sedes 221-04 ${Date.now()}`,
+        });
+        await app.db
+          .update(schema.subscriptionPlans)
+          .set({ multiBranch: true })
+          .where(
+            and(
+              tenantWhere(schema.subscriptionPlans, ENC_CTX),
+              eq(schema.subscriptionPlans.id, plan.id),
+            ),
+          );
+        planMultiId = plan.id;
+      }
+      seeded = await seedMemberWithPlan(app, {
+        branchId,
+        planId: planMultiId,
+      });
+    } else {
+      const withPlan = await seedMemberWithPlan(app, { branchId, planId });
+      planId = withPlan.planId;
+      seeded = withPlan;
+    }
+
+    await app.db
+      .update(schema.users)
+      .set({
+        firstName: nombre,
+        lastName: apellido,
+        ...(opts.nacimiento ? { dateOfBirth: opts.nacimiento } : {}),
+      })
+      .where(
+        and(tenantWhere(schema.users, ENC_CTX), eq(schema.users.id, seeded.id)),
+      );
+    const perfil =
+      opts.perfil === undefined
+        ? { ...ACEPTO, communityConsentAt: new Date() }
+        : opts.perfil;
+    if (perfil !== null) await guardarPerfil(seeded.id, perfil);
+    return { id: seeded.id, token: seeded.token, nombre, apellido, branchId };
+  }
+
+  /** Alumno del equipo (coach) con plan vigente y "Acepto": solo el rol lo deja afuera. */
+  async function equipo(branchId = branchAr): Promise<Persona> {
+    mailSeq += 1;
+    const email = `staff-221-04-${mailSeq}-${Date.now().toString(36)}@test.com`;
+    const nombre = NOMBRES[nombreSeq % NOMBRES.length];
+    nombreSeq += 1;
+    const apellido = `Ap${nombre}`;
+    const id = await createStaffUser(app, {
+      email,
+      password: "Test1234!",
+      firstName: nombre,
+      lastName: apellido,
+      role: "coach",
+      branchId,
+    });
+    await guardarPerfil(id, { ...ACEPTO, communityConsentAt: new Date() });
+    if (planId === undefined) {
+      const plan = await createTestPlan(app, await ownerToken(app), {
+        name: `Plan equipo 221-04 ${Date.now()}`,
+      });
+      planId = plan.id;
+    }
+    await app.db.insert(schema.subscriptions).values(
+      tenantValues(ENC_CTX, {
+        userId: id,
+        planId,
+        branchId,
+        status: "active" as const,
+        startDate: addDays(today, -10),
+        endDate: addDays(today, 10),
+        pricePaid: 0,
+        currency: "ARS" as const,
+        priceTypeApplied: "regular" as const,
+      }),
+    );
+    const token = await getAuthToken(app, email, "Test1234!");
+    return { id, token, nombre, apellido, branchId };
+  }
+
+  /** Una fila del libro con `createdAt` explícito. */
+  async function fila(
+    userId: number,
+    input: {
+      sourceType?: SourceType;
+      amount: number;
+      referenceType?: string | null;
+      createdAt: Date;
+      tenantId?: number;
+    },
+  ): Promise<void> {
+    refSeq += 1;
+    await app.db.insert(schema.auraTransactions).values(
+      tenantValues(
+        { tenantId: input.tenantId ?? ENC_CTX.tenantId },
+        {
+          userId,
+          sourceType: input.sourceType ?? "attendance",
+          amount: input.amount,
+          referenceType: input.referenceType ?? null,
+          referenceId: refSeq,
+          createdAt: input.createdAt,
+        },
+      ),
+    );
+  }
+
+  /** Mediodía del día `offset` de la semana, en la zona de esa semana. */
+  function en(window: OlimpoWeekWindow, offset: number, zone = tz): Date {
+    return buildClassDateTime(addDays(window.monday, offset), "12:00", zone);
+  }
+
+  /** Suma `amount` de asistencia en el día `offset` de la semana (esta, por defecto). */
+  async function suma(
+    p: Persona,
+    amount: number,
+    offset = 2,
+    window: OlimpoWeekWindow = esta,
+  ): Promise<void> {
+    await fila(p.id, { amount, createdAt: en(window, offset) });
+  }
+
+  // ── Pedidos ────────────────────────────────────────────────────────────────
+
+  function pedir(
+    token: string | undefined,
+    query: Record<string, string> = {},
+  ) {
+    return app.inject({
+      method: "GET",
+      url: URL_OLIMPO,
+      query,
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      remoteAddress: nextIp(),
+    });
+  }
+
+  /** Pide, exige 200 y 0 claves prohibidas, y devuelve el cuerpo tipado y su texto. */
+  async function ver(
+    p: Persona | { token: string },
+    query: Record<string, string> = {},
+  ): Promise<{ body: OlimpoResponse; raw: string }> {
+    const res = await pedir(p.token, query);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json() as OlimpoResponse;
+    assertNoForbiddenKeys(body);
+    return { body, raw: res.body };
+  }
+
+  function nombres(body: OlimpoResponse): string[] {
+    return (body.board?.rows ?? []).map((r) => r.firstName);
+  }
+
+  function esVacia(body: OlimpoResponse, reason: string): void {
+    expect(body.access).toEqual({ canSee: false, reason });
+    expect(body.tables).toEqual([]);
+    expect(body.scopes).toEqual([]);
+    expect(body.weeks).toEqual([]);
+    expect(body.selected).toBeNull();
+    expect(body.board).toBeNull();
+  }
+
+  async function nombreDeSede(branchId: number): Promise<string> {
+    const [row] = await app.db
+      .select({ name: schema.branches.name })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, ENC_CTX),
+          eq(schema.branches.id, branchId),
+        ),
+      );
+    return row.name;
+  }
+
+  // ── Ciclo de vida ──────────────────────────────────────────────────────────
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    const branch = await firstBranch(app);
+    branchAr = branch.id;
+    tz = branch.timezone;
+    today = localToday(tz);
+    const now = new Date();
+    esta = olimpoWeekWindow(tz, now, "esta");
+    pasada = olimpoWeekWindow(tz, now, "pasada");
+    estaEs = olimpoWeekWindow("Europe/Madrid", now, "esta");
+    await limpiarCorte();
+    const [ar2] = await app.db
+      .insert(schema.branches)
+      .values({
+        name: "Sede AR2 221-04",
+        code: "T22104-AR2",
+        country: "AR",
+        timezone: tz,
+      })
+      .$returningId();
+    branchAr2 = ar2.id;
+    const [es] = await app.db
+      .insert(schema.branches)
+      .values({
+        name: "Sede ES 221-04",
+        code: "T22104-ES",
+        country: "ES",
+        timezone: "Europe/Madrid",
+      })
+      .$returningId();
+    branchEs = es.id;
+  });
+
+  beforeEach(async () => {
+    await cleanAllTestData(app);
+    planId = undefined;
+    planMultiId = undefined;
+    nombreSeq = 0;
+  });
+
+  afterEach(async () => {
+    await limpiarCorte();
+  });
+
+  afterAll(async () => {
+    await limpiarCorte();
+    await cleanAllTestData(app);
+    if (secondTenantUsed) {
+      await setModuleFlag(app, TENANT_DOS, "templo-gamification", false);
+      await limpiarSegundoGimnasio(app);
+    }
+    await app.db
+      .delete(schema.branches)
+      .where(eq(schema.branches.id, branchAr2));
+    await app.db
+      .delete(schema.branches)
+      .where(eq(schema.branches.id, branchEs));
+    await app.close();
+  });
+
+  // ── Acceso (D-17, reciprocidad) ────────────────────────────────────────────
+
+  describe("acceso", () => {
+    it("un alumno visible con plan vigente ve el Olimpo", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(otro, 10);
+
+      const { body } = await ver(yo);
+
+      expect(body.access).toEqual({ canSee: true, reason: "ok" });
+      expect(nombres(body)).toEqual([otro.nombre]);
+    });
+
+    const SIN_VER: Array<{
+      titulo: string;
+      reason: string;
+      perfil?: Perfil;
+      plan?: boolean;
+      menor?: boolean;
+    }> = [
+      {
+        titulo: "oculto (Olimpo apagado)",
+        reason: "oculto",
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        },
+      },
+      {
+        titulo: "menor de 18",
+        reason: "menor",
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: true,
+        },
+        menor: true,
+      },
+      { titulo: "sin plan vigente", reason: "sin_plan", plan: false },
+    ];
+
+    it.each(SIN_VER)(
+      "$titulo: recibe el motivo y ningún nombre, ni tablas, ni sedes, ni semanas",
+      async ({ reason, perfil, plan, menor }) => {
+        const otros = [await alumno(), await alumno(), await alumno()];
+        for (const o of otros) await suma(o, 50);
+        const yo = await alumno({
+          ...(perfil ? { perfil } : {}),
+          ...(plan === undefined ? {} : { plan }),
+          ...(menor ? { nacimiento: yearsAgo(today, 16) } : {}),
+        });
+        await suma(yo, 99);
+
+        const { body, raw } = await ver(yo);
+
+        esVacia(body, reason);
+        for (const o of otros) {
+          expect(raw).not.toContain(o.nombre);
+          expect(raw).not.toContain(o.apellido);
+        }
+        // Con la tabla pedida: lo mismo, el corte va antes que cualquier lectura.
+        const { body: pedida } = await ver(yo, { tabla: "recibida" });
+        esVacia(pedida, reason);
+      },
+    );
+
+    it("el equipo ve el Olimpo, no figura y no tiene puesto propio (DP-20)", async () => {
+      const visible = await alumno();
+      await suma(visible, 10);
+      const profe = await equipo();
+      await suma(profe, 500);
+
+      const { body } = await ver(profe);
+
+      expect(body.access).toEqual({ canSee: true, reason: "ok" });
+      expect(nombres(body)).toEqual([visible.nombre]);
+      expect(body.board?.me).toBeNull();
+      expect(body.board?.rows.every((r) => !r.isMe)).toBe(true);
+    });
+
+    it("sin token responde 401", async () => {
+      const res = await pedir(undefined);
+      expect(res.statusCode).toBe(401);
+    });
+  });
+
+  // ── Selección y sedes (COM-01, COM-02, D-12, DP-22) ────────────────────────
+
+  describe("sedes y selección", () => {
+    it("sin parámetros: la primera tabla, su sede y esta semana, con las tablas y las semanas del registro", async () => {
+      const yo = await alumno();
+
+      const { body } = await ver(yo);
+
+      expect(body.selected).toEqual({
+        table: "semana",
+        scope: String(branchAr),
+        week: "esta",
+      });
+      expect(body.tables).toEqual(
+        OLIMPO_TABLES.map(({ key, name, blurb, rule }) => ({
+          key,
+          name,
+          blurb,
+          rule,
+        })),
+      );
+      expect(body.weeks).toEqual([
+        { key: "esta", monday: esta.monday },
+        { key: "pasada", monday: pasada.monday },
+      ]);
+    });
+
+    it("plan de una sede: solo la suya y 'Todas las sedes'", async () => {
+      const yo = await alumno();
+
+      const { body } = await ver(yo);
+
+      expect(body.scopes).toEqual([
+        {
+          key: String(branchAr),
+          name: await nombreDeSede(branchAr),
+          mine: true,
+        },
+        { key: "todas", name: "Todas las sedes", mine: false },
+      ]);
+    });
+
+    it("plan de todas las sedes: 'Todas las sedes', la suya y las demás del país por orden alfabético, sin la de España", async () => {
+      const yo = await alumno({ multi: true });
+
+      const { body } = await ver(yo);
+
+      const delPais = await app.db
+        .select({ id: schema.branches.id, name: schema.branches.name })
+        .from(schema.branches)
+        .where(
+          and(
+            tenantWhere(schema.branches, ENC_CTX),
+            eq(schema.branches.country, "AR"),
+            eq(schema.branches.isActive, true),
+            eq(schema.branches.isVirtual, false),
+          ),
+        );
+      const otras = delPais
+        .filter((b) => b.id !== branchAr)
+        .sort((a, b) => a.name.localeCompare(b.name, "es"));
+      expect(otras.map((b) => b.id)).toContain(branchAr2);
+      expect(body.scopes).toEqual([
+        { key: "todas", name: "Todas las sedes", mine: false },
+        {
+          key: String(branchAr),
+          name: await nombreDeSede(branchAr),
+          mine: true,
+        },
+        ...otras.map((b) => ({ key: String(b.id), name: b.name, mine: false })),
+      ]);
+      expect(body.scopes.map((s) => s.key)).not.toContain(String(branchEs));
+      expect(body.selected?.scope).toBe(String(branchAr));
+    });
+
+    it("plan de una sede que pide otra sede de su país: 403; la general sí puede", async () => {
+      const yo = await alumno();
+
+      const otra = await pedir(yo.token, { sede: String(branchAr2) });
+      expect(otra.statusCode).toBe(403);
+      expect(otra.body).not.toContain("Sede AR2 221-04");
+
+      const deEspana = await pedir(yo.token, { sede: String(branchEs) });
+      expect(deEspana.statusCode).toBe(403);
+
+      const { body } = await ver(yo, { sede: "todas" });
+      expect(body.selected?.scope).toBe("todas");
+    });
+
+    it("plan de todas las sedes que pide otra sede de su país: 200 y 'otra_sede' con el nombre de SU sede; pedir la de España da 403", async () => {
+      const yo = await alumno({ multi: true });
+      const deLaOtra = await alumno({ branchId: branchAr2 });
+      await suma(yo, 80);
+      await suma(deLaOtra, 20);
+
+      const { body } = await ver(yo, { sede: String(branchAr2) });
+
+      expect(body.selected?.scope).toBe(String(branchAr2));
+      expect(nombres(body)).toEqual([deLaOtra.nombre]);
+      expect(body.board?.rows.some((r) => r.isMe)).toBe(false);
+      expect(body.board?.me).toEqual({
+        kind: "otra_sede",
+        rank: null,
+        aura: 0,
+        tiedWith: 0,
+        branchName: await nombreDeSede(branchAr),
+      });
+
+      const deEspana = await pedir(yo.token, { sede: String(branchEs) });
+      expect(deEspana.statusCode).toBe(403);
+    });
+
+    it("una tabla inventada da 400 y una sede que no es 'todas' ni un id también", async () => {
+      const yo = await alumno();
+      expect((await pedir(yo.token, { tabla: "inventada" })).statusCode).toBe(
+        400,
+      );
+      expect((await pedir(yo.token, { sede: "abc" })).statusCode).toBe(400);
+      expect((await pedir(yo.token, { semana: "futura" })).statusCode).toBe(
+        400,
+      );
+    });
+
+    it("'todas' suma a los alumnos de dos sedes y la sede concreta solo a los suyos", async () => {
+      const yo = await alumno();
+      const deLaMia = await alumno();
+      const deLaOtra = await alumno({ branchId: branchAr2 });
+      await suma(deLaMia, 30);
+      await suma(deLaOtra, 40);
+
+      const propia = await ver(yo);
+      expect(nombres(propia.body)).toEqual([deLaMia.nombre]);
+
+      const general = await ver(yo, { sede: "todas" });
+      expect(nombres(general.body)).toEqual([deLaOtra.nombre, deLaMia.nombre]);
+    });
+  });
+
+  // ── Lista (COM-05, D-04, D-06, D-07, D-11, D-14, D-14b, D-15, D-16) ───────
+
+  describe("la lista", () => {
+    it("Auras 30, 30 y 25: puestos 1, 1 y 3, con la marca de empate y orden de llegada; cada uno ve solo su fila propia", async () => {
+      const a = await alumno();
+      const b = await alumno();
+      const c = await alumno();
+      await suma(a, 30, 0);
+      await suma(b, 30, 1);
+      await suma(c, 25, 2);
+
+      const comoC = (await ver(c)).body;
+      expect(comoC.board?.rows.map((r) => r.firstName)).toEqual([
+        a.nombre,
+        b.nombre,
+        c.nombre,
+      ]);
+      expect(comoC.board?.rows.map((r) => r.rank)).toEqual([1, 1, 3]);
+      expect(comoC.board?.rows.map((r) => r.aura)).toEqual([30, 30, 25]);
+      expect(comoC.board?.rows.map((r) => r.shared)).toEqual([
+        true,
+        true,
+        false,
+      ]);
+      expect(comoC.board?.rows.map((r) => r.repeat)).toEqual([
+        false,
+        true,
+        false,
+      ]);
+      expect(comoC.board?.rows.map((r) => r.isMe)).toEqual([
+        false,
+        false,
+        true,
+      ]);
+      expect(comoC.board?.cut).toBeNull();
+      expect(comoC.board?.me).toEqual({
+        kind: "puesto",
+        rank: 3,
+        aura: 25,
+        tiedWith: 0,
+        branchName: null,
+      });
+
+      const comoA = (await ver(a)).body;
+      expect(comoA.board?.rows.map((r) => r.isMe)).toEqual([
+        true,
+        false,
+        false,
+      ]);
+      expect(comoA.board?.me).toEqual({
+        kind: "puesto",
+        rank: 1,
+        aura: 30,
+        tiedWith: 1,
+        branchName: null,
+      });
+    });
+
+    it("oculto, menor, 'No acepto', sin consentimiento vigente, sin plan, del equipo y de España con 999 de Aura: ninguno figura", async () => {
+      const visibleAlto = await alumno();
+      const yo = await alumno();
+      await suma(visibleAlto, 40);
+      await suma(yo, 10);
+
+      const oculto = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        },
+      });
+      const menor = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: true,
+        },
+        nacimiento: yearsAgo(today, 16),
+      });
+      const noAcepto = await alumno({
+        perfil: {
+          communityGeneral: false,
+          communityConsent: "no_acepto",
+          communityConsentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+          communityConsentAt: new Date(),
+        },
+      });
+      const sinConsentimiento = await alumno({ perfil: null });
+      const sinPlan = await alumno({ plan: false });
+      const profe = await equipo();
+      const deEspana = await alumno({ branchId: branchEs });
+
+      // Quien no respondió queda afuera recién con la fecha de corte cumplida.
+      await ponerCorte(today);
+
+      const motivos: Array<[string, Persona]> = [
+        ["oculto", oculto],
+        ["menor", menor],
+        ["no acepto", noAcepto],
+        ["sin consentimiento vigente", sinConsentimiento],
+        ["sin plan", sinPlan],
+        ["equipo", profe],
+        ["otro país", deEspana],
+      ];
+      for (const [, p] of motivos) {
+        await fila(p.id, {
+          amount: 999,
+          createdAt:
+            p === deEspana ? en(estaEs, 2, "Europe/Madrid") : en(esta, 2),
+        });
+      }
+
+      for (const query of CON_Y_SIN_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        for (const [motivo, p] of motivos) {
+          expect(raw, `${motivo} figura en la respuesta`).not.toContain(
+            p.nombre,
+          );
+          expect(raw, `${motivo}: apellido`).not.toContain(p.apellido);
+        }
+        expect(nombres(body)).toEqual([visibleAlto.nombre, yo.nombre]);
+        expect(body.board?.rows.map((r) => r.rank)).toEqual([1, 2]);
+        expect(body.board?.rows.map((r) => r.aura)).toEqual([40, 10]);
+        expect(body.board?.me?.rank).toBe(2);
+      }
+    });
+
+    it("cruce de países (1): quien mira desde Argentina no ve a uno de España con 'Acepto' y 999 de Aura", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      const espanol = await alumno({ branchId: branchEs });
+      await suma(yo, 10);
+      await suma(otro, 20);
+      await fila(espanol.id, {
+        amount: 999,
+        createdAt: en(estaEs, 2, "Europe/Madrid"),
+      });
+
+      for (const query of CON_Y_SIN_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        expect(raw).not.toContain(espanol.nombre);
+        expect(nombres(body)).toEqual([otro.nombre, yo.nombre]);
+        expect(body.board?.rows.map((r) => r.rank)).toEqual([1, 2]);
+        expect(body.scopes.map((s) => s.key)).not.toContain(String(branchEs));
+      }
+      expect(
+        (await pedir(yo.token, { sede: String(branchEs) })).statusCode,
+      ).toBe(403);
+    });
+
+    it("cruce de países (2): quien mira desde España ve a otro de España y no al de Argentina con más Aura; sus sedes son solo las de España", async () => {
+      const yo = await alumno({ branchId: branchEs });
+      const otroEs = await alumno({ branchId: branchEs });
+      const argentino = await alumno({ branchId: branchAr });
+      await fila(yo.id, {
+        amount: 10,
+        createdAt: en(estaEs, 2, "Europe/Madrid"),
+      });
+      await fila(otroEs.id, {
+        amount: 20,
+        createdAt: en(estaEs, 2, "Europe/Madrid"),
+      });
+      await fila(argentino.id, { amount: 999, createdAt: en(esta, 2) });
+
+      for (const query of CON_Y_SIN_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        expect(raw).not.toContain(argentino.nombre);
+        expect(nombres(body)).toEqual([otroEs.nombre, yo.nombre]);
+        expect(body.board?.rows.map((r) => r.rank)).toEqual([1, 2]);
+        expect(body.scopes).toEqual([
+          {
+            key: String(branchEs),
+            name: "Sede ES 221-04",
+            mine: true,
+          },
+          { key: "todas", name: "Todas las sedes", mine: false },
+        ]);
+      }
+      expect(
+        (await pedir(yo.token, { sede: String(branchAr) })).statusCode,
+      ).toBe(403);
+    });
+
+    it("cruce de países (3): un alumno de España sin respuesta al pop-up no ve el Olimpo (oculto por defecto)", async () => {
+      const otro = await alumno({ branchId: branchEs });
+      await fila(otro.id, {
+        amount: 10,
+        createdAt: en(estaEs, 2, "Europe/Madrid"),
+      });
+      const yo = await alumno({ branchId: branchEs, perfil: null });
+
+      const { body, raw } = await ver(yo);
+
+      esVacia(body, "oculto");
+      expect(raw).not.toContain(otro.nombre);
+    });
+
+    it("quien mira no sumó nada: 'sin_aura' y la lista de los demás es la misma que ve otro alumno; una reversa suelta tampoco lo hace figurar", async () => {
+      const a = await alumno();
+      const b = await alumno();
+      const otroVisible = await alumno();
+      const sinNada = await alumno();
+      const soloReversa = await alumno();
+      await suma(a, 30, 0);
+      await suma(b, 20, 1);
+      await suma(otroVisible, 10, 2);
+      await fila(soloReversa.id, {
+        sourceType: "manual_adjustment",
+        amount: -5,
+        referenceType: ATTENDANCE_REVERSAL_REFERENCE,
+        createdAt: en(esta, 2),
+      });
+
+      const comoSinNada = (await ver(sinNada)).body;
+      const comoOtro = (await ver(otroVisible)).body;
+      const comoReversa = (await ver(soloReversa)).body;
+
+      const sinMarca = (body: OlimpoResponse) =>
+        (body.board?.rows ?? []).map(({ isMe: _isMe, ...resto }) => resto);
+      expect(nombres(comoSinNada)).toEqual([
+        a.nombre,
+        b.nombre,
+        otroVisible.nombre,
+      ]);
+      expect(sinMarca(comoSinNada)).toEqual(sinMarca(comoOtro));
+      expect(sinMarca(comoReversa)).toEqual(sinMarca(comoOtro));
+      expect(comoSinNada.board?.rows.some((r) => r.isMe)).toBe(false);
+      for (const body of [comoSinNada, comoReversa]) {
+        expect(body.board?.me).toEqual({
+          kind: "sin_aura",
+          rank: null,
+          aura: 0,
+          tiedWith: 0,
+          branchName: null,
+        });
+      }
+    });
+
+    it("doce visibles, tres empatados en el corte: 10 filas, la línea del corte, y el puesto real de quien quedó afuera", async () => {
+      const valores = [100, 90, 80, 70, 60, 50, 40, 30, 20, 20, 20, 5];
+      const gente: Persona[] = [];
+      for (const valor of valores) {
+        const p = await alumno();
+        // Los tres de 20 llegan en días distintos: el tercero queda afuera.
+        const offset = valor === 20 ? 2 + (gente.length - 8) : 1;
+        await suma(p, valor, Math.min(offset, 6));
+        gente.push(p);
+      }
+      const sinAura = await alumno();
+      const tercerEmpatado = gente[10];
+      const ultimo = gente[11];
+
+      const comoSinAura = (await ver(sinAura)).body;
+      expect(comoSinAura.board?.rows).toHaveLength(10);
+      expect(comoSinAura.board?.cut).toEqual({ more: 1, aura: 20 });
+      expect(comoSinAura.board?.rows.map((r) => r.rank)).toEqual([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 9,
+      ]);
+      expect(nombres(comoSinAura).slice(8)).toEqual([
+        gente[8].nombre,
+        gente[9].nombre,
+      ]);
+      expect(nombres(comoSinAura)).not.toContain(tercerEmpatado.nombre);
+      expect(comoSinAura.board?.me?.kind).toBe("sin_aura");
+
+      const comoTercero = (await ver(tercerEmpatado)).body;
+      expect(comoTercero.board?.rows).toHaveLength(10);
+      expect(comoTercero.board?.rows.some((r) => r.isMe)).toBe(false);
+      expect(comoTercero.board?.me).toEqual({
+        kind: "puesto",
+        rank: 9,
+        aura: 20,
+        tiedWith: 2,
+        branchName: null,
+      });
+
+      const comoUltimo = (await ver(ultimo)).body;
+      expect(comoUltimo.board?.rows.some((r) => r.isMe)).toBe(false);
+      expect(comoUltimo.board?.me).toEqual({
+        kind: "puesto",
+        rank: 12,
+        aura: 5,
+        tiedWith: 0,
+        branchName: null,
+      });
+    });
+
+    it("tabla 'recibida': quien solo asistió no figura; quien recibió un regalo sí, y el punto de quien regaló o un regalo anulado no cuentan", async () => {
+      const asistio = await alumno();
+      const recibio = await alumno();
+      const quienRegalo = await alumno();
+      const anulado = await alumno();
+      await suma(asistio, 30);
+      await fila(recibio.id, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: en(esta, 2),
+      });
+      await fila(quienRegalo.id, {
+        sourceType: "social",
+        amount: 1,
+        referenceType: GIFT_REFERENCE.giver,
+        createdAt: en(esta, 2),
+      });
+      await fila(anulado.id, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: en(esta, 2),
+      });
+      await fila(anulado.id, {
+        sourceType: "social",
+        amount: -2,
+        referenceType: GIFT_REFERENCE.void,
+        createdAt: en(esta, 3),
+      });
+
+      const recibida = (await ver(asistio, { tabla: "recibida" })).body;
+      expect(recibida.selected?.table).toBe("recibida");
+      expect(nombres(recibida)).toEqual([recibio.nombre]);
+      expect(recibida.board?.rows[0].aura).toBe(2);
+      expect(recibida.board?.me?.kind).toBe("sin_aura");
+
+      const semana = (await ver(asistio, { tabla: "semana" })).body;
+      expect(nombres(semana)).toEqual([
+        asistio.nombre,
+        recibio.nombre,
+        quienRegalo.nombre,
+      ]);
+    });
+
+    it("semana pasada: figura quien sumó la semana anterior y no quien sumó solo esta; el lunes de cada semana llega en la respuesta", async () => {
+      const soloPasada = await alumno();
+      const soloEsta = await alumno();
+      const ambas = await alumno();
+      const ocultoHoy = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        },
+      });
+      const yo = await alumno();
+      await suma(soloPasada, 10, 2, pasada);
+      await suma(soloEsta, 20, 2, esta);
+      await suma(ambas, 5, 3, pasada);
+      await suma(ambas, 7, 3, esta);
+      await suma(ocultoHoy, 50, 1, pasada);
+
+      const anterior = (await ver(yo, { semana: "pasada" })).body;
+      expect(anterior.selected?.week).toBe("pasada");
+      expect(nombres(anterior)).toEqual([soloPasada.nombre, ambas.nombre]);
+      expect(anterior.board?.rows.map((r) => r.aura)).toEqual([10, 5]);
+      expect(anterior.weeks).toEqual([
+        { key: "esta", monday: esta.monday },
+        { key: "pasada", monday: pasada.monday },
+      ]);
+
+      const actual = (await ver(yo, { semana: "esta" })).body;
+      expect(nombres(actual)).toEqual([soloEsta.nombre, ambas.nombre]);
+      expect(actual.board?.rows.map((r) => r.aura)).toEqual([20, 7]);
+    });
+  });
+
+  // ── Forma y aislamiento ────────────────────────────────────────────────────
+
+  describe("forma y aislamiento", () => {
+    it("cada fila tiene exactamente ocho claves, sin datos personales, y 'isMe' en una sola", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 12);
+      await suma(otro, 30);
+
+      const { body, raw } = await ver(yo);
+
+      const filas = body.board?.rows ?? [];
+      expect(filas).toHaveLength(2);
+      for (const fila of filas) {
+        expect(Object.keys(fila).sort()).toEqual(ROW_KEYS);
+        expect(fila.photoUrl).toBeNull();
+        expect(fila.lastInitial).toHaveLength(1);
+      }
+      expect(filas.filter((r) => r.isMe)).toHaveLength(1);
+      expect(Object.keys(body).sort()).toEqual([
+        "access",
+        "board",
+        "scopes",
+        "selected",
+        "tables",
+        "weeks",
+      ]);
+      expect(raw).not.toContain(yo.apellido);
+      expect(raw).not.toContain(otro.apellido);
+    });
+
+    it("un alumno de otro gimnasio no figura, y desde el otro gimnasio no se ve a los de El Templo; sin el módulo de Aura da 404", async () => {
+      const yo = await alumno();
+      const delTemplo = await alumno();
+      await suma(delTemplo, 10);
+
+      const gym2 = await seedSecondTenant(app);
+      secondTenantUsed = true;
+      const ctx2 = { tenantId: TENANT_DOS };
+      const socio = gym2.socios[0];
+      await app.db.insert(schema.subscriptions).values(
+        tenantValues(ctx2, {
+          userId: socio.id,
+          planId: gym2.planId,
+          branchId: gym2.branchId,
+          status: "active" as const,
+          startDate: addDays(today, -10),
+          endDate: addDays(today, 10),
+          pricePaid: 15000,
+          currency: "ARS" as const,
+          priceTypeApplied: "regular" as const,
+        }),
+      );
+      await app.db
+        .insert(schema.memberProfiles)
+        .values(tenantValues(ctx2, { userId: socio.id, ...ACEPTO }));
+      const [socioRow] = await app.db
+        .select({
+          firstName: schema.users.firstName,
+          lastName: schema.users.lastName,
+        })
+        .from(schema.users)
+        .where(
+          and(tenantWhere(schema.users, ctx2), eq(schema.users.id, socio.id)),
+        );
+      const [sede2] = await app.db
+        .select({ tz: schema.branches.timezone })
+        .from(schema.branches)
+        .where(
+          and(
+            tenantWhere(schema.branches, ctx2),
+            eq(schema.branches.id, gym2.branchId),
+          ),
+        );
+      const ventana2 = olimpoWeekWindow(sede2.tz, new Date(), "esta");
+      await fila(socio.id, {
+        amount: 999,
+        createdAt: en(ventana2, 2, sede2.tz),
+        tenantId: TENANT_DOS,
+      });
+      expect(socioRow.firstName).toBeTruthy();
+
+      // Desde El Templo: el del otro gimnasio no figura.
+      for (const query of CON_Y_SIN_SEDE) {
+        const { body, raw } = await ver(yo, query);
+        expect(raw).not.toContain(socioRow.firstName as string);
+        expect(nombres(body)).toEqual([delTemplo.nombre]);
+      }
+
+      // Sin el módulo de Aura en el gimnasio 2: 404 del guard del módulo.
+      await setModuleFlag(app, TENANT_DOS, "templo-gamification", false);
+      const sinModulo = await pedir(socio.token);
+      expect(sinModulo.statusCode).toBe(404);
+
+      // Con el módulo prendido: ve solo lo suyo, nada de El Templo.
+      await setModuleFlag(app, TENANT_DOS, "templo-gamification", true);
+      try {
+        const { body, raw } = await ver({ token: socio.token });
+        expect(nombres(body)).toEqual([socioRow.firstName]);
+        expect(raw).not.toContain(delTemplo.nombre);
+      } finally {
+        await setModuleFlag(app, TENANT_DOS, "templo-gamification", false);
+      }
+    });
+
+    it("el tope por usuario corta con 429 después de 40 pedidos en un minuto", async () => {
+      const yo = await alumno();
+      for (let i = 0; i < 40; i += 1) {
+        const res = await pedir(yo.token);
+        expect(res.statusCode, `pedido ${i + 1}`).toBe(200);
+      }
+      const excedido = await pedir(yo.token);
+      expect(excedido.statusCode).toBe(429);
+    });
+  });
+});

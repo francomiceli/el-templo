@@ -531,7 +531,10 @@ import {
 // 2026-11-30: 623 -> 624 por "Quitar" la foto de ficha (fase 219.1, plan 06):
 // DELETE /api/members/profile-photo/ficha, `tenant-scoped` (`assertTenant` +
 // `tenantValues` en el servicio).
-const ENTRADAS_BASELINE = 624;
+// 2026-12-01: 624 -> 625 por la tabla del Olimpo (fase 221, plan 04):
+// GET /api/members/aura/olimpo, `templo-module` de `templo-gamification`
+// (registrada dentro de `temploGamificationModule`).
+const ENTRADAS_BASELINE = 625;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -674,7 +677,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 624 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 625 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

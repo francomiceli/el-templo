@@ -20,7 +20,8 @@
 // rutas del regalo del alumno (`gift-member-routes.ts`): `GET /gifts/pending`,
 // `GET /gifts/candidates` y `POST /gifts`, y las tres del staff (`gift-admin-routes.ts`, bajo
 // `/api/admin/aura`): `POST /gifts` (regalo del profe, D-15) y `GET`/`PUT
-// /gift-settings` (valor del regalo del profe, D-11). La otra ruta clasificada
+// /gift-settings` (valor del regalo del profe, D-11). La fase 221 suma
+// `GET /api/members/aura/olimpo` (`olimpo-routes.ts`): la tabla del Olimpo. La otra ruta clasificada
 // `templo-gamification` en el manifiesto de tenancy es
 // `POST /api/bar-challenge/result` (Phase 115), que vive en la carpeta
 // `bar-challenge/` pero pertenece al mismo módulo Templo; por eso este archivo
@@ -36,6 +37,7 @@ import { auraCelebrationRoutes } from "./celebration-routes";
 import { auraGiftAdminRoutes } from "./gift-admin-routes";
 import { auraGiftMemberRoutes } from "./gift-member-routes";
 import { auraMemberRoutes } from "./member-routes";
+import { auraOlimpoRoutes } from "./olimpo-routes";
 import { streakMilestoneRewardHandler } from "./streak-reward";
 import { pricingAdjustHandler } from "./pricing-benefits";
 
@@ -46,6 +48,7 @@ export const temploGamificationModule: ModuleDef = {
     { plugin: auraMemberRoutes, prefix: "/api/members/aura" },
     { plugin: auraCelebrationRoutes, prefix: "/api/members/aura" },
     { plugin: auraGiftMemberRoutes, prefix: "/api/members/aura" },
+    { plugin: auraOlimpoRoutes, prefix: "/api/members/aura" },
     { plugin: auraGiftAdminRoutes, prefix: "/api/admin/aura" },
   ],
   // `filters` (pricing.adjust, plan 176-08): boarding pass + descuento AURA

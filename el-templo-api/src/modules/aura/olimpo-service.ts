@@ -1,0 +1,435 @@
+// Module: aura — lectura del Olimpo (fase 221, COM-01 a COM-05, D-06 a D-17)
+/**
+ * Arma la respuesta de `GET /api/members/aura/olimpo`: quién ve el Olimpo, qué
+ * sedes puede elegir, qué tablas y semanas hay, y la lista ya ordenada, con su
+ * puesto, la marca de empate, el corte en 10 y el puesto propio.
+ *
+ * Decisiones que implementa:
+ * - D-17 / 218 D-03 (reciprocidad): el servidor decide quién ve el Olimpo. Quien
+ *   no puede (oculto, menor, sin plan) recibe el motivo y NINGUNA lista: ni filas,
+ *   ni tablas, ni sedes, ni un nombre. Ese corte es lo PRIMERO que corre, antes de
+ *   leer sedes, alumnos o Aura: el orden de los pasos importa.
+ * - COM-05 / D-11: la lista sale de la intersección entre la suma de la semana y
+ *   `olimpoMemberRows` (la única puerta de privacidad). Nadie oculto, menor, sin
+ *   plan, del equipo o de otro país figura, aunque sume más Aura que todos.
+ * - D-06 / D-07 / D-14 / D-14b: puestos, empates y corte los reparte `rankOlimpo`.
+ *   La respuesta nunca trae más de `OLIMPO_BOARD_SIZE` filas.
+ * - D-15: el puesto propio se calcula para quien pide y para nadie más.
+ * - D-16 / DP-7: la semana pasada se calcula en el momento, con el mismo código.
+ * - DP-8: la semana empieza según la hora de la sede de quien mira.
+ * - DP-20: el equipo ve el Olimpo y no figura (`me` es null).
+ * - DP-22: el servidor arma las sedes que puede ver cada uno; una sede fuera de
+ *   esa lista es 403.
+ *
+ * Cada fila lleva solo nombre de pila, inicial, foto, Aura, puesto y marcas. Ningún
+ * id de usuario sale de acá.
+ */
+import { and, eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import type { MySql2Database } from "drizzle-orm/mysql2";
+import * as schema from "../../db/schema";
+import { resolveCommunityPhotos } from "../members/profile-photo-service";
+import {
+  getViewerCommunityState,
+  olimpoMemberRows,
+  type OlimpoMemberRow,
+} from "../scheduling/community-service";
+import { isMinor, olimpoAccess } from "../scheduling/community-visibility";
+import { BadRequestError, ForbiddenError } from "../shared/errors";
+import { membershipInEffectSql } from "../shared/membership";
+import { tenantWhere, type TenantContext } from "../shared/tenant";
+import { rankOlimpo } from "./olimpo-rank";
+import type { OlimpoQuery } from "./olimpo-schemas";
+import {
+  OLIMPO_BOARD_SIZE,
+  OLIMPO_TABLES,
+  olimpoTable,
+  type OlimpoTableDef,
+} from "./olimpo-tables";
+import { weeklyAuraTotals } from "./olimpo-totals";
+import {
+  OLIMPO_WEEK_KEYS,
+  olimpoWeekWindow,
+  type OlimpoWeekKey,
+  type OlimpoWeekWindow,
+} from "./olimpo-week";
+
+type DbInstance = MySql2Database<typeof schema>;
+
+/** Clave de la lista de todas las sedes del país. */
+export const OLIMPO_ALL_SCOPE = "todas";
+/** Nombre de la lista general (sin la palabra de la que se huye). */
+export const OLIMPO_ALL_SCOPE_NAME = "Todas las sedes";
+
+export type OlimpoAccessReasonCode = "ok" | "sin_plan" | "menor" | "oculto";
+
+export interface OlimpoScope {
+  key: string;
+  name: string;
+  mine: boolean;
+}
+
+export interface OlimpoRowView {
+  rank: number;
+  shared: boolean;
+  repeat: boolean;
+  firstName: string;
+  lastInitial: string | null;
+  photoUrl: string | null;
+  aura: number;
+  isMe: boolean;
+}
+
+export interface OlimpoMeView {
+  kind: "puesto" | "sin_aura" | "otra_sede";
+  rank: number | null;
+  aura: number;
+  tiedWith: number;
+  branchName: string | null;
+}
+
+export interface OlimpoBoardView {
+  rows: OlimpoRowView[];
+  cut: { more: number; aura: number } | null;
+  me: OlimpoMeView | null;
+}
+
+export interface OlimpoResponse {
+  access: { canSee: boolean; reason: OlimpoAccessReasonCode };
+  tables: Array<{ key: string; name: string; blurb: string; rule: string }>;
+  scopes: OlimpoScope[];
+  weeks: Array<{ key: OlimpoWeekKey; monday: string }>;
+  selected: { table: string; scope: string; week: OlimpoWeekKey } | null;
+  board: OlimpoBoardView | null;
+}
+
+/** Quien sumó esa semana Y puede figurar hoy en el Olimpo del país. */
+export interface OlimpoCountryEntry {
+  userId: number;
+  branchId: number | null;
+  aura: number;
+  lastAt: number;
+  lastId: number;
+}
+
+/**
+ * Los alumnos del país que sumaron Aura en la semana y pueden figurar, con su
+ * suma. La usa también el aviso del lunes (plan 12): por eso no recibe a quien
+ * mira.
+ *
+ * Orden: PRIMERO la suma de la semana (usa el índice de la migración 0368 y trae
+ * solo a quienes tuvieron movimientos), nos quedamos con los que tienen más de 0
+ * (D-04) y DESPUÉS se pide la visibilidad solo de ellos. Así no se leen todos los
+ * alumnos activos del país en cada pedido.
+ *
+ * `entries` es la intersección "tiene total Y está en la lista de miembros": es la
+ * compuerta real de privacidad. Quien suma pero no está en `members` (oculto,
+ * menor, sin plan, del equipo, de otro país o sin nombre de pila para mostrar)
+ * sigue sumando Aura, pero acá se descarta.
+ */
+export async function olimpoCountryEntries(
+  db: DbInstance,
+  ctx: TenantContext,
+  input: {
+    country: string;
+    timezone: string;
+    table: OlimpoTableDef;
+    week: OlimpoWeekKey;
+    now: Date;
+  },
+): Promise<{
+  window: OlimpoWeekWindow;
+  members: Map<number, OlimpoMemberRow>;
+  entries: OlimpoCountryEntry[];
+}> {
+  const window = olimpoWeekWindow(input.timezone, input.now, input.week);
+  const totals = await weeklyAuraTotals(db, ctx, input.table, window);
+
+  const withAura: number[] = [];
+  for (const [userId, total] of totals) {
+    if (total.aura > 0) withAura.push(userId);
+  }
+
+  const memberRows = await olimpoMemberRows(db, ctx, {
+    country: input.country,
+    now: input.now,
+    userIds: withAura,
+  });
+  // Sin nombre de pila no hay nada que mostrar: no figura (como si estuviera oculto).
+  const members = new Map<number, OlimpoMemberRow>(
+    memberRows
+      .filter((m) => m.firstName.trim() !== "")
+      .map((m) => [m.userId, m]),
+  );
+
+  const entries: OlimpoCountryEntry[] = [];
+  for (const userId of withAura) {
+    const member = members.get(userId);
+    const total = totals.get(userId);
+    if (!member || !total) continue;
+    entries.push({
+      userId,
+      branchId: member.branchId,
+      aura: total.aura,
+      lastAt: total.lastAt,
+      lastId: total.lastId,
+    });
+  }
+  return { window, members, entries };
+}
+
+/**
+ * Las sedes que puede elegir quien mira, en el orden en que se dibujan, y la que
+ * viene elegida. `branches` ya viene filtrado (país, activas, no virtuales).
+ *
+ * - Plan de una sede: la suya y "Todas las sedes".
+ * - Plan de todas las sedes o equipo: "Todas las sedes", la suya y las demás por
+ *   orden alfabético.
+ */
+export function olimpoScopes(input: {
+  branches: ReadonlyArray<{ id: number; name: string }>;
+  viewerBranchId: number | null;
+  allBranches: boolean;
+}): { scopes: OlimpoScope[]; defaultScope: string } {
+  const all: OlimpoScope = {
+    key: OLIMPO_ALL_SCOPE,
+    name: OLIMPO_ALL_SCOPE_NAME,
+    mine: false,
+  };
+  const own = input.branches.find((b) => b.id === input.viewerBranchId);
+  const mine: OlimpoScope | null = own
+    ? { key: String(own.id), name: own.name, mine: true }
+    : null;
+  const defaultScope = mine ? mine.key : OLIMPO_ALL_SCOPE;
+
+  if (!input.allBranches) {
+    return { scopes: mine ? [mine, all] : [all], defaultScope };
+  }
+  const others = input.branches
+    .filter((b) => b.id !== input.viewerBranchId)
+    .sort((a, b) => a.name.localeCompare(b.name, "es"))
+    .map<OlimpoScope>((b) => ({
+      key: String(b.id),
+      name: b.name,
+      mine: false,
+    }));
+  return {
+    scopes: mine ? [all, mine, ...others] : [all, ...others],
+    defaultScope,
+  };
+}
+
+function emptyResponse(reason: OlimpoAccessReasonCode): OlimpoResponse {
+  return {
+    access: { canSee: false, reason },
+    tables: [],
+    scopes: [],
+    weeks: [],
+    selected: null,
+    board: null,
+  };
+}
+
+export class OlimpoService {
+  constructor(private readonly fastify: FastifyInstance) {}
+
+  private get db(): DbInstance {
+    return this.fastify.db;
+  }
+
+  /** ¿Tiene una membresía en vigor de un plan que vale para todas las sedes? */
+  private async hasMultiBranchPlan(
+    ctx: TenantContext,
+    userId: number,
+  ): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: schema.subscriptions.id })
+      .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        and(
+          tenantWhere(schema.subscriptionPlans, ctx),
+          eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, ctx),
+          eq(schema.subscriptions.userId, userId),
+          eq(schema.subscriptionPlans.multiBranch, true),
+          membershipInEffectSql("subscriptions"),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  private async branchNameById(
+    ctx: TenantContext,
+    branchId: number,
+  ): Promise<string | null> {
+    const [row] = await this.db
+      .select({ name: schema.branches.name })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, ctx),
+          eq(schema.branches.id, branchId),
+        ),
+      )
+      .limit(1);
+    return row?.name ?? null;
+  }
+
+  async getBoard(
+    ctx: TenantContext,
+    userId: number,
+    query: OlimpoQuery,
+    now: Date = new Date(),
+  ): Promise<OlimpoResponse> {
+    // a y b. Quién mira y si puede ver. NADA más corre antes de este corte.
+    const state = await getViewerCommunityState(this.db, ctx, userId);
+    const access = olimpoAccess({
+      isStaff: state.isStaff,
+      hasPlanInEffect: state.hasPlanInEffect,
+      viewerIsMinor: isMinor(
+        state.defaultInput.dateOfBirth,
+        state.defaultInput.todayLocal,
+      ),
+      viewerInOlimpo: state.visibility.inOlimpo,
+    });
+    if (!access.canSeeOlimpo) return emptyResponse(access.reason);
+
+    // c. Sedes del país de quien mira: activas y no virtuales.
+    const branches = await this.db
+      .select({ id: schema.branches.id, name: schema.branches.name })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, ctx),
+          eq(schema.branches.country, state.branchCountry),
+          eq(schema.branches.isActive, true),
+          eq(schema.branches.isVirtual, false),
+        ),
+      );
+
+    // d y e. Qué sedes puede elegir (DP-22).
+    const allBranches =
+      state.isStaff || (await this.hasMultiBranchPlan(ctx, userId));
+    const { scopes, defaultScope } = olimpoScopes({
+      branches,
+      viewerBranchId: state.branchId,
+      allBranches,
+    });
+
+    // f. Selección.
+    const table = olimpoTable(query.tabla ?? OLIMPO_TABLES[0].key);
+    if (!table) throw new BadRequestError("Esa tabla no existe.");
+    const week: OlimpoWeekKey = query.semana ?? "esta";
+    const scope = query.sede ?? defaultScope;
+    if (!scopes.some((s) => s.key === scope)) {
+      throw new ForbiddenError("Esa tabla no está disponible.");
+    }
+
+    // g. Las dos semanas, con la hora de la sede de quien mira.
+    const weeks = OLIMPO_WEEK_KEYS.map((key) => ({
+      key,
+      monday: olimpoWeekWindow(state.branchTimezone, now, key).monday,
+    }));
+
+    // h. La lista del país y el recorte por sede.
+    const { members, entries } = await olimpoCountryEntries(this.db, ctx, {
+      country: state.branchCountry,
+      timezone: state.branchTimezone,
+      table,
+      week,
+      now,
+    });
+    const inScope =
+      scope === OLIMPO_ALL_SCOPE
+        ? entries
+        : entries.filter((e) => e.branchId === Number(scope));
+
+    // i. Puesto propio: el equipo no figura; en la lista de otra sede tampoco.
+    const lookingAtOtherBranch =
+      scope !== OLIMPO_ALL_SCOPE && Number(scope) !== state.branchId;
+    const meUserId = state.isStaff || lookingAtOtherBranch ? null : userId;
+
+    // j. Puestos, corte y puesto propio.
+    const ranked = rankOlimpo(inScope, {
+      size: OLIMPO_BOARD_SIZE,
+      meUserId,
+    });
+
+    // k. Fotos SOLO de las filas que se muestran.
+    const shownIds = ranked.rows.map((r) => r.userId);
+    const photos =
+      shownIds.length === 0
+        ? new Map<number, { url: string }>()
+        : await resolveCommunityPhotos(this.fastify, ctx, shownIds);
+
+    // l. Filas: el id de usuario no se copia a la salida.
+    const rows: OlimpoRowView[] = [];
+    for (const row of ranked.rows) {
+      const member = members.get(row.userId);
+      if (!member) continue;
+      rows.push({
+        rank: row.rank,
+        shared: row.shared,
+        repeat: row.repeat,
+        firstName: member.firstName,
+        lastInitial: member.lastInitial,
+        photoUrl: photos.get(row.userId)?.url ?? null,
+        aura: row.aura,
+        isMe: row.userId === userId,
+      });
+    }
+
+    // m. El puesto propio.
+    let me: OlimpoMeView | null;
+    if (state.isStaff) {
+      me = null;
+    } else if (lookingAtOtherBranch) {
+      const own = branches.find((b) => b.id === state.branchId);
+      const branchName =
+        own?.name ?? (await this.branchNameById(ctx, state.branchId));
+      me = {
+        kind: "otra_sede",
+        rank: null,
+        aura: 0,
+        tiedWith: 0,
+        branchName,
+      };
+    } else if (ranked.me) {
+      me = {
+        kind: "puesto",
+        rank: ranked.me.rank,
+        aura: ranked.me.aura,
+        tiedWith: ranked.me.tiedWith,
+        branchName: null,
+      };
+    } else {
+      me = {
+        kind: "sin_aura",
+        rank: null,
+        aura: 0,
+        tiedWith: 0,
+        branchName: null,
+      };
+    }
+
+    return {
+      access: { canSee: true, reason: "ok" },
+      tables: OLIMPO_TABLES.map(({ key, name, blurb, rule }) => ({
+        key,
+        name,
+        blurb,
+        rule,
+      })),
+      scopes,
+      weeks,
+      selected: { table: table.key, scope, week },
+      board: { rows, cut: ranked.cut, me },
+    };
+  }
+}
