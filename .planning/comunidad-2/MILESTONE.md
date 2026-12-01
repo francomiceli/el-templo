@@ -30,7 +30,7 @@ Que la comunidad tenga un lugar propio en la app (Ágora, con los encuentros y e
 | 220 | Barra de abajo: Oráculo (Guía y Planes en una sola sección), Ágora en el lugar de Guía | Sin discutir. Requiere sketch | D-06, D-15 |
 | 220.1 | Aura que invita: el regalo de un alumno vale 2 y quien regala suma 1; la tarjeta del encuentro en Mi Templo muestra de fondo el Aura de "Asisto"; la zona de la foto muestra el "+5" a quien todavía no la cargó | Sin discutir. Requiere sketch. Va antes de la 221 | D-17 |
 | 221 | Ágora: Olimpo de la semana y todos los encuentros | Sin discutir. Requiere sketch | D-07, D-08, D-09, D-15 |
-| 222 | Accionables para el profe | Sin discutir. Investigación lista en `research/` | D-12 |
+| 222 | Accionables para el profe | **Fuera de este milestone** (Franco, 2026-12-01): se hace después de publicar 218 a 221 en las tiendas. Sin discutir. Investigación lista en `research/` | D-12 |
 
 La fase 216 (idea "Pestaña Comunidad" del 2026-11-17) queda absorbida por la 221.
 

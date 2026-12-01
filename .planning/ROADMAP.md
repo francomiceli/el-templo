@@ -1565,7 +1565,7 @@ Plans:
 5. El diseño del fondo sale de un sketch elegido por Franco. El dorado sigue siendo solo para Aura
 6. Quien todavía no cargó su foto ve en la zona de la foto el "+5" de Aura que suma cargarla; quien ya la tiene no ve nada (AUR-04, sumado el 2026-12-01)
 
-**Plans:** sin planificar. Sin discutir: las preguntas abiertas están en D-17 (`.planning/comunidad-2/DECISIONES.md`), la primera es si el "+5" es el número real de cada encuentro (hoy 1 por defecto, de 0 a 5) o si todos pasan a dar 5. Requiere sketch
+**Plans:** sin planificar. Discuss cerrado el 2026-12-01 (`.planning/phases/220.1-aura-que-invita/220.1-CONTEXT.md`, D-01 a D-14): regalo de 2 y 1 para quien da, sin tope semanal de regalos recibidos, el fondo de "Asisto" muestra el Aura real del encuentro, "+5" de la foto en Mi Templo y Perfil. El diseño lo elige Claude (sketch 044) y Franco lo ajusta en la prueba
 
 ### Phase 221: Ágora — Olimpo de la semana y encuentros
 
@@ -1580,9 +1580,11 @@ Plans:
 4. El Olimpo respeta la respuesta del pop-up de consentimiento de la 219.1 y la parte "Olimpo" del Perfil
 5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
-**Plans:** sin planificar. Discuss cerrado el 2026-12-01 (`221-CONTEXT.md`, D-01 a D-27): dos tablas del Olimpo (Aura de la semana y Aura recibida de otros) pensadas para sumar más, empatados comparten puesto, general por país, encuentros de todo el país para todos, notificación el lunes. Sigue el sketch 043 y después el UI-SPEC. Falta que Franco confirme la lectura de D-19
+**Plans:** sin planificar. Discuss cerrado el 2026-12-01 (`221-CONTEXT.md`, D-01 a D-28): dos tablas del Olimpo ("Aura de la semana" y "Aura recibida") pensadas para sumar más, empatados comparten puesto con numeración que salta, 10 alumnos por tabla, general por país, encuentros de todo el país para todos (sin sedes convocadas), punto de aviso en Ágora y notificación el lunes. Sketch 043 elegido: variante D (encuentros primero, Olimpo en lista clara). UI-SPEC en curso
 
 ### Phase 222: Accionables para el profe
+
+**Fuera del milestone Comunidad 2** (Franco, 2026-12-01, milestone D-18): se hace después de publicar 218 a 221 en las tiendas. No planificar hasta entonces.
 
 **Goal**: En cada clase el profe ve qué hacer y con quién, en lugar de una lista de alumnos con etiquetas sueltas
 **Depends on**: nada del lado de la app. Requiere el discuss en profundidad sobre los grupos, con `.planning/comunidad-2/research/accionables-profes-buenas-practicas.md`

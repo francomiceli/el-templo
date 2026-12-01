@@ -75,6 +75,11 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
   - Los identificadores internos (COM-, EVT-, nombres de tablas y rutas) no cambian. Las pantallas del admin quedan fuera de esta regla (interpretación de Claude, sin confirmar).
   - Aviso: "Olimpo" se cruza con "Olympic", el escalón más alto de los niveles del documento Ágora, si algún día se hacen los niveles (D-11).
 
+## Corte del milestone (2026-12-01)
+
+- **D-18. La fase 222 (accionables para el profe) sale de este milestone.** Franco: "dejemos la 222 para luego de terminar este milestone, necesitamos buildear a tiendas todo lo demás antes". El milestone se cierra con las fases 218, 219, 219.1, 220, 220.1 y 221, que salen juntas a las tiendas. La 222 queda como lo primero de lo que sigue, con D-12 y su investigación tal como están.
+- **Cerrado el discuss de la 220.1 (2026-12-01)**, detalle en `.planning/phases/220.1-aura-que-invita/220.1-CONTEXT.md`: el regalo de alumno vale 2 y quien regala suma 1; se saca el tope de 2 regalos recibidos por semana; el fondo de "Asisto" muestra el Aura real de cada encuentro (el valor por defecto sigue en 1); el "+5" de la foto va en Mi Templo y en Perfil; el diseño lo elige Claude y se ajusta en la prueba.
+
 ## Aura que invita (sumado el 2026-11-30)
 
 - **D-17. Dos pedidos de Franco sumados al milestone mientras se ejecutaba la fase 220.** Franco: "agrego 2 cosas a este milestone, sé que está fuera de contexto pero agregalo donde quepa". Van en una fase propia, la **220.1**, antes de la 221 porque cambian cuánta Aura se suma por semana y eso mueve el Olimpo.
