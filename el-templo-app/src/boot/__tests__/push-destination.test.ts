@@ -37,9 +37,9 @@ describe('resolveTapRoute (D-03/D-04 — destino nuevo con fallback, nunca 404)'
   })
 
   it('destination app_section con sección curada conocida → su ruta', () => {
-    expect(
-      resolveTapRoute({ destination: 'app_section', destinationSection: 'referidos' }),
-    ).toBe('/mis-referidos')
+    expect(resolveTapRoute({ destination: 'app_section', destinationSection: 'referidos' })).toBe(
+      '/mis-referidos',
+    )
   })
 
   it('destination app_section con sección inventada cae al route (nunca 404)', () => {
@@ -53,9 +53,9 @@ describe('resolveTapRoute (D-03/D-04 — destino nuevo con fallback, nunca 404)'
   })
 
   it('destination app_section con la sección estirar → el player de estiramiento (Fase 213 D-12)', () => {
-    expect(
-      resolveTapRoute({ destination: 'app_section', destinationSection: 'estirar' }),
-    ).toBe('/training/estirar?from=push')
+    expect(resolveTapRoute({ destination: 'app_section', destinationSection: 'estirar' })).toBe(
+      '/training/estirar?from=push',
+    )
   })
 
   it('un build viejo que no conoce estirar cae al route de la plantilla (Fase 213 D-12)', () => {
@@ -80,5 +80,46 @@ describe('resolveTapRoute (D-03/D-04 — destino nuevo con fallback, nunca 404)'
 
   it('destination app_section sin destinationSection cae al route', () => {
     expect(resolveTapRoute({ destination: 'app_section', route: '/planes' })).toBe('/planes')
+  })
+
+  it('el aviso del lunes con destino mi_templo y la ruta de Ágora → la ruta (la app nueva abre Ágora)', () => {
+    expect(
+      resolveTapRoute({
+        destination: 'app_section',
+        destinationSection: 'mi_templo',
+        route: '/agora?semana=pasada&sedes=todas',
+      }),
+    ).toBe('/agora?semana=pasada&sedes=todas')
+  })
+
+  it('una ruta de Ágora con un parámetro de más cae a la sección (/mi-templo)', () => {
+    expect(
+      resolveTapRoute({
+        destination: 'app_section',
+        destinationSection: 'mi_templo',
+        route: '/agora?semana=pasada&sedes=todas&x=1',
+      }),
+    ).toBe('/mi-templo')
+  })
+
+  it('una ruta que sale de Ágora con ".." cae a la sección (/mi-templo)', () => {
+    expect(
+      resolveTapRoute({
+        destination: 'app_section',
+        destinationSection: 'mi_templo',
+        route: '/agora/../profile',
+      }),
+    ).toBe('/mi-templo')
+  })
+
+  it('la ruta de un encuentro y el WhatsApp de ventas siguen dando lo mismo', () => {
+    expect(
+      resolveTapRoute({
+        destination: 'app_section',
+        destinationSection: 'mi_templo',
+        route: '/encuentros/12',
+      }),
+    ).toBe('/encuentros/12')
+    expect(resolveTapRoute({ destination: 'whatsapp_sales' })).toBe('/contacto-ventas')
   })
 })

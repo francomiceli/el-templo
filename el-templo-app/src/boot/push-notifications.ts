@@ -7,6 +7,7 @@ import { useNotificationStore } from 'src/stores/useNotificationStore'
 import { useNotificationsInboxStore } from 'src/stores/useNotificationsInboxStore'
 import { api } from 'src/boot/axios'
 import { createLogger } from 'src/utils/logger'
+import { isAgoraPushRoute } from 'src/utils/agora-deep-link'
 import { APP_SECTIONS, CONTACT_SALES_ROUTE, FALLBACK_ROUTE } from 'src/config/destinations'
 
 const log = createLogger('PushNotificationsBoot')
@@ -19,10 +20,11 @@ const ENCUENTRO_ROUTE_RE = /^\/encuentros\/\d+$/
  * fijo de D-03/D-04 (nunca devuelve `undefined` ni una ruta vacía):
  * 1. `destination === 'whatsapp_sales'` → /contacto-ventas (con ?text= si
  *    vino `whatsappText`, que salta directo a WhatsApp, D-03).
- * 2. `route` con la forma exacta `/encuentros/<n>` (fase 219, Hallazgo 1) → la página del
- *    encuentro. Va ANTES del destino de sección: el servidor manda el aviso con destino
- *    `mi_templo` (la app vieja, que no tiene la página, abre Mi Templo) y, además, esta ruta
- *    (la app nueva abre la página). Cualquier otra ruta de `/encuentros` no pasa este paso.
+ * 2. `route` con la forma exacta `/encuentros/<n>` (fase 219, Hallazgo 1) o con una de las dos
+ *    formas de Ágora (fase 221, `isAgoraPushRoute`) → esa ruta. Va ANTES del destino de sección:
+ *    el servidor manda el aviso con destino `mi_templo` (la app vieja, que no tiene esas páginas,
+ *    abre Mi Templo) y, además, esta ruta (la app nueva abre la página). Cualquier otra ruta de
+ *    `/encuentros` o de `/agora` no pasa este paso.
  * 3. `destination === 'app_section'` con `destinationSection` conocida →
  *    la ruta curada de esa sección.
  * 4. `route` (compat app vieja / fallback server-side, D-04).
@@ -37,6 +39,10 @@ export function resolveTapRoute(data: Record<string, string> | undefined): strin
   }
 
   if (typeof data.route === 'string' && ENCUENTRO_ROUTE_RE.test(data.route)) {
+    return data.route
+  }
+
+  if (typeof data.route === 'string' && isAgoraPushRoute(data.route)) {
     return data.route
   }
 
