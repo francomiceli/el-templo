@@ -1,0 +1,36 @@
+import { pastCountText, upcomingCount } from 'src/constants/agora-copy'
+import type { PastEncuentro } from 'src/types/agora'
+import type { MemberEncuentro } from 'src/types/encuentros'
+import { longDateEs, relativeFutureLabel } from 'src/utils/encuentro-view'
+
+/**
+ * Textos y reglas puras de Ágora para los encuentros (fase 221, plan 14). Los del Olimpo viven en
+ * `olimpo-view.ts`. Acá no se ordena ni se filtra nada: la lista y su orden los manda el servidor.
+ */
+
+/** Rótulo de la distancia sobre la tarjeta ("hoy", "mañana", "en 5 días"), con la zona de su sede. */
+export function railKicker(e: MemberEncuentro, now: Date): string {
+  return relativeFutureLabel(e.date, now, e.timezone)
+}
+
+/** Contador al lado del título "Encuentros": "1 próximo" / "3 próximos"; sin nada que contar, `null`. */
+export function upcomingCountLabel(n: number): string | null {
+  return n > 0 ? upcomingCount(n) : null
+}
+
+/** "Sábado 28 de noviembre" (`longDateEs` con la inicial en mayúscula). */
+export function pastDateLine(date: string): string {
+  const text = longDateEs(date)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/**
+ * Cuántos de un encuentro que ya pasó: número fuerte y palabra. Con 0 no hay número y la frase va entera
+ * ("Nadie se anotó"). El servidor manda el número y cuál de los dos es; la app solo elige la palabra.
+ */
+export function pastCountView(item: PastEncuentro): { strong: string | null; text: string } {
+  return {
+    strong: item.count > 0 ? String(item.count) : null,
+    text: pastCountText(item.countKind, item.count),
+  }
+}

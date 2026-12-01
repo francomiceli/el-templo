@@ -1,0 +1,128 @@
+import { formatAura } from 'src/utils/aura-format'
+import type { OlimpoPeriodKey, OlimpoPeriodKind, PastCountKind } from 'src/types/agora'
+
+/**
+ * Fase 221: los textos de Ágora (encuentros que vienen, Olimpo y encuentros que ya pasaron).
+ *
+ * Los de la tarjeta del encuentro siguen en `encuentros-copy.ts`. El nombre, la bajada y la regla de cada tabla
+ * del Olimpo llegan de la API. Cada plan de la fase suma acá SOLO las claves que usa en ese mismo plan: un test
+ * exige que toda clave tenga un uso en `src/`.
+ *
+ * Lo que depende del período de la tabla (D-29) son funciones del tipo de período (`'week' | 'month'`), no
+ * claves de "la semana": una tabla mensual dice "Este mes", "Mes anterior", etc.
+ *
+ * [BORRADOR]: propuestas del UI-SPEC que Franco todavía no confirmó.
+ * - `AGORA_COPY.ruleCut` (la frase del corte de un empate)
+ * - `rowAria` y `meAria` (textos para lector de pantalla)
+ * - `meOtherBranch` ("Tu Aura suma en {sede}.")
+ * - `meNoAura` en la semana pasada y en el mes ("sin Aura esa semana", "sin Aura ese mes")
+ * - todo lo mensual de D-29: `periodTitle` / `periodGroupAria` / `periodPrevAria` / `periodNextAria` /
+ *   `periodRuleReset` / `meNoRankAria` con `'month'`
+ */
+
+/** Textos fijos de la fila propia y de la regla. */
+export const AGORA_COPY = {
+  /** La fila propia dice "Vos" (el mismo texto de `attendeeName`). */
+  me: 'Vos',
+  ruleTie: 'Si dos tienen la misma Aura, comparten el puesto.',
+  ruleCut:
+    'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.', // [BORRADOR]
+} as const
+
+/** "1.º", "2.º": el puesto que manda el servidor. */
+export function rankLabel(n: number): string {
+  return `${n}.º`
+}
+
+/** Línea del corte (D-14b): "y 15 más con 2 de Aura". */
+export function moreTied(n: number, aura: number): string {
+  return `y ${formatAura(n)} más con ${formatAura(aura)} de Aura`
+}
+
+/** Fila de un alumno para el lector de pantalla. Con empate dice "compartido". */
+export function rowAria(input: {
+  rank: number
+  name: string
+  aura: number
+  shared: boolean
+}): string {
+  const place = input.shared ? `Puesto ${input.rank}, compartido` : `Puesto ${input.rank}`
+  return `${place}: ${input.name}, ${formatAura(input.aura)} de Aura`
+}
+
+/** Fila propia empatada: "con 1 más" / "con 16 más". */
+export function meTied(n: number): string {
+  return `con ${formatAura(n)} más`
+}
+
+/** Fila propia mirando la tabla de otra sede (Propuesta 4). */
+export function meOtherBranch(sede: string): string {
+  return `Tu Aura suma en ${sede}.` // [BORRADOR]
+}
+
+/** Fila propia para el lector de pantalla, con puesto. */
+export function meAria(input: { rank: number; aura: number; tiedWith: number }): string {
+  const place =
+    input.tiedWith > 0
+      ? `Tu puesto: ${input.rank}, compartido con ${formatAura(input.tiedWith)} más`
+      : `Tu puesto: ${input.rank}`
+  return `${place}, ${formatAura(input.aura)} de Aura`
+}
+
+// ── Lo que depende del período de la tabla (D-29) ───────────────────────────
+
+/** Rótulo del centro de la barra: "Esta semana", "Semana pasada", "Este mes", "Mes pasado". */
+export function periodTitle(kind: OlimpoPeriodKind, key: OlimpoPeriodKey): string {
+  if (kind === 'month') return key === 'esta' ? 'Este mes' : 'Mes pasado' // [BORRADOR]
+  return key === 'esta' ? 'Esta semana' : 'Semana pasada'
+}
+
+export function periodGroupAria(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Mes del Olimpo' : 'Semana del Olimpo'
+}
+
+export function periodPrevAria(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Mes anterior' : 'Semana anterior'
+}
+
+export function periodNextAria(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Mes siguiente' : 'Semana siguiente'
+}
+
+/** Última frase del tooltip: cuándo se reinicia la tabla. */
+export function periodRuleReset(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Se reinicia el día 1 de cada mes.' : 'Se reinicia cada lunes.'
+}
+
+/** Fila propia sin Aura: "sin Aura todavía" (período en curso) o "sin Aura esa semana" / "ese mes". */
+export function meNoAura(kind: OlimpoPeriodKind, key: OlimpoPeriodKey): string {
+  if (key === 'esta') return 'sin Aura todavía'
+  return kind === 'month' ? 'sin Aura ese mes' : 'sin Aura esa semana'
+}
+
+/** Fila propia sin puesto, para el lector de pantalla. */
+export function meNoRankAria(kind: OlimpoPeriodKind): string {
+  return kind === 'month'
+    ? 'Todavía no tenés puesto este mes'
+    : 'Todavía no tenés puesto esta semana'
+}
+
+// ── Encuentros ──────────────────────────────────────────────────────────────
+
+/** Al lado del título "Encuentros": "1 próximo" / "3 próximos". */
+export function upcomingCount(n: number): string {
+  return n === 1 ? '1 próximo' : `${n} próximos`
+}
+
+/**
+ * Lo que va después del número en un encuentro que ya pasó. Con 0 es la frase entera, sin número:
+ * "Nadie se anotó" / "Nadie fue".
+ */
+export function pastCountText(kind: PastCountKind, n: number): string {
+  if (kind === 'fueron') {
+    if (n === 0) return 'Nadie fue'
+    return n === 1 ? 'fue' : 'fueron'
+  }
+  if (n === 0) return 'Nadie se anotó'
+  return n === 1 ? 'anotado' : 'anotados'
+}
