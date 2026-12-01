@@ -7,6 +7,7 @@
  *     de lo que queda afuera; un canje no resta; la reversa de asistencia sí.
  *   - Tabla "recibida": solo el regalo recibido y su anulación; el punto de
  *     quien regala no entra.
+ *   - Tabla "mes" (D-29): suma lo mismo que "semana" en una ventana de un mes.
  *   - Bordes (D-05): `from` entra, un segundo antes no, `to` no entra.
  *   - `lastAt` / `lastId` (D-14b): el último movimiento CONTADO.
  *   - Aislamiento: otro gimnasio no se suma.
@@ -52,6 +53,10 @@ import {
   olimpoWeekWindow,
   type OlimpoWeekWindow,
 } from "../../src/modules/aura/olimpo-week";
+import {
+  olimpoMonthWindow,
+  type OlimpoPeriodWindow,
+} from "../../src/modules/aura/olimpo-period";
 import {
   weeklyAuraTotals,
   weeklyAuraTotalsQuery,
@@ -108,6 +113,9 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
   let pasada: OlimpoWeekWindow;
   let semana: OlimpoTableDef;
   let recibida: OlimpoTableDef;
+  let mes: OlimpoTableDef;
+  let mesEsta: OlimpoPeriodWindow;
+  let mesPasada: OlimpoPeriodWindow;
   let secondTenantUsed = false;
   let refSeq = 900000;
 
@@ -122,9 +130,13 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
     pasada = olimpoWeekWindow(tz, now, "pasada");
     const s = olimpoTable("semana");
     const r = olimpoTable("recibida");
-    if (!s || !r) throw new Error("Faltan las tablas del Olimpo");
+    const m = olimpoTable("mes");
+    if (!s || !r || !m) throw new Error("Faltan las tablas del Olimpo");
     semana = s;
     recibida = r;
+    mes = m;
+    mesEsta = olimpoMonthWindow(tz, now, "esta");
+    mesPasada = olimpoMonthWindow(tz, now, "pasada");
   });
 
   beforeEach(async () => {
@@ -182,7 +194,7 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
 
   async function totales(
     table: OlimpoTableDef,
-    window: OlimpoWeekWindow = esta,
+    window: { from: Date; to: Date } = esta,
   ): Promise<Map<number, OlimpoTotal>> {
     return weeklyAuraTotals(app.db, ENC_CTX, table, window);
   }
@@ -400,6 +412,183 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
         lastAt: jueves.getTime(),
         lastId: idJueves,
       });
+    });
+  });
+
+  // ── Tabla "Aura del mes" (D-29) ────────────────────────────────────────────
+
+  describe('tabla "mes" (D-29)', () => {
+    /** Mediodía local del día `dia` (YYYY-MM-DD). */
+    const enDia = (dia: string): Date => buildClassDateTime(dia, "12:00", tz);
+
+    it.each(OLIMPO_WEEK_SOURCES.map((t) => [t]))(
+      "cuenta una fila positiva de tipo %s dentro del mes",
+      async (sourceType) => {
+        const u = await alumno();
+        await fila(u, {
+          sourceType,
+          amount: 7,
+          referenceType: "prueba-221",
+          createdAt: enDia(addDays(mesEsta.start, 3)),
+        });
+        const t = await totales(mes, mesEsta);
+        expect(t.get(u)?.aura).toBe(7);
+      },
+    );
+
+    it.each(EXCLUDED_SOURCES.map((t) => [t]))(
+      "no cuenta una fila de tipo %s (queda afuera, igual que en la semanal)",
+      async (sourceType) => {
+        const u = await alumno();
+        await fila(u, {
+          sourceType,
+          amount: 9,
+          referenceType: null,
+          createdAt: enDia(addDays(mesEsta.start, 3)),
+        });
+        const t = await totales(mes, mesEsta);
+        expect(t.has(u)).toBe(false);
+      },
+    );
+
+    it("la reversa de una asistencia resta y el punto de quien regala cuenta (a diferencia de 'recibida')", async () => {
+      const reversa = await alumno();
+      await fila(reversa, {
+        sourceType: "attendance",
+        amount: 5,
+        referenceType: "attendance",
+        createdAt: enDia(addDays(mesEsta.start, 1)),
+      });
+      await fila(reversa, {
+        sourceType: "manual_adjustment",
+        amount: -5,
+        referenceType: ATTENDANCE_REVERSAL_REFERENCE,
+        createdAt: enDia(addDays(mesEsta.start, 2)),
+      });
+      const quienRegala = await alumno();
+      await fila(quienRegala, {
+        sourceType: "social",
+        amount: 1,
+        referenceType: GIFT_REFERENCE.giver,
+        createdAt: enDia(addDays(mesEsta.start, 2)),
+      });
+
+      const t = await totales(mes, mesEsta);
+      expect(t.get(reversa)?.aura).toBe(0);
+      expect(t.get(quienRegala)?.aura).toBe(1);
+      expect((await totales(recibida, mesEsta)).has(quienRegala)).toBe(false);
+    });
+
+    it("suma el mes entero: los días 1, 15 y el último dan 18", async () => {
+      const u = await alumno();
+      for (const [dia, amount] of [
+        [mesEsta.start, 5],
+        [addDays(mesEsta.start, 14), 6],
+        [mesEsta.end, 7],
+      ] as const) {
+        await fila(u, {
+          sourceType: "attendance",
+          amount,
+          createdAt: enDia(dia),
+        });
+      }
+      const t = await totales(mes, mesEsta);
+      expect(t.get(u)?.aura).toBe(18);
+    });
+
+    it("una fila exactamente en `from` cuenta; un segundo antes y exactamente en `to` no", async () => {
+      const enFrom = await alumno();
+      const antes = await alumno();
+      const enTo = await alumno();
+      await fila(enFrom, {
+        sourceType: "attendance",
+        amount: 5,
+        createdAt: mesEsta.from,
+      });
+      await fila(antes, {
+        sourceType: "attendance",
+        amount: 5,
+        createdAt: new Date(mesEsta.from.getTime() - 1000),
+      });
+      await fila(enTo, {
+        sourceType: "attendance",
+        amount: 5,
+        createdAt: mesEsta.to,
+      });
+
+      const deEste = await totales(mes, mesEsta);
+      expect(deEste.get(enFrom)?.aura).toBe(5);
+      expect(deEste.has(antes)).toBe(false);
+      expect(deEste.has(enTo)).toBe(false);
+      expect((await totales(mes, mesPasada)).get(antes)?.aura).toBe(5);
+    });
+
+    it("el mes pasado y este mes no se mezclan", async () => {
+      const soloPasado = await alumno();
+      const soloEste = await alumno();
+      await fila(soloPasado, {
+        sourceType: "attendance",
+        amount: 5,
+        createdAt: enDia(addDays(mesPasada.start, 4)),
+      });
+      await fila(soloEste, {
+        sourceType: "attendance",
+        amount: 6,
+        createdAt: enDia(addDays(mesEsta.start, 4)),
+      });
+
+      const deEste = await totales(mes, mesEsta);
+      expect(deEste.has(soloPasado)).toBe(false);
+      expect(deEste.get(soloEste)?.aura).toBe(6);
+      const dePasado = await totales(mes, mesPasada);
+      expect(dePasado.has(soloEste)).toBe(false);
+      expect(dePasado.get(soloPasado)?.aura).toBe(5);
+    });
+
+    it("lastAt y lastId son los del último movimiento contado del mes, y una fila posterior que queda afuera no los mueve", async () => {
+      const u = await alumno();
+      const dia1 = enDia(mesEsta.start);
+      const ultimo = enDia(mesEsta.end);
+      await fila(u, { sourceType: "attendance", amount: 5, createdAt: dia1 });
+      const idUltimo = await fila(u, {
+        sourceType: "training_completion",
+        amount: 3,
+        createdAt: ultimo,
+      });
+      await fila(u, {
+        sourceType: "streak_bonus",
+        amount: 10,
+        createdAt: new Date(ultimo.getTime() + 60 * 1000),
+      });
+
+      const total = (await totales(mes, mesEsta)).get(u);
+      expect(total).toEqual({
+        aura: 8,
+        lastAt: ultimo.getTime(),
+        lastId: idUltimo,
+      });
+    });
+
+    it("no suma las filas de otro gimnasio", async () => {
+      const templo = await alumno();
+      await fila(templo, {
+        sourceType: "attendance",
+        amount: 5,
+        createdAt: enDia(addDays(mesEsta.start, 1)),
+      });
+      const gym2 = await seedSecondTenant(app);
+      secondTenantUsed = true;
+      const socio = gym2.socios[0];
+      await fila(socio.id, {
+        sourceType: "attendance",
+        amount: 5,
+        createdAt: enDia(addDays(mesEsta.start, 1)),
+        tenantId: TENANT_DOS,
+      });
+
+      const deTemplo = await totales(mes, mesEsta);
+      expect(deTemplo.get(templo)?.aura).toBe(5);
+      expect(deTemplo.has(socio.id)).toBe(false);
     });
   });
 
@@ -623,6 +812,25 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
       ENC_CTX,
       semana,
       esta,
+    ).toSQL();
+    const [rows] = (await app.dbPool.query(`EXPLAIN ${text}`, params)) as [
+      Array<RowDataPacket & { possible_keys: string | null }>,
+      unknown,
+    ];
+    expect(rows.length).toBeGreaterThan(0);
+    const possible = rows
+      .map((r) => r.possible_keys ?? "")
+      .join(",")
+      .split(",");
+    expect(possible).toContain("idx_aura_transactions_tenant_created");
+  });
+
+  it('EXPLAIN con la tabla "mes" y la ventana del mes: la consulta también puede usar el índice (D-29)', async () => {
+    const { sql: text, params } = weeklyAuraTotalsQuery(
+      app.db,
+      ENC_CTX,
+      mes,
+      mesEsta,
     ).toSQL();
     const [rows] = (await app.dbPool.query(`EXPLAIN ${text}`, params)) as [
       Array<RowDataPacket & { possible_keys: string | null }>,

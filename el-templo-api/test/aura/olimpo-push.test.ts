@@ -16,6 +16,7 @@
  *   Canales: sin teléfono solo bandeja; con "motivación" apagada, nada.
  *   Países y gimnasios: España a su hora sin tocar Argentina; otro gimnasio no
  *     cruza; sin el módulo de Aura no sale nada.
+ *   D-29: la tabla mensual no cambia el aviso (sigue con la semana que terminó).
  *
  * COMO CORRERLO
  * -------------
@@ -49,6 +50,7 @@ import {
 } from "../../src/modules/shared/tenant";
 import {
   addDays,
+  addMonths,
   buildClassDateTime,
   todayInTz,
 } from "../../src/modules/shared/date-utils";
@@ -842,6 +844,78 @@ describe("Fase 221-12: aviso del lunes del Olimpo", () => {
         await setModuleFlag(app, TENANT_DOS, "templo-gamification", false);
         await borrarClaves(ctx2);
       }
+    });
+  });
+
+  // ── La tabla mensual no cambia el aviso (D-29) ─────────────────────────────
+
+  describe("la tabla mensual no cambia el aviso (D-29)", () => {
+    it("con 999 de Aura en el mes y ninguna en la semana cerrada, solo recibe quien sumó esa semana", async () => {
+      // El primer lunes entre los días 15 y 21 del MES SIGUIENTE: siempre en el futuro
+      // y con la semana que termina entera adentro de ese mes.
+      const primero = addMonths(`${today.slice(0, 7)}-01`, 1);
+      const quince = addDays(primero, 14);
+      const lunesDeSemana = giftWeekRange(quince).start;
+      const lunesMes =
+        lunesDeSemana < quince ? addDays(lunesDeSemana, 7) : lunesDeSemana;
+      const cerrada = addDays(lunesMes, -7);
+      const primeroDelMesDelAviso = `${lunesMes.slice(0, 7)}-01`;
+      const ahora = buildClassDateTime(lunesMes, "10:05", tz);
+      const alMediodia = (dia: string) => buildClassDateTime(dia, "12:00", tz);
+
+      const w = await alumno();
+      const m = await alumno();
+      const e = await alumno();
+      await fila(w.id, 50, alMediodia(addDays(cerrada, 2)));
+      // Último día del mes anterior: "mes pasado" de la tabla mensual, fuera de la semana.
+      await fila(m.id, 999, alMediodia(addDays(primeroDelMesDelAviso, -1)));
+      // Día 2 del mes del aviso: "este mes" de la tabla mensual, fuera de la semana.
+      await fila(e.id, 999, alMediodia(addDays(primeroDelMesDelAviso, 1)));
+
+      const res = await correr(ahora);
+
+      expect(res.queued).toBe(1);
+      const todos = await avisos();
+      expect(todos.map((a) => a.userId)).toEqual([w.id]);
+      const aviso = await avisoDe(w);
+      expect(aviso.body).toContain("puesto 1");
+      expect(aviso.body).toContain("50 de Aura");
+      expect(aviso.route).toBe(OLIMPO_NOTICE_ROUTE);
+      expect(aviso.route).toBe("/agora?semana=pasada&sedes=todas");
+      expect(aviso.destinationType).toBe("app_section");
+      expect(aviso.destinationSection).toBe("mi_templo");
+      expect(await claveDe(olimpoNoticeSettingKey("AR", tz))).toBe(cerrada);
+
+      // Cada quien en la pantalla: el puesto de W es el del aviso, y los 999 viven
+      // en la tabla mensual (el caso no es trivial).
+      const servicio = new OlimpoService(app);
+      const pantalla = await servicio.getBoard(
+        ENC_CTX,
+        w.id,
+        { tabla: "semana", sede: "todas", periodo: "pasada" },
+        ahora,
+      );
+      expect(pantalla.board?.me?.rank).toBe(puestoDe(aviso));
+      const delMesPasado = await servicio.getBoard(
+        ENC_CTX,
+        w.id,
+        { tabla: "mes", sede: "todas", periodo: "pasada" },
+        ahora,
+      );
+      expect(delMesPasado.board?.rows.map((r) => r.firstName)).toEqual([
+        m.nombre,
+      ]);
+      const delMesEste = await servicio.getBoard(
+        ENC_CTX,
+        w.id,
+        { tabla: "mes", sede: "todas", periodo: "esta" },
+        ahora,
+      );
+      // Este mes: el de 999 y, atrás, el de 50 (la semana cerrada cae dentro del mes).
+      expect(delMesEste.board?.rows.map((r) => r.firstName)).toEqual([
+        e.nombre,
+        w.nombre,
+      ]);
     });
   });
 });
