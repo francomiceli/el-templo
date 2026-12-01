@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 043 · Ágora: el Olimpo y los encuentros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<style>
+  /* ───────── Base del sketch (no es diseño de la app) ───────── */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-top: 136px; background: #e3ddd3; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  button { font-family: inherit; cursor: pointer; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font-family: system-ui, sans-serif; font-size: 12.5px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .row + .row { margin-top: 8px; }
+  .vtab { border: 1px solid #d9cfc1; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; color: #3d3732; }
+  .vtab.on { background: #96593a; border-color: #96593a; color: #fff; }
+  .ctl { display: inline-flex; align-items: center; gap: 4px; color: #6b6459; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  .stage { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; padding: 18px 12px 30px; }
+  .colx { width: 390px; }
+  .colx h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; }
+  .colx p.sub { margin: 0 auto 12px; font: 12px/1.4 system-ui; color: #666; text-align: center; min-height: 50px; max-width: 370px; }
+  .notes { max-width: 980px; margin: 0 auto 60px; padding: 0 16px; font: 13px/1.5 system-ui; color: #4a443b; }
+  .notes b { color: #2c2318; }
+
+  /* ───────── Teléfono: iPhone 390×844 con barra de estado y franja de abajo ───────── */
+  .phone { position: relative; width: 390px; max-width: 100%; height: 844px; border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 10px #1d1a17, 0 20px 50px rgba(0,0,0,.25); background: #f2ede5; display: flex; flex-direction: column; isolation: isolate; }
+  .sb { flex: none; height: 47px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 9px; background: #96593a; color: #fff; font: 600 15px system-ui, sans-serif; z-index: 21; }
+  .sb .mi { font-size: 17px; margin-left: 5px; }
+  .appbar { flex: none; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); box-shadow: 0 2px 6px rgba(0,0,0,.18); z-index: 20; color: #fff; }
+  .appbar img.lg { width: 30px; height: 30px; }
+  .appbar img.tt { height: 17px; }
+  .appbar .sp { flex: 1; }
+  .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; }
+  .stack { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .pg { flex: 1; overflow-y: auto; scrollbar-width: none; position: relative; }
+  .pg::-webkit-scrollbar { display: none; }
+  .safe { flex: none; height: 34px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); display: grid; place-items: center; z-index: 30; }
+  .safe i { width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.75); }
+  .tb { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); box-shadow: 0 -2px 8px rgba(0,0,0,.2); z-index: 30; }
+  .tb span.t { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #f2ede5; font: 500 10px 'Geologica', sans-serif; letter-spacing: .02em; }
+  .tb .ic { position: relative; z-index: 0; width: 26px; height: 26px; display: grid; place-items: center; }
+  .tb .ic img { width: 26px; height: 26px; opacity: .9; }
+  .tb .t.on { color: #fff; font-weight: 700; }
+  .tb .t.on .ic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 58px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.2); transform: translate(-50%, -50%); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #f0e6d6; box-shadow: 0 0 0 2px #7e4529; }
+  .tb .dot { position: absolute; top: 4px; right: calc(50% - 16px); }
+
+  /* ───────── Piezas que ya existen en la app ───────── */
+  .cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font: 600 15px 'Geologica', sans-serif; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(126,69,41,.35), inset 0 1px 0 rgba(255,255,255,.18); white-space: nowrap; }
+  .cta .mi { font-size: 18px; }
+  .cta--sec { background: #fff; color: #96593a; border: 1.5px solid #96593a; box-shadow: none; }
+  .av { display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden; flex: none; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font: 700 12px 'Montserrat', sans-serif; }
+  .av svg { width: 100%; height: 100%; display: block; }
+  .faces { display: inline-flex; align-items: center; flex: none; }
+  .faces .av { box-shadow: 0 0 0 2px var(--ring, #fff); }
+  .faces .av + .av { margin-left: -8px; }
+  .gold { font-style: normal; color: #c9a227; }
+
+  /* Tarjeta del encuentro: la A "La plaza" del sketch 039, tal cual. Cambia solo la primera línea. */
+  .a-card { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); overflow: hidden; }
+  .a-card__head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; white-space: nowrap; }
+  .mt-title { font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .a-new { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: #2c2318; color: #f0e6d6; font: 600 11px 'Geologica', sans-serif; }
+  .a-aura { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 999px; background: #f6efdc; color: #7d6520; font: 700 12px 'Montserrat', sans-serif; }
+  .a-card__body { display: flex; gap: 12px; padding: 10px 16px 12px; }
+  .a-thumb { position: relative; flex: none; width: 78px; height: 78px; border-radius: 12px; overflow: hidden; background: #d9cfc1; }
+  .a-thumb > svg, .a-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .a-thumb .d { position: absolute; left: 6px; top: 6px; min-width: 34px; border-radius: 7px; background: #fff; text-align: center; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .a-thumb .d i { display: block; font: 700 8.5px 'Montserrat', sans-serif; letter-spacing: .08em; background: #96593a; color: #fff; padding: 1px 0; font-style: normal; }
+  .a-thumb .d b { display: block; font: 800 15px/1.25 'Montserrat', sans-serif; }
+  .a-info { min-width: 0; flex: 1; }
+  .a-info h3 { margin: 0; font: 700 17px/1.2 'Montserrat', sans-serif; }
+  .a-info p { margin: 4px 0 0; font-size: 13px; color: #5f584d; display: flex; align-items: center; gap: 4px; }
+  .a-info p .mi { font-size: 15px; color: #96593a; }
+  .a-card__foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid #f0e8dc; min-height: 66px; }
+  .a-going { font-size: 13px; color: #5f584d; line-height: 1.25; white-space: nowrap; }
+  .a-going b { font: 800 15px 'Montserrat', sans-serif; color: #2c2318; }
+  .a-card__foot .cta { margin-left: auto; }
+
+  /* Encuentros que ya pasaron: fila baja */
+  .past { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+  .past + .past { border-top: 1px solid #e5dbcd; }
+  .past .th { position: relative; flex: none; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; filter: saturate(.55); opacity: .85; }
+  .past .th > svg, .past .th > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .past b { display: block; font: 700 14.5px/1.2 'Montserrat', sans-serif; }
+  .past span { display: block; margin-top: 2px; font-size: 12.5px; color: #6b6459; }
+  .past .n { margin-left: auto; text-align: right; font-size: 12.5px; color: #5f584d; white-space: nowrap; }
+  .past .n b { font: 800 15px 'Montserrat', sans-serif; color: #2c2318; }
+  .empty { padding: 22px 18px; border-radius: 16px; border: 1.5px dashed #cdbfa9; text-align: center; font-size: 14px; line-height: 1.45; color: #5f584d; }
+  .empty b { display: block; margin-bottom: 4px; font: 700 15px 'Montserrat', sans-serif; color: #2c2318; }
+
+  /* La regla en un tooltip (D-18) */
+  .tipb { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: inherit; padding: 0; vertical-align: middle; }
+  .tipb .mi { font-size: 19px; }
+  .tip { position: absolute; z-index: 40; top: 34px; left: 50%; width: 268px; transform: translateX(-50%); padding: 12px 14px; border-radius: 12px; background: #2c2318; color: #f2ede5; font: 400 13px/1.45 'Geologica', sans-serif; letter-spacing: 0; text-transform: none; text-align: left; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .tip::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; background: #2c2318; transform: translateX(-50%) rotate(45deg); }
+  .tip b { color: #fff; font-weight: 600; }
+  .tip.l { left: -8px; transform: none; } .tip.l::before { left: 22px; transform: rotate(45deg); }
+  .tip.r { left: auto; right: -24px; transform: none; } .tip.r::before { left: auto; right: 32px; transform: rotate(45deg); }
+  .tip.r2 { left: auto; right: -64px; transform: none; } .tip.r2::before { left: auto; right: 72px; transform: rotate(45deg); }
+
+  /* Fila propia (D-15) y cartel de quien no participa (D-17): cada variante les da su material */
+  .me { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; }
+  .me .p { font: 800 15px 'Montserrat', sans-serif; white-space: nowrap; }
+  .me .nm { flex: 1; min-width: 0; font: 600 14.5px 'Geologica', sans-serif; }
+  .me .au { font: 800 16px 'Montserrat', sans-serif; white-space: nowrap; }
+  .join { text-align: center; }
+  .join h4 { margin: 0; }
+  .join p { margin: 8px 0 14px; font-size: 14px; line-height: 1.45; }
+
+  /* ══════════════ A · LA ESCALINATA (Olimpo arriba, una sola pantalla; mármol claro) ══════════════ */
+  .vA .pg { background: linear-gradient(180deg, #f7f1e6 0%, #f2ede5 320px); padding: 0 16px 24px; }
+  .vA .fronton { position: relative; margin: 14px -16px 0; height: 62px; }
+  .vA .fronton svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .vA .fronton h1 { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font: 700 17px 'Cinzel', serif; letter-spacing: .34em; text-indent: .34em; color: #7e4529; }
+  .vA .wk { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 13px; color: #5f584d; }
+  .vA .wk button { border: 0; background: none; padding: 6px 4px; font: 500 13px 'Geologica', sans-serif; color: #8a7f70; }
+  .vA .wk button.on { color: #2c2318; font-weight: 700; border-bottom: 2px solid #96593a; }
+  .vA .tbl { display: flex; gap: 8px; margin-top: 10px; }
+  .vA .tbl button { flex: 1; min-height: 44px; border-radius: 12px; border: 1.5px solid #dccbad; background: rgba(255,255,255,.6); color: #5f584d; font: 600 13.5px 'Geologica', sans-serif; }
+  .vA .tbl button.on { background: #96593a; border-color: #96593a; color: #fff; box-shadow: 0 4px 12px rgba(126,69,41,.28); }
+  .vA .tname { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 10px; font-size: 12.5px; color: #6b6459; }
+  .vA .sc { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; justify-content: center; }
+  .vA .sc.many { justify-content: flex-start; margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+  .vA .sc button { flex: none; height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid #d9cbb3; background: #fff; color: #5f584d; font: 500 13px 'Geologica', sans-serif; }
+  .vA .sc button.on { background: #2c2318; border-color: #2c2318; color: #f0e6d6; font-weight: 600; }
+  .vA .steps { margin-top: 14px; display: flex; flex-direction: column; align-items: center; }
+  .vA .step { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 12px 7px 10px; background: linear-gradient(180deg, #fffdf9 0%, #f3ead9 100%); border: 1px solid #d9c8a9; border-bottom-width: 3px; border-bottom-color: #c3ad88; margin-top: -1px; }
+  .vA .step:first-child { min-height: 64px; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, #fff 0%, #f6ecd8 100%); }
+  .vA .step:last-child { border-radius: 0 0 10px 10px; }
+  .vA .step .p { flex: none; width: 34px; text-align: center; font: 700 15px 'Cinzel', serif; color: #7e4529; }
+  .vA .step:first-child .p { font-size: 19px; }
+  .vA .step .who { flex: 1; min-width: 0; font: 600 13.5px/1.25 'Geologica', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vA .step .who small { display: block; font: 400 12px 'Geologica', sans-serif; color: #6b6459; }
+  .vA .step .au { flex: none; font: 800 15px 'Montserrat', sans-serif; color: #2c2318; }
+  .vA .step.mine { background: linear-gradient(180deg, #fff6e2 0%, #f3e2bd 100%); }
+  .vA .me { margin-top: 12px; border-radius: 12px; background: linear-gradient(135deg, #96593a 0%, #7e4529 100%); color: #fff; box-shadow: 0 6px 16px rgba(126,69,41,.3); }
+  .vA .me .au .gold { color: #f6d98a; }
+  .vA .sec { margin: 26px 0 10px; display: flex; align-items: center; gap: 12px; font: 700 14px 'Cinzel', serif; letter-spacing: .26em; text-transform: uppercase; color: #7e4529; }
+  .vA .sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #b98a66, transparent); }
+  .vA .list { display: flex; flex-direction: column; gap: 12px; }
+  .vA .sub2 { margin: 18px 0 2px; font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #8a7f70; }
+  .vA .join { margin-top: 14px; padding: 22px 20px; border-radius: 14px; background: linear-gradient(180deg, #fffdf9, #f3ead9); border: 1px solid #d9c8a9; border-bottom: 3px solid #c3ad88; }
+  .vA .join h4 { font: 700 17px 'Cinzel', serif; letter-spacing: .06em; color: #7e4529; }
+  .vA .join p { color: #5f584d; }
+
+  /* ══════════════ B · LAS TABLILLAS (dos pestañas: Olimpo y Encuentros; lista clara) ══════════════ */
+  .vB .tabs { flex: none; display: flex; background: #fff; border-bottom: 1px solid #e5dbcd; z-index: 5; }
+  .vB .tabs button { position: relative; flex: 1; height: 48px; border: 0; background: none; font: 600 14.5px 'Geologica', sans-serif; color: #8a7f70; }
+  .vB .tabs button.on { color: #7e4529; }
+  .vB .tabs button.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: #96593a; }
+  .vB .tabs .dot { position: absolute; top: 12px; margin-left: 6px; box-shadow: none; background: #96593a; width: 8px; height: 8px; }
+  .vB .pg { padding: 14px 16px 20px; }
+  .vB .seg { display: flex; padding: 3px; border-radius: 12px; background: #e6dccb; }
+  .vB .seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: none; color: #5f584d; font: 600 13.5px 'Geologica', sans-serif; }
+  .vB .seg button.on { background: #fff; color: #2c2318; box-shadow: 0 2px 6px rgba(44,35,24,.14); }
+  .vB .bar2 { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  .vB .bar2 .sc { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .vB .bar2 .sc button { flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #d9cbb3; background: #fff; color: #5f584d; font: 500 13px 'Geologica', sans-serif; }
+  .vB .bar2 .sc button.on { background: #f3e3cf; border-color: #b98a66; color: #7e4529; font-weight: 600; }
+  .vB .wkbar { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 8px; }
+  .vB .wkbar button { width: 44px; height: 40px; border: 0; background: none; color: #7e4529; display: grid; place-items: center; }
+  .vB .wkbar button:disabled { color: #cfc3b0; }
+  .vB .wkbar b { font: 700 14.5px 'Montserrat', sans-serif; }
+  .vB .wkbar div span { font-size: 12.5px; color: #6b6459; }
+  .vB .cap { display: flex; align-items: center; gap: 2px; margin: 10px 2px 6px; font-size: 12.5px; color: #6b6459; }
+  .vB .board { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; overflow: hidden; }
+  .vB .r { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px 0 6px; }
+  .vB .r + .r { border-top: 1px solid #f0e8dc; }
+  .vB .r.tie { border-top-color: transparent; }
+  .vB .r .p { flex: none; width: 36px; text-align: center; font: 800 15px 'Montserrat', sans-serif; color: #2c2318; }
+  .vB .r.tie .p { color: #b9ab95; }
+  .vB .r.top .p { color: #96593a; font-size: 17px; }
+  .vB .r .nm { flex: 1; min-width: 0; font: 500 14.5px 'Geologica', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vB .r .au { font: 800 15px 'Montserrat', sans-serif; white-space: nowrap; }
+  .vB .r.more { min-height: 40px; padding-left: 52px; font-size: 13px; color: #6b6459; }
+  .vB .r.mine { background: #fbf3e2; }
+  .vB .mebar { flex: none; background: #fff; border-top: 1px solid #e5dbcd; box-shadow: 0 -4px 14px rgba(44,35,24,.08); z-index: 6; }
+  .vB .me { padding: 0 20px 0 12px; }
+  .vB .me .p { width: 44px; text-align: center; color: #96593a; }
+  .vB .list { display: flex; flex-direction: column; gap: 12px; }
+  .vB .sub2 { margin: 20px 2px 2px; font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #8a7f70; }
+  .vB .join { margin-top: 12px; padding: 28px 22px; border-radius: 16px; background: #fff; border: 1px solid #e5dbcd; }
+  .vB .join .mi { font-size: 40px; color: #96593a; }
+  .vB .join h4 { margin-top: 8px; font: 700 18px 'Montserrat', sans-serif; }
+  .vB .join p { color: #5f584d; }
+
+  /* ══════════════ C · LAS ESTELAS (encuentros primero; cada tabla del Olimpo es una estela oscura que se desliza) ══════════════ */
+  .vC .pg { padding: 16px 0 24px; background: linear-gradient(rgba(242,237,229,.94), rgba(242,237,229,.94)), url('assets/relieve-hercules.jpg') center top / 100% auto; }
+  .vC .hd { display: flex; align-items: baseline; gap: 8px; padding: 0 16px; margin-bottom: 10px; }
+  .vC .hd h2 { margin: 0; font: 800 19px 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .vC .hd > span { font-size: 13px; color: #6b6459; }
+  .vC .hd .tipb { margin-left: -4px; color: #7e4529; align-self: center; }
+  .vC .rail { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 16px 14px; scroll-snap-type: x mandatory; }
+  .vC .rail::-webkit-scrollbar { display: none; }
+  .vC .rail > * { flex: none; scroll-snap-align: center; }
+  .vC .rail .a-card { width: 318px; }
+  .vC .rail.one .a-card, .vC .rail.one .empty { width: 100%; }
+  .vC .ctrl { display: flex; align-items: center; gap: 6px; padding: 0 16px; margin: 0 0 10px; }
+  .vC .ctrl .sc { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .vC .ctrl button { flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #cdbfa9; background: rgba(255,255,255,.7); color: #5f584d; font: 500 13px 'Geologica', sans-serif; }
+  .vC .ctrl button.on { background: #2c2318; border-color: #2c2318; color: #f0e6d6; font-weight: 600; }
+  .vC .hd .wkb { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px dashed #b98a66; background: none; color: #7e4529; font: 600 13px 'Geologica', sans-serif; }
+  .vC .hd .wkb .mi { font-size: 17px; }
+  .vC .stela { position: relative; width: 304px; border-radius: 6px 6px 16px 16px; background: linear-gradient(180deg, #3a2d21 0%, #241b13 100%); color: #f2ede5; box-shadow: 0 12px 26px rgba(29,22,14,.35); overflow: hidden; }
+  .vC .rail.one .stela { width: 100%; }
+  .vC .stela .pedi { position: relative; height: 52px; }
+  .vC .stela .pedi svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .vC .stela .pedi img { position: absolute; left: 50%; top: 14px; width: 26px; height: 26px; transform: translateX(-50%); opacity: .9; }
+  .vC .stela h3 { margin: 4px 0 0; text-align: center; font: 700 15px 'Cinzel', serif; letter-spacing: .22em; text-indent: .22em; text-transform: uppercase; color: #f0d9b8; }
+  .vC .stela .cap2 { margin: 3px 16px 8px; text-align: center; font-size: 12px; color: #c9bba6; }
+  .vC .stela .greca { height: 7px; margin: 0 16px 4px; background: repeating-linear-gradient(90deg, #8a6a48 0 7px, transparent 7px 11px); opacity: .55; }
+  .vC .s-r { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 14px 0 8px; --ring: #2d2219; }
+  .vC .s-r + .s-r { border-top: 1px solid rgba(240,217,184,.12); }
+  .vC .s-r .p { flex: none; width: 32px; text-align: center; font: 700 14px 'Cinzel', serif; color: #e3c9a8; }
+  .vC .s-r:first-of-type .p { font-size: 17px; color: #f0d58f; }
+  .vC .s-r .who { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vC .s-r .who small { display: block; font-size: 11.5px; color: #c9bba6; overflow: hidden; text-overflow: ellipsis; }
+  .vC .s-r .au { flex: none; font: 800 14.5px 'Montserrat', sans-serif; color: #f0d58f; }
+  .vC .s-r.mine .who { color: #f0d58f; font-weight: 600; }
+  .vC .stela .more { display: block; width: 100%; height: 42px; border: 0; border-top: 1px solid rgba(240,217,184,.14); background: none; color: #e3c9a8; font: 600 13px 'Geologica', sans-serif; }
+  .vC .stela .me { margin: 0; background: #96593a; color: #fff; min-height: 48px; }
+  .vC .stela .me .au .gold { color: #f6d98a; }
+  .vC .stela .vac { padding: 20px 20px 24px; text-align: center; font-size: 13.5px; line-height: 1.45; color: #d9cbb6; }
+  .vC .dots { display: flex; justify-content: center; gap: 6px; margin-top: -4px; }
+  .vC .dots i { width: 7px; height: 7px; border-radius: 50%; background: #cdbfa9; }
+  .vC .dots i.on { background: #7e4529; width: 18px; border-radius: 4px; }
+  .vC .pastbox { margin: 18px 16px 0; padding: 4px 14px; border-radius: 16px; background: rgba(255,255,255,.75); border: 1px solid #e5dbcd; }
+  .vC .sub2 { margin: 22px 16px 8px; font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #8a7f70; }
+  .vC .join { margin: 0 16px; padding: 26px 22px; border-radius: 6px 6px 16px 16px; background: linear-gradient(180deg, #3a2d21, #241b13); color: #f2ede5; }
+  .vC .join h4 { font: 700 16px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #f0d9b8; }
+  .vC .join p { color: #d9cbb6; }
+  .vC .join .cta { background: #f6ecdd; color: #7e4529; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="nav">
+  <div class="row" id="tabs"></div>
+  <div class="row" id="ctls"></div>
+</div>
+<div class="stage" id="stage"></div>
+<div class="notes">
+  <p><b>Qué es fijo en las tres:</b> dos tablas del Olimpo (Aura de la semana y Aura recibida de otros), cada una por sede y por todas las sedes del país, con "Esta semana" y "Semana pasada"; los 10 primeros puestos; los empatados comparten puesto y la numeración salta (dos 2.º y sigue el 4.º); tu fila siempre a la vista; la regla en un tooltip (tocá la <b>i</b>); la tarjeta del encuentro es "La plaza" de la fase 219, sin cambios. Lo que cambia entre variantes es <b>qué va primero</b>, <b>cómo se pasa de una tabla a otra</b> y <b>el material</b> del Olimpo.</p>
+  <p><b>Todo funciona dentro del teléfono:</b> cambiar de tabla, de sede, de semana, abrir la regla y, en la C, "Ver los 10 puestos". Arriba se cambia quién mira (entre los 10, afuera, con plan de todas las sedes, o alguien que no participa de la comunidad), el momento de la semana y si hay encuentros.</p>
+  <p><b>Para sumar tablas después:</b> en la A y la B una tabla nueva es un botón más (con tres o más habría que pasar a una fila que se desliza); en la C es una estela más en la fila, sin tocar nada.</p>
+  <p>Nombres, caras, lugares y números son inventados. Las sedes son las reales, por su calle. Los textos son propuesta.</p>
+</div>
+
+<script>
+const rnd = (i, m) => { const x = Math.sin(i * 127.1 + m * 311.7) * 43758.5453; return x - Math.floor(x) }
+const NAMES = ['Martina', 'Lucas', 'Sofía', 'Joaquín', 'Valentina', 'Tomás', 'Camila', 'Nicolás', 'Julieta', 'Agustín', 'Florencia', 'Matías', 'Micaela', 'Santiago', 'Rocío', 'Federico', 'Carolina', 'Ignacio', 'Lucía', 'Bruno', 'Antonella', 'Ramiro', 'Paula', 'Gonzalo', 'Milagros', 'Ezequiel', 'Daniela', 'Facundo', 'Abril', 'Maximiliano', 'Victoria', 'Emiliano', 'Josefina', 'Lautaro', 'Agustina', 'Pilar', 'Mateo', 'Candela', 'Julián']
+const INI = 'GPRMDAFBSLCVTOHNEZ'
+const person = (id) => ({ id, name: NAMES[(id * 7 + 3) % NAMES.length], ini: INI[(id * 11 + 5) % INI.length], photo: rnd(id, 1) > .26 })
+const ME = { id: 9999, name: 'Franco', ini: 'M', photo: true, me: true }
+const short = (p) => p.me ? 'Vos' : `${p.name} ${p.ini}.`
+
+function faceSvg(i, shortHair) {
+  const pick = (arr, m) => arr[Math.floor(rnd(i, m) * arr.length)]
+  const bg = pick(['#d9c2a3', '#c9a98a', '#b9906f', '#e3d2bb', '#a98d7a', '#cdb79c', '#8f7663', '#dcc7ad', '#bfa98f', '#9c8068'], 3)
+  const skin = pick(['#f0c9a5', '#e2ae84', '#c98d62', '#a9724c', '#f4d6b8', '#8a5a3c', '#dba27a'], 4)
+  const hair = pick(['#2c2318', '#4a3526', '#6b4a30', '#8b6a45', '#c9a26a', '#1d1a17', '#7a7068', '#5a3a28'], 5)
+  const shirt = pick(['#3d3732', '#7e4529', '#f2ede5', '#5f584d', '#96593a', '#2c2318', '#8a8472'], 6)
+  const long = !shortHair && rnd(i, 7) > .5
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>${long ? `<path d="M9.5 30V16c0-7 4.5-10.5 10.5-10.5S30.5 9 30.5 16v14z" fill="${hair}"/>` : ''}<path d="M3 44c0-10 7.5-14.5 17-14.5S37 34 37 44z" fill="${shirt}"/><rect x="17" y="23" width="6" height="8" rx="2.5" fill="${skin}"/><circle cx="20" cy="17.5" r="7.8" fill="${skin}"/><path d="M11.8 17c-.6-6.5 3.3-10.3 8.200-10.300s8.800 3.800 8.200 10.300c-1.600-3.300-4.300-5-8.200-5s-6.600 1.700-8.200 5z" fill="${hair}"/></svg>`
+}
+const av = (p, size) => `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .36)}px">${p.photo ? faceSvg(p.me ? 4 : p.id, p.me) : `${p.name[0]}${p.ini}`}</span>`
+const faces = (list, n, size) => `<span class="faces">${list.slice(0, n).map((p) => av(p, size)).join('')}</span>`
+const aura = (n) => `${n} <i class="gold">✦</i>`
+
+/* ───────── Estado ───────── */
+const S = { v: 'A', tab: 'sem', sc: 'sede', wk: 'esta', who: 'fuera', mom: 'medio', enc: 'varios', tip: '0', nom: 'llano', pt: '0', bt: 'olimpo', exp: '0' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
+
+const VARS = {
+  A: { name: 'La escalinata', sub: 'El Olimpo arriba y los encuentros debajo, en una sola pantalla. Cada puesto es un escalón de mármol y los empatados comparten el escalón.' },
+  B: { name: 'Las tablillas', sub: 'Dos pestañas arriba: Olimpo y Encuentros. Lista clara, una fila por alumno, tu fila fija abajo. La más simple de construir.' },
+  C: { name: 'Las estelas', sub: 'Los encuentros primero, en una fila que se desliza. Debajo, cada tabla del Olimpo es una estela oscura: sumar una tabla es sumar una estela.' },
+}
+const SEDES = [['sede', 'Mario Bravo'], ['moreno', 'Moreno'], ['jbj', 'Juan B. Justo'], ['consti', 'Constitución'], ['jujuy', 'Jujuy'], ['alberti', 'Alberti']]
+const scopes = () => S.who === 'multi' ? [['pais', 'Todas las sedes'], ...SEDES] : [['sede', 'Mario Bravo'], ['pais', 'Todas las sedes']]
+const scopeName = () => S.sc === 'pais' ? 'todas las sedes' : SEDES.find(([k]) => k === S.sc)[1]
+const TABLES = {
+  llano: { sem: ['Aura de la semana', 'Clases, entrenamientos, encuentros y regalos'], rec: ['Aura recibida', 'La que te dieron profes y compañeros'] },
+  templo: { sem: ['Hazañas', 'El Aura que sumaste en la semana'], rec: ['Ofrendas', 'El Aura que te dieron profes y compañeros'] },
+}
+const tname = (t) => TABLES[S.nom][t]
+const WEEK = { esta: 'Esta semana', pasada: 'Semana pasada' }
+const WKD = { esta: 'lunes 30 de noviembre al domingo 6', pasada: 'lunes 23 al domingo 29 de noviembre' }
+const RULE = `<b>Cómo se arma.</b> Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros, más la que te regalan. Si dos tienen la misma Aura, <b>comparten el puesto</b>. Se reinicia cada lunes.`
+const RULE_REC = `<b>Cómo se arma.</b> Suma el Aura que te regalaron tus profes y tus compañeros esta semana. Si dos tienen la misma Aura, <b>comparten el puesto</b>. Se reinicia cada lunes.`
+
+/* ───────── Datos: una tabla = alumnos con su Aura; el puesto salta en los empates (D-06, D-07) ───────── */
+function board(tab, sc, wk) {
+  if (wk === 'esta' && S.mom === 'lunes') return { groups: [], me: { rank: null, score: 0 }, total: 0 }
+  const scIdx = sc === 'pais' ? 0 : SEDES.findIndex(([k]) => k === sc) + 1
+  const n = sc === 'pais' ? 430 : 46 + scIdx * 9
+  const seed = scIdx * 17 + (tab === 'rec' ? 5 : 0) + (wk === 'pasada' ? 3 : 0)
+  const k = wk === 'pasada' ? 1 : .62
+  let rows = []
+  for (let i = 0; i < n; i++) {
+    const id = scIdx * 500 + i
+    let s
+    if (tab === 'sem') s = Math.round(Math.floor(Math.pow(rnd(id, seed + 1), 1.25) * 7 * k) * 5 + Math.floor(Math.pow(rnd(id, seed + 2), 2) * 3 * k) * 5 + Math.floor(Math.pow(rnd(id, seed + 3), 3.4) * 3) * 2 + Math.floor(Math.pow(rnd(id, seed + 4), 6) * 2))
+    else s = Math.floor(-Math.log(rnd(id, seed + 3) + 1e-9) / (wk === 'pasada' ? .95 : 1.15)) * 2
+    if (s > 0) rows.push({ p: person(id), s })
+  }
+  rows.sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name))
+  const distinct = [...new Set(rows.map((r) => r.s))]
+  const meScore = S.who === 'dentro' ? (distinct[Math.min(2, distinct.length - 1)] ?? 5) : tab === 'sem' ? (wk === 'pasada' ? 20 : 15) : 2
+  rows.push({ p: ME, s: meScore })
+  rows.sort((a, b) => b.s - a.s || (a.p.me ? -1 : b.p.me ? 1 : 0))
+  const groups = []
+  rows.forEach((r, i) => { const g = groups[groups.length - 1]; if (g && g.score === r.s) g.people.push(r.p); else groups.push({ rank: i + 1, score: r.s, people: [r.p] }) })
+  const meG = groups.find((g) => g.people.includes(ME))
+  return { groups: groups.filter((g) => g.rank <= 10), me: { rank: meG.rank, score: meG.score, tied: meG.people.length - 1 }, total: rows.length }
+}
+const ord = (n) => `${n}.º`
+const namesOf = (people) => people.length === 1 ? short(people[0]) : people.length === 2 ? `${short(people[0])} y ${short(people[1])}` : people.length === 3 ? `${short(people[0])}, ${short(people[1])} y ${short(people[2])}` : `${short(people[0])}, ${short(people[1])} y ${people.length - 2} más`
+
+/* ───────── Encuentros ───────── */
+const COVERS = {
+  fiesta: () => { let b = ''; for (let k = 0; k < 14; k++) b += `<circle cx="${(rnd(k, 8) * 400).toFixed(0)}" cy="${(90 + rnd(k, 9) * 140).toFixed(0)}" r="${(8 + rnd(k, 10) * 20).toFixed(0)}" fill="${k % 3 ? '#ffcf8a' : '#f3a56b'}" opacity="${(.1 + rnd(k, 11) * .2).toFixed(2)}"/>`
+    return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cf" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#24150c"/><stop offset=".6" stop-color="#6a3820"/><stop offset="1" stop-color="#b06e42"/></linearGradient></defs><rect width="400" height="240" fill="url(#cf)"/>${b}</svg>` },
+  sierra: () => `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><rect width="400" height="240" fill="#f3dcb9"/><circle cx="292" cy="92" r="30" fill="#fff4dc"/><path d="M0 150L60 118l48 22 62-48 70 44 58-30 102 50v84H0z" fill="#c9a07a"/><path d="M0 178l70-36 66 30 84-46 76 40 104-34v108H0z" fill="#a0755a"/><path d="M0 206l96-34 92 26 110-40 102 36v46H0z" fill="#6e4a33"/></svg>`,
+  playa: () => `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><rect width="400" height="240" fill="#f1cfa3"/><path d="M148 132a52 52 0 01104 0z" fill="#fff1d2"/><rect y="132" width="400" height="46" fill="#b08a69"/><rect y="176" width="400" height="64" fill="#e3d1b2"/></svg>`,
+  sala: () => `<img src="assets/relieve-barra.jpg" alt="" />`,
+}
+const ENC = [
+  { t: 'Taller de movilidad', mon: 'DIC', day: 10, when: 'Jueves 10 de diciembre · 19:00', place: 'Sede Mario Bravo', inDays: 'En 7 días', cover: 'sala', going: '<b>14</b> de 20 lugares', aura: null, btn: 'reservar', off: 80 },
+  { t: 'Caminata a la sierra', mon: 'DIC', day: 13, when: 'Domingo 13 de diciembre · 8:00', place: 'Sierra de los Padres', inDays: 'En 10 días', cover: 'sierra', going: '<b>30</b> de 30 lugares<br>4 en lista de espera', aura: 2, btn: 'lleno', off: 20, noFaces: true },
+  { t: 'Fiesta de fin de año', mon: 'DIC', day: 19, when: 'Sábado 19 de diciembre · 21:00', place: 'Salón del Puerto', inDays: 'En 16 días', cover: 'fiesta', going: '<b>132</b> van', aura: 1, btn: 'asisto', off: 0, isNew: true },
+]
+const PAST = [
+  { t: 'Entrenamiento en la playa', when: 'Sábado 28 de noviembre', cover: 'playa', n: '<b>18</b> anotados' },
+  { t: 'Clase abierta de parada de manos', when: 'Sábado 21 de noviembre', cover: 'sala', n: '<b>16</b> fueron' },
+]
+function encCard(e) {
+  const btn = { asisto: `<button class="cta">Asisto</button>`, lleno: `<button class="cta cta--sec">Lista de espera</button>`, reservar: `<button class="cta">Reservar<span class="mi">arrow_forward</span></button>` }[e.btn]
+  const ppl = Array.from({ length: 3 }, (_, i) => person(e.off + i + 3))
+  return `<section class="a-card"><div class="a-card__head"><span class="mt-title">${e.inDays}</span>${e.isNew && S.pt === '1' ? '<span class="a-new">Nuevo</span>' : ''}${e.aura ? `<span class="a-aura">+${e.aura} <i class="gold">✦</i></span>` : ''}</div>
+    <div class="a-card__body"><div class="a-thumb">${COVERS[e.cover]()}<div class="d"><i>${e.mon}</i><b>${e.day}</b></div></div><div class="a-info"><h3>${e.t}</h3><p>${e.when}</p><p><span class="mi">place</span><span>${e.place}</span></p></div></div>
+    <div class="a-card__foot">${e.noFaces ? '' : faces(ppl, 3, 28)}<span class="a-going">${e.going}</span>${btn}</div></section>`
+}
+const noEnc = `<div class="empty"><b>No hay encuentros próximos</b>Cuando se publique uno lo vas a ver acá.</div>`
+const pastRows = () => PAST.map((e) => `<div class="past"><span class="th">${COVERS[e.cover]()}</span><div><b>${e.t}</b><span>${e.when}</span></div><div class="n">${e.n}</div></div>`).join('')
+const upcoming = () => S.enc === 'ninguno' ? [] : ENC
+
+/* ───────── Piezas del Olimpo comunes ───────── */
+const tipBtn = (cls = '') => `<button class="tipb" data-set="tip=${S.tip === '1' ? '0' : '1'}" aria-label="Cómo se arma el Olimpo"><span class="mi">info_outline</span>${S.tip === '1' ? `<span class="tip ${cls}" role="tooltip">${S.tab === 'rec' ? RULE_REC : RULE}</span>` : ''}</button>`
+const meRow = (b) => {
+  const where = b.me.rank ? `${ord(b.me.rank)}` : '—'
+  const txt = b.me.rank ? `Vos${b.me.tied > 0 ? ` <small style="font-weight:400;opacity:.85">· con ${b.me.tied} más</small>` : ''}` : 'Vos · sin Aura todavía'
+  return `<div class="me"><span class="p">${where}</span>${av(ME, 32)}<span class="nm">${txt}</span><span class="au">${b.me.rank ? aura(b.me.score) : ''}</span></div>`
+}
+const joinCard = (extra = '') => `<div class="join">${extra}<h4>El Olimpo de El Templo</h4><p>Para verlo y ser parte, sumate a la comunidad de El Templo desde tu Perfil.</p><button class="cta">Ir a mi Perfil</button></div>`
+const vacio = `La semana recién empieza.<br>Sumá Aura y subí al Olimpo.`
+const wkOther = () => S.wk === 'esta' ? 'pasada' : 'esta'
+
+/* ───────── A · La escalinata ───────── */
+function viewA() {
+  const b = board(S.tab, S.sc, S.wk)
+  const sc = scopes()
+  let olimpo
+  if (S.who === 'oculto') olimpo = joinCard()
+  else {
+    const n = b.groups.length
+    const steps = b.groups.map((g, i) => {
+      const w = n > 1 ? 82 + 18 * Math.min(1, i / Math.min(n - 1, 4)) : 100
+      const mine = g.people.includes(ME)
+      const one = g.people.length === 1
+      return `<div class="step${mine ? ' mine' : ''}" style="width:${w.toFixed(1)}%"><span class="p">${ord(g.rank)}</span>${one ? av(g.people[0], i === 0 ? 42 : 32) : faces(g.people, 3, 30)}<span class="who">${one ? short(g.people[0]) : namesOf(g.people)}${g.people.length > 3 ? `<small>${g.people.length} comparten el puesto</small>` : ''}</span><span class="au">${aura(g.score)}</span></div>`
+    }).join('')
+    olimpo = `<div class="wk">${Object.entries(WEEK).map(([k, l]) => `<button class="${S.wk === k ? 'on' : ''}" data-set="wk=${k}">${l}</button>`).join('<span>·</span>')}</div>
+      <div class="tbl">${['sem', 'rec'].map((t) => `<button class="${S.tab === t ? 'on' : ''}" data-set="tab=${t}">${tname(t)[0]}</button>`).join('')}</div>
+      <div class="tname"><span>${tname(S.tab)[1]}</span>${tipBtn('r')}</div>
+      <div class="sc${sc.length > 2 ? ' many' : ''}">${sc.map(([k, l]) => `<button class="${S.sc === k ? 'on' : ''}" data-set="sc=${k}">${l}</button>`).join('')}</div>
+      ${n ? `<div class="steps">${steps}</div>` : `<div class="empty" style="margin-top:14px">${vacio}</div>`}${meRow(b)}`
+  }
+  const up = upcoming()
+  return `<div class="pg"><div class="fronton"><svg viewBox="0 0 390 62" preserveAspectRatio="none" aria-hidden="true"><path d="M30 34L195 4l165 30" fill="none" stroke="#c3a57c" stroke-width="1.500"/><path d="M52 34L195 9l143 25z" fill="#f3e8d3" stroke="#d9c8a9"/></svg><h1>Olimpo</h1></div>${olimpo}
+    <div class="sec">Encuentros</div><div class="list">${up.length ? up.map(encCard).join('') : noEnc}</div>
+    <p class="sub2">Ya pasaron</p>${pastRows()}</div>`
+}
+
+/* ───────── B · Las tablillas ───────── */
+function viewB() {
+  const b = board(S.tab, S.sc, S.wk)
+  const tabs = `<div class="tabs"><button class="${S.bt === 'olimpo' ? 'on' : ''}" data-set="bt=olimpo">Olimpo</button><button class="${S.bt === 'encuentros' ? 'on' : ''}" data-set="bt=encuentros">Encuentros${S.pt === '1' ? '<span class="dot"></span>' : ''}</button></div>`
+  if (S.bt === 'encuentros') { const up = upcoming(); return `${tabs}<div class="pg"><div class="list">${up.length ? up.map(encCard).join('') : noEnc}</div><p class="sub2">Ya pasaron</p>${pastRows()}</div>` }
+  if (S.who === 'oculto') return `${tabs}<div class="pg">${joinCard('<span class="mi">groups</span>')}</div>`
+  const rows = b.groups.map((g) => {
+    const cut = g.people.length > 4 ? 3 : g.people.length
+    return g.people.slice(0, cut).map((p, j) => `<div class="r${j ? ' tie' : ''}${g.rank === 1 ? ' top' : ''}${p.me ? ' mine' : ''}"><span class="p">${ord(g.rank)}</span>${av(p, 36)}<span class="nm">${short(p)}</span><span class="au">${aura(g.score)}</span></div>`).join('') + (cut < g.people.length ? `<div class="r tie more">y ${g.people.length - cut} más con ${g.score} de Aura</div>` : '')
+  }).join('')
+  return `${tabs}<div class="pg"><div class="wkbar"><button data-set="wk=pasada" ${S.wk === 'pasada' ? 'disabled' : ''} aria-label="Semana anterior"><span class="mi">chevron_left</span></button><div style="text-align:center"><b>${WEEK[S.wk]}</b><br><span>${WKD[S.wk]}</span></div><button data-set="wk=esta" ${S.wk === 'esta' ? 'disabled' : ''} aria-label="Semana siguiente"><span class="mi">chevron_right</span></button></div><div class="seg">${['sem', 'rec'].map((t) => `<button class="${S.tab === t ? 'on' : ''}" data-set="tab=${t}">${tname(t)[0]}</button>`).join('')}</div>
+    <div class="bar2"><div class="sc">${scopes().map(([k, l]) => `<button class="${S.sc === k ? 'on' : ''}" data-set="sc=${k}">${l}</button>`).join('')}</div></div>
+    <div class="cap"><span>${tname(S.tab)[1]}</span>${tipBtn('r2')}</div>
+    ${rows ? `<div class="board">${rows}</div>` : `<div class="empty">${vacio}</div>`}</div><div class="mebar">${meRow(b)}</div>`
+}
+
+/* ───────── C · Las estelas ───────── */
+function stela(t, one) {
+  const b = board(t, S.sc, S.wk)
+  const all = S.exp === '1'
+  const gs = all ? b.groups : b.groups.slice(0, 5)
+  const rows = gs.map((g) => { const one1 = g.people.length === 1; return `<div class="s-r${g.people.includes(ME) ? ' mine' : ''}"><span class="p">${ord(g.rank)}</span>${one1 ? av(g.people[0], 30) : faces(g.people, 3, 28)}<span class="who">${one1 ? short(g.people[0]) : namesOf(g.people)}${!one1 && g.people.length > 3 ? `<small>${g.people.length} en este puesto</small>` : ''}</span><span class="au">${aura(g.score)}</span></div>` }).join('')
+  return `<div class="stela"><div class="pedi"><svg viewBox="0 0 304 52" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52L152 6l152 46z" fill="#4a3a2a"/><path d="M14 52L152 12l138 40" fill="none" stroke="#8a6a48" stroke-width="1"/></svg><img src="assets/logo-crema.png" alt="" /></div>
+    <h3>${tname(t)[0]}</h3><p class="cap2">${tname(t)[1]}</p><div class="greca"></div>
+    ${rows || `<div class="vac">${vacio}</div>`}${b.groups.length > 5 ? `<button class="more" data-set="exp=${all ? '0' : '1'}">${all ? 'Ver menos' : 'Ver los 10 puestos'}</button>` : ''}${meRow(b)}</div>`
+}
+function viewC() {
+  const up = upcoming()
+  const olimpo = S.who === 'oculto' ? joinCard() : `<div class="ctrl"><div class="sc">${scopes().map(([k, l]) => `<button class="${S.sc === k ? 'on' : ''}" data-set="sc=${k}">${l}</button>`).join('')}</div></div>
+    <div class="rail">${stela('sem')}${stela('rec')}</div><div class="dots"><i class="on"></i><i></i></div>`
+  return `<div class="pg"><div class="hd"><h2>Encuentros</h2><span>${up.length ? `${up.length} próximos` : ''}</span></div>
+    <div class="rail${up.length ? '' : ' one'}">${up.length ? up.map(encCard).join('') : noEnc}</div>
+    <div class="hd" style="margin-top:8px"><h2>Olimpo</h2>${S.who === 'oculto' ? '' : tipBtn('l') + `<button class="wkb" data-set="wk=${wkOther()}">${WEEK[S.wk]}<span class="mi">expand_more</span></button>`}</div>${olimpo}
+    <p class="sub2">Encuentros que ya pasaron</p><div class="pastbox" style="margin-top:0">${pastRows()}</div></div>`
+}
+
+/* ───────── Marco ───────── */
+function tabbar() {
+  const tabs = [['Mi Templo', '<span class="mi">account_balance</span>'], ['Ágora', '<span class="mi">groups</span>'], ['Entrenar', '<img src="assets/entrenar.svg" alt="" />'], ['Reservas', '<span class="mi">event_available</span>'], ['Oráculo', '<span class="mi">auto_stories</span>']]
+  return `<div class="tb">${tabs.map(([l, ic]) => `<span class="t${l === 'Ágora' ? ' on' : ''}"><span class="ic">${ic}</span>${l}${l === 'Ágora' && S.pt === '1' ? '<span class="dot"></span>' : ''}</span>`).join('')}</div>`
+}
+function phone(v) {
+  const body = v === 'A' ? viewA() : v === 'B' ? viewB() : viewC()
+  return `<div class="phone v${v}"><div class="sb"><span>9:41</span><span><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div><div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
+    <div class="stack">${body}</div>${tabbar()}<div class="safe"><i></i></div></div>`
+}
+function render() {
+  if (!scopes().some(([k]) => k === S.sc)) S.sc = 'sede'
+  const keep = {}
+  document.querySelectorAll('.phone').forEach((ph) => { const pg = ph.querySelector('.pg'); if (pg) keep[ph.className] = pg.scrollTop })
+  document.getElementById('tabs').innerHTML = [...Object.entries(VARS).map(([k, x]) => [k, `${k} · ${x.name}`]), ['todas', 'Todas juntas']].map(([k, l]) => `<button class="vtab${S.v === k ? ' on' : ''}" data-set="v=${k}">${l}</button>`).join('')
+  const ctl = (label, key, opts) => `<span class="ctl"><span>${label}</span>${opts.map(([val, l]) => `<button class="${S[key] === val ? 'on' : ''}" data-set="${key}=${val}">${l}</button>`).join('')}</span>`
+  document.getElementById('ctls').innerHTML =
+    ctl('Quién mira:', 'who', [['fuera', 'no está entre los 10'], ['dentro', 'está entre los 10'], ['multi', 'plan de todas las sedes'], ['oculto', 'no participa de la comunidad']]) +
+    ctl('Momento:', 'mom', [['medio', 'mitad de semana'], ['lunes', 'lunes temprano']]) +
+    ctl('Encuentros:', 'enc', [['varios', 'tres próximos'], ['ninguno', 'ninguno']]) +
+    ctl('Punto de aviso:', 'pt', [['0', 'no'], ['1', 'encuentro nuevo']]) +
+    ctl('Nombres de las tablas:', 'nom', [['llano', 'llanos'], ['templo', 'del Templo']]) +
+    ctl('Regla:', 'tip', [['0', 'cerrada'], ['1', 'abierta']])
+  const list = S.v === 'todas' ? Object.keys(VARS) : [S.v]
+  document.getElementById('stage').innerHTML = list.map((v) => `<div class="colx"><h3>${v} · ${VARS[v].name}</h3><p class="sub">${VARS[v].sub}</p>${phone(v)}</div>`).join('')
+  document.querySelectorAll('.phone').forEach((ph) => { const pg = ph.querySelector('.pg'); if (pg && keep[ph.className]) pg.scrollTop = keep[ph.className] })
+  history.replaceState(null, '', '#' + Object.entries(S).map(([k, val]) => `${k}=${val}`).join('&'))
+  if (S.scroll) document.querySelectorAll('.pg').forEach((pg) => { pg.scrollTop = +S.scroll })
+}
+const sp = new URLSearchParams(location.search); if (sp.get('scroll')) S.scroll = sp.get('scroll')
+document.addEventListener('click', (e) => {
+  const set = e.target.closest('[data-set]')
+  if (set) { const [k, val] = set.dataset.set.split('='); S[k] = val; if (k !== 'tip') S.tip = '0'; render() }
+})
+render()
+</script>
+</body>
+</html>
