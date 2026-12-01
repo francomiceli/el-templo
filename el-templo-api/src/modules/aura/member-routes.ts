@@ -15,8 +15,9 @@
 // Regalos (fase 215, D-13, D-19): las filas `social` con `aura_gift` se leen con
 // quien dio y el motivo. Si quien dio hoy esta oculto o no tiene nombre, el texto
 // solo dice cuantos puntos y por que (ME-01, #38). Los datos salen de UNA consulta por página (no una por
-// fila) y solo de los regalos recibidos por el propio usuario. Quien da no ve
-// nada nuevo (D-09): el regalo solo mueve el ledger del que recibe.
+// fila) y solo de los regalos recibidos por el propio usuario. Quien regala ve
+// su propio punto como "Por regalar Aura" (220.1 D-06): esa fila no se lee con
+// los datos del regalo, que son de quien recibió.
 //
 // Encuentros (fase 219, D-17): las filas `encuentro` se leen con el título del
 // encuentro, también con UNA consulta por página y solo de las inscripciones

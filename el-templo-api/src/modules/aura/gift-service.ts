@@ -11,6 +11,8 @@
 //                                     2. revalida TODO en el servidor
 //                                     3. INSERT en `aura_gifts`
 //                                     4. `awardInTransaction` al receptor
+//                                     5. `awardInTransaction` a quien regala
+//                                        (220.1 D-02)
 //
 // La app no decide ninguna regla: todo lo que manda el cliente se vuelve a
 // validar acá.
@@ -21,8 +23,9 @@
 // - D-05: tope de 2 por persona por semana (`GIFT_WEEKLY_CAP`).
 // - D-07: quien no puede ver la lista de anotados (oculto, sin plan) o es staff
 //   no regala y no se le explica por qué: `REGALO_NO_DISPONIBLE`.
-// - D-09: quien regala NO pierde Aura: ninguna fila del ledger toca al dador y
-//   nunca se usa `spend`.
+// - D-09: quien regala NO pierde Aura y nunca se usa `spend`. Desde la 220.1
+//   (D-02) quien regala SUMA `AURA_AMOUNTS.giftGiver` con una fila propia
+//   (`GIFT_REFERENCE.giver`), en la misma transacción que el regalo.
 // - D-12: ventana del día de la clase y el siguiente.
 // - D-14: la oferta existe desde la hora de fin del horario.
 // - D-16: motivo entre los cuatro fijos.
@@ -184,6 +187,8 @@ export interface GiveMemberGiftResult {
   receiverFirstName: string;
   reason: GiftReason;
   amount: number;
+  /** 220.1 D-02: lo que sumó quien regala. La ruta no lo expone (DP-8). */
+  giverAmount: number;
 }
 
 /** Quien regala como profe: rol y sedes salen del scope del servidor. */
@@ -411,7 +416,8 @@ export class AuraGiftService {
 
   /**
    * Da el regalo: valida todo de nuevo con la fila del dador bloqueada, inserta
-   * el regalo y acredita la Aura al receptor en la misma transacción.
+   * el regalo y acredita la Aura al receptor y a quien regala (220.1 D-01 y
+   * D-02) en la misma transacción.
    */
   async giveMemberGift(
     ctx: TenantContext,
@@ -476,8 +482,10 @@ export class AuraGiftService {
         reason,
       });
 
-      // (f) La Aura del receptor, con el regalo como referencia. El dador no
-      // recibe ninguna fila (D-09).
+      // (f) La Aura del receptor, con el regalo como referencia, y después el
+      // punto de quien regala (220.1 D-01 y D-02). Las dos filas nacen en la
+      // misma transacción que el regalo: si algo falla no queda ninguna. A quien
+      // regala nunca se le descuenta nada.
       await this.aura.awardInTransaction(tx, ctx, {
         userId: receiver.userId,
         sourceType: "social",
@@ -485,6 +493,14 @@ export class AuraGiftService {
         referenceId: giftId,
         amount: AURA_AMOUNTS.giftMember,
         description: "Regalo de Aura #" + giftId,
+      });
+      await this.aura.awardInTransaction(tx, ctx, {
+        userId,
+        sourceType: "social",
+        referenceType: GIFT_REFERENCE.giver,
+        referenceId: giftId,
+        amount: AURA_AMOUNTS.giftGiver,
+        description: "Por regalar Aura #" + giftId,
       });
 
       // Nombre de quien regala, para el texto de la push (plan 15).
@@ -496,6 +512,7 @@ export class AuraGiftService {
         receiverFirstName: receiver.firstName,
         reason,
         amount: AURA_AMOUNTS.giftMember,
+        giverAmount: AURA_AMOUNTS.giftGiver,
         giver,
       };
     });

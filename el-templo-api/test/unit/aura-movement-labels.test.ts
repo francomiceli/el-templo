@@ -139,7 +139,7 @@ describe("auraMovementLabel con regalos (fase 215, D-13, D-19, D-22)", () => {
         giverLastInitial: null,
         reason: "constancia",
       }),
-    ).toBe("Te dieron 1 de Aura por Constancia");
+    ).toBe("Te dieron 2 de Aura por Constancia");
     expect(
       auraMovementLabel("social", "aura_gift", 7, {
         ...deAlumno,
@@ -179,6 +179,36 @@ describe("auraMovementLabel con regalos (fase 215, D-13, D-19, D-22)", () => {
     expect(auraMovementLabel("social", "aura_gift_void", 7, deAlumno)).toBe(
       "Regalo anulado",
     );
+  });
+
+  it("220.1 D-06: el punto de quien regala dice 'Por regalar Aura', con o sin datos de otro regalo", () => {
+    expect(auraMovementLabel("social", "aura_gift_giver", 7)).toBe(
+      "Por regalar Aura",
+    );
+    expect(auraMovementLabel("social", "aura_gift_giver", 7, deAlumno)).toBe(
+      "Por regalar Aura",
+    );
+    expect(auraMovementLabel("social", "aura_gift_giver", 7, deProfe)).toBe(
+      "Por regalar Aura",
+    );
+  });
+
+  it("220.1 D-06: su retiro dice 'Regalo anulado' sin explicar la causa", () => {
+    expect(auraMovementLabel("social", "aura_gift_giver_void", 7)).toBe(
+      "Regalo anulado",
+    );
+    expect(
+      auraMovementLabel("social", "aura_gift_giver_void", 7, {
+        ...deAlumno,
+        voidCause: "staff",
+      }),
+    ).toBe("Regalo anulado");
+    expect(
+      auraMovementLabel("social", "aura_gift_giver_void", 7, {
+        ...deAlumno,
+        voidCause: "asistencia",
+      }),
+    ).toBe("Regalo anulado");
   });
 
   it("la anulación suma la causa si se conoce (#28, #37)", () => {

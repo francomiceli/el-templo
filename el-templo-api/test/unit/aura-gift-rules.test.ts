@@ -13,6 +13,7 @@ import {
   coachSessionOverWarn,
   isValidCoachGiftWarnAfter,
   GIFT_REASONS,
+  GIFT_GIVER_LABEL,
   GIFT_REFERENCE,
   GIFT_ROUTE,
   GIFT_VOID_LABEL,
@@ -182,11 +183,26 @@ describe("aviso al profe (D-11, D-12 de la 218)", () => {
 });
 
 describe("referencias del ledger", () => {
-  it("el regalo y su anulación tienen su referencia", () => {
+  it("el regalo, su anulación y el punto de quien regala tienen su referencia (220.1)", () => {
     expect(GIFT_REFERENCE).toEqual({
       gift: "aura_gift",
       void: "aura_gift_void",
+      giver: "aura_gift_giver",
+      giverVoid: "aura_gift_giver_void",
     });
+  });
+
+  it("las cuatro referencias son distintas y caben en VARCHAR(50)", () => {
+    const values = Object.values(GIFT_REFERENCE);
+    expect(values).toHaveLength(4);
+    expect(new Set(values).size).toBe(4);
+    for (const value of values) {
+      expect(value.length).toBeLessThanOrEqual(50);
+    }
+  });
+
+  it("el movimiento de quien regala se llama 'Por regalar Aura'", () => {
+    expect(GIFT_GIVER_LABEL).toBe("Por regalar Aura");
   });
 });
 
@@ -251,11 +267,11 @@ describe("textos del regalo (D-19, D-22)", () => {
       giverLastInitial: null,
     };
     expect(giftPushText(sinNombre)).toEqual({
-      title: "Te dieron 1 de Aura",
+      title: "Te dieron 2 de Aura",
       body: "Motivo: Buena energía.",
     });
     expect(giftPushText({ ...sinNombre, giverFirstName: "  " }).title).toBe(
-      "Te dieron 1 de Aura",
+      "Te dieron 2 de Aura",
     );
     expect(giftPushText({ ...alumno, giverHidden: true, amount: 2 })).toEqual({
       title: "Te dieron 2 de Aura",

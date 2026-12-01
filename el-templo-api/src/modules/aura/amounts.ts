@@ -28,7 +28,10 @@ export const AURA_AMOUNTS = {
   stretch: 1,
   profilePhoto: 5,
   // Fase 215 D-10: regalo de un alumno. El del profe es editable (tenant_settings, plan 07).
-  giftMember: 1,
+  // Fase 220.1 D-01 (era 1, fase 215 D-10): lo que recibe el compañero.
+  giftMember: 2,
+  // Fase 220.1 D-02: lo que suma quien regala. Solo el regalo de un alumno; el profe no suma por regalar.
+  giftGiver: 1,
   // Decisión del planificador (discreción de CONTEXT): 15 -> 8 (7,5 redondeado
   // hacia arriba) y 100 -> 50 mantienen su peso en clases. Los programas con un
   // bonus personalizado distinto de 15/100 no se tocan.

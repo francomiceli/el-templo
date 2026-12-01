@@ -24,6 +24,7 @@ import { createTestApp, cleanAllTestData, getAuthToken } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
+import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
 import { giftWeekRange } from "../../src/modules/aura/gift-rules";
 import {
   TENANT_DOS,
@@ -275,6 +276,39 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
     return Number((rows as Array<{ total: string | number }>)[0]?.total ?? 0);
   }
 
+  /** Filas del libro de una persona, en orden de creación. */
+  async function libroDe(userId: number) {
+    return app.db
+      .select({
+        sourceType: schema.auraTransactions.sourceType,
+        referenceType: schema.auraTransactions.referenceType,
+        referenceId: schema.auraTransactions.referenceId,
+        amount: schema.auraTransactions.amount,
+      })
+      .from(schema.auraTransactions)
+      .where(
+        and(
+          tenantWhere(schema.auraTransactions, GIFT_CTX),
+          eq(schema.auraTransactions.userId, userId),
+        ),
+      )
+      .orderBy(schema.auraTransactions.id);
+  }
+
+  /** Saldo de `aura_balances` de una persona (0 si no tiene fila). */
+  async function saldoDe(userId: number): Promise<number> {
+    const rows = await app.db
+      .select({ balance: schema.auraBalances.balance })
+      .from(schema.auraBalances)
+      .where(
+        and(
+          tenantWhere(schema.auraBalances, GIFT_CTX),
+          eq(schema.auraBalances.userId, userId),
+        ),
+      );
+    return rows.reduce((acc, row) => acc + row.balance, 0);
+  }
+
   async function filasDelRegalo(giverAttendanceId: number) {
     return app.db
       .select({
@@ -433,7 +467,7 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
   // ── 4 y 5. dar el regalo ───────────────────────────────────────────────────
 
   describe("POST /gifts", () => {
-    it("201 con motivo válido: el receptor suma 1 y el dador no cambia (D-09)", async () => {
+    it("201 con motivo válido: el receptor suma 2 y quien regala suma 1 (220.1 D-01 y D-02)", async () => {
       const g = await dador();
       const a = await companiero();
 
@@ -452,7 +486,7 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
 
       const [gift] = await filasDelRegalo(g.attendanceId);
       expect(gift?.status).toBe("vigente");
-      expect(gift?.amount).toBe(1);
+      expect(gift?.amount).toBe(AURA_AMOUNTS.giftMember);
 
       const ledgerReceptor = await app.db
         .select({
@@ -473,25 +507,17 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
           sourceType: "social",
           referenceType: "aura_gift",
           referenceId: gift?.id,
-          amount: 1,
+          amount: AURA_AMOUNTS.giftMember,
         },
       ]);
-      expect(await earnedOf(app, a.id)).toBe(1);
-      expect(await ledgerSum(app, a.id)).toBe(1);
+      expect(await earnedOf(app, a.id)).toBe(AURA_AMOUNTS.giftMember);
+      expect(await ledgerSum(app, a.id)).toBe(AURA_AMOUNTS.giftMember);
 
-      // El dador no pierde ni gana nada: ni ledger ni saldo.
-      expect(await ledgerSum(app, g.id)).toBe(0);
-      expect(await earnedOf(app, g.id)).toBe(0);
-      const saldoDador = await app.db
-        .select({ balance: schema.auraBalances.balance })
-        .from(schema.auraBalances)
-        .where(
-          and(
-            tenantWhere(schema.auraBalances, GIFT_CTX),
-            eq(schema.auraBalances.userId, g.id),
-          ),
-        );
-      expect(saldoDador.every((row) => row.balance === 0)).toBe(true);
+      // Quien regala no pierde nada: suma su punto, con su propia fila.
+      expect(await ledgerSum(app, g.id)).toBe(AURA_AMOUNTS.giftGiver);
+      expect(await earnedOf(app, g.id)).toBe(AURA_AMOUNTS.giftGiver);
+      expect(await saldoDe(g.id)).toBe(AURA_AMOUNTS.giftGiver);
+      expect(await saldoDe(a.id)).toBe(AURA_AMOUNTS.giftMember);
     });
 
     it("un segundo POST por la misma asistencia da 409 REGALO_YA_DADO, y pending lo pasa a 'Le diste Aura'", async () => {
@@ -530,7 +556,7 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
             anonymous: false,
           },
           reason: "constancia",
-          amount: 1,
+          amount: AURA_AMOUNTS.giftMember,
         },
       ]);
       // Las caras de una clase ya regalada también se rechazan.
@@ -569,7 +595,7 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
             anonymous: true,
           },
           reason: "constancia",
-          amount: 1,
+          amount: AURA_AMOUNTS.giftMember,
         },
       ]);
       expect(JSON.stringify(conOculto.body)).not.toContain(oculto.firstName);
@@ -888,7 +914,7 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
   // ── 14 y 15. sin tope de lo recibido y conciliación ────────────────────────
 
   describe("lo que se recibe y la conciliación", () => {
-    it("no hay tope de lo que se recibe (D-06): tres dadores le regalan a la misma persona y suma +3, y todo concilia (SC-8)", async () => {
+    it("no hay tope de lo que se recibe (D-06): tres dadores le regalan a la misma persona y suma 3 veces el regalo, y todo concilia (SC-8)", async () => {
       const clase2 = await otraClase();
       const clase3 = await otraClase();
       const receptor = await seedMember(app, {
@@ -918,8 +944,12 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
         expect(res.statusCode).toBe(201);
       }
 
-      expect(await ledgerSum(app, receptor.id)).toBe(3);
-      expect(await earnedOf(app, receptor.id)).toBe(3);
+      expect(await ledgerSum(app, receptor.id)).toBe(
+        3 * AURA_AMOUNTS.giftMember,
+      );
+      expect(await earnedOf(app, receptor.id)).toBe(
+        3 * AURA_AMOUNTS.giftMember,
+      );
 
       // Conciliación: la Aura ganada de /auth/me, la del helper y la suma cruda
       // del ledger coinciden para cada persona tocada.
@@ -931,10 +961,72 @@ describe("Fase 215-06: rutas del regalo del alumno", () => {
         expect(deMe).toBe(esperado);
         expect(await earnedOf(app, persona.id)).toBe(esperado);
       }
-      // Quien regala no cambia: ninguna fila en su ledger (D-09).
+      // Quien regala suma su punto, una sola vez por regalo (220.1 D-02).
       for (const giver of dadores) {
-        expect(await ledgerSum(app, giver.id)).toBe(0);
+        expect(await ledgerSum(app, giver.id)).toBe(AURA_AMOUNTS.giftGiver);
       }
+    });
+  });
+
+  // ── Fase 220.1: quien regala suma ──────────────────────────────────────────
+
+  describe("Fase 220.1: quien regala suma", () => {
+    it("A (D-01, D-02): quien recibe suma 2 y quien regala suma 1, cada uno con su fila del libro", async () => {
+      const g = await dador();
+      const a = await companiero();
+
+      const res = await postGift(await tokenDe(g), {
+        attendanceId: g.attendanceId,
+        receiverAttendanceId: a.attendanceId,
+        reason: "energia",
+      });
+
+      expect(res.statusCode).toBe(201);
+      const [gift] = await filasDelRegalo(g.attendanceId);
+      // Los valores se escriben a mano a propósito: este caso es el que los fija.
+      expect(gift?.amount).toBe(2);
+      expect(await libroDe(a.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift",
+          referenceId: gift?.id,
+          amount: 2,
+        },
+      ]);
+      expect(await libroDe(g.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_giver",
+          referenceId: gift?.id,
+          amount: 1,
+        },
+      ]);
+      expect(await earnedOf(app, a.id)).toBe(2);
+      expect(await earnedOf(app, g.id)).toBe(1);
+      expect(await ledgerSum(app, a.id)).toBe(2);
+      expect(await ledgerSum(app, g.id)).toBe(1);
+      expect(await saldoDe(a.id)).toBe(2);
+      expect(await saldoDe(g.id)).toBe(1);
+      expect(await auraEarnedFromMe(await tokenDe(a))).toBe(2);
+      expect(await auraEarnedFromMe(await tokenDe(g))).toBe(1);
+    });
+
+    it("B (D-08): quien regala no tiene ninguna fila aura_gift ni aura_gift_void por ese regalo", async () => {
+      const g = await dador();
+      const a = await companiero();
+
+      const res = await postGift(await tokenDe(g), {
+        attendanceId: g.attendanceId,
+        receiverAttendanceId: a.attendanceId,
+        reason: "tecnica",
+      });
+
+      expect(res.statusCode).toBe(201);
+      const libroDelDador = await libroDe(g.id);
+      expect(libroDelDador).toHaveLength(1);
+      const referencias = libroDelDador.map((row) => row.referenceType);
+      expect(referencias).not.toContain("aura_gift");
+      expect(referencias).not.toContain("aura_gift_void");
     });
   });
 

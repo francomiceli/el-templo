@@ -30,8 +30,10 @@ describe("aura amounts (fase 214, D-18 y D-19)", () => {
     expect(AURA_AMOUNTS.profilePhoto).toBe(5);
   });
 
-  it("regalo de un alumno vale 1 (fase 215, D-10)", () => {
-    expect(AURA_AMOUNTS.giftMember).toBe(1);
+  it("regalo de un alumno: quien recibe suma 2 y quien regala suma 1 (fase 220.1, D-01 y D-02)", () => {
+    expect(AURA_AMOUNTS.giftMember).toBe(2);
+    expect(AURA_AMOUNTS.giftGiver).toBe(1);
+    expect(AURA_AMOUNTS.giftGiver).toBeLessThan(AURA_AMOUNTS.giftMember);
   });
 
   it("programas sin bonus cargado", () => {

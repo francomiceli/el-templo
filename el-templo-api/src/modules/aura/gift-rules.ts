@@ -4,7 +4,8 @@
  * rutas y textos de los planes siguientes leen una sola definición.
  *
  * - D-05: el tope de regalos por persona rige por semana de lunes a domingo.
- * - D-10: el regalo de un alumno vale `AURA_AMOUNTS.giftMember`.
+ * - D-10: el regalo de un alumno vale `AURA_AMOUNTS.giftMember` (2 desde la
+ *   220.1) y quien regala suma `AURA_AMOUNTS.giftGiver` (220.1 D-02).
  * - D-11: el regalo del profe arranca en 2 y solo acepta enteros de 1 a 10.
  * - D-12: se puede regalar el día de la clase y hasta el fin del día siguiente.
  * - D-16: cuatro motivos fijos; el texto sale siempre de `GIFT_REASONS`.
@@ -13,7 +14,7 @@
  * - D-22: ningún texto promete discreción: el aviso dice siempre quién dio.
  * - ME-01 y #38 (revisión del 2026-11-18): si la otra persona HOY está oculta de
  *   las listas, o quien regaló no tiene nombre, el texto no la nombra ni dice
- *   "Alguien": solo la cantidad y el motivo ("Te dieron 1 de Aura por
+ *   "Alguien": solo la cantidad y el motivo ("Te dieron 2 de Aura por
  *   Constancia"). El profe nunca es anónimo: sin nombre es "Tu profe".
  */
 
@@ -118,10 +119,24 @@ export function coachSessionOverWarn(
   return gifts > warnAfter;
 }
 
-/** Referencias del ledger de Aura: el regalo y su anulación. */
+/**
+ * Referencias del ledger de Aura de un regalo (todas con `source_type = social`
+ * y `reference_id` = id de `aura_gifts`):
+ *
+ * - `gift`: lo que recibe el compañero (o la persona a quien dio el profe).
+ * - `void`: se le retira a quien recibió cuando el regalo se anula.
+ * - `giver`: el punto que suma quien regala (220.1 D-02). Solo el regalo de un
+ *   alumno; el profe nunca recibe una fila.
+ * - `giverVoid`: se le retira a quien regaló cuando el regalo se anula (D-05).
+ *
+ * Regla para la fase 221 (220.1 D-08): "Aura recibida" = `gift` y `void`. El
+ * punto de quien regala cuenta en "Aura de la semana" y NO en "Aura recibida".
+ */
 export const GIFT_REFERENCE = {
   gift: "aura_gift",
   void: "aura_gift_void",
+  giver: "aura_gift_giver",
+  giverVoid: "aura_gift_giver_void",
 } as const;
 
 /** D-21: porcentaje entero (redondeado) de `givers` sobre `total`. Sin base, 0. */
@@ -135,6 +150,9 @@ export const GIFT_ROUTE = "/mi-templo?aura=detalle";
 
 /** Texto del movimiento de un regalo anulado. */
 export const GIFT_VOID_LABEL = "Regalo anulado";
+
+/** Texto del movimiento de quien regala (220.1 D-06): no nombra a nadie. */
+export const GIFT_GIVER_LABEL = "Por regalar Aura";
 
 /**
  * Texto del movimiento de un regalo anulado, con el motivo si se conoce
@@ -176,7 +194,7 @@ export function isAnonymousGiver(input: GiftLabelInput): boolean {
   );
 }
 
-/** "Te dieron 1 de Aura" (título de la push sin nombre). */
+/** "Te dieron 2 de Aura" (título de la push sin nombre). */
 function receivedAmountPhrase(input: GiftLabelInput): string {
   return `Te dieron ${input.amount ?? AURA_AMOUNTS.giftMember} de Aura`;
 }

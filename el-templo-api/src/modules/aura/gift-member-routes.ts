@@ -4,7 +4,7 @@
 // `templo-gamification` bajo `/api/members/aura`:
 //   GET  /gifts/pending     regalos pendientes de la card y los dados hoy
 //   GET  /gifts/candidates  las caras de una clase (`?attendanceId=`)
-//   POST /gifts             da el regalo (+1 de Aura al receptor)
+//   POST /gifts             da el regalo (+2 de Aura al receptor y +1 a quien regala)
 //
 // Privacidad (D-08): ninguna ruta acepta un id de usuario. El `userId` sale
 // SIEMPRE de `request.user`, y el receptor se elige por la asistencia que el

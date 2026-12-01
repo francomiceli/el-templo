@@ -12,7 +12,9 @@
 import { formatMilestoneLabel } from "../shared/tenure-milestones";
 import { ENCUENTRO_AURA_REFERENCE } from "../encuentros/rules";
 import {
+  GIFT_GIVER_LABEL,
   GIFT_REFERENCE,
+  GIFT_VOID_LABEL,
   giftMovementLabel,
   giftVoidLabel,
   type GiftLabelInput,
@@ -49,6 +51,10 @@ function positiveRef(referenceId: number | null): number | null {
  * anulado" (D-22), sin nombres. El cuarto parámetro lo arma la ruta con UNA
  * consulta por página; si falta (regalo borrado), cae en el texto genérico.
  *
+ * Fase 220.1 D-06: el punto de quien regala se lee "Por regalar Aura" y su
+ * retiro "Regalo anulado" (sin la causa: a quien regaló no se le explica), sin
+ * usar los datos del regalo, que son de quien recibió.
+ *
  * Fase 219 D-17: la fuente `encuentro` es el Aura de tocar "Asisto" (+n) y su
  * retiro al darse de baja (−n). El quinto parámetro es el título del encuentro
  * (UNA consulta por página, `encuentroLabelTitles`); sin título, "Encuentro".
@@ -69,6 +75,8 @@ export function auraMovementLabel(
   }
 
   if (sourceType === "social") {
+    if (referenceType === GIFT_REFERENCE.giver) return GIFT_GIVER_LABEL;
+    if (referenceType === GIFT_REFERENCE.giverVoid) return GIFT_VOID_LABEL;
     return referenceType === GIFT_REFERENCE.void
       ? giftVoidLabel(gift?.voidCause ?? null)
       : giftMovementLabel(gift ?? null);

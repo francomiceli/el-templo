@@ -31,6 +31,7 @@ import * as schema from "../../src/db/schema";
 import { tenantWhere } from "../../src/modules/shared/tenant";
 import { NotificationService } from "../../src/modules/notifications/service";
 import { queueGiftNotification } from "../../src/modules/aura/gift-push";
+import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
 import { GIFT_ROUTE } from "../../src/modules/aura/gift-rules";
 import {
   cleanupGiftClasses,
@@ -285,7 +286,7 @@ describe("Fase 215-15: push del regalo y bandeja", () => {
     expect(aviso).toBeDefined();
     expect(aviso?.title).toBe("Sofía M. te dio Aura");
     expect(aviso?.gift?.status).toBe("vigente");
-    expect(aviso?.gift?.amount).toBe(1);
+    expect(aviso?.gift?.amount).toBe(AURA_AMOUNTS.giftMember);
     expect(aviso?.gift?.giverKind).toBe("alumno");
   });
 
@@ -328,7 +329,7 @@ describe("Fase 215-15: push del regalo y bandeja", () => {
     expect(aviso).toBeDefined();
     expect(aviso?.route).toBe(GIFT_ROUTE);
     expect(aviso?.gift).toMatchObject({
-      amount: 1,
+      amount: AURA_AMOUNTS.giftMember,
       giverKind: "alumno",
       status: "vigente",
     });
@@ -351,7 +352,7 @@ describe("Fase 215-15: push del regalo y bandeja", () => {
     expect(filas[0].refId).toBe(giftId);
     expect(filas[0].pendingNotificationId).toBeNull();
     expect(giftId).toBeGreaterThan(0);
-    expect(await ledgerSum(app, r.id)).toBe(1);
+    expect(await ledgerSum(app, r.id)).toBe(AURA_AMOUNTS.giftMember);
 
     const items = await leerBandejaPorRuta(r);
     const aviso = items.find((item) => item.kind === "aura_gift");
@@ -497,14 +498,14 @@ describe("Fase 215-15: push del regalo y bandeja", () => {
 
     const cola = await colaDe(r.id);
     expect(cola).toHaveLength(1);
-    expect(cola[0].title).toBe("Te dieron 1 de Aura");
+    expect(cola[0].title).toBe(`Te dieron ${AURA_AMOUNTS.giftMember} de Aura`);
     expect(cola[0].body).toBe("Motivo: Buena energía.");
     expect(cola[0].title).not.toContain("Alguien");
 
     await service.processQueue();
     const items = await leerBandejaPorRuta(r);
     const aviso = items.find((item) => item.kind === "aura_gift");
-    expect(aviso?.title).toBe("Te dieron 1 de Aura");
+    expect(aviso?.title).toBe(`Te dieron ${AURA_AMOUNTS.giftMember} de Aura`);
     expect(aviso?.gift?.anonymous).toBe(true);
   });
 
@@ -519,7 +520,7 @@ describe("Fase 215-15: push del regalo y bandeja", () => {
     const items = await leerBandejaPorRuta(r);
     const aviso = items.find((item) => item.kind === "aura_gift");
 
-    expect(aviso?.title).toBe("Te dieron 1 de Aura");
+    expect(aviso?.title).toBe(`Te dieron ${AURA_AMOUNTS.giftMember} de Aura`);
     expect(aviso?.body).toBe("Motivo: Buena energía.");
     expect(aviso?.gift?.anonymous).toBe(true);
     expect(aviso?.gift?.giverFirstName).toBe("");

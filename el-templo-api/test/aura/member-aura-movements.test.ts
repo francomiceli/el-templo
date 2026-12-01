@@ -474,7 +474,7 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
     return cls;
   }
 
-  it("regalo de un alumno: monto 1 y texto con nombre, inicial del apellido y motivo", async () => {
+  it("regalo de un alumno: monto 2 y texto con nombre, inicial del apellido y motivo", async () => {
     const cls = await claseDeRegalo();
     const dador = await createTestMember(app, {
       firstName: "Sofía",
@@ -503,14 +503,14 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
 
     expect(res.statusCode).toBe(200);
     expect(res.body.movements).toHaveLength(1);
-    expect(res.body.movements[0].amount).toBe(1);
+    expect(res.body.movements[0].amount).toBe(AURA_AMOUNTS.giftMember);
     expect(res.body.movements[0].label).toBe(
       "Sofía M. te dio Aura · Buena energía",
     );
-    expect(res.body.earned).toBe(1);
+    expect(res.body.earned).toBe(AURA_AMOUNTS.giftMember);
   });
 
-  it("ME-01: quien dio y hoy está oculto no se nombra: 'Te dieron 1 de Aura por Buena energía'", async () => {
+  it("ME-01: quien dio y hoy está oculto no se nombra: 'Te dieron 2 de Aura por Buena energía'", async () => {
     const cls = await claseDeRegalo();
     const dador = await createTestMember(app, {
       firstName: "Sofía",
@@ -540,7 +540,7 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
 
     expect(res.statusCode).toBe(200);
     expect(res.body.movements[0].label).toBe(
-      "Te dieron 1 de Aura por Buena energía",
+      `Te dieron ${AURA_AMOUNTS.giftMember} de Aura por Buena energía`,
     );
     expect(JSON.stringify(res.body)).not.toContain("Sofía");
     expect(JSON.stringify(res.body)).not.toContain("Alguien");
@@ -572,7 +572,7 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
     const res = await getMovements(receptor.token);
 
     expect(res.body.movements[0].label).toBe(
-      "Te dieron 1 de Aura por Constancia",
+      `Te dieron ${AURA_AMOUNTS.giftMember} de Aura por Constancia`,
     );
   });
 
@@ -617,7 +617,7 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
     expect(res.body.movements[0].label).not.toContain("Gómez");
   });
 
-  it("regalo anulado: dos filas (+1 y -1 con la causa de la anulación) y earned es la suma de la página", async () => {
+  it("regalo anulado: dos filas (+2 y -2 con la causa de la anulación) y earned es la suma de la página", async () => {
     const cls = await claseDeRegalo();
     const dador = await createTestMember(app);
     const receptor = await createTestMember(app);
@@ -699,7 +699,7 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
     ]);
   });
 
-  it("D-09: quien da no ve nada de regalo en su detalle", async () => {
+  it("quien regala sin fila del punto (regalo anterior a la 220.1) no ve nada de regalo en su detalle", async () => {
     const cls = await claseDeRegalo();
     const dador = await createTestMember(app);
     const receptor = await createTestMember(app);
@@ -727,6 +727,111 @@ describe("GET /api/members/aura/movements con regalos (fase 215, D-13, D-19, D-2
       "Asistencia a clase",
     ]);
     expect(res.body.earned).toBe(AURA_AMOUNTS.attendance);
+  });
+
+  it("220.1 D-06: quien regaló ve 'Por regalar Aura' (+1) y quien recibió ve el texto de siempre (+2), y earned concilia", async () => {
+    const cls = await claseDeRegalo();
+    const dador = await createTestMember(app, {
+      firstName: "Sofía",
+      lastName: "Martínez",
+    });
+    const receptor = await createTestMember(app, { firstName: "Camila" });
+    const giftId = await seedGift(app, {
+      giverUserId: dador.id,
+      receiverUserId: receptor.id,
+      branchId: cls.branchId,
+      scheduleId: cls.scheduleId,
+      sessionDate: cls.sessionDate,
+      reason: "energia",
+      amount: AURA_AMOUNTS.giftMember,
+    });
+    await seedLedger(receptor.id, [
+      {
+        sourceType: "social",
+        amount: AURA_AMOUNTS.giftMember,
+        referenceType: "aura_gift",
+        referenceId: giftId,
+      },
+    ]);
+    await seedLedger(dador.id, [
+      {
+        sourceType: "social",
+        amount: AURA_AMOUNTS.giftGiver,
+        referenceType: "aura_gift_giver",
+        referenceId: giftId,
+      },
+    ]);
+
+    const deQuienRegalo = await getMovements(dador.token);
+    const deQuienRecibio = await getMovements(receptor.token);
+
+    expect(deQuienRegalo.statusCode).toBe(200);
+    expect(
+      deQuienRegalo.body.movements.map((m) => ({
+        amount: m.amount,
+        label: m.label,
+      })),
+    ).toEqual([{ amount: 1, label: "Por regalar Aura" }]);
+    // No nombra a nadie ni dice a quién se le regaló.
+    expect(JSON.stringify(deQuienRegalo.body)).not.toContain("Camila");
+    expect(deQuienRegalo.body.earned).toBe(1);
+    expect(deQuienRegalo.body.earned).toBe(
+      await getAuraEarnedFromMe(dador.token),
+    );
+
+    expect(
+      deQuienRecibio.body.movements.map((m) => ({
+        amount: m.amount,
+        label: m.label,
+      })),
+    ).toEqual([{ amount: 2, label: "Sofía M. te dio Aura · Buena energía" }]);
+    expect(deQuienRecibio.body.earned).toBe(2);
+    expect(deQuienRecibio.body.earned).toBe(
+      await getAuraEarnedFromMe(receptor.token),
+    );
+  });
+
+  it("220.1 D-05: tras anular, quien regaló ve 'Por regalar Aura' (+1) y 'Regalo anulado' (-1) y earned da 0", async () => {
+    const cls = await claseDeRegalo();
+    const dador = await createTestMember(app);
+    const receptor = await createTestMember(app);
+    const giftId = await seedGift(app, {
+      giverUserId: dador.id,
+      receiverUserId: receptor.id,
+      branchId: cls.branchId,
+      scheduleId: cls.scheduleId,
+      sessionDate: cls.sessionDate,
+      amount: AURA_AMOUNTS.giftMember,
+      status: "anulado",
+      voidCause: "staff",
+    });
+    await seedLedger(dador.id, [
+      {
+        sourceType: "social",
+        amount: AURA_AMOUNTS.giftGiver,
+        referenceType: "aura_gift_giver",
+        referenceId: giftId,
+      },
+      {
+        sourceType: "social",
+        amount: -AURA_AMOUNTS.giftGiver,
+        referenceType: "aura_gift_giver_void",
+        referenceId: giftId,
+      },
+    ]);
+
+    const res = await getMovements(dador.token);
+
+    expect(res.statusCode).toBe(200);
+    // La causa ("por el staff") no se le cuenta a quien regaló.
+    expect(
+      res.body.movements.map((m) => ({ amount: m.amount, label: m.label })),
+    ).toEqual([
+      { amount: -1, label: "Regalo anulado" },
+      { amount: 1, label: "Por regalar Aura" },
+    ]);
+    expect(res.body.earned).toBe(0);
+    expect(res.body.earned).toBe(await getAuraEarnedFromMe(dador.token));
   });
 
   it("un regalo ajeno con el mismo id de referencia no pone nombre en otra fila", async () => {
