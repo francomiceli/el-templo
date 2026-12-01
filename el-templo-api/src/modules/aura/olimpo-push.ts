@@ -27,10 +27,17 @@
  * intersección que arma la pantalla: nunca un oculto, un menor, alguien sin plan, del
  * equipo o de otro país. El texto recibe solo dos números.
  *
+ * SOLO A QUIEN RESPONDIÓ EL POP-UP (revisión 221, WR-01): además, el aviso va solo a
+ * quien ya respondió el pop-up de la comunidad (`community_consent_version` no nulo).
+ * Ese dato solo lo escribe la app nueva, así que es prueba de que el alumno tiene
+ * Ágora (un adulto de Argentina figura en el Olimpo aunque nunca haya respondido,
+ * pero el aviso lleva a una pantalla que su app vieja no tiene). La condición vive
+ * acá, al armar los destinatarios: la tabla que ve el alumno no cambia.
+ *
  * DP-16: categoría `motivacion`. Quien la apagó no recibe el aviso ni lo ve en la
  * bandeja. Sin teléfono registrado queda solo en la bandeja.
  */
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
@@ -153,6 +160,29 @@ async function readNotifiedWeek(
 }
 
 /**
+ * De estos alumnos, los que ya respondieron el pop-up de la comunidad (WR-01).
+ * Una sola consulta para todos los destinatarios de la zona.
+ */
+async function usersWhoAnsweredPopup(
+  db: DbInstance,
+  ctx: TenantContext,
+  userIds: readonly number[],
+): Promise<Set<number>> {
+  if (userIds.length === 0) return new Set();
+  const rows = await db
+    .select({ userId: schema.memberProfiles.userId })
+    .from(schema.memberProfiles)
+    .where(
+      and(
+        tenantWhere(schema.memberProfiles, ctx),
+        inArray(schema.memberProfiles.userId, [...userIds]),
+        isNotNull(schema.memberProfiles.communityConsentVersion),
+      ),
+    );
+  return new Set(rows.map((r) => r.userId));
+}
+
+/**
  * Reclama la semana para esta corrida. Dos sentencias: (1) asegura la fila de la
  * clave (sin cambiarle el valor si ya existe) y (2) un UPDATE con la condición en el
  * WHERE. mysql2 cuenta filas ENCONTRADAS, no cambiadas: por eso la condición
@@ -222,9 +252,17 @@ export async function runOlimpoWeeklyNotice(
       period: "pasada",
       now,
     });
-    const recipients = olimpoTopRanks(entries, OLIMPO_NOTICE_MAX_RANK).filter(
+    const inZone = olimpoTopRanks(entries, OLIMPO_NOTICE_MAX_RANK).filter(
       (r) => members.get(r.userId)?.branchTimezone === timezone,
     );
+    // WR-01: solo quien ya respondió el pop-up (tiene la app con Ágora). El
+    // puesto de cada uno sigue siendo el de la lista completa.
+    const answered = await usersWhoAnsweredPopup(
+      db,
+      ctx,
+      inZone.map((r) => r.userId),
+    );
+    const recipients = inZone.filter((r) => answered.has(r.userId));
 
     // 2. Reclamar: a lo sumo una vez por país, zona y semana.
     if (!(await claimNoticeWeek(db, ctx, settingKey, closedMonday))) continue;

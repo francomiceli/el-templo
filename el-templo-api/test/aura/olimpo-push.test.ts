@@ -648,6 +648,53 @@ describe("Fase 221-12: aviso del lunes del Olimpo", () => {
       expect(puestoDe(await avisoDe(visible))).toBe(1);
     });
 
+    it("WR-01: quien figura en el Olimpo pero nunca respondió el pop-up no recibe el aviso, y el otro sigue leyendo su puesto de la lista completa", async () => {
+      const nunca = await alumno({ aura: 999, perfil: null });
+      const respondio = await alumno({ aura: 30 });
+      const now = lunesA("10:05");
+
+      // Figura en la lista que ve el alumno: primero, con su Aura.
+      const pantalla = await new OlimpoService(app).getBoard(
+        ENC_CTX,
+        respondio.id,
+        { sede: "todas", periodo: "pasada" },
+        now,
+      );
+      expect(pantalla.board?.rows[0]).toMatchObject({
+        rank: 1,
+        firstName: nunca.nombre,
+        aura: 999,
+      });
+
+      const res = await correr(now);
+
+      expect(res.queued).toBe(1);
+      expect((await avisos()).filter((a) => a.userId === nunca.id)).toEqual([]);
+      expect(await bandeja(nunca.id)).toEqual([]);
+      expect((await avisos()).map((a) => a.userId)).toEqual([respondio.id]);
+      expect(puestoDe(await avisoDe(respondio))).toBe(2);
+    });
+
+    it("WR-01: el mismo alumno, después de responder 'Acepto', sí recibe el aviso", async () => {
+      const nunca = await alumno({ aura: 999, perfil: null });
+      await alumno({ aura: 30 });
+
+      await correr(lunesA("10:05"));
+      expect((await avisos()).filter((a) => a.userId === nunca.id)).toEqual([]);
+
+      await guardarPerfil(nunca.id, {
+        ...ACEPTO,
+        communityConsentAt: new Date(),
+      });
+      // La semana ya quedó reclamada: se libera para volver a mirar a quién le toca.
+      await borrarClaves(ENC_CTX);
+      await correr(lunesA("10:10"));
+
+      const suyo = await avisoDe(nunca);
+      expect(puestoDe(suyo)).toBe(1);
+      expect(suyo.body).toContain("con 999 de Aura");
+    });
+
     it("un visible sin Aura esa semana no recibe nada", async () => {
       const conAura = await alumno({ aura: 30 });
       const sinAura = await alumno();
