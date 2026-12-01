@@ -32,6 +32,14 @@ Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`):
 - [ ] **EVT-05**: Anotarse a un encuentro da el Aura que gerencia le fijó a ese encuentro (1 por defecto), una sola vez, y se retira si el alumno se da de baja. En un encuentro reservable el Aura es la de la asistencia de Reservas
 - [ ] **EVT-06**: El alumno ve en Mi Templo el próximo encuentro más cercano, con cuántos van, y puede anotarse desde ahí
 
+## Aura que invita (AUR)
+
+Sumado por Franco el 2026-11-30 (D-17). Van en la fase 220.1.
+
+- [ ] **AUR-01**: El regalo de Aura de un alumno a un compañero vale 2 puntos (hoy vale 1)
+- [ ] **AUR-02**: El alumno que regala Aura suma 1 punto por regalar (hoy no suma nada)
+- [ ] **AUR-03**: En la tarjeta del encuentro de Mi Templo, la zona del botón "Asisto" muestra de fondo el Aura que suma anotarse (un "+N" grande), para invitar a tocarlo
+
 ## Barra de abajo (NAV)
 
 - [ ] **NAV-01**: El alumno encuentra en una sola sección, Oráculo, lo que hoy está en Guía (dos tarjetas) y en Planes (una tercera tarjeta)
@@ -84,7 +92,8 @@ Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`):
 | PROF-01 a PROF-03 | 218 |
 | EVT-01 a EVT-06 | 219 |
 | NAV-01 a NAV-04 | 220 |
+| AUR-01 a AUR-03 | 220.1 |
 | COM-01 a COM-07 (COM-06 reemplazado por VIS-05) | 221 |
 | ACC-01 a ACC-05 | 222 |
 
-29 requisitos, 29 con fase.
+32 requisitos, 32 con fase.

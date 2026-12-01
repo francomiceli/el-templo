@@ -75,6 +75,23 @@ Tomadas por Franco el 2026-11-26, en una sesión de decisiones sobre el `BRIEF.m
   - Los identificadores internos (COM-, EVT-, nombres de tablas y rutas) no cambian. Las pantallas del admin quedan fuera de esta regla (interpretación de Claude, sin confirmar).
   - Aviso: "Olimpo" se cruza con "Olympic", el escalón más alto de los niveles del documento Ágora, si algún día se hacen los niveles (D-11).
 
+## Aura que invita (sumado el 2026-11-30)
+
+- **D-17. Dos pedidos de Franco sumados al milestone mientras se ejecutaba la fase 220.** Franco: "agrego 2 cosas a este milestone, sé que está fuera de contexto pero agregalo donde quepa". Van en una fase propia, la **220.1**, antes de la 221 porque cambian cuánta Aura se suma por semana y eso mueve el Olimpo.
+  - **Regalar Aura entre alumnos.** Franco: "Tipo si da 3 puntos me da un punto a mí por subírsela a alguien -> hoy los alumnos pueden dar aura, que puedan dar 2 puntos cuando dan, y sumen 1 punto al dar". Queda: el regalo de un alumno vale **2** (hoy 1, fase 215 D-10) y quien regala suma **1** por regalar (hoy no suma nada, fase 215 D-09). En la primera frase dijo "3" y en la segunda "2": se toma el 2, a confirmar en el discuss.
+  - **Encuentros en Mi Templo.** Franco: "al ver eventos en mi templo, la sección del botón que marca que uno va a asistir tiene que tener como de fondo un +5 de aura, invitando a tocar el botón ya que suma aura eso". Queda: la zona del botón "Asisto" de la tarjeta del encuentro muestra de fondo el Aura que suma anotarse.
+  - Cómo está hoy (relevado en el código el 2026-11-30):
+    - Un alumno regala 1 punto, una vez por cada clase a la que asistió, hasta el fin del día siguiente, y cada persona recibe como mucho 2 regalos de alumnos por semana. El que regala no gana ni pierde nada. El profe regala 2 por defecto (lo fija cada gimnasio, de 1 a 10).
+    - Anotarse a un encuentro ya suma Aura (219 D-16): el número lo fija gerencia para cada encuentro, **de 0 a 5, y por defecto es 1**. Se retira si el alumno se da de baja. La página del encuentro ya lo dice debajo del botón ("Sumás ✦ N de Aura al anotarte"); la tarjeta de Mi Templo no muestra nada de Aura.
+  - **A cerrar en el discuss de la 220.1** (no están decididas):
+    1. El "+5": hoy un encuentro da 1 salvo que gerencia lo cambie. ¿La tarjeta muestra el número real de cada encuentro (recomendado: nunca promete de más), o todos los encuentros pasan a dar 5? Si el encuentro da 0, no se muestra nada.
+    2. ¿El punto de quien regala se retira si el regalo se anula? ¿Cuenta para el Olimpo? ¿Tiene tope? (hoy el tope natural es un regalo por clase asistida).
+    3. ¿Sigue el tope de 2 regalos de alumnos por persona por semana, ahora que cada uno vale 2?
+    4. Con el regalo de alumno en 2 queda igual que el del profe por defecto (2). ¿El del profe sube o queda?
+    5. Qué ve quien regala al sumar su punto (hoy la celebración de Mi Templo muestra el Aura recibida, no la que uno gana por dar).
+    6. El dorado es solo para Aura (219 UI-SPEC): el "+N" de fondo es uno de esos usos. Lleva sketch.
+  - Aviso de Claude: en una semana un alumno con plan de 2 clases suma unos 10 puntos de clases. Con el regalo en 2 y un punto por dar, regalar y recibir pesa más en el Olimpo que hoy. Es coherente con lo que Franco busca (que den Aura), pero conviene decidirlo antes de la regla de desempate de la 221.
+
 ## Avisos de Claude que Franco escuchó y dejó como están
 
 - El ranking semanal por Aura favorece a los planes grandes: con plan de 2 clases por semana se suman unos 10 puntos de clases por semana, contra unos 30 de quien viene todos los días. Se mide desde el primer día en vez de resolverlo ahora.

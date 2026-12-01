@@ -1441,7 +1441,7 @@ Plans:
 
 ---
 
-## Milestone: Comunidad 2 (fases 218-222 y 219.1, fuera de v6.1)
+## Milestone: Comunidad 2 (fases 218-222, 219.1 y 220.1, fuera de v6.1)
 
 Sale de la reunión del 2026-11-25 y de la sesión de decisiones con Franco del 2026-11-26. Decisiones D-01..D-15 en `.planning/comunidad-2/DECISIONES.md` (los nombres que ve el alumno están en D-15: Ágora, Olimpo, Encuentros, Oráculo); método, alcance y datos de partida en `.planning/comunidad-2/MILESTONE.md`; requisitos en `.planning/comunidad-2/REQUISITOS.md`. Rama `feat/comunidad-2` (worktree `et-comunidad-2`), fases secuenciales. Las fases 218 a 221 (con la 219.1) salen juntas a tiendas.
 
@@ -1551,10 +1551,25 @@ Plans:
 - [ ] 220-08-PLAN.md — La tarjeta de planes elegida por Franco: Tu plan en terracota, sin título (va antes del 07)
 - [ ] 220-07-PLAN.md — Verificación final, trazabilidad y guía de prueba manual
 
+### Phase 220.1: Aura que invita — regalo de 2 con 1 para quien da, y Aura a la vista en "Asisto"
+
+**Goal**: Regalar Aura rinde más para los dos (quien recibe y quien da), y la tarjeta del encuentro en Mi Templo muestra el Aura que suma anotarse
+**Depends on**: Fase 219 (encuentros) y los regalos de Aura de la fase 215. Insertada el 2026-11-30 (D-17). Va antes de la 221 porque cambia cuánta Aura se suma por semana, que es lo que ordena el Olimpo. Se publica junto con 218-221
+**Requirements**: AUR-01, AUR-02, AUR-03
+**Success Criteria**:
+
+1. Cuando un alumno le regala Aura a un compañero, el compañero suma 2 (hoy 1) y los textos que nombran la cantidad lo dicen
+2. Quien regala suma 1 por regalar, lo ve en sus movimientos, y ese punto no se confunde con un regalo recibido
+3. Anular un regalo deja las cuentas como estaban, según lo que se decida para el punto de quien regaló
+4. En la tarjeta del encuentro de Mi Templo, la zona del botón "Asisto" muestra de fondo el Aura que suma anotarse; si el encuentro no da Aura, no muestra nada
+5. El diseño del fondo sale de un sketch elegido por Franco. El dorado sigue siendo solo para Aura
+
+**Plans:** sin planificar. Sin discutir: las preguntas abiertas están en D-17 (`.planning/comunidad-2/DECISIONES.md`), la primera es si el "+5" es el número real de cada encuentro (hoy 1 por defecto, de 0 a 5) o si todos pasan a dar 5. Requiere sketch
+
 ### Phase 221: Ágora — Olimpo de la semana y encuentros
 
 **Goal**: Ágora muestra el Olimpo (quiénes más Aura sumaron esta semana) y todos los encuentros próximos
-**Depends on**: Fases 218, 219 y 220. Absorbe la fase 216
+**Depends on**: Fases 218, 219, 220 y 220.1. Absorbe la fase 216
 **Requirements**: COM-01, COM-02, COM-03, COM-04, COM-05, COM-07 (COM-06 reemplazado por VIS-05 de la 219.1, D-16)
 **Success Criteria**:
 
