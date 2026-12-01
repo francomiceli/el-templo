@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PlanHistoryItem, PlanSummary, PlanSummaryItem } from '../../types'
 import {
   buildPlanTimeline,
+  EXPIRING_SOON_DAYS,
   type CurrentNode,
   type EmptyNode,
   type GapNode,
@@ -394,6 +395,7 @@ describe('buildPlanTimeline · sin plan', () => {
       kicker: 'Tu plan',
       title: 'Sin plan activo',
       text: 'Tu último plan, Mensual 2x semana, venció el 10 oct.',
+      expiredOn: '10 oct',
       cta: {
         label: 'Renovar por WhatsApp',
         message: 'Hola! Quiero renovar mi plan Mensual 2x semana.',
@@ -440,5 +442,186 @@ describe('buildPlanTimeline · invariantes', () => {
       expect(json).not.toMatch(/cubierto/i)
       expect(json).not.toMatch(/\$|ARS|EUR|€/)
     }
+  })
+})
+
+// Día calendario a N días de TODAY, sin pasar por la zona del equipo.
+const inDays = (n: number): string => new Date(Date.UTC(Y, 9, 28 + n)).toISOString().slice(0, 10)
+
+describe('buildPlanTimeline · datos para la tarjeta de Oráculo', () => {
+  const pase = (over: Partial<PlanSummaryItem> = {}) =>
+    item({
+      planCategory: 'especial',
+      planName: 'Pase Yoga',
+      classesPerWeek: null,
+      classesRemaining: 3,
+      classesBudget: 8,
+      endDate: inDays(2),
+      ...over,
+    })
+  const cur = (over: Partial<PlanSummaryItem> = {}): CurrentNode =>
+    current(buildPlanTimeline(summary({ current: item(over) }), TODAY))
+
+  describe('range', () => {
+    it('con fin: "Del 20 oct al 19 nov"', () => {
+      expect(cur({ endDate: d('11-19') }).range).toBe('Del 20 oct al 19 nov')
+    })
+
+    it('sin fin: "Desde el 20 oct"', () => {
+      expect(cur({ endDate: null }).range).toBe('Desde el 20 oct')
+    })
+
+    it('period siempre empieza con range', () => {
+      for (const endDate of [d('11-19'), d('10-28'), null, d('10-20')]) {
+        const c = cur({ endDate })
+        expect(c.period.startsWith(c.range)).toBe(true)
+      }
+    })
+  })
+
+  describe('daysLeft y daysLeftLabel', () => {
+    it('22 días', () => {
+      const c = cur({ endDate: d('11-19') })
+      expect(c.daysLeft).toBe(22)
+      expect(c.daysLeftLabel).toBe('quedan 22 días')
+    })
+
+    it('1 día', () => {
+      const c = cur({ endDate: inDays(1) })
+      expect(c.daysLeft).toBe(1)
+      expect(c.daysLeftLabel).toBe('queda 1 día')
+    })
+
+    it('0 días: vence hoy', () => {
+      const c = cur({ endDate: TODAY })
+      expect(c.daysLeft).toBe(0)
+      expect(c.daysLeftLabel).toBe('vence hoy')
+    })
+
+    it('fin ya pasado: días negativos y sin etiqueta', () => {
+      const c = cur({ status: 'paused', endDate: inDays(-3) })
+      expect(c.daysLeft).toBe(-3)
+      expect(c.daysLeftLabel).toBeNull()
+    })
+
+    it('sin fecha de fin: null y null', () => {
+      const c = cur({ endDate: null })
+      expect(c.daysLeft).toBeNull()
+      expect(c.daysLeftLabel).toBeNull()
+    })
+
+    it('invariante: period = range + " · " + etiqueta, o solo range sin etiqueta', () => {
+      const casos: Partial<PlanSummaryItem>[] = [
+        { endDate: d('11-19') },
+        { endDate: inDays(1) },
+        { endDate: TODAY },
+        { endDate: null },
+        { status: 'paused', endDate: inDays(-3) },
+      ]
+      for (const over of casos) {
+        const c = cur(over)
+        expect(c.period).toBe(
+          c.daysLeftLabel === null ? c.range : `${c.range} · ${c.daysLeftLabel}`,
+        )
+      }
+    })
+  })
+
+  describe('classesLeft', () => {
+    it('pase especial con tope: el saldo', () => {
+      expect(current(buildPlanTimeline(summary({ current: pase() }), TODAY)).classesLeft).toBe(3)
+    })
+
+    it('saldo en 0 sigue siendo 0, no null', () => {
+      const c = current(
+        buildPlanTimeline(summary({ current: pase({ classesRemaining: 0 }) }), TODAY),
+      )
+      expect(c.classesLeft).toBe(0)
+    })
+
+    it('plan regular con tope mensual: null', () => {
+      expect(cur({ classesBudget: 30, classesRemaining: 30 }).classesLeft).toBeNull()
+    })
+
+    it('pase especial sin tope: null', () => {
+      const c = current(
+        buildPlanTimeline(
+          summary({ current: pase({ classesBudget: null, classesRemaining: null }) }),
+          TODAY,
+        ),
+      )
+      expect(c.classesLeft).toBeNull()
+    })
+  })
+
+  describe('state', () => {
+    it('"paused" con y sin pauseEndDate', () => {
+      expect(cur({ status: 'paused', pauseEndDate: inDays(8) }).state).toBe('paused')
+      expect(cur({ status: 'paused', pauseEndDate: null }).state).toBe('paused')
+    })
+
+    it('"expiring" a EXPIRING_SOON_DAYS días y a 0 días', () => {
+      expect(cur({ endDate: inDays(EXPIRING_SOON_DAYS) }).state).toBe('expiring')
+      expect(cur({ endDate: inDays(0) }).state).toBe('expiring')
+    })
+
+    it('null a EXPIRING_SOON_DAYS + 1 días', () => {
+      expect(cur({ endDate: inDays(EXPIRING_SOON_DAYS + 1) }).state).toBeNull()
+    })
+
+    it('null para un pase especial a 1 día (los especiales no usan "Vence pronto")', () => {
+      const c = current(
+        buildPlanTimeline(summary({ current: pase({ endDate: inDays(1) }) }), TODAY),
+      )
+      expect(c.state).toBeNull()
+    })
+
+    it('"paused" gana sobre "expiring"', () => {
+      expect(cur({ status: 'paused', endDate: inDays(1) }).state).toBe('paused')
+    })
+
+    it('state y pill van juntos', () => {
+      const casos: PlanSummaryItem[] = [
+        item({ status: 'paused', pauseEndDate: inDays(5) }),
+        item({ status: 'paused' }),
+        item({ endDate: inDays(EXPIRING_SOON_DAYS) }),
+        item({ endDate: inDays(0) }),
+        item({ endDate: inDays(EXPIRING_SOON_DAYS + 1) }),
+        item({ endDate: null }),
+        pase({ endDate: inDays(1) }),
+      ]
+      for (const it of casos) {
+        const c = current(buildPlanTimeline(summary({ current: it }), TODAY))
+        expect(c.state === 'paused').toBe(c.pill?.icon === 'pause')
+        expect(c.state === 'expiring').toBe(c.pill?.text === 'Vence pronto')
+        expect(c.state === null).toBe(c.pill === null)
+      }
+    })
+  })
+
+  describe('modelo sin plan: expiredOn', () => {
+    it('fecha corta del último plan vencido', () => {
+      const m = buildPlanTimeline(summary({ history: [hist({ endDate: d('10-10') })] }), TODAY)
+      expect(m.kind === 'no-plan' && m.expiredOn).toBe('10 oct')
+    })
+
+    it('último plan sin fecha de fin: null, y el texto no cambia', () => {
+      const m = buildPlanTimeline(
+        summary({ history: [hist({ planName: 'Libre', endDate: null })] }),
+        TODAY,
+      )
+      expect(m.kind === 'no-plan' && m.expiredOn).toBeNull()
+      expect(m.kind === 'no-plan' && m.text).toBe('Tu último plan, Libre, venció.')
+    })
+
+    it('el texto sigue igual con fecha', () => {
+      const m = buildPlanTimeline(
+        summary({ history: [hist({ planName: 'Mensual 2x semana', endDate: d('10-10') })] }),
+        TODAY,
+      )
+      expect(m.kind === 'no-plan' && m.text).toBe(
+        'Tu último plan, Mensual 2x semana, venció el 10 oct.',
+      )
+    })
   })
 })
