@@ -18,7 +18,7 @@
 // Fase 219.1: consentimiento, fecha de corte y menores (DP-34): cada lectura
 // de visibilidad pasa `consentColumns` + `getConsentCutoff` a la regla.
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
@@ -99,6 +99,8 @@ export interface ViewerCommunityState {
   hasPlanInEffect: boolean;
   branchId: number;
   branchCountry: string;
+  /** Zona de la sede de quien mira (el default del gimnasio si no tiene sede). */
+  branchTimezone: string;
 }
 
 const STAFF_ROLES: readonly string[] = ALL_STAFF_ROLES;
@@ -160,7 +162,8 @@ export async function getViewerCommunityState(
   ]);
 
   const branchCountry = row.branchCountry ?? "AR";
-  const todayLocal = todayInTz(row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE);
+  const branchTimezone = row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE;
+  const todayLocal = todayInTz(branchTimezone);
   const preference = row.preference ?? null;
   const defaultInput: DefaultVisibilityInput = {
     dateOfBirth: row.dateOfBirth,
@@ -203,6 +206,7 @@ export async function getViewerCommunityState(
     hasPlanInEffect: planRows.length > 0,
     branchId: row.branchId,
     branchCountry,
+    branchTimezone,
   };
 }
 
@@ -265,6 +269,119 @@ export async function hiddenCommunityUserIds(
     if (!visible) hidden.add(row.id);
   }
   return hidden;
+}
+
+/** Un alumno que puede figurar en el Olimpo (fase 221). Nunca trae el apellido entero. */
+export interface OlimpoMemberRow {
+  userId: number;
+  branchId: number | null;
+  branchTimezone: string;
+  firstName: string;
+  lastInitial: string | null;
+}
+
+/**
+ * Fase 221 (COM-05, D-11): los alumnos que HOY pueden figurar en el Olimpo de un
+ * pais. Es la unica puerta de privacidad de la lista: nadie que no pase por
+ * aca puede mostrarse con nombre.
+ *
+ * Reglas (todas juntas): rol `member`, cuenta no borrada, sede del pais pedido
+ * (218 D-11: un pais no ve a otro), plan en vigor segun `activeMemberExists`
+ * (deja afuera a quien solo tiene un plan de prueba, DP-21) y `inOlimpo` de
+ * `resolveCommunityVisibility` (218 D-03, 219.1 D-13 y D-19): general y parte
+ * Olimpo prendidos, sin "No acepto", sin quedar oculto por la fecha de corte,
+ * mayor de 18 y, en el pais, con la regla por defecto o una preferencia propia.
+ * El corte se lee UNA vez para todos (DP-7).
+ *
+ * `userIds` es SOLO un recorte de rendimiento que se suma a las reglas, nunca
+ * las reemplaza: con `[]` devuelve `[]` sin consultar. El plan 04 suma primero
+ * la semana y pide la visibilidad solo de quienes sumaron.
+ *
+ * Solo selecciona la inicial del apellido (`LEFT(last_name, 1)`), nunca el
+ * apellido, el mail, el telefono ni la fecha de nacimiento hacia afuera.
+ *
+ * Ojo: quien NO esta aca sigue sumando Aura. Esto se usa al armar la lista,
+ * nunca para decidir si se acredita.
+ */
+export async function olimpoMemberRows(
+  db: DbInstance,
+  ctx: TenantContext,
+  input: { country: string; now?: Date; userIds?: readonly number[] },
+): Promise<OlimpoMemberRow[]> {
+  const now = input.now ?? new Date();
+  const ids = input.userIds === undefined ? null : [...new Set(input.userIds)];
+  if (ids !== null && ids.length === 0) return [];
+
+  // Sin sede = pais por defecto (como el resto del archivo).
+  const countryMatches =
+    input.country === "AR"
+      ? or(isNull(schema.branches.country), eq(schema.branches.country, "AR"))
+      : eq(schema.branches.country, input.country);
+
+  const rows = await db
+    .select({
+      id: schema.users.id,
+      branchId: schema.users.branchId,
+      firstName: schema.users.firstName,
+      lastInitial: sql<string | null>`LEFT(${schema.users.lastName}, 1)`,
+      dateOfBirth: schema.users.dateOfBirth,
+      branchCountry: schema.branches.country,
+      branchTimezone: schema.branches.timezone,
+      general: schema.memberProfiles.communityGeneral,
+      attendees: schema.memberProfiles.communityVisible,
+      olimpo: schema.memberProfiles.communityOlimpo,
+      ...consentColumns,
+    })
+    .from(schema.users)
+    .leftJoin(
+      schema.branches,
+      and(
+        tenantWhere(schema.branches, ctx),
+        eq(schema.branches.id, schema.users.branchId),
+      ),
+    )
+    .leftJoin(
+      schema.memberProfiles,
+      and(
+        tenantWhere(schema.memberProfiles, ctx),
+        eq(schema.memberProfiles.userId, schema.users.id),
+      ),
+    )
+    .where(
+      and(
+        tenantWhere(schema.users, ctx),
+        eq(schema.users.role, "member"),
+        isNull(schema.users.deletedAt),
+        countryMatches,
+        activeMemberExists(schema.users.id, ctx),
+        ids === null ? undefined : inArray(schema.users.id, ids),
+      ),
+    );
+
+  // El corte se lee UNA vez para todos (DP-7).
+  const consentCutoff = await getConsentCutoff(db, ctx);
+  const members: OlimpoMemberRow[] = [];
+  for (const row of rows) {
+    const branchTimezone = row.branchTimezone ?? DEFAULT_TENANT_TIMEZONE;
+    const visibility = resolveCommunityVisibility({
+      general: row.general ?? null,
+      attendees: row.attendees ?? null,
+      olimpo: row.olimpo ?? null,
+      dateOfBirth: row.dateOfBirth,
+      branchCountry: row.branchCountry ?? "AR",
+      todayLocal: todayInTz(branchTimezone, now),
+      ...consentFacts(row, consentCutoff),
+    });
+    if (!visibility.inOlimpo) continue;
+    members.push({
+      userId: row.id,
+      branchId: row.branchId,
+      branchTimezone,
+      firstName: row.firstName ?? "",
+      lastInitial: row.lastInitial,
+    });
+  }
+  return members;
 }
 
 /**
