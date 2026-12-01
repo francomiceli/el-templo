@@ -1,7 +1,7 @@
 # Phase 221: Ágora — Olimpo de la semana y encuentros - Context
 
 **Gathered:** 2026-12-01
-**Status:** Discuss cerrado. Sigue el sketch 043 (armado de Ágora) y después el UI-SPEC. Hay una respuesta de Franco con lectura dudosa (D-19), marcada para confirmar
+**Status:** Discuss cerrado. Sketch 043 hecho (`.planning/sketches/043-agora-olimpo-y-encuentros/`), falta que Franco elija variante; después el UI-SPEC. El sketch dejó un hallazgo sobre los empates en "Aura recibida" (ver su README) que hay que resolver antes del UI-SPEC
 
 Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de fases anteriores como "218 D-xx", "219 D-xx", "219.1 D-xx", "220 D-xx". Las de este documento son D-01 a D-27 de la fase 221.
 
@@ -68,7 +68,7 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
 ### Cierre de semana
 
 - **D-19:** **Notificación el lunes** a quienes quedaron en los 10 primeros puestos. Franco: "número 2, para los casos de este update, el olimpo es de todas las sedes juntas".
-  - **Lectura de Claude, a confirmar con Franco:** la notificación se calcula sobre la lista **general** (todas las sedes del país juntas), no sobre la de cada sede, y sobre la tabla de Aura de la semana. Las listas por sede de D-11 siguen existiendo en la pantalla.
+  - **Lectura de Claude** (se la planteé a Franco con las dos lecturas y respondió "ok vamos con eso", 2026-12-01)**:** la notificación se calcula sobre la lista **general** (todas las sedes del país juntas), no sobre la de cada sede, y sobre la tabla de Aura de la semana. Las listas por sede de D-11 siguen existiendo en la pantalla.
   - La otra lectura posible es que en este lanzamiento el Olimpo entero sea solo general, sin listas por sede. Contradice milestone D-07, COM-01 y COM-02, por eso no se tomó. Si era esa, se sacan D-11 (parte sede) y D-12 y el sketch se simplifica.
 - **D-20 (criterio de Claude):** la notificación va solo a quienes aparecen en el Olimpo (nunca a ocultos ni menores), a una hora razonable de la mañana en la hora de cada país, una vez por semana, y no nombra a otros alumnos. Al tocarla abre Ágora en "Semana pasada".
 
@@ -125,7 +125,7 @@ Temas que Franco eligió no discutir. Quedan a criterio de Claude y se le muestr
 ### Sketches
 - `.planning/sketches/039-encuentros-app/` — tarjeta A "La plaza" del encuentro, que se reusa
 - `.planning/sketches/042-oraculo-y-barra/` — barra con Ágora y pantalla provisoria
-- Sketch 043: no existe todavía, es el siguiente paso (D-26)
+- `.planning/sketches/043-agora-olimpo-y-encuentros/` — tres armados de Ágora (D-26). Sin variante elegida todavía
 
 </canonical_refs>
 
