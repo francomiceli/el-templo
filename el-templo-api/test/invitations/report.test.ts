@@ -356,6 +356,21 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
       `?from=${prevMonth}&to=${shiftMonth(month, 1)}`,
     );
     expect(short.body.discounts.reduce((s, d) => s + d.amount, 0)).toBe(5000);
+
+    // El mes `to` entra completo: pedir SOLO el mes del crédito reciente lo
+    // cuenta. El mes sale de la base (misma zona que el DATE_FORMAT) para que el
+    // test no dependa de la hora en que corre.
+    const [recentRow] = (await app.db.execute(
+      sql`SELECT /* tenant-safe: lee el mes de UN crédito sembrado por este test */ DATE_FORMAT(created_at, '%Y-%m') AS m FROM referral_credits WHERE subscription_id = ${recentSub.id}`,
+    )) as unknown as [Array<{ m: string }>];
+    const recentMonth = recentRow[0].m;
+    const single = await get(
+      ownerToken,
+      `?from=${recentMonth}&to=${recentMonth}`,
+    );
+    expect(single.body.discounts).toEqual([
+      { month: recentMonth, currency: "ARS", amount: 5000, credits: 1 },
+    ]);
   });
 
   // ─── Alcance por país ──────────────────────────────────────────────────
