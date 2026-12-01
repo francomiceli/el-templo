@@ -287,3 +287,5 @@ export function buildPlanCard(input: PlanCardInput): PlanCardModel
 ## Lecciones de la fase 220
 
 (El orquestador agrega acá una línea por plan ejecutado.)
+
+- **Plan 01 (2026-11-30):** `vue-tsc` tarda unos 10 s en este worktree: correrlo después de CADA tarea y comparar con `diff` contra el bloque "Pares" de `220-TYPECHECK-BASELINE.md` (20 errores en 11 pares). En un pedido compartido (`usePlanSummaryStore`), el `finally` que limpia estado tiene que comparar `generation` o la identidad de la promesa, o un pedido viejo pisa al nuevo. El store no loguea ni marca "visto": eso sigue en `PlanesPage`.
