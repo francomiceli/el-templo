@@ -118,6 +118,10 @@ export const memberProfiles = mysqlTable(
     // en el servidor para que la celebración salga una sola vez aunque el alumno
     // use dos teléfonos. Nunca retrocede.
     auraCelebratedUntilId: int("aura_celebrated_until_id"),
+    // Fase 221 D-24, migración 0370: la última vez que el alumno entró a Ágora
+    // con la lista de encuentros cargada. Se pisa en cada entrada. NULL = nunca
+    // entró (cuentan como nuevos todos los próximos).
+    agoraSeenAt: timestamp("agora_seen_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
   },
