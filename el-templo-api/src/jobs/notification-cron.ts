@@ -29,6 +29,7 @@ import { deriveReminderCoveredUntil } from "../modules/subscriptions/service";
 import { SegmentationService } from "../modules/segmentation/service";
 import { queueDueNovedadPushes } from "../modules/communications/novedades-push";
 import { queueDueEncuentroPushes } from "../modules/encuentros/push";
+import { runOlimpoWeeklyNotice } from "../modules/aura/olimpo-push";
 import {
   runStretchPushForTenant,
   stretchPushHadActivity,
@@ -698,6 +699,20 @@ async function runNotificationQueueTickForTenant(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
     log.error({ tenantId, err: message }, "Encuentro push step failed");
+  }
+
+  // Aviso del lunes del Olimpo (fase 221, D-19, D-20): paso del mismo tick, sin
+  // cron propio (CON-04 no cambia). Solo actúa los lunes entre las 10:00 y las
+  // 20:00 de cada país y una vez por semana, ANTES de despachar para que salga en
+  // este tick. Un fallo no frena la cola.
+  try {
+    const olimpo = await runOlimpoWeeklyNotice(db, ctx, log);
+    if (olimpo.zones > 0) {
+      log.info({ tenantId, ...olimpo }, "Olimpo weekly notice queued");
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    log.error({ tenantId, err: message }, "Olimpo weekly notice step failed");
   }
 
   await notificationService.initFirebase();

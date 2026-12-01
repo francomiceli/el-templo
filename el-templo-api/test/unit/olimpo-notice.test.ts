@@ -8,7 +8,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   OLIMPO_NOTICE_INBOX_KIND,
@@ -169,9 +169,7 @@ describe("constantes del contrato", () => {
 describe("el paso está enganchado al tick (CON-04: sin cron propio)", () => {
   it("notification-cron llama a runOlimpoWeeklyNotice( antes de processQueue()", () => {
     const source = readFileSync(
-      fileURLToPath(
-        new URL("../../src/jobs/notification-cron.ts", import.meta.url),
-      ),
+      path.resolve(__dirname, "../../src/jobs/notification-cron.ts"),
       "utf8",
     );
     const call = source.indexOf("runOlimpoWeeklyNotice(");

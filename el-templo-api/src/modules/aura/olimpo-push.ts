@@ -111,3 +111,166 @@ export function olimpoNoticeSettingKey(country: string, tz: string): string {
 export function olimpoNoticeRefId(monday: string): number {
   return Number(monday.replaceAll("-", ""));
 }
+
+/** Pares (país, zona) distintos de las sedes activas y presenciales del gimnasio. */
+async function branchCountryZones(
+  db: DbInstance,
+  ctx: TenantContext,
+): Promise<Array<{ country: string; timezone: string }>> {
+  const rows = await db
+    .selectDistinct({
+      country: schema.branches.country,
+      timezone: schema.branches.timezone,
+    })
+    .from(schema.branches)
+    .where(
+      and(
+        tenantWhere(schema.branches, ctx),
+        eq(schema.branches.isActive, true),
+        eq(schema.branches.isVirtual, false),
+      ),
+    );
+  return rows;
+}
+
+/** Semana ya avisada para esa clave, o `null` si nunca se avisó. */
+async function readNotifiedWeek(
+  db: DbInstance,
+  ctx: TenantContext,
+  settingKey: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ settingValue: schema.tenantSettings.settingValue })
+    .from(schema.tenantSettings)
+    .where(
+      and(
+        tenantWhere(schema.tenantSettings, ctx),
+        eq(schema.tenantSettings.settingKey, settingKey),
+      ),
+    )
+    .limit(1);
+  return row ? row.settingValue : null;
+}
+
+/**
+ * Reclama la semana para esta corrida. Dos sentencias: (1) asegura la fila de la
+ * clave (sin cambiarle el valor si ya existe) y (2) un UPDATE con la condición en el
+ * WHERE. mysql2 cuenta filas ENCONTRADAS, no cambiadas: por eso la condición
+ * "todavía no vale esta semana" va dentro del WHERE y no se deduce del número.
+ * Devuelve `true` solo si esta corrida ganó el reclamo.
+ */
+async function claimNoticeWeek(
+  db: DbInstance,
+  ctx: TenantContext,
+  settingKey: string,
+  closedMonday: string,
+): Promise<boolean> {
+  await db
+    .insert(schema.tenantSettings)
+    .values(tenantValues(ctx, { settingKey, settingValue: "" }))
+    .onDuplicateKeyUpdate({ set: { settingKey } });
+  const result = await db
+    .update(schema.tenantSettings)
+    .set({ settingValue: closedMonday })
+    .where(
+      and(
+        tenantWhere(schema.tenantSettings, ctx),
+        eq(schema.tenantSettings.settingKey, settingKey),
+        ne(schema.tenantSettings.settingValue, closedMonday),
+      ),
+    );
+  return readAffectedRows(result) === 1;
+}
+
+/**
+ * El paso del tick: avisa a quienes terminaron la semana entre los 10 primeros
+ * puestos de "Aura de la semana" de su país. `zones` cuenta los pares (país, zona)
+ * que esta corrida reclamó, `queued` los avisos que quedaron en la cola.
+ */
+export async function runOlimpoWeeklyNotice(
+  db: DbInstance,
+  ctx: TenantContext,
+  log: FastifyBaseLogger,
+  now: Date = new Date(),
+): Promise<{ zones: number; queued: number }> {
+  const result = { zones: 0, queued: 0 };
+  if (!(await isModuleEnabled(ctx.tenantId, "templo-gamification", db))) {
+    return result;
+  }
+  const table = olimpoTable("semana");
+  if (!table) throw new Error("Falta la tabla semana del Olimpo");
+
+  const notifications = new NotificationService(db, log);
+  for (const { country, timezone } of await branchCountryZones(db, ctx)) {
+    const { due, closedMonday } = olimpoNoticeDue(timezone, now);
+    if (!due) continue;
+
+    const settingKey = olimpoNoticeSettingKey(country, timezone);
+    if ((await readNotifiedWeek(db, ctx, settingKey)) === closedMonday) {
+      continue;
+    }
+
+    // 1. Calcular: la misma lista que arma la pantalla. Si lanza, la semana no
+    //    quedó reclamada y el próximo tick lo reintenta.
+    const { members, entries } = await olimpoCountryEntries(db, ctx, {
+      country,
+      timezone,
+      table,
+      week: "pasada",
+      now,
+    });
+    const recipients = olimpoTopRanks(entries, OLIMPO_NOTICE_MAX_RANK).filter(
+      (r) => members.get(r.userId)?.branchTimezone === timezone,
+    );
+
+    // 2. Reclamar: a lo sumo una vez por país, zona y semana.
+    if (!(await claimNoticeWeek(db, ctx, settingKey, closedMonday))) continue;
+    result.zones += 1;
+
+    // 3. Encolar. Un fallo de uno no frena a los demás.
+    let queued = 0;
+    for (const recipient of recipients) {
+      try {
+        const id = await notifications.queueAdHocNotification(
+          {
+            userId: recipient.userId,
+            category: OLIMPO_NOTICE_CATEGORY,
+            destination: OLIMPO_NOTICE_DESTINATION,
+            routeOverride: OLIMPO_NOTICE_ROUTE,
+            inboxKind: OLIMPO_NOTICE_INBOX_KIND,
+            inboxRefId: olimpoNoticeRefId(closedMonday),
+            ...OLIMPO_NOTICE_COPY.weekly({
+              rank: recipient.rank,
+              aura: recipient.aura,
+            }),
+          },
+          ctx,
+        );
+        if (id !== -1) queued += 1;
+      } catch (err: unknown) {
+        log.error(
+          {
+            tenantId: ctx.tenantId,
+            country,
+            timezone,
+            err: err instanceof Error ? err.message : "Unknown error",
+          },
+          "No se pudo encolar el aviso del Olimpo",
+        );
+      }
+    }
+    result.queued += queued;
+    log.info(
+      {
+        tenantId: ctx.tenantId,
+        country,
+        timezone,
+        closedMonday,
+        recipients: recipients.length,
+        queued,
+      },
+      "Olimpo weekly notice",
+    );
+  }
+  return result;
+}
