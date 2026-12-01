@@ -15,7 +15,7 @@ En la app de alumnos, la pestaña Ágora deja de ser la pantalla provisoria de l
 
 Suma una notificación semanal a quienes llegaron al Olimpo y el punto de aviso en el botón Ágora por encuentros nuevos.
 
-Toca API (el Olimpo no existe: ni consulta, ni ruta), app y, del admin, solo los textos de "sedes convocadas" si hace falta. Probablemente no lleva migración salvo lo que pida la notificación o un índice para sumar por semana (lo decide el planificador).
+Toca API (el Olimpo no existe: ni consulta, ni ruta), app y, del admin, el alta de encuentros, de donde salen las "sedes convocadas" (D-22). Probablemente no lleva migración salvo lo que pida la notificación o un índice para sumar por semana (lo decide el planificador).
 
 No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ágora, premios por llegar al Olimpo (milestone D-11), niveles.
 
@@ -75,7 +75,7 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
 ### Encuentros en Ágora
 
 - **D-21:** **Todos los alumnos ven los encuentros de todas las sedes de su país.** Franco: "todos los alumnos ven los eventos de todas las sedes, lo único que no ven es lo de otro país". **Cambia 219 D-11**, que mostraba solo los que convocaban a la sede del alumno.
-- **D-22:** **Cualquiera puede anotarse a cualquier encuentro de su país.** Las "sedes convocadas" dejan de limitar quién ve y quién se anota: pasan a ser un dato del encuentro. La regla "solo activos / abierto a todos" (219 D-10) no cambia.
+- **D-22:** **Cualquiera puede anotarse a cualquier encuentro de su país.** Las **"sedes convocadas" dejan de existir**. Franco (2026-12-01), cuando Claude propuso dejarlas como dato del encuentro: "no existe esto, los eventos son siempre para gente de todas las sedes". Un encuentro es siempre para todas las sedes de su país: gerencia no elige sedes al crearlo, la app no muestra "dirigido a" y el campo sale de la pantalla del admin. Lo único que separa es el país. La regla "solo activos / abierto a todos" (219 D-10) no cambia. El planificador define de dónde sale el país del encuentro (hoy sale de las sedes convocadas) y qué se hace con el dato ya guardado.
 - **D-23:** La tarjeta del próximo encuentro de **Mi Templo** muestra el más cercano en fecha del país, **sin distinguir sede**. Cambia lo que devuelve hoy el "próximo encuentro".
 - **D-24:** El botón **Ágora lleva punto de aviso** cuando hay un encuentro nuevo del país que el alumno todavía no vio, de cualquier sede. Se apaga al entrar a Ágora. El Olimpo no prende el punto. Cambia 220 D-16 (Ágora sin punto).
 - **D-25:** La lista muestra también **los últimos encuentros que ya pasaron, con cuántos fueron**. Ojo: en los encuentros que no son reservables no se toma asistencia (EVT-04), así que el número es el de anotados; en los reservables es la asistencia de Reservas. El texto tiene que decir la verdad en cada caso ("12 anotados" o "12 fueron").
@@ -93,7 +93,6 @@ Temas que Franco eligió no discutir. Quedan a criterio de Claude y se le muestr
 - **A qué sede pertenece el Aura:** el libro de Aura no guarda sede, así que cada alumno cuenta en su sede actual (`users.branch_id`). Un alumno con plan de todas las sedes figura en una sola, su sede principal.
 - **Qué se ve de cada alumno:** foto, nombre de pila e inicial, como en "quiénes van", más su Aura de la semana. Tocar a alguien no hace nada en esta fase.
 - **Semana pasada:** si se calcula al vuelo o se guarda al cerrar. Cuidado: si se calcula al vuelo, alguien que se ocultó después desaparece de la semana pasada (correcto) y los puestos se mueven.
-- **Sedes convocadas en el admin:** el campo queda como dato y se ajusta su texto de ayuda para que gerencia no crea que limita.
 - **Cuántos encuentros pasados:** una cantidad corta (por ejemplo los del último mes, hasta 5).
 - **Estados vacíos:** semana sin Aura todavía, país sin encuentros próximos, sede con menos de 10 alumnos visibles.
 - **Rendimiento:** la suma semanal se hace al vuelo sobre `aura_transactions`, que no tiene índice por fecha.
@@ -152,7 +151,7 @@ Relevado el 2026-12-01 en el worktree `et-comunidad-2`.
 - Tests de la app: vitest en `node`, lógica pura y tests de fuente. Typecheck con `vue-tsc` por pares contra línea de base (método de `220-EJECUTORES.md`)
 
 ### Integration Points
-- `el-templo-api/src/modules/encuentros/member-routes.ts` y `member-read-service.ts` — hoy solo `/next`, `/:id`, `/:id/attendees`, anotarse y baja. Falta la lista de próximos y de pasados; `buildView` hace varias consultas por encuentro (riesgo de N+1 al listar). El filtro `JSON_CONTAINS(scope_branch_ids, viewer.branchId)` cambia a "mismo país" (D-21 a D-23), y con él los tests de la 219 que lo afirman
+- `el-templo-api/src/modules/encuentros/member-routes.ts` y `member-read-service.ts` — hoy solo `/next`, `/:id`, `/:id/attendees`, anotarse y baja. Falta la lista de próximos y de pasados; `buildView` hace varias consultas por encuentro (riesgo de N+1 al listar). El filtro `JSON_CONTAINS(scope_branch_ids, viewer.branchId)` cambia a "mismo país" (D-21 a D-23), y con él los tests de la 219 que lo afirman. `scope_branch_ids` deja de usarse como alcance (D-22): relevar todo lo que lo lee (API, admin, textos como "Todas las sedes de…")
 - `el-templo-app/src/modules/agora/` — `AgoraPage.vue` provisoria y ruta `/agora`; sus textos están en `constants/oraculo-copy.ts`
 - `el-templo-app/src/utils/community-switches.ts:23` — `OLIMPO_CAPTION` ya promete "tu sede y entre todas las sedes": revisar el texto contra D-11
 - Notificación semanal (D-19): tarea programada nueva. Una ruta o tarea nueva dispara los gates de tenancy del repo, y hay que resolver la hora por país
