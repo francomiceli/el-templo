@@ -58,8 +58,15 @@ function inOrder(text: string, parts: string[]): boolean {
 
 describe('MiTemploHeader: el +5 en el círculo de la foto (lectura del .vue)', () => {
   it('el script toma el Aura de la foto del store y la usa en la línea de abajo y en el botón', () => {
-    expect(HEADER.script).toMatch(/const photoAura = computed\([^)]*userStore\.profilePhotoAura/)
-    expect(HEADER.script).toContain('photoAura: photoAura.value')
+    expect(HEADER.script).toMatch(
+      /const photoAura = computed\(\(\) => userStore\.profilePhotoAura\)/,
+    )
+    // Dentro de la llamada a headerSubline (no vale el que va a photoButtonAria).
+    const call = HEADER.script.slice(
+      HEADER.script.indexOf('headerSubline({'),
+      HEADER.script.indexOf('})', HEADER.script.indexOf('headerSubline({')),
+    )
+    expect(call).toContain('photoAura: photoAura.value')
     expect(HEADER.script).toContain('photoButtonAria(')
     expect(HEADER.script).toMatch(
       /import \{[^}]*\bphotoButtonAria\b[^}]*\} from 'src\/utils\/photo-aura-hint'/,
@@ -166,7 +173,9 @@ describe('ProfilePage: el avatar del encabezado con el +5 (lectura del .vue)', (
   })
 
   it('el script toma el Aura de la foto del store y arma el nombre del botón con photoButtonAria', () => {
-    expect(PROFILE.script).toMatch(/const photoAura = computed\([^)]*userStore\.profilePhotoAura/)
+    expect(PROFILE.script).toMatch(
+      /const photoAura = computed\(\(\) => userStore\.profilePhotoAura\)/,
+    )
     expect(PROFILE.script).toContain('photoButtonAria(')
     expect(PROFILE.script).toMatch(
       /import \{[^}]*\bphotoButtonAria\b[^}]*\} from 'src\/utils\/photo-aura-hint'/,

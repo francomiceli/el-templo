@@ -30,8 +30,17 @@
           :badge="pendingUrl ? 'review' : null"
           @image-error="onImageError"
         />
-        <span v-else class="mth__photo-empty" aria-hidden="true">
-          <q-icon name="add_a_photo" size="24px" />
+        <span
+          v-else
+          class="mth__photo-empty"
+          :class="{ 'mth__photo-empty--aura': photoAura !== null }"
+          aria-hidden="true"
+        >
+          <template v-if="photoAura !== null">
+            <span class="mth__photo-plus">+{{ photoAura }}</span>
+            <span class="mth__photo-cam"><q-icon name="photo_camera" size="14px" /></span>
+          </template>
+          <q-icon v-else name="add_a_photo" size="24px" />
         </span>
       </button>
 
@@ -80,6 +89,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from 'src/stores/useUserStore'
 import { formatTenure } from 'src/utils/tenure'
 import { headerSubline } from 'src/utils/mi-templo-header'
+import { photoButtonAria } from 'src/utils/photo-aura-hint'
 import { shownPhotoUrl } from 'src/utils/bar-profile-photo'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import VeteranSeal from 'src/components/VeteranSeal.vue'
@@ -113,23 +123,23 @@ const auraValue = computed<number | null>(() =>
 )
 const auraVisible = computed(() => auraValue.value !== null)
 
+// Fase 220.1 (D-12, D-13): Aura que suma cargar la foto, o null. La regla vive en el store (una sola
+// cuenta para Mi Templo y Perfil).
+const photoAura = computed(() => userStore.profilePhotoAura)
+
 const subline = computed(() =>
   headerSubline({
     hasShownPhoto: approvedUrl.value !== null,
     hasPendingPhoto: pendingUrl.value !== null,
     auraVisible: auraVisible.value,
     tenure: tenure.value,
+    photoAura: photoAura.value,
   }),
 )
 
-const photoAriaLabel = computed(() => {
-  if (approvedUrl.value && pendingUrl.value) {
-    return 'Tu foto de perfil. Tenés una foto nueva en revisión'
-  }
-  if (approvedUrl.value) return 'Tu foto de perfil'
-  if (pendingUrl.value) return 'Tu foto está en revisión'
-  return 'Subí tu foto de perfil'
-})
+const photoAriaLabel = computed(() =>
+  photoButtonAria({ photo: photo.value, photoAura: photoAura.value }),
+)
 
 const photoOpen = ref(false)
 const auraOpen = ref(false)
@@ -245,6 +255,40 @@ function onImageError(): void {
     background: rgba(255, 255, 255, 0.18);
     color: #fff;
     box-sizing: border-box;
+  }
+
+  // Fase 220.1 (UI-SPEC §2.1): quien todavía puede cobrar el Aura de la foto ve "+N" en el círculo
+  // vacío, en marfil con borde dorado lleno. El sketch dibujaba el número en blanco sobre terracota y no
+  // llegaba a 3:1; el UI-SPEC lo cambió por dorado oscuro sobre marfil ($pd-aura-deep: 5.9:1 sobre
+  // #f6e7b9 y 7.3:1 sobre #fffdf8). #f6e7b9 no tiene token. Nada se mueve.
+  &__photo-empty--aura {
+    position: relative;
+    border: 0;
+    background: radial-gradient(circle at 50% 45%, $pd-aura-ivory-a, #f6e7b9);
+    box-shadow: inset 0 0 0 2px $pd-gold;
+    color: $pd-aura-deep;
+  }
+
+  &__photo-plus {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 19px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  &__photo-cam {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: $pd-aura-ivory-a;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    color: $brand-terracotta;
   }
 
   &__text {

@@ -26,6 +26,7 @@
             :first-name="userStore.profile.firstName ?? null"
             :last-initial="lastInitial"
             :badge="avatarBadge"
+            :aura-hint="photoAura"
             @image-error="onAvatarImageError"
           />
         </button>
@@ -448,6 +449,7 @@ import ProfilePhotoSheet from 'src/components/ProfilePhotoSheet.vue'
 import AuraDetailSheet from 'src/components/AuraDetailSheet.vue'
 import { useCommunityApi } from 'src/composables/useCommunityApi'
 import { formatAura } from 'src/utils/aura-format'
+import { photoButtonAria } from 'src/utils/photo-aura-hint'
 import {
   defaultPreferences,
   visibleNotificationCategories,
@@ -511,15 +513,12 @@ const avatarBadge = computed<'review' | 'camera' | null>(() => {
   if (pendingUrl.value) return 'review'
   return shownPhotoUrl.value ? null : 'camera'
 })
-// Mismo texto que el encabezado de Mi Templo.
-const photoAriaLabel = computed(() => {
-  if (approvedUrl.value && pendingUrl.value) {
-    return 'Tu foto de perfil. Tenés una foto nueva en revisión'
-  }
-  if (approvedUrl.value) return 'Tu foto de perfil'
-  if (pendingUrl.value) return 'Tu foto está en revisión'
-  return 'Subí tu foto de perfil'
-})
+// Fase 220.1 (D-12, D-13): Aura que suma cargar la foto, o null (la cuenta es la del store).
+const photoAura = computed(() => userStore.profilePhotoAura)
+// Mismo texto que el encabezado de Mi Templo: sale de la misma función.
+const photoAriaLabel = computed(() =>
+  photoButtonAria({ photo: photoState.value, photoAura: photoAura.value }),
+)
 const photoOpen = ref(false)
 const auraOpen = ref(false)
 

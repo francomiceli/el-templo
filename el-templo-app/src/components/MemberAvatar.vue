@@ -4,7 +4,13 @@
        texto de al lado. -->
   <span
     class="member-avatar"
-    :class="[ringClass, { 'member-avatar--initials': !showImage }]"
+    :class="[
+      ringClass,
+      {
+        'member-avatar--initials': !showImage,
+        'member-avatar--aura': !showImage && auraHint !== null,
+      },
+    ]"
     :style="{ '--ma-size': `${size}px` }"
   >
     <img
@@ -15,6 +21,9 @@
       referrerpolicy="no-referrer"
       @error="onImageError"
     />
+    <span v-else-if="auraHint !== null" class="member-avatar__aura" aria-hidden="true"
+      >+{{ auraHint }}</span
+    >
     <span v-else class="member-avatar__initials" :class="initialsClass" aria-hidden="true">{{
       initials
     }}</span>
@@ -54,8 +63,14 @@ const props = withDefaults(
      * 28, 32 y 40 (bandeja y card de regalo, fase 215) no se dibuja: no entra sin tapar la cara.
      */
     badge?: 'review' | 'camera' | null
+    /**
+     * Fase 220.1 (UI-SPEC §2.2): Aura que suma cargar la foto. Con un número y sin imagen, el círculo
+     * muestra "+N" en dorado en vez de las iniciales. Solo lo usa el avatar propio de Perfil; no se
+     * combina con `ring`.
+     */
+    auraHint?: number | null
   }>(),
-  { lastInitial: null, ring: null, badge: null },
+  { lastInitial: null, ring: null, badge: null, auraHint: null },
 )
 
 const emit = defineEmits<{
@@ -138,6 +153,24 @@ function onImageError(): void {
     align-items: center;
     justify-content: center;
     background: linear-gradient(135deg, $pd-btn-a, $pd-btn-b);
+  }
+
+  // Fase 220.1 (UI-SPEC §2.2): sin foto y con Aura que sumar, marfil con borde dorado y "+N" en dorado
+  // oscuro ($pd-aura-deep sobre #f6e7b9 da 5.9:1; el sketch lo dibujaba en blanco y no llegaba a 3:1).
+  // Va DESPUÉS de `&--initials` para pisarle el fondo terracota. #fffdf6 y #f6e7b9 no tienen token.
+  &--aura {
+    background: radial-gradient(circle at 50% 45%, #fffdf6, #f6e7b9);
+    box-shadow: inset 0 0 0 2px $pd-gold;
+  }
+
+  &__aura {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 23px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: $pd-aura-deep;
+    user-select: none;
   }
 
   &__initials {
