@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { pastCountView, pastDateLine, railKicker, upcomingCountLabel } from 'src/utils/agora-view'
+import {
+  pastCountView,
+  pastDateLine,
+  railKicker,
+  upcomingCountLabel,
+  upcomingRailState,
+} from 'src/utils/agora-view'
 import { upcomingCount } from 'src/constants/agora-copy'
 import { relativeFutureLabel } from 'src/utils/encuentro-view'
 import type { PastEncuentro } from 'src/types/agora'
@@ -65,5 +71,21 @@ describe('contador de próximos', () => {
     expect(upcomingCountLabel(0)).toBeNull()
     expect(upcomingCountLabel(1)).toBe('1 próximo')
     expect(upcomingCountLabel(3)).toBe('3 próximos')
+  })
+})
+
+describe('upcomingRailState (estados de la fila de encuentros)', () => {
+  it.each([
+    ['idle', 0, 'loading'],
+    ['loading', 0, 'loading'],
+    ['error', 0, 'error'],
+    ['ok', 0, 'empty'],
+    ['ok', 1, 'list'],
+    ['ok', 5, 'list'],
+    // Con tarjetas a la vista nunca se cambian por un cartel (un refresco que falla las conserva).
+    ['loading', 2, 'list'],
+    ['error', 2, 'list'],
+  ] as const)('%s con %i: %s', (status, count, expected) => {
+    expect(upcomingRailState(status, count)).toBe(expected)
   })
 })

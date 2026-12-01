@@ -13,6 +13,7 @@ import type { OlimpoPeriodKey, OlimpoPeriodKind, PastCountKind } from 'src/types
  *
  * [BORRADOR]: propuestas del UI-SPEC que Franco todavía no confirmó.
  * - `AGORA_COPY.ruleCut` (la frase del corte de un empate)
+ * - `AGORA_COPY.upcomingListAria`, `encuentrosLoading` y `encuentrosLoadError` (la fila de encuentros)
  * - `rowAria` y `meAria` (textos para lector de pantalla)
  * - `meOtherBranch` ("Tu Aura suma en {sede}.")
  * - `meNoAura` en la semana pasada y en el mes ("sin Aura esa semana", "sin Aura ese mes")
@@ -26,6 +27,17 @@ export const AGORA_COPY = {
   me: 'Vos',
   /** La marca de un encuentro que el alumno todavía no vio (Propuesta 7): va con el punto de novedad. */
   newLabel: 'Nuevo',
+  /** Título de la sección de los próximos encuentros. */
+  encuentrosTitle: 'Encuentros',
+  /** Nombre accesible de la fila deslizable. */
+  upcomingListAria: 'Próximos encuentros', // [BORRADOR]
+  /** Esqueleto de la fila, para el lector de pantalla. */
+  encuentrosLoading: 'Cargando los encuentros', // [BORRADOR]
+  noUpcomingTitle: 'No hay encuentros próximos',
+  noUpcomingBody: 'Cuando se publique uno lo vas a ver acá.',
+  encuentrosLoadError: 'No pudimos cargar los encuentros.', // [BORRADOR]
+  /** Rótulo de la lista de encuentros que ya pasaron. */
+  pastTitle: 'Encuentros que ya pasaron',
   ruleTie: 'Si dos tienen la misma Aura, comparten el puesto.',
   ruleCut:
     'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.', // [BORRADOR]

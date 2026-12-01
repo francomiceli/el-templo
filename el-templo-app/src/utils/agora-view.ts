@@ -1,4 +1,5 @@
 import { pastCountText, upcomingCount } from 'src/constants/agora-copy'
+import type { AgoraListStatus } from 'src/stores/useAgoraStore'
 import type { PastEncuentro } from 'src/types/agora'
 import type { MemberEncuentro } from 'src/types/encuentros'
 import { longDateEs, relativeFutureLabel } from 'src/utils/encuentro-view'
@@ -11,6 +12,20 @@ import { longDateEs, relativeFutureLabel } from 'src/utils/encuentro-view'
 /** Rótulo de la distancia sobre la tarjeta ("hoy", "mañana", "en 5 días"), con la zona de su sede. */
 export function railKicker(e: MemberEncuentro, now: Date): string {
   return relativeFutureLabel(e.date, now, e.timezone)
+}
+
+export type UpcomingRailState = 'loading' | 'error' | 'empty' | 'list'
+
+/**
+ * Qué dibuja la fila de próximos. Con tarjetas a la vista siempre `list` (un refresco que falla las conserva);
+ * sin ninguna: `empty` si la carga salió bien, `error` si falló y `loading` mientras no hay respuesta (también
+ * antes de pedir: así no se ve un "no hay encuentros" de un instante).
+ */
+export function upcomingRailState(status: AgoraListStatus, count: number): UpcomingRailState {
+  if (count > 0) return 'list'
+  if (status === 'ok') return 'empty'
+  if (status === 'error') return 'error'
+  return 'loading'
 }
 
 /** Contador al lado del título "Encuentros": "1 próximo" / "3 próximos"; sin nada que contar, `null`. */

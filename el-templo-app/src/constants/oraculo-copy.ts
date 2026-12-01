@@ -27,8 +27,3 @@ export const ORACULO_DOT_LABELS = {
   both: 'Novedades: plan cargado y Empezá acá', // [BORRADOR]
   card: 'Novedad',
 } as const
-
-export const AGORA_PLACEHOLDER_COPY = {
-  text: 'La comunidad de El Templo. Acá vas a encontrar el Olimpo de la semana y los encuentros.',
-  soon: 'Muy pronto',
-} as const

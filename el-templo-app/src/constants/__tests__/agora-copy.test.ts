@@ -41,6 +41,13 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(AGORA_COPY.me).toBe('Vos')
     expect(AGORA_COPY.ruleTie).toBe('Si dos tienen la misma Aura, comparten el puesto.')
     expect(AGORA_COPY.newLabel).toBe('Nuevo')
+    expect(AGORA_COPY.encuentrosTitle).toBe('Encuentros')
+    expect(AGORA_COPY.upcomingListAria).toBe('Próximos encuentros')
+    expect(AGORA_COPY.encuentrosLoading).toBe('Cargando los encuentros')
+    expect(AGORA_COPY.noUpcomingTitle).toBe('No hay encuentros próximos')
+    expect(AGORA_COPY.noUpcomingBody).toBe('Cuando se publique uno lo vas a ver acá.')
+    expect(AGORA_COPY.encuentrosLoadError).toBe('No pudimos cargar los encuentros.')
+    expect(AGORA_COPY.pastTitle).toBe('Encuentros que ya pasaron')
     expect(AGORA_COPY.ruleCut).toBe(
       'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.',
     )
