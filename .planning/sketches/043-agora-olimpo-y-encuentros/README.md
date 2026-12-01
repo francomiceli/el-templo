@@ -44,7 +44,7 @@ Dentro del teléfono funcionan: cambiar de tabla, de sede, de semana, abrir la r
 
 Queda el armado de la C: los encuentros arriba, en una fila que se desliza, el Olimpo debajo y al final los encuentros que ya pasaron. El Olimpo se ve como en la B: la semana con flechas y fechas, las dos tablas en un control de dos botones, las sedes en una fila, la regla en la **i** y una lista clara con una fila por alumno, donde los empatados repiten el número en gris. No hay estelas oscuras ni tablas que se deslizan. Tu fila queda como última fila de la lista, resaltada (en la B estaba fija sobre la barra de abajo; acá el Olimpo no ocupa toda la pantalla). Se sumó al sketch como variante D y es la que abre por defecto.
 
-Sin decidir todavía: los nombres de las tablas y qué hacer con el hallazgo de la numeración (abajo).
+Decidido después (2026-12-01): las tablas se llaman "Aura de la semana" y "Aura recibida". Sobre el hallazgo de la numeración (abajo), Franco: "en el caso de los 17 terceros mostrar los que entren hasta que sean 10 en total, no pasa nada". La tabla muestra 10 alumnos en total y la numeración sigue saltando. El sketch todavía dibuja la regla anterior (todos los empatados del corte, resumidos): el UI-SPEC manda.
 
 ## What to Look For
 

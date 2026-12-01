@@ -1,7 +1,7 @@
 # Phase 221: Ágora — Olimpo de la semana y encuentros - Context
 
 **Gathered:** 2026-12-01
-**Status:** Discuss cerrado. Sketch 043 elegido por Franco (variante D, ver D-28); sigue el UI-SPEC. El sketch dejó un hallazgo sobre los empates en "Aura recibida" (ver su README) que hay que resolver antes del UI-SPEC
+**Status:** Discuss cerrado. Sketch 043 elegido por Franco (variante D, ver D-28); sigue el UI-SPEC. El hallazgo del sketch sobre los empates quedó resuelto en D-14 (10 alumnos en total) y los nombres de las tablas en D-09
 
 Las decisiones del milestone se citan como "milestone D-xx" (`.planning/comunidad-2/DECISIONES.md`). Las de fases anteriores como "218 D-xx", "219 D-xx", "219.1 D-xx", "220 D-xx". Las de este documento son D-01 a D-28 de la fase 221.
 
@@ -51,7 +51,7 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
 
 ### Las tablas del Olimpo
 
-- **D-09:** En esta fase hay **dos tablas**: Aura de la semana (D-01 a D-05) y **Aura recibida de otros** en la semana (regalos de profes más regalos de compañeros). Franco: "podría haber dos tablas, aura total de la semana y mayor cantidad de aura recibida por otros (profes + compañeros)". Los nombres que ve el alumno los propone el sketch y los aprueba Franco.
+- **D-09:** En esta fase hay **dos tablas**: Aura de la semana (D-01 a D-05) y **Aura recibida de otros** en la semana (regalos de profes más regalos de compañeros). Nombres que ve el alumno, elegidos por Franco el 2026-12-01: **"Aura de la semana"** y **"Aura recibida"** (descartó "Hazañas" y "Ofrendas"). Franco: "podría haber dos tablas, aura total de la semana y mayor cantidad de aura recibida por otros (profes + compañeros)".
 - **D-10:** **Va a haber más tablas.** Franco: "la idea es que en el futuro haya más tablas así que tiene que estar pensado así". La API y la pantalla tratan cada tabla como un elemento de una lista (clave, nombre, regla, qué Aura suma), no como dos casos escritos a mano. Sumar la tercera no debería tocar la pantalla.
 - **D-11:** Cada tabla se ve **por sede y general**. La general es de **todas las sedes del país del alumno**: Argentina y España no se mezclan. No cambia el texto del pop-up de consentimiento ni la política de privacidad.
 - **D-12:** El alumno con plan de una sede ve su sede y la general. El de plan de todas las sedes ve además la de cada sede de su país (COM-02).
@@ -59,7 +59,8 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
 
 ### Cómo se ve cada tabla
 
-- **D-14:** Se muestran los **10 primeros puestos**. Si el corte cae en un empate, entran todos los empatados; si son muchos, se resume en una línea ("y 14 más con 15 de Aura").
+- **D-14:** Cada tabla muestra **10 alumnos en total**. Ajustado por Franco el 2026-12-01, después de ver en el sketch 043 que con la numeración que salta y muchos empates la tabla de "Aura recibida" quedaba en dos o tres puestos: "en el caso de los 17 terceros mostrar los que entren hasta que sean 10 en total, no pasa nada". Si el corte cae en medio de un empate, entran solo los que caben hasta completar 10. La numeración que salta (D-07) se mantiene. Reemplaza la versión anterior ("10 primeros puestos con todos los empatados").
+- **D-14b (criterio de Claude, a mostrar en el UI-SPEC):** quiénes de un empate entran cuando no caben todos tiene que ser estable y explicable: entra primero quien llegó antes a ese Aura. Debajo de la tabla, una línea chica dice cuántos más comparten ese puesto ("y 14 más con 2 de Aura"), para que quien quedó afuera entienda por qué no se ve. Su fila propia (D-15) le muestra su puesto igual.
 - **D-15:** El alumno ve siempre **su propia fila fija abajo** ("Vos · puesto 34 · 15 de Aura"), aunque no esté entre los que se muestran. Solo la ve él. Sin la línea de "cuánto te falta".
 - **D-16:** Se puede cambiar entre **"Esta semana" y "Semana pasada"**. El lunes, con la lista vacía, hay algo para mirar.
 - **D-17:** Quien no puede ver el Olimpo porque eligió no aparecer encuentra **un cartel que explica y lleva a Perfil**. Franco: "número 1 pero con otro texto, no poner eso de quienes eligieron aparecer, algo relacionado a para participar de la comunidad". El texto habla de participar de la comunidad y lo propone el UI-SPEC para que Franco lo apruebe. El cambio se hace en Perfil, donde queda en el historial de consentimiento (VIS-06); en Ágora no hay interruptor.
