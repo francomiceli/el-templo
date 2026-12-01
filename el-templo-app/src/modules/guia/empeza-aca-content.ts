@@ -24,6 +24,9 @@
  * Revisión de la fase 220 (2026-11-30): "Planes" pasó a "Oráculo" en "Todo en tu bolsillo" y el botón del
  * cierre lleva a la portada de Oráculo; los dos textos son [BORRADOR] hasta que Franco los confirme.
  *
+ * Revisión de la fase 221 (2026-12-01): punto Ágora en "Todo en tu bolsillo", antes de Oráculo (Propuesta 21,
+ * [BORRADOR]).
+ *
  * Revisión 2026-10-23 (sketch 023): las slides de día llevan el texto en un panel blanco centrado
  * (lo resuelve `GuiaPage.vue` según `theme`) y todas muestran la pista "Tocá para seguir" abajo.
  */
@@ -210,6 +213,10 @@ export const EMPEZA_ACA_SLIDES: EmpezaAcaSlide[] = [
       {
         bold: 'Entrenar',
         rest: ' — la sesión del día, bloque por bloque, con los mismos ejercicios de la clase presencial. Para repasar o no cortar la racha cuando no podés venir.',
+      },
+      {
+        bold: 'Ágora',
+        rest: ' — el Olimpo de la semana y los encuentros de la comunidad.',
       },
       {
         bold: 'Oráculo',

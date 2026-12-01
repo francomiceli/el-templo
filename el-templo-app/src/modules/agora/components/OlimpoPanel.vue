@@ -77,7 +77,7 @@ import {
   skeletonRowCount,
 } from 'src/utils/olimpo-view'
 import type { OlimpoGateAction } from 'src/utils/olimpo-view'
-import type { OlimpoPeriodKey } from 'src/types/agora'
+import type { OlimpoPeriodKey, OlimpoSelection } from 'src/types/agora'
 import OlimpoBoard from './OlimpoBoard.vue'
 import OlimpoGate from './OlimpoGate.vue'
 import OlimpoPeriodBar from './OlimpoPeriodBar.vue'
@@ -94,6 +94,14 @@ const PANEL_ID = 'agora-olimpo-panel'
 const FIRST_LOAD_ROWS = 10
 /** Antes de tener tabla elegida no hay nada que decir en la lista vacía. */
 const NO_EMPTY_VIEW = { title: null, body: '', link: false, linkText: null }
+
+const props = withDefaults(
+  defineProps<{
+    /** Lo que deja elegido el aviso del lunes (plan 20). Sin esto, el servidor elige (Propuesta 23). */
+    initial?: Partial<OlimpoSelection> | null
+  }>(),
+  { initial: null },
+)
 
 const store = useAgoraStore()
 const userStore = useUserStore()
@@ -203,15 +211,18 @@ function onGate(action: OlimpoGateAction): void {
   else void router.push({ name: 'planes' })
 }
 
-/** El plan 20 lleva el foco al título cuando se entra desde el aviso del lunes. */
+/**
+ * El plan 20 lleva el foco al título cuando se entra desde el aviso del lunes. Sin desplazar: de bajar hasta acá
+ * se encarga la página con `scrollIntoView`.
+ */
 function focusTitle(): void {
-  titleRef.value?.focus()
+  titleRef.value?.focus({ preventScroll: true })
 }
 
 onMounted(() => {
   // Cada entrada a Ágora arranca en lo que el servidor elige por defecto (Propuesta 23).
   store.resetOlimpo()
-  void store.loadOlimpo()
+  void store.loadOlimpo(props.initial ?? undefined)
 })
 
 defineExpose({ focusTitle })

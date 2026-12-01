@@ -203,12 +203,27 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     expect(PANEL.script).toContain('defineExpose({ focusTitle })')
   })
 
-  it('al montar reinicia y pide lo que elige el servidor', () => {
+  it('al montar reinicia y pide con lo que trae `initial` (o lo que elige el servidor sin él)', () => {
     const mounted = PANEL.script.slice(PANEL.script.indexOf('onMounted('))
-    expect(mounted.indexOf('store.resetOlimpo()')).toBeGreaterThanOrEqual(0)
-    expect(mounted.indexOf('store.resetOlimpo()')).toBeLessThan(
-      mounted.indexOf('store.loadOlimpo()'),
-    )
+    const reset = mounted.indexOf('store.resetOlimpo()')
+    const load = mounted.indexOf('store.loadOlimpo(props.initial ?? undefined)')
+    expect(reset).toBeGreaterThanOrEqual(0)
+    expect(load).toBeGreaterThan(reset)
+  })
+
+  it('declara la prop `initial` opcional, por defecto null (el aviso del lunes, plan 20)', () => {
+    expect(PANEL.script).toContain('initial?: Partial<OlimpoSelection> | null')
+    expect(PANEL.script).toMatch(/withDefaults\([\s\S]*initial: null/)
+  })
+
+  it('hay UNA sola llamada de carga inicial al montar', () => {
+    const mounted = PANEL.script.slice(PANEL.script.indexOf('onMounted('))
+    const body = mounted.slice(0, mounted.indexOf('\n})'))
+    expect(body.match(/store\.loadOlimpo\(/g) ?? []).toHaveLength(1)
+  })
+
+  it('el foco al título no desplaza la pantalla (el desplazamiento lo hace la página)', () => {
+    expect(PANEL.script).toContain('focus({ preventScroll: true })')
   })
 
   it('cada manejador pide solo la parte que cambió', () => {
@@ -303,7 +318,7 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
   })
 
   it('la página monta el panel entre la fila de encuentros y los pasados', () => {
-    expect(PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" />')
+    expect(PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" :initial="olimpoInitial" />')
     const rail = PAGE.template.indexOf('<AgoraEncuentrosRail')
     const panel = PAGE.template.indexOf('<OlimpoPanel')
     const past = PAGE.template.indexOf('<AgoraPastEncuentros')

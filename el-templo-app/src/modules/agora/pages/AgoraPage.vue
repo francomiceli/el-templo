@@ -15,7 +15,7 @@
       @retry="onRetry"
     />
 
-    <OlimpoPanel ref="olimpoPanel" />
+    <OlimpoPanel ref="olimpoPanel" :initial="olimpoInitial" />
 
     <div v-if="store.past.length > 0" class="agora-page__past">
       <AgoraPastEncuentros :items="store.past" />
@@ -24,12 +24,17 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
+import { parseAgoraDeepLink } from 'src/utils/agora-deep-link'
 import { shouldMarkAgoraSeen } from 'src/utils/agora-view'
+import { olimpoComboKey } from 'src/utils/olimpo-view'
+import { AGORA_ROUTE_NAME } from 'src/utils/nav-tabs'
+import { prefersReducedMotion } from 'src/utils/reduced-motion'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import type { MemberEncuentro } from 'src/types/encuentros'
 import AgoraEncuentrosRail from '../components/AgoraEncuentrosRail.vue'
@@ -40,8 +45,73 @@ const store = useAgoraStore()
 const actions = useEncuentroActions()
 const todayBookingStore = useTodayBookingStore()
 const consentStore = useCommunityConsentStore()
-// El plan 20 usa esta referencia para llevar el foco al título del Olimpo.
+const route = useRoute()
+const router = useRouter()
+// Referencia para llevar el foco al título del Olimpo (aviso del lunes, plan 20).
 const olimpoPanel = ref<InstanceType<typeof OlimpoPanel> | null>(null)
+
+// Fase 221 plan 20 (D-20, Propuesta 14, D-29, DP-29): al llegar por el aviso del lunes, el Olimpo se abre en la tabla
+// semanal, la semana pasada y todas las sedes, que es donde vale el puesto que el aviso anuncia. La dirección se
+// valida acá (`parseAgoraDeepLink`: cualquier cosa rara da `null`); el servidor valida igual la sede y el acceso, y si
+// el alumno ya no puede ver el Olimpo, el panel dibuja su cartel.
+const deepLink = parseAgoraDeepLink(route.query)
+const olimpoInitial = deepLink
+  ? { table: deepLink.table, period: deepLink.period, scope: deepLink.scope }
+  : null
+
+/** El título del Olimpo existe siempre (también arriba del cartel): es el destino del salto. */
+const OLIMPO_TITLE_ID = 'agora-olimpo'
+let stopSettledWatch: (() => void) | null = null
+
+/** El panel ya recibió su respuesta (lista, error o cartel) y no hay una lista pedida a medias. */
+function isOlimpoSettled(): boolean {
+  if (store.olimpoMeta === null) return store.olimpoStatus === 'error'
+  const selected = store.selection
+  if (selected === null) return true
+  return store.boards[olimpoComboKey(selected)]?.status !== 'loading'
+}
+
+function olimpoSettled(): Promise<void> {
+  stopSettledWatch?.()
+  return new Promise((resolve) => {
+    if (isOlimpoSettled()) {
+      resolve()
+      return
+    }
+    stopSettledWatch = watch(isOlimpoSettled, (done) => {
+      if (!done) return
+      stopSettledWatch?.()
+      stopSettledWatch = null
+      resolve()
+    })
+  })
+}
+
+/**
+ * Baja hasta el título "Olimpo" y le pasa el foco, cuando la combinación que pidió el aviso terminó de cargar.
+ * Sin medir nada (`scrollIntoView` no escribe estado, T-221-80); con "reducir movimiento" salta sin animar.
+ */
+async function applyDeepLinkLanding(): Promise<void> {
+  await olimpoSettled()
+  await nextTick()
+  document
+    .getElementById(OLIMPO_TITLE_ID)
+    ?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  olimpoPanel.value?.focusTitle()
+}
+
+// El aviso tocado estando ya en Ágora: la página no se monta de nuevo, así que se mira la query. El alumno pudo
+// dejar elegida otra tabla (incluida la mensual): el puesto del aviso vale en la semanal, se vuelve a pedir.
+watch(
+  () => route.query,
+  (query) => {
+    const link = parseAgoraDeepLink(query)
+    if (!link) return
+    void store.loadOlimpo({ table: link.table, period: link.period, scope: link.scope })
+    void applyDeepLinkLanding()
+    void router.replace({ name: AGORA_ROUTE_NAME, query: {} })
+  },
+)
 
 // UI-SPEC Pantalla 5 y DP-23: el punto del botón se apaga una vez por entrada, con la lista bien cargada y sin un
 // pop-up de consentimiento encima. Si la carga falla no se marca nada. `markSeen` no toca `upcoming`: los "Nuevo"
@@ -57,6 +127,10 @@ onMounted(() => {
     if (result === 'ok') listFresh.value = true
   })
   void store.loadPast()
+  // El panel (hijo) ya montó y pidió el Olimpo con `initial`: acá solo se baja hasta él y se limpia la dirección.
+  if (deepLink) void applyDeepLinkLanding()
+  if (Object.keys(route.query).length > 0)
+    void router.replace({ name: AGORA_ROUTE_NAME, query: {} })
 })
 
 watch(
@@ -100,6 +174,7 @@ function onRetry(): void {
 
 onBeforeUnmount(() => {
   actions.cleanup()
+  stopSettledWatch?.()
 })
 </script>
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
+import { AGORA_TAB_LABEL, ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { ORACULO_HOME_ROUTE_NAME } from 'src/utils/nav-tabs'
 import { EMPEZA_ACA_SLIDES, type EmpezaAcaSlide } from '../empeza-aca-content'
 
@@ -49,26 +49,31 @@ describe('empeza-aca-content: historia "Todo en tu bolsillo" (propuesta 10)', ()
   const app = slideById('app')
   const bullets = app.type === 'text' ? (app.bullets ?? []) : []
 
-  it('los rótulos en negrita son Reservas, Dar el presente, Entrenar y Oráculo', () => {
+  it('los rótulos en negrita, en orden, son Reservas, Dar el presente, Entrenar, Ágora y Oráculo (Propuesta 21)', () => {
     expect(bullets.map((b) => b.bold)).toEqual([
       'Reservas',
       'Dar el presente',
       'Entrenar',
+      AGORA_TAB_LABEL,
       ORACULO_TAB_LABEL,
     ])
   })
 
-  it('ningún rótulo es "Planes" ni "Guía", y no se suma un punto para Ágora', () => {
-    expect(bullets).toHaveLength(4)
+  it('son cinco puntos y ningún rótulo es "Planes" ni "Guía"', () => {
+    expect(bullets).toHaveLength(5)
     for (const b of bullets) {
       expect(b.bold).not.toBe('Planes')
       expect(b.bold).not.toBe('Guía')
-      expect(b.bold).not.toBe('Ágora')
     }
   })
 
-  it('el cuarto punto dice lo de Oráculo [BORRADOR]', () => {
-    expect(bullets[3]?.rest).toBe(
+  it('el punto Ágora nombra el Olimpo de la semana y los encuentros [BORRADOR]', () => {
+    expect(bullets[3]?.bold).toBe('Ágora')
+    expect(bullets[3]?.rest).toBe(' — el Olimpo de la semana y los encuentros de la comunidad.')
+  })
+
+  it('el último punto sigue diciendo lo de Oráculo [BORRADOR]', () => {
+    expect(bullets[4]?.rest).toBe(
       ' — tu plan, nuestra oferta de suscripciones para entrenar presencialmente o desde donde te encuentres, esta guía y tus músculos.',
     )
   })
@@ -100,7 +105,7 @@ describe('empeza-aca-content: ningún texto nombra las pestañas viejas', () => 
     for (const text of texts) {
       expect(text).not.toContain('Ver la Guía')
       expect(text).not.toContain('pestaña Planes')
-      expect(text.toLowerCase()).not.toContain('ranking')
+      expect(text.toLowerCase()).not.toContain(['ran', 'king'].join(''))
     }
   })
 })

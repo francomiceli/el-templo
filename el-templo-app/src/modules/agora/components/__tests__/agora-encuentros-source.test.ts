@@ -430,6 +430,57 @@ describe('AgoraPage: la página (lectura del .vue)', () => {
     expect(PAGE.script).not.toContain('refreshUnseenCount(')
   })
 
+  it('lee la dirección del aviso con parseAgoraDeepLink(route.query) y se la pasa al panel con :initial (221 D-20)', () => {
+    expect(PAGE.script).toContain('parseAgoraDeepLink(route.query)')
+    expect(PAGE.script).toContain('const olimpoInitial')
+    expect(PAGE.template).toMatch(/<OlimpoPanel[^>]*:initial="olimpoInitial"/)
+  })
+
+  it('limpia la dirección con router.replace y query: {} solo si la query traía algo (T-221-78)', () => {
+    expect(PAGE.script).toMatch(
+      /if \(Object\.keys\(route\.query\)\.length > 0\)\s*\{?\s*void router\.replace\(\{ name: AGORA_ROUTE_NAME, query: \{\} \}\)/,
+    )
+  })
+
+  it('un watch sobre route.query vuelve a parsear y pide el Olimpo del aviso, con la tabla semanal', () => {
+    const start = PAGE.script.indexOf('watch(\n  () => route.query')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const body = PAGE.script.slice(start, PAGE.script.indexOf('\n)\n', start))
+    expect(body).toContain('parseAgoraDeepLink(query)')
+    expect(body).toContain(
+      'store.loadOlimpo({ table: link.table, period: link.period, scope: link.scope })',
+    )
+    expect(body).toContain('applyDeepLinkLanding()')
+    expect(body).toContain('router.replace(')
+  })
+
+  it('la carga del aviso va después de que el panel monte: se aplica desde el onMounted de la página', () => {
+    const mounted = PAGE.script.slice(PAGE.script.indexOf('onMounted('))
+    expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('applyDeepLinkLanding()')
+  })
+
+  it('baja con scrollIntoView (block start, behavior según prefersReducedMotion) y después lleva el foco', () => {
+    const fn = PAGE.script.slice(PAGE.script.indexOf('async function applyDeepLinkLanding'))
+    expect(fn).toContain('scrollIntoView(')
+    expect(fn).toContain("block: 'start'")
+    expect(fn).toContain("behavior: prefersReducedMotion() ? 'auto' : 'smooth'")
+    expect(fn.indexOf('scrollIntoView(')).toBeLessThan(fn.indexOf('focusTitle()'))
+    expect(PAGE.script).toContain("const OLIMPO_TITLE_ID = 'agora-olimpo'")
+    expect(fn).toContain('getElementById(OLIMPO_TITLE_ID)')
+  })
+
+  it('espera a que el Olimpo termine de cargar y el próximo ciclo de dibujo antes de bajar', () => {
+    const fn = PAGE.script.slice(PAGE.script.indexOf('async function applyDeepLinkLanding'))
+    expect(fn.indexOf('await olimpoSettled()')).toBeGreaterThanOrEqual(0)
+    expect(fn.indexOf('await nextTick()')).toBeGreaterThan(fn.indexOf('await olimpoSettled()'))
+  })
+
+  it('no calcula posiciones: sin offsetTop, scrollTop = ni window.scrollTo (T-221-80)', () => {
+    for (const word of ['getBoundingClientRect', 'offsetTop', 'scrollTop =', 'window.scrollTo(']) {
+      expect(PAGE.script, word).not.toContain(word)
+    }
+  })
+
   it('no mide el layout, no se mueve y no habla de a quiénes se convocó', () => {
     expectNoMeasuring(PAGE)
     expectNoMotion(PAGE)
