@@ -1,23 +1,31 @@
-<!-- Fase 219 (plan 16, D-10, D-11, DP-36): paso 5 del paso a paso, "Para quiénes".
-     Sedes convocadas (sin "Todas las sedes": D-11) y "Quién puede anotarse" (por defecto solo alumnos
-     activos). En edición las sedes solo se pueden sumar (se descarta la quita de una ya convocada) y
-     "Quién puede anotarse" queda de solo lectura. Recibe el form (solo lectura) y emite parches: nunca
-     muta la prop. Textos: ENCUENTROS_ADMIN_COPY (D-25). -->
+<!-- Fase 219 (plan 16, D-10, DP-36), cambiada en la fase 221 (D-22, Propuesta 22): paso 5 del paso a paso,
+     "Para quiénes". Ya no hay sedes convocadas: un encuentro es siempre para todas las sedes de su país.
+     Queda "Quién puede anotarse" (por defecto solo alumnos activos; en edición, de solo lectura) y, solo
+     con "En otro lugar" cuando quien crea ve sedes de más de un país, la pregunta "¿En qué país?". En edición
+     el país se muestra y no se cambia. Recibe el form (solo lectura) y emite parches: nunca muta la prop.
+     Textos: ENCUENTROS_ADMIN_COPY (D-25). -->
 <template>
   <div class="enc-step">
-    <div>
-      <NovedadSedesSelector
-        :model-value="form.scopeBranchIds"
-        :branches="branches"
-        :allow-global="false"
-        @update:model-value="onScopeChange"
+    <p class="enc-body enc-help enc-help--step">{{ COPY.audience.help(countryName) }}</p>
+
+    <div v-if="askCountry" class="enc-block">
+      <span class="enc-body-strong">{{ COPY.audience.countryQuestion }}</span>
+      <q-btn-toggle
+        :model-value="form.country"
+        :options="countryOptions"
+        :disable="editing"
+        unelevated
+        no-caps
+        toggle-color="primary"
+        color="white"
+        text-color="dark"
+        class="enc-who"
+        @update:model-value="onCountryChange"
       />
-      <p v-if="removalBlocked" class="enc-caption enc-help" role="status">
-        {{ COPY.audience.scopeOnlyAdd }}
-      </p>
+      <p v-if="editing" class="enc-caption enc-help">{{ COPY.wizard.readOnlyHelp }}</p>
     </div>
 
-    <hr class="enc-sep" />
+    <hr v-if="askCountry" class="enc-sep" />
 
     <div class="enc-block">
       <span class="enc-body-strong">{{ COPY.audience.whoCanJoin }}</span>
@@ -42,19 +50,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import NovedadSedesSelector from 'src/components/comunicaciones/NovedadSedesSelector.vue';
+import { computed } from 'vue';
 import { ENCUENTROS_ADMIN_COPY as COPY } from 'src/constants/encuentros-copy';
-import type { WhoCanJoin } from 'src/types/encuentros';
+import type { ReservableSchedule, WhoCanJoin } from 'src/types/encuentros';
 import type { BranchOption } from 'src/types/member';
-import type { WizardForm } from 'src/utils/encuentro-wizard';
+import {
+  countryLabel,
+  encuentroCountryOf,
+  needsCountryQuestion,
+  type EncuentroCountry,
+  type WizardForm,
+} from 'src/utils/encuentro-wizard';
 
 const props = defineProps<{
   form: WizardForm;
   editing: boolean;
   branches: BranchOption[];
-  /** En edición, las sedes que la fecha ya convoca (no se pueden quitar). */
-  initialScope: number[];
+  /** Horarios de Reservas: un reservable toma el país de la sede de su horario. */
+  schedules: ReservableSchedule[];
 }>();
 
 const emit = defineEmits<{
@@ -66,29 +79,33 @@ const whoOptions: Array<{ label: string; value: WhoCanJoin }> = [
   { label: COPY.audience.todos, value: 'todos' },
 ];
 
-/** Se intentó quitar una sede ya convocada (solo en edición). */
-const removalBlocked = ref(false);
+const countryOptions: Array<{ label: string; value: EncuentroCountry }> = (
+  ['AR', 'ES'] as const
+).map((code) => ({ label: countryLabel(code), value: code }));
 
-function sameIds(a: number[], b: number[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
-}
+/** Solo con "En otro lugar" y si quien crea ve sedes de más de un país (Propuesta 22). */
+const askCountry = computed(() => needsCountryQuestion(props.form, props.branches));
 
-function onScopeChange(value: number[]): void {
-  if (!props.editing) {
-    emit('patch', { scopeBranchIds: value });
-    return;
-  }
-  // Solo se suma: lo que ya estaba convocado se conserva aunque el selector lo destilde.
-  const missing = props.initialScope.filter((id) => !value.includes(id));
-  removalBlocked.value = missing.length > 0;
-  const next = [...new Set([...value, ...props.initialScope])];
-  if (!sameIds(next, props.form.scopeBranchIds)) emit('patch', { scopeBranchIds: next });
+/** El país ya escrito ("Argentina"), o null mientras no se puede saber. */
+const countryName = computed(() => {
+  const code = encuentroCountryOf(props.form, {
+    branches: props.branches,
+    schedules: props.schedules,
+  });
+  return code === null ? null : countryLabel(code);
+});
+
+function onCountryChange(value: EncuentroCountry): void {
+  emit('patch', { country: value });
 }
 </script>
 
 <style lang="scss" scoped>
 @import 'src/css/encuentros';
 
+.enc-body {
+  @include enc-body;
+}
 .enc-caption {
   @include enc-caption;
 }
@@ -115,6 +132,10 @@ function onScopeChange(value: number[]): void {
 }
 
 .enc-block .enc-help {
+  margin: 0;
+}
+
+.enc-step > .enc-help--step {
   margin: 0;
 }
 

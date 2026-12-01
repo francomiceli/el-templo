@@ -43,7 +43,13 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   placeBranchId: number | null;
   placeName: string | null;
   placeAddress: string | null;
-  scopeBranchIds: number[];
+  /**
+   * Fase 221 (D-22): las sedes convocadas ya no existen. La API sigue mandando el campo por
+   * compatibilidad con una pestaña vieja y el panel no lo usa.
+   */
+  scopeBranchIds?: number[];
+  /** País del encuentro (AR o ES): lo ven y se anotan los alumnos de todas las sedes de ese país. */
+  country: string;
   auraAmount: number;
   whoCanJoin: WhoCanJoin;
   notifyOnPublish: boolean;
@@ -70,7 +76,11 @@ export interface CreateEncuentroBody {
   placeBranchId?: number | null;
   placeName?: string | null;
   placeAddress?: string | null;
-  scopeBranchIds: number[];
+  /**
+   * Solo con "En otro lugar": en una sede o en un reservable el país sale del lugar y no se manda
+   * (fase 221, D-22, Propuesta 22).
+   */
+  country?: 'AR' | 'ES';
   coverKind: CoverKind;
   coverKey?: string | null;
   coverUrl?: string | null;
@@ -93,7 +103,6 @@ export type UpdateEncuentroBody = Partial<
     | 'placeName'
     | 'placeAddress'
     | 'capacity'
-    | 'scopeBranchIds'
     | 'coverKind'
     | 'coverKey'
     | 'coverUrl'

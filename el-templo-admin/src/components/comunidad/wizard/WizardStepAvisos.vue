@@ -14,7 +14,7 @@
           color="primary"
           @update:model-value="(v) => emit('patch', { notifyOnPublish: v })"
         />
-        <p class="enc-caption enc-help">{{ COPY.publish.notifyOnPublishHelp }}</p>
+        <p class="enc-caption enc-help">{{ COPY.publish.notifyOnPublishHelp(countryName) }}</p>
       </template>
       <p v-else class="enc-caption enc-help">{{ COPY.editNoticeHelp(goingCount) }}</p>
     </div>
@@ -58,13 +58,15 @@ const props = defineProps<{
   goingCount: number;
   /** Lo que la vista previa necesita del form (lo arma el contenedor con `previewInputs`). */
   preview: PreviewInputs;
+  /** País del encuentro ya escrito ("Argentina"), o null mientras no se sabe (fase 221, D-22). */
+  countryName: string | null;
 }>();
 
 const emit = defineEmits<{
   patch: [patch: Partial<WizardForm>];
 }>();
 
-const notices = computed(() => autoNotices(props.form));
+const notices = computed(() => autoNotices(props.form, props.countryName));
 </script>
 
 <style lang="scss" scoped>

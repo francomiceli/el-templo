@@ -1,19 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import type { AdminEncuentroDetail } from 'src/types/encuentros';
+import { ENCUENTROS_ADMIN_COPY } from 'src/constants/encuentros-copy';
 import {
   AURA_DEFAULT,
   MAX_DATES,
   WIZARD_STEPS,
   autoNotices,
+  branchCountries,
   cardDateLine,
   clampAura,
   dateBadge,
+  countryLabel,
   datesHelpText,
   emptyWizardForm,
+  encuentroCountryOf,
   formFromDetail,
   isDateSelectable,
   longDateEs,
   missingForPublish,
+  needsCountryQuestion,
   pageKicker,
   placeLabelOf,
   previewInputs,
@@ -23,14 +28,15 @@ import {
   summaryPhrase,
   toCreateBody,
   toUpdateBody,
+  withCountryReset,
   type WizardContext,
   type WizardForm,
 } from '../encuentro-wizard';
 
 const CTX: WizardContext = {
   branches: [
-    { id: 1, name: 'Mario Bravo' },
-    { id: 2, name: 'Alberti' },
+    { id: 1, name: 'Mario Bravo', country: 'AR' },
+    { id: 2, name: 'Alberti', country: 'AR' },
   ],
   schedules: [
     {
@@ -55,10 +61,30 @@ function filled(over: Partial<WizardForm> = {}): WizardForm {
     startTime: '21:00',
     placeKind: 'sede',
     placeBranchId: 1,
-    scopeBranchIds: [1],
     ...over,
   };
 }
+
+/** Quien crea ve sedes de dos países (el dueño): "En otro lugar" pregunta el país. */
+const CTX_DOS_PAISES: WizardContext = {
+  ...CTX,
+  branches: [
+    { id: 1, name: 'Mario Bravo', country: 'AR' },
+    { id: 2, name: 'Alberti', country: 'AR' },
+    { id: 9, name: 'Eixample', country: 'ES' },
+  ],
+  schedules: [
+    {
+      id: 88,
+      activityName: 'Funcional',
+      branchId: 9,
+      branchName: 'Eixample',
+      dayOfWeek: 5,
+      startTime: '19:00',
+      capacity: 20,
+    },
+  ],
+};
 
 function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail {
   return {
@@ -85,6 +111,7 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     placeName: null,
     placeAddress: null,
     scopeBranchIds: [1],
+    country: 'AR',
     auraAmount: 1,
     whoCanJoin: 'activos',
     notifyOnPublish: true,
@@ -106,6 +133,12 @@ describe('emptyWizardForm', () => {
     expect(form.coverKey).toBe('luces');
     expect(form.mode).toBe('asisto');
     expect(form.dates).toEqual([]);
+  });
+
+  it('no tiene sedes convocadas y arranca sin país (D-22)', () => {
+    const form = emptyWizardForm();
+    expect('scopeBranchIds' in form).toBe(false);
+    expect(form.country).toBeNull();
   });
 
   it('con una fecha del calendario la deja tildada (D-24)', () => {
@@ -199,10 +232,21 @@ describe('stepErrors y missingForPublish', () => {
     expect(stepErrors(form, 4, CTX)).toEqual(['Escribí el lugar.']);
   });
 
-  it('paso 5 sin sedes (D-11)', () => {
-    expect(stepErrors(filled({ scopeBranchIds: [] }), 5, CTX)).toEqual([
-      'Elegí al menos una sede.',
-    ]);
+  it('paso 5: si no hace falta la pregunta del país no hay errores (ya no existen las sedes convocadas)', () => {
+    expect(stepErrors(filled(), 5, CTX)).toEqual([]);
+    expect(stepErrors(emptyWizardForm(), 5, CTX)).toEqual([]);
+    expect(stepErrors(filled({ placeKind: 'otro', placeName: 'Playa' }), 5, CTX)).toEqual([]);
+  });
+
+  it('paso 5: con "otro lugar" y dos países, sin país elegido pide el país; con país elegido no', () => {
+    const otro = { placeKind: 'otro' as const, placeBranchId: null, placeName: 'Playa Varese' };
+    expect(stepErrors(filled(otro), 5, CTX_DOS_PAISES)).toEqual(['Elegí el país.']);
+    expect(stepErrors(filled({ ...otro, country: 'ES' }), 5, CTX_DOS_PAISES)).toEqual([]);
+  });
+
+  it('paso 5: en edición el país nunca bloquea guardar', () => {
+    const otro = filled({ placeKind: 'otro', placeBranchId: null, placeName: 'Playa Varese' });
+    expect(stepErrors(otro, 5, { ...CTX_DOS_PAISES, editing: true })).toEqual([]);
   });
 
   it('paso 2: reservable sin horario', () => {
@@ -228,7 +272,7 @@ describe('stepErrors y missingForPublish', () => {
     const missing = missingForPublish(emptyWizardForm(), CTX);
     expect(missing).toContain('Falta el nombre.');
     expect(missing).toContain('Elegí al menos una fecha.');
-    expect(missing).toContain('Elegí al menos una sede.');
+    expect(missing).not.toContain('Elegí al menos una sede.');
     expect(new Set(missing).size).toBe(missing.length);
   });
 });
@@ -288,6 +332,242 @@ describe('toCreateBody', () => {
     expect(body.coverKey).toBe('luces');
     expect(body.coverUrl).toBeNull();
   });
+
+  it('nunca manda sedes convocadas (D-22)', () => {
+    const body = toCreateBody(filled(), CTX);
+    expect('scopeBranchIds' in body).toBe(false);
+  });
+
+  it('"otro lugar" con país elegido manda el país', () => {
+    const otro = { placeKind: 'otro' as const, placeBranchId: null, placeName: 'Playa Varese' };
+    expect(toCreateBody(filled({ ...otro, country: 'ES' }), CTX_DOS_PAISES).country).toBe('ES');
+    expect(toCreateBody(filled({ ...otro, country: 'AR' }), CTX_DOS_PAISES).country).toBe('AR');
+  });
+
+  it('con una sede elegida no manda el país, aunque el formulario haya quedado con uno', () => {
+    const body = toCreateBody(filled({ country: 'ES' }), CTX_DOS_PAISES);
+    expect('country' in body).toBe(false);
+  });
+
+  it('un reservable no manda el país', () => {
+    const body = toCreateBody(
+      filled({ mode: 'reservable', scheduleId: 88, placeKind: 'otro', country: 'ES' }),
+      CTX_DOS_PAISES
+    );
+    expect('country' in body).toBe(false);
+  });
+
+  it('"otro lugar" con sedes de un solo país manda ese país sin preguntarlo', () => {
+    const body = toCreateBody(
+      filled({ placeKind: 'otro', placeBranchId: null, placeName: 'Playa Varese' }),
+      CTX
+    );
+    expect(body.country).toBe('AR');
+  });
+
+  it('"otro lugar" con dos países y sin elegir no manda país', () => {
+    const body = toCreateBody(
+      filled({ placeKind: 'otro', placeBranchId: null, placeName: 'Playa Varese' }),
+      CTX_DOS_PAISES
+    );
+    expect('country' in body).toBe(false);
+  });
+});
+
+describe('país del encuentro (D-22, Propuesta 22)', () => {
+  const OTRO = { placeKind: 'otro' as const, placeBranchId: null, placeName: 'Playa Varese' };
+
+  it('branchCountries: los dos países sin repetir y siempre en el mismo orden', () => {
+    expect(branchCountries(CTX_DOS_PAISES.branches ?? [])).toEqual(['AR', 'ES']);
+    expect(
+      branchCountries([
+        { id: 1, name: 'a', country: 'ES' },
+        { id: 2, name: 'b', country: 'AR' },
+        { id: 3, name: 'c', country: 'ES' },
+      ])
+    ).toEqual(['AR', 'ES']);
+  });
+
+  it('branchCountries: una sede sin país cuenta como Argentina', () => {
+    expect(branchCountries([{ id: 1, name: 'Mario Bravo' }])).toEqual(['AR']);
+  });
+
+  it('branchCountries: ignora las virtuales y los códigos desconocidos', () => {
+    expect(
+      branchCountries([
+        { id: 1, name: 'Mario Bravo', country: 'AR' },
+        { id: 7, name: 'Templo Online', country: 'ES', isVirtual: true },
+        { id: 8, name: 'Otra', country: 'BR' },
+      ])
+    ).toEqual(['AR']);
+    expect(branchCountries([])).toEqual([]);
+  });
+
+  it('needsCountryQuestion: verdadero solo con "otro lugar", "Asisto" y sedes de más de un país', () => {
+    const branches = CTX_DOS_PAISES.branches ?? [];
+    expect(needsCountryQuestion(filled(OTRO), branches)).toBe(true);
+    expect(needsCountryQuestion(filled(), branches)).toBe(false);
+    expect(
+      needsCountryQuestion(filled({ ...OTRO, mode: 'reservable', scheduleId: 88 }), branches)
+    ).toBe(false);
+    expect(needsCountryQuestion(filled(OTRO), CTX.branches ?? [])).toBe(false);
+  });
+
+  it('needsCountryQuestion: una sede virtual de otro país no hace que pregunte', () => {
+    const branches = [
+      { id: 1, name: 'Mario Bravo', country: 'AR' },
+      { id: 7, name: 'Templo Online', country: 'ES', isVirtual: true },
+    ];
+    expect(needsCountryQuestion(filled(OTRO), branches)).toBe(false);
+  });
+
+  it('encuentroCountryOf: con una sede elegida, el país de esa sede', () => {
+    expect(encuentroCountryOf(filled({ placeBranchId: 9 }), CTX_DOS_PAISES)).toBe('ES');
+    expect(encuentroCountryOf(filled({ placeBranchId: 1 }), CTX_DOS_PAISES)).toBe('AR');
+  });
+
+  it('encuentroCountryOf: la sede elegida manda sobre un país que haya quedado en el formulario', () => {
+    expect(encuentroCountryOf(filled({ placeBranchId: 1, country: 'ES' }), CTX_DOS_PAISES)).toBe(
+      'AR'
+    );
+  });
+
+  it('encuentroCountryOf: sin sede elegida todavía no se sabe', () => {
+    expect(encuentroCountryOf(filled({ placeBranchId: null }), CTX_DOS_PAISES)).toBeNull();
+  });
+
+  it('encuentroCountryOf: un reservable toma el país de la sede de su horario', () => {
+    expect(encuentroCountryOf(filled({ mode: 'reservable', scheduleId: 88 }), CTX_DOS_PAISES)).toBe(
+      'ES'
+    );
+    expect(encuentroCountryOf(filled({ mode: 'reservable', scheduleId: 77 }), CTX)).toBe('AR');
+    expect(encuentroCountryOf(filled({ mode: 'reservable', scheduleId: null }), CTX)).toBeNull();
+  });
+
+  it('encuentroCountryOf: "otro lugar" con país elegido, ese', () => {
+    expect(encuentroCountryOf(filled({ ...OTRO, country: 'ES' }), CTX_DOS_PAISES)).toBe('ES');
+  });
+
+  it('encuentroCountryOf: "otro lugar" sin elegir y sedes de un solo país, ese país', () => {
+    expect(encuentroCountryOf(filled(OTRO), CTX)).toBe('AR');
+    expect(
+      encuentroCountryOf(filled(OTRO), { branches: [{ id: 9, name: 'Eixample', country: 'ES' }] })
+    ).toBe('ES');
+  });
+
+  it('encuentroCountryOf: "otro lugar" sin elegir y dos países, null', () => {
+    expect(encuentroCountryOf(filled(OTRO), CTX_DOS_PAISES)).toBeNull();
+  });
+
+  it('countryLabel', () => {
+    expect(countryLabel('AR')).toBe('Argentina');
+    expect(countryLabel('ES')).toBe('España');
+  });
+
+  it('withCountryReset: al pasar a una sede o a un reservable se limpia el país elegido', () => {
+    const conPais = filled({ ...OTRO, country: 'ES' });
+    expect(withCountryReset(conPais, { placeKind: 'sede' })).toEqual({
+      placeKind: 'sede',
+      country: null,
+    });
+    expect(withCountryReset(conPais, { mode: 'reservable' })).toEqual({
+      mode: 'reservable',
+      country: null,
+    });
+  });
+
+  it('withCountryReset: no toca nada si no se deja "otro lugar" o si no había país', () => {
+    const conPais = filled({ ...OTRO, country: 'ES' });
+    expect(withCountryReset(conPais, { title: 'Otro' })).toEqual({ title: 'Otro' });
+    expect(withCountryReset(conPais, { placeKind: 'otro' })).toEqual({ placeKind: 'otro' });
+    expect(withCountryReset(filled(OTRO), { placeKind: 'sede' })).toEqual({ placeKind: 'sede' });
+    expect(withCountryReset(conPais, { country: 'AR' })).toEqual({ country: 'AR' });
+  });
+
+  it('la frase resumen dice el país (D-22) y, sin país resuelto, marca que falta', () => {
+    const joined = (parts: ReturnType<typeof summaryPhrase>) => parts.map((p) => p.text).join('');
+    const espana = summaryPhrase(filled({ ...OTRO, country: 'ES' }), CTX_DOS_PAISES);
+    expect(joined(espana)).toContain('Para alumnos activos de España.');
+    const sinPais = summaryPhrase(filled(OTRO), CTX_DOS_PAISES);
+    const missing = sinPais.find((p) => p.text === 'falta el país');
+    expect(missing).toBeDefined();
+    expect(missing?.missing).toBe(true);
+    expect(missing?.step).toBe(5);
+    expect(joined(sinPais)).toContain('Para alumnos activos de falta el país.');
+  });
+
+  it('la frase de toda la comunidad también habla del país', () => {
+    const text = summaryPhrase(filled({ whoCanJoin: 'todos' }), CTX)
+      .map((p) => p.text)
+      .join('');
+    expect(text).toContain('Para toda la comunidad de Argentina.');
+  });
+
+  it('los avisos que salen solos dicen "todas las sedes de {país}" y "a quienes no se anotaron"', () => {
+    const lines = autoNotices(filled(), 'España');
+    expect(lines[0]?.text).toBe('Al publicar, a los alumnos de todas las sedes de España');
+    expect(lines[3]?.text).toBe('Último llamado unos días antes, a quienes no se anotaron');
+    const sinPais = autoNotices(filled(), null);
+    expect(sinPais[0]?.text).toBe(
+      'Al publicar, a los alumnos de todas las sedes del país del encuentro'
+    );
+  });
+
+  it('ningún texto del panel de encuentros habla de sedes convocadas ni pide elegir sedes', () => {
+    const texts: string[] = [];
+    const sampleArgs: unknown[][] = [
+      ['Argentina'],
+      [null],
+      [3],
+      [3, true],
+      [true],
+      ['uno', 'dos'],
+      ['uno', 3],
+      ['uno', 'dos', 'tres'],
+      [
+        {
+          count: 2,
+          dateLong: 'sábado 19 de diciembre',
+          shortList: 'sáb 19 dic',
+          isSunday: false,
+          atMax: true,
+        },
+      ],
+    ];
+    const walk = (value: unknown): void => {
+      if (typeof value === 'string') {
+        texts.push(value);
+      } else if (Array.isArray(value)) {
+        value.forEach(walk);
+      } else if (typeof value === 'function') {
+        for (const args of sampleArgs) {
+          try {
+            const out: unknown = (value as (...a: unknown[]) => unknown)(...args);
+            if (typeof out === 'string') texts.push(out);
+          } catch {
+            // Los argumentos de ejemplo no son para esta función: se prueba con los siguientes.
+          }
+        }
+      } else if (value !== null && typeof value === 'object') {
+        Object.values(value).forEach(walk);
+      }
+    };
+    walk(ENCUENTROS_ADMIN_COPY);
+    expect(texts.length).toBeGreaterThan(80);
+    for (const text of texts) {
+      const lower = text.toLowerCase();
+      expect(lower, text).not.toContain('convocad');
+      expect(lower, text).not.toContain('elegí al menos una sede');
+      expect(lower, text).not.toContain('faltan las sedes');
+      expect(lower, text).not.toContain('sedes que marques');
+      expect(lower, text).not.toContain(['ran', 'king'].join(''));
+    }
+    // Los textos nuevos están entre los recorridos (el recorrido no es un falso verde).
+    expect(texts).toContain('¿En qué país?');
+    expect(texts).toContain('Elegí el país.');
+    expect(texts).toContain('falta el país');
+    expect(texts).toContain('Lo ven los alumnos de todas las sedes de Argentina.');
+  });
 });
 
 describe('edición de una fecha (D-29, DP-46)', () => {
@@ -326,6 +606,38 @@ describe('edición de una fecha (D-29, DP-46)', () => {
   it('toUpdateBody sin cambios manda {}', () => {
     const initial = formFromDetail(detail());
     expect(toUpdateBody(initial, { ...initial })).toEqual({});
+  });
+
+  it('formFromDetail trae el país del encuentro y no trae sedes convocadas (D-22)', () => {
+    const form = formFromDetail(detail({ country: 'ES' }));
+    expect(form.country).toBe('ES');
+    expect('scopeBranchIds' in form).toBe(false);
+    expect(formFromDetail(detail({ country: 'AR' })).country).toBe('AR');
+  });
+
+  it('formFromDetail con un país que el panel no conoce lo deja en null', () => {
+    expect(formFromDetail(detail({ country: 'BR' })).country).toBeNull();
+  });
+
+  it('toUpdateBody: cambiar cualquier cosa nunca agrega sedes convocadas ni país', () => {
+    const initial = formFromDetail(
+      detail({ placeBranchId: null, placeName: 'Playa', country: 'ES' })
+    );
+    const changed: WizardForm = {
+      ...initial,
+      title: 'Otro nombre',
+      description: 'Otra descripción',
+      startTime: '22:00',
+      placeName: 'Otra playa',
+      placeKind: 'sede',
+      placeBranchId: 1,
+      country: 'AR',
+    };
+    const body = toUpdateBody(initial, changed);
+    expect(body.title).toBe('Otro nombre');
+    expect(body.startTime).toBe('22:00');
+    expect('scopeBranchIds' in body).toBe(false);
+    expect('country' in body).toBe(false);
   });
 
   it('el cambio de fecha va como `date`, nunca como `dates`', () => {
@@ -405,7 +717,8 @@ describe('summaryPhrase', () => {
     expect(text).toContain('Fiesta de fin de año, ');
     expect(text).toContain('el sábado 19 de diciembre a las 21:00');
     expect(text).toContain('en Mario Bravo');
-    expect(text).toContain('Para alumnos activos de Mario Bravo.');
+    expect(text).toContain('Para alumnos activos de Argentina.');
+    expect(text).not.toContain('activos de Mario Bravo');
     expect(text).toContain('Sin cupo. Anotarse da 1 de Aura.');
   });
 

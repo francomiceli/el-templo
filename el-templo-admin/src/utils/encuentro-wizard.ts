@@ -47,6 +47,9 @@ export const WIZARD_STEPS: WizardStepInfo[] = COPY.wizard.steps.map((step, i) =>
 
 // ── Modelo del formulario ──
 
+/** Países que el panel sabe elegir (los mismos que acepta la API). */
+export type EncuentroCountry = 'AR' | 'ES';
+
 export interface WizardForm {
   title: string;
   description: string;
@@ -73,7 +76,11 @@ export interface WizardForm {
   placeBranchId: number | null;
   placeName: string;
   placeAddress: string;
-  scopeBranchIds: number[];
+  /**
+   * País del encuentro (fase 221, D-22, Propuesta 22). Solo se elige con "En otro lugar" y si quien crea
+   * ve sedes de más de un país; con una sede o un reservable sale del lugar.
+   */
+  country: EncuentroCountry | null;
   coverKind: CoverKind;
   coverKey: string | null;
   coverUrl: string | null;
@@ -86,7 +93,8 @@ export interface WizardContext {
   editing?: boolean;
   /** Anotados de la fecha que se edita (el cupo no puede bajar de ahí). */
   goingCount?: number;
-  branches?: Array<{ id: number; name: string }>;
+  /** `country` ausente cuenta como Argentina; las virtuales no cuentan para el país. */
+  branches?: Array<{ id: number; name: string; country?: string; isVirtual?: boolean }>;
   schedules?: ReservableSchedule[];
 }
 
@@ -109,12 +117,17 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     placeBranchId: null,
     placeName: '',
     placeAddress: '',
-    scopeBranchIds: [],
+    country: null,
     coverKind: 'dibujo',
     coverKey: DEFAULT_COVER_KEY,
     coverUrl: null,
     notifyOnPublish: true,
   };
+}
+
+/** "AR" o "ES"; cualquier otra cosa no es un país que el panel sepa elegir. */
+function asEncuentroCountry(code: string | null | undefined): EncuentroCountry | null {
+  return code === 'AR' || code === 'ES' ? code : null;
 }
 
 /**
@@ -142,7 +155,7 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     placeBranchId: detail.placeBranchId,
     placeName: detail.placeName ?? '',
     placeAddress: detail.placeAddress ?? '',
-    scopeBranchIds: [...detail.scopeBranchIds],
+    country: asEncuentroCountry(detail.country),
     coverKind: detail.coverKind,
     coverKey: detail.coverKey,
     coverUrl: detail.coverUrl,
@@ -386,6 +399,78 @@ export function datesHelpText(dates: string[]): string {
   });
 }
 
+// ── País del encuentro (fase 221, D-22, Propuesta 22) ──
+
+type BranchLike = NonNullable<WizardContext['branches']>[number];
+
+/** País de una sede: sin dato cuenta como Argentina (como en la API); null si no es AR ni ES. */
+function branchCountryCode(branch: BranchLike): EncuentroCountry | null {
+  return asEncuentroCountry(branch.country ?? 'AR');
+}
+
+/** Países de las sedes que ve quien crea, sin repetir y siempre en el mismo orden. Ignora las virtuales. */
+export function branchCountries(branches: BranchLike[]): EncuentroCountry[] {
+  const found = new Set<EncuentroCountry>();
+  for (const branch of branches) {
+    if (branch.isVirtual) continue;
+    const code = branchCountryCode(branch);
+    if (code !== null) found.add(code);
+  }
+  return (['AR', 'ES'] as const).filter((code) => found.has(code));
+}
+
+/**
+ * ¿Hay que preguntar "¿En qué país?"? Solo con "En otro lugar" en un encuentro "Asisto" y si quien crea
+ * ve sedes de más de un país: con una sede o un reservable el país sale del lugar, y con sedes de un
+ * solo país no hay nada que elegir.
+ */
+export function needsCountryQuestion(form: WizardForm, branches: BranchLike[]): boolean {
+  return (
+    form.placeKind === 'otro' && form.mode === 'asisto' && branchCountries(branches).length > 1
+  );
+}
+
+/**
+ * País del encuentro según el formulario, o null si todavía no se puede saber. Un reservable toma el
+ * país de la sede de su horario; una sede elegida, el suyo; "En otro lugar", el elegido o el único país
+ * de las sedes que ve quien crea.
+ */
+export function encuentroCountryOf(form: WizardForm, ctx: WizardContext): EncuentroCountry | null {
+  const branches = ctx.branches ?? [];
+  if (form.mode === 'reservable') {
+    const schedule = ctx.schedules?.find((x) => x.id === form.scheduleId);
+    const branch = schedule ? branches.find((b) => b.id === schedule.branchId) : undefined;
+    return branch ? branchCountryCode(branch) : null;
+  }
+  if (form.placeKind === 'sede') {
+    const branch = branches.find((b) => b.id === form.placeBranchId);
+    return branch ? branchCountryCode(branch) : null;
+  }
+  if (form.country !== null) return form.country;
+  const countries = branchCountries(branches);
+  return countries.length === 1 ? (countries[0] ?? null) : null;
+}
+
+/** "AR" → "Argentina", "ES" → "España". Un código desconocido se devuelve tal cual. */
+export function countryLabel(code: string): string {
+  return COPY.countries[code] ?? code;
+}
+
+/**
+ * Aplica un parche al formulario sin dejar un país que contradiga al lugar (T-221-52): al pasar a una sede
+ * o a un reservable el país elegido se limpia, porque desde ahí lo decide el lugar.
+ */
+export function withCountryReset(
+  form: WizardForm,
+  patch: Partial<WizardForm>
+): Partial<WizardForm> {
+  const leavesOtherPlace = patch.placeKind === 'sede' || patch.mode === 'reservable';
+  if (leavesOtherPlace && form.country !== null && patch.country === undefined) {
+    return { ...patch, country: null };
+  }
+  return patch;
+}
+
 // ── Validación por paso ──
 
 function validCapacity(form: WizardForm): boolean {
@@ -434,7 +519,10 @@ export function stepErrors(form: WizardForm, step: number, ctx: WizardContext = 
       }
       break;
     case 5:
-      if (form.scopeBranchIds.length === 0) errors.push(e.scope);
+      // En edición el país se muestra y no se cambia: nunca bloquea guardar.
+      if (!ctx.editing && needsCountryQuestion(form, ctx.branches ?? []) && form.country === null) {
+        errors.push(e.country);
+      }
       break;
     case 6:
       if (form.coverKind === 'foto' && !form.coverUrl) errors.push(e.photo);
@@ -496,12 +584,18 @@ function effectiveCapacity(form: WizardForm): number | null {
     : null;
 }
 
-/** Cuerpo del alta. Un reservable no manda cupo, Aura, llegada ni lugar (los pone el servidor). */
-export function toCreateBody(form: WizardForm): CreateEncuentroBody {
+/**
+ * Cuerpo del alta. Un reservable no manda cupo, Aura, llegada ni lugar (los pone el servidor). El país solo
+ * viaja con "En otro lugar" (T-221-52): en una sede o en un reservable lo decide el lugar y un país
+ * mandado de más podría contradecirlo. Con "En otro lugar" va el elegido o, si el panel no preguntó
+ * porque ve sedes de un solo país, ese país.
+ */
+export function toCreateBody(form: WizardForm, ctx: WizardContext = {}): CreateEncuentroBody {
   const reservable = form.mode === 'reservable';
   const place: PlaceFields = reservable
     ? { placeBranchId: null, placeName: null, placeAddress: null }
     : placeFields(form);
+  const country = !reservable && form.placeKind === 'otro' ? encuentroCountryOf(form, ctx) : null;
   return {
     title: form.title.trim(),
     description: form.description.trim(),
@@ -515,24 +609,17 @@ export function toCreateBody(form: WizardForm): CreateEncuentroBody {
     startTime: form.startTime,
     arrivalTime: reservable ? null : textOrNull(form.arrivalTime),
     ...place,
-    scopeBranchIds: [...form.scopeBranchIds],
+    ...(country !== null ? { country } : {}),
     ...coverFields(form),
     notifyOnPublish: form.notifyOnPublish,
   };
-}
-
-function sameSet(a: number[], b: number[]): boolean {
-  if (a.length !== b.length) return false;
-  const sa = [...a].sort((x, y) => x - y);
-  const sb = [...b].sort((x, y) => x - y);
-  return sa.every((v, i) => v === sb[i]);
 }
 
 /**
  * Cuerpo del PATCH de UNA fecha: SOLO lo que cambió (el servidor rechaza un cuerpo vacío con 400, así
  * que quien llama no manda nada si el resultado es `{}`). El cambio de fecha va como `date` (nunca
  * `dates`). El lugar viaja entero (los tres campos) si cambió algo. Un reservable no manda hora, lugar
- * ni cupo: el servidor los rechaza con 400.
+ * ni cupo: el servidor los rechaza con 400. El país nunca viaja: no se cambia después de publicar.
  */
 export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncuentroBody {
   const body: UpdateEncuentroBody = {};
@@ -570,10 +657,6 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
     }
   }
 
-  if (!sameSet(form.scopeBranchIds, initial.scopeBranchIds)) {
-    body.scopeBranchIds = [...form.scopeBranchIds];
-  }
-
   const cover = coverFields(form);
   const was = coverFields(initial);
   if (
@@ -598,14 +681,15 @@ export interface AutoNotice {
   on: boolean;
 }
 
-export function autoNotices(form: WizardForm): AutoNotice[] {
+/** `countryName`: el país ya escrito ("Argentina"), o null mientras no se sabe. */
+export function autoNotices(form: WizardForm, countryName: string | null = null): AutoNotice[] {
   const t = COPY.autoNotices;
   const reservable = form.mode === 'reservable';
   const many = form.dates.length >= 2;
   const lines: AutoNotice[] = [
     {
       key: 'publish',
-      text: t.onPublish + (many ? t.onPublishMany : ''),
+      text: t.onPublish(countryName) + (many ? t.onPublishMany : ''),
       on: form.notifyOnPublish,
     },
     {
@@ -696,14 +780,11 @@ function placeSummary(form: WizardForm, ctx: WizardContext): SummaryPart {
   return name ? part(name, 4) : part(s.missingPlace, 4, true);
 }
 
-function scopeSummary(form: WizardForm, ctx: WizardContext): SummaryPart {
-  const s = COPY.summary;
-  if (form.scopeBranchIds.length === 0) return part(s.missingSedes, 5, true);
-  const names = form.scopeBranchIds
-    .map((id) => ctx.branches?.find((b) => b.id === id)?.name)
-    .filter((n): n is string => typeof n === 'string');
-  if (names.length === 0) return part(`${form.scopeBranchIds.length} sedes`, 5);
-  return part(joinSpanish(names), 5);
+function countrySummary(form: WizardForm, ctx: WizardContext): SummaryPart {
+  const country = encuentroCountryOf(form, ctx);
+  return country === null
+    ? part(COPY.summary.missingCountry, 5, true)
+    : part(countryLabel(country), 5);
 }
 
 function signupSummary(form: WizardForm): SummaryPart[] {
@@ -756,7 +837,7 @@ export function summaryPhrase(form: WizardForm, ctx: WizardContext = {}): Summar
     part(` ${s.forPrefix}`),
     part(form.whoCanJoin === 'activos' ? s.audienceActivos : s.audienceTodos, 5),
     part(' de '),
-    scopeSummary(form, ctx),
+    countrySummary(form, ctx),
     part('. ')
   );
   parts.push(...signupSummary(form));

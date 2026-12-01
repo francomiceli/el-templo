@@ -5,6 +5,9 @@
      Este plan dibuja los pasos 1 a 3 (Qué, Cómo se anotan, Cuándo). El plan 16 suma los pasos 4 a 7, el
      botón de publicar / guardar y los eventos `published` y `saved`.
 
+     Fase 221 (D-22): ya no hay sedes convocadas. El país del encuentro sale del lugar (o de la pregunta
+     "¿En qué país?" del paso 5) y se limpia si el lugar pasa a una sede o a un reservable.
+
      Contrato con los pasos (también para el plan 16): cada paso recibe `form` (solo lectura) y `editing`,
      y emite `patch`; NUNCA muta la prop (regla `vue/no-mutating-props`). Acá se aplica el parche con
      `Object.assign(form, patch)` y se marca `dirty`.
@@ -102,7 +105,7 @@
             :form="form"
             :editing="isEdit"
             :branches="branches"
-            :initial-scope="initialScope"
+            :schedules="schedules"
             @patch="applyPatch"
           />
           <WizardStepPortada
@@ -118,6 +121,7 @@
             :editing="isEdit"
             :going-count="goingCount"
             :preview="preview"
+            :country-name="countryName"
             @patch="applyPatch"
           />
 
@@ -182,7 +186,9 @@ import axios from 'axios';
 import { createLogger } from 'src/utils/logger';
 import {
   WIZARD_STEPS,
+  countryLabel,
   emptyWizardForm,
+  encuentroCountryOf,
   formFromDetail,
   isoWeekday,
   missingForPublish,
@@ -195,6 +201,7 @@ import {
   toCreateBody,
   toUpdateBody,
   weekdayPlural,
+  withCountryReset,
   type WizardContext,
   type WizardForm,
 } from 'src/utils/encuentro-wizard';
@@ -259,10 +266,11 @@ const ctx = computed<WizardContext>(() => ({
   schedules: schedules.value,
 }));
 
-/** Sedes que la fecha ya convoca al abrir la edición (solo se pueden sumar). */
-const initialScope = computed(() =>
-  props.mode === 'edit' && props.detail ? [...props.detail.scopeBranchIds] : []
-);
+/** País del encuentro ya escrito ("Argentina"), o null mientras no se puede saber (fase 221, D-22). */
+const countryName = computed(() => {
+  const code = encuentroCountryOf(form, ctx.value);
+  return code === null ? null : countryLabel(code);
+});
 
 /** Lo que las vistas previas (pasos 6 y 7) necesitan del formulario. */
 const preview = computed(() => previewInputs(form, ctx.value));
@@ -278,7 +286,9 @@ const initialWeekday = computed(() => {
 });
 
 function applyPatch(patch: Partial<WizardForm>): void {
-  Object.assign(form, patch);
+  // Al pasar de "En otro lugar" a una sede (o a un reservable) el país elegido se limpia: así nunca viaja
+  // un país que contradiga al lugar (T-221-52).
+  Object.assign(form, withCountryReset(form, patch));
   dirty.value = true;
 }
 
@@ -343,7 +353,7 @@ function errorText(err: unknown): string {
 }
 
 async function publish(): Promise<void> {
-  const body = toCreateBody(form);
+  const body = toCreateBody(form, ctx.value);
   const result = await create(body);
   $q.notify({ type: 'positive', message: COPY.publishedMessage(result.encuentroIds.length) });
   dirty.value = false;
@@ -430,16 +440,8 @@ function stepSummary(i: number): string {
       if (form.placeKind === 'otro') return form.placeName.trim();
       return props.branches.find((b) => b.id === form.placeBranchId)?.name ?? '';
     }
-    case 4: {
-      const names = form.scopeBranchIds
-        .map((id) => props.branches.find((b) => b.id === id)?.name)
-        .filter((n): n is string => typeof n === 'string');
-      return names.length === 1
-        ? (names[0] ?? '')
-        : names.length > 1
-          ? `${names.length} sedes`
-          : '';
-    }
+    case 4:
+      return countryName.value ?? '';
     case 5:
       return form.coverKind === 'foto' ? COPY.cover.photoTitle : COPY.cover.drawingTitle;
     default:

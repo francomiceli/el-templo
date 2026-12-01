@@ -4,6 +4,11 @@
  * plantilla. Origen: 219-UI-SPEC.md, "Copywriting Contract → Admin" y las pantallas 4 a 6. Lo que el
  * UI-SPEC marca [BORRADOR] está igual acá, a la espera de la revisión de Franco.
  *
+ * Fase 221 (D-22, Propuesta 22): un encuentro es siempre para todas las sedes de su país. Textos nuevos
+ * o cambiados, todos [BORRADOR]: `audience.help`, `audience.countryQuestion`, `countries`,
+ * `publish.notifyOnPublishHelp`, `autoNotices.onPublish`, `autoNotices.lastCall`, `summary.missingCountry`,
+ * `errors.country` y la pregunta del paso "Para quiénes".
+ *
  * Los textos que ve el alumno (app y avisos) viven en la app y en la API; esto es solo del admin.
  * Las funciones reciben los datos YA formateados (fecha larga, lista corta, etc.).
  */
@@ -81,8 +86,9 @@ export const ENCUENTROS_ADMIN_COPY = {
       },
       {
         label: 'Para quiénes',
-        question: '¿A quiénes convocás?',
-        help: 'Lo ven y se anotan los alumnos de las sedes que marques.',
+        question: '¿Para quiénes es?',
+        // La ayuda de este paso depende del país: la dibuja el paso (`audience.help`).
+        help: '',
       },
       {
         label: 'Portada',
@@ -171,8 +177,20 @@ export const ENCUENTROS_ADMIN_COPY = {
     todos: 'Toda la comunidad',
     activosHelp: 'Alumnos con plan vigente.',
     todosHelp: 'También ex alumnos e invitados con cuenta.',
-    scopeOnlyAdd: 'Las sedes convocadas solo se pueden sumar.',
+    countryQuestion: '¿En qué país?',
+    /** Ayuda del paso 5. Sin país todavía habla del país del encuentro. */
+    help(country: string | null): string {
+      return country === null
+        ? 'Lo ven los alumnos de todas las sedes del país del encuentro.'
+        : `Lo ven los alumnos de todas las sedes de ${country}.`;
+    },
   },
+
+  /** Nombre de cada país que el panel sabe elegir. */
+  countries: {
+    AR: 'Argentina',
+    ES: 'España',
+  } as Record<string, string>,
 
   // Paso 6
   cover: {
@@ -195,7 +213,12 @@ export const ENCUENTROS_ADMIN_COPY = {
   // Paso 7
   publish: {
     notifyOnPublish: 'Avisar al publicar',
-    notifyOnPublishHelp: 'Notificación a los alumnos de las sedes convocadas.',
+    /** Debajo del interruptor de avisar al publicar. */
+    notifyOnPublishHelp(country: string | null): string {
+      return country === null
+        ? 'Notificación a los alumnos de todas las sedes del país del encuentro.'
+        : `Notificación a los alumnos de todas las sedes de ${country}.`;
+    },
     autoTitle: 'Avisos que salen solos',
     previewTitle: 'Así se ve en Mi Templo',
     publishButton: 'Publicar encuentro',
@@ -203,13 +226,17 @@ export const ENCUENTROS_ADMIN_COPY = {
     missingTitle: 'Falta para publicar',
   },
   autoNotices: {
-    onPublish: 'Al publicar, a los alumnos de las sedes convocadas',
+    onPublish(country: string | null): string {
+      return country === null
+        ? 'Al publicar, a los alumnos de todas las sedes del país del encuentro'
+        : `Al publicar, a los alumnos de todas las sedes de ${country}`;
+    },
     onPublishMany: ' (un solo aviso para todas las fechas)',
     reminder: 'El día anterior, a quienes pusieron "Asisto"',
     reminderReservable: 'Recordatorio: lo manda Reservas, no se duplica',
     change:
       'Si cambia la fecha, la hora o el lugar, o si se cancela: a quienes se anotaron a esa fecha',
-    lastCall: 'Último llamado unos días antes, a los convocados que no se anotaron',
+    lastCall: 'Último llamado unos días antes, a quienes no se anotaron',
     lastCallMany: ' (por fecha, solo si tiene pocos anotados)',
     lastCallReservable: 'Último llamado: no se manda en un reservable',
     gotSpot: '"Conseguiste lugar" a quien sale de la lista de espera',
@@ -237,7 +264,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     missingDate: 'falta la fecha',
     missingTime: 'falta la hora',
     missingPlace: 'falta el lugar',
-    missingSedes: 'faltan las sedes',
+    missingCountry: 'falta el país',
     missingCapacity: 'falta el cupo',
     missingSchedule: 'falta el horario',
     forPrefix: 'Para ',
@@ -257,7 +284,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     arrivalBeforeStart: 'La hora de llegada tiene que ser antes de la de inicio.',
     sede: 'Elegí la sede del encuentro.',
     placeName: 'Escribí el lugar.',
-    scope: 'Elegí al menos una sede.',
+    country: 'Elegí el país.',
     schedule: 'Elegí el horario de Reservas.',
     capacity: 'El cupo tiene que ser de al menos 1.',
     photo: 'Subí una foto o elegí un dibujo.',
