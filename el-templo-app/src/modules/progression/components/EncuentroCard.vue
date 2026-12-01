@@ -2,7 +2,9 @@
      Presentacional: recibe el encuentro y lo pinta con el modelo de vista de `encuentro-view.ts`. No
      habla con la API ni con stores: avisa con eventos (`open`, `attend`, `reserve`), así la fase 221 la
      reusa. Todo texto sale de `ENCUENTROS_COPY` y sus funciones (D-25). Sin azul; el dorado se usa solo
-     en el Aura de fondo del pie (fase 220.1, D-09): la tarjeta de Ágora (fase 221, D-11) lo hereda. -->
+     en el Aura de fondo del pie (fase 220.1, D-09): la tarjeta de Ágora (fase 221, D-11) lo hereda.
+     Fase 221: dos props para Ágora (`context`, `isNew`). La etiqueta de Aura de la primera línea no
+     existe: el Aura va de fondo en 'Asisto' (220.1). -->
 <template>
   <article
     class="enc-card"
@@ -23,12 +25,20 @@
     </div>
 
     <div class="enc-card__head">
-      <span class="enc-card__kicker">{{ kicker }}</span>
-      <span v-if="encuentro.groupSize >= 2" class="enc-card__when">
-        <q-icon name="date_range" size="16px" aria-hidden="true" />
-        {{ datesCountLabel(encuentro.groupSize) }}
+      <span class="enc-card__lead">
+        <span class="enc-card__kicker">{{ kicker }}</span>
+        <template v-if="isNew">
+          <NoveltyDot />
+          <span class="enc-card__new" aria-hidden="true">{{ AGORA_COPY.newLabel }}</span>
+        </template>
       </span>
-      <span v-else class="enc-card__when">{{ distance }}</span>
+      <template v-if="context === 'mi-templo'">
+        <span v-if="encuentro.groupSize >= 2" class="enc-card__when">
+          <q-icon name="date_range" size="16px" aria-hidden="true" />
+          {{ datesCountLabel(encuentro.groupSize) }}
+        </span>
+        <span v-else class="enc-card__when">{{ distance }}</span>
+      </template>
     </div>
 
     <div class="enc-card__body">
@@ -125,6 +135,8 @@
 import { computed } from 'vue'
 import EncuentroCover from 'src/components/EncuentroCover.vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
+import NoveltyDot from 'src/components/NoveltyDot.vue'
+import { AGORA_COPY } from 'src/constants/agora-copy'
 import {
   ENCUENTROS_COPY,
   attendWithAura,
@@ -144,15 +156,22 @@ import {
 } from 'src/utils/encuentro-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
-const props = defineProps<{
-  encuentro: MemberEncuentro
-  /** "Próximo encuentro" (el de la tarjeta de Mi Templo). */
-  kicker: string
-  /** Reloj de la página (para "en 23 días"). */
-  now: Date
-  /** Hay un pedido en curso: el botón queda en `:loading`. */
-  busy: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    encuentro: MemberEncuentro
+    /** "Próximo encuentro" (el de la tarjeta de Mi Templo) o la distancia ("En 7 días") en Ágora. */
+    kicker: string
+    /** Reloj de la página (para "en 23 días"). */
+    now: Date
+    /** Hay un pedido en curso: el botón queda en `:loading`. */
+    busy: boolean
+    /** Dónde se dibuja: en Ágora la distancia es el rótulo y a la derecha no va ni distancia ni "N fechas". */
+    context?: 'mi-templo' | 'agora'
+    /** Encuentro que el alumno todavía no vio: punto de novedad y la palabra "Nuevo" al lado del rótulo. */
+    isNew?: boolean
+  }>(),
+  { context: 'mi-templo', isNew: false },
+)
 
 const emit = defineEmits<{
   open: []
@@ -191,16 +210,17 @@ const waitText = computed(() => {
 
 // Valores del UI-SPEC de la fase 219 sin variable propia en la app.
 $card-line: #e5dbcd;
-$foot-line: #f0e8dc;
 $struck: #6b6459; // 5.8:1 sobre blanco
 $notice-change-bg: #fff7ea;
 $notice-change-line: #ecd9b8;
 $notice-cancel-bg: #f8e9e7;
 $notice-cancel-line: #ecc9c5;
-$wait-bg: #f3ede4;
 
 .enc-card {
   position: relative;
+  // Columna: en una fila de tarjetas (Ágora) todas miden el alto de la más alta y el cuerpo se estira.
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   background-color: #fff;
   border: 1px solid $card-line;
@@ -245,9 +265,27 @@ $wait-bg: #f3ede4;
     padding: 12px 16px 0;
   }
 
+  // Rótulo y, si el encuentro es nuevo, el punto y la palabra "Nuevo": van juntos a la izquierda.
+  &__lead {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+  }
+
   &__kicker {
     @include mt-block-title;
     line-height: 16px;
+  }
+
+  // El punto (NoveltyDot) trae su margen izquierdo de 8 px: la palabra va a 4 px de él.
+  &__new {
+    margin-left: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+    color: $pd-ink;
+    white-space: nowrap;
   }
 
   &__when {
@@ -262,6 +300,7 @@ $wait-bg: #f3ede4;
 
   // ── Cuerpo: miniatura + datos ──
   &__body {
+    flex: 1;
     display: flex;
     gap: 12px;
     padding: 8px 16px 12px;
@@ -374,7 +413,7 @@ $wait-bg: #f3ede4;
     gap: 12px;
     min-height: 64px;
     padding: 8px 12px 12px 16px;
-    border-top: 1px solid $foot-line;
+    border-top: 1px solid $pd-light-line-soft;
   }
 
   &__faces {
@@ -528,7 +567,7 @@ $wait-bg: #f3ede4;
 
     // Lista de espera: arena, nunca dorado (el dorado es solo Aura).
     &--wait {
-      background: $wait-bg;
+      background: $pd-sand;
       color: $pd-ink-2;
 
       .q-icon {

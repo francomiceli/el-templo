@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { AGORA_TAB_LABEL, AGORA_PLACEHOLDER_COPY } from 'src/constants/oraculo-copy'
+import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import {
   AGORA_PATH,
   AGORA_ROUTE_NAME,
@@ -13,7 +13,8 @@ import routes from '../routes'
 import { manifest } from '../index'
 
 // Fase 220 (plan 05, D-16, DP-20): Ágora existe antes de que la barra cambie. No hay
-// @vue/test-utils (y no se instala): la pantalla y el registro se leen como texto.
+// @vue/test-utils (y no se instala): la pantalla y el registro se leen como texto. Fase 221 (plan 16): la
+// pantalla provisoria se reemplazó por la real; lo que dibuja se prueba en `agora-encuentros-source.test.ts`.
 
 function read(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
@@ -64,7 +65,7 @@ describe('Ágora: manifiesto', () => {
   })
 })
 
-describe('Ágora: pantalla provisoria (lectura del .vue)', () => {
+describe('Ágora: la página (lectura del .vue)', () => {
   it('el archivo se separó bien en plantilla y script', () => {
     expect(TEMPLATE.length).toBeGreaterThan(100)
     expect(SCRIPT.length).toBeGreaterThan(50)
@@ -74,29 +75,13 @@ describe('Ágora: pantalla provisoria (lectura del .vue)', () => {
     expect(TEMPLATE.match(/<h1\b/g) ?? []).toHaveLength(1)
   })
 
-  it('no hay nada tocable ni punto de novedad', () => {
-    for (const forbidden of ['<button', '<a ', 'router-link', 'q-btn', '@click', 'NoveltyDot']) {
-      expect(TEMPLATE, forbidden).not.toContain(forbidden)
-    }
+  it('usa el store de Ágora (fase 221): ya no es la pantalla provisoria sin datos', () => {
+    expect(SCRIPT).toContain('useAgoraStore')
   })
 
-  it('el ícono sale de la lista de botones, sin repetir su nombre', () => {
-    expect(SCRIPT).toContain("navTabIcon('agora')")
-    expect(PAGE).not.toContain('groups')
-  })
-
-  it('los textos salen de las constantes: la plantilla no escribe "Ágora" ni "Muy pronto"', () => {
-    expect(TEMPLATE).not.toContain('Ágora')
-    expect(TEMPLATE).not.toContain(AGORA_PLACEHOLDER_COPY.soon)
+  it('no importa los textos de la pantalla provisoria (se borraron)', () => {
+    expect(PAGE).not.toContain(['AGORA', 'PLACEHOLDER', 'COPY'].join('_'))
     expect(TEMPLATE).toContain('AGORA_TAB_LABEL')
-    expect(TEMPLATE).toContain('AGORA_PLACEHOLDER_COPY.text')
-    expect(TEMPLATE).toContain('AGORA_PLACEHOLDER_COPY.soon')
-  })
-
-  it('sin lógica ni datos: el script no tiene stores, axios ni fetch', () => {
-    for (const forbidden of ['Store', 'axios', 'fetch']) {
-      expect(SCRIPT, forbidden).not.toContain(forbidden)
-    }
   })
 })
 

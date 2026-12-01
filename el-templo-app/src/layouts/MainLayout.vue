@@ -266,6 +266,7 @@ import { TIPS_CONTENT } from 'src/config/tips-content'
 import { isNewMember } from 'src/modules/guia/new-member'
 import { decideIntroAutoOpen, INTRO_AUTO_OPEN_ROUTE } from 'src/modules/guia/intro-auto-open'
 import { buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
+import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { maybeRequestReview } from 'src/utils/in-app-review'
 import { DEFAULT_BRANCH_TZ } from 'src/utils/tz'
@@ -283,6 +284,7 @@ const avisosStore = useAvisosStore()
 const consentStore = useCommunityConsentStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
+const agoraStore = useAgoraStore()
 const sponsorsStore = useSponsorsStore()
 const todayBookingStore = useTodayBookingStore()
 const stretchStore = useStretchStore()
@@ -339,6 +341,8 @@ watch(
       novedadesStore.reset()
       // Encuentros (fase 219, T-219-37): el próximo encuentro y su estado no se arrastran al siguiente socio.
       encuentrosStore.reset()
+      // Ágora (fase 221, T-221-73): lo que tenía en memoria (conteo, encuentros, Olimpo) no se arrastra al siguiente socio.
+      agoraStore.reset()
       // Resumen del plan (fase 220, T-220-01): el plan del alumno anterior no se arrastra al siguiente.
       planSummaryStore.reset()
       // Patrocinadores (D-20): el feed (y sus vistas) de un socio no se arrastra al siguiente.
@@ -367,7 +371,11 @@ watch(
 watch(
   () => consentStore.gate,
   (gate) => {
-    if (gate === 'clear' && authStore.isAuthenticated) void avisosStore.evaluate()
+    if (gate === 'clear' && authStore.isAuthenticated) {
+      void avisosStore.evaluate()
+      // Fase 221 D-24: conteo del punto de Ágora. Acción automática: espera al consentimiento (220 D-04). No lanza.
+      void agoraStore.refreshUnseenCount()
+    }
   },
   { immediate: true },
 )
@@ -435,6 +443,9 @@ function onVisibilityChange(): void {
     // Fase 215: contador de la campana al volver a primer plano (una consulta liviana por evento).
     void inboxStore.refreshCount()
     if (userStore.profileStale) void userStore.retryProfileLoad()
+    // Fase 221 D-24: un encuentro publicado con la app abierta prende el punto al volver a primer plano, sin
+    // reiniciar. Mismo control de consentimiento que el watch de arriba (220 D-04).
+    if (consentStore.gate === 'clear') void agoraStore.refreshUnseenCount()
   }
 }
 
@@ -587,6 +598,7 @@ const navTabs = computed(() =>
     notices: oraculoNoticesNow.value,
     path: route.path,
     evaluationEligible: progressionStore.evaluationEligible,
+    agoraUnseen: agoraStore.unseenCount,
   }),
 )
 </script>
