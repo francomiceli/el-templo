@@ -601,7 +601,9 @@ export const createMemberSchema = {
       firstName: { type: "string", minLength: 1 },
       lastName: { type: "string", minLength: 1 },
       phone: { type: "string", minLength: 1 },
-      dni: { type: "string", minLength: 1 },
+      // users.dni es VARCHAR(20): más largo era un 500 "Data too long"
+      // (Sentry NODE-7A, 2026-12-01). Mismo tope que el registro (auth).
+      dni: { type: "string", minLength: 1, maxLength: 20 },
       documentType: {
         type: "string",
         enum: ["DNI", "Pasaporte", "NIE", "NIF", "Otro"],
@@ -659,7 +661,8 @@ export const updateMemberSchema = {
       firstName: { type: "string" },
       lastName: { type: "string" },
       phone: { type: "string" },
-      dni: { type: "string" },
+      // VARCHAR(20): ver createMemberSchema (Sentry NODE-7A).
+      dni: { type: "string", maxLength: 20 },
       documentType: {
         type: ["string", "null"],
         enum: ["DNI", "Pasaporte", "NIE", "NIF", "Otro", null],

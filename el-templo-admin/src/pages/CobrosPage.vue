@@ -280,6 +280,7 @@
                     outlined
                     dense
                     class="q-mt-sm"
+                    :rules="[dniRule]"
                     :loading="dedupChecking"
                     @blur="onDniBlur"
                   />
@@ -1045,6 +1046,7 @@ import type { PlanListItem, PlanTier } from 'src/types/subscription';
 import FixedSchedulePicker from 'src/components/scheduling/FixedSchedulePicker.vue';
 import CobroResumen from 'src/components/caja/CobroResumen.vue';
 import CuentaBancariaFormDialog from 'src/components/caja/CuentaBancariaFormDialog.vue';
+import { dniError, dniRule } from 'src/utils/dni';
 
 const log = createLogger('cobros');
 const $q = useQuasar();
@@ -1824,7 +1826,8 @@ const newStudentValid = computed(
     showNewStudentForm.value &&
     newStudent.value.firstName.trim().length > 0 &&
     newStudent.value.lastName.trim().length > 0 &&
-    newStudent.value.dni.trim().length >= 7
+    newStudent.value.dni.trim().length >= 7 &&
+    dniError(newStudent.value.dni) === null
 );
 
 interface TierGroup {

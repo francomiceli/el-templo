@@ -440,6 +440,16 @@ describe("Members Management Routes", () => {
       testPlanId = await createTestPlan();
     });
 
+    it("DNI de más de 20 caracteres al crear → 400 (no 500)", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/members",
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: { ...getBaseMember(), dni: "1".repeat(21) },
+      });
+      expect(res.statusCode).toBe(400);
+    });
+
     it("creates a member with all required fields and returns 201", async () => {
       const res = await app.inject({
         method: "POST",
@@ -790,6 +800,45 @@ describe("Members Management Routes", () => {
       expect(body.level).toBe("delta");
       // Unchanged fields preserved
       expect(body.lastName).toBe(getBaseMember().lastName);
+    });
+
+    // Sentry NODE-7A (2026-12-01): el staff pegó el email en el DNI. users.dni
+    // es VARCHAR(20) y el UPDATE fallaba con "Data too long" → 500. Ahora el
+    // schema corta con 400 y la ficha queda intacta.
+    it("DNI de más de 20 caracteres → 400 (no 500) y no toca la ficha", async () => {
+      const member = await createMember();
+
+      const res = await app.inject({
+        method: "PUT",
+        url: `/api/admin/members/${member.id}`,
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: { firstName: "Silvia", dni: "silviasusana@gmail.com" },
+      });
+      expect(res.statusCode).toBe(400);
+
+      const read = await app.inject({
+        method: "GET",
+        url: `/api/admin/members/${member.id}`,
+        headers: { authorization: `Bearer ${adminToken}` },
+      });
+      const body = JSON.parse(read.body);
+      expect(body.dni).toBe(getBaseMember().dni);
+      expect(body.firstName).toBe(getBaseMember().firstName);
+    });
+
+    it("DNI de exactamente 20 caracteres se guarda", async () => {
+      const member = await createMember();
+      const dni = "AB345678901234567890";
+      expect(dni).toHaveLength(20);
+
+      const res = await app.inject({
+        method: "PUT",
+        url: `/api/admin/members/${member.id}`,
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: { dni },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).dni).toBe(dni);
     });
 
     it("returns 404 for non-existent member", async () => {

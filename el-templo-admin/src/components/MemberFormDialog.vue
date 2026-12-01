@@ -97,7 +97,7 @@
                       label="DNI *"
                       dense
                       outlined
-                      :rules="[requiredRule('DNI')]"
+                      :rules="[requiredRule('DNI'), dniRule]"
                       :error="dniStatus === 'taken'"
                       :error-message="`DNI ya registrado para ${dniExistingName}`"
                       debounce="500"
@@ -350,7 +350,7 @@
                   label="DNI *"
                   dense
                   outlined
-                  :rules="[requiredRule('DNI')]"
+                  :rules="[requiredRule('DNI'), dniRule]"
                   :error="dniStatus === 'taken'"
                   :error-message="`DNI ya registrado para ${dniExistingName}`"
                   debounce="500"
@@ -635,6 +635,7 @@ import { normalizePhone } from 'src/utils/phone';
 import ReferrerSelect from './ReferrerSelect.vue';
 import { isValidIban } from 'src/utils/iban';
 import { sepaStopFromOptions } from 'src/utils/sepa-stop-from';
+import { dniRule } from 'src/utils/dni';
 import type { MemberProfile, BranchOption, UpdateMemberInput } from 'src/types/member';
 
 const log = createLogger('MemberFormDialog');
