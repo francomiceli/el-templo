@@ -41,6 +41,10 @@ export const AGORA_COPY = {
   ruleTie: 'Si dos tienen la misma Aura, comparten el puesto.',
   ruleCut:
     'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.', // [BORRADOR]
+  /** Nombre accesible del control de tablas. */
+  tablesAria: 'Tablas del Olimpo',
+  /** Nombre accesible de la fila de sedes. */
+  scopesAria: 'Sede',
 } as const
 
 /** "1.º", "2.º": el puesto que manda el servidor. */

@@ -48,6 +48,8 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(AGORA_COPY.noUpcomingBody).toBe('Cuando se publique uno lo vas a ver acá.')
     expect(AGORA_COPY.encuentrosLoadError).toBe('No pudimos cargar los encuentros.')
     expect(AGORA_COPY.pastTitle).toBe('Encuentros que ya pasaron')
+    expect(AGORA_COPY.tablesAria).toBe('Tablas del Olimpo')
+    expect(AGORA_COPY.scopesAria).toBe('Sede')
     expect(AGORA_COPY.ruleCut).toBe(
       'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.',
     )
