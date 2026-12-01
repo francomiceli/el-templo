@@ -50,6 +50,8 @@ export const AGORA_COPY = {
   /** Encabezado del globo de la regla. */
   ruleLead: 'Cómo se arma.',
   /** Esqueleto del Olimpo, para el lector de pantalla. */
+  /** Título de la segunda sección. */
+  olimpoTitle: 'Olimpo',
   olimpoLoading: 'Cargando el Olimpo',
   olimpoLoadError: 'No pudimos cargar el Olimpo.',
   /** Debajo del título de una lista vacía. */

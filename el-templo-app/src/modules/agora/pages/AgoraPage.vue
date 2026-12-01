@@ -15,7 +15,7 @@
       @retry="onRetry"
     />
 
-    <!-- Plan 18: el Olimpo entra acá, entre la fila de encuentros y los que ya pasaron (D-28). -->
+    <OlimpoPanel ref="olimpoPanel" />
 
     <div v-if="store.past.length > 0" class="agora-page__past">
       <AgoraPastEncuentros :items="store.past" />
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
@@ -32,10 +32,13 @@ import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import type { MemberEncuentro } from 'src/types/encuentros'
 import AgoraEncuentrosRail from '../components/AgoraEncuentrosRail.vue'
 import AgoraPastEncuentros from '../components/AgoraPastEncuentros.vue'
+import OlimpoPanel from '../components/OlimpoPanel.vue'
 
 const store = useAgoraStore()
 const actions = useEncuentroActions()
 const todayBookingStore = useTodayBookingStore()
+// El plan 20 usa esta referencia para llevar el foco al título del Olimpo.
+const olimpoPanel = ref<InstanceType<typeof OlimpoPanel> | null>(null)
 
 onMounted(() => {
   void store.loadUpcoming()

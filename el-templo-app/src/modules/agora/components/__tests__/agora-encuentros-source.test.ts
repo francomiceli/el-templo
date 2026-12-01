@@ -327,8 +327,11 @@ describe('AgoraPage: la página (lectura del .vue)', () => {
 
   it('arma la fila y los pasados, en ese orden (el Olimpo entra en el medio en el plan 18)', () => {
     expect(PAGE.template).toContain('<AgoraEncuentrosRail')
+    expect(PAGE.template).toContain('<OlimpoPanel')
     expect(PAGE.template).toContain('<AgoraPastEncuentros')
-    expect(inOrder(PAGE.template, ['<AgoraEncuentrosRail', '<AgoraPastEncuentros'])).toBe(true)
+    expect(
+      inOrder(PAGE.template, ['<AgoraEncuentrosRail', '<OlimpoPanel', '<AgoraPastEncuentros']),
+    ).toBe(true)
   })
 
   it('al montar pide próximos y pasados', () => {

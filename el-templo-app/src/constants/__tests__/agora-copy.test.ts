@@ -144,6 +144,7 @@ describe('agora-copy: un texto por tipo de período (D-29)', () => {
 
 describe('agora-copy: lista, vacío y carteles (plan 18)', () => {
   it('textos fijos y por tipo de período', () => {
+    expect(AGORA_COPY.olimpoTitle).toBe('Olimpo')
     expect(AGORA_COPY.olimpoLoading).toBe('Cargando el Olimpo')
     expect(AGORA_COPY.olimpoLoadError).toBe('No pudimos cargar el Olimpo.')
     expect(AGORA_COPY.emptyBody).toBe('Sumá Aura y subí al Olimpo.')
