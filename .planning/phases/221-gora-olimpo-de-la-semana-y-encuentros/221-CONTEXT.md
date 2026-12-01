@@ -62,7 +62,7 @@ No entra: Olimpo de sedes, movimiento público de regalos, mover Novedades a Ág
   - **Períodos:** "Este mes" y "Mes pasado". Al elegir la tabla mensual, el selector de período se mueve por mes. El mes va del día 1 al último, en la hora del país del alumno.
   - **Sin aviso** al cerrar el mes, por ahora.
   - Criterio de Claude: se llama **"Aura del mes"** (a confirmar en el UAT), se ve por sede y general como las otras, con los mismos empates, el mismo corte en 10 y la misma fila propia. Es la primera tabla cuyo período no es la semana: la lista de tablas de la API pasa a decir qué período usa cada una, y la app no lo da por sabido.
-  - **Cuándo se hace:** después del plan 20 y ANTES de la verificación final (plan 21), con planes propios, para que la verificación y el UAT la incluyan.
+  - **Cuándo se hace:** el plan `221-22` (API) se ejecuta después del 13 y ANTES del 14, para que la app nazca con el período propio de cada tabla; los planes 14, 17, 18, 20 y 21 se ajustaron (`221-DECISIONES-PLANIFICADOR.md`, DP-36 a DP-46). La verificación final y el UAT la incluyen.
 - **D-11:** Cada tabla se ve **por sede y general**. La general es de **todas las sedes del país del alumno**: Argentina y España no se mezclan. No cambia el texto del pop-up de consentimiento ni la política de privacidad.
 - **D-12:** El alumno con plan de una sede ve su sede y la general. El de plan de todas las sedes ve además la de cada sede de su país (COM-02).
 - **D-13:** El **Olimpo de sedes** (sede contra sede) no entra. Queda para más adelante.

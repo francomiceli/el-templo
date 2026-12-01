@@ -3,7 +3,7 @@
 **Escrito:** 2026-12-01, al planificar. Franco no estaba disponible: cada duda se resolvió con la opción más
 conservadora. Acá está cada decisión, la alternativa y el porqué, para revisar.
 
-Las decisiones de Franco están en `221-CONTEXT.md` (D-01 a D-28 y D-03b) y no se tocan. Las 26 propuestas del
+Las decisiones de Franco están en `221-CONTEXT.md` (D-01 a D-29 y D-03b) y no se tocan. Las 26 propuestas del
 `221-UI-SPEC.md` valen como decisión (la 9 quedó anulada por el Ajuste 1 del orquestador). Lo de acá es lo
 que esos dos documentos dejaron abierto, o lo que el código mostró distinto de lo que daban por cierto.
 
@@ -324,9 +324,87 @@ que Franco puede no esperar.
 
 ---
 
+## Tercera tabla del Olimpo, "Aura del mes" (D-29, plan 22)
+
+Franco la pidió el 2026-12-01 con la fase en ejecución, como una tercera tabla mensual.
+D-29 fija qué suma (lo mismo que "Aura de la semana", acumulado en el mes calendario), los períodos ("Este mes" y
+"Mes pasado"), que no lleva aviso y que la lista de tablas de la API pasa a decir el período de cada una. Lo
+que sigue es lo que D-29 dejó abierto. Las decisiones DP-36 a DP-46 se escribieron al planificar el plan 22 y
+los ajustes de los planes 14, 17, 18, 20 y 21.
+
+**Para mirar primero (D-29):**
+
+1. **El nombre "Aura del mes" lo eligió Claude** (D-29 lo dejó a su criterio, "a confirmar en el UAT") (DP-38). Cambiarlo es cambiar un texto del servidor: no pide publicar la app.
+2. **El aviso del lunes no cambia y no hay aviso mensual** (DP-40). El primer lunes de un mes tampoco manda nada distinto.
+3. **La suma del mes lee unas cuatro veces más filas del libro de Aura que la de la semana** con el mismo índice (DP-44). El plan 22 lo mide con datos de prueba; con los de producción no se midió (pide entrar al servidor).
+
+### DP-36. El período es propio de cada tabla, y la respuesta trae los de la tabla elegida
+
+- **Qué se hace:** cada tabla de `tables` suma `period` (`"week"` o `"month"`); la respuesta trae `periods` con los dos períodos de la tabla ELEGIDA (`esta` y `pasada`), cada uno con `start` y `end` (primer y último día, ambos incluidos, en la zona de la sede de quien mira); y la consulta usa `periodo` (`esta` | `pasada`). Desaparecen `weeks`, `selected.week` y el parámetro `semana`.
+- **Sin compatibilidad hacia atrás:** la app todavía no existe y ninguna versión publicada llama a esta ruta. Los tests del plan 04 se actualizan sin perder cobertura (plan 22).
+- **Alternativas:** (a) dejar `weeks` y sumar `months` al lado: más campos, y la app tendría que saber qué tabla usa cuál; (b) mandar los períodos de TODAS las tablas en un mapa: más datos que nunca se usan; (c) un solo parámetro que mezcle tabla y período (`mes-pasado`): contradice D-10, donde la tabla es un elemento de una lista.
+- **Por qué:** es lo más chico que cumple "la app no puede darlo por sabido" (D-29). Una cuarta tabla de otro tamaño (un trimestre) pide un valor más de `period` y nada más en el contrato.
+
+### DP-37. "Se reinicia ..." lo escribe la app según el tipo de período
+
+- **Qué se hace:** la `rule` que manda la API no lleva frase de reinicio (la de las dos tablas viejas queda letra por letra como estaba). La última de las tres frases comunes del tooltip pasa a depender del `period` de la tabla: "Se reinicia cada lunes." o "Se reinicia el día 1 de cada mes.". El orden de las cuatro frases no cambia.
+- **Alternativas:** (a) meter la frase en la `rule`: cambia el orden de las frases que el UI-SPEC fijó (el reinicio al final) y toca textos ya probados del plan 02; (b) un campo `reset` por tabla: un campo más en el contrato por una sola frase.
+- **Costo:** un período de otro tipo (un trimestre) pide publicar la app igual, porque sus rótulos ("Este trimestre") viven en la app.
+
+### DP-38. Clave `mes`, nombre "Aura del mes", mismos textos que la semanal con "del mes"
+
+- **Qué se hace:** tercera tabla de la lista, clave `mes`, nombre "Aura del mes" (12 caracteres), bajada igual a la de "Aura de la semana", regla igual con "del mes" después de "encuentros". El filtro es el mismo (DP-42).
+- **Alternativas de nombre:** "Aura mensual", o un nombre de la narrativa de El Templo (Franco prefiere esas palabras para las funciones de alumnos; "Hazañas" y "Ofrendas" ya se descartaron para las otras dos). Se tomó la forma de las otras dos porque es la que Franco ya aprobó.
+- **Bajada:** idéntica a la de la semanal (la bajada no lleva palabra de período); lo que distingue a las dos es el nombre del botón.
+
+### DP-39. Cómo se escribe el mes: "diciembre de 2026"
+
+- **Qué se hace:** debajo de "Este mes" o "Mes pasado", el nombre del mes con el año. Lo escribe la app desde el `start` que manda el servidor.
+- **Alternativa:** "1 al 31 de diciembre", el mismo formato que la semana ("23 al 29 de noviembre"). Dice lo mismo con más caracteres y sin el año; en enero, "Mes pasado: 1 al 31 de diciembre" deja la duda de qué año.
+
+### DP-40. El aviso del lunes sigue sobre la tabla semanal, y la app lo pide por su clave
+
+- **Qué se hace:** `olimpo-push.ts` sigue pidiendo `olimpoTable("semana")` y la semana pasada (con una guarda de que esa tabla es semanal). Su dirección sigue siendo `/agora?semana=pasada&sedes=todas`: el parámetro se llama `semana` porque es el del aviso ya hecho y probado. Un test de integración prueba que alguien con mucha Aura en el mes y ninguna en la semana cerrada no recibe nada. Del lado de la app, al abrir desde el aviso se pide `tabla=semana` explícita.
+- **Alternativas:** (a) renombrar la dirección a `periodo=pasada`: toca un aviso ya terminado sin ganar nada; (b) que la app no mande la tabla y deje al servidor elegir la primera: si alguien reordena las tablas, el aviso diría "puesto 3 de la semana" y la app abriría otra.
+- **D-29, "sin aviso al cerrar el mes":** no hay aviso mensual ni se agrega ninguna lógica al paso del tick.
+
+### DP-41. "Mes pasado" se calcula en el momento
+
+- **Qué se hace:** igual que DP-7 con la semana pasada, el mes pasado se arma al pedirlo, con las mismas reglas de hoy.
+- **Efecto:** quien se oculta el día 3 desaparece también del mes pasado y los puestos de los demás suben. Con el mes, ese efecto dura hasta 30 días en lugar de 7. Quien se queda sin plan, igual.
+- **Alternativa:** guardar una foto al cerrar el mes: tabla nueva y peor para la privacidad (el oculto seguiría figurando).
+
+### DP-42. Misma función de filtro, misma suma, mismo servicio; no se renombra nada
+
+- **Qué se hace:** `mes` reusa `weekFilter` (una sola definición de qué Aura cuenta: si cambia la lista cerrada, cambia en las dos) y `weeklyAuraTotals` (solo mira `{ from, to }`). No se renombran `weekFilter` ni `weeklyAuraTotals`: las exenciones de `lint:tenant` están en comentarios pegados al código y renombrar toca tests verdes sin ganar nada.
+- **Alternativa:** un filtro propio para el mes. Permitiría que difieran, y D-29 dice "lo mismo que la semanal".
+
+### DP-43. Cambiar de tabla conserva el período elegido y la sede
+
+- **Qué se hace:** `esta` y `pasada` valen en los dos tipos, así que quien está en "Semana pasada" y toca "Aura del mes" pasa a "Mes pasado", con la misma sede. Es lo que ya decía el UI-SPEC para la semana.
+- **Alternativa:** volver a "esta" al cambiar de tabla. Más predecible para quien no se fija, y obliga a tocar la flecha para volver adonde estaba.
+
+### DP-44. No se agrega otro índice: se mide
+
+- **Qué hay:** el mes suma unas cuatro veces más filas que la semana con la misma consulta y el mismo índice (`tenant_id`, `created_at`). `source_type` no está en el índice: MySQL lee cada fila del rango para filtrar, y agrupa en una tabla temporal. Además, `olimpoMemberRows` recibe los ids de todos los que sumaron: con el mes son casi todos los alumnos activos del país, así que el recorte por ids rinde mucho menos que con la semana. El resultado no cambia, el costo sí.
+- **Qué se hace:** el plan 22 mide la consulta con unas 40.000 filas de prueba (semana contra mes, con `EXPLAIN`) y lo anota. Con los datos de producción NO se midió (pide entrar al servidor, y para eso hace falta el OK de Franco).
+- **Alternativas si hace falta:** un índice cubriente (`tenant_id`, `created_at`, `source_type`, `user_id`, `amount`): una migración más sobre una tabla grande, en un MySQL compartido con producción (como la 0368, con aviso previo); o guardar la lista del mes unos minutos en el servidor.
+
+### DP-45. Con tres tablas el control se desliza y los nombres no se achican
+
+- **Qué hay:** por la cuenta de ancho (≈ 403 px necesarios contra 328 útiles a 360), las tres no entran juntas ni a 360 ni a 390. El UI-SPEC ya dibujaba ese caso ("3 o más: se desliza, con el siguiente botón asomando"): a 360 el tercero asoma ≈ 60 px, a 320 ≈ 20.
+- **Alternativas:** tres botones iguales con nombres cortos (el nombre lo manda el servidor, hasta 18 caracteres: contradice D-10) o un selector desplegable (otro control que nadie dibujó). Es una cuenta y no una medida: el UAT lo mira en un teléfono.
+
+### DP-46. El plan 22 se ejecuta antes del 14
+
+- **Qué se hace:** se numeró 22 (los planes 14 a 21 conservan su número y sus referencias cruzadas), depende del 13 y corre antes del 14. Los planes 14 a 21 pasan una "wave" más; el 14 depende del 22 y el 21 del 20 y del 22.
+- **Alternativa:** renumerar los planes de la app (14 pasaría a 15, y así hasta el 22). Habría tocado todas las referencias cruzadas y los nombres de los SUMMARY que los planes citan.
+
+---
+
 ## Método
 
-### DP-30. Veintiún planes, en este orden
+### DP-30. Veintiún planes, en este orden (más el 22 de D-29, ver DP-46)
 
 01 línea de base · 02 a 04 Olimpo en la API (reglas, datos, ruta) · 05 a 07 encuentros por país (país
 guardado y alta; lado del alumno; panel sin sedes convocadas y avisos) · 08 marca de visto y conteo de nuevos ·
@@ -394,6 +472,7 @@ del manifiesto de rutas (esta fase lo lleva de 624 a 629) y `gift-service.ts`. N
 | Solo alumnos en Ágora | La regla de acceso deja ver el Olimpo al equipo, y encuentros no | Se respeta lo que hay (DP-20) |
 | "Nuevo" dura mientras el alumno está en Ágora | Volver de la página de un encuentro recarga la lista | Se deja anotado (DP-23) |
 | El aviso se manda con una tarea nueva | Una tarea nueva dispara un control de tenancy; ya hay pasos dentro del proceso de 5 minutos | Paso del proceso existente (DP-15) |
+| Sumar la tercera tabla es sumar un elemento a la lista (D-10) | La API y la ruta daban por sabido que el período es la semana (`weeks`, `semana`, `monday`), y la suma del mes lee unas cuatro veces más filas | Un plan de API (22) y retoques a los planes 14, 17, 18, 20 y 21 (DP-36, DP-44) |
 
 ## Lo que se verificó y lo que se supuso
 
@@ -407,6 +486,8 @@ la clave que evita duplicados en la bandeja; la tabla de ajustes del gimnasio; e
 manifiesto (624); la barra de la app, el store de encuentros, las acciones, la tarjeta, la apertura de
 notificaciones y el arranque de sesión del layout; el paso "Para quiénes" del panel; los números de
 migración en la rama, master, staging y los demás worktrees.
+
+**D-29 (tabla mensual), verificado leyendo el código ya ejecutado (HEAD `ca9a2cfb0`):** `olimpo-tables.ts`, `olimpo-week.ts`, `olimpo-totals.ts`, `olimpo-service.ts`, `olimpo-schemas.ts`, `olimpo-push.ts` y los tests unitarios y de integración que afirman `weeks`, `semana` y `selected.week`; que `weeklyAuraTotals` solo mira `{ from, to }` y sirve para un mes; que `weekFilter` no suma ningún `sql` nuevo si se reusa; que `ENTRADAS_BASELINE` vale 629; y que la app no llama a la ruta del Olimpo. No se verificó el volumen real del libro de Aura en producción.
 
 **Supuesto, sin poder comprobarlo:**
 

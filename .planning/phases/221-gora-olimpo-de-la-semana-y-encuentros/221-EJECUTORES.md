@@ -8,8 +8,8 @@ de esas fases.
 
 | Documento | Qué trae |
 |---|---|
-| `221-CONTEXT.md` | Decisiones D-01 a D-28 y D-03b (bloqueadas). Mandan sobre todo lo demás |
-| `221-UI-SPEC.md` | Contrato visual y de textos. Empieza por "Ajustes del orquestador", que manda sobre el resto. Las Propuestas 1 a 26 valen como decisión, salvo la 9, que quedó anulada por el Ajuste 1 |
+| `221-CONTEXT.md` | Decisiones D-01 a D-29 y D-03b (bloqueadas). Mandan sobre todo lo demás |
+| `221-UI-SPEC.md` | Contrato visual y de textos. Empieza por "Ajustes del orquestador" (el punto 4 es D-29, la tabla mensual), que manda sobre el resto. Las Propuestas 1 a 26 valen como decisión, salvo la 9, que quedó anulada por el Ajuste 1 |
 | `221-DECISIONES-PLANIFICADOR.md` | Decisiones del planificador, citadas como "DP-n" |
 | `221-PATTERNS.md` | Análogos de código con líneas y trampas del repo. Sus marcas **[I]** quedaron resueltas en las DP |
 | `221-TYPECHECK-BASELINE.md` | Línea de base de la fase (la escribe el plan 01) |
@@ -25,6 +25,7 @@ Si un plan y el contrato de este documento difieren, manda el contrato y el desv
 - NUNCA escribir ni commitear en `/home/franco/projects/el-templo` (el checkout principal, compartido) ni en
   ningún otro worktree. De ahí solo se LEE el binario de `vue-tsc`.
 - Los planes corren de a uno, en secuencia: comparten el worktree.
+- **Orden de ejecución: 01 → … → 13 → 22 → 14 → … → 21.** El plan 22 (la tabla mensual, D-29) se numeró al final porque llegó con la fase en marcha, pero corre ANTES del 14: los planes de la app nacen sabiendo que cada tabla dice su período. El 21 (verificación y UAT) depende también del 22.
 - La fase 220.1 se ejecuta ANTES que esta. Cada plan dice qué da por hecho de la 220.1 y del plan anterior y
   pide comprobarlo al empezar. Si algo de eso no está: se frena y se informa, no se improvisa.
 
@@ -254,6 +255,8 @@ export interface OlimpoTableDef {
   name: string; // hasta 18 caracteres
   blurb: string; // la bajada
   rule: string; // la frase propia del tooltip
+  /** D-29: de qué tamaño es el período de la tabla ("week" | "month"). */
+  period: OlimpoPeriodKind;
   /** Condición sobre aura_transactions. Va SIEMPRE en un .where(), junto a tenantWhere. */
   filter: () => SQL;
 }
@@ -268,6 +271,9 @@ export const OLIMPO_BOARD_SIZE = 10;
 |---|---|---|---|---|---|
 | Aura de la semana | `semana` | "Aura de la semana" | "Clases, entrenamientos, encuentros y regalos" | "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros, más la que te regalan. Los premios de una sola vez no cuentan." | `source_type` en `OLIMPO_WEEK_SOURCES` **o** (`source_type = 'manual_adjustment'` y `reference_type <=> ATTENDANCE_REVERSAL_REFERENCE`) |
 | Aura recibida | `recibida` | "Aura recibida" | "La que te dieron profes y compañeros" | "Suma el Aura que te regalaron tus profes y tus compañeros en la semana." | `source_type = 'social'` y `reference_type` en (`GIFT_REFERENCE.gift`, `GIFT_REFERENCE.void`) |
+| Aura del mes (D-29, plan 22) | `mes` | "Aura del mes" | "Clases, entrenamientos, encuentros y regalos" | "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros del mes, más la que te regalan. Los premios de una sola vez no cuentan." | el mismo de `semana` (la misma función) |
+
+`period` de cada tabla: `semana` y `recibida` `"week"`, `mes` `"month"`. La frase "Se reinicia cada lunes." o "Se reinicia el día 1 de cada mes." NO va en la `rule`: la escribe la app según el `period` (DP-37).
 
 `OLIMPO_WEEK_SOURCES` = `attendance`, `training_completion`, `goal_plan_completion`, `extra_block`, `stretch`,
 `encuentro`, `social`, `program_week_completion`. Quedan AFUERA: `streak_bonus`, `referral`,
@@ -295,6 +301,25 @@ export function olimpoWeekWindow(tz: string, now: Date, key: OlimpoWeekKey): Oli
 ```
 
 Se arma con `todayInTz`, `giftWeekRange(...).start`, `addDays` y `buildClassDateTime(dia, "00:00", tz)`.
+
+`el-templo-api/src/modules/aura/olimpo-period.ts` (nuevo, plan 22, D-29):
+
+```ts
+export type OlimpoPeriodKind = "week" | "month";
+export type OlimpoPeriodKey = OlimpoWeekKey; // "esta" | "pasada"
+export const OLIMPO_PERIOD_KEYS: readonly OlimpoPeriodKey[]; // ["esta", "pasada"]
+export interface OlimpoPeriodWindow {
+  key: OlimpoPeriodKey;
+  start: string; // "YYYY-MM-DD": el lunes, o el día 1
+  end: string; // "YYYY-MM-DD", INCLUIDO: el domingo, o el último día del mes
+  from: Date; // start 00:00 local, incluido
+  to: Date; // día siguiente a `end` 00:00 local, excluido
+}
+export function olimpoMonthWindow(tz: string, now: Date, key: OlimpoPeriodKey): OlimpoPeriodWindow;
+export function olimpoPeriodWindow(kind: OlimpoPeriodKind, tz: string, now: Date, key: OlimpoPeriodKey): OlimpoPeriodWindow;
+```
+
+`olimpoMonthWindow` usa `todayInTz`, `addMonths`, `addDays` y `buildClassDateTime` (nunca 30 días ni milisegundos). `olimpoWeekWindow` y `OlimpoWeekWindow` no cambian.
 
 `el-templo-api/src/modules/aura/olimpo-rank.ts`:
 
@@ -370,6 +395,8 @@ export function weeklyAuraTotalsQuery(db, ctx, table: OlimpoTableDef, window: { 
 export async function weeklyAuraTotals(db, ctx, table, window): Promise<Map<number, OlimpoTotal>>;
 ```
 
+`weeklyAuraTotals` sirve tal cual para un mes (solo mira `{ from, to }`; D-29). `olimpoCountryEntries(db, ctx, { country, timezone, table, period, now })` arma la ventana con `olimpoPeriodWindow(table.period, ...)` y devuelve `{ window: OlimpoPeriodWindow, members, entries }`.
+
 Orden en `olimpoCountryEntries` (plan 04): primero `weeklyAuraTotals`, se quedan los ids con total mayor que 0,
 después `olimpoMemberRows({ userIds })` y `entries` es la intersección (quien sumó y está en el Olimpo): esa
 intersección es la compuerta de privacidad de la lista. `weeklyAuraTotals` devuelve a todos los que sumaron, de
@@ -380,16 +407,19 @@ el índice `idx_aura_transactions_tenant_created (tenant_id, created_at)` de la 
 ### `GET /api/members/aura/olimpo` (plan 04)
 
 Query, todo opcional: `tabla` (una de `OLIMPO_TABLE_KEYS`), `sede` (`"todas"` o un id de sede en texto),
-`semana` (`"esta"` | `"pasada"`). Sin parámetros: primera tabla, la sede de quien mira (o `"todas"` si su
-sede no tiene lista propia) y `"esta"`.
+`periodo` (`"esta"` | `"pasada"`; D-29, reemplaza a `semana`). Sin parámetros: primera tabla, la sede de quien
+mira (o `"todas"` si su sede no tiene lista propia) y `"esta"`. `periodo` significa lo que diga el `period` de la
+tabla elegida: esta semana o la pasada, o este mes o el mes pasado.
 
 ```ts
 interface OlimpoResponse {
   access: { canSee: boolean; reason: "ok" | "sin_plan" | "menor" | "oculto" };
-  tables: Array<{ key: string; name: string; blurb: string; rule: string }>;
+  tables: Array<{ key: string; name: string; blurb: string; rule: string; period: "week" | "month" }>;
   scopes: Array<{ key: string; name: string; mine: boolean }>; // key: "todas" o el id de la sede
-  weeks: Array<{ key: "esta" | "pasada"; monday: string }>;
-  selected: { table: string; scope: string; week: "esta" | "pasada" } | null;
+  // Los períodos de la tabla ELEGIDA, en el orden esta, pasada. `start` y `end` son "YYYY-MM-DD" de la zona de la
+  // sede de quien mira y ambos están incluidos (lunes y domingo, o día 1 y último día del mes). La app no calcula fechas.
+  periods: Array<{ key: "esta" | "pasada"; start: string; end: string }>;
+  selected: { table: string; scope: string; period: "esta" | "pasada" } | null;
   board: {
     rows: Array<{
       rank: number;
@@ -413,7 +443,7 @@ interface OlimpoResponse {
 }
 ```
 
-- Con `access.canSee === false`: `tables`, `scopes` y `weeks` van vacíos, `selected` y `board` en `null`. El
+- Con `access.canSee === false`: `tables`, `scopes` y `periods` van vacíos, `selected` y `board` en `null`. El
   servidor no manda ningún nombre.
 - `scopes`, en el orden que se dibuja: plan de una sede → su sede y "Todas las sedes"; plan de todas las
   sedes o equipo → "Todas las sedes", su sede y las demás por orden alfabético. Solo sedes activas, no
@@ -505,6 +535,7 @@ export async function runOlimpoWeeklyNotice(
 
 - Paso nuevo de `runNotificationQueueTickForTenant` (`jobs/notification-cron.ts`), antes de despachar, con su
   propio `try/catch`.
+- D-29: el aviso NO cambia con la tabla mensual: pide `olimpoTable("semana")` (con una guarda: su `period` tiene que ser `"week"`), llama a `olimpoCountryEntries` con `period: "pasada"` y no tiene un aviso mensual.
 - Por cada par (país, zona) de las sedes activas y no virtuales: si `olimpoNoticeDue`, se lee la clave
   `olimpo.notified_week.<país>.<zona>` de `tenant_settings`. Si ya vale `closedMonday`, no hace nada más.
 - Si no: calcula la lista general del país de la semana que terminó con el MISMO código de la pantalla,
@@ -530,33 +561,41 @@ export async function runOlimpoWeeklyNotice(
 export interface UpcomingEncuentroItem { encuentro: MemberEncuentro; isNew: boolean }
 export interface UpcomingEncuentrosResponse { items: UpcomingEncuentroItem[]; unseenCount: number }
 export interface PastEncuentro { id; title; date; cover; count: number; countKind: 'anotados' | 'fueron' }
-export type OlimpoWeekKey = 'esta' | 'pasada'
+export type OlimpoPeriodKind = 'week' | 'month' // D-29
+export type OlimpoPeriodKey = 'esta' | 'pasada' // reemplaza a OlimpoWeekKey
+export interface OlimpoPeriod { key: OlimpoPeriodKey; start: string; end: string } // fechas "YYYY-MM-DD", ambas incluidas
 export type OlimpoAccessReason = 'ok' | 'sin_plan' | 'menor' | 'oculto'
-export interface OlimpoTable { key: string; name: string; blurb: string; rule: string }
+export interface OlimpoTable { key: string; name: string; blurb: string; rule: string; period: OlimpoPeriodKind }
 export interface OlimpoScope { key: string; name: string; mine: boolean }
 export interface OlimpoRow { rank; shared; repeat; firstName; lastInitial; photoUrl; aura; isMe }
 export interface OlimpoMe { kind: 'puesto' | 'sin_aura' | 'otra_sede'; rank: number | null; aura: number; tiedWith: number; branchName: string | null }
 export interface OlimpoBoardData { rows: OlimpoRow[]; cut: { more: number; aura: number } | null; me: OlimpoMe | null }
-export interface OlimpoSelection { table: string; scope: string; week: OlimpoWeekKey }
-export interface OlimpoResponse { access; tables; scopes; weeks; selected: OlimpoSelection | null; board: OlimpoBoardData | null }
+export interface OlimpoSelection { table: string; scope: string; period: OlimpoPeriodKey }
+export interface OlimpoResponse { access; tables; scopes; periods: OlimpoPeriod[]; selected: OlimpoSelection | null; board: OlimpoBoardData | null }
 
 // constants/agora-copy.ts (nuevo): AGORA_COPY, OLIMPO_GATE_COPY y las funciones de texto con número.
 // Claves y textos: tabla "Textos de la app" del UI-SPEC, SIN `cardAura` ni `cardAuraAria`.
+// D-29: lo que depende del período son FUNCIONES del tipo de período (`kind`: 'week' | 'month'), no claves de la
+// semana: periodTitle(kind, key), periodGroupAria(kind), periodPrevAria(kind), periodNextAria(kind),
+// periodRuleReset(kind), meNoAura(kind, key), meNoRankAria(kind), emptyPeriodTitle(kind), seeLastPeriod(kind),
+// emptyLastPeriod(kind), periodAnnounce(kind, key), boardAnnounce(tabla, sede, periodo). NO existen `weekEsta`,
+// `weekPasada`, `weekGroupAria`, `weekPrevAria`, `weekNextAria`, `ruleReset`, `meNoAuraEsta`, `meNoAuraPasada`,
+// `meAriaSinPuesto`, `emptyWeekTitle`, `emptyWeekBody`, `seeLastWeek` ni `emptyLastWeek` del UI-SPEC.
 
 // utils/olimpo-view.ts (nuevo, puro)
-export function olimpoComboKey(sel: OlimpoSelection): string // `${table}|${scope}|${week}`
+export function olimpoComboKey(sel: OlimpoSelection): string // `${table}|${scope}|${period}`
 export function olimpoRowViews(board: OlimpoBoardData): OlimpoRowView[]
 export function olimpoCutLine(board: OlimpoBoardData): string | null
-export function olimpoMeView(me: OlimpoMe | null, week: OlimpoWeekKey): OlimpoMeView | null
+export function olimpoMeView(me: OlimpoMe | null, kind: OlimpoPeriodKind, period: OlimpoPeriodKey): OlimpoMeView | null
 export function olimpoTablesMode(count: number): 'none' | 'pair' | 'scroll' // 1, 2, 3 o más
 export function rovingIndex(current: number, count: number, key: string): number | null // flechas, Inicio, Fin
-export function olimpoBoardState(entry, week): 'loading' | 'error' | 'empty' | 'board'
-export function ruleSentences(rule: string): string[] // la frase de la tabla + las tres comunes
-export function weekBarView(weeks, selected) // título, fechas, prev y next
+export function olimpoBoardState(entry): 'loading' | 'error' | 'empty' | 'board'
+export function ruleSentences(rule: string, kind: OlimpoPeriodKind): string[] // la frase de la tabla + las tres comunes (la última depende de `kind`)
+export function periodBarView(kind: OlimpoPeriodKind, periods: OlimpoPeriod[] | null, selected: OlimpoPeriodKey) // título, fechas ('' si no hay periods), prev, next y aria. Mes: "diciembre de 2026"
 export function skeletonRowCount(previousRows: number): number // mínimo 3
 export function olimpoGateView(reason) // cartel según el motivo, o null
-export function olimpoEmptyView(week) // textos de la lista vacía
-export function boardAnnounceText(input: { tableName; scopeName; week }): string
+export function olimpoEmptyView(kind, period) // textos de la lista vacía
+export function boardAnnounceText(input: { tableName; scopeName; kind; period }): string
 
 // utils/agora-view.ts (nuevo, puro)
 export function railKicker(e: MemberEncuentro, now: Date): string // relativeFutureLabel
@@ -566,16 +605,18 @@ export function shouldMarkAgoraSeen(input: { upcomingStatus; gate; marked: boole
 
 // utils/agora-deep-link.ts (nuevo, puro)
 export function isAgoraPushRoute(route: string): boolean // solo "/agora" o "/agora?semana=(esta|pasada)&sedes=todas"
-export function parseAgoraDeepLink(query: unknown): { week: OlimpoWeekKey; scope: 'todas' } | null
+export const AGORA_NOTICE_TABLE = 'semana' // DP-40: el aviso del lunes es de la tabla semanal
+export function parseAgoraDeepLink(query: unknown): { table: string; period: OlimpoPeriodKey; scope: 'todas' } | null
 
 // stores/useAgoraStore.ts (nuevo, Pinia con setup, id 'agora')
 //   estado: upcoming, upcomingStatus ('idle' | 'loading' | 'ok' | 'error'), past, unseenCount,
-//           olimpoMeta (access, tables, scopes, weeks), selection, boards (Map por olimpoComboKey)
+//           olimpoMeta (access, tables, scopes), olimpoPeriods (períodos por clave de tabla, D-29), selection,
+//           boards (por olimpoComboKey)
 //   acciones: loadUpcoming(), loadPast(), refreshEncuentro(id), refreshUnseenCount(), markSeen(),
 //             loadOlimpo(partial?: Partial<OlimpoSelection>), resetOlimpo(), reset(), cleanup()
 //   `resetOlimpo()` vacía selección y tablas guardadas sin tocar los encuentros: el panel lo llama al
 //   montarse, así Ágora no recuerda lo elegido en la visita anterior (Propuesta 23).
-//   `loadOlimpo` sin selección previa manda solo los parámetros recibidos (el servidor elige el resto).
+//   `loadOlimpo` sin selección previa manda solo los parámetros recibidos (`tabla`, `sede`, `periodo`; el servidor elige el resto).
 //   Las cargas no lanzan: devuelven 'ok' | 'error' | 'stale'. El store no loguea errores de carga
 //   esperables más de una vez y no decide cuándo marcar visto: eso lo decide la página.
 
@@ -587,7 +628,7 @@ export function parseAgoraDeepLink(query: unknown): { week: OlimpoWeekKey; scope
 ```
 
 Componentes nuevos en `src/modules/agora/components/`: `AgoraEncuentrosRail.vue`, `AgoraPastEncuentros.vue`,
-`OlimpoWeekBar.vue`, `OlimpoTables.vue`, `OlimpoScopes.vue`, `OlimpoRuleTip.vue`, `OlimpoBoard.vue`,
+`OlimpoPeriodBar.vue` (antes `OlimpoWeekBar`; props `kind`, `periods`, `selected`), `OlimpoTables.vue`, `OlimpoScopes.vue`, `OlimpoRuleTip.vue`, `OlimpoBoard.vue`,
 `OlimpoGate.vue`, `OlimpoPanel.vue`. Todos presentacionales (props y eventos) salvo `OlimpoPanel.vue` y
 `AgoraEncuentrosRail.vue`, que hablan con el store.
 
@@ -621,7 +662,7 @@ Tokens nuevos en `src/css/_premium-card.scss`: `$pd-sand: #f3ede4`, `$pd-light-l
 
 ## Lecciones de la fase 221
 
-- **Planes 02 a 04 (Olimpo, API):** ya existen `aura/olimpo-tables.ts` (`OLIMPO_TABLES`, `OLIMPO_WEEK_SOURCES`, `OLIMPO_BOARD_SIZE`), `aura/olimpo-week.ts` (`olimpoWeekWindow(tz, now, key)`), `aura/olimpo-rank.ts` (`rankOlimpo`, `olimpoTopRanks`), `aura/olimpo-totals.ts` (`weeklyAuraTotals`), `olimpoMemberRows` en `scheduling/community-service.ts`, `aura/olimpo-service.ts` y la ruta `GET /api/members/aura/olimpo` (respuesta: `access`, `tables`, `scopes`, `weeks`, `selected`, `board`; ejemplos JSON en `221-04-SUMMARY.md`). `ENTRADAS_BASELINE` quedó en **625**. Migración 0368 aplicada; la siguiente libre es 0369.
+- **Planes 02 a 04 (Olimpo, API):** ya existen `aura/olimpo-tables.ts` (`OLIMPO_TABLES`, `OLIMPO_WEEK_SOURCES`, `OLIMPO_BOARD_SIZE`), `aura/olimpo-week.ts` (`olimpoWeekWindow(tz, now, key)`), `aura/olimpo-rank.ts` (`rankOlimpo`, `olimpoTopRanks`), `aura/olimpo-totals.ts` (`weeklyAuraTotals`), `olimpoMemberRows` en `scheduling/community-service.ts`, `aura/olimpo-service.ts` y la ruta `GET /api/members/aura/olimpo` (respuesta: `access`, `tables`, `scopes`, `weeks`, `selected`, `board`; ejemplos JSON en `221-04-SUMMARY.md`; **el plan 22 (D-29) cambia `weeks` por `periods` y `selected.week` por `selected.period`, y suma `period` a cada tabla: manda el contrato de arriba**). `ENTRADAS_BASELINE` quedó en **625**. Migración 0368 aplicada; la siguiente libre es 0369.
 - **Trampas vistas en 02 a 04:** un comentario con una palabra prohibida por un grep de aceptación (`NOW()`) lo rompió: no escribir en comentarios lo que los greps prohíben. Anular un regalo devuelve 204. `users.first_name` admite NULL (un alumno sin nombre no figura en el Olimpo). La primera corrida de tests después de una migración nueva tarda unos 220 segundos porque rearma la plantilla. Un mutante que no muerde puede ser equivalente: repetirlo solo y, si sigue verde, explicarlo en el SUMMARY con el motivo.
 - **Planes 05 a 09 (encuentros, API):** `encuentros.country` (mig 0369) y `member_profiles.agora_seen_at` (mig 0370) ya existen; no queda migración pendiente en la fase. En `encuentros/rules.ts`: `sameCountry`, `resolveEncuentroCountry`, `EncuentroCountry`. En `encuentros/queries.ts`: `MemberViewer`, `loadMemberViewer(db, ctx, userId)`, `countryTimezone`. Rutas nuevas de alumno: `GET /api/members/encuentros/unseen-count` → `{count}`, `POST /api/members/encuentros/seen` → 204, `GET /api/members/encuentros/past` → `{items:[{id,title,date,cover{kind,key,url},count,countKind:"anotados"|"fueron"}]}`. `ENTRADAS_BASELINE` quedó en **628** (el plan 11 lo lleva a 629). `scope_branch_ids` ya no decide nada en `encuentros/` (se sigue escribiendo `[]`). Un `admin_sede` sin sedes asignadas no ve nada (guarda en `visibleToScope`).
 - **Trampas vistas en 05 a 09:** los números de línea citados en los planes no coinciden con el código (se movió): buscar por nombre. `jobs/mark-no-shows.ts` pasa a `no_show` las reservas del día anterior, por eso los "fueron" de un pasado cuentan también `no_show`. `leave` rechaza la baja una vez empezado el encuentro. La primera corrida tras cada migración tardó 170 a 220 segundos.
