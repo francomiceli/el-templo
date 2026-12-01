@@ -1565,7 +1565,7 @@ Plans:
 5. El diseño del fondo sale de un sketch elegido por Franco. El dorado sigue siendo solo para Aura
 6. Quien todavía no cargó su foto ve en la zona de la foto el "+5" de Aura que suma cargarla; quien ya la tiene no ve nada (AUR-04, sumado el 2026-12-01)
 
-**Plans:** sin planificar. Discuss cerrado el 2026-12-01 (`.planning/phases/220.1-aura-que-invita/220.1-CONTEXT.md`, D-01 a D-14): regalo de 2 y 1 para quien da, sin tope semanal de regalos recibidos, el fondo de "Asisto" muestra el Aura real del encuentro, "+5" de la foto en Mi Templo y Perfil. El diseño lo elige Claude (sketch 044) y Franco lo ajusta en la prueba
+**Plans:** 7/7 planes ejecutados el 2026-12-01 (00 a 06), sin migración. Regalo de alumno de 2 y 1 para quien regala (referencia `aura_gift_giver`), el Aura real del encuentro de fondo en "Asisto", "+5" de la foto en Mi Templo y Perfil (sketch 044, variante A elegida por Claude). **Plan 07 opcional sin ejecutar**: sacar el límite de 2 regalos por semana a la misma persona espera la respuesta de Franco (el "tope de recibidos" de D-03 no existía). Falta el UAT de Franco (`220.1-UAT.md`): nadie vio la pantalla en un teléfono
 
 ### Phase 221: Ágora — Olimpo de la semana y encuentros
 
