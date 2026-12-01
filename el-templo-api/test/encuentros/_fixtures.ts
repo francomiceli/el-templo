@@ -229,6 +229,8 @@ export interface SeedEncuentroOpts {
   branchId?: number | null;
   placeName?: string | null;
   scopeBranchIds?: number[];
+  /** Fase 221 (D-22): país del encuentro. Por defecto "AR". */
+  country?: string;
   timezone?: string;
   notifyOnPublish?: boolean;
   title?: string;
@@ -277,6 +279,7 @@ export async function seedEncuentro(
           placeName: opts.placeName ?? null,
           capacity: opts.capacity ?? null,
           scopeBranchIds: opts.scopeBranchIds ?? [branch.id],
+          country: opts.country ?? "AR",
           timezone,
           ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
         }),

@@ -94,8 +94,11 @@ export const encuentros = mysqlTable(
     placeAddress: varchar("place_address", { length: 120 }),
     // D-06: NULL = sin cupo.
     capacity: int("capacity"),
-    // D-11: sedes convocadas.
+    // 219 D-11: sedes convocadas. Sin lectores desde la fase 221 (D-22); se
+    // conserva la columna (DP-9).
     scopeBranchIds: json("scope_branch_ids").$type<number[]>().notNull(),
+    // Fase 221 D-22, migración 0369: el país es lo único que separa. Lo fija el alta.
+    country: varchar("country", { length: 2 }).default("AR").notNull(),
     timezone: varchar("timezone", { length: 50 }).notNull(),
     status: mysqlEnum("status", ["activo", "cancelado"])
       .default("activo")
