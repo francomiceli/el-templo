@@ -62,6 +62,9 @@ import {
   excludedFromReferrals,
   isInvitationPlan,
   planAllowsInvitationDiscount,
+  planCategoryAcceptsClassCap,
+  planClassBudget,
+  isClassPackPlan,
 } from "./types";
 import { resolvePendingTrialBookings } from "./trial-bookings-on-assign";
 import {
@@ -409,6 +412,8 @@ export class SubscriptionService {
     linkedProgramId: number | null;
     grantsAllPrograms: boolean;
     hasProgramList: boolean;
+    classesPerWeek: number | null;
+    bookingMode: BookingMode;
     monthlyClassBudget: number | null;
     requiresPresencial: boolean;
     specialLine: string | null;
@@ -428,13 +433,36 @@ export class SubscriptionService {
     }
     if (
       plan.planCategory !== "especial" &&
-      (plan.monthlyClassBudget !== null ||
-        plan.requiresPresencial ||
-        plan.specialLine !== null)
+      (plan.requiresPresencial || plan.specialLine !== null)
     ) {
       throw new BadRequestError(
-        "Solo los planes especiales aceptan tope total de clases (monthlyClassBudget), 'solo socios' (requiresPresencial) o línea de pase (specialLine)",
+        "Solo los planes especiales aceptan 'solo socios' (requiresPresencial) o línea de pase (specialLine)",
       );
+    }
+    if (
+      plan.monthlyClassBudget !== null &&
+      !planCategoryAcceptsClassCap(plan.planCategory)
+    ) {
+      throw new BadRequestError(
+        "Solo los planes especiales y presenciales aceptan tope total de clases (monthlyClassBudget)",
+      );
+    }
+    // Pack de clases presencial (2026-12-01, "20 clases en 3 meses"): el tope
+    // total REEMPLAZA al límite semanal. Con clases/semana cargadas el budget
+    // derivaría de ellas y el tope quedaría ignorado en silencio (assignPlan y
+    // renew priorizan classesPerWeek), así que se exige elegir uno. Y es
+    // flexible: un fijo necesita exactamente classesPerWeek horarios.
+    if (plan.planCategory === "presencial" && plan.monthlyClassBudget !== null) {
+      if (plan.classesPerWeek !== null) {
+        throw new BadRequestError(
+          "Un plan presencial con tope total de clases no lleva clases por semana: el tope reemplaza al límite semanal",
+        );
+      }
+      if (plan.bookingMode !== "flexible") {
+        throw new BadRequestError(
+          "Un plan presencial con tope total de clases tiene que ser de reserva flexible",
+        );
+      }
     }
   }
 
@@ -1146,6 +1174,8 @@ export class SubscriptionService {
       linkedProgramId,
       grantsAllPrograms,
       hasProgramList: programIds.length > 0,
+      classesPerWeek: input.classesPerWeek ?? null,
+      bookingMode: input.bookingMode,
       monthlyClassBudget,
       requiresPresencial,
       specialLine,
@@ -1311,6 +1341,15 @@ export class SubscriptionService {
         updateData.requiresPresencial = false;
       if (input.specialLine === undefined) updateData.specialLine = null;
     }
+    // Pack presencial (2026-12-01): un plan con tope que pasa a una categoría
+    // que no lo admite (online, paquete) lo pierde solo, igual que especial.
+    if (
+      !planCategoryAcceptsClassCap(effectiveCategory) &&
+      existing.monthlyClassBudget !== null &&
+      input.monthlyClassBudget === undefined
+    ) {
+      updateData.monthlyClassBudget = null;
+    }
 
     // Fase 194 (D-10b, T-194-13): flag sobre el estado FINAL post-merge. Si el
     // update lo manda en true y el plan final es especial/paquete/is_trial → 400.
@@ -1362,6 +1401,14 @@ export class SubscriptionService {
           ? updateData.grantsAllPrograms
           : existing.grantsAllPrograms,
       hasProgramList: effectiveProgramIds.length > 0,
+      classesPerWeek:
+        updateData.classesPerWeek !== undefined
+          ? updateData.classesPerWeek
+          : existing.classesPerWeek,
+      bookingMode:
+        updateData.bookingMode !== undefined
+          ? updateData.bookingMode
+          : existing.bookingMode,
       monthlyClassBudget:
         updateData.monthlyClassBudget !== undefined
           ? updateData.monthlyClassBudget
@@ -2620,10 +2667,7 @@ export class SubscriptionService {
     // pase especial (classesPerWeek=NULL) usa el budget EXPLÍCITO de la columna
     // monthlyClassBudget (PASE-01, D-04). Los planes online quedan NULL (ni
     // classesPerWeek ni monthlyClassBudget).
-    const classesRemaining =
-      plan.classesPerWeek !== null
-        ? Math.ceil(plan.durationDays / 7) * plan.classesPerWeek
-        : (plan.monthlyClassBudget ?? null);
+    const classesRemaining = planClassBudget(plan, plan.durationDays);
 
     // ── CR-CAJA (2026-07-24): la caja SIGUE la sede del cobro (input.branchId) ──
     // La caja del plan_charge ya NO se sugiere desde la sede del profe. Para cash,
@@ -4524,11 +4568,18 @@ export class SubscriptionService {
     // un día más de uso y daba un día menos de crédito (CI rojo 2026-10-08).
     today: string,
   ): ProrationResult {
-    if (plan.classesPerWeek !== null) {
+    // Plan por clases: clases/semana, o tope total explícito (pase especial o
+    // pack presencial, 2026-12-01) con budget guardado en la suscripción. Un
+    // pack de 20 con 5 usadas vale 15/20 del precio, no los días que le quedan.
+    if (
+      plan.classesPerWeek !== null ||
+      (plan.monthlyClassBudget !== null && subscription.classesBudget !== null)
+    ) {
       // Class-based plan — use stored budget (single period, no accumulation)
       const totalBudget =
         subscription.classesBudget ??
-        Math.ceil(plan.durationDays / 7) * plan.classesPerWeek;
+        planClassBudget(plan, plan.durationDays) ??
+        0;
       const remaining = subscription.classesRemaining ?? 0;
       const ratio = totalBudget > 0 ? remaining / totalBudget : 0;
       const remainingValue = Math.round(ratio * subscription.pricePaid);
@@ -5059,19 +5110,17 @@ export class SubscriptionService {
         }
         endDateStr = input.endDateOverride;
         const inheritedDays = daysBetween(input.startDate, endDateStr);
-        classesRemaining =
-          targetPlan.classesPerWeek !== null
-            ? Math.ceil(inheritedDays / 7) * targetPlan.classesPerWeek
-            : null;
+        // Tope total (especial/pack): no se prorratea por los días heredados.
+        classesRemaining = planClassBudget(targetPlan, inheritedDays);
       } else {
         const startDate = new Date(input.startDate);
         const endDate = new Date(startDate);
         endDate.setDate(endDate.getDate() + targetPlan.durationDays);
         endDateStr = endDate.toISOString().split("T")[0];
-        classesRemaining =
-          targetPlan.classesPerWeek !== null
-            ? Math.ceil(targetPlan.durationDays / 7) * targetPlan.classesPerWeek
-            : null;
+        classesRemaining = planClassBudget(
+          targetPlan,
+          targetPlan.durationDays,
+        );
       }
 
       // ── Atomic new-sub creation (Phase 103 D-16) ──
@@ -5569,10 +5618,10 @@ export class SubscriptionService {
     newEnd.setDate(newEnd.getDate() + targetPlan.durationDays);
     const newEndDate = newEnd.toISOString().split("T")[0];
 
-    const classesRemaining =
-      targetPlan.classesPerWeek !== null
-        ? Math.ceil(targetPlan.durationDays / 7) * targetPlan.classesPerWeek
-        : null;
+    const classesRemaining = planClassBudget(
+      targetPlan,
+      targetPlan.durationDays,
+    );
 
     // ── Atomic queued-creation (Phase 103 D-16) ──
     // Wrap the scheduled-sub INSERT + dependent writes in a transaction so
@@ -6247,10 +6296,7 @@ export class SubscriptionService {
     // Fresh class budget for the new period. Mismo criterio que assignPlan: los
     // planes con classesPerWeek derivan; el pase especial (classesPerWeek=NULL)
     // usa el budget explícito de monthlyClassBudget (PASE-01/PASE-04); online NULL.
-    const periodBudget =
-      plan.classesPerWeek !== null
-        ? Math.ceil(plan.durationDays / 7) * plan.classesPerWeek
-        : (plan.monthlyClassBudget ?? null);
+    const periodBudget = planClassBudget(plan, plan.durationDays);
 
     // ── Precio de la renovación (fase 194-18: D-08/D-10b/D-10c/D-20/D-21/D-22) ──
     // Base heredada sin promos pegadas (caso Pomilio: preserva precios negociados;
@@ -8045,6 +8091,7 @@ export class SubscriptionService {
       bookingMode: string;
       planCategory: string;
       classesPerWeek: number | null;
+      monthlyClassBudget?: number | null;
     },
     scheduleIds: number[],
   ): void {
@@ -8067,6 +8114,19 @@ export class SubscriptionService {
     if (scheduleIds.length === 0) return;
     if (plan.planCategory !== "presencial") {
       throw new BadRequestError("Este plan no admite turnos fijos");
+    }
+    // Pack (2026-12-01): los turnos fijos generan reservas toda la vigencia
+    // (90 días) sin mirar el tope de 20 — se reserva clase por clase.
+    if (
+      isClassPackPlan({
+        planCategory: plan.planCategory as PlanCategory,
+        classesPerWeek: plan.classesPerWeek,
+        monthlyClassBudget: plan.monthlyClassBudget ?? null,
+      })
+    ) {
+      throw new BadRequestError(
+        "Los planes con tope total de clases no admiten turnos fijos: se reserva clase por clase",
+      );
     }
     if (
       plan.classesPerWeek !== null &&

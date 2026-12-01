@@ -842,11 +842,14 @@ describe("Subscriptions API — Plans CRUD", () => {
       expect(read.requiresPresencial).toBe(false);
     });
 
-    it("monthlyClassBudget / requiresPresencial fuera de especial → 400", async () => {
-      for (const extra of [
-        { monthlyClassBudget: 8 },
-        { requiresPresencial: true },
-      ]) {
+    // Pack presencial (2026-12-01): el tope ya se admite en presencial, pero
+    // NO junto a clases/semana (basePlan trae 3). Detalle del pack en
+    // class-pack-plan.test.ts.
+    it("monthlyClassBudget en presencial con clases/semana / requiresPresencial fuera de especial → 400", async () => {
+      for (const [extra, message] of [
+        [{ monthlyClassBudget: 8 }, /no lleva clases por semana/],
+        [{ requiresPresencial: true }, /Solo los planes especiales/],
+      ] as const) {
         const res = await app.inject({
           method: "POST",
           url: `${SUBSCRIPTIONS_URL}/plans`,
@@ -854,19 +857,17 @@ describe("Subscriptions API — Plans CRUD", () => {
           payload: { ...basePlan, name: "Presencial con budget", ...extra },
         });
         expect(res.statusCode).toBe(400);
-        expect(JSON.parse(res.body).message).toMatch(
-          /Solo los planes especiales/,
-        );
+        expect(JSON.parse(res.body).message).toMatch(message);
       }
 
-      // Y por PUT sobre un presencial existente
+      // Y por PUT sobre un presencial existente (con clases/semana)
       const plan = await createPlan(app, adminToken, {
         name: "Presencial PUT",
       });
       const res = await putPlan(plan.id, { monthlyClassBudget: 5 });
       expect(res.statusCode).toBe(400);
       expect(JSON.parse(res.body).message).toMatch(
-        /Solo los planes especiales/,
+        /no lleva clases por semana/,
       );
     });
 

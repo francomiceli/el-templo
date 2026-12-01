@@ -137,11 +137,7 @@
                     <q-item-section>
                       <q-item-label>{{ plan.name }}</q-item-label>
                       <q-item-label caption>
-                        {{ plan.durationDays }} dias
-                        <template v-if="plan.classesPerWeek">
-                          · {{ plan.classesPerWeek }} clases/sem
-                        </template>
-                        <template v-else> · Ilimitado </template>
+                        {{ plan.durationDays }} dias · {{ planClassesLabel(plan) }}
                         <template v-if="plan.planCategory === 'especial'">
                           · Línea: {{ plan.specialLine ?? 'Aura' }}
                         </template>
@@ -183,11 +179,7 @@
                 </div>
                 <div class="text-caption text-grey-7 q-mt-xs">
                   {{ selectedPlan.durationDays }} dias ·
-                  {{
-                    selectedPlan.classesPerWeek
-                      ? `${selectedPlan.classesPerWeek} clases/sem`
-                      : 'Ilimitado'
-                  }}
+                  {{ planClassesLabel(selectedPlan) }}
                   <template v-if="selectedPlan.planCategory === 'especial'">
                     · Línea: {{ selectedPlan.specialLine ?? 'Aura' }}
                   </template>
@@ -1147,6 +1139,7 @@ import {
   type AssignPlanInput,
   type ChangePlanPreview,
   type PlanCategory,
+  planClassesLabel,
 } from 'src/types/subscription';
 import {
   PAYMENT_METHOD_LABELS,

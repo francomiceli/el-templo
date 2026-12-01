@@ -49,6 +49,8 @@ export const subscriptionPlans = mysqlTable(
     classesPerWeek: int("classes_per_week"),
     // Fase 161 (PASE-01, D-03/D-04): budget mensual EXPLÍCITO del pase especial.
     // NULL para planes no-especiales -- su budget deriva de ceil(durationDays/7)*classesPerWeek.
+    // Desde 2026-12-01 también lo usa el pack presencial sin límite semanal
+    // (classesPerWeek NULL): tope total del período, p.ej. 20 clases en 90 días.
     // Sin default ni notNull → filas existentes quedan NULL (cero cambio de comportamiento).
     monthlyClassBudget: int("monthly_class_budget"),
     // Fase 161 (D-01): discriminador Socio↔Externo del pase especial. true = pase Socio

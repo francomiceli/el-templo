@@ -105,6 +105,53 @@ export function memberFacingCategory(c: PlanCategory): PlanCategory {
 export function isOnlinePlan(category: PlanCategory): boolean {
   return category !== "presencial" && category !== "paquete";
 }
+/**
+ * Categorías que admiten `monthlyClassBudget` (tope TOTAL de clases del
+ * período). `especial`: el pase de actividades (fase 161). `presencial`: el
+ * pack de clases sin límite semanal (2026-12-01, "20 clases en 3 meses") —
+ * con classesPerWeek NULL el tope es el único freno; booking y check-in ya
+ * cortan con classesRemaining <= 0. `paquete` NO: es la grilla por fórmula
+ * semanas × frecuencia (fase 177). Online nunca tiene clases.
+ */
+export function planCategoryAcceptsClassCap(c: PlanCategory): boolean {
+  return c === "especial" || c === "presencial";
+}
+
+/**
+ * Pack de clases presencial (2026-12-01): presencial con tope total
+ * (`monthlyClassBudget`) y SIN clases por semana. Ej.: 20 clases en 90 días,
+ * sin límite semanal. Muere por fecha (endDate) o queda inútil al agotar el
+ * tope (booking/check-in cortan con classesRemaining <= 0).
+ */
+export function isClassPackPlan(plan: {
+  planCategory: PlanCategory;
+  classesPerWeek: number | null;
+  monthlyClassBudget: number | null;
+}): boolean {
+  return (
+    plan.planCategory === "presencial" &&
+    plan.classesPerWeek === null &&
+    plan.monthlyClassBudget !== null
+  );
+}
+
+/**
+ * Cupo de clases que otorga un plan para un período de `days` días: con
+ * clases por semana deriva `ceil(days / 7) * classesPerWeek`; sin ellas usa el
+ * tope total explícito (pase especial o pack presencial) o NULL = ilimitado.
+ * ÚNICA fuente del cálculo para alta, renovación y cambio de plan — antes
+ * estaba copiada en 5 lugares y los 2 de cambio de plan perdían el tope.
+ */
+export function planClassBudget(
+  plan: { classesPerWeek: number | null; monthlyClassBudget: number | null },
+  days: number,
+): number | null {
+  if (plan.classesPerWeek !== null) {
+    return Math.ceil(days / 7) * plan.classesPerWeek;
+  }
+  return plan.monthlyClassBudget ?? null;
+}
+
 export function isGoalPlan(category: PlanCategory): boolean {
   return category === "online_goal";
 }
@@ -204,9 +251,10 @@ export interface PlanListItem {
   durationDays: number;
   classesPerWeek: number | null;
   /**
-   * Fase 161 (PASE-01, D-03/D-04): budget mensual EXPLÍCITO del pase especial.
-   * NULL para planes no-especiales (su budget deriva de classesPerWeek). El
-   * assign/renew usa esta columna cuando classesPerWeek es NULL.
+   * Fase 161 (PASE-01, D-03/D-04): tope TOTAL de clases del período (pase
+   * especial, o pack presencial sin límite semanal desde 2026-12-01). NULL en
+   * el resto (su budget deriva de classesPerWeek). El assign/renew usa esta
+   * columna cuando classesPerWeek es NULL.
    */
   monthlyClassBudget: number | null;
   /**
@@ -275,9 +323,10 @@ export interface CreatePlanInput {
   durationDays: number;
   classesPerWeek?: number;
   /**
-   * Solo `especial` (fix 2026-09-22): tope TOTAL de clases del pase cuando no
-   * se define classesPerWeek. Con classesPerWeek el total deriva
-   * (ceil(durationDays/7) * classesPerWeek) y este campo se ignora.
+   * `especial` (fix 2026-09-22) y `presencial` (pack, 2026-12-01): tope TOTAL
+   * de clases del período cuando no se define classesPerWeek. En especial, con
+   * classesPerWeek el total deriva (ceil(durationDays/7) * classesPerWeek) y
+   * este campo se ignora. En presencial ambos juntos → 400.
    */
   monthlyClassBudget?: number;
   /** Solo `especial`: pase Socio (exige presencial activo) vs Externo. */

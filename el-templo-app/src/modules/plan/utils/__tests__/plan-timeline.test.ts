@@ -214,6 +214,34 @@ describe('buildPlanTimeline · pase especial', () => {
   })
 })
 
+describe('buildPlanTimeline · pack presencial (tope total, sin límite semanal)', () => {
+  const pack = (over: Partial<PlanSummaryItem> = {}) =>
+    item({
+      planName: 'Pack 20 clases · 3 meses',
+      classesPerWeek: null,
+      classesRemaining: 15,
+      classesBudget: 20,
+      endDate: d('12-31'),
+      ...over,
+    })
+
+  it('muestra el saldo de clases y la barra sale del saldo', () => {
+    const c = current(buildPlanTimeline(summary({ current: pack() }), TODAY))
+    expect(c.meta).toBe('Te quedan 15 de 20 clases')
+    expect(c.progress).toBe(75)
+  })
+
+  it('a diferencia del pase especial, avisa "vence pronto" como un plan regular', () => {
+    const c = current(buildPlanTimeline(summary({ current: pack({ endDate: d('10-30') }) }), TODAY))
+    expect(c.pill).not.toBeNull()
+  })
+
+  it('presencial ilimitado (sin clases por semana ni tope): sin meta de clases', () => {
+    const c = current(buildPlanTimeline(summary({ current: item({ classesPerWeek: null }) }), TODAY))
+    expect(c.meta).toBeNull()
+  })
+})
+
 describe('buildPlanTimeline · plan regular con tope mensual de clases', () => {
   it('no muestra el saldo ("Te quedan 30 de 30 clases"): clases por semana y barra por días', () => {
     const regular = item({ classesPerWeek: 6, classesRemaining: 30, classesBudget: 30 })

@@ -547,7 +547,7 @@ describe("Fase 194 Pitfall 10 — reservas pendientes cuentan contra el saldo de
 
   /** Socio logueable (registro real) con una sub directa y saldo fijado. */
   async function seedMember(opts: {
-    plan: "invitacion" | "presencial";
+    plan: "invitacion" | "presencial" | "pack";
     classesRemaining: number;
     pendingFar: number;
   }) {
@@ -562,7 +562,13 @@ describe("Fase 194 Pitfall 10 — reservas pendientes cuentan contra el saldo de
     const plan =
       opts.plan === "invitacion"
         ? await createTrialPlan(ctx)
-        : await createMembershipPlan(ctx);
+        : opts.plan === "pack"
+          ? await createMembershipPlan(ctx, {
+              durationDays: 90,
+              classesPerWeek: null,
+              monthlyClassBudget: 20,
+            })
+          : await createMembershipPlan(ctx);
     const sub = await createActiveSub(ctx, {
       userId,
       planId: plan.id,
@@ -640,6 +646,36 @@ describe("Fase 194 Pitfall 10 — reservas pendientes cuentan contra el saldo de
     });
     expect((await reserve(token, addDays(today, 1))).statusCode).toBe(201);
     expect((await reserve(token, addDays(today, 2))).statusCode).toBe(201);
+  });
+
+  // Pack presencial (2026-12-01, "20 clases en 3 meses"): sin límite semanal
+  // el tope total es el único freno, así que las pendientes cuentan igual.
+  it("pack presencial con saldo 2 y 1 pendiente: reserva una más y la siguiente se rechaza", async () => {
+    const { token } = await seedMember({
+      plan: "pack",
+      classesRemaining: 2,
+      pendingFar: 1,
+    });
+
+    const first = await reserve(token, addDays(today, 1));
+    expect(first.statusCode).toBe(201);
+
+    const second = await reserve(token, addDays(today, 2));
+    expect(second.statusCode).toBe(400);
+    expect(second.body.message).toContain(
+      "Ya tenés reservadas todas las clases que te quedan del plan",
+    );
+  });
+
+  it("pack presencial sin pendientes: reserva días seguidos (sin límite semanal)", async () => {
+    const { token } = await seedMember({
+      plan: "pack",
+      classesRemaining: 20,
+      pendingFar: 0,
+    });
+    for (let i = 1; i <= 4; i++) {
+      expect((await reserve(token, addDays(today, i))).statusCode).toBe(201);
+    }
   });
 
   it("socio con presencial normal: sin conteo de pendientes (comportamiento sin cambios)", async () => {

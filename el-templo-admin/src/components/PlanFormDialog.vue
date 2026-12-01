@@ -156,6 +156,7 @@
                 type="number"
                 dense
                 outlined
+                :disable="isPresencialFlexible && monthlyClassBudgetValue !== null"
                 :hint="classesPerWeekHint"
               />
             </div>
@@ -225,6 +226,25 @@
                 emit-value
                 map-options
                 :rules="[requiredRule('Modo de reserva')]"
+              />
+            </div>
+            <!-- Pack de clases (2026-12-01): presencial flexible con tope TOTAL
+                 del período y sin límite semanal (ej. 20 clases en 90 días).
+                 Excluyente con clases por semana: el API rechaza ambos juntos. -->
+            <div v-if="isPresencialFlexible" class="col-12 col-sm-6">
+              <q-input
+                v-model.number="form.monthlyClassBudget"
+                label="Tope total de clases"
+                type="number"
+                dense
+                outlined
+                min="1"
+                :disable="classesPerWeekValue !== null"
+                :hint="
+                  classesPerWeekValue !== null
+                    ? 'Vaciá clases por semana para usar un tope total'
+                    : 'Clases para toda la vigencia, sin límite semanal. Vacío = sin tope'
+                "
               />
             </div>
           </div>
@@ -505,6 +525,12 @@ const weeklyPrice = computed(() =>
 // `especial` caía en la rama online (sin clases/semana, programa obligatorio).
 // Espejo de planSection(): presencial | especial | online.
 const isEspecial = computed(() => form.value.planCategory === 'especial');
+/** Pack de clases (2026-12-01): solo presencial flexible admite tope total. */
+const isPresencialFlexible = computed(
+  () => form.value.planCategory === 'presencial' && form.value.bookingMode === 'flexible'
+);
+/** Espejo de `planCategoryAcceptsClassCap` del API + el piso "solo flexible". */
+const acceptsClassCap = computed(() => isEspecial.value || isPresencialFlexible.value);
 const isOnlineCategory = computed(
   () => form.value.planCategory !== 'presencial' && form.value.planCategory !== 'especial'
 );
@@ -526,7 +552,11 @@ const passTotalClasses = computed(() =>
 );
 
 const classesPerWeekHint = computed(() => {
-  if (!isEspecial.value) return 'Dejar vacio = ilimitado';
+  if (!isEspecial.value) {
+    return monthlyClassBudgetValue.value !== null
+      ? 'Sin límite semanal: manda el tope total'
+      : 'Dejar vacio = ilimitado';
+  }
   return passTotalClasses.value !== null
     ? `Total del pase: ${passTotalClasses.value} clases`
     : 'Dejar vacio y usar el tope total';
@@ -640,10 +670,23 @@ watch(
       form.value.grantsAllPrograms = false;
       form.value.programIds = [];
     }
-    if (newCategory !== 'especial') {
+    if (newCategory !== 'especial' && newCategory !== 'presencial') {
       form.value.monthlyClassBudget = null;
+    }
+    if (newCategory !== 'especial') {
       form.value.requiresPresencial = false;
       form.value.specialLine = null;
+    }
+  }
+);
+
+// Pack de clases (2026-12-01): un presencial fijo no admite tope total (el API
+// responde 400), así que pasar a fijo lo vacía.
+watch(
+  () => form.value.bookingMode,
+  (mode) => {
+    if (mode === 'fixed' && form.value.planCategory === 'presencial') {
+      form.value.monthlyClassBudget = null;
     }
   }
 );
@@ -807,15 +850,16 @@ async function onSubmit() {
       classesPerWeek: hasWeeklyClasses.value
         ? (classesPerWeekValue.value ?? (isEditMode.value ? null : undefined))
         : undefined,
-      // Solo el pase especial (el API rechaza estos campos en otras categorías).
-      // El tope explícito solo vale sin clases/semana — con ellas el total deriva.
-      monthlyClassBudget: isEspecial.value
-        ? classesPerWeekValue.value !== null
-          ? isEditMode.value
+      // Pase especial y pack presencial flexible (el API rechaza el tope en
+      // otras categorías). El tope explícito solo vale sin clases/semana — con
+      // ellas el total deriva. En edición, null VACÍA un tope previo (p.ej. al
+      // pasar un pack a fijo u online).
+      monthlyClassBudget:
+        acceptsClassCap.value && classesPerWeekValue.value === null
+          ? (monthlyClassBudgetValue.value ?? (isEditMode.value ? null : undefined))
+          : isEditMode.value
             ? null
-            : undefined
-          : (monthlyClassBudgetValue.value ?? (isEditMode.value ? null : undefined))
-        : undefined,
+            : undefined,
       requiresPresencial: isEspecial.value ? form.value.requiresPresencial : undefined,
       // Solo el pase especial (el server responde 400 en otra categoría). Vacío
       // = null (línea Aura); en edición el null también vacía una línea previa.

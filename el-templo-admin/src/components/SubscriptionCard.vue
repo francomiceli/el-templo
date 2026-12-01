@@ -309,7 +309,13 @@ const daysRemaining = computed(() => {
 const showClassUsage = computed(() => {
   if (!isPresencial.value) return false;
   if (!props.classUsage) return false;
-  return props.classUsage.weeklyLimit !== null || props.classUsage.scheduleIds.length > 0;
+  // Pack (2026-12-01): sin límite semanal ni turnos, el saldo "X / 20" es lo
+  // único que dice cuántas clases le quedan — mostrarlo igual.
+  return (
+    props.classUsage.weeklyLimit !== null ||
+    props.classUsage.scheduleIds.length > 0 ||
+    props.classUsage.classesRemaining !== null
+  );
 });
 
 function tierLabel(tier: PlanTier): string {

@@ -102,6 +102,9 @@ export async function createMembershipPlan(
     category?: "presencial" | "paquete" | "online_regular" | "especial";
     durationDays?: number;
     name?: string;
+    /** Pack presencial (2026-12-01): `classesPerWeek: null` + tope total. */
+    classesPerWeek?: number | null;
+    monthlyClassBudget?: number | null;
   } = {},
 ): Promise<{ id: number; country: Country; currency: string }> {
   const country = opts.country ?? "AR";
@@ -118,7 +121,9 @@ export async function createMembershipPlan(
         priceRegular: 10000,
         priceZero: 10000,
         durationDays: opts.durationDays ?? 30,
-        classesPerWeek: 3,
+        classesPerWeek:
+          opts.classesPerWeek !== undefined ? opts.classesPerWeek : 3,
+        monthlyClassBudget: opts.monthlyClassBudget ?? null,
         isTrial: false,
         country,
         currency,

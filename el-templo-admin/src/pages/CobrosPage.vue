@@ -535,11 +535,7 @@
                                 class="text-subtitle2 text-weight-regular"
                                 :class="selectedPlan?.id === plan.id ? 'text-white' : 'text-grey-7'"
                               >
-                                {{ plan.durationDays }} días
-                                <template v-if="plan.classesPerWeek">
-                                  · {{ plan.classesPerWeek }} clases/sem
-                                </template>
-                                <template v-else> · Ilimitado </template>
+                                {{ plan.durationDays }} días · {{ planClassesLabel(plan) }}
                               </div>
                             </q-item-section>
                             <q-item-section side>
@@ -1041,7 +1037,7 @@ import { useAuthStore } from 'src/stores/useAuthStore';
 import { isBranchScopedRole } from 'src/utils/branch-scope';
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_COLORS } from 'src/types/transaction';
 import { WELLHUB_COLOR, WELLHUB_LABEL } from 'src/utils/wellhub-label';
-import { PLAN_TIER_LABELS, isInvitationPlan } from 'src/types/subscription';
+import { PLAN_TIER_LABELS, isInvitationPlan, planClassesLabel } from 'src/types/subscription';
 import type { PaymentMethod, TransactionListItem } from 'src/types/transaction';
 import type { BranchOption, UserStatus } from 'src/types/member';
 import type { DuplicateMatch } from 'src/composables/useMembersApi';

@@ -88,12 +88,15 @@ function daysLeftText(daysLeft: number): string {
 }
 
 /**
- * Saldo de clases solo para pases especiales. Los planes regulares también pueden traer un tope
- * mensual (`classesBudget`, ej. Flex+ 30), pero "Te quedan 30 de 30 clases" no le dice nada al
- * socio: ahí va "N clases por semana" y la barra mide días (Franco, 2026-10-28).
+ * Saldo de clases para pases especiales y para el pack presencial sin límite semanal (2026-12-01,
+ * ej. "20 clases en 3 meses": `classesPerWeek` null + tope total). Los planes regulares con clases
+ * por semana también traen un tope (`classesBudget`, ej. Flex+ 30), pero "Te quedan 30 de 30
+ * clases" no le dice nada al socio: ahí va "N clases por semana" y la barra mide días (Franco,
+ * 2026-10-28). En el pack el saldo es lo único que lo frena, así que se muestra.
  */
 function hasClassBalance(item: PlanSummaryItem): boolean {
-  return isSpecial(item) && item.classesBudget !== null && item.classesRemaining !== null
+  const capped = isSpecial(item) || item.classesPerWeek === null
+  return capped && item.classesBudget !== null && item.classesRemaining !== null
 }
 
 function currentMeta(item: PlanSummaryItem): string | null {
