@@ -11,6 +11,10 @@
 //   que guarda el valor al momento de dar). La reversa es una fila negativa
 //   propia del ledger (`aura_gift_void`, id del regalo), nunca un `spend`: el
 //   `spend` lanza por saldo insuficiente y escribe sin referencia.
+// - 220.1 D-05: quien regaló pierde lo que el libro dice que sumó por ESE regalo
+//   (la fila `aura_gift_giver`), con su propia reversa `aura_gift_giver_void`.
+// - 220.1 D-07: un regalo sin esa fila (anterior a la fase, o regalo de un
+//   profe) no le escribe nada a quien regaló.
 // - SC-8: el regalo y su reversa nacen en la misma transacción, así la Aura
 //   ganada de cada persona sigue igual a la suma de su ledger.
 // - Sin doble descuento: el cambio de estado es un CAS
@@ -57,6 +61,8 @@ export interface VoidGiftInput {
 export interface VoidGiftResult {
   receiverUserId: number;
   amount: number;
+  /** 220.1 D-05: lo que se le retiró a quien regaló (0 si no tenía fila). */
+  giverAmount: number;
   /** Saldo del receptor después de la reversa; puede ser negativo (ME-05). */
   newBalance: number;
 }
@@ -86,6 +92,7 @@ export async function voidGift(
       .select({
         id: schema.auraGifts.id,
         receiverUserId: schema.auraGifts.receiverUserId,
+        giverUserId: schema.auraGifts.giverUserId,
         amount: schema.auraGifts.amount,
         branchId: schema.auraGifts.branchId,
       })
@@ -134,9 +141,38 @@ export async function voidGift(
       description: `Regalo anulado #${giftId}`,
     });
 
+    // 220.1 D-05 y D-07: a quien regaló se le retira lo que el libro dice que
+    // sumó por este regalo. Sin fila (regalo anterior a la fase o de un profe)
+    // no se escribe nada. Misma transacción y después de la reversa del receptor.
+    const [giverAward] = await tx
+      .select({ amount: schema.auraTransactions.amount })
+      .from(schema.auraTransactions)
+      .where(
+        and(
+          tenantWhere(schema.auraTransactions, ctx),
+          eq(schema.auraTransactions.userId, gift.giverUserId),
+          eq(schema.auraTransactions.sourceType, "social"),
+          eq(schema.auraTransactions.referenceType, GIFT_REFERENCE.giver),
+          eq(schema.auraTransactions.referenceId, giftId),
+        ),
+      )
+      .limit(1);
+    const giverAmount = giverAward?.amount ?? 0;
+    if (giverAmount > 0) {
+      await aura.awardInTransaction(tx, ctx, {
+        userId: gift.giverUserId,
+        sourceType: "social",
+        referenceType: GIFT_REFERENCE.giverVoid,
+        referenceId: giftId,
+        amount: -giverAmount,
+        description: `Regalo anulado #${giftId}`,
+      });
+    }
+
     return {
       receiverUserId: gift.receiverUserId,
       amount: gift.amount,
+      giverAmount,
       newBalance,
     };
   });
@@ -157,7 +193,13 @@ export async function voidGift(
   }
 
   log?.info(
-    { giftId, cause, voidedBy, amount: result.amount },
+    {
+      giftId,
+      cause,
+      voidedBy,
+      amount: result.amount,
+      giverReversed: result.giverAmount,
+    },
     "Regalo de Aura anulado",
   );
 

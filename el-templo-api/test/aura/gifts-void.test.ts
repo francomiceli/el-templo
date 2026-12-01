@@ -28,6 +28,7 @@ import {
 } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantWhere } from "../../src/modules/shared/tenant";
+import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
 import { COACH_GIFT_SETTING_KEY } from "../../src/modules/aura/gift-settings";
 import {
   TENANT_DOS,
@@ -46,6 +47,7 @@ import {
   earnedOf,
   ledgerSum,
   seedAttendance,
+  seedGift,
   seedGiftClass,
   seedGiftPlan,
   seedMember,
@@ -286,6 +288,7 @@ describe("Fase 215-09: anulación de regalos", () => {
     const [row] = await app.db
       .select({
         status: schema.auraGifts.status,
+        giverUserId: schema.auraGifts.giverUserId,
         amount: schema.auraGifts.amount,
         voidCause: schema.auraGifts.voidCause,
         voidedByUserId: schema.auraGifts.voidedByUserId,
@@ -318,6 +321,25 @@ describe("Fase 215-09: anulación de regalos", () => {
           eq(schema.auraTransactions.referenceType, "aura_gift_void"),
         ),
       );
+  }
+
+  /** Todas las filas del libro de una persona, en orden de creación. */
+  async function libroDe(userId: number) {
+    return app.db
+      .select({
+        sourceType: schema.auraTransactions.sourceType,
+        referenceType: schema.auraTransactions.referenceType,
+        referenceId: schema.auraTransactions.referenceId,
+        amount: schema.auraTransactions.amount,
+      })
+      .from(schema.auraTransactions)
+      .where(
+        and(
+          tenantWhere(schema.auraTransactions, GIFT_CTX),
+          eq(schema.auraTransactions.userId, userId),
+        ),
+      )
+      .orderBy(schema.auraTransactions.id);
   }
 
   async function saldo(userId: number): Promise<number> {
@@ -362,11 +384,11 @@ describe("Fase 215-09: anulación de regalos", () => {
   // ── 1 a 3. la anulación y su reversa exacta ───────────────────────────────
 
   describe("POST /gifts/:id/void", () => {
-    it("(1) el admin anula un regalo de alumno: 204, queda anulado por el staff y el receptor pierde 1 con una fila aura_gift_void", async () => {
+    it("(1) el admin anula un regalo de alumno: 204, queda anulado por el staff y el receptor pierde lo recibido con una fila aura_gift_void", async () => {
       const g = await dador();
       const a = await companiero();
       const giftId = await regaloDeAlumno(g, a);
-      expect(await earnedOf(app, a.id)).toBe(1);
+      expect(await earnedOf(app, a.id)).toBe(AURA_AMOUNTS.giftMember);
 
       const res = await anular(adminToken, giftId);
 
@@ -381,7 +403,7 @@ describe("Fase 215-09: anulación de regalos", () => {
           sourceType: "social",
           referenceType: "aura_gift_void",
           referenceId: giftId,
-          amount: -1,
+          amount: -AURA_AMOUNTS.giftMember,
         },
       ]);
       expect(await ledgerSum(app, a.id)).toBe(0);
@@ -487,7 +509,7 @@ describe("Fase 215-09: anulación de regalos", () => {
       expect(res.statusCode).toBe(404);
       expect(res.body?.code).toBe("REGALO_NO_ENCONTRADO");
       expect((await regalo(giftId)).status).toBe("vigente");
-      expect(await ledgerSum(app, a.id)).toBe(1);
+      expect(await ledgerSum(app, a.id)).toBe(AURA_AMOUNTS.giftMember);
       expect(await filasDeReversa(a.id)).toHaveLength(0);
     });
   });
@@ -550,7 +572,7 @@ describe("Fase 215-09: anulación de regalos", () => {
           sourceType: "social",
           referenceType: "aura_gift_void",
           referenceId: giftId,
-          amount: -1,
+          amount: -AURA_AMOUNTS.giftMember,
         },
       ]);
       expect(await ledgerSum(app, a.id)).toBe(0);
@@ -570,7 +592,22 @@ describe("Fase 215-09: anulación de regalos", () => {
       expect(fila.voidCause).toBe("asistencia");
       expect(await ledgerSum(app, a.id)).toBe(0);
       expect(await saldo(a.id)).toBe(0);
-      // Quien dio no tenía ni gana ni pierde nada por esto (D-09).
+      // 220.1 D-05: quien dio sumó su punto y al anular se le retira, cada cosa
+      // con su fila del libro (se leen las filas, no solo la suma).
+      expect(await libroDe(g.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_giver",
+          referenceId: giftId,
+          amount: AURA_AMOUNTS.giftGiver,
+        },
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_giver_void",
+          referenceId: giftId,
+          amount: -AURA_AMOUNTS.giftGiver,
+        },
+      ]);
       expect(await ledgerSum(app, g.id)).toBe(0);
     });
 
@@ -584,7 +621,8 @@ describe("Fase 215-09: anulación de regalos", () => {
 
       expect(res.statusCode).toBe(200);
       expect((await regalo(giftId)).status).toBe("vigente");
-      expect(await ledgerSum(app, a.id)).toBe(1);
+      expect(await ledgerSum(app, a.id)).toBe(AURA_AMOUNTS.giftMember);
+      expect(await ledgerSum(app, g.id)).toBe(AURA_AMOUNTS.giftGiver);
       expect(await ledgerSum(app, sinRegalos.id)).toBe(0);
       expect(await filasDeReversa(a.id)).toHaveLength(0);
     });
@@ -593,7 +631,7 @@ describe("Fase 215-09: anulación de regalos", () => {
   // ── 12. conciliación (SC-8) ───────────────────────────────────────────────
 
   describe("conciliación", () => {
-    it("(12) tras dar 3 regalos y anular 1, la Aura ganada de /auth/me, el ledger y el saldo de cada persona coinciden con lo esperado", async () => {
+    it("(12) tras dar 3 regalos y anular 1 (quien regala suma su punto), la Aura ganada de /auth/me, el ledger y el saldo de cada persona coinciden con lo esperado", async () => {
       const g = await dador();
       const a = await companiero();
       const b = await companiero();
@@ -607,8 +645,8 @@ describe("Fase 215-09: anulación de regalos", () => {
       const esperado: Array<[Participante, number]> = [
         [a, 0],
         [b, 2],
-        [c, 1],
-        [g, 0],
+        [c, AURA_AMOUNTS.giftMember],
+        [g, AURA_AMOUNTS.giftGiver],
       ];
       for (const [persona, valor] of esperado) {
         expect(await auraEarnedFromMe(persona)).toBe(valor);
@@ -616,6 +654,154 @@ describe("Fase 215-09: anulación de regalos", () => {
         expect(await ledgerSum(app, persona.id)).toBe(valor);
         expect(await saldo(persona.id)).toBe(valor);
       }
+    });
+  });
+  // ── Fase 220.1: el punto de quien regaló ──────────────────────────────────
+
+  describe("Fase 220.1: el punto de quien regaló", () => {
+    /** Filas `aura_gift_giver_void` de una persona. */
+    async function filasDeReversaDelDador(userId: number) {
+      return (await libroDe(userId)).filter(
+        (fila) => fila.referenceType === "aura_gift_giver_void",
+      );
+    }
+
+    /** Las dos personas quedan en 0: ledger, Aura ganada y saldo. */
+    async function expectAmbosEnCero(
+      g: Participante,
+      a: Participante,
+    ): Promise<void> {
+      for (const persona of [g, a]) {
+        expect(await ledgerSum(app, persona.id)).toBe(0);
+        expect(await earnedOf(app, persona.id)).toBe(0);
+        expect(await saldo(persona.id)).toBe(0);
+      }
+    }
+
+    it("F (D-05): el admin anula un regalo de alumno: a quien recibió se le retira lo recibido y a quien regaló su punto, cada uno con su fila", async () => {
+      const g = await dador();
+      const a = await companiero();
+      const giftId = await regaloDeAlumno(g, a);
+
+      const res = await anular(adminToken, giftId);
+
+      expect(res.statusCode).toBe(204);
+      expect(await filasDeReversa(a.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_void",
+          referenceId: giftId,
+          amount: -AURA_AMOUNTS.giftMember,
+        },
+      ]);
+      expect(await filasDeReversaDelDador(g.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_giver_void",
+          referenceId: giftId,
+          amount: -AURA_AMOUNTS.giftGiver,
+        },
+      ]);
+      // Quien regaló no recibe nunca una fila aura_gift_void.
+      expect(await filasDeReversa(g.id)).toEqual([]);
+      await expectAmbosEnCero(g, a);
+    });
+
+    it("G: anular dos veces da 409 REGALO_YA_ANULADO y quien regaló sigue con UNA sola fila aura_gift_giver_void", async () => {
+      const g = await dador();
+      const a = await companiero();
+      const giftId = await regaloDeAlumno(g, a);
+      expect((await anular(adminToken, giftId)).statusCode).toBe(204);
+
+      const segunda = await anular(adminToken, giftId);
+
+      expect(segunda.statusCode).toBe(409);
+      expect(segunda.body?.code).toBe("REGALO_YA_ANULADO");
+      expect(await filasDeReversaDelDador(g.id)).toHaveLength(1);
+      expect(await filasDeReversa(a.id)).toHaveLength(1);
+      await expectAmbosEnCero(g, a);
+    });
+
+    it("H (D-05): deshacer la asistencia de quien RECIBIÓ anula el regalo y retira los dos montos", async () => {
+      const g = await dador();
+      const a = await companiero();
+      const giftId = await regaloDeAlumno(g, a);
+
+      const res = await deshacerAsistencia(adminToken, a.attendanceId);
+
+      expect(res.statusCode).toBe(200);
+      expect((await regalo(giftId)).status).toBe("anulado");
+      expect(await filasDeReversa(a.id)).toHaveLength(1);
+      expect(await filasDeReversaDelDador(g.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_giver_void",
+          referenceId: giftId,
+          amount: -AURA_AMOUNTS.giftGiver,
+        },
+      ]);
+      await expectAmbosEnCero(g, a);
+    });
+
+    it("I (D-05): deshacer la asistencia de quien REGALÓ anula el regalo y retira los dos montos", async () => {
+      const g = await dador();
+      const a = await companiero();
+      const giftId = await regaloDeAlumno(g, a);
+
+      const res = await deshacerAsistencia(adminToken, g.attendanceId);
+
+      expect(res.statusCode).toBe(200);
+      expect((await regalo(giftId)).status).toBe("anulado");
+      expect(await filasDeReversa(a.id)).toHaveLength(1);
+      expect(await filasDeReversaDelDador(g.id)).toHaveLength(1);
+      await expectAmbosEnCero(g, a);
+    });
+
+    it("J (D-07, DP-4): un regalo anterior a la fase (sin fila aura_gift_giver) se anula con 204 y quien lo dio queda sin ninguna fila", async () => {
+      const g = await dador();
+      const a = await companiero();
+      const giftId = await seedGift(app, {
+        giverUserId: g.id,
+        receiverUserId: a.id,
+        branchId: cls.branchId,
+        scheduleId: cls.scheduleId,
+        sessionDate: cls.sessionDate,
+        giverAttendanceId: g.attendanceId,
+        receiverAttendanceId: a.attendanceId,
+        amount: 1,
+      });
+
+      const res = await anular(adminToken, giftId);
+
+      expect(res.statusCode).toBe(204);
+      expect((await regalo(giftId)).status).toBe("anulado");
+      expect(await libroDe(g.id)).toEqual([]);
+      expect(await saldo(g.id)).toBe(0);
+      // Quien recibió pierde lo que dice la fila del regalo, como siempre.
+      expect(await filasDeReversa(a.id)).toEqual([
+        {
+          sourceType: "social",
+          referenceType: "aura_gift_void",
+          referenceId: giftId,
+          amount: -1,
+        },
+      ]);
+    });
+
+    it("K (D-04): el regalo del profe no le escribe nada al profe, ni al darlo ni al anularlo, y quien recibió pierde lo que le dio", async () => {
+      const a = await companiero();
+      const giftId = await regaloDelProfe(coachToken, a);
+      const profeId = (await regalo(giftId)).giverUserId;
+      expect(await libroDe(profeId)).toEqual([]);
+      expect(await ledgerSum(app, a.id)).toBe(2);
+
+      const res = await anular(adminToken, giftId);
+
+      expect(res.statusCode).toBe(204);
+      expect(await libroDe(profeId)).toEqual([]);
+      expect(await saldo(profeId)).toBe(0);
+      expect(await ledgerSum(app, a.id)).toBe(0);
+      expect(await earnedOf(app, a.id)).toBe(0);
     });
   });
 });

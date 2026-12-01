@@ -13,6 +13,9 @@
 //    que sean Aura ganada (`earnedRowsFilter`).
 //  - Excluye las fuentes con celebración propia (asistencia, estiramiento y
 //    bloque libre) y los regalos anulados.
+//  - Fase 220.1 D-06: tampoco celebra el punto de quien regala
+//    (`aura_gift_giver`): lo celebrado es lo recibido. La exclusión usa la
+//    igualdad que tolera NULL para no perder las filas sin referencia.
 //  - Los regalos se redactan con la regla de anonimato de ME-01 y #38 (la misma
 //    consulta del detalle de Aura, `giftLabelInputs`): sin nombre no se nombra a
 //    nadie ni se dice "Alguien".
@@ -29,6 +32,7 @@ import {
   notInArray,
   or,
   sql,
+  type SQL,
 } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import {
@@ -48,6 +52,16 @@ import { auraMovementLabel } from "./movement-labels";
 import type { AuraSourceType } from "./types";
 
 type Db = FastifyInstance["db"];
+
+/**
+ * Fase 220.1 D-06: el punto de quien regala no se celebra (la celebración es
+ * para lo recibido). Igualdad que tolera NULL, como `earnedRowsFilter`: un `ne`
+ * descartaría las filas sin referencia (onboarding, rachas).
+ */
+function giverPointExcluded(): SQL {
+  /* tenant-safe: fragmento de WHERE que solo nombra una columna, no lee filas. Quien lo usa lo combina SIEMPRE con tenantWhere(schema.auraTransactions, ctx) (getCelebration, abajo) */
+  return sql`NOT (${schema.auraTransactions.referenceType} <=> ${GIFT_REFERENCE.giver})`;
+}
 
 /** Tope de movimientos que devuelve una consulta (los más nuevos primero). */
 export const CELEBRATION_LIMIT = 20;
@@ -175,6 +189,7 @@ export async function getCelebration(
     ]),
     // Un regalo anulado no se celebra (sin regalo unido, `status` es NULL y pasa).
     or(isNull(schema.auraGifts.status), ne(schema.auraGifts.status, "anulado")),
+    giverPointExcluded(),
   ];
   const giftJoin = and(
     tenantWhere(schema.auraGifts, ctx),

@@ -396,6 +396,81 @@ describe("GET /api/members/aura/celebration — qué se celebra", () => {
   });
 });
 
+describe("GET /api/members/aura/celebration — el punto de quien regala (fase 220.1, D-06)", () => {
+  it("L: con la marca ya fijada, el punto de quien regala no se celebra, pero el total lo cuenta", async () => {
+    const socio = await createTestMember(app);
+    await getCelebration(socio.token);
+    await seedLedger(socio.id, [
+      {
+        sourceType: "social",
+        amount: 1,
+        referenceType: "aura_gift_giver",
+        referenceId: 7,
+      },
+    ]);
+
+    const res = await getCelebration(socio.token);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.count).toBe(0);
+    expect(res.body.sum).toBe(0);
+    expect(res.body.movements).toEqual([]);
+    expect(res.body.total).toBe(1);
+  });
+
+  it("M (red del NULL): una fila sin referencia sigue celebrándose junto al punto de quien regala, que no", async () => {
+    const socio = await createTestMember(app);
+    await getCelebration(socio.token);
+    await seedLedger(socio.id, [
+      { sourceType: "onboarding_completion", amount: 5 },
+      {
+        sourceType: "social",
+        amount: 1,
+        referenceType: "aura_gift_giver",
+        referenceId: 7,
+      },
+    ]);
+
+    const res = await getCelebration(socio.token);
+
+    expect(res.body.count).toBe(1);
+    expect(res.body.sum).toBe(5);
+    expect(res.body.movements.map((m) => m.label)).toEqual([
+      "Completaste tu perfil",
+    ]);
+    expect(res.body.total).toBe(6);
+  });
+
+  it("N: el regalo recibido se sigue celebrando como siempre, con su regalo", async () => {
+    const cls = await claseDeRegalo();
+    const dador = await createTestMember(app, {
+      firstName: "Juan",
+      lastName: "Pérez",
+    });
+    const receptor = await createTestMember(app);
+    await getCelebration(receptor.token);
+    const { ledgerId } = await seedGiftWithLedger(cls, {
+      giverUserId: dador.id,
+      receiverUserId: receptor.id,
+      amount: 2,
+    });
+
+    const res = await getCelebration(receptor.token);
+
+    expect(res.body.count).toBe(1);
+    expect(res.body.sum).toBe(2);
+    expect(res.body.movements).toHaveLength(1);
+    expect(res.body.movements[0].id).toBe(ledgerId);
+    expect(res.body.movements[0].amount).toBe(2);
+    expect(res.body.movements[0].gift).toEqual({
+      kind: "alumno",
+      anonymous: false,
+      name: "Juan P.",
+      reason: "Buena energía",
+    });
+  });
+});
+
 describe("GET /api/members/aura/celebration — regalos", () => {
   it("regalo de un alumno: nombre con inicial del apellido, motivo y monto", async () => {
     const cls = await claseDeRegalo();
