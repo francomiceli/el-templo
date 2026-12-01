@@ -8,7 +8,7 @@
  *   `olimpo-tables.ts`). Los movimientos en contra restan en la semana en que
  *   ocurren (D-03b), sin tocar las semanas ya cerradas.
  * - D-05: la semana es un rango `[from, to)` calculado en JS con la zona de la
- *   sede (`olimpoWeekWindow`). Las dos fechas viajan como `Date`: sin `NOW()` ni
+ *   sede (`olimpoWeekWindow`). Las dos fechas viajan como `Date`: sin reloj de MySQL ni
  *   conversión de zona en SQL.
  * - DP-3: la consulta filtra por `tenant_id` y por `created_at`: la sirve el
  *   índice `idx_aura_transactions_tenant_created` de la migración 0368 (sin él
