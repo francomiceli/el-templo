@@ -559,3 +559,14 @@ $pd-wa-b: #0f6b52;
 @mixin pd-sheet-drag-head {
   touch-action: none;
 }
+
+// Fase 220: aspecto único del punto de novedad (10 px, crema con aro terracota oscuro). Lo usan
+// `NoveltyDot.vue` (punto dentro de una tarjeta) y, desde el plan 06, `.tab-dot` de `MainLayout.vue`.
+// Son los mismos valores que hoy tiene `.tab-dot` escritos a mano. Sin animación ni transición.
+@mixin pd-novelty-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: $pd-cream;
+  box-shadow: 0 0 0 2px $pd-btn-b;
+}
