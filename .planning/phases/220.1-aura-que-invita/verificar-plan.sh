@@ -27,7 +27,7 @@ block() { # $1 = título de la sección en la línea de base
 cmp_pairs() { # $1 carpeta, $2 título
   local now base
   now=$(pairs "$1" | sed -E 's/^ +//')
-  base=$(block "$2" | sed -E 's/^ +//')
+  base=$(block "$2" | sed -E 's/^ +//' | grep -v '^$')
   if [ "$now" = "$base" ]; then echo "  IGUAL a la línea de base ($(echo "$now" | wc -l) pares)"; else echo "  DISTINTO:"; diff <(echo "$base") <(echo "$now") | sed 's/^/    /'; fi
 }
 
