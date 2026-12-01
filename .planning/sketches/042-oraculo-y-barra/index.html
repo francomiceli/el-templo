@@ -36,6 +36,15 @@
   .phone .appbar .sp { flex: 1; }
   .phone .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
 
+  /* Marco realista: barra de estado y zona segura de abajo (iPhone 390×844), para ver el alto útil de verdad */
+  .sb { flex: none; height: 47px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 9px; background: #96593a; color: #fff; font: 600 15px system-ui, sans-serif; z-index: 21; }
+  .sb .mi { font-size: 17px; margin-left: 5px; }
+  .safe { flex: none; height: 34px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); display: grid; place-items: center; z-index: 30; }
+  .safe i { width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.75); }
+  .hub { height: auto; min-height: 100%; }
+  .hub .c { flex: 1 0 248px; min-height: 248px; }
+  .fold { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; z-index: 12; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(242,237,229,.96)); display: grid; place-items: end center; font: 600 10.5px system-ui; color: #7e4529; letter-spacing: .04em; padding-bottom: 3px; }
+
   /* ───────── Barra de abajo: los valores de MainLayout.vue ───────── */
   .tb { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); box-shadow: 0 -2px 8px rgba(0,0,0,.2); z-index: 30; }
   .tb button { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: #f2ede5; font: 500 10px 'Geologica', sans-serif; letter-spacing: .02em; }
@@ -157,6 +166,7 @@
 <div class="notes">
   <p><b>Qué es fijo en las tres:</b> las dos tarjetas de hoy ("Empezá acá" y "Tus músculos") no cambian de diseño, la tarjeta de planes va siempre primera y lleva al alumno a la pantalla de Planes de hoy. Lo que cambia entre variantes es la tarjeta de planes (forma, material y cuánto lugar ocupa), si la pantalla lleva título, y el par de íconos de la barra.</p>
   <p><b>Se puede mezclar:</b> con "Título" e "Íconos" se prueba cualquier combinación sobre cualquier variante. Tocá la tarjeta de planes para ver a dónde lleva, y los botones Ágora y Oráculo de la barra para cambiar de pantalla. La pantalla de Ágora es provisoria: la reemplaza la fase 221 y nunca llega a las tiendas así.</p>
+  <p><b>Alto real:</b> el marco es un iPhone de 390×844 con su barra de estado y la franja de abajo. Con la A todo entra en una pantalla. Con la B y la C la portada no entra: "Tus músculos" queda cortada y hay que deslizar (probá deslizar dentro del teléfono). En teléfonos más bajos se corta un poco más.</p>
   <p>Fechas de ejemplo calculadas al 30/11/2026. Los textos de la tarjeta son propuesta.</p>
 </div>
 
@@ -247,8 +257,8 @@
             <div class="sec"><h4>Planes regulares</h4><p>Los planes de tu sede, como están hoy.</p></div>
             <p class="nt">Sketch: es la pantalla de Planes de hoy, sin cambios. Lo único nuevo es la flecha para volver a Oráculo. El botón Oráculo de la barra sigue marcado.</p></div>`
         : `<div class="pg hubpg">${hub(v)}</div>`
-    return `<div class="phone vS o${v}"><div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
-      <div class="stack">${body}</div>${tabbar(v)}</div>`
+    return `<div class="phone vS o${v}"><div class="sb"><span>9:41</span><span><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div><div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
+      <div class="stack">${body}<div class="fold" hidden>sigue al deslizar ↓</div></div>${tabbar(v)}<div class="safe"><i></i></div></div>`
   }
 
   function render() {
@@ -264,6 +274,7 @@
     const list = S.v === 'todas' ? Object.keys(VARS) : [S.v]
     document.getElementById('stage').innerHTML = list.map((v) => `<div class="colx"><h3>${v} · ${VARS[v].name}</h3><p class="sub">${VARS[v].sub}</p>${phone(v)}</div>`).join('')
     fitFigures(document.getElementById('stage'))
+    document.querySelectorAll('.phone').forEach((ph) => { const pg = ph.querySelector('.pg'); const f = ph.querySelector('.fold'); if (pg && f) { const upd = () => { f.hidden = pg.scrollHeight - pg.clientHeight - pg.scrollTop < 12 }; upd(); pg.addEventListener('scroll', upd) } })
     history.replaceState(null, '', '#' + Object.entries(S).map(([k, val]) => `${k}=${val}`).join('&'))
   }
 

@@ -42,7 +42,7 @@ La tarjeta de planes y los botones Ágora y Oráculo de la barra funcionan.
 ## What to Look For
 
 - Cuánto pesa Planes frente a la guía: en A es una fila, en B y C es una tarjeta más.
-- Cuánto lugar pierden las dos tarjetas de hoy. En B y C con título quedan más bajas, pero el texto entra sin cortarse.
+- **Si la portada entra en una pantalla.** El marco es un iPhone de 390×844 con barra de estado y franja de abajo. Con la A entra todo, justo. Con la B y la C no entra: "Tus músculos" queda cortada (se ven el rótulo y el título) y hay que deslizar. En teléfonos más bajos se corta más. Hoy la portada de Guía entra entera.
 - Si el título "Oráculo" ayuda a entender el nombre nuevo o sobra, ya que el botón de la barra lo dice.
 - Íconos: la llama se puede leer como "racha" en una app de entrenamiento, y los globos de charla como "mensajes".
 - Con el plan vencido, la B deja dos tarjetas oscuras seguidas (planes y "Empezá acá").
@@ -63,6 +63,7 @@ La tarjeta de planes y los botones Ágora y Oráculo de la barra funcionan.
 Franco pidió seguir con el plan y la ejecución sin frenar, así que Claude avanzó con una elección provisoria. **No es la elección de Franco: falta que la mire.**
 
 - **Tarjeta de planes: B (La puerta).** Planes pasa de estar a un toque a estar a dos; la B es la que más compensa eso, y el reloj de días es información que la app ya tiene.
+  Costo que apareció al hacer el UI-SPEC: con la B la portada deja de entrar en una pantalla y hay que deslizar para ver "Tus músculos" entera. Es lo primero que conviene mirar. Si eso no va, la A entra sin deslizar.
 - **Título: con.** El nombre es nuevo y la línea de abajo dice qué hay.
 - **Íconos: libro abierto y grupo de personas.** Son los que Franco ya vio en los sketches 039 y 041 sin objetarlos, y evitan la confusión de la llama con "racha".
 
