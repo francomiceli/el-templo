@@ -123,16 +123,17 @@ import CardSkeleton from 'src/components/CardSkeleton.vue'
 import { useLoadDeadline } from 'src/composables/useLoadDeadline'
 import { api } from 'src/boot/axios'
 import { useUserStore } from 'src/stores/useUserStore'
+import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { createLogger } from 'src/utils/logger'
 import { formatPrice } from 'src/utils/format-price'
 import { buildWhatsAppUrl } from 'src/utils/whatsapp'
-import { DEFAULT_BRANCH_TZ, todayInTz } from 'src/utils/tz'
 import { useProgramsApi } from 'src/modules/programs/composables/useProgramsApi'
 import type { MemberProgramCatalogItem } from 'src/modules/programs/types'
 import TuPlanCard from '../components/TuPlanCard.vue'
 import TuPlanCardSkeleton from '../components/TuPlanCardSkeleton.vue'
 import PlanHistoryCard from '../components/PlanHistoryCard.vue'
-import { fetchPlanSummary, markPlanSummarySeen } from '../api'
+import { markPlanSummarySeen } from '../api'
+import { branchToday } from '../utils/branch-today'
 import { buildPlanTimeline } from '../utils/plan-timeline'
 import { resolvePlanesView } from '../utils/planes-view'
 import type { PlanSummary } from '../types'
@@ -161,6 +162,7 @@ const PLAN_TIER_LABELS: Record<string, string> = {
 }
 
 const userStore = useUserStore()
+const planSummaryStore = usePlanSummaryStore()
 const plans = ref<MemberPlan[]>([])
 
 // Fase 203 (D-04): ninguna fuente arranca "resuelta". El primer frame es esqueleto, no el vacío.
@@ -184,9 +186,7 @@ const summaryError = ref(false)
 // "Hoy" en la sede (no en el teléfono), reactivo al perfil. D-08: sin perfil no hay zona real,
 // así que NUNCA se usa la zona por defecto como si fuera dato: null y Tu plan queda en esqueleto.
 // Un perfil cargado sin `branchTimezone` sí usa la zona por defecto de la sede (eso es dato).
-const today = computed<string | null>(() =>
-  userStore.profile ? todayInTz(userStore.profile.branchTimezone ?? DEFAULT_BRANCH_TZ) : null,
-)
+const today = computed<string | null>(() => branchToday(userStore.profile))
 
 const timeline = computed(() =>
   summary.value && today.value ? buildPlanTimeline(summary.value, today.value) : null,
@@ -285,25 +285,28 @@ async function markSeen(): Promise<void> {
 
 /**
  * Siempre pide el resumen al server (aunque haya datos en memoria): es lo que el socio espera ver.
+ * Lo pide por el store compartido con la tarjeta de planes de Oráculo: si la portada ya tenía un
+ * pedido en camino, se espera ese mismo.
  * `retry` = el socio tocó "Reintentar": Tu plan vuelve al esqueleto mientras dura el pedido.
  */
 async function loadSummary(retry = false): Promise<void> {
   if (retry) summaryRetrying.value = true
   summaryError.value = false
   try {
-    const data = await fetchPlanSummary()
-    summary.value = data
-    if (data.hasUnseen) {
-      void markSeen()
-    } else {
-      // El server no tiene nada sin ver: una pelotita vieja en memoria no corresponde.
-      userStore.clearPlanUpdateUnseen()
+    const result = await planSummaryStore.load()
+    if (result.status === 'ok') {
+      summary.value = result.summary
+      if (result.summary.hasUnseen) {
+        void markSeen()
+      } else {
+        // El server no tiene nada sin ver: una pelotita vieja en memoria no corresponde.
+        userStore.clearPlanUpdateUnseen()
+      }
+    } else if (result.status === 'error') {
+      summaryError.value = true
+      log.error('Failed to load plan summary', { error: result.message })
     }
-  } catch (err: unknown) {
-    summaryError.value = true
-    log.error('Failed to load plan summary', {
-      error: err instanceof Error ? err.message : String(err),
-    })
+    // 'stale': se deslogueó a mitad de pedido, no se toca nada.
   } finally {
     summarySettled.value = true
     summaryRetrying.value = false
