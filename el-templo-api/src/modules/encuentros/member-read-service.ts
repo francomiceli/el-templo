@@ -24,6 +24,8 @@
 //   responden el mismo 404 `ENCUENTRO_NO_ENCONTRADO`.
 // - 221 D-22: lo único que separa un encuentro es el país; la lista de sedes
 //   convocadas ya no se lee.
+// - 221 DP-18: armar un encuentro se separa en leer una vez (`loadViewContext`,
+//   para uno o varios) y armar sin consultar (`assembleView`).
 //
 // Todas las consultas nombran el gimnasio con `tenantWhere` (CON-06).
 
@@ -34,7 +36,7 @@ import type {
   EncuentroGrupoRow,
   EncuentroRow,
 } from "../../db/schema/encuentros";
-import { auraAwardedForReference } from "../aura/earned";
+import { auraAwardedForReferences } from "../aura/earned";
 import {
   getViewerCommunityState,
   type ViewerCommunityState,
@@ -47,7 +49,7 @@ import {
   todayInTz,
 } from "../shared/date-utils";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
-import { buildEncuentroAttendees } from "./attendees";
+import { buildEncuentroAttendees, loadEncuentroFacesBatch } from "./attendees";
 import { EncuentroError } from "./errors";
 import {
   activeDatesByGroup,
@@ -58,6 +60,7 @@ import {
   loadMemberViewer,
   reservableSlotCounts,
   slotKey,
+  type BranchInfo,
   type GroupDate,
   type LiveCounts,
   type MemberViewer,
@@ -87,6 +90,45 @@ interface ViewerLive {
   id: number;
   status: "asiste" | "espera";
   waitlistPosition: number | null;
+}
+
+/** Un encuentro (fecha) con su grupo: lo que se arma como tarjeta. */
+interface ViewPair {
+  encuentro: EncuentroRow;
+  group: EncuentroGrupoRow;
+}
+
+/** Estado de quien mira en una fecha, venga de una inscripción o de una reserva. */
+interface ViewerDate {
+  state: "asiste" | "espera" | "reservado";
+  position: number | null;
+}
+
+interface DateNumbers {
+  going: number;
+  waiting: number;
+  capacity: number | null;
+}
+
+interface FacesResult {
+  faces: MemberEncuentroFace[];
+  listAvailable: boolean;
+}
+
+/**
+ * Todo lo que hace falta para armar uno o varios encuentros, leído una sola vez
+ * (`loadViewContext`). Los mapas van por id de fecha, salvo `datesByGroup` (id de
+ * grupo), `branches` (id de sede) y `auraByInscripcion` (id de inscripción).
+ */
+interface ViewContext {
+  state: ViewerCommunityState;
+  datesByGroup: Map<number, GroupDate[]>;
+  branches: Map<number, BranchInfo>;
+  numbers: Map<number, DateNumbers>;
+  liveByDate: Map<number, ViewerDate>;
+  inscripcionByEncuentro: Map<number, number>;
+  auraByInscripcion: Map<number, number>;
+  faces: Map<number, FacesResult>;
 }
 
 export class EncuentrosMemberReadService {
@@ -193,7 +235,24 @@ export class EncuentrosMemberReadService {
   ): Promise<{ encuentro: MemberEncuentro | null }> {
     const viewer = await this.loadViewer(ctx, userId);
     if (!viewer) return { encuentro: null };
+    const [first] = await this.upcomingPairs(ctx, viewer, now, 1);
+    if (!first) return { encuentro: null };
+    return { encuentro: await this.buildView(ctx, viewer, first, now) };
+  }
 
+  /**
+   * Las fechas que quien mira puede ver como próximas, en orden (fecha, hora,
+   * id), hasta `limit`: del país de quien mira (o con inscripción viva), que no
+   * empezaron, con el cancelado solo si tenía inscripción viva y con el
+   * elegible (o con inscripción viva). Una sola definición para el próximo de
+   * Mi Templo y para la lista de Ágora (221 D-21, D-23, DP-18).
+   */
+  private async upcomingPairs(
+    ctx: TenantContext,
+    viewer: ViewerRow,
+    now: Date,
+    limit: number,
+  ): Promise<ViewPair[]> {
     const db = this.fastify.db;
     const yesterday = addDays(todayInTz(DEFAULT_TENANT_TIMEZONE, now), -1);
 
@@ -212,7 +271,7 @@ export class EncuentrosMemberReadService {
       .where(
         and(
           tenantWhere(schema.encuentroInscripciones, ctx),
-          eq(schema.encuentroInscripciones.userId, userId),
+          eq(schema.encuentroInscripciones.userId, viewer.userId),
           inArray(schema.encuentroInscripciones.status, ["asiste", "espera"]),
           gte(schema.encuentros.encuentroDate, yesterday),
         ),
@@ -228,8 +287,10 @@ export class EncuentrosMemberReadService {
       liveIds.length > 0
         ? or(inCountry, inArray(schema.encuentros.id, liveIds))
         : inCountry;
-    if (!reach) return { encuentro: null };
+    if (!reach) return [];
 
+    // Candidatos de sobra: los filtros de abajo descartan algunos y la lista no
+    // tiene que quedar corta (el próximo de Mi Templo sigue mirando 40).
     const candidates = await db
       .select({ encuentro: schema.encuentros, group: schema.encuentroGrupos })
       .from(schema.encuentros)
@@ -252,11 +313,12 @@ export class EncuentrosMemberReadService {
         asc(schema.encuentros.startTime),
         asc(schema.encuentros.id),
       )
-      .limit(NEXT_CANDIDATES_LIMIT);
-    if (candidates.length === 0) return { encuentro: null };
+      .limit(Math.max(NEXT_CANDIDATES_LIMIT, limit * 2));
 
     const live = new Set(liveIds);
+    const pairs: ViewPair[] = [];
     for (const { encuentro, group } of candidates) {
+      if (pairs.length >= limit) break;
       if (
         hasStarted(
           now,
@@ -276,11 +338,9 @@ export class EncuentrosMemberReadService {
           userStatus: viewer.status ?? "",
         });
       if (!eligible) continue;
-      return {
-        encuentro: await this.buildView(ctx, viewer, encuentro, group, now),
-      };
+      pairs.push({ encuentro, group });
     }
-    return { encuentro: null };
+    return pairs;
   }
 
   /** La página de un encuentro. 404 si no es visible para quien mira. */
@@ -296,7 +356,7 @@ export class EncuentrosMemberReadService {
       id,
       now,
     );
-    return this.buildView(ctx, viewer, encuentro, group, now);
+    return this.buildView(ctx, viewer, { encuentro, group }, now);
   }
 
   /** Quiénes van (solo modo "Asisto"; un reservable da 404). */
@@ -366,82 +426,180 @@ export class EncuentrosMemberReadService {
     return { viewer, encuentro, group };
   }
 
-  /** Arma el `MemberEncuentro` del contrato (aspecto aparte: lo dibuja la app). */
+  /**
+   * Arma el `MemberEncuentro` del contrato (aspecto aparte: lo dibuja la app) en
+   * dos pasos: leer todo lo que necesita (`loadViewContext`) y armar sin
+   * consultar (`assembleView`). Con un solo par es lo que usan Mi Templo y la
+   * página del encuentro; la lista de Ágora usa los mismos dos pasos con todos
+   * los pares (DP-18).
+   */
   private async buildView(
     ctx: TenantContext,
     viewer: ViewerRow,
-    encuentro: EncuentroRow,
-    group: EncuentroGrupoRow,
+    pair: ViewPair,
     now: Date,
   ): Promise<MemberEncuentro> {
+    const vc = await this.loadViewContext(ctx, viewer, [pair], now);
+    return this.assembleView(viewer, pair, vc, now);
+  }
+
+  /**
+   * Lee UNA vez, para todos los pares, lo que hace falta para armarlos: el
+   * estado de comunidad de quien mira, las fechas de cada grupo, las sedes, los
+   * números de cada fecha, el estado de quien mira en cada una, el Aura de sus
+   * inscripciones y las caras. La cantidad de consultas no depende de cuántos
+   * pares "Asisto" haya; solo un reservable pide sus caras a Reservas de a uno.
+   */
+  private async loadViewContext(
+    ctx: TenantContext,
+    viewer: ViewerRow,
+    pairs: readonly ViewPair[],
+    now: Date,
+  ): Promise<ViewContext> {
     const db = this.fastify.db;
-    const reservable = group.signupMode === "reservable";
-    const scheduleId = reservable ? group.scheduleId : null;
-
-    const dates = (await activeDatesByGroup(db, ctx, [group.id])).get(
-      group.id,
-    ) ?? [
-      {
-        id: encuentro.id,
-        date: encuentro.encuentroDate,
-        startTime: encuentro.startTime,
-        status: encuentro.status,
-      },
-    ];
-    const allIds = dates.map((d) => d.id);
-
-    const [state, info] = await Promise.all([
-      getViewerCommunityState(db, ctx, viewer.userId),
-      branchInfo(
-        db,
-        ctx,
-        encuentro.branchId === null ? [] : [encuentro.branchId],
-      ),
-    ]);
-
-    const numbers = await this.slotNumbers(ctx, {
-      reservable,
-      scheduleId,
-      dates,
-      allIds,
-    });
-
-    // Quien mira en cada fecha del grupo, venga de inscripciones o de reservas.
-    const liveByDate = new Map<
-      number,
-      { state: "asiste" | "espera" | "reservado"; position: number | null }
-    >();
-    let inscripcionId: number | null = null;
-    if (reservable) {
-      if (scheduleId !== null) {
-        const bookings = await this.viewerBookingsByDate(
-          ctx,
-          viewer.userId,
-          scheduleId,
-          dates.map((d) => d.date),
-        );
-        for (const d of dates) {
-          const booking = bookings.get(d.date);
-          if (booking) {
-            liveByDate.set(d.id, {
-              state: booking.state,
-              position: booking.position,
-            });
-          }
-        }
-      }
-    } else {
-      const live = await this.viewerLiveByEncuentro(ctx, viewer.userId, allIds);
-      for (const [encuentroId, row] of live) {
-        liveByDate.set(encuentroId, {
-          state: row.status,
-          position: row.waitlistPosition,
-        });
-      }
-      inscripcionId = live.get(encuentro.id)?.id ?? null;
+    const groups = new Map<number, EncuentroGrupoRow>();
+    const branchIds = new Set<number>();
+    for (const { encuentro, group } of pairs) {
+      groups.set(group.id, group);
+      if (encuentro.branchId !== null) branchIds.add(encuentro.branchId);
     }
 
-    const mine = liveByDate.get(encuentro.id);
+    const [state, groupDates, branches] = await Promise.all([
+      getViewerCommunityState(db, ctx, viewer.userId),
+      activeDatesByGroup(db, ctx, [...groups.keys()]),
+      branchInfo(db, ctx, [...branchIds]),
+    ]);
+
+    const datesByGroup = new Map<number, GroupDate[]>();
+    for (const { encuentro, group } of pairs) {
+      if (datesByGroup.has(group.id)) continue;
+      datesByGroup.set(
+        group.id,
+        groupDates.get(group.id) ?? [
+          {
+            id: encuentro.id,
+            date: encuentro.encuentroDate,
+            startTime: encuentro.startTime,
+            status: encuentro.status,
+          },
+        ],
+      );
+    }
+
+    // Qué fechas son "Asisto" y cuáles reservables (con y sin horario).
+    const asistoIds: number[] = [];
+    const reservableDates: Array<{
+      id: number;
+      scheduleId: number | null;
+      date: string;
+    }> = [];
+    const datesBySchedule = new Map<number, Set<string>>();
+    for (const [groupId, group] of groups) {
+      const dates = datesByGroup.get(groupId) ?? [];
+      if (group.signupMode !== "reservable") {
+        for (const d of dates) asistoIds.push(d.id);
+        continue;
+      }
+      for (const d of dates) {
+        reservableDates.push({
+          id: d.id,
+          scheduleId: group.scheduleId,
+          date: d.date,
+        });
+        if (group.scheduleId === null) continue;
+        const set = datesBySchedule.get(group.scheduleId) ?? new Set<string>();
+        set.add(d.date);
+        datesBySchedule.set(group.scheduleId, set);
+      }
+    }
+
+    const [numbers, asistoLive, bookingsBySchedule, faces] = await Promise.all([
+      this.dateNumbers(ctx, { asistoIds, reservableDates }),
+      this.viewerLiveByEncuentro(ctx, viewer.userId, asistoIds),
+      Promise.all(
+        [...datesBySchedule].map(
+          async ([scheduleId, dates]) =>
+            [
+              scheduleId,
+              await this.viewerBookingsByDate(ctx, viewer.userId, scheduleId, [
+                ...dates,
+              ]),
+            ] as const,
+        ),
+      ),
+      this.loadFaces(ctx, viewer, state, pairs, now),
+    ]);
+
+    // Quien mira en cada fecha, venga de inscripciones o de reservas.
+    const liveByDate = new Map<number, ViewerDate>();
+    const inscripcionByEncuentro = new Map<number, number>();
+    for (const [encuentroId, row] of asistoLive) {
+      liveByDate.set(encuentroId, {
+        state: row.status,
+        position: row.waitlistPosition,
+      });
+      inscripcionByEncuentro.set(encuentroId, row.id);
+    }
+    const bookingsOf = new Map(bookingsBySchedule);
+    for (const d of reservableDates) {
+      if (d.scheduleId === null) continue;
+      const booking = bookingsOf.get(d.scheduleId)?.get(d.date);
+      if (booking) {
+        liveByDate.set(d.id, {
+          state: booking.state,
+          position: booking.position,
+        });
+      }
+    }
+
+    // Aura vigente de la inscripción viva de cada par (0 si todavía no se acreditó).
+    const auraRefs: number[] = [];
+    for (const { encuentro } of pairs) {
+      const inscripcionId = inscripcionByEncuentro.get(encuentro.id);
+      if (
+        inscripcionId !== undefined &&
+        liveByDate.get(encuentro.id)?.state === "asiste"
+      ) {
+        auraRefs.push(inscripcionId);
+      }
+    }
+    const auraByInscripcion = await auraAwardedForReferences(
+      db,
+      ctx,
+      viewer.userId,
+      "encuentro",
+      ENCUENTRO_AURA_REFERENCE.asisto,
+      auraRefs,
+    );
+
+    return {
+      state,
+      datesByGroup,
+      branches,
+      numbers,
+      liveByDate,
+      inscripcionByEncuentro,
+      auraByInscripcion,
+      faces,
+    };
+  }
+
+  /**
+   * Arma el `MemberEncuentro` de un par con lo que `loadViewContext` ya leyó.
+   * No toca la base: solo lee los mapas del contexto.
+   */
+  private assembleView(
+    viewer: ViewerRow,
+    pair: ViewPair,
+    vc: ViewContext,
+    now: Date,
+  ): MemberEncuentro {
+    const { encuentro, group } = pair;
+    const reservable = group.signupMode === "reservable";
+    const dates = vc.datesByGroup.get(group.id) ?? [];
+    const { state } = vc;
+
+    const mine = vc.liveByDate.get(encuentro.id);
     const started = hasStarted(
       now,
       encuentro.encuentroDate,
@@ -449,37 +607,27 @@ export class EncuentrosMemberReadService {
       encuentro.timezone,
     );
 
-    // Aura vigente de la inscripción viva (0 si todavía no se acreditó nada).
-    let auraEarned = 0;
-    if (mine?.state === "asiste" && inscripcionId !== null) {
-      auraEarned = Math.max(
-        0,
-        await auraAwardedForReference(
-          db,
-          ctx,
-          viewer.userId,
-          "encuentro",
-          ENCUENTRO_AURA_REFERENCE.asisto,
-          inscripcionId,
-        ),
-      );
-    }
+    const inscripcionId = vc.inscripcionByEncuentro.get(encuentro.id);
+    const auraEarned =
+      mine?.state === "asiste" && inscripcionId !== undefined
+        ? Math.max(0, vc.auraByInscripcion.get(inscripcionId) ?? 0)
+        : 0;
 
     const access = listAccess({
       isStaff: state.isStaff,
       hasPlanInEffect: state.hasPlanInEffect,
       viewerVisible: state.visible,
     });
-    const { faces, listAvailable } = await this.loadFaces(ctx, viewer, state, {
-      encuentro,
-      reservable,
-      scheduleId,
-      now,
-    });
+    const { faces, listAvailable } = vc.faces.get(encuentro.id) ?? {
+      faces: [],
+      listAvailable: false,
+    };
 
-    const here = numbers.get(encuentro.id);
+    const here = vc.numbers.get(encuentro.id);
     const branch =
-      encuentro.branchId === null ? undefined : info.get(encuentro.branchId);
+      encuentro.branchId === null
+        ? undefined
+        : vc.branches.get(encuentro.branchId);
     const changeFields = encuentro.changedFields ?? [];
     const change =
       mine !== undefined &&
@@ -494,11 +642,11 @@ export class EncuentrosMemberReadService {
       .filter(
         (d) =>
           !hasStarted(now, d.date, d.startTime, encuentro.timezone) &&
-          (d.status === "activo" || liveByDate.has(d.id)),
+          (d.status === "activo" || vc.liveByDate.has(d.id)),
       )
       .map((d) => {
-        const counts = numbers.get(d.id);
-        const theirs = liveByDate.get(d.id);
+        const counts = vc.numbers.get(d.id);
+        const theirs = vc.liveByDate.get(d.id);
         const capacity = counts?.capacity ?? null;
         return {
           id: d.id,
@@ -573,109 +721,137 @@ export class EncuentrosMemberReadService {
   }
 
   /**
-   * Anotados, espera y cupo de cada fecha del grupo (una consulta por tipo, sin
-   * importar cuántas fechas). En un reservable salen de las reservas del
-   * horario (D-07) y la espera de la página queda en 0 (la gestiona Reservas).
+   * Anotados, espera y cupo de cada fecha pedida (una consulta por tipo, sin
+   * importar cuántas fechas ni cuántos grupos). En un reservable salen de las
+   * reservas del horario (D-07) y la espera de la página queda en 0 (la
+   * gestiona Reservas); sin horario, todo en 0 y sin cupo.
    */
-  private async slotNumbers(
+  private async dateNumbers(
     ctx: TenantContext,
     input: {
-      reservable: boolean;
-      scheduleId: number | null;
-      dates: readonly GroupDate[];
-      allIds: readonly number[];
+      asistoIds: readonly number[];
+      reservableDates: ReadonlyArray<{
+        id: number;
+        scheduleId: number | null;
+        date: string;
+      }>;
     },
-  ): Promise<
-    Map<number, { going: number; waiting: number; capacity: number | null }>
-  > {
+  ): Promise<Map<number, DateNumbers>> {
     const db = this.fastify.db;
-    const numbers = new Map<
-      number,
-      { going: number; waiting: number; capacity: number | null }
-    >();
-    if (input.reservable) {
-      if (input.scheduleId === null) {
-        for (const d of input.dates) {
-          numbers.set(d.id, { going: 0, waiting: 0, capacity: null });
-        }
-        return numbers;
+    const numbers = new Map<number, DateNumbers>();
+
+    const slotPairs: Array<{ scheduleId: number; date: string }> = [];
+    for (const d of input.reservableDates) {
+      if (d.scheduleId === null) {
+        numbers.set(d.id, { going: 0, waiting: 0, capacity: null });
+      } else {
+        slotPairs.push({ scheduleId: d.scheduleId, date: d.date });
       }
-      const scheduleId = input.scheduleId;
-      const slots = await reservableSlotCounts(
-        db,
-        ctx,
-        input.dates.map((d) => ({ scheduleId, date: d.date })),
-      );
-      for (const d of input.dates) {
-        const slot = slots.get(slotKey(scheduleId, d.date));
-        numbers.set(d.id, {
-          going: slot?.going ?? 0,
-          waiting: 0,
-          capacity: slot?.capacity ?? null,
-        });
-      }
-      return numbers;
     }
-    const counts = await liveCountsByEncuentro(db, ctx, input.allIds);
-    const byId = new Map<number, number | null>();
-    // Cupo de cada fecha: sale de su propia fila (se puede editar por fecha).
-    const capacityRows = await db
-      .select({
-        id: schema.encuentros.id,
-        capacity: schema.encuentros.capacity,
-      })
-      .from(schema.encuentros)
-      .where(
-        and(
-          tenantWhere(schema.encuentros, ctx),
-          inArray(schema.encuentros.id, [...input.allIds]),
-        ),
-      );
-    for (const row of capacityRows) byId.set(row.id, row.capacity);
-    for (const id of input.allIds) {
+
+    // Cupo de cada fecha "Asisto": sale de su propia fila (se puede editar por fecha).
+    const capacityRead =
+      input.asistoIds.length === 0
+        ? Promise.resolve([])
+        : db
+            .select({
+              id: schema.encuentros.id,
+              capacity: schema.encuentros.capacity,
+            })
+            .from(schema.encuentros)
+            .where(
+              and(
+                tenantWhere(schema.encuentros, ctx),
+                inArray(schema.encuentros.id, [...input.asistoIds]),
+              ),
+            );
+    const [slots, counts, capacityRows] = await Promise.all([
+      reservableSlotCounts(db, ctx, slotPairs),
+      liveCountsByEncuentro(db, ctx, input.asistoIds),
+      capacityRead,
+    ]);
+
+    for (const d of input.reservableDates) {
+      if (d.scheduleId === null) continue;
+      const slot = slots.get(slotKey(d.scheduleId, d.date));
+      numbers.set(d.id, {
+        going: slot?.going ?? 0,
+        waiting: 0,
+        capacity: slot?.capacity ?? null,
+      });
+    }
+    const capacityById = new Map<number, number | null>();
+    for (const row of capacityRows) capacityById.set(row.id, row.capacity);
+    for (const id of input.asistoIds) {
       const found: LiveCounts = counts.get(id) ?? { going: 0, waiting: 0 };
       numbers.set(id, {
         going: found.going,
         waiting: found.waiting,
-        capacity: byId.get(id) ?? null,
+        capacity: capacityById.get(id) ?? null,
       });
     }
     return numbers;
   }
 
-  /** Hasta 6 caras de quienes van, con las reglas de visibilidad de quien mira. */
+  /**
+   * Hasta 6 caras de quienes van de cada par, con las reglas de visibilidad de
+   * quien mira. Los "Asisto" salen todos de una sola lectura
+   * (`loadEncuentroFacesBatch`); cada reservable pide su lista a Reservas.
+   */
   private async loadFaces(
     ctx: TenantContext,
     viewer: ViewerRow,
     state: ViewerCommunityState,
-    input: {
-      encuentro: EncuentroRow;
-      reservable: boolean;
-      scheduleId: number | null;
-      now: Date;
-    },
-  ): Promise<{ faces: MemberEncuentroFace[]; listAvailable: boolean }> {
-    const { encuentro, reservable, scheduleId, now } = input;
-    const today = todayInTz(encuentro.timezone, now);
+    pairs: readonly ViewPair[],
+    now: Date,
+  ): Promise<Map<number, FacesResult>> {
+    const result = new Map<number, FacesResult>();
 
-    if (!reservable) {
-      const list = await buildEncuentroAttendees(
-        this.fastify,
-        ctx,
-        viewer.userId,
-        {
-          encuentroId: encuentro.id,
-          todayLocal: today,
-          limit: FACES_LIMIT,
-          state,
-        },
-      );
-      return {
-        faces: list.attendees.map(toFace),
+    const asisto = pairs.filter(
+      ({ group }) => group.signupMode !== "reservable",
+    );
+    const batch = await loadEncuentroFacesBatch(
+      this.fastify,
+      ctx,
+      viewer.userId,
+      asisto.map(({ encuentro }) => ({
+        encuentroId: encuentro.id,
+        todayLocal: todayInTz(encuentro.timezone, now),
+      })),
+      { limit: FACES_LIMIT, state },
+    );
+    for (const { encuentro } of asisto) {
+      result.set(encuentro.id, {
+        faces: (batch.get(encuentro.id) ?? []).map(toFace),
         listAvailable: true,
-      };
+      });
     }
 
+    for (const { encuentro, group } of pairs) {
+      if (group.signupMode !== "reservable") continue;
+      result.set(
+        encuentro.id,
+        await this.reservableFaces(
+          ctx,
+          viewer,
+          encuentro,
+          group.scheduleId,
+          now,
+        ),
+      );
+    }
+    return result;
+  }
+
+  /** Caras de un reservable: la lista de Reservas, solo dentro de la ventana (DP-22). */
+  private async reservableFaces(
+    ctx: TenantContext,
+    viewer: ViewerRow,
+    encuentro: EncuentroRow,
+    scheduleId: number | null,
+    now: Date,
+  ): Promise<FacesResult> {
+    const today = todayInTz(encuentro.timezone, now);
     // DP-22: la lista de Reservas solo llega a 31 días; sin horario no hay lista.
     const inWindow =
       encuentro.encuentroDate >= today &&

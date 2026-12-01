@@ -67,16 +67,21 @@ export interface EncuentroGoerRow {
 }
 
 /**
- * Anotados (`asiste`) vivos de un encuentro, de cuentas no borradas, en orden de
- * inscripción (`signed_at`, luego `id`). Lee `communityVisible` Y `communityGeneral`.
+ * Anotados (`asiste`) vivos de varias fechas en UNA consulta, por id de fecha, de
+ * cuentas no borradas y en orden de inscripción (`signed_at`, luego `id`) dentro
+ * de cada fecha. Lee `communityVisible` Y `communityGeneral`. Una fecha sin
+ * anotados no va en el mapa. Lista vacía devuelve un mapa vacío sin consultar.
  */
-export async function loadEncuentroGoers(
+export async function loadEncuentroGoersByIds(
   db: DbOrTx,
   ctx: TenantContext,
-  encuentroId: number,
-): Promise<EncuentroGoerRow[]> {
+  encuentroIds: readonly number[],
+): Promise<Map<number, EncuentroGoerRow[]>> {
+  const byEncuentro = new Map<number, EncuentroGoerRow[]>();
+  if (encuentroIds.length === 0) return byEncuentro;
   const rows = await db
     .select({
+      encuentroId: schema.encuentroInscripciones.encuentroId,
       userId: schema.users.id,
       firstName: schema.users.firstName,
       lastInitial: sql<string | null>`LEFT(${schema.users.lastName}, 1)`,
@@ -112,7 +117,9 @@ export async function loadEncuentroGoers(
     .where(
       and(
         tenantWhere(schema.encuentroInscripciones, ctx),
-        eq(schema.encuentroInscripciones.encuentroId, encuentroId),
+        inArray(schema.encuentroInscripciones.encuentroId, [
+          ...new Set(encuentroIds),
+        ]),
         inArray(schema.encuentroInscripciones.status, ["asiste"]),
         sql`${schema.users.deletedAt} IS NULL`,
       ),
@@ -121,18 +128,36 @@ export async function loadEncuentroGoers(
       asc(schema.encuentroInscripciones.signedAt),
       asc(schema.encuentroInscripciones.id),
     );
-  return rows.map((row) => ({
-    userId: row.userId,
-    firstName: row.firstName ?? "",
-    lastInitial: row.lastInitial || null,
-    dateOfBirth: row.dateOfBirth,
-    branchCountry: row.branchCountry,
-    communityVisible: row.communityVisible ?? null,
-    communityGeneral: row.communityGeneral ?? null,
-    consent: row.consent ?? null,
-    priorShown: row.priorShown ?? false,
-    signedAt: row.signedAt,
-  }));
+  for (const row of rows) {
+    const list = byEncuentro.get(row.encuentroId) ?? [];
+    list.push({
+      userId: row.userId,
+      firstName: row.firstName ?? "",
+      lastInitial: row.lastInitial || null,
+      dateOfBirth: row.dateOfBirth,
+      branchCountry: row.branchCountry,
+      communityVisible: row.communityVisible ?? null,
+      communityGeneral: row.communityGeneral ?? null,
+      consent: row.consent ?? null,
+      priorShown: row.priorShown ?? false,
+      signedAt: row.signedAt,
+    });
+    byEncuentro.set(row.encuentroId, list);
+  }
+  return byEncuentro;
+}
+
+/**
+ * Anotados (`asiste`) vivos de un encuentro, de cuentas no borradas, en orden de
+ * inscripción (`signed_at`, luego `id`). Lee `communityVisible` Y `communityGeneral`.
+ */
+export async function loadEncuentroGoers(
+  db: DbOrTx,
+  ctx: TenantContext,
+  encuentroId: number,
+): Promise<EncuentroGoerRow[]> {
+  const byId = await loadEncuentroGoersByIds(db, ctx, [encuentroId]);
+  return byId.get(encuentroId) ?? [];
 }
 
 /**
@@ -153,6 +178,40 @@ export function isGoerShown(
     todayLocal,
     ...consentFacts(row, consentCutoff),
   });
+}
+
+/**
+ * Quiénes de la lista se muestran a quien mira: la ÚNICA regla de visibilidad de
+ * las caras, para la lectura de a uno y la de lotes. Fase 219.1 (VIS-07, DP-19):
+ * un alumno de Argentina y uno de España no se ven entre sí. Pasan los del mismo
+ * país que quien mira y que `isGoerShown`; quien mira va primero si aparece y el
+ * resto conserva el orden de inscripción. `shownAllCount` cuenta a los que pasan
+ * ANTES de recortar con `limit`. Con la lista cerrada para quien mira
+ * (`listAccess`) esta función no se llama.
+ */
+export function shownGoers(
+  rows: readonly EncuentroGoerRow[],
+  input: {
+    viewerUserId: number;
+    viewerCountry: string;
+    todayLocal: string;
+    consentCutoff: string | null;
+    limit?: number;
+  },
+): { shown: EncuentroGoerRow[]; shownAllCount: number } {
+  const shownAll = rows.filter(
+    (row) =>
+      (row.branchCountry ?? "AR") === input.viewerCountry &&
+      isGoerShown(row, input.todayLocal, input.consentCutoff),
+  );
+  const ordered = [
+    ...shownAll.filter((row) => row.userId === input.viewerUserId),
+    ...shownAll.filter((row) => row.userId !== input.viewerUserId),
+  ];
+  return {
+    shown: input.limit === undefined ? ordered : ordered.slice(0, input.limit),
+    shownAllCount: shownAll.length,
+  };
 }
 
 /**
@@ -196,20 +255,13 @@ export async function buildEncuentroAttendees(
     };
   }
 
-  // Fase 219.1 (VIS-07, DP-19): un alumno de Argentina y uno de España no se ven
-  // entre sí en un encuentro; el número de anotados (`total`) sigue contando a todos.
-  const shownAll = rows.filter(
-    (row) =>
-      (row.branchCountry ?? "AR") === state.branchCountry &&
-      isGoerShown(row, input.todayLocal, state.consentInput.consentCutoff),
-  );
-  // Quien mira va primero si aparece; el resto conserva el orden de inscripción.
-  const ordered = [
-    ...shownAll.filter((row) => row.userId === viewerUserId),
-    ...shownAll.filter((row) => row.userId !== viewerUserId),
-  ];
-  const shown =
-    input.limit === undefined ? ordered : ordered.slice(0, input.limit);
+  const { shown, shownAllCount } = shownGoers(rows, {
+    viewerUserId,
+    viewerCountry: state.branchCountry,
+    todayLocal: input.todayLocal,
+    consentCutoff: state.consentInput.consentCutoff,
+    limit: input.limit,
+  });
   const shownIds = shown.map((row) => row.userId);
 
   const [photos, aura] = await Promise.all([
@@ -234,7 +286,74 @@ export async function buildEncuentroAttendees(
     canSeeList: true,
     reason: "ok",
     attendees,
-    hiddenCount: Math.max(0, total - shownAll.length),
+    hiddenCount: Math.max(0, total - shownAllCount),
     viewer,
   };
+}
+
+/**
+ * Las caras de varias fechas "Asisto" con UNA lectura de anotados y UNA de fotos,
+ * sin importar cuántas fechas (221 DP-18). Cada fecha respeta lo mismo que
+ * `buildEncuentroAttendees`: si quien mira no puede ver la lista, todas van
+ * vacías y no se lee a nadie; si puede, `shownGoers` decide quién sale. No pide
+ * Aura: las caras de la tarjeta no la llevan (`aura: null`).
+ */
+export async function loadEncuentroFacesBatch(
+  fastify: FastifyInstance,
+  ctx: TenantContext,
+  viewerUserId: number,
+  items: ReadonlyArray<{ encuentroId: number; todayLocal: string }>,
+  input: { limit: number; state: ViewerCommunityState },
+): Promise<Map<number, EncuentroAttendee[]>> {
+  const faces = new Map<number, EncuentroAttendee[]>();
+  if (items.length === 0) return faces;
+  const { state } = input;
+  const access = listAccess({
+    isStaff: state.isStaff,
+    hasPlanInEffect: state.hasPlanInEffect,
+    viewerVisible: state.visible,
+  });
+  if (!access.canSeeList) {
+    for (const item of items) faces.set(item.encuentroId, []);
+    return faces;
+  }
+
+  const goersById = await loadEncuentroGoersByIds(
+    fastify.db,
+    ctx,
+    items.map((item) => item.encuentroId),
+  );
+  const shownById = new Map<number, EncuentroGoerRow[]>();
+  const allShownIds = new Set<number>();
+  for (const item of items) {
+    const { shown } = shownGoers(goersById.get(item.encuentroId) ?? [], {
+      viewerUserId,
+      viewerCountry: state.branchCountry,
+      todayLocal: item.todayLocal,
+      consentCutoff: state.consentInput.consentCutoff,
+      limit: input.limit,
+    });
+    shownById.set(item.encuentroId, shown);
+    for (const row of shown) allShownIds.add(row.userId);
+  }
+
+  const photos = await resolveCommunityPhotos(fastify, ctx, [...allShownIds]);
+  for (const item of items) {
+    const shown = shownById.get(item.encuentroId) ?? [];
+    faces.set(
+      item.encuentroId,
+      shown.map((row) => {
+        const photo = photos.get(row.userId);
+        return {
+          firstName: row.firstName,
+          lastInitial: row.lastInitial,
+          photoUrl: photo?.url ?? null,
+          photoId: photo?.photoId ?? null,
+          aura: null,
+          isMe: row.userId === viewerUserId,
+        };
+      }),
+    );
+  }
+  return faces;
 }

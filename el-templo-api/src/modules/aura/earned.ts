@@ -112,6 +112,46 @@ export async function auraAwardedForReference(
 }
 
 /**
+ * Lo que el ledger registró para VARIAS referencias del mismo usuario y tipo, en
+ * UNA consulta agrupada por `referenceId`. Una referencia sin filas no va en el
+ * mapa. Lista vacía devuelve un mapa vacío sin consultar.
+ */
+export async function auraAwardedForReferences(
+  db: DbInstance,
+  ctx: TenantContext,
+  userId: number,
+  sourceType: AuraSourceType,
+  referenceType: string,
+  referenceIds: readonly number[],
+): Promise<Map<number, number>> {
+  const result = new Map<number, number>();
+  if (referenceIds.length === 0) return result;
+  const rows = await db
+    .select({
+      referenceId: schema.auraTransactions.referenceId,
+      total: sql<number>`COALESCE(SUM(${schema.auraTransactions.amount}), 0)`,
+    })
+    .from(schema.auraTransactions)
+    .where(
+      and(
+        tenantWhere(schema.auraTransactions, ctx),
+        eq(schema.auraTransactions.userId, userId),
+        eq(schema.auraTransactions.sourceType, sourceType),
+        eq(schema.auraTransactions.referenceType, referenceType),
+        inArray(schema.auraTransactions.referenceId, [
+          ...new Set(referenceIds),
+        ]),
+      ),
+    )
+    .groupBy(schema.auraTransactions.referenceId);
+  for (const row of rows) {
+    if (row.referenceId === null) continue;
+    result.set(row.referenceId, toAmount(row.total));
+  }
+  return result;
+}
+
+/**
  * Aura ganada para MOSTRAR al lado de cada persona de una lista: la de anotados de
  * la app y el roster de Horarios del panel. Solo trae los ids con más de 0, y nada
  * si el gimnasio no tiene `templo-gamification`. Quien la usa hace
