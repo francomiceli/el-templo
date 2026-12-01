@@ -1553,9 +1553,9 @@ Plans:
 
 ### Phase 220.1: Aura que invita — regalo de 2 con 1 para quien da, y Aura a la vista en "Asisto"
 
-**Goal**: Regalar Aura rinde más para los dos (quien recibe y quien da), y la tarjeta del encuentro en Mi Templo muestra el Aura que suma anotarse
+**Goal**: Regalar Aura rinde más para los dos (quien recibe y quien da), y la app muestra a la vista el Aura que suman dos acciones: anotarse a un encuentro y cargar la foto de perfil
 **Depends on**: Fase 219 (encuentros) y los regalos de Aura de la fase 215. Insertada el 2026-11-30 (D-17). Va antes de la 221 porque cambia cuánta Aura se suma por semana, que es lo que ordena el Olimpo. Se publica junto con 218-221
-**Requirements**: AUR-01, AUR-02, AUR-03
+**Requirements**: AUR-01, AUR-02, AUR-03, AUR-04
 **Success Criteria**:
 
 1. Cuando un alumno le regala Aura a un compañero, el compañero suma 2 (hoy 1) y los textos que nombran la cantidad lo dicen
@@ -1563,6 +1563,7 @@ Plans:
 3. Anular un regalo deja las cuentas como estaban, según lo que se decida para el punto de quien regaló
 4. En la tarjeta del encuentro de Mi Templo, la zona del botón "Asisto" muestra de fondo el Aura que suma anotarse; si el encuentro no da Aura, no muestra nada
 5. El diseño del fondo sale de un sketch elegido por Franco. El dorado sigue siendo solo para Aura
+6. Quien todavía no cargó su foto ve en la zona de la foto el "+5" de Aura que suma cargarla; quien ya la tiene no ve nada (AUR-04, sumado el 2026-12-01)
 
 **Plans:** sin planificar. Sin discutir: las preguntas abiertas están en D-17 (`.planning/comunidad-2/DECISIONES.md`), la primera es si el "+5" es el número real de cada encuentro (hoy 1 por defecto, de 0 a 5) o si todos pasan a dar 5. Requiere sketch
 
@@ -1579,7 +1580,7 @@ Plans:
 4. El Olimpo respeta la respuesta del pop-up de consentimiento de la 219.1 y la parte "Olimpo" del Perfil
 5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
-**Plans:** sin planificar. Sketch pendiente: no tiene todavía. Requiere UI-SPEC
+**Plans:** sin planificar. Discuss cerrado el 2026-12-01 (`221-CONTEXT.md`, D-01 a D-27): dos tablas del Olimpo (Aura de la semana y Aura recibida de otros) pensadas para sumar más, empatados comparten puesto, general por país, encuentros de todo el país para todos, notificación el lunes. Sigue el sketch 043 y después el UI-SPEC. Falta que Franco confirme la lectura de D-19
 
 ### Phase 222: Accionables para el profe
 

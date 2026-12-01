@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: Phase 219.1 executed (12/12); pending UAT 219.1-UAT.md + CI
-stopped_at: "Fase 220 ejecutada (8/8), falta UAT de Franco; siguiente: discuss de la 220.1"
-last_updated: "2026-12-01T02:03:58.697Z"
+stopped_at: Phase 221 context gathered
+last_updated: "2026-12-01T03:32:45.116Z"
 last_activity: 2026-11-30 -- Phase 219.1 execution started
 progress:
   total_phases: 48
@@ -1044,9 +1044,9 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 
 ## Session Continuity
 
-Last session: 2026-12-01T02:03:58.672Z
-Stopped at: Fase 220 ejecutada (8/8), falta UAT de Franco; siguiente: discuss de la 220.1
-Resume file: .planning/phases/220-barra-de-abajo-oraculo/220-UAT.md
+Last session: 2026-12-01T03:32:45.083Z
+Stopped at: Phase 221 context gathered
+Resume file: .planning/phases/221-gora-olimpo-de-la-semana-y-encuentros/221-CONTEXT.md
 
 **Planned Phase:** 114 (Reporte tabular de sesiones de prueba) — 7 plans — 2026-05-12T18:39:04.628Z
 

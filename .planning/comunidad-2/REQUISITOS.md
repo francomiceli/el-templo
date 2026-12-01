@@ -34,11 +34,12 @@ Redacción ajustada en el discuss de la fase 219 (2026-11-26, `219-CONTEXT.md`):
 
 ## Aura que invita (AUR)
 
-Sumado por Franco el 2026-11-30 (D-17). Van en la fase 220.1.
+Sumado por Franco el 2026-11-30 (D-17); AUR-04 el 2026-12-01. Van en la fase 220.1.
 
 - [ ] **AUR-01**: El regalo de Aura de un alumno a un compañero vale 2 puntos (hoy vale 1)
 - [ ] **AUR-02**: El alumno que regala Aura suma 1 punto por regalar (hoy no suma nada)
 - [ ] **AUR-03**: En la tarjeta del encuentro de Mi Templo, la zona del botón "Asisto" muestra de fondo el Aura que suma anotarse (un "+N" grande), para invitar a tocarlo
+- [ ] **AUR-04**: El alumno que todavía no cargó su foto ve en la zona de la foto el Aura que suma cargarla (un "+5" de fondo, igual que en "Asisto"), para invitarlo a subirla
 
 ## Barra de abajo (NAV)
 
@@ -92,8 +93,8 @@ Sumado por Franco el 2026-11-30 (D-17). Van en la fase 220.1.
 | PROF-01 a PROF-03 | 218 |
 | EVT-01 a EVT-06 | 219 |
 | NAV-01 a NAV-04 | 220 |
-| AUR-01 a AUR-03 | 220.1 |
+| AUR-01 a AUR-04 | 220.1 |
 | COM-01 a COM-07 (COM-06 reemplazado por VIS-05) | 221 |
 | ACC-01 a ACC-05 | 222 |
 
-32 requisitos, 32 con fase.
+33 requisitos, 33 con fase.
