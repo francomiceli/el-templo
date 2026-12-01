@@ -45,6 +45,10 @@ export const AGORA_COPY = {
   tablesAria: 'Tablas del Olimpo',
   /** Nombre accesible de la fila de sedes. */
   scopesAria: 'Sede',
+  /** Nombre accesible del botón que abre la regla de la tabla. */
+  ruleButtonAria: 'Cómo se arma esta tabla',
+  /** Encabezado del globo de la regla. */
+  ruleLead: 'Cómo se arma.',
 } as const
 
 /** "1.º", "2.º": el puesto que manda el servidor. */

@@ -37,6 +37,7 @@ function split(source: string): Sfc {
 const BAR = split(read('../OlimpoPeriodBar.vue'))
 const TABLES = split(read('../OlimpoTables.vue'))
 const SCOPES = split(read('../OlimpoScopes.vue'))
+const TIP = split(read('../OlimpoRuleTip.vue'))
 
 /** Etiqueta de apertura (hasta su `>`) que contiene `marker`. */
 function openingTag(text: string, marker: string): string {
@@ -72,6 +73,7 @@ const ALL = [
   ['OlimpoPeriodBar', BAR],
   ['OlimpoTables', TABLES],
   ['OlimpoScopes', SCOPES],
+  ['OlimpoRuleTip', TIP],
 ] as const
 
 describe('controles del Olimpo: lo que comparten los cuatro', () => {
@@ -221,5 +223,80 @@ describe('OlimpoScopes: fila de sedes (D-11, D-12)', () => {
     const base = styleBlock(SCOPES.style, '&__scope')
     expect(base).toContain('height: 36px')
     expect(base).toContain('@include pd-hit-44')
+  })
+})
+
+describe('OlimpoRuleTip: la regla en un tooltip accesible (D-18, COM-04)', () => {
+  it('el botón es nativo, con nombre, aria-expanded y aria-controls al globo', () => {
+    expect(TIP.template.match(/<button/g)?.length).toBe(1)
+    const button = openingTag(TIP.template, '<button')
+    expect(button).toContain('type="button"')
+    expect(button).toContain(':aria-label="AGORA_COPY.ruleButtonAria"')
+    expect(button).toContain(':aria-expanded="open"')
+    expect(button).toContain(':aria-controls="tipId"')
+  })
+
+  it('el globo es un status SIEMPRE en la plantilla: lo condicional es su contenido', () => {
+    const tip = openingTag(TIP.template, 'role="status"')
+    expect(tip).toContain(':id="tipId"')
+    expect(tip).not.toContain('v-if')
+    expect(tip).not.toContain('v-show')
+    const after = TIP.template.slice(TIP.template.indexOf('role="status"'))
+    expect(after).toContain('<p v-if="open"')
+  })
+
+  it('el contenido lleva el encabezado y las cuatro frases según el tipo de período', () => {
+    expect(TIP.template).toContain('{{ AGORA_COPY.ruleLead }}')
+    expect(TIP.template).toContain('v-for="sentence in sentences"')
+    expect(TIP.script).toContain('ruleSentences(props.rule, props.periodKind)')
+    expect(TIP.script).toContain('periodKind: OlimpoPeriodKind')
+  })
+
+  it('adentro es solo texto: sin enlaces ni otros botones', () => {
+    const inside = TIP.template.slice(TIP.template.indexOf('role="status"'))
+    expect(inside).not.toContain('<button')
+    expect(inside).not.toContain('<a ')
+    expect(TIP.template).not.toContain('<a ')
+  })
+
+  it('Escape y toque afuera, con un removeEventListener por cada addEventListener', () => {
+    expect(TIP.script).toContain("'Escape'")
+    expect(TIP.script).toContain("addEventListener('keydown'")
+    expect(TIP.script).toContain("addEventListener('pointerdown'")
+    const adds = TIP.script.match(/addEventListener\(/g)?.length ?? 0
+    const removes = TIP.script.match(/removeEventListener\(/g)?.length ?? 0
+    expect(adds).toBe(2)
+    expect(removes).toBe(adds)
+    expect(TIP.script).toContain('onBeforeUnmount')
+    expect(TIP.script).toContain('contains(')
+    expect(TIP.template).toContain('@focusout=')
+  })
+
+  it('se cierra cuando cambia la combinación (closeKey)', () => {
+    expect(TIP.script).toMatch(/watch\(\s*\(\) => props\.closeKey/)
+    expect(TIP.script).toContain('closeKey: string')
+  })
+
+  it('la bajada llega por prop y el nombre de la tabla (una sola tabla) va adelante', () => {
+    expect(TIP.template).toContain('{{ blurb }}')
+    expect(TIP.template).toMatch(/<strong v-if="tableName"[^>]*>\{\{ tableName \}\}<\/strong>/)
+    expect(TIP.script).toContain('tableName?: string | null')
+  })
+
+  it('estilos: botón de 44 por 44 y globo pegado a la derecha, oscuro', () => {
+    const button = styleBlock(TIP.style, '&__button')
+    expect(button).toContain('width: 44px')
+    expect(button).toContain('height: 44px')
+    const tip = TIP.style.replace(/\s+/g, ' ')
+    for (const rule of [
+      'position: absolute',
+      'top: 100%',
+      'right: 0',
+      'width: min(320px, 100%)',
+      'background: $pd-surface',
+      'color: $pd-cream',
+    ]) {
+      expect(tip, rule).toContain(rule)
+    }
   })
 })

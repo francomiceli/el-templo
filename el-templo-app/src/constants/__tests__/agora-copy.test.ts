@@ -50,6 +50,8 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(AGORA_COPY.pastTitle).toBe('Encuentros que ya pasaron')
     expect(AGORA_COPY.tablesAria).toBe('Tablas del Olimpo')
     expect(AGORA_COPY.scopesAria).toBe('Sede')
+    expect(AGORA_COPY.ruleButtonAria).toBe('Cómo se arma esta tabla')
+    expect(AGORA_COPY.ruleLead).toBe('Cómo se arma.')
     expect(AGORA_COPY.ruleCut).toBe(
       'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.',
     )
