@@ -1539,7 +1539,7 @@ Plans:
 3. Las notificaciones, enlaces y la apertura automática de "Empezá acá" siguen llegando a su contenido
 4. El diseño sale de un sketch elegido por Franco (el nombre ya está decidido: Oráculo)
 
-**Plans:** 8 plans (el 08 se ejecuta antes del 07). Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch 042 elegido por Franco el 2026-11-30: variante D (Tu plan en terracota, sin título). UI-SPEC: `220-UI-SPEC.md`. Solo app, sin migración
+**Plans:** 8/8 plans complete (ejecutada el 2026-11-30; el 08 corrió antes del 07). Falta el UAT de Franco (`220-UAT.md`): nadie vio todavía la pantalla en un teléfono. Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch 042 elegido por Franco el 2026-11-30: variante D (Tu plan en terracota, sin título). UI-SPEC: `220-UI-SPEC.md`. Solo app, sin migración
 
 Plans:
 - [x] 220-01-PLAN.md — App: línea de base, textos y resumen del plan compartido (Planes lo usa)
@@ -1548,8 +1548,8 @@ Plans:
 - [x] 220-04-PLAN.md — App: tarjeta de planes (variante B provisoria) y portada de Oráculo
 - [x] 220-05-PLAN.md — App: Ágora provisoria, volver a Oráculo y textos que nombraban Guía y Planes
 - [x] 220-06-PLAN.md — App: barra de abajo y riel con Ágora y Oráculo, punto unificado y primer test del layout
-- [ ] 220-08-PLAN.md — La tarjeta de planes elegida por Franco: Tu plan en terracota, sin título (va antes del 07)
-- [ ] 220-07-PLAN.md — Verificación final, trazabilidad y guía de prueba manual
+- [x] 220-08-PLAN.md — La tarjeta de planes elegida por Franco: Tu plan en terracota, sin título (va antes del 07)
+- [x] 220-07-PLAN.md — Verificación final, trazabilidad y guía de prueba manual
 
 ### Phase 220.1: Aura que invita — regalo de 2 con 1 para quien da, y Aura a la vista en "Asisto"
 
