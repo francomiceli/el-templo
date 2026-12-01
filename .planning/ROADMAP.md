@@ -1580,7 +1580,7 @@ Plans:
 4. El Olimpo respeta la respuesta del pop-up de consentimiento de la 219.1 y la parte "Olimpo" del Perfil
 5. Todos los encuentros próximos se ven en Ágora y el alumno se anota desde ahí
 
-**Plans:** sin planificar. Discuss cerrado el 2026-12-01 (`221-CONTEXT.md`, D-01 a D-28): dos tablas del Olimpo ("Aura de la semana" y "Aura recibida") pensadas para sumar más, empatados comparten puesto con numeración que salta, 10 alumnos por tabla, general por país, encuentros de todo el país para todos (sin sedes convocadas), punto de aviso en Ágora y notificación el lunes. Sketch 043 elegido: variante D (encuentros primero, Olimpo en lista clara). UI-SPEC en curso
+**Plans:** 23/23 planes ejecutados el 2026-12-01 (01 a 23; el 22 y el 23 se sumaron en la ejecución). API y admin: Olimpo con tres tablas ("Aura de la semana", "Aura recibida" y "Aura del mes", D-29), encuentros de todo el país sin sedes convocadas, punto de aviso, aviso del lunes; migraciones 0368, 0369 y 0370; 5 rutas nuevas de alumno. App: Ágora con la fila de encuentros, los pasados y el Olimpo. Revisión independiente en `221-REVIEW.md` (el crítico y el alto, arreglados en el plan 23). Verificación de la app sin defectos nuevos; la corrida final de los tests de API (`221-21-API-RESULTADOS.md`) estaba en curso al cerrar el día. **Falta el UAT de Franco (`221-UAT.md`, 51 pruebas): nadie vio la pantalla en un teléfono.** Para retomar: `221-HANDOFF.md`
 
 ### Phase 222: Accionables para el profe
 

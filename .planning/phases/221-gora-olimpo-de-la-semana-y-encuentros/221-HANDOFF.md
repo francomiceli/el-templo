@@ -6,6 +6,8 @@ Para retomar, decile a Claude: **"retomá la 221 desde el handoff"** (`.planning
 
 > **Actualización 19:35:** los planes 19 y 20 terminaron y la copia temporal YA SE JUNTÓ con la principal (commit `bafbdc090`) y se borró, junto con su rama. Todo está ahora en `/home/franco/projects/et-comunidad-2`, rama `feat/comunidad-2`. De los pasos de abajo solo quedan el 3 (si falta `221-21-API-RESULTADOS.md`), el 6 (plan 21) y el 7 (cierre). La tabla y los pasos 2, 4 y 5 quedan como registro.
 
+> **Actualización 20:05 (cierre del día, a pedido de Franco: "terminá lo que estés haciendo y no empieces algo nuevo"):** los 23 planes de la 221 están ejecutados. El plan 21 dejó `221-UAT.md` y `221-21-SUMMARY.md` (commit `eeeecc7b9`); la app verificó sin defectos nuevos. **Lo único que puede faltar:** `221-21-API-RESULTADOS.md` (la corrida final de tests de API y admin seguía en curso al cerrar). Mañana: (1) si ese archivo existe y está commiteado, compararlo con la sección 3 de `221-21-SUMMARY.md` y corregirla si difiere; si no existe, relanzar esa verificación; (2) si aparece algún rojo que no sea de los 8 previos, es un hallazgo a mirar antes de dar la fase por cerrada; (3) actualizar `STATE.md` y la memoria. El aviso automático de la sesión quedó borrado.
+
 ## Dónde está cada cosa
 
 | Copia de trabajo | Rama | Qué tiene |
