@@ -73,3 +73,7 @@ _Sketch 042 (2026-11-30): fase 220 Oráculo. Las dos tarjetas de hoy (sketch 020
 | 043 | agora-olimpo-y-encuentros | ¿Cómo se arma Ágora con el Olimpo (dos tablas, por sede y general, dos semanas, empatados que comparten puesto) y los encuentros: Olimpo arriba en una escalinata de mármol (A), dos pestañas con lista clara (B) o encuentros primero y una estela oscura por tabla (C)? Con quien está y no está entre los 10, plan de todas las sedes, quien no participa, lunes vacío y sin encuentros | ★ D: el armado de la C (encuentros primero, en fila) con el Olimpo como se ve en la B (lista clara) | app, agora, olimpo, encuentros, comunidad, fase-221 |
 
 _Sketch 043 (2026-12-01): fase 221 Ágora. La tarjeta del encuentro es "La plaza" del 039 sin cambios. Dejó a la vista que con la numeración que salta y regalos de 2 puntos, la tabla de "Aura recibida" puede quedar en 3 o 4 puestos con mucha gente._
+
+| 044 | aura-que-invita | ¿Cómo se ve el Aura que suma una acción, puesta de fondo para invitar a hacerla, en la zona del botón "Asisto" y en la zona de la foto sin cargar: número de fondo (A), sello dorado (B) o resplandor con rayos (C)? | ★ A (el número de fondo), elegida por Claude: Franco delegó el diseño y lo ajusta en la prueba | app, aura, mi-templo, encuentros, foto-de-perfil, perfil, fase-220.1 |
+
+_Sketch 044 (2026-12-01): fase 220.1 Aura que invita. El mismo recurso para "Asisto" y para la foto._
