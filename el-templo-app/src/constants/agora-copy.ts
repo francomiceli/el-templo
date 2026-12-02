@@ -269,9 +269,9 @@ export function coverEmptyParts(scope: string): [string, string, string] {
   return ['Tu próxima clase te deja ', `${rankLabel(1)} en ${scope}`, '.']
 }
 
-/** "Primeros en Mario Bravo" (el CSS lo pasa a mayúsculas). */
+/** "Este mes en Mario Bravo" (el CSS lo pasa a mayúsculas). UAT 2026-12-02: antes "Primeros en". */
 export function coverTopLabel(scope: string): string {
-  return `Primeros en ${scope}`
+  return `Este mes en ${scope}`
 }
 
 /** Un puesto que comparten más alumnos de los que se ven: "21 alumnos". */

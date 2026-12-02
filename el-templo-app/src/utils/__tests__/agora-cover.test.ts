@@ -104,7 +104,7 @@ describe('estado 1: fuera de los 10 (el caso más común)', () => {
     expect(v.head).toBe('Vas 34.º en Mario Bravo.')
     expect(text(v)).toBe('Estás a 2 de Aura del puesto de arriba.')
     expect(v.sub.filter((p) => p.strong).map((p) => p.text)).toEqual(['2 de Aura'])
-    expect(v.topLabel).toBe('Primeros en Mario Bravo')
+    expect(v.topLabel).toBe('Este mes en Mario Bravo')
     expect(v.cta).toBe('Ver más')
     expect(v.leader).toBe(false)
   })
@@ -215,7 +215,7 @@ describe('estado 4: sede sin nadie', () => {
     expect(v.head).toBe('Todavía no hay nadie este mes.')
     expect(text(v)).toBe('Tu próxima clase te deja 1.º en Av. Diagonal.')
     expect(v.sub.filter((p) => p.strong).map((p) => p.text)).toEqual(['1.º en Av. Diagonal'])
-    expect(v.topLabel).toBe('Primeros en Av. Diagonal')
+    expect(v.topLabel).toBe('Este mes en Av. Diagonal')
     expect(v.places).toEqual([
       { empty: true, rankText: '1.º' },
       { empty: true, rankText: '2.º' },
@@ -323,7 +323,7 @@ describe('otros casos de la respuesta', () => {
   it('sin el nombre de la sede no queda un hueco en el texto', () => {
     const v = boardView({ scopeName: null })
     expect(v.head).toBe('Vas 34.º en tu sede.')
-    expect(v.topLabel).toBe('Primeros en tu sede')
+    expect(v.topLabel).toBe('Este mes en tu sede')
   })
   it('sin la fecha del mes el título dice "este mes"', () => {
     expect(boardView({ monthStart: null }).title).toBe('Tu Aura de este mes')

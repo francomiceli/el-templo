@@ -37,9 +37,8 @@
           <q-icon name="date_range" size="16px" aria-hidden="true" />
           {{ datesCountLabel(encuentro.groupSize) }}
         </span>
-        <span v-else class="enc-card__when">{{ distance }}</span>
       </template>
-      <!-- La tarjeta se abre para ver más: el chevron, a la derecha de "En N días" (decorativo). -->
+      <!-- La tarjeta se abre para ver más: el chevron a la derecha (decorativo). UAT 2026-12-02: sin "En N días". -->
       <q-icon name="chevron_right" size="18px" class="enc-card__chev" aria-hidden="true" />
     </div>
 
@@ -159,7 +158,6 @@ import {
   encuentroCtaState,
   goingCounter,
   longDateEs,
-  relativeFutureLabel,
 } from 'src/utils/encuentro-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
@@ -205,9 +203,6 @@ const faces = computed(() =>
 const badge = computed(() => dateBadge(props.encuentro.date))
 const dateAria = computed(() => longDateEs(props.encuentro.date))
 const dateLine = computed(() => cardDateLine(props.encuentro.date, props.encuentro.startTime))
-const distance = computed(() =>
-  relativeFutureLabel(props.encuentro.date, props.now, props.encuentro.timezone),
-)
 const placeName = computed(() => props.encuentro.place.name.trim())
 // El lugar anterior (tachado) solo acompaña a un aviso de cambio, nunca a una cancelación.
 const previousPlace = computed(() =>

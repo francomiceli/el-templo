@@ -80,7 +80,7 @@ export interface AgoraCoverBoardView {
   sub: CoverTextPart[]
   /** Va primero: el dibujo de fondo es el laurel en vez del templo. */
   leader: boolean
-  /** "Primeros en Mario Bravo". */
+  /** "Este mes en Mario Bravo". */
   topLabel: string
   places: CoverPlace[]
   cta: string

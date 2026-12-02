@@ -309,7 +309,7 @@ function onClick(): void {
     min-height: 8px;
   }
 
-  // "Primeros en Mario Bravo" con un filete que se apaga hacia la derecha.
+  // "Este mes en Mario Bravo" con un filete que se apaga hacia la derecha.
   &__lbl {
     display: flex;
     align-items: center;

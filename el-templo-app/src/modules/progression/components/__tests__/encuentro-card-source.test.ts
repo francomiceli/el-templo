@@ -206,14 +206,13 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     }
   })
 
-  it('la parte derecha de la cabecera (N fechas y la distancia) sale cuando el contexto es agora', () => {
+  it('la cabecera ya no dice "En N días" (UAT 2026-12-02); "N fechas" sale solo en Mi Templo', () => {
     const block = templateBlock(headTemplate(), `v-if="context === 'mi-templo'"`)
     expect(block).toContain('datesCountLabel(encuentro.groupSize)')
-    expect(block).toContain('{{ distance }}')
-    // Nada de la parte derecha queda fuera de la condición.
+    expect(CARD.template).not.toContain('{{ distance }}')
+    expect(CARD.script).not.toContain('relativeFutureLabel')
     const outside = headTemplate().replace(block, '')
     expect(outside).not.toContain('datesCountLabel(')
-    expect(outside).not.toContain('{{ distance }}')
   })
 
   it('el rótulo sigue saliendo de kicker (en Ágora la página le pasa la distancia)', () => {
@@ -233,14 +232,14 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     )
   })
 
-  it('el encabezado termina en un chevron decorativo a la derecha de "En N días", en los dos contextos', () => {
+  it('el encabezado termina en un chevron decorativo a la derecha, en los dos contextos', () => {
     const head = headTemplate()
     const chev = openingTag(head, 'class="enc-card__chev"')
     expect(chev).toContain('name="chevron_right"')
     expect(chev).toContain('size="18px"')
     expect(chev).toContain('aria-hidden="true"')
-    // Fuera de la condición del contexto (sale en Mi Templo y en Ágora) y después de la distancia.
-    expect(head.indexOf('class="enc-card__chev"')).toBeGreaterThan(head.indexOf('{{ distance }}'))
+    // Fuera de la condición del contexto (sale en Mi Templo y en Ágora), al final del encabezado.
+    expect(head.indexOf('class="enc-card__chev"')).toBeGreaterThan(head.indexOf('{{ kicker }}'))
     expect(head.replace(templateBlock(head, `v-if="context === 'mi-templo'"`), '')).toContain(
       'enc-card__chev',
     )
