@@ -226,3 +226,14 @@ Detalles que quedaron decididos con la D:
 - **"Nuevo" en 360 px:** el rótulo, "Nuevo", "En N días" y el chevron no entran en un renglón (medido: tampoco en 390 con "En 24 días"). En el aspecto de Mi Templo la marca va al lado del título del encuentro; en la fila de Ágora sigue junto al rótulo.
 - **Una sola llamada del Olimpo para la portada** (`tabla=mes&periodo=esta`, la sede la elige el servidor). El panel del detalle ya no reinicia el store al montarse: lo reinicia la portada, así el detalle abre con lo ya pedido y cada entrada a Ágora sigue arrancando en lo que elige el servidor (Propuesta 23).
 - **Primera visita:** marca guardada en el teléfono (`useTipsSeenStorage`, clave `agora-portada`, por alumno); la segunda frase de "tu lugar" explica de dónde sale el Aura y no vuelve a salir.
+
+## Cambios por la versión final de la portada (sketch 050, 2026-12-02)
+
+Franco aprobó la versión final del sketch 050 (`.planning/sketches/050-agora-titulos-y-contexto/`). Cambia respecto del sketch 048:
+
+- **Orden:** Encuentros primero, Olimpo después (D-28 decía al revés). Sin encuentros próximos la pantalla abre con el aviso "Ninguno por ahora" y el Olimpo queda abajo (decisión 6 del plan, con la regla recomendada).
+- **Los nombres salen de las tarjetas:** ENCUENTROS y OLIMPO son títulos de sección de la página, con filete. La tarjeta del Olimpo ya no lleva "OLIMPO" adentro y la del encuentro de la portada no lleva la fila "PRÓXIMO ENCUENTRO" ni su flecha (`EncuentroCard` con `kicker` en `null`). Mi Templo conserva su rótulo y su flecha.
+- **La línea de Ágora a la vista:** "Ágora · la plaza de El Templo" es ahora el `<h1>` visible, pegada a la barra de arriba (que no lleva sombra en `/agora`). Oráculo decidió no tener título (D-22 del milestone); Ágora sí.
+- **"Nuevo" es solo el punto** (en la portada, en la lista y en Mi Templo). La palabra se borró (`AGORA_COPY.newLabel`).
+- **Una sola palabra para el botón:** "Voy" (reemplaza a "Yo también" y a "Asisto", también en la API y en el admin) y el contador dice "23 irán" (con la cantidad oculta, "irán" solo). "Quiénes van", "Mostrar cuántos van" y el aviso del celular "Mirá quiénes van" no cambian.
+- **Enlace de la portada:** vive en el rótulo ENCUENTROS: "Ver los 2" o "Ya pasaron" (el nombre accesible sigue siendo "Ver los 2 encuentros" / "Encuentros que ya pasaron").
