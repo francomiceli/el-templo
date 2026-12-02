@@ -14,32 +14,9 @@
     @click="onClick"
   >
     <span class="agora-cover__card">
-      <svg class="agora-cover__relief" viewBox="0 0 200 200" aria-hidden="true">
-        <g
-          fill="none"
-          stroke="#fff2de"
-          stroke-width="5"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        >
-          <template v-if="view.kind === 'board' && view.leader">
-            <path d="M100 178c-44-8-70-42-66-92" />
-            <path d="M100 178c44-8 70-42 66-92" />
-            <path d="M40 122c-14-2-24-10-28-22 14-2 24 4 30 14" />
-            <path d="M36 92c-12-6-18-16-18-30 13 2 22 10 24 22" />
-            <path d="M44 64c-8-10-10-22-4-34 11 6 16 16 14 28" />
-            <path d="M160 122c14-2 24-10 28-22-14-2-24 4-30 14" />
-            <path d="M164 92c12-6 18-16 18-30-13 2-22 10-24 22" />
-            <path d="M156 64c8-10 10-22 4-34-11 6-16 16-14 28" />
-          </template>
-          <template v-else>
-            <path d="M18 74 L100 28 L182 74 Z" />
-            <path d="M26 90 H174" />
-            <path d="M44 104 V170 M82 104 V170 M118 104 V170 M156 104 V170" />
-            <path d="M20 186 H180" />
-          </template>
-        </g>
-      </svg>
+      <!-- UAT 2026-12-02: foto real (templo de Poseidón en Sunión) fundida en el terracota, en lugar del dibujo. -->
+      <span class="agora-cover__photo" aria-hidden="true" />
+      <span class="agora-cover__veil" aria-hidden="true" />
 
       <span class="agora-cover__kicker" aria-hidden="true">{{ AGORA_COPY.olimpoTitle }}</span>
       <span class="agora-cover__ttl" aria-hidden="true">{{ view.title }}</span>
@@ -167,12 +144,13 @@ function onClick(): void {
 }
 
 // El marco con borde degradé quieto (`pd-frame` + `pd-frame-terracota`) es el botón; la tarjeta lo tapa
-// salvo 1.5 px. Crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su contenido.
+// salvo 1.5 px. Mide lo que su contenido (UAT 2026-12-02: estirada para llenar la pantalla dejaba un hueco
+// grande en teléfonos altos).
 .agora-cover {
   @include pd-frame;
   @include pd-frame-terracota;
   display: flex;
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   margin: 0;
   border: 0;
   box-shadow: 0 10px 24px rgba(44, 35, 24, 0.2);
@@ -215,15 +193,30 @@ function onClick(): void {
     }
   }
 
-  // El dibujo de fondo: el templo, o el laurel si va primero. Decoración, no se toca ni se lee.
-  &__relief {
+  // La foto de fondo (sketch 049, elegida por Franco): sepia y acercada sobre las columnas, con un velo terracota
+  // más oscuro abajo para que el texto se lea. Se acerca con `transform` (no con `background-size`) para que
+  // cubra la tarjeta a cualquier alto.
+  &__photo {
     position: absolute;
+    inset: 0;
     z-index: -1;
-    top: 4px;
-    right: -28px;
-    width: 190px;
-    height: 190px;
-    opacity: 0.16;
+    background: url('/agora-olimpo.webp') 22% 38% / cover no-repeat;
+    filter: sepia(0.55) saturate(0.7) contrast(1.05);
+    transform: scale(1.6);
+    transform-origin: 22% 38%;
+    pointer-events: none;
+  }
+
+  &__veil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      160deg,
+      rgba(150, 89, 58, 0.86) 0%,
+      rgba(126, 69, 41, 0.8) 48%,
+      rgba(74, 38, 20, 0.9) 100%
+    );
     pointer-events: none;
   }
 
@@ -304,9 +297,10 @@ function onClick(): void {
     }
   }
 
+  // Aire fijo entre bloques (antes crecía con el alto de la pantalla).
   &__grow {
-    flex: 1;
-    min-height: 8px;
+    flex: none;
+    height: 14px;
   }
 
   // "Este mes en Mario Bravo" con un filete que se apaga hacia la derecha.
@@ -481,10 +475,6 @@ function onClick(): void {
       padding: 22px 20px 20px;
     }
 
-    &__relief {
-      width: 230px;
-      height: 230px;
-    }
 
     &__num {
       margin-top: 12px;

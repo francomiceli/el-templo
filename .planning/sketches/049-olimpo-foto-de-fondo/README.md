@@ -2,7 +2,7 @@
 sketch: 049
 name: olimpo-foto-de-fondo
 question: "¿Qué foto real de la app va fundida en el terracota de fondo de la tarjeta del Olimpo de la portada de Ágora (en lugar del templo dibujado)?"
-winner: null
+winner: "Sunión (foto de Franco), velo medio"
 tags: [app, agora, olimpo, portada, fondo, foto, uat-comunidad-2]
 ---
 

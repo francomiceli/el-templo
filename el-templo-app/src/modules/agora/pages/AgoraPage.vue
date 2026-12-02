@@ -237,8 +237,8 @@ onBeforeUnmount(() => {
   border: 0;
 }
 
-// La tarjeta del Olimpo crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su
-// contenido: con poco alto la página se desplaza con el scroll normal de `q-page`, y nada se corta.
+// La portada: la tarjeta del Olimpo y el próximo encuentro, cada uno de su alto. Con poco alto la página se
+// desplaza con el scroll normal de `q-page`, y nada se corta.
 .agora-page__stack {
   display: flex;
   flex: 1 0 auto;
