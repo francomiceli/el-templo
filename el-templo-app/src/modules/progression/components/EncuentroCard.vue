@@ -457,7 +457,8 @@ $notice-cancel-line: #ecc9c5;
     color: $pd-ink;
   }
 
-  &__counter-suffix {
+  // El espacio solo cuando hay número delante: con la cantidad oculta "van" va pegado a las caras.
+  &__counter-main + &__counter-suffix {
     margin-left: 4px;
   }
 
