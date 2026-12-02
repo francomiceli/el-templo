@@ -85,3 +85,13 @@ Dibujá y probá los 9 del sketch: fuera de los 10, primera visita, día 2 del m
 - Typecheck y lint pasan en la app y en la API.
 
 Al terminar, contá: qué quedó hecho, qué decidiste en los puntos abiertos y por qué, qué verificaste mirándolo y qué no pudiste verificar, y qué necesita que Franco pruebe en su teléfono.
+
+## Respuestas de Franco a los puntos abiertos (2026-12-02)
+
+1. **Oculto:** SIN número. La tarjeta del oculto no muestra su Aura (no se agrega ningún dato a la API para eso).
+2. **360 px con "Nuevo":** verificarlo midiendo en las capturas. Si no entra, "Nuevo" pasa al lado del título del encuentro (propuesta de Claude, avisar si se aplicó).
+3. **Sin foto:** círculo marfil con las iniciales en terracota, solo dentro de la tarjeta del Olimpo.
+4. **Qué encuentro:** SIEMPRE el más cercano en fecha (como Mi Templo), aunque haya uno "Nuevo" más adelante.
+5. Anotar en la fase 221 las cinco decisiones que cambian (D-15, D-17, D-20, D-25, D-28).
+
+Ejecutar con `gsd-executor`/agente `model: sonnet`, en secuencia (ningún otro ejecutor en la copia al mismo tiempo).
