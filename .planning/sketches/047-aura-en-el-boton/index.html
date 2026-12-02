@@ -233,15 +233,16 @@
      que la ficha de Aura de arriba, engarzado en el botón. Tocar = llevártelo. No hay estado de
      espera: la ficha sale apenas soltás y el botón pasa a "Sumaste". El contador de Mi Templo
      late cuando el servidor confirma. Si el servidor falla, la ficha vuelve a su lugar. */
-  .cta--T .face--rest { z-index: 1; padding: 0 6px 0 18px; gap: 12px; }
+  .cta--T .face--rest { z-index: 1; padding: 0 5px 0 18px; gap: 12px; } /* Ronda 8: ficha de 34 px de alto con 10 px de aire a los lados (antes 32 y 8) y número de 19 px (antes 18); 5 px de marco parejo arriba, abajo y a la derecha */
   .slot { position: relative; flex: none; display: inline-grid; }
   /* Ronda 6: sin el aro oscuro alrededor de la ficha (pedido de Franco). Queda el filete dorado fino, que es el del contador de Aura, y una sombra suave que la asienta. */
-  .tok { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: calc(24px + 8px * var(--tz, 1)); padding: 0 8px; overflow: hidden; border-radius: 8px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1.5px #d9bf74, 0 1px 2px rgba(58,26,8,.4); font: 800 1.2em/1 'Montserrat', sans-serif; letter-spacing: 0; color: #6a5217; white-space: nowrap; }
+  .tok { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: calc(26px + 8px * var(--tz, 1)); padding: 0 10px; overflow: hidden; border-radius: 8px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1.5px #d9bf74, 0 1px 2px rgba(58,26,8,.4); font: 800 1.2667em/1 'Montserrat', sans-serif; letter-spacing: 0; color: #6a5217; white-space: nowrap; }
   .tok .spark { font-size: .72em; color: #c9a227; }
   .tok--ghost { visibility: hidden; }
   .tok__sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent calc(50% - 9px), rgba(212,180,106,.5) 50%, transparent calc(50% + 9px)); transform: translateX(-110%); }
   /* La ficha va fuera de la caja recortada del botón: al llevártela sale por arriba, como la moneda de un bloque. */
-  .tokpos { position: absolute; z-index: 6; top: 0; bottom: 0; right: 6px; display: flex; align-items: center; pointer-events: none; }
+  .tokpos { position: absolute; z-index: 6; top: 0; bottom: 0; right: 5px; display: flex; align-items: center; pointer-events: none; }
+  .cta--T.cta--wide .face--rest { padding-right: 7px; } .cta--wide .tokpos { right: 7px; } /* en el botón ancho (48 px de alto) el marco es de 7 px parejo */
   .tokw { position: relative; display: inline-grid; }
   .tokw > * { grid-area: 1 / 1; }
   .tok__sh { border-radius: 8px; box-shadow: 0 4px 7px rgba(38,16,4,.55); opacity: 0; }

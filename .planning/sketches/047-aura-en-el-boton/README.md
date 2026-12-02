@@ -2,7 +2,7 @@
 sketch: 047
 name: aura-en-el-boton
 question: "¿Cómo se ve y cómo responde el botón de anotarse a un encuentro cuando el Aura está EMBEBIDA en el botón (su material, su borde, su luz, su etiqueta) y no flotando encima? ¿Y qué palabra lleva?"
-winner: null
+winner: "A"
 tags: [app, aura, encuentros, mi-templo, agora, boton-asisto, animacion, microcopy, accesibilidad, uat-comunidad-2]
 ---
 
@@ -48,6 +48,17 @@ Palabra directa: "Asisto" mientras dure la prueba (deja una sola diferencia entr
 De un análisis externo que Franco trajo (elige A, igual que acá) se tomó un solo ajuste: el "+N" de la punta de A pasa de 15 a 18 px. La punta sigue midiendo 39 px, así que el botón no se ensancha (medido otra vez: mismas medidas, todo entra). El color ya era el del número de la ficha (`$pd-aura-deep`, 6,46 : 1 sobre el marfil).
 
 Descartado de ese análisis: el botón oscuro como estado confirmado (decisión de Franco: la app ya usa la pastilla salvia para "hecho") y que el "+5" vuele a la ficha (sería un objeto aparte del botón, lo contrario del pedido). Pendiente si algún día se elige B: en reposo muestra "✦5" sin el "+", igual que la marca de confirmado, y por eso puede leerse como "ya hecho".
+
+## Ronda 8 (2026-12-02): elegida A, con más aire en la ficha
+
+**Franco eligió A (la ficha que te llevás).** Ajustes pedidos, ya en el sketch:
+
+- La ficha pasa de 32 a 34 px de alto y de 8 a 10 px de aire a cada lado del número.
+- El "+5" pasa de 18 a 19 px. La palabra sigue en 15 px y ocupa tres veces más ancho: el número se lee primero como premio, pero no le gana a "Yo también".
+- El marco de terracota alrededor de la ficha queda parejo: 5 px arriba, abajo y a la derecha en la tarjeta; 7 px en el botón ancho de la página.
+- Medidas nuevas: "Yo también" 177 px (antes 172), "Me sumo" 160 px, "Voy" 139 px. A 390 y 412 px entra al lado del contador; a 360 px "Yo también" baja de renglón, igual que antes.
+
+Lo elegido hasta acá: dirección A con ficha, sin espera del servidor; "Yo también" en la tarjeta cuando hay anotados; palabra directa ("Asisto" durante la prueba) en la página y sin anotados; "Sumaste ✦N" al confirmar ("Te sumaste" sin Aura).
 
 ## Ronda 7 (2026-12-02): A′, el degradé
 
