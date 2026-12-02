@@ -274,6 +274,39 @@
   .cta--T.st-leave .tokw { animation: tokBack 240ms cubic-bezier(.2, .8, .2, 1) calc(300ms - var(--t)) both; }
   @keyframes tokBack { from { opacity: 0; transform: translateY(-14px); } }
 
+  /* ══ A′ · EL DEGRADÉ ══════════════════════════════════════════════════════════════════════
+     Ronda 7 (idea de Franco): sin "un botón dentro de otro botón". El terracota se funde en el
+     marfil del Aura hacia la derecha y el número va escrito sobre esa luz. La palabra queda entera
+     sobre terracota y el número entero sobre marfil: el degradé ocupa solo el espacio entre los dos
+     (22 px), porque el blanco sobre una mezcla de terracota y marfil deja de leerse enseguida.
+     Mismo comportamiento que la ficha: sin espera; al soltar, el número sale y queda "Sumaste". */
+  .cta--G { --capw: calc(2.6em + 14px); }
+  .cta--G .face--rest { z-index: 2; padding: 0 14px 0 18px; gap: 24px; }
+  .gfill { z-index: 1; border-radius: 10px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1.5px #d9bf74; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(100% - var(--capw) - 24px), #000 calc(100% - var(--capw) - 2px)); mask-image: linear-gradient(90deg, transparent calc(100% - var(--capw) - 24px), #000 calc(100% - var(--capw) - 2px)); }
+  .gfill .sheen { transform: translateX(calc(50% - var(--capw) - 18px)); }
+  .cta--G .earn { transform: translateY(130%); }
+  /* poses */
+  .cta--G.st-press .lift { transform: scale(1.1); }
+  .cta--G.st-reward .lift, .cta--G.st-going .lift { transform: translateY(-150%); }
+  .cta--G.st-reward .earn, .cta--G.st-going .earn { transform: none; }
+  .cta--G.st-going .mat--terra, .cta--G.st-going .face--rest, .cta--G.st-going .gfill { opacity: 0; }
+  /* invitación: la chispa titila y un reflejo cruza la zona clara; --inv veces y se calma */
+  .cta--G.st-invite .cap .spark { animation: capTw 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  .cta--G.st-invite .sheen { animation: capSheen 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  /* presión: el número crece apenas */
+  .cta--G.st-press .lift { animation: gGrow 100ms ease-out calc(0ms - var(--t)) both; }
+  @keyframes gGrow { from { transform: none; } }
+  /* recompensa, al soltar: el número sale por arriba, baja la cortina salvia y entra la marca ganada */
+  .cta--G.st-reward .lift { animation: gTake 300ms cubic-bezier(.5, 0, .8, .4) calc(40ms - var(--t)) both; }
+  .cta--G.st-reward .curtain { animation: curtainIn 260ms cubic-bezier(.2, .8, .2, 1) calc(200ms - var(--t)) both; }
+  .cta--G.st-reward .shadow { animation: fadeOut 220ms linear calc(200ms - var(--t)) both; }
+  .cta--G.st-reward .earn { animation: rollIn 240ms cubic-bezier(.2, .8, .2, 1) calc(560ms - var(--t)) both; }
+  @keyframes gTake { from { transform: scale(1.1); } }
+  /* baja (y falla): la marca cae, la cortina sube y el número vuelve */
+  .cta--G.st-leave .lift { animation: gBack 220ms cubic-bezier(.2, .8, .2, 1) calc(300ms - var(--t)) both; }
+  @keyframes gBack { from { transform: translateY(-150%); } }
+
   /* ══ B · FILO DE LUZ ══════════════════════════════════════════════════════════════════════
      Una placa de bronce oscuro con filete dorado. El número va en dorado junto a la palabra.
      El Aura es la luz que recorre el borde. Al confirmar, la placa se da vuelta. */
@@ -367,8 +400,8 @@
   @keyframes halo { from { opacity: 0; } 20% { opacity: 1; } to { opacity: 0; } }
   @keyframes curtainIn { from { transform: translateY(-101%); } }
   /* baja: la cortina sube y el botón vuelve */
-  .cta--C.st-leave .curtain, .cta--N.st-leave .curtain, .cta--T.st-leave .curtain { animation: curtainOut 220ms cubic-bezier(.5, 0, .8, .4) calc(240ms - var(--t)) both; }
-  .cta--C.st-leave .shadow, .cta--N.st-leave .shadow, .cta--T.st-leave .shadow { animation: fadeIn 220ms linear calc(240ms - var(--t)) both; }
+  .cta--C.st-leave .curtain, .cta--N.st-leave .curtain, .cta--T.st-leave .curtain, .cta--G.st-leave .curtain { animation: curtainOut 220ms cubic-bezier(.5, 0, .8, .4) calc(240ms - var(--t)) both; }
+  .cta--C.st-leave .shadow, .cta--N.st-leave .shadow, .cta--T.st-leave .shadow, .cta--G.st-leave .shadow { animation: fadeIn 220ms linear calc(240ms - var(--t)) both; }
   @keyframes curtainOut { from { transform: none; } }
 
   /* ══ N · SIN AURA (Aura 0, cupo lleno, reservable): el botón de siempre, igual en las tres ══ */
@@ -437,6 +470,7 @@ location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('=
 
 const DIRS = {
   A: { name: 'A · La carga', sub: 'El botón terracota de siempre, con una punta de marfil y oro que lleva el número (el mismo material que tu ficha de Aura). Al tocar, el oro avanza y llena el botón mientras el servidor contesta. Cuando confirma, el "+5" sube a tu ficha y queda "Sumaste ✦5".' },
+  A2: { name: 'A′ · El degradé', sub: 'Sin un botón dentro de otro: el terracota se funde en el marfil del Aura hacia la derecha y el "+5" va escrito sobre esa luz. Mismo comportamiento que A: al soltar, el número sale por arriba, el botón queda en "Sumaste ✦5" y tu contador suma.' },
   B: { name: 'B · Filo de luz', sub: 'Una placa de bronce oscuro con filete dorado y el número dorado junto a la palabra. El Aura es una luz que recorre el borde: da vueltas contadas para invitar y gira mientras espera. Al confirmar, la placa se da vuelta y muestra "Sumaste ✦5".' },
   C: { name: 'C · El relieve', sub: 'El botón terracota con un nicho tallado donde el número va grande y dorado (el "+5" de fondo de hoy, metido adentro del botón). Una luz lo roza para invitar; al tocar se enciende, y al confirmar baja una cortina salvia con "Sumaste ✦5".' },
 }
@@ -468,6 +502,7 @@ const lblHtml = (w) => `<span class="lbl"><span class="clip"><span class="roll">
 const capHtml = (n, ghost) => `<span class="cap${ghost ? ' cap--ghost' : ''}"><span class="clip"><span class="lift">+${n}<i class="spark">✦</i></span></span></span>`
 
 const isFicha = (d) => d === 'A' && S.pa === 'ficha'
+const isQuick = (d) => isFicha(d) || d === 'A2' /* sin carga ni espera */
 const dirName = (d) => (isFicha(d) ? 'A · La ficha que te llevás' : DIRS[d].name)
 const dirSub = (d) => (isFicha(d) ? 'El botón terracota de siempre con el premio engarzado: una ficha del mismo material que tu contador de Aura. Da un saltito para invitar, se despega al apretar y, apenas soltás, te la llevás: sale por arriba, el botón queda en "Sumaste ✦5" y tu contador suma. Sin estado de espera.' : DIRS[d].sub)
 const tokHtml = (n, ghost) => `<span class="tok${ghost ? ' tok--ghost' : ''}">+${n}<i class="spark">✦</i>${ghost ? '' : '<i class="tok__sheen"></i>'}</span>`
@@ -486,6 +521,14 @@ function ctaHtml(d, wide) {
     return `<button type="button" ${cls('N')} aria-label="${w}"><span class="sq"><span class="shadow"></span><span class="body"><span class="mat mat--terra"></span><span class="face face--rest"><span class="lbl">${w}</span></span><span class="dim"></span><span class="curtain">${vasFace(0)}</span></span></span></button>`
   }
   const aria = `aria-label="${w}. Sumás ${n} de Aura"`
+  if (d === 'A2') {
+    return `<button type="button" ${cls('G', ' au')} ${vars} ${aria}><span class="sq"><span class="shadow"></span><span class="ring"></span><span class="body">
+      <span class="mat mat--terra"></span>
+      <span class="gfill" aria-hidden="true"><span class="sheen"></span></span>
+      <span class="face face--rest"><span class="lbl">${w}</span>${capHtml(n, false)}</span>
+      <span class="curtain">${vasFace(n)}</span>
+    </span></span></button>`
+  }
   if (isFicha(d)) {
     return `<button type="button" ${cls('T', ' au')} ${vars} ${aria}><span class="sq"><span class="shadow"></span><span class="ring"></span><span class="body">
       <span class="mat mat--terra"></span>
@@ -572,7 +615,7 @@ async function tap(shot) {
   if (p.ctas[0].classList.contains('st-going') || p.ctas[0].classList.contains('st-reward') || shot.dataset.busy === '1') return
   const my = bump(shot)
   if (kind === 'reservar') { setSt(p.ctas, 'st-press'); await wait(120); setSt(p.ctas, 'st-rest'); toast(shot, 'Te lleva a Reservas, con el horario ya ubicado.', 'info'); return }
-  if (p.ctas[0].classList.contains('cta--T')) {
+  if (p.ctas[0].classList.contains('cta--T') || p.ctas[0].classList.contains('cta--G')) {
     /* La ficha: sin espera. La recompensa del botón arranca al soltar; el contador de Mi Templo late cuando contesta el servidor. */
     shot.dataset.busy = '1'
     setSt(p.ctas, 'st-press'); await wait(110)
@@ -624,7 +667,7 @@ async function applyNavState(shot) {
   if (st === 'reposo') pose(shot, 'st-rest')
   else if (st === 'invitacion') pose(shot, 'st-invite')
   else if (st === 'presion') pose(shot, 'st-press')
-  else if (st === 'espera') pose(shot, shot.querySelector('.cta--T') ? 'st-going' : 'st-hold')
+  else if (st === 'espera') pose(shot, shot.querySelector('.cta--T, .cta--G') ? 'st-going' : 'st-hold')
   else if (st === 'vas') pose(shot, 'st-going')
   else if (st === 'recompensa') { pose(shot, 'st-rest'); await wait(500); tap(shot) }
   else if (st === 'baja') { pose(shot, 'st-going'); await wait(900); leave(shot) }
@@ -650,7 +693,7 @@ function buildStrip(host, d, seq) {
   const au = hasAura()
   host.innerHTML = times.map((t) => {
     let phase = ''
-    if ((seq === 'toque' || seq === 'cola') && isFicha(d)) phase = t < T_PRESS ? 'presión' : t < T_PRESS + 400 ? 'te la llevás' : 'recompensa'
+    if ((seq === 'toque' || seq === 'cola') && isQuick(d)) phase = t < T_PRESS ? 'presión' : t < T_PRESS + 400 ? 'te la llevás' : 'recompensa'
     else if (seq === 'toque' || seq === 'cola') phase = t < T_PRESS ? 'presión' : t < T_PRESS + T_CHARGE ? 'carga' : t < T_OK ? 'espera' : t === T_OK ? 'IMPACTO' : 'recompensa'
     if (seq === 'baja') phase = t < 240 ? 'el Aura cae' : 'vuelve'
     if (seq === 'invitacion') phase = t < 1200 ? 'reposo' : 'invita'
@@ -658,7 +701,7 @@ function buildStrip(host, d, seq) {
   }).join('')
   ;[...host.children].forEach((fr, i) => {
     const t = times[i]
-    if ((seq === 'toque' || seq === 'cola') && isFicha(d)) {
+    if ((seq === 'toque' || seq === 'cola') && isQuick(d)) {
       if (t < T_PRESS) freeze(fr, 'st-press', t, 0, [])
       else freeze(fr, 'st-reward', t - T_PRESS, 0, au ? ['up', 'gain'] : [])
     } else if (seq === 'toque' || seq === 'cola') {
@@ -679,6 +722,9 @@ const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, l
 const mix = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join('') }
 /* [dirección, estado, qué texto, color del texto, fondos posibles (se informa el peor), mínimo exigido] */
 const CONTRAST = [
+  ['A′ · degradé', 'reposo · invitación · presión', 'palabra (blanco sobre terracota; el degradé empieza donde termina la palabra)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
+  ['A′ · degradé', 'reposo · presión', 'número (tinta sobre marfil; el degradé termina antes del número)', '#6a5217', ['#fffdf8', '#f6efdc'], 4.5],
+  ['A′ · degradé', 'invitación', 'número, con el reflejo pasando por detrás', '#6a5217', [mix('#f6efdc', '#d4b46a', .5)], 4.5],
   ['A · ficha', 'reposo · invitación · presión', 'palabra (blanco sobre terracota)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
   ['A · ficha', 'reposo · presión', 'número de la ficha (tinta sobre marfil)', '#6a5217', ['#fffdf8', '#f6efdc'], 4.5],
   ['A · ficha', 'invitación', 'número, con el reflejo pasando por detrás', '#6a5217', [mix('#f6efdc', '#d4b46a', .5)], 4.5],
@@ -722,7 +768,7 @@ function animAudit(probe) {
   const saved = { aura: S.aura, caso: S.caso, pa: S.pa }
   const run = (d, label) => {
     states.forEach((st) => {
-      if (isFicha(d) && +S.aura > 0 && (st === 'st-charge' || st === 'st-hold')) return /* la ficha no tiene carga ni espera */
+      if (isQuick(d) && +S.aura > 0 && (st === 'st-charge' || st === 'st-hold')) return /* la ficha no tiene carga ni espera */
       probe.innerHTML = `<div style="--ps:paused">${chipHtml()}${ctaHtml(d, false)}</div>`
       const cta = probe.querySelector('.cta'), chip = probe.querySelector('.chip')
       cta.classList.remove(...ST); cta.classList.add(st)
@@ -732,7 +778,7 @@ function animAudit(probe) {
       out.push({ label, st, btn: collect(cta), chip: collect(chip) })
     })
   }
-  S.caso = 'abierto'; S.aura = '5'; S.pa = 'ficha'; run('A', 'A · ficha'); S.pa = 'diag'; run('A', 'A · en diagonal'); run('B', 'B'); run('C', 'C'); S.aura = '0'; run('A', 'Sin Aura')
+  S.caso = 'abierto'; S.aura = '5'; S.pa = 'ficha'; run('A', 'A · ficha'); run('A2', 'A′ · degradé'); S.pa = 'diag'; run('A', 'A · en diagonal'); run('B', 'B'); run('C', 'C'); S.aura = '0'; run('A', 'Sin Aura')
   Object.assign(S, saved)
   const okSet = (props) => props.every((p) => p === 'transform' || p === 'opacity')
   const rows = out.map((r) => `<tr><td>${r.label}</td><td>${r.st.replace('st-', '')}</td><td class="tn">${r.btn.count}</td><td>${r.btn.props.join(', ') || '—'}</td><td class="${okSet(r.btn.props) ? 'ok' : 'bad'}">${okSet(r.btn.props) ? 'pasa' : 'NO pasa'}</td><td>${r.chip.props.join(', ') || '—'}</td></tr>`).join('')
@@ -743,7 +789,7 @@ function sizeAudit(probe) {
   const saved = { ...S }, rows = []
   for (const w of ['360', '390', '412']) for (const tz of ['1', '1.3']) for (const caso of ['abierto', 'cupo']) for (const word of ['Voy', 'Me sumo', 'Yo también']) {
     const cells = []
-    for (const [d, pa] of [['A', 'ficha'], ['A', 'diag'], ['B', 'diag'], ['C', 'diag']]) {
+    for (const [d, pa] of [['A', 'ficha'], ['A2', 'ficha'], ['A', 'diag'], ['B', 'diag'], ['C', 'diag']]) {
       Object.assign(S, { w, tz, caso, word, aura: '5', pa })
       probe.innerHTML = phoneHtml(d)
       const foot = probe.querySelector('.foot'), cta = foot.querySelector('.cta'), r = cta.getBoundingClientRect(), fr = foot.getBoundingClientRect()
@@ -759,7 +805,7 @@ function sizeAudit(probe) {
     rows.push(`<tr><td>${w} px</td><td>${tz === '1' ? 'normal' : 'grande (×1,3)'}</td><td>${caso === 'abierto' ? '132 van' : '14 de 20 lugares'}</td><td>${word}</td>${cells.join('')}</tr>`)
   }
   Object.assign(S, saved)
-  return `<table><tr><th>Ancho</th><th>Letra</th><th>Contador</th><th>Palabra</th><th>A · ficha (ancho × alto)</th><th>A · en diagonal</th><th>B</th><th>C</th></tr>${rows.join('')}</table>`
+  return `<table><tr><th>Ancho</th><th>Letra</th><th>Contador</th><th>Palabra</th><th>A · ficha (ancho × alto)</th><th>A′ · degradé</th><th>A · en diagonal</th><th>B</th><th>C</th></tr>${rows.join('')}</table>`
 }
 
 /* ───────── Pantallas ───────── */
@@ -769,7 +815,7 @@ function drawNav() {
   document.getElementById('tabs').innerHTML = TABS.map(([k, t]) => `<button class="vtab ${S.tab === k ? 'on' : ''}" data-k="tab" data-v="${k}">${t}</button>`).join('')
   const c = []
   if (S.tab === 'navegar') c.push(ctl('Estado', 'st', [['reposo', 'Reposo'], ['invitacion', 'Invitación'], ['presion', 'Presión'], ['espera', 'Espera'], ['recompensa', 'Recompensa ▶'], ['vas', 'Confirmado'], ['baja', 'Baja ▶']]))
-  if (S.tab === 'tira') c.push(ctl('Dirección', 'd', [['A', 'A'], ['B', 'B'], ['C', 'C']]))
+  if (S.tab === 'tira') c.push(ctl('Dirección', 'd', [['A', 'A'], ['A2', 'A′'], ['B', 'B'], ['C', 'C']]))
   if (S.tab === 'navegar' || S.tab === 'tira') {
     c.push(ctl('Aura', 'aura', [['0', '0'], ['1', '1'], ['2', '2'], ['5', '5']]))
     c.push(ctl(S.tab === 'navegar' ? 'Palabra en la tarjeta' : 'Palabra', 'word', [['Asisto', 'Asisto'], ['Me sumo', 'Me sumo'], ['Voy', 'Voy'], ['Yo también', 'Yo también']]))
@@ -798,7 +844,7 @@ function draw() {
     root.querySelectorAll('.shot').forEach((shot) => applyNavState(shot))
   }
   if (S.tab === 'tira') {
-    const rows = [['toque', 'El toque (un cuadro cada 70 ms)', isFicha(S.d) ? `El dedo apoya a los 0 ms y suelta a los ${T_PRESS}: ahí mismo sale la ficha, sin esperar al servidor. La ficha de arriba es la de Mi Templo: late cuando el servidor confirma (acá, 450 ms después de soltar) con su animación de siempre.` : `El dedo apoya a los 0 ms y suelta a los ${T_PRESS}. En este ejemplo el servidor contesta a los ${T_OK} ms: ahí cae el impacto. La ficha de arriba es la de Mi Templo y usa su animación de siempre (arranca 450 ms después del impacto, cuando el anillo del botón ya se apagó: nunca hay dos brillos a la vez).`], ['cola', 'La cola (cada 140 ms): la ficha termina de contar', 'El botón ya está quieto; solo se mueve la ficha.'], ['baja', 'La baja (cada 70 ms)', 'Después de confirmar "Darme de baja": la marca de Aura cae, el botón vuelve y la ficha resta sin festejo.'], ['invitacion', 'La invitación (cada 70 ms)', 'Arranca 1,2 segundos después de que la tarjeta entra en pantalla. Se repite cada 5 segundos, 1, 2 o 3 veces según el Aura, y se calma.']]
+    const rows = [['toque', 'El toque (un cuadro cada 70 ms)', isQuick(S.d) ? `El dedo apoya a los 0 ms y suelta a los ${T_PRESS}: ahí mismo sale el premio, sin esperar al servidor. La ficha de arriba es la de Mi Templo: late cuando el servidor confirma (acá, 450 ms después de soltar) con su animación de siempre.` : `El dedo apoya a los 0 ms y suelta a los ${T_PRESS}. En este ejemplo el servidor contesta a los ${T_OK} ms: ahí cae el impacto. La ficha de arriba es la de Mi Templo y usa su animación de siempre (arranca 450 ms después del impacto, cuando el anillo del botón ya se apagó: nunca hay dos brillos a la vez).`], ['cola', 'La cola (cada 140 ms): la ficha termina de contar', 'El botón ya está quieto; solo se mueve la ficha.'], ['baja', 'La baja (cada 70 ms)', 'Después de confirmar "Darme de baja": la marca de Aura cae, el botón vuelve y la ficha resta sin festejo.'], ['invitacion', 'La invitación (cada 70 ms)', 'Arranca 1,2 segundos después de que la tarjeta entra en pantalla. Se repite cada 5 segundos, 1, 2 o 3 veces según el Aura, y se calma.']]
     root.innerHTML = rows.map(([k, h, p]) => `<div class="strip"><h3>${dirName(S.d)} · ${h} · Aura ${S.aura}</h3><p>${p}</p><div class="frames" data-seq="${k}"></div></div>`).join('')
     root.querySelectorAll('.frames').forEach((host) => buildStrip(host, S.d, host.dataset.seq))
   }

@@ -49,6 +49,18 @@ De un análisis externo que Franco trajo (elige A, igual que acá) se tomó un s
 
 Descartado de ese análisis: el botón oscuro como estado confirmado (decisión de Franco: la app ya usa la pastilla salvia para "hecho") y que el "+5" vuele a la ficha (sería un objeto aparte del botón, lo contrario del pedido). Pendiente si algún día se elige B: en reposo muestra "✦5" sin el "+", igual que la marca de confirmado, y por eso puede leerse como "ya hecho".
 
+## Ronda 7 (2026-12-02): A′, el degradé
+
+Idea de Franco: un degradé del terracota al blanco, sin "un botón dentro de otro botón". Está en el sketch como **A′**, al lado de A (son cuatro teléfonos; en pantallas angostas el cuarto baja de fila).
+
+- El terracota se funde en el marfil del Aura hacia la derecha y el "+5 ✦" va escrito sobre esa luz. Un filete dorado fino aparece junto con el marfil y le da borde al extremo claro contra el blanco de la tarjeta.
+- **El degradé es corto: 22 px**, lo que hay entre la palabra y el número. No puede ser más largo: el blanco de la palabra deja de leerse apenas el terracota se aclara (tolera menos de un 5 % de marfil), y el número necesita al menos un 80 % de marfil detrás. Por eso la palabra queda entera sobre terracota (4,93 : 1) y el número entero sobre marfil (6,46 : 1).
+- Mismo comportamiento que A: sin espera; al soltar, el número sale por arriba, baja la cortina salvia con "Sumaste" y entra "✦5". Si el servidor falla, vuelve.
+- Medidas: 10 px más ancho que A con ficha ("Yo también" 182 px contra 172; "Me sumo" 164 contra 155), por el espacio que ocupa el degradé. Todo entra; a 360 px "Yo también" baja de renglón igual que en A.
+- Verificado: reposo, tira del toque, baja, secuencia en vivo con éxito y con falla, solo `transform` y `opacity`. El degradé usa una máscara fija (`mask-image`, con prefijo `-webkit-` para iPhone): falta verla en un iPhone.
+
+A favor de A′: es una sola pieza, más limpia, y no hay riesgo de que se lea como dos botones. En contra: el premio deja de ser un objeto y pasa a ser una zona iluminada del botón; al tocar "sale un número", no "te llevás una ficha". Y el parecido con el contador de Aura es menor (comparten el color, no la forma).
+
 ## Ronda 6 (2026-12-02): sin el aro oscuro de la ficha
 
 Pedido de Franco. La ficha de A ya no lleva el aro oscuro alrededor (el "hueco" de la ronda 5). Queda el filete dorado fino, que es el mismo del contador de Aura, y una sombra suave que la asienta sobre el terracota. Así la ficha y el contador se ven como el mismo objeto. Mirado en reposo y en la tira del toque.
