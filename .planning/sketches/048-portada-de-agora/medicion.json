@@ -1,0 +1,2783 @@
+[
+ {
+  "v": "hoy",
+  "s": "fuera",
+  "w": 360,
+  "alto": 650,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 793,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 41%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 18%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "fuera",
+  "w": 390,
+  "alto": 657,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 754,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 45%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 23%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "fuera",
+  "w": 412,
+  "alto": 765,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 637,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 57%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 41%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "primera",
+  "w": 360,
+  "alto": 650,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 793,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 41%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 18%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "primera",
+  "w": 390,
+  "alto": 657,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 754,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 45%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 23%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "primera",
+  "w": 412,
+  "alto": 765,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 637,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 57%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 41%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "dia2",
+  "w": 360,
+  "alto": 650,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 793,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 41%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 18%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "dia2",
+  "w": 390,
+  "alto": 657,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 754,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 45%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 23%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "dia2",
+  "w": 412,
+  "alto": 765,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 637,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 57%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 41%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "vacia",
+  "w": 360,
+  "alto": 650,
+  "controles": 11,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Av. Diagonal",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)",
+   "Ver la semana pasada"
+  ],
+  "bajoElPliegue": 88,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 86%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "vacia",
+  "w": 390,
+  "alto": 657,
+  "controles": 11,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Av. Diagonal",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)",
+   "Ver la semana pasada"
+  ],
+  "bajoElPliegue": 81,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 87%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "vacia",
+  "w": 412,
+  "alto": 765,
+  "controles": 11,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Av. Diagonal",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)",
+   "Ver la semana pasada"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 100%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "primero",
+  "w": 360,
+  "alto": 650,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 737,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 44%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 20%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "primero",
+  "w": 390,
+  "alto": 657,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 698,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 48%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 25%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "primero",
+  "w": 412,
+  "alto": 765,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 581,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 61%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 45%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ir a mi Perfil"
+  ],
+  "bajoElPliegue": 242,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 100%",
+   "Pasados 18%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "hoy",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ir a mi Perfil"
+  ],
+  "bajoElPliegue": 203,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 100%",
+   "Pasados 30%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "hoy",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ir a mi Perfil"
+  ],
+  "bajoElPliegue": 63,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 100%",
+   "Pasados 84%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "hoy",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "controles": 8,
+  "selectores": 8,
+  "lista": [
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 609,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 60%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 43%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "controles": 8,
+  "selectores": 8,
+  "lista": [
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 593,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 61%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 44%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "controles": 8,
+  "selectores": 8,
+  "lista": [
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 476,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 74%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 63%"
+  ],
+  "filasDelOlimpo": 6,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "nuevo",
+  "w": 360,
+  "alto": 650,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 793,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 41%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 18%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "nuevo",
+  "w": 390,
+  "alto": 657,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 754,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 45%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 23%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "nuevo",
+  "w": 412,
+  "alto": 765,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 637,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 57%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 41%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "reducido",
+  "w": 360,
+  "alto": 650,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 793,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 41%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 18%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "reducido",
+  "w": 390,
+  "alto": 657,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes (asoma)",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 754,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 45%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 23%"
+  ],
+  "filasDelOlimpo": 2,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "hoy",
+  "s": "reducido",
+  "w": 412,
+  "alto": 765,
+  "controles": 10,
+  "selectores": 8,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Semana anterior",
+   "Semana siguiente (apagada)",
+   "Tabla: Aura de la semana",
+   "Tabla: Aura recibida",
+   "Tabla: Aura del mes",
+   "Sede: Mario Bravo",
+   "Sede: Todas las sedes",
+   "Cómo se arma (i)"
+  ],
+  "bajoElPliegue": 637,
+  "bloques": [
+   "Encuentros 100%",
+   "Olimpo 57%",
+   "Período 100%",
+   "Tablas 100%",
+   "Sedes 100%",
+   "Regla 100%",
+   "Lista del Olimpo 41%"
+  ],
+  "filasDelOlimpo": 4,
+  "cortados": [],
+  "seSalen": [
+   "mi"
+  ]
+ },
+ {
+  "v": "A",
+  "s": "fuera",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "fuera",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "fuera",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "primera",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "primera",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "primera",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "dia2",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "dia2",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "dia2",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "vacia",
+  "w": 360,
+  "alto": 650,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "vacia",
+  "w": 390,
+  "alto": 657,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "vacia",
+  "w": 412,
+  "alto": 765,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "primero",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "primero",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "primero",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Ir a mi Perfil (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Ir a mi Perfil (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Ir a mi Perfil (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Entrar al Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Entrar al Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Entrar al Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "nuevo",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "nuevo",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "nuevo",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "reducido",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "reducido",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "A",
+  "s": "reducido",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros",
+   "Entrar al Olimpo (toda la tarjeta)"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Encuentro 100%",
+   "Olimpo del mes 100%",
+   "Tu lugar 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "fuera",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "fuera",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "fuera",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "primera",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "primera",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "primera",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "dia2",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "dia2",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "dia2",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "vacia",
+  "w": 360,
+  "alto": 650,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "vacia",
+  "w": 390,
+  "alto": 657,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "vacia",
+  "w": 412,
+  "alto": 765,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "primero",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "primero",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "primero",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ir a mi Perfil (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ir a mi Perfil (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ir a mi Perfil (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "nuevo",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "nuevo",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "nuevo",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "reducido",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "reducido",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "B",
+  "s": "reducido",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu lugar 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "fuera",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "fuera",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "fuera",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "primera",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "primera",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "primera",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "dia2",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "dia2",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "dia2",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "vacia",
+  "w": 360,
+  "alto": 650,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "vacia",
+  "w": 390,
+  "alto": 657,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "vacia",
+  "w": 412,
+  "alto": 765,
+  "controles": 3,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "primero",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "primero",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "primero",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ir a mi Perfil (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ir a mi Perfil (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ir a mi Perfil (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "controles": 2,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Encuentros que ya pasaron"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Sin encuentros 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "nuevo",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "nuevo",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "nuevo",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "reducido",
+  "w": 360,
+  "alto": 650,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "reducido",
+  "w": 390,
+  "alto": 657,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ },
+ {
+  "v": "C",
+  "s": "reducido",
+  "w": 412,
+  "alto": 765,
+  "controles": 4,
+  "selectores": 0,
+  "lista": [
+   "Ver el Olimpo (toda la tarjeta)",
+   "Abrir el encuentro",
+   "Asisto",
+   "Ver los encuentros"
+  ],
+  "bajoElPliegue": 0,
+  "bloques": [
+   "Olimpo del mes 100%",
+   "Tu Aura del mes 100%",
+   "Tu lugar 100%",
+   "Los tres primeros 100%",
+   "Encuentro 100%"
+  ],
+  "filasDelOlimpo": 0,
+  "cortados": [],
+  "seSalen": []
+ }
+]
