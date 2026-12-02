@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 047 · El Aura en el botón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Geologica:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<style>
+  /* ════════ Página del sketch (no es parte del diseño) ════════ */
+  * { box-sizing: border-box; }
+  :root { --t: 0ms; --tw: 0ms; --ps: running; }
+  body { margin: 0; padding-top: 128px; background: #e3ddd3; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  button { font-family: inherit; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; display: inline-block; white-space: nowrap; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font: 12.5px system-ui, sans-serif; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .row + .row { margin-top: 8px; }
+  .vtab { border: 1px solid #d9cfc1; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; color: #3d3732; cursor: pointer; }
+  .vtab.on { background: #96593a; border-color: #96593a; color: #fff; }
+  .ctl { display: inline-flex; align-items: center; gap: 4px; color: #6b6459; flex-wrap: wrap; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; cursor: pointer; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  .stage { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; padding: 18px 12px 30px; }
+  .colx > h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; }
+  .colx > p.sub { margin: 0 auto 12px; font: 12px/1.45 system-ui; color: #5f584d; text-align: center; min-height: 70px; max-width: 380px; }
+  .again { display: block; margin: 10px auto 0; border: 0; background: none; color: #96593a; font: 600 12.5px system-ui; text-decoration: underline; cursor: pointer; }
+  .notes { max-width: 1040px; margin: 0 auto 60px; padding: 0 16px; font: 13.5px/1.55 system-ui; color: #4a443b; }
+  .notes h2 { font: 700 16px system-ui; margin: 22px 0 6px; color: #2c2318; }
+  .notes table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; background: #fff; border-radius: 10px; overflow: hidden; }
+  .notes th, .notes td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid #eee4d6; font-size: 13px; }
+  .notes th { background: #f6efe4; font-weight: 700; }
+  .notes td.tn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ok { color: #3b7249; font-weight: 700; } .bad { color: #b34a4a; font-weight: 700; } .warn { color: #7d6520; font-weight: 700; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+  .w { font: 800 14px 'Montserrat', sans-serif; color: #7e4529; white-space: nowrap; }
+
+  /* ════════ Recorte de teléfono ════════ */
+  .shot { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 8px #1d1a17, 0 16px 40px rgba(0,0,0,.22); background: #f2ede5; margin: 0 auto; --tz: 1; }
+  .appbar { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); color: #fff; font: 700 15px 'Cinzel', serif; letter-spacing: .12em; }
+  .appbar .sp { flex: 1; } .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; }
+  .mth { display: flex; align-items: center; gap: 12px; padding: 12px 16px 14px; background: linear-gradient(135deg, #96593a 0%, #b89b5e 100%); color: #fff; }
+  .mth .ph { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #f0d58f; }
+  .mth .ph svg { width: 100%; height: 100%; display: block; }
+  .mth h1 { margin: 0; font: 600 calc(21px * var(--tz)) 'Montserrat', sans-serif; }
+  .mth .hs { margin: 1px 0 0; font-size: calc(12.5px * var(--tz)); opacity: .92; }
+  .mth .sp { flex: 1; }
+  .pbody { padding: 16px; }
+  .cap-t { margin: 16px 0 6px; font: 700 11px system-ui; letter-spacing: .06em; text-transform: uppercase; color: #6b6459; }
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 20; padding: 10px 14px; border-radius: 8px; background: #3b7249; color: #fff; font-size: 13.5px; line-height: 1.35; transform: translateY(160%); transition: transform .25s; }
+  .toast.on { transform: none; } .toast.neg { background: #b34a4a; } .toast.info { background: #6b6459; }
+
+  /* ════════ Ficha de Aura del encabezado: copia de AuraChip.vue (valores reales) ════════ */
+  .chip { position: relative; flex: none; display: block; min-height: 44px; padding: 2px; border: 0; border-radius: 16px; background: linear-gradient(125deg, #b8954a 0%, #e6cf8e 30%, #fff6da 48%, #e6cf8e 64%, #b8954a 100%); box-shadow: 0 6px 16px rgba(60,40,15,.22); --n: 5; --step: 220ms; }
+  .chip__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 80px; padding: 8px 16px; border-radius: 14px; background: linear-gradient(180deg, #fffdf8, #f6efdc); }
+  .chip__num { display: block; height: 1em; overflow: hidden; font: 800 calc(22px * var(--tz, 1))/1 'Montserrat', sans-serif; color: #6a5217; font-variant-numeric: tabular-nums; }
+  .chip__reel { display: flex; flex-direction: column; }
+  .chip__reel span { display: block; height: 1em; }
+  .chip__label { margin-top: 4px; font: 700 calc(11px * var(--tz, 1)) 'Cinzel', serif; letter-spacing: .18em; text-transform: uppercase; color: #7d6520; white-space: nowrap; }
+  .chip__label i { font-style: normal; color: #c9a227; }
+  .chip__plus { position: absolute; top: 4px; left: 50%; z-index: 5; font: 800 20px 'Montserrat', sans-serif; color: #f0d58f; text-shadow: 0 1px 3px rgba(44,35,24,.85); pointer-events: none; transform: translateX(-50%); opacity: 0; }
+  .chip.up .chip__reel { transform: translateY(calc(-1em * var(--n))); }
+  /* Lo que ya existe en la app: latido de 1,1 s y "+N" que sube 1,4 s. Arranca 450 ms después del impacto. */
+  .chip.gain { animation: chipPulse 1.1s ease-out calc(450ms - var(--t)) both; }
+  .chip.gain .chip__plus { animation: chipRise 1.4s ease-out calc(450ms - var(--t)) both; }
+  .chip.gain .chip__reel { animation: chipCount calc(var(--step) * var(--n)) steps(var(--n), jump-end) calc(450ms - var(--t)) both; }
+  .chip.loss .chip__reel { animation: chipBack 1ms steps(1, jump-end) calc(240ms - var(--t)) both; }
+  @keyframes chipPulse {
+    0% { transform: scale(1); box-shadow: 0 6px 16px rgba(60,40,15,.22), 0 0 0 0 rgba(240,213,143,.9); }
+    30% { transform: scale(1.09); box-shadow: 0 6px 16px rgba(60,40,15,.22), 0 0 0 10px rgba(240,213,143,0); }
+    100% { transform: scale(1); box-shadow: 0 6px 16px rgba(60,40,15,.22), 0 0 0 0 rgba(240,213,143,0); }
+  }
+  @keyframes chipRise { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px); } }
+  @keyframes chipCount { from { transform: none; } }
+  @keyframes chipBack { from { transform: translateY(calc(-1em * var(--n))); } }
+
+  /* ════════ Tarjeta del encuentro (fase 219): valores de EncuentroCard.vue ════════ */
+  .card { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); overflow: hidden; }
+  .card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 0; }
+  .kicker { font: 800 calc(13px * var(--tz))/1.25 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .when { font-size: calc(13px * var(--tz)); color: #6b6459; white-space: nowrap; }
+  .card__body { display: flex; gap: 12px; padding: 8px 16px 12px; }
+  .thumb { position: relative; flex: none; width: 80px; height: 80px; border-radius: 12px; overflow: hidden; background: #2c2318; }
+  .thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .badge { position: absolute; top: 8px; left: 8px; min-width: 44px; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); text-align: center; }
+  .badge i { display: block; padding: 0 4px; background: #96593a; color: #fff; font: 700 13px/18px 'Geologica', sans-serif; text-transform: uppercase; font-style: normal; }
+  .badge b { display: block; color: #2c2318; font: 700 15px/22px 'Geologica', sans-serif; }
+  .info { flex: 1; min-width: 0; }
+  .info h3 { margin: 0; font: 700 calc(18px * var(--tz))/1.25 'Geologica', sans-serif; color: #2c2318; }
+  .info p { margin: 4px 0 0; display: flex; align-items: center; gap: 4px; font-size: calc(13px * var(--tz)); line-height: 1.4; color: #5f584d; }
+  .info p .mi { font-size: 16px; color: #96593a; }
+  /* El pie: SIN el degradé dorado ni el "+N" de fondo de la 220.1. El único dorado es el del botón. */
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 8px 12px 12px 16px; border-top: 1px solid #f0e8dc; }
+  .faces { display: flex; flex: none; }
+  .faces span { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff; }
+  .faces span + span { margin-left: -8px; }
+  .faces svg { width: 100%; height: 100%; display: block; }
+  /* Mínimo de 4,6 em: si el contador no entra en dos renglones al lado del botón, el botón baja al renglón siguiente (letra grande). */
+  .counter { flex: 1 1 0; min-width: 4.6em; display: flex; flex-direction: column; font-size: calc(13px * var(--tz)); line-height: 1.4; color: #5f584d; }
+  .counter b { font-size: calc(15px * var(--tz)); font-weight: 700; color: #2c2318; }
+  .bar { margin: 6px -16px -16px; padding: 8px 16px 16px; background: #f2ede5; border-top: 1px solid #e5dbcd; }
+  .bar__note { margin: 8px 0 0; text-align: center; font-size: calc(13px * var(--tz)); color: #5f584d; }
+  .bar__note i { font-style: normal; color: #c9a227; } .bar__note b { color: #7d6520; }
+  .bar__link { display: none; margin: 8px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #96593a; font: 600 calc(14px * var(--tz)) 'Geologica', sans-serif; text-decoration: underline; cursor: pointer; }
+  .shot.is-going .bar__link { display: block; } .shot.is-going .bar__note { display: none; }
+
+  /* ═══════════════════════════════════════════════════════════════════════════════════════
+     EL BOTÓN. Todo lo que sigue es el diseño. Regla de animación: solo `transform` y `opacity`.
+     Cada estado tiene su POSE (estilo base) y una animación de ENTRADA hacia esa pose. Con
+     movimiento reducido las animaciones se apagan y queda la pose: nunca falta información.
+     Los retrasos son `calc(X - var(--t))`: en vivo --t vale 0; en la tira de cuadros cada cuadro
+     fija --t y pausa, así el cuadro es exactamente lo que dibuja el navegador en ese instante.
+     ═══════════════════════════════════════════════════════════════════════════════════════ */
+  .cta { position: relative; flex: none; display: inline-grid; min-width: 96px; min-height: 44px; margin-left: auto; padding: 0; border: 0; border-radius: 10px; background: none; color: #fff; font: 600 calc(15px * var(--tz, 1))/1.2 'Geologica', sans-serif; letter-spacing: .3px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    --n: 5; --inv: 3; --rsx: 1.08; --rsy: 1.3;
+    --bump: calc(1.012 + .008 * var(--n)); --ro: calc(.2 + .15 * var(--n)); --fo: calc(.15 * var(--n)); }
+  .cta--wide { display: grid; width: 100%; min-height: 48px; margin: 0; --rsx: 1.035; }
+  .cta:focus-visible { outline: 2px solid #96593a; outline-offset: 3px; }
+  .cta *, .chip, .chip * { animation-play-state: var(--ps) !important; }
+  .sq { position: relative; display: grid; }
+  .sq > * { grid-area: 1 / 1; }
+  .shadow { border-radius: 10px; box-shadow: 0 4px 14px rgba(126,69,41,.45); pointer-events: none; }
+  .ring { border-radius: 10px; border: 2px solid #d4b46a; box-shadow: 0 0 10px rgba(212,180,106,.7); opacity: 0; pointer-events: none; }
+  .body { position: relative; display: grid; overflow: hidden; border-radius: 10px; }
+  .body > * { grid-area: 1 / 1; position: relative; }
+  .mat { pointer-events: none; }
+  .mat--terra { background: linear-gradient(135deg, #a35f3c, #7e4529); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  .mat--sage { z-index: 3; background: #e9f0e6; opacity: 0; }
+  .face { display: flex; align-items: center; min-height: 44px; white-space: nowrap; }
+  .cta--wide .face { min-height: 48px; }
+  .lbl { flex: 1 1 auto; display: flex; justify-content: center; }
+  .clip { display: inline-flex; overflow: hidden; padding: 2px 0; }
+  .roll, .lift { display: inline-flex; align-items: center; gap: 2px; }
+  .spark { display: inline-block; font-style: normal; }
+
+  /* Confirmado: la pastilla salvia de siempre ("Vas"), con el Aura ganada adentro. */
+  .face--vas { z-index: 4; justify-content: center; gap: 8px; padding: 0 14px; color: #3f6a47; font-size: calc(14px * var(--tz, 1)); letter-spacing: 0; }
+  .lblv { display: inline-flex; align-items: center; gap: 6px; }
+  .lblv .mi { font-size: calc(18px * var(--tz, 1)); }
+  .earn { display: inline-flex; align-items: center; gap: 2px; font: 800 calc(13px * var(--tz, 1))/1.2 'Montserrat', sans-serif; color: #7d6520; }
+  .earn .spark { font-size: .8em; }
+  .face--wait { z-index: 4; justify-content: center; gap: 6px; padding: 0 12px; color: #5f584d; font-size: calc(14px * var(--tz, 1)); letter-spacing: 0; }
+  .face--wait .mi { font-size: calc(18px * var(--tz, 1)); color: #96593a; }
+
+  /* ── Comunes a los tres: presión, golpe, anillo ── */
+  .cta.st-press .sq { transform: scale(.97); animation: pressIn 100ms ease-out calc(0ms - var(--t)) both; }
+  .cta.st-charge .sq { animation: pressOut 180ms cubic-bezier(.2, 1.3, .4, 1) calc(0ms - var(--t)) both; }
+  .cta.st-reward .shadow, .cta.st-going .shadow { opacity: 0; }
+  .cta.st-reward .mat--sage, .cta.st-going .mat--sage { opacity: 1; }
+  .cta.au.st-reward .sq { animation: bump 400ms cubic-bezier(.2, 1.3, .4, 1) calc(0ms - var(--t)) both; }
+  .cta.au.st-reward .ring { animation: ring 520ms ease-out calc(0ms - var(--t)) both; }
+  .cta.st-going .earn .spark, .cta.st-reward .earn .spark { animation: twinkle 450ms cubic-bezier(.3, 1.6, .5, 1) calc(780ms - var(--t)) both; }
+  .cta.st-going .earn .spark { animation: none; }
+  .cta.st-leave .earn { animation: drop 240ms cubic-bezier(.5, 0, .8, .4) calc(0ms - var(--t)) both; }
+  .cta.st-leave .sq { animation: settle 460ms ease-out calc(0ms - var(--t)) both; }
+  @keyframes pressIn { from { transform: none; } }
+  @keyframes pressOut { from { transform: scale(.97); } }
+  @keyframes bump { from { transform: scale(1); } 35% { transform: scale(var(--bump)); } to { transform: scale(1); } }
+  @keyframes ring { from { opacity: var(--ro); transform: scale(1); } to { opacity: 0; transform: scale(var(--rsx), var(--rsy)); } }
+  @keyframes twinkle { from { transform: scale(1) rotate(0); } 40% { transform: scale(1.5) rotate(45deg); } to { transform: scale(1) rotate(90deg); } }
+  @keyframes drop { from { transform: none; } to { transform: translateY(130%); } }
+  @keyframes settle { 0%, 52% { transform: none; } 52.1% { transform: scale(.97); } 100% { transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes fadeOut { from { opacity: 1; } }
+  @keyframes rollIn { from { transform: translateY(130%); } }
+  @keyframes rollOut { from { transform: none; } to { transform: translateY(-130%); } }
+
+  /* ══ A · LA CARGA ═════════════════════════════════════════════════════════════════════════
+     El botón terracota de siempre con una punta de marfil y oro (el material de la ficha de
+     Aura). La punta es la parte visible de una capa de oro del ancho del botón: cargar = esa
+     capa avanza. Adentro lleva una copia de la palabra en tinta, quieta: cada letra se lee en
+     blanco sobre terracota o en tinta sobre marfil, nunca en una mezcla. */
+  .cta--A { --capw: calc(2.6em + 22px); }
+  .cta--A .face--rest, .face--ink { padding: 0 14px 0 18px; gap: 12px; }
+  .cta--A .face--rest { z-index: 1; }
+  .face--ink { color: #6a5217; }
+  .cap { flex: none; width: 2.6em; display: inline-flex; justify-content: center; font: 800 1em/1.2 'Montserrat', sans-serif; letter-spacing: 0; color: #6a5217; }
+  .cap .spark { font-size: .72em; color: #c9a227; }
+  .cap--ghost { visibility: hidden; }
+  .fill { z-index: 2; display: grid; margin-left: -12px; background: linear-gradient(180deg, #fffdf8, #f6efdc); clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); transform: translateX(calc(100% - var(--capw))); }
+  .fill::before { content: ''; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 14px; background: linear-gradient(90deg, #d9bf74, rgba(217,191,116,0)); }
+  .fill__in { position: relative; display: grid; padding-left: 12px; transform: translateX(calc(-100% + var(--capw))); }
+  .fill__in > * { grid-area: 1 / 1; position: relative; }
+  /* Ojo: un hijo absoluto de una grilla con `grid-area` se ubica contra su celda (la caja del botón), no contra el relleno. */
+  .fillet { position: absolute; inset: 0; border-radius: 10px; box-shadow: inset 0 0 0 1.5px #d9bf74; }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  .sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent calc(50% - 13px), rgba(212,180,106,.5) 50%, transparent calc(50% + 13px)); transform: translateX(70%); }
+  .cta--A .lblv, .cta--A .earn { transform: translateY(130%); }
+  /* poses */
+  .cta--A.st-charge .fill, .cta--A.st-hold .fill, .cta--A.st-reward .fill, .cta--A.st-going .fill,
+  .cta--A.st-charge .fill__in, .cta--A.st-hold .fill__in, .cta--A.st-reward .fill__in, .cta--A.st-going .fill__in { transform: none; }
+  .cta--A.st-reward .lift, .cta--A.st-going .lift, .cta--A.st-reward .face--ink .roll, .cta--A.st-going .face--ink .roll { transform: translateY(-130%); }
+  .cta--A.st-reward .lblv, .cta--A.st-going .lblv, .cta--A.st-reward .earn, .cta--A.st-going .earn { transform: none; }
+  /* invitación: la chispa titila y un reflejo cruza SOLO la punta; --inv veces y se calma */
+  .cta--A.st-invite .cap .spark { animation: capTw 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  .cta--A.st-invite .sheen { animation: capSheen 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  @keyframes capTw { 0% { transform: scale(1) rotate(0); animation-timing-function: cubic-bezier(.3, 1.6, .5, 1); } 4% { transform: scale(1.5) rotate(45deg); animation-timing-function: ease-out; } 10%, 100% { transform: scale(1) rotate(90deg); } }
+  @keyframes capSheen { 0% { transform: translateX(calc(50% - var(--capw) - 18px)); animation-timing-function: ease-in-out; } 14%, 100% { transform: translateX(calc(50% + 18px)); } }
+  /* carga (320 ms) y espera */
+  .cta--A.st-charge .fill { animation: aCharge 320ms cubic-bezier(.3, 0, .2, 1) calc(0ms - var(--t)) both; }
+  .cta--A.st-charge .fill__in { animation: aChargeIn 320ms cubic-bezier(.3, 0, .2, 1) calc(0ms - var(--t)) both; }
+  .cta--A.st-hold .sheen { animation: aSweep 1100ms ease-in-out calc(0ms - var(--t)) infinite both; }
+  .cta--A.st-hold .cap .spark { animation: breath 550ms ease-in-out calc(0ms - var(--t)) infinite alternate both; }
+  @keyframes aCharge { from { transform: translateX(calc(100% - var(--capw))); } }
+  @keyframes aChargeIn { from { transform: translateX(calc(-100% + var(--capw))); } }
+  @keyframes aSweep { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+  @keyframes breath { from { opacity: 1; } to { opacity: .35; } }
+  /* falla: el oro vuelve a la punta */
+  .cta--A.st-fail .fill { animation: aBack 240ms cubic-bezier(.5, 0, .8, .4) calc(0ms - var(--t)) both; }
+  .cta--A.st-fail .fill__in { animation: aBack 240ms cubic-bezier(.5, 0, .8, .4) calc(0ms - var(--t)) both; }
+  @keyframes aBack { from { transform: none; } }
+  /* recompensa */
+  .cta--A.st-reward .flash { animation: flash 240ms ease-out calc(0ms - var(--t)) both; }
+  .cta--A.st-reward .lift { animation: rollOutUp 300ms cubic-bezier(.5, 0, .8, .4) calc(60ms - var(--t)) both; }
+  /* La palabra vieja sale por arriba y "Vas" entra por abajo con el MISMO reloj y la misma curva: como un contador, nunca se pisan. */
+  .cta--A.st-reward .face--ink .roll { animation: rollOutUp 200ms cubic-bezier(.4, 0, .2, 1) calc(200ms - var(--t)) both; }
+  .cta--A.st-reward .mat--sage { animation: fadeIn 220ms linear calc(400ms - var(--t)) both; }
+  .cta--A.st-reward .shadow { animation: fadeOut 220ms linear calc(400ms - var(--t)) both; }
+  .cta--A.st-reward .lblv { animation: rollIn 200ms cubic-bezier(.4, 0, .2, 1) calc(200ms - var(--t)) both; }
+  .cta--A.st-reward .earn { animation: rollIn 240ms cubic-bezier(.2, .8, .2, 1) calc(560ms - var(--t)) both; }
+  @keyframes flash { from { opacity: 0; } 25% { opacity: var(--fo); } to { opacity: 0; } }
+  @keyframes rollOutUp { from { transform: none; } }
+  /* baja: la marca de Aura cae; a los 240 ms el botón vuelve de un corte (sin fundido: no hay instante ilegible) */
+  .cta--A.st-leave .mat--sage { animation: fadeOut 1ms steps(1, jump-end) calc(240ms - var(--t)) both; }
+  .cta--A.st-leave .shadow { animation: fadeIn 1ms steps(1, jump-end) calc(240ms - var(--t)) both; }
+  .cta--A.st-leave .lblv { animation: keepHere 1ms steps(1, jump-end) calc(240ms - var(--t)) both; }
+  .cta--A.st-leave .fill { animation: keepHere 1ms steps(1, jump-end) calc(240ms - var(--t)) both; }
+  @keyframes keepHere { from { transform: none; } }
+
+  /* ══ B · FILO DE LUZ ══════════════════════════════════════════════════════════════════════
+     Una placa de bronce oscuro con filete dorado. El número va en dorado junto a la palabra.
+     El Aura es la luz que recorre el borde. Al confirmar, la placa se da vuelta. */
+  .cta--B { --arc: calc(36deg + 12deg * var(--n)); }
+  .cta--B .sq { perspective: 500px; }
+  .flip { position: relative; display: grid; }
+  .flip > * { grid-area: 1 / 1; }
+  .flip--back { transform: rotateX(-90deg); }
+  .cta--B.st-reward .flip--front, .cta--B.st-going .flip--front { transform: rotateX(90deg); }
+  .cta--B.st-reward .flip--back, .cta--B.st-going .flip--back { transform: none; }
+  .body .rim { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background: linear-gradient(135deg, #b8954a, #6b5220 50%, #a8843a); }
+  .rim__light { position: absolute; left: 50%; top: 50%; width: 170%; aspect-ratio: 1; background: conic-gradient(from 0deg, transparent 0deg, transparent calc(360deg - var(--arc)), #f5dd7e calc(360deg - var(--arc) * .45), #fff6da calc(360deg - var(--arc) * .12), transparent 360deg); transform: translate(-50%, -50%); opacity: 0; }
+  .rim__full { position: absolute; inset: 0; background: linear-gradient(125deg, #e6cf8e, #fff6da 48%, #e6cf8e); opacity: 0; }
+  .body .plate { position: absolute; inset: 2px; border-radius: 8px; background: linear-gradient(135deg, #3a2e20, #2c2318); box-shadow: inset 0 1px 0 rgba(240,230,214,.12); }
+  /* La misma luz, difusa, se asoma 6 px hacia adentro de la placa (una máscara fija la recorta en aro): nunca pasa por detrás de la letra. */
+  .body .rimglow { position: absolute; inset: 2px; padding: 6px; overflow: hidden; border-radius: 8px; opacity: .55; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+  .rimglow .rim__light { filter: blur(5px); }
+  .plate__glow { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 150% at 82% 50%, rgba(212,180,106,.3), transparent 62%); opacity: 0; }
+  .cta--B .face--rest { justify-content: center; gap: 8px; padding: 0 18px; color: #f0e6d6; }
+  .cta--B .face--rest .lbl { flex: none; }
+  .num { display: inline-flex; align-items: center; gap: 2px; font: 800 1em/1.2 'Montserrat', sans-serif; letter-spacing: 0; color: #f0d58f; }
+  .num .spark { font-size: .72em; }
+  .bodyv { background: #e9f0e6; }
+  .cta--B.st-reward .shadow, .cta--B.st-going .shadow { opacity: 1; } /* la sombra es de la cara de bronce y gira con ella */
+  /* invitación: la luz da una vuelta, --inv veces, y se apaga */
+  .cta--B.st-invite .rim__light { animation: rimLap 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  @keyframes rimLap { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-30deg); animation-timing-function: ease-in-out; } 2% { opacity: 1; } 26% { opacity: 1; } 28%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(330deg); } }
+  /* espera: la luz gira sin parar (es el "cargando") y la placa entra en calor */
+  .cta--B.st-charge .rim__light, .cta--B.st-hold .rim__light { opacity: 1; animation: rimSpin 900ms linear calc(0ms - var(--tw)) infinite both; }
+  .cta--B.st-charge .plate__glow, .cta--B.st-hold .plate__glow { opacity: 1; }
+  .cta--B.st-charge .plate__glow { animation: fadeIn 320ms ease-out calc(0ms - var(--t)) both; }
+  @keyframes rimSpin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+  .cta--B.st-fail .plate__glow { animation: fadeOut 240ms ease-in calc(0ms - var(--t)) both; }
+  /* recompensa: todo el filete se enciende, el número salta, la placa gira */
+  .cta--B.st-reward .rim__full { animation: rimFlash 300ms ease-out calc(0ms - var(--t)) both; }
+  .cta--B.st-reward .plate__glow { animation: rimFlash 300ms ease-out calc(0ms - var(--t)) both; }
+  .cta--B.st-reward .num { animation: pop 450ms cubic-bezier(.3, 1.6, .5, 1) calc(0ms - var(--t)) both; }
+  .cta--B.st-reward .flip--front { animation: flipOut 150ms cubic-bezier(.5, 0, 1, .6) calc(300ms - var(--t)) both; }
+  .cta--B.st-reward .flip--back { animation: flipIn 240ms cubic-bezier(.2, 1.3, .4, 1) calc(450ms - var(--t)) both; }
+  @keyframes rimFlash { from { opacity: 0; } 27% { opacity: 1; } to { opacity: 1; } }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-6deg); } 100% { transform: scale(1); } }
+  @keyframes flipOut { from { transform: rotateX(0deg); } }
+  @keyframes flipIn { from { transform: rotateX(-90deg); } }
+  /* baja */
+  .cta--B.st-leave .flip--back { animation: flipAway 140ms cubic-bezier(.5, 0, 1, .6) calc(240ms - var(--t)) both; }
+  .cta--B.st-leave .flip--front { animation: flipIn 220ms cubic-bezier(.2, 1.3, .4, 1) calc(380ms - var(--t)) both; }
+  @keyframes flipAway { from { transform: none; } to { transform: rotateX(90deg); } }
+
+  /* ══ C · EL RELIEVE ═══════════════════════════════════════════════════════════════════════
+     El botón terracota con un nicho tallado donde el número va grande y dorado (el "+N" de
+     fondo de la 220.1, metido en el botón). La luz lo roza para invitar; al tocar se enciende. */
+  .cta--C .face--rest { z-index: 1; padding: 0 0 0 18px; gap: 14px; }
+  .niche { flex: none; align-self: stretch; position: relative; display: grid; place-items: center; width: 3.7em; overflow: hidden; background: linear-gradient(180deg, #4f260e, #643418); box-shadow: inset 0 3px 5px rgba(0,0,0,.5), inset 2px 0 3px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,246,218,.14); }
+  .niche > * { grid-area: 1 / 1; }
+  .niche__sink { position: absolute; inset: 0; box-shadow: inset 0 6px 9px rgba(0,0,0,.6); opacity: 0; }
+  .niche__halo { position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(240,213,143,.18), transparent); opacity: 0; }
+  .niche__rake { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,246,218,.14) 50%, transparent 70%); transform: translateX(100%); }
+  .niche__pop, .niche__rise { display: grid; }
+  .niche__rise > * { grid-area: 1 / 1; }
+  .niche__num, .niche__lit { display: inline-flex; align-items: flex-start; font: 800 calc(24px * var(--tz, 1))/1 'Montserrat', sans-serif; letter-spacing: -.04em; }
+  .niche__num { color: #d4b46a; text-shadow: 0 1px 0 rgba(255,246,218,.22), 0 -1px 1px rgba(0,0,0,.6); }
+  .niche__lit { color: #fff1c4; text-shadow: 0 0 7px rgba(240,213,143,.9); opacity: 0; }
+  .niche .spark { font-size: .45em; margin: .12em 0 0 2px; letter-spacing: 0; }
+  .curtain { z-index: 5; display: grid; background: #e9f0e6; transform: translateY(-101%); }
+  .curtain > * { grid-area: 1 / 1; }
+  .curtain--sand { background: #f3ede4; }
+  .cta.st-reward .curtain, .cta.st-going .curtain { transform: none; }
+  /* Ya confirmado (pose quieta): lo de abajo de la cortina se apaga para que no asome en las esquinas redondeadas. */
+  .cta--C.st-going .mat--terra, .cta--C.st-going .face--rest, .cta--N.st-going .mat--terra, .cta--N.st-going .face--rest { opacity: 0; }
+  /* invitación: la luz roza el nicho y el número se enciende mientras pasa */
+  .cta--C.st-invite .niche__rake { animation: rake 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  .cta--C.st-invite .niche__lit { animation: litPass 5s linear calc(1200ms - var(--t)) var(--inv) both; }
+  @keyframes rake { 0% { transform: translateX(-100%); animation-timing-function: ease-in-out; } 22%, 100% { transform: translateX(100%); } }
+  @keyframes litPass { 0% { opacity: 0; } 4% { opacity: 1; } 18% { opacity: 1; } 26%, 100% { opacity: 0; } }
+  /* presión y espera */
+  .cta--C.st-press .niche__sink { opacity: 1; animation: fadeIn 100ms ease-out calc(0ms - var(--t)) both; }
+  .cta--C.st-charge .niche__lit, .cta--C.st-hold .niche__lit { opacity: .8; }
+  .cta--C.st-charge .niche__lit { animation: fadeIn 320ms ease-out calc(0ms - var(--t)) both; }
+  .cta--C.st-hold .niche__lit { animation: litBreath 550ms ease-in-out calc(0ms - var(--t)) infinite alternate both; }
+  @keyframes litBreath { from { opacity: .8; } to { opacity: .35; } }
+  .cta--C.st-fail .niche__lit { animation: litOff 240ms ease-in calc(0ms - var(--t)) both; }
+  @keyframes litOff { from { opacity: .8; } }
+  /* recompensa: se enciende del todo, salta, sube y baja la cortina salvia */
+  .cta--C.st-reward .niche__lit { opacity: 1; animation: litUp 80ms ease-out calc(0ms - var(--t)) both; }
+  .cta--C.st-reward .niche__halo { animation: halo 500ms ease-out calc(0ms - var(--t)) both; }
+  .cta--C.st-reward .niche__pop { animation: pop 450ms cubic-bezier(.3, 1.6, .5, 1) calc(0ms - var(--t)) both; }
+  .cta--C.st-reward .niche__rise { animation: rollOut 200ms cubic-bezier(.5, 0, .8, .4) calc(240ms - var(--t)) both; }
+  .cta--C.st-reward .curtain { animation: curtainIn 260ms cubic-bezier(.2, .8, .2, 1) calc(380ms - var(--t)) both; }
+  .cta--C.st-reward .shadow { animation: fadeOut 220ms linear calc(380ms - var(--t)) both; }
+  @keyframes litUp { from { opacity: .8; } }
+  @keyframes halo { from { opacity: 0; } 20% { opacity: 1; } to { opacity: 0; } }
+  @keyframes curtainIn { from { transform: translateY(-101%); } }
+  /* baja: la cortina sube y el botón vuelve */
+  .cta--C.st-leave .curtain, .cta--N.st-leave .curtain { animation: curtainOut 220ms cubic-bezier(.5, 0, .8, .4) calc(240ms - var(--t)) both; }
+  .cta--C.st-leave .shadow, .cta--N.st-leave .shadow { animation: fadeIn 220ms linear calc(240ms - var(--t)) both; }
+  @keyframes curtainOut { from { transform: none; } }
+
+  /* ══ N · SIN AURA (Aura 0, cupo lleno, reservable): el botón de siempre, igual en las tres ══ */
+  .cta--N .face--rest { z-index: 1; justify-content: center; gap: 6px; padding: 0 20px; }
+  .cta--N .face--rest .lbl { flex: none; }
+  .cta--N .face--rest .mi { font-size: calc(18px * var(--tz, 1)); }
+  .dim { z-index: 2; background: #2c2318; opacity: 0; }
+  .cta--N.st-charge .dim, .cta--N.st-hold .dim { opacity: .16; }
+  .cta--N.st-charge .dim { animation: fadeIn 200ms ease-out calc(0ms - var(--t)) both; }
+  .cta--N.st-hold .dim { animation: dimBreath 550ms ease-in-out calc(0ms - var(--t)) infinite alternate both; }
+  @keyframes dimBreath { from { opacity: .16; } to { opacity: .04; } }
+  .cta--N.st-fail .dim { animation: dimOff 240ms ease-in calc(0ms - var(--t)) both; }
+  @keyframes dimOff { from { opacity: .16; } }
+  .cta--N.st-reward .curtain { animation: curtainIn 260ms cubic-bezier(.2, .8, .2, 1) calc(0ms - var(--t)) both; }
+  .cta--N.st-reward .shadow { animation: fadeOut 220ms linear calc(0ms - var(--t)) both; }
+  .cta--sec { color: #96593a; }
+  .cta--sec .mat--terra { background: #fff; box-shadow: inset 0 0 0 1.5px #96593a; }
+  .cta--sec .shadow { visibility: hidden; }
+  .cta--sec.st-charge .dim, .cta--sec.st-hold .dim { opacity: .1; }
+
+  /* ══ Movimiento reducido: sin animaciones; quedan las poses ══ */
+  .rm .cta *, .rm .cta, .rm .chip, .rm .chip * { animation: none !important; }
+  .rm .cta.st-press .sq { transform: none; }
+  .rm .chip__plus { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .cta *, .cta, .chip, .chip * { animation: none !important; }
+    .cta.st-press .sq { transform: none; }
+    .chip__plus { display: none; }
+  }
+
+  /* ════════ Tira de cuadros ════════ */
+  .strip { max-width: 1680px; margin: 0 auto 26px; padding: 0 12px; }
+  .strip h3 { margin: 0 0 2px; font: 700 14px system-ui; }
+  .strip p { margin: 0 0 10px; font: 12.5px/1.45 system-ui; color: #5f584d; }
+  .frames { display: grid; grid-template-columns: repeat(auto-fill, 200px); gap: 8px; --tz: 1; }
+  .fr { border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px #d9cfc1; }
+  .fr__top { display: flex; justify-content: center; padding: 40px 0 8px; background: linear-gradient(135deg, #96593a 0%, #b89b5e 100%); }
+  .fr__bot { display: flex; justify-content: center; align-items: center; height: 76px; }
+  .fr__bot .cta { margin: 0; }
+  .fr__t { display: flex; justify-content: space-between; padding: 4px 8px; border-top: 1px solid #f0e8dc; font: 600 11.5px system-ui; color: #3d3732; }
+  .fr__t span { font-weight: 400; color: #6b6459; }
+  .probe { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="nav">
+  <div class="row" id="tabs"></div>
+  <div class="row" id="ctls"></div>
+</div>
+<div id="root"></div>
+
+<script>
+/* ───────── Datos de la maqueta ───────── */
+const rnd = (i, m) => { const x = Math.sin(i * 127.1 + m * 311.7) * 43758.5453; return x - Math.floor(x) }
+function face(i) {
+  const pick = (arr, m) => arr[Math.floor(rnd(i, m) * arr.length)]
+  const bg = pick(['#d9c2a3', '#c9a98a', '#b9906f', '#e3d2bb', '#a98d7a'], 3), skin = pick(['#f0c9a5', '#e2ae84', '#c98d62', '#a9724c', '#f4d6b8'], 4)
+  const hair = pick(['#2c2318', '#4a3526', '#6b4a30', '#8b6a45', '#1d1a17'], 5), shirt = pick(['#3d3732', '#7e4529', '#f2ede5', '#5f584d'], 6)
+  const long = rnd(i, 7) > .5
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>${long ? `<path d="M9.5 30V16c0-7 4.5-10.5 10.5-10.5S30.5 9 30.5 16v14z" fill="${hair}"/>` : ''}<path d="M3 44c0-10 7.5-14.5 17-14.5S37 34 37 44z" fill="${shirt}"/><rect x="17" y="23" width="6" height="8" rx="2.5" fill="${skin}"/><circle cx="20" cy="17.5" r="7.8" fill="${skin}"/><path d="M11.8 17c-.6-6.5 3.3-10.3 8.2-10.3s8.8 3.8 8.2 10.3c-1.6-3.3-4.3-5-8.2-5s-6.6 1.7-8.2 5z" fill="${hair}"/></svg>`
+}
+const cover = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cf" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#24150c"/><stop offset=".6" stop-color="#6a3820"/><stop offset="1" stop-color="#b06e42"/></linearGradient></defs><rect width="400" height="240" fill="url(#cf)"/><circle cx="120" cy="150" r="26" fill="#ffcf8a" opacity=".22"/><circle cx="280" cy="110" r="34" fill="#f3a56b" opacity=".2"/></svg>`
+
+const S = { tab: 'navegar', d: 'A', st: 'invitacion', aura: '5', caso: 'abierto', w: '390', word: 'Me sumo', red: 'normal', rm: 'no', tz: '1' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
+
+const DIRS = {
+  A: { name: 'A · La carga', sub: 'El botón terracota de siempre, con una punta de marfil y oro que lleva el número (el mismo material que tu ficha de Aura). Al tocar, el oro avanza y llena el botón mientras el servidor contesta. Cuando confirma, el "+5" sube a tu ficha y queda "Vas ✦5".' },
+  B: { name: 'B · Filo de luz', sub: 'Una placa de bronce oscuro con filete dorado y el número dorado junto a la palabra. El Aura es una luz que recorre el borde: da vueltas contadas para invitar y gira mientras espera. Al confirmar, la placa se da vuelta y muestra "Vas ✦5".' },
+  C: { name: 'C · El relieve', sub: 'El botón terracota con un nicho tallado donde el número va grande y dorado (el "+5" de fondo de hoy, metido adentro del botón). Una luz lo roza para invitar; al tocar se enciende, y al confirmar baja una cortina salvia con "Vas ✦5".' },
+}
+const NET = { rapida: 150, normal: 600, lenta: 2500, falla: 900 }
+const CASOS = {
+  abierto: { faces: 2, main: 132, suffix: 'van', cap: null },
+  cupo: { faces: 2, main: 14, suffix: 'de 20 lugares', cap: 20 },
+  vacio: { faces: 0, main: 0, suffix: '', cap: null },
+  lleno: { faces: 0, main: 20, suffix: 'de 20 lugares', cap: 20, wait: '3 en lista de espera' },
+  reservable: { faces: 2, main: 9, suffix: 'de 12 lugares', cap: 12 },
+}
+const AURA_BASE = 248
+
+/* La palabra: "Yo también" solo si ya hay anotados; si no, "Me sumo". */
+function wordFor(count) { return S.word === 'Yo también' && count <= 0 ? 'Me sumo' : S.word }
+/* Cuántas veces invita antes de calmarse: escala con el Aura. */
+const inviteTimes = (n) => (n >= 4 ? 3 : n >= 2 ? 2 : 1)
+/* Ritmo del conteo de la ficha: la misma cuenta de useAuraCelebration.ts (1100 ms repartidos, entre 40 y 300 por paso). */
+const stepMs = (n) => Math.max(40, Math.min(300, Math.round(1100 / n)))
+
+/* ───────── Marcado del botón ───────── */
+const vasFace = (n) => `<span class="face face--vas"><span class="clip"><span class="lblv"><i class="mi">check_circle</i>Vas</span></span>${n > 0 ? `<span class="clip"><span class="earn"><i class="spark">✦</i>${n}</span></span>` : ''}</span>`
+const lblHtml = (w) => `<span class="lbl"><span class="clip"><span class="roll">${w}</span></span></span>`
+const capHtml = (n, ghost) => `<span class="cap${ghost ? ' cap--ghost' : ''}"><span class="clip"><span class="lift">+${n}<i class="spark">✦</i></span></span></span>`
+
+function ctaHtml(d, wide) {
+  const n = +S.aura, c = CASOS[S.caso], w = wordFor(c.main)
+  const cls = (k, extra = '') => `class="cta cta--${k}${wide ? ' cta--wide' : ''}${extra} st-rest"`
+  const vars = `style="--n:${Math.max(n, 1)};--inv:${inviteTimes(n)}"`
+  if (S.caso === 'lleno') {
+    const pos = `<span class="face face--wait"><i class="mi">hourglass_top</i>${wide ? 'En lista de espera · sos el 4.º' : 'Sos el 4.º en espera'}</span>`
+    return `<button type="button" ${cls('N', ' cta--sec')} data-kind="espera"><span class="sq"><span class="shadow"></span><span class="body"><span class="mat mat--terra"></span><span class="face face--rest"><span class="lbl">${wide ? 'Anotarme en la lista de espera' : 'Lista de espera'}</span></span><span class="dim"></span><span class="curtain curtain--sand">${pos}</span></span></span></button>`
+  }
+  if (S.caso === 'reservable') {
+    return `<button type="button" ${cls('N')} data-kind="reservar"><span class="sq"><span class="shadow"></span><span class="body"><span class="mat mat--terra"></span><span class="face face--rest"><span class="lbl">Reservar</span><i class="mi">arrow_forward</i></span><span class="dim"></span></span></span></button>`
+  }
+  if (n <= 0) {
+    return `<button type="button" ${cls('N')} aria-label="${w}"><span class="sq"><span class="shadow"></span><span class="body"><span class="mat mat--terra"></span><span class="face face--rest"><span class="lbl">${w}</span></span><span class="dim"></span><span class="curtain">${vasFace(0)}</span></span></span></button>`
+  }
+  const aria = `aria-label="${w}. Sumás ${n} de Aura"`
+  if (d === 'A') {
+    return `<button type="button" ${cls('A', ' au')} ${vars} ${aria}><span class="sq"><span class="shadow"></span><span class="ring"></span><span class="body">
+      <span class="mat mat--terra"></span>
+      <span class="face face--rest">${lblHtml(w)}${capHtml(n, true)}</span>
+      <span class="fill" aria-hidden="true"><span class="fill__in"><span class="fillet"></span><span class="sheen"></span><span class="flash"></span><span class="face face--ink">${lblHtml(w)}${capHtml(n, false)}</span></span></span>
+      <span class="mat mat--sage"></span>${vasFace(n)}
+    </span></span></button>`
+  }
+  if (d === 'B') {
+    return `<button type="button" ${cls('B', ' au')} ${vars} ${aria}><span class="sq"><span class="ring"></span>
+      <span class="flip flip--front"><span class="shadow"></span><span class="body"><span class="rim"><i class="rim__light"></i><i class="rim__full"></i></span><span class="plate"><i class="plate__glow"></i></span><span class="rimglow"><i class="rim__light"></i></span><span class="face face--rest"><span class="lbl">${w}</span><span class="num"><i class="spark">✦</i>${n}</span></span></span></span>
+      <span class="flip flip--back"><span class="body bodyv">${vasFace(n)}</span></span>
+    </span></button>`
+  }
+  return `<button type="button" ${cls('C', ' au')} ${vars} ${aria}><span class="sq"><span class="shadow"></span><span class="ring"></span><span class="body">
+      <span class="mat mat--terra"></span>
+      <span class="face face--rest"><span class="lbl">${w}</span><span class="niche"><i class="niche__halo"></i><i class="niche__rake"></i><i class="niche__sink"></i><span class="niche__pop"><span class="niche__rise"><span class="niche__num">+${n}<i class="spark">✦</i></span><span class="niche__lit" aria-hidden="true">+${n}<i class="spark">✦</i></span></span></span></span></span>
+      <span class="curtain">${vasFace(n)}</span>
+    </span></span></button>`
+}
+
+function chipHtml() {
+  const n = Math.max(+S.aura, 1)
+  const reel = Array.from({ length: n + 1 }, (_, i) => `<span>${AURA_BASE + i}</span>`).join('')
+  return `<div class="chip" style="--n:${n};--step:${stepMs(n)}ms"><span class="chip__plus">+${n}</span><span class="chip__inner"><span class="chip__num"><span class="chip__reel">${reel}</span></span><span class="chip__label"><i>✦</i> AURA</span></span></div>`
+}
+
+function counterHtml(extra) {
+  const c = CASOS[S.caso], count = c.main + extra
+  if (count <= 0 && !c.wait) return ''
+  const faces = c.faces ? `<span class="faces">${Array.from({ length: c.faces }, (_, i) => `<span>${face(i + 3)}</span>`).join('')}</span>` : ''
+  const suffix = c.cap === null ? (count === 1 ? 'va' : 'van') : c.suffix
+  return `${faces}<div class="counter"><span><b>${count}</b> ${suffix}</span>${c.wait ? `<span>${c.wait}</span>` : ''}</div>`
+}
+
+function phoneHtml(d) {
+  const n = +S.aura, showNote = n > 0 && S.caso !== 'lleno' && S.caso !== 'reservable'
+  return `<div class="shot${S.tz === '1.3' ? ' tz13' : ''}" data-d="${d}" style="width:${S.w}px;--tz:${S.tz}">
+    <div class="appbar">EL TEMPLO<span class="sp"></span><span class="ib"><i class="mi">notifications_none</i></span></div>
+    <div class="mth"><span class="ph">${face(11)}</span><div><h1>Lucía</h1><p class="hs">3 años en El Templo</p></div><span class="sp"></span>${chipHtml()}</div>
+    <div class="pbody">
+      <div class="card">
+        <div class="card__head"><span class="kicker">Próximo encuentro</span><span class="when">En 6 días</span></div>
+        <div class="card__body"><div class="thumb">${cover}<div class="badge"><i>dic</i><b>8</b></div></div>
+          <div class="info"><h3>Desayuno de la comunidad</h3><p>Martes 8 de diciembre · 10:00</p><p><i class="mi">place</i>Sede Güemes</p></div></div>
+        <div class="foot"><span class="cnt" style="display:contents">${counterHtml(0)}</span>${ctaHtml(d, false)}</div>
+      </div>
+      <div class="cap-t">En la página del encuentro (barra de abajo)</div>
+      <div class="bar">${ctaHtml(d, true)}${showNote ? `<p class="bar__note">Sumás <i>✦</i> <b>${n}</b> de Aura al anotarte</p>` : ''}<button type="button" class="bar__link">Darme de baja</button></div>
+    </div>
+    <div class="toast"></div>
+  </div>`
+}
+
+/* ───────── Estados ───────── */
+const ST = ['st-rest', 'st-invite', 'st-press', 'st-charge', 'st-hold', 'st-reward', 'st-going', 'st-leave', 'st-fail']
+function setSt(els, st) { els.forEach((el) => { el.classList.remove(...ST); void el.offsetWidth; el.classList.add(st) }) }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+/* Cada teléfono lleva su propia cuenta de corridas: tocar uno no corta la secuencia de los otros. */
+const bump = (shot) => (shot._run = (shot._run || 0) + 1)
+
+function parts(shot) { return { ctas: [...shot.querySelectorAll('.cta')], chip: shot.querySelector('.chip'), toast: shot.querySelector('.toast'), cnt: shot.querySelector('.cnt') } }
+function toast(shot, msg, kind) { const t = shot.querySelector('.toast'); t.textContent = msg; t.className = `toast on ${kind || ''}`; setTimeout(() => t.classList.remove('on'), 2600) }
+function chipSet(chip, cls) { chip.classList.remove('up', 'gain', 'loss'); void chip.offsetWidth; cls.forEach((c) => chip.classList.add(c)) }
+const hasAura = () => +S.aura > 0 && S.caso !== 'lleno' && S.caso !== 'reservable'
+
+function pose(shot, st) {
+  const p = parts(shot)
+  shot.classList.toggle('is-going', st === 'st-going' && S.caso !== 'lleno')
+  setSt(p.ctas, st)
+  chipSet(p.chip, st === 'st-going' && hasAura() ? ['up'] : [])
+  p.cnt.innerHTML = counterHtml(st === 'st-going' && S.caso !== 'lleno' ? 1 : 0)
+}
+
+async function tap(shot) {
+  const p = parts(shot), kind = p.ctas[0].dataset.kind
+  if (p.ctas[0].classList.contains('st-going') || p.ctas[0].classList.contains('st-reward') || shot.dataset.busy === '1') return
+  const my = bump(shot)
+  if (kind === 'reservar') { setSt(p.ctas, 'st-press'); await wait(120); setSt(p.ctas, 'st-rest'); toast(shot, 'Te lleva a Reservas, con el horario ya ubicado.', 'info'); return }
+  shot.dataset.busy = '1'
+  setSt(p.ctas, 'st-press'); await wait(110)
+  setSt(p.ctas, 'st-charge'); await wait(320)
+  setSt(p.ctas, 'st-hold'); await wait(Math.max(0, NET[S.red] - 320))
+  shot.dataset.busy = ''
+  if (my !== shot._run) return
+  if (S.red === 'falla') { setSt(p.ctas, 'st-fail'); await wait(260); setSt(p.ctas, 'st-rest'); toast(shot, 'No pudimos anotarte. Probá de nuevo.', 'neg'); return }
+  setSt(p.ctas, 'st-reward')
+  if (kind === 'espera') { toast(shot, 'Quedaste en la lista de espera. Te avisamos si se libera un lugar.', 'info'); return }
+  if (hasAura()) chipSet(p.chip, ['up', 'gain'])
+  setTimeout(() => { if (my === shot._run) { p.cnt.innerHTML = counterHtml(1); shot.classList.add('is-going') } }, 400)
+  toast(shot, hasAura() ? `Vas a Desayuno de la comunidad. Sumaste ${S.aura} de Aura.` : 'Vas a Desayuno de la comunidad.')
+  await wait(2100)
+  if (my === shot._run) { setSt(p.ctas, 'st-going'); chipSet(p.chip, hasAura() ? ['up'] : []) }
+}
+
+async function leave(shot) {
+  const my = bump(shot), p = parts(shot)
+  setSt(p.ctas, 'st-leave'); if (hasAura()) chipSet(p.chip, ['loss'])
+  setTimeout(() => { p.cnt.innerHTML = counterHtml(0); shot.classList.remove('is-going') }, 240)
+  toast(shot, hasAura() ? `Te diste de baja. Se retiraron ${S.aura} de Aura.` : 'Te diste de baja.', 'info')
+  await wait(700)
+  if (my === shot._run) { setSt(p.ctas, 'st-rest'); chipSet(p.chip, []) }
+}
+
+async function applyNavState(shot) {
+  const st = S.st
+  if (st === 'reposo') pose(shot, 'st-rest')
+  else if (st === 'invitacion') pose(shot, 'st-invite')
+  else if (st === 'presion') pose(shot, 'st-press')
+  else if (st === 'espera') pose(shot, 'st-hold')
+  else if (st === 'vas') pose(shot, 'st-going')
+  else if (st === 'recompensa') { pose(shot, 'st-rest'); await wait(500); tap(shot) }
+  else if (st === 'baja') { pose(shot, 'st-going'); await wait(900); leave(shot) }
+}
+
+/* ───────── Tira de cuadros: cada cuadro es el botón real, pausado en ese instante ───────── */
+const T_PRESS = 100, T_CHARGE = 320, T_OK = 500 /* el servidor contesta a los 500 ms del toque */
+function frameHtml(d, label, phase) {
+  return `<div class="fr"><div class="fr__top">${chipHtml()}</div><div class="fr__bot">${ctaHtml(d, false)}</div><div class="fr__t">${label}<span>${phase}</span></div></div>`
+}
+function freeze(fr, st, t, tw, chipCls) {
+  const cta = fr.querySelector('.cta'), chip = fr.querySelector('.chip')
+  fr.style.setProperty('--ps', 'paused'); fr.style.setProperty('--t', `${t}ms`); fr.style.setProperty('--tw', `${tw}ms`)
+  cta.classList.remove(...ST); cta.classList.add(st)
+  chipCls.forEach((c) => chip.classList.add(c))
+}
+function buildStrip(host, d, seq) {
+  const times = []
+  if (seq === 'toque') for (let t = 0; t <= 1610; t += 70) times.push(t)
+  if (seq === 'cola') for (let t = 1680; t <= 2100; t += 140) times.push(t)
+  if (seq === 'baja') for (let t = 0; t <= 630; t += 70) times.push(t)
+  if (seq === 'invitacion') for (let t = 1130; t <= 2460; t += 70) times.push(t)
+  const au = hasAura()
+  host.innerHTML = times.map((t) => {
+    let phase = ''
+    if (seq === 'toque' || seq === 'cola') phase = t < T_PRESS ? 'presión' : t < T_PRESS + T_CHARGE ? 'carga' : t < T_OK ? 'espera' : t === T_OK ? 'IMPACTO' : 'recompensa'
+    if (seq === 'baja') phase = t < 240 ? 'el Aura cae' : 'vuelve'
+    if (seq === 'invitacion') phase = t < 1200 ? 'reposo' : 'invita'
+    return frameHtml(d, `${t} ms`, phase)
+  }).join('')
+  ;[...host.children].forEach((fr, i) => {
+    const t = times[i]
+    if (seq === 'toque' || seq === 'cola') {
+      if (t < T_PRESS) freeze(fr, 'st-press', t, 0, [])
+      else if (t < T_PRESS + T_CHARGE) freeze(fr, 'st-charge', t - T_PRESS, t - T_PRESS, [])
+      else if (t < T_OK) freeze(fr, 'st-hold', t - T_PRESS - T_CHARGE, t - T_PRESS, [])
+      else freeze(fr, 'st-reward', t - T_OK, 0, au ? ['up', 'gain'] : [])
+    }
+    if (seq === 'baja') freeze(fr, 'st-leave', t, 0, au ? ['loss'] : [])
+    if (seq === 'invitacion') freeze(fr, 'st-invite', t, 0, [])
+  })
+}
+
+/* ───────── Medidas ───────── */
+const hex = (h) => { h = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) }
+const lum = (h) => { const [r, g, b] = hex(h).map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) }
+const mix = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join('') }
+/* [dirección, estado, qué texto, color del texto, fondos posibles (se informa el peor), mínimo exigido] */
+const CONTRAST = [
+  ['A', 'reposo · invitación · presión', 'palabra (blanco sobre terracota)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
+  ['A', 'reposo · invitación', 'número de la punta (tinta sobre marfil)', '#6a5217', ['#fffdf8', '#f6efdc'], 4.5],
+  ['A', 'invitación', 'número, con el reflejo pasando por detrás', '#6a5217', [mix('#f6efdc', '#d4b46a', .5)], 4.5],
+  ['A', 'carga · espera', 'palabra, del lado ya cargado (tinta sobre marfil)', '#6a5217', ['#fffdf8', '#f6efdc'], 4.5],
+  ['A', 'carga · espera', 'palabra, del lado sin cargar (blanco sobre terracota)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
+  ['A', 'espera', 'palabra, con el reflejo pasando por detrás', '#6a5217', [mix('#f6efdc', '#d4b46a', .5)], 4.5],
+  ['A', 'recompensa (golpe de luz)', 'palabra en tinta sobre el destello blanco', '#6a5217', ['#ffffff'], 4.5],
+  ['A', 'recompensa (marfil → salvia)', '"Vas" mientras el fondo cambia', '#3f6a47', ['#fffdf8', '#f6efdc', '#e9f0e6'], 4.5],
+  ['A · B · C', 'confirmado', '"Vas" (salvia sobre su tinte)', '#3f6a47', ['#e9f0e6'], 4.5],
+  ['A · B · C', 'confirmado', '"✦5" ganado (dorado tinta sobre salvia)', '#7d6520', ['#e9f0e6'], 4.5],
+  ['B', 'reposo · invitación · presión', 'palabra (crema sobre bronce)', '#f0e6d6', ['#3a2e20', '#2c2318'], 4.5],
+  ['B', 'reposo · invitación · presión', 'número (dorado claro sobre bronce)', '#f0d58f', ['#3a2e20', '#2c2318'], 4.5],
+  ['B', 'espera · recompensa', 'palabra, con la placa en calor (30 % de dorado)', '#f0e6d6', [mix('#3a2e20', '#d4b46a', .3)], 4.5],
+  ['B', 'espera · recompensa', 'número, con la placa en calor', '#f0d58f', [mix('#3a2e20', '#d4b46a', .3)], 4.5],
+  ['C', 'reposo · presión', 'palabra (blanco sobre terracota)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
+  ['C', 'reposo · presión', 'número del nicho (dorado sobre terracota oscura)', '#d4b46a', ['#4f260e', '#643418'], 4.5],
+  ['C', 'invitación', 'número encendido, con la luz rozando el nicho', '#fff1c4', [mix('#643418', '#fff6da', .14)], 4.5],
+  ['C', 'espera', 'número a media luz (mezcla de los dos dorados)', mix('#d4b46a', '#fff1c4', .35), ['#643418'], 4.5],
+  ['C', 'recompensa', 'número encendido, con el halo detrás', '#fff1c4', [mix('#643418', '#f0d58f', .18)], 4.5],
+  ['Sin Aura', 'reposo', 'palabra (blanco sobre terracota)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
+  ['Sin Aura', 'espera', 'palabra, con el botón oscurecido 16 %', '#ffffff', [mix('#a35f3c', '#2c2318', .16)], 4.5],
+  ['Sin Aura', 'cupo lleno', '"Lista de espera" (terracota sobre blanco)', '#96593a', ['#ffffff'], 4.5],
+  ['Sin Aura', 'en espera', '"Sos el 4.º en espera" (tinta sobre arena)', '#5f584d', ['#f3ede4'], 4.5],
+  ['HOY (la app)', 'destello de pd-cta', 'palabra, cuando el destello blanco le pasa por detrás', '#ffffff', [mix('#a35f3c', '#ffffff', .28)], 4.5],
+  ['HOY (la app)', 'Aura de fondo 220.1 (decorativa a propósito)', '"+5✦" al 50 % sobre el degradé del pie', mix('#f6efdc', '#c9a227', .5), ['#f6efdc'], 3],
+]
+function contrastTable() {
+  const rows = CONTRAST.map(([d, st, what, fg, bgs, min]) => {
+    const worst = bgs.map((b) => [ratio(fg, b), b]).sort((x, y) => x[0] - y[0])[0]
+    const ok = worst[0] >= min
+    return `<tr><td>${d}</td><td>${st}</td><td>${what}</td><td><span class="sw" style="background:${fg}"></span> ${fg}</td><td><span class="sw" style="background:${worst[1]}"></span> ${worst[1]}</td><td class="tn">${worst[0].toFixed(2)} : 1</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'pasa' : 'NO pasa'} (≥ ${min})</td></tr>`
+  }).join('')
+  return `<table><tr><th>Dirección</th><th>Estado</th><th>Texto</th><th>Color</th><th>Peor fondo</th><th>Contraste</th><th>Resultado</th></tr>${rows}</table>`
+}
+function animAudit(probe) {
+  const states = ['st-invite', 'st-press', 'st-charge', 'st-hold', 'st-reward', 'st-leave', 'st-fail']
+  const out = []
+  const saved = { aura: S.aura, caso: S.caso }
+  const run = (d, label) => {
+    states.forEach((st) => {
+      probe.innerHTML = `<div style="--ps:paused">${chipHtml()}${ctaHtml(d, false)}</div>`
+      const cta = probe.querySelector('.cta'), chip = probe.querySelector('.chip')
+      cta.classList.remove(...ST); cta.classList.add(st)
+      if (st === 'st-reward') chip.classList.add('up', 'gain')
+      if (st === 'st-leave') chip.classList.add('loss')
+      const collect = (root) => { const props = new Set(); let count = 0; root.getAnimations({ subtree: true }).forEach((a) => { count++; a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((p) => { if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) props.add(p) })) }); return { props: [...props].sort(), count } }
+      out.push({ label, st, btn: collect(cta), chip: collect(chip) })
+    })
+  }
+  S.caso = 'abierto'; S.aura = '5'; ['A', 'B', 'C'].forEach((d) => run(d, d)); S.aura = '0'; run('A', 'Sin Aura')
+  Object.assign(S, saved)
+  const okSet = (props) => props.every((p) => p === 'transform' || p === 'opacity')
+  const rows = out.map((r) => `<tr><td>${r.label}</td><td>${r.st.replace('st-', '')}</td><td class="tn">${r.btn.count}</td><td>${r.btn.props.join(', ') || '—'}</td><td class="${okSet(r.btn.props) ? 'ok' : 'bad'}">${okSet(r.btn.props) ? 'pasa' : 'NO pasa'}</td><td>${r.chip.props.join(', ') || '—'}</td></tr>`).join('')
+  const all = out.every((r) => okSet(r.btn.props))
+  return `<p class="${all ? 'ok' : 'bad'}">${all ? 'Todas las animaciones del botón tocan solo transform y opacity.' : 'Hay animaciones del botón que tocan otra propiedad.'}</p><table><tr><th>Dirección</th><th>Estado</th><th>Animaciones</th><th>Propiedades animadas en el botón</th><th>Regla</th><th>Ficha de Aura (componente que ya existe)</th></tr>${rows}</table>`
+}
+function sizeAudit(probe) {
+  const saved = { ...S }, rows = []
+  for (const w of ['360', '390', '412']) for (const tz of ['1', '1.3']) for (const caso of ['abierto', 'cupo']) for (const word of ['Voy', 'Me sumo', 'Yo también']) {
+    const cells = []
+    for (const d of ['A', 'B', 'C']) {
+      Object.assign(S, { w, tz, caso, word, aura: '5' })
+      probe.innerHTML = phoneHtml(d)
+      const foot = probe.querySelector('.foot'), cta = foot.querySelector('.cta'), r = cta.getBoundingClientRect(), fr = foot.getBoundingClientRect()
+      const first = foot.querySelector('.faces') || cta
+      const wrapped = cta.offsetTop > first.offsetTop + 20
+      const inside = r.right <= fr.right + 0.5 && r.left >= fr.left - 0.5
+      const lbl = cta.querySelector('.face--rest'), fits = lbl.scrollWidth <= lbl.clientWidth + 1
+      const fontsOk = FONTS.every((f) => document.fonts.check(f))
+      if (!fontsOk) { cells.push('<td class="bad">sin tipografías</td>'); continue }
+      const ok = r.height >= 44 && r.width >= 44 && inside && fits
+      cells.push(`<td class="tn ${ok ? 'ok' : 'bad'}">${Math.round(r.width)} × ${Math.round(r.height)}${wrapped ? ' · baja de renglón' : ''}${inside ? '' : ' · SE SALE'}${fits ? '' : ' · CORTA'}</td>`)
+    }
+    rows.push(`<tr><td>${w} px</td><td>${tz === '1' ? 'normal' : 'grande (×1,3)'}</td><td>${caso === 'abierto' ? '132 van' : '14 de 20 lugares'}</td><td>${word}</td>${cells.join('')}</tr>`)
+  }
+  Object.assign(S, saved)
+  return `<table><tr><th>Ancho</th><th>Letra</th><th>Contador</th><th>Palabra</th><th>A · ancho × alto</th><th>B</th><th>C</th></tr>${rows.join('')}</table>`
+}
+
+/* ───────── Pantallas ───────── */
+const TABS = [['navegar', 'Navegar los estados'], ['tira', 'Tira de cuadros'], ['medidas', 'Medidas'], ['palabra', 'La palabra y la prueba']]
+function ctl(label, key, opts) { return `<span class="ctl">${label}: ${opts.map(([v, t]) => `<button data-k="${key}" data-v="${v}" class="${S[key] === v ? 'on' : ''}">${t}</button>`).join('')}</span>` }
+function drawNav() {
+  document.getElementById('tabs').innerHTML = TABS.map(([k, t]) => `<button class="vtab ${S.tab === k ? 'on' : ''}" data-k="tab" data-v="${k}">${t}</button>`).join('')
+  const c = []
+  if (S.tab === 'navegar') c.push(ctl('Estado', 'st', [['reposo', 'Reposo'], ['invitacion', 'Invitación'], ['presion', 'Presión'], ['espera', 'Espera'], ['recompensa', 'Recompensa ▶'], ['vas', 'Confirmado'], ['baja', 'Baja ▶']]))
+  if (S.tab === 'tira') c.push(ctl('Dirección', 'd', [['A', 'A'], ['B', 'B'], ['C', 'C']]))
+  if (S.tab === 'navegar' || S.tab === 'tira') {
+    c.push(ctl('Aura', 'aura', [['0', '0'], ['1', '1'], ['2', '2'], ['5', '5']]))
+    c.push(ctl('Palabra', 'word', [['Asisto', 'Asisto'], ['Me sumo', 'Me sumo'], ['Voy', 'Voy'], ['Yo también', 'Yo también']]))
+  }
+  if (S.tab === 'navegar') {
+    c.push(ctl('Caso', 'caso', [['abierto', 'Abierto'], ['cupo', 'Con cupo'], ['vacio', 'Sin anotados'], ['lleno', 'Cupo lleno'], ['reservable', 'Reservable']]))
+    c.push(ctl('Ancho', 'w', [['360', '360'], ['390', '390'], ['412', '412']]))
+    c.push(ctl('Letra', 'tz', [['1', 'Normal'], ['1.3', 'Grande']]))
+    c.push(ctl('Red', 'red', [['rapida', 'Rápida'], ['normal', 'Normal'], ['lenta', 'Lenta'], ['falla', 'Falla']]))
+    c.push(ctl('Movimiento', 'rm', [['no', 'Completo'], ['si', 'Reducido']]))
+  }
+  document.getElementById('ctls').innerHTML = c.join('')
+}
+
+function draw() {
+  drawNav()
+  history.replaceState(null, '', '#' + Object.entries(S).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'))
+  const root = document.getElementById('root')
+  document.body.classList.toggle('rm', S.rm === 'si')
+  if (S.tab === 'navegar') {
+    root.innerHTML = `<div class="stage">${Object.keys(DIRS).map((d) => `<div class="colx"><h3>${DIRS[d].name}</h3><p class="sub">${DIRS[d].sub}</p>${phoneHtml(d)}<button class="again" data-again="${d}">Volver al reposo</button></div>`).join('')}</div>
+    <div class="notes"><p><b>Cómo usarlo:</b> tocá cualquier botón y mirá la secuencia entera (presión → espera → recompensa → "Vas"). Con "Vas" a la vista, "Darme de baja" muestra cómo se va el Aura. La fila "Estado" deja cada teléfono quieto en ese estado. "Red" simula cuánto tarda el servidor; con "Falla", el Aura no se entrega y el botón vuelve como estaba. Con Aura 0, cupo lleno o reservable las tres direcciones muestran lo mismo: el botón de siempre, sin dorado.</p>
+    <p><b>Qué cambia respecto de hoy:</b> el "+5✦" grande y el degradé dorado del pie desaparecen: el único dorado de la tarjeta es el del botón. El destello que cruza cada 5 segundos para siempre se reemplaza por una invitación que se repite 1, 2 o 3 veces según el Aura (1, 2 o 5) y después se queda quieta.</p></div>`
+    root.querySelectorAll('.shot').forEach((shot) => applyNavState(shot))
+  }
+  if (S.tab === 'tira') {
+    const rows = [['toque', 'El toque (un cuadro cada 70 ms)', `El dedo apoya a los 0 ms y suelta a los ${T_PRESS}. En este ejemplo el servidor contesta a los ${T_OK} ms: ahí cae el impacto. La ficha de arriba es la de Mi Templo y usa su animación de siempre (arranca 450 ms después del impacto, cuando el anillo del botón ya se apagó: nunca hay dos brillos a la vez).`], ['cola', 'La cola (cada 140 ms): la ficha termina de contar', 'El botón ya está quieto; solo se mueve la ficha.'], ['baja', 'La baja (cada 70 ms)', 'Después de confirmar "Darme de baja": la marca de Aura cae, el botón vuelve y la ficha resta sin festejo.'], ['invitacion', 'La invitación (cada 70 ms)', 'Arranca 1,2 segundos después de que la tarjeta entra en pantalla. Se repite cada 5 segundos, 1, 2 o 3 veces según el Aura, y se calma.']]
+    root.innerHTML = rows.map(([k, h, p]) => `<div class="strip"><h3>${DIRS[S.d].name} · ${h} · Aura ${S.aura}</h3><p>${p}</p><div class="frames" data-seq="${k}"></div></div>`).join('')
+    root.querySelectorAll('.frames').forEach((host) => buildStrip(host, S.d, host.dataset.seq))
+  }
+  if (S.tab === 'medidas') {
+    root.innerHTML = `<div class="notes"><h2>1. Contraste de la letra en cada estado</h2><p>Calculado acá mismo con la fórmula de WCAG a partir de los colores reales. Cuando el fondo es un degradé o hay una luz pasando por detrás, se informa el peor caso. Las dos últimas filas no son del diseño nuevo: son lo que hace la app hoy, para comparar.</p>${contrastTable()}
+      <h2>2. Qué propiedades se animan</h2><p>El navegador lista las animaciones que corren en cada estado y qué propiedad tocan. La regla es: solo <code>transform</code> y <code>opacity</code> (no obligan a recalcular medidas ni a repintar el pie de la tarjeta). La ficha de Aura es el componente que ya existe: su latido anima <code>box-shadow</code> desde la fase 215 y no se toca.</p><div id="aud"></div>
+      <h2>3. Tamaño del botón y si entra en el pie</h2><p>Medido con Aura 5 en los tres anchos, con letra normal y grande, con el contador corto y el largo, y con las tres palabras. Pasa si mide 44 px o más de alto y de ancho, no se sale del pie y la palabra no se corta.</p><div id="siz"></div></div><div class="probe" id="probe"></div>`
+    const probe = document.getElementById('probe')
+    document.getElementById('aud').innerHTML = animAudit(probe)
+    document.getElementById('siz').innerHTML = sizeAudit(probe)
+    probe.innerHTML = ''
+  }
+  if (S.tab === 'palabra') root.innerHTML = PALABRA
+}
+
+const PALABRA = `<div class="notes">
+<h2>Las candidatas</h2>
+<table><tr><th>Palabra</th><th>Qué mueve</th><th>Por qué</th><th>Argentina</th><th>España</th></tr>
+<tr><td><span class="w">Me sumo</span><br>recomendada</td><td>Pertenencia</td><td>Es sumarse a algo que ya está pasando. Y es el mismo verbo que la app ya usa para el Aura ("Sumás 5 de Aura", "Sumaste 5 de Aura"): con el número al lado se lee de una, "me sumo y sumo 5".</td><td>Natural</td><td>Natural</td></tr>
+<tr><td><span class="w">Voy</span><br>retadora</td><td>Compromiso</td><td>La más corta. Conjuga con lo que ya dice la tarjeta: "132 van" → "Voy" → "Vas". Decirlo en primera persona es comprometerse.</td><td>Natural</td><td>Natural</td></tr>
+<tr><td><span class="w">Asisto</span><br>la de hoy (control)</td><td>Trámite</td><td>Correcta, pero suena a planilla de asistencia. Es el punto de comparación.</td><td>Formal</td><td>Formal</td></tr>
+</table>
+<p><b>"Yo también" con anotados y "Me sumo" sin anotados:</b> se puede ver en el selector de palabra (con "Sin anotados" el botón cambia solo a "Me sumo"). No la llevo a la primera prueba por cuatro razones: (1) el mismo botón cambiaría de palabra de un día para otro, cuando se anota el primero; (2) la prueba se ensucia: los encuentros con muchos anotados ya convocan más, y no se podría separar el efecto de la palabra del efecto de la gente; (3) es la más larga y a 360 px con letra grande obliga a bajar el botón de renglón; (4) fuera de contexto no dice qué hace ("Yo también… ¿qué?"), y un lector de pantalla la lee sola. Las caras y el "132 van" que están al lado ya hacen ese trabajo. Queda como segunda prueba si "Me sumo" gana.</p>
+<h2>La prueba</h2>
+<p>El plan completo (qué se mide, cuánta gente hace falta, cómo se apaga y la consulta para la línea de base) está en el <b>README.md</b> de esta carpeta. En corto: mitad de los alumnos ve "Asisto" y la otra mitad "Me sumo", con el mismo botón nuevo; se mide qué proporción de los que podían anotarse se anotó; hoy no hay línea de base porque los encuentros todavía no salieron a producción, así que el grupo "Asisto" es la línea de base.</p>
+</div>`
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-k]')
+  if (b) { S[b.dataset.k] = b.dataset.v; draw(); return }
+  const again = e.target.closest('[data-again]')
+  if (again) { const shot = again.parentElement.querySelector('.shot'); bump(shot); shot.dataset.busy = ''; pose(shot, 'st-rest'); return }
+  const link = e.target.closest('.bar__link')
+  if (link) { leave(link.closest('.shot')); return }
+  const cta = e.target.closest('.shot .cta')
+  if (cta) tap(cta.closest('.shot'))
+})
+/* Las medidas solo valen con las tipografías reales cargadas: se piden una por una antes de dibujar. */
+const FONTS = ["600 15px Geologica", "700 18px Geologica", "800 15px Montserrat", "700 11px Cinzel", "24px 'Material Icons'"]
+Promise.all(FONTS.map((f) => document.fonts.load(f, 'Me sumo +5✦ check_circle'))).catch(() => {}).then(draw)
+</script>
+</body>
+</html>
