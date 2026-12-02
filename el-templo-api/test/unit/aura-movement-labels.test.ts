@@ -248,7 +248,7 @@ describe("auraMovementLabel con regalos (fase 215, D-13, D-19, D-22)", () => {
   });
 
   describe("encuentros (fase 219, D-17)", () => {
-    it("Asisto lleva el titulo del encuentro", () => {
+    it("Voy lleva el titulo del encuentro", () => {
       expect(
         auraMovementLabel(
           "encuentro",
@@ -257,7 +257,7 @@ describe("auraMovementLabel con regalos (fase 215, D-13, D-19, D-22)", () => {
           null,
           "Fiesta de fin de año",
         ),
-      ).toBe('Pusiste "Asisto": Fiesta de fin de año');
+      ).toBe('Pusiste "Voy": Fiesta de fin de año');
     });
 
     it("la baja lleva el titulo del encuentro", () => {
@@ -274,11 +274,11 @@ describe("auraMovementLabel con regalos (fase 215, D-13, D-19, D-22)", () => {
 
     it("sin titulo (null, undefined o vacio) cae en Encuentro", () => {
       expect(auraMovementLabel("encuentro", "encuentro_asisto", 7)).toBe(
-        'Pusiste "Asisto": Encuentro',
+        'Pusiste "Voy": Encuentro',
       );
       expect(
         auraMovementLabel("encuentro", "encuentro_asisto", 7, null, null),
-      ).toBe('Pusiste "Asisto": Encuentro');
+      ).toBe('Pusiste "Voy": Encuentro');
       expect(
         auraMovementLabel("encuentro", "encuentro_baja", 7, null, null),
       ).toBe("Te diste de baja: Encuentro");

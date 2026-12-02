@@ -936,7 +936,7 @@ describe("GET /api/members/aura/movements con encuentros (fase 219, D-17)", () =
     return fila.id;
   }
 
-  it("Asisto (+1) y baja (-1) se leen con el título del encuentro y earned es la suma", async () => {
+  it("Voy (+1) y baja (-1) se leen con el título del encuentro y earned es la suma", async () => {
     const miembro = await createTestMember(app);
     const encuentroId = await seedEncuentro("Fiesta de fin de año");
     const inscripcionId = await seedInscripcion(
@@ -964,7 +964,7 @@ describe("GET /api/members/aura/movements con encuentros (fase 219, D-17)", () =
     expect(res.statusCode).toBe(200);
     expect(res.body.movements.map((m) => [m.amount, m.label])).toEqual([
       [-1, "Te diste de baja: Fiesta de fin de año"],
-      [1, 'Pusiste "Asisto": Fiesta de fin de año'],
+      [1, 'Pusiste "Voy": Fiesta de fin de año'],
     ]);
     expect(res.body.earned).toBe(0);
   });
@@ -983,7 +983,7 @@ describe("GET /api/members/aura/movements con encuentros (fase 219, D-17)", () =
     const res = await getMovements(miembro.token);
 
     expect(res.body.movements).toHaveLength(1);
-    expect(res.body.movements[0].label).toBe('Pusiste "Asisto": Encuentro');
+    expect(res.body.movements[0].label).toBe('Pusiste "Voy": Encuentro');
   });
 
   it("T-219-09: la inscripción de otra persona no presta su título", async () => {
@@ -1007,6 +1007,6 @@ describe("GET /api/members/aura/movements con encuentros (fase 219, D-17)", () =
     const res = await getMovements(otro.token);
 
     expect(res.body.movements).toHaveLength(1);
-    expect(res.body.movements[0].label).toBe('Pusiste "Asisto": Encuentro');
+    expect(res.body.movements[0].label).toBe('Pusiste "Voy": Encuentro');
   });
 });
