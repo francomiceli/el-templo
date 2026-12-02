@@ -31,3 +31,4 @@ Prueba guiada iniciada el 2026-12-02 con la cuenta de Franco (`francomiceli.94@g
 | H13 | Página del encuentro: "1 va" se ve raro y las caras quedaban debajo | Con la lista a la vista, caras y nombres en UNA línea ("Vos", "Vos y Martina", "Vos, Martina y 130 más"); el número suelto solo para quien no ve la lista; con cupo, "12 de 20 lugares" bajo la barra | Hecho, sin push |
 | H14 | Sacar "+5 de Aura por anotarte" y "Sumaste 5 de Aura por anotarte" de la página del encuentro | Fuera la píldora (`auraPill`, `auraPillBefore`, `auraPillAfter` y sus tests); la ficha del botón ya lo dice | Hecho, sin push |
 | H15 | Sacar "Sumás ✦ N de Aura al anotarte" de la barra de abajo de la página del encuentro | Fuera la nota (`auraNoteLabel` y sus estilos); la ficha del botón ya lo dice | Hecho, sin push |
+| D-1 | Límite de 2 regalos de Aura por semana a la misma persona (220.1, plan 07 opcional) | Franco 2026-12-02: queda como está. El plan 07 no se ejecuta | Cerrado |
