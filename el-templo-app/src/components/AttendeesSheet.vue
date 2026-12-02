@@ -20,6 +20,7 @@
         <p class="ash__sub">
           <template v-if="status === 'loading'">
             <q-skeleton
+              v-if="!countHidden"
               :animation="skeletonAnimation"
               type="text"
               width="28px"
@@ -271,6 +272,11 @@ let requestSeq = 0
 
 const slotSource = computed(() => (props.source?.kind === 'slot' ? props.source : null))
 const encuentroSource = computed(() => (props.source?.kind === 'encuentro' ? props.source : null))
+/** Solo encuentros sin cupo: el admin apagó "Mostrar cuántos van", así que ni el encabezado ni las notas dan el número. */
+const countHidden = computed(() => {
+  const enc = encuentroSource.value
+  return enc !== null && enc.showGoingCount === false && enc.capacity === null
+})
 
 const title = computed(() => {
   if (slotSource.value) return sheetTitle(slotSource.value.date, slotSource.value.startTime)
@@ -310,12 +316,15 @@ const subtitleReady = computed(() => {
   const enc = encuentroSource.value
   if (!enc) return ''
   if (data.value && encuentroMeta.value) {
-    return encuentroSheetSubtitle({
-      capacity: encuentroMeta.value.capacity,
-      total: data.value.total,
-      waitlistCount: encuentroMeta.value.waitlistCount,
-      date: enc.date,
-    })
+    return encuentroSheetSubtitle(
+      {
+        capacity: encuentroMeta.value.capacity,
+        total: data.value.total,
+        waitlistCount: encuentroMeta.value.waitlistCount,
+        date: enc.date,
+      },
+      !countHidden.value,
+    )
   }
   return enc.capacity === null
     ? longDateEs(enc.date)
@@ -346,7 +355,7 @@ function isTappable(a: Attendee): boolean {
 
 /** Textos exactos de la nota cuando no se ve la lista (UI-SPEC 3c): oculto o sin plan vigente. */
 function hiddenNotice(d: SlotAttendees): string {
-  if (encuentroSource.value) return encuentroHiddenNotice(d)
+  if (encuentroSource.value) return encuentroHiddenNotice(d, !countHidden.value)
   if (d.reason === 'oculto') {
     return `Estás oculto en las listas, por eso ves solo el número: hay ${d.total} anotados.`
   }

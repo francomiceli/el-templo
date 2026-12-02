@@ -139,7 +139,8 @@
           >
             <q-icon name="groups" size="20px" class="enc-row__icon" aria-hidden="true" />
             <div class="enc-row__text enc-row__text--grow">
-              <p class="enc-row__main" aria-live="polite">
+              <!-- Sin número (el admin apagó "Mostrar cuántos van"): no hay línea, quedan las caras. -->
+              <p v-if="!countHidden" class="enc-row__main" aria-live="polite">
                 <strong class="enc-who__number">{{ counter.main }}</strong>
                 <template v-if="counter.suffix"> {{ counter.suffix }}</template>
               </p>
@@ -156,12 +157,16 @@
               <!-- Quien mira está oculto o sin plan: solo el número -->
               <p v-if="!encuentro.viewer.canSeeList" class="enc-row__sub">
                 <template v-if="encuentro.viewer.listReason === 'oculto'">
-                  {{ ENCUENTROS_COPY.hiddenNote }}
+                  {{ countHidden ? ENCUENTROS_COPY.hiddenNoteNoCount : ENCUENTROS_COPY.hiddenNote }}
                   <button type="button" class="enc-link enc-link--inline" @click="goToProfile">
                     {{ ENCUENTROS_COPY.changeInProfile }}
                   </button>
                 </template>
-                <template v-else>{{ noPlanNotice(encuentro.goingCount) }}</template>
+                <template v-else>{{
+                  countHidden
+                    ? ENCUENTROS_COPY.noPlanNoticeNoCount
+                    : noPlanNotice(encuentro.goingCount)
+                }}</template>
               </p>
 
               <button
@@ -198,6 +203,17 @@
           <p v-if="pill" class="enc-aura">
             <span class="enc-aura__spark" aria-hidden="true">✦</span>{{ pill }}
           </p>
+
+          <!-- Enlace externo (por ejemplo comprar entradas): solo con una URL https. -->
+          <q-btn
+            v-if="externalLink"
+            unelevated
+            no-caps
+            class="enc-link-btn"
+            :label="externalLink.label"
+            icon-right="open_in_new"
+            @click="openExternalLink"
+          />
 
           <section class="enc-section">
             <h2 class="enc-section__kicker">{{ ENCUENTROS_COPY.about.toUpperCase() }}</h2>
@@ -291,6 +307,8 @@ import {
   dateBadge,
   encuentroCtaState,
   goingCounter,
+  isGoingCountHidden,
+  linkButton,
   longDateEs,
   longDateLine,
   mapsUrlFor,
@@ -405,9 +423,13 @@ const showFaces = computed(() => {
   const e = encuentro.value
   return e !== null && e.listAvailable && e.viewer.canSeeList && e.faces.length > 0
 })
+const countHidden = computed(() => (encuentro.value ? isGoingCountHidden(encuentro.value) : false))
 const names = computed(() =>
-  encuentro.value ? namesLine(encuentro.value.faces, encuentro.value.goingCount) : '',
+  encuentro.value
+    ? namesLine(encuentro.value.faces, encuentro.value.goingCount, !countHidden.value)
+    : '',
 )
+const externalLink = computed(() => (encuentro.value ? linkButton(encuentro.value) : null))
 const fillPercent = computed(() => {
   const e = encuentro.value
   if (e === null || e.capacity === null || e.capacity <= 0) return 0
@@ -461,6 +483,7 @@ const sheetSource = computed<AttendeesSheetSource | null>(() => {
       title: e.title,
       date: e.date,
       capacity: e.capacity,
+      showGoingCount: !isGoingCountHidden(e),
       ctaState: ctaState.value,
     }
   }
@@ -539,6 +562,11 @@ function goToDate(id: number): void {
 /** "Cómo llegar": la URL siempre la arma `mapsUrlFor` (google.com/maps con la consulta codificada). */
 function openMap(): void {
   if (mapUrl.value) window.open(mapUrl.value, '_blank')
+}
+
+/** Enlace externo: el botón solo existe con una URL https (`linkButton`), y se abre en el navegador. */
+function openExternalLink(): void {
+  if (externalLink.value) window.open(externalLink.value.url, '_blank')
 }
 
 function scrollToTop(): void {
@@ -939,6 +967,13 @@ $chip-edge: #8c806f;
   &__spark {
     color: $pd-aura-spark;
   }
+}
+
+.enc-link-btn {
+  @include pd-cta(48px);
+  @include pd-cta-secondary-light;
+  width: 100%;
+  margin-top: 16px;
 }
 
 .enc-section {

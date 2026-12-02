@@ -80,11 +80,23 @@ export interface GoingCounter {
   waitLine: string | null
 }
 
+/**
+ * ¿El admin apagó "Mostrar cuántos van"? Solo vale sin cupo: con cupo el número se ve siempre, aunque
+ * el servidor mande `false` (doble control, como el enlace https).
+ */
+export function isGoingCountHidden(
+  e: Pick<MemberEncuentro, 'showGoingCount' | 'capacity'>,
+): boolean {
+  return e.showGoingCount === false && e.capacity === null
+}
+
 /** D-20. */
 export function goingCounter(e: MemberEncuentro): GoingCounter {
   const waitLine = e.waitlistCount > 0 ? waitlistCountLabel(e.waitlistCount) : null
   // UAT 2026-12-02: con 0 anotados no se muestra nada ("Sé el primero" desalentaba).
   if (e.goingCount <= 0) return { main: '', suffix: '', waitLine }
+  // Sin número: solo "van" al lado de las caras.
+  if (isGoingCountHidden(e)) return { main: '', suffix: ENCUENTROS_COPY.goingNoCount, waitLine }
   return {
     main: String(e.goingCount),
     suffix: e.capacity === null ? goingLabel(e.goingCount) : capacityLabel(e.capacity),
@@ -109,10 +121,16 @@ export function cardFaceCount(e: MemberEncuentro, state: EncuentroCtaState): num
  * "Vos, Martina y 130 más" / "Martina, Lucas y 130 más" / "Martina y Lucas" / "Martina".
  * Solo nombres de pila (nunca la inicial). `total` es la cantidad de anotados.
  */
-export function namesLine(faces: MemberEncuentroFace[], total: number): string {
+export function namesLine(
+  faces: MemberEncuentroFace[],
+  total: number,
+  showCount: boolean = true,
+): string {
   const names = faces.slice(0, 2).map((f) => (f.isMe ? 'Vos' : f.firstName))
   if (names.length === 0) return ''
   const rest = total - names.length
+  // Sin número: "Vos, Martina y otros". Con 1 o 2 anotados no sobra nadie y quedan los nombres.
+  if (rest > 0 && !showCount) return `${names.join(', ')} ${ENCUENTROS_COPY.namesAndOthers}`
   if (rest > 0) return `${names.join(', ')} y ${rest} más`
   return names.join(' y ')
 }
@@ -375,15 +393,38 @@ export function allDateChips(e: MemberEncuentro): EncuentroDateChip[] {
     .map((c) => otherDateChip(c, e.id))
 }
 
-/** Subtítulo de la hoja "Quiénes van": "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
+/**
+ * Subtítulo de la hoja "Quiénes van": "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista
+ * de espera". Sin número (`showCount` falso y sin cupo): "van · sábado 19 de diciembre".
+ */
 export function attendeesSubtitle(
   view: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
+  showCount: boolean = true,
 ): string {
   if (view.capacity === null) {
+    if (!showCount) return `${ENCUENTROS_COPY.goingNoCount} · ${longDateEs(view.date)}`
     return `${view.total} ${goingLabel(view.total)} · ${longDateEs(view.date)}`
   }
   const base = `${view.total} ${capacityLabel(view.capacity)}`
   return view.waitlistCount > 0 ? `${base} · ${waitlistCountLabel(view.waitlistCount)}` : base
+}
+
+// ── Enlace externo ──────────────────────────────────────────────────────────
+
+/** Solo se dibuja un enlace que empiece con https:// (la API ya lo filtra: este es el segundo control). */
+export function isHttpsUrl(url: string | null | undefined): url is string {
+  return typeof url === 'string' && /^https:\/\//i.test(url.trim())
+}
+
+/** Botón del enlace externo de la página, o null si no hay enlace o no es https. Texto vacío: "Comprar entradas". */
+export function linkButton(
+  e: Pick<MemberEncuentro, 'linkUrl' | 'linkLabel'>,
+): { url: string; label: string } | null {
+  if (!isHttpsUrl(e.linkUrl)) return null
+  return {
+    url: e.linkUrl.trim(),
+    label: e.linkLabel?.trim() || ENCUENTROS_COPY.linkButtonDefault,
+  }
 }
 
 // ── Mapa (T-219-39) ─────────────────────────────────────────────────────────

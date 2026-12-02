@@ -74,8 +74,8 @@
       </span>
 
       <div class="enc-card__counter" aria-live="polite">
-        <span v-if="counter.main" class="enc-card__counter-line">
-          <strong class="enc-card__counter-main">{{ counter.main }}</strong>
+        <span v-if="counter.main || counter.suffix" class="enc-card__counter-line">
+          <strong v-if="counter.main" class="enc-card__counter-main">{{ counter.main }}</strong>
           <span v-if="counter.suffix" class="enc-card__counter-suffix">{{ counter.suffix }}</span>
         </span>
         <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>

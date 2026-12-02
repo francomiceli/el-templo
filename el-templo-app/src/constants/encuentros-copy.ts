@@ -36,6 +36,14 @@ export const ENCUENTROS_COPY = {
   howToGet: 'Cómo llegar',
   about: 'De qué se trata',
   whatToBring: 'Qué llevar',
+  // Enlace externo de la página del encuentro (texto del botón si el admin no escribió uno)
+  linkButtonDefault: 'Comprar entradas',
+  // Sin el número de anotados (el admin apagó "Mostrar cuántos van")
+  goingNoCount: 'van',
+  namesAndOthers: 'y otros',
+  hiddenNoteNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
+  noPlanNoticeNoCount: 'La lista con nombres la ven los alumnos con plan vigente.',
+  hiddenSheetNoticeNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
   otherDates: 'Otras fechas',
   whoIsGoing: 'Quiénes van',
   seeAll: 'Ver todos',

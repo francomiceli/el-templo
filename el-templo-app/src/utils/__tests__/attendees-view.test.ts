@@ -165,6 +165,25 @@ describe('encuentroSheetFooter', () => {
   )
 })
 
+describe('sin número (el admin apagó "Mostrar cuántos van")', () => {
+  it('encuentroSheetSubtitle: "van · fecha"', () => {
+    expect(
+      encuentroSheetSubtitle(
+        { capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' },
+        false,
+      ),
+    ).toBe('van · sábado 19 de diciembre')
+  })
+
+  it('encuentroHiddenNotice: ninguna nota dice el número', () => {
+    const oculto = encuentroHiddenNotice({ reason: 'oculto', total: 12 }, false)
+    const sinPlan = encuentroHiddenNotice({ reason: 'sin_plan', total: 12 }, false)
+    expect(oculto).toBe('Estás oculto en las listas, por eso no ves quiénes van.')
+    expect(sinPlan).toBe('La lista con nombres la ven los alumnos con plan vigente.')
+    expect(`${oculto} ${sinPlan}`).not.toMatch(/\d/)
+  })
+})
+
 describe('encuentroHiddenNotice', () => {
   it('oculto: solo el número', () => {
     expect(encuentroHiddenNotice({ reason: 'oculto', total: 12 })).toBe(

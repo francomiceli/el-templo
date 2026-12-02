@@ -101,6 +101,8 @@ export type AttendeesSheetSource =
       /** YYYY-MM-DD, en la zona de la sede. */
       date: string
       capacity: number | null
+      /** false: el encabezado y las notas no dicen cuántos van (solo sin cupo). */
+      showGoingCount: boolean
       /** Estado del botón de la página (D-12): decide el pie de la hoja. */
       ctaState: EncuentroCtaState
     }
@@ -108,8 +110,9 @@ export type AttendeesSheetSource =
 /** Subtítulo de la hoja de un encuentro: "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
 export function encuentroSheetSubtitle(
   input: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
+  showCount: boolean = true,
 ): string {
-  return attendeesSubtitle(input)
+  return attendeesSubtitle(input, showCount)
 }
 
 export type EncuentroSheetFooter =
@@ -133,9 +136,17 @@ export function encuentroSheetFooter(state: EncuentroCtaState): EncuentroSheetFo
 }
 
 /** Nota cuando quien mira no ve la lista con nombres: oculto o sin plan vigente (218 D-01). */
-export function encuentroHiddenNotice(input: {
-  reason: EncuentroAttendeesView['reason']
-  total: number
-}): string {
+export function encuentroHiddenNotice(
+  input: {
+    reason: EncuentroAttendeesView['reason']
+    total: number
+  },
+  showCount: boolean = true,
+): string {
+  if (!showCount) {
+    return input.reason === 'oculto'
+      ? ENCUENTROS_COPY.hiddenSheetNoticeNoCount
+      : ENCUENTROS_COPY.noPlanNoticeNoCount
+  }
   return input.reason === 'oculto' ? hiddenSheetNotice(input.total) : noPlanNotice(input.total)
 }

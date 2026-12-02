@@ -11,6 +11,9 @@ import {
   encuentroCtaState,
   errorMessageForCode,
   goingCounter,
+  isGoingCountHidden,
+  isHttpsUrl,
+  linkButton,
   longDateLine,
   mapsUrl,
   mapsUrlFor,
@@ -58,6 +61,9 @@ function make(
     title: 'Fiesta de fin de año',
     description: 'Una noche para festejar.',
     whatToBring: null,
+    linkUrl: null,
+    linkLabel: null,
+    showGoingCount: true,
     cover: { kind: 'dibujo', key: 'arena', url: null },
     date: '2026-12-19',
     startTime: '21:00',
@@ -942,5 +948,105 @@ describe('textos: D-15 (nunca "evento" ni "ranking")', () => {
       expect(s.toLowerCase()).not.toContain('evento')
       expect(s.toLowerCase()).not.toContain('ranking')
     }
+  })
+})
+
+describe('"Mostrar cuántos van" apagado (sin número)', () => {
+  const hidden = { showGoingCount: false, capacity: null }
+
+  it('isGoingCountHidden: solo sin cupo y con el interruptor apagado', () => {
+    expect(isGoingCountHidden(hidden)).toBe(true)
+    expect(isGoingCountHidden({ showGoingCount: true, capacity: null })).toBe(false)
+    // Con cupo el número se ve siempre, aunque el servidor mande false.
+    expect(isGoingCountHidden({ showGoingCount: false, capacity: 20 })).toBe(false)
+  })
+
+  it('goingCounter: solo "van", sin número', () => {
+    expect(goingCounter(make(hidden))).toEqual({ main: '', suffix: 'van', waitLine: null })
+  })
+
+  it('goingCounter: sin número también con un solo anotado ("van")', () => {
+    expect(goingCounter(make({ ...hidden, goingCount: 1 }))).toEqual({
+      main: '',
+      suffix: 'van',
+      waitLine: null,
+    })
+  })
+
+  it('goingCounter: con 0 anotados no cambia nada', () => {
+    expect(goingCounter(make({ ...hidden, goingCount: 0 }))).toEqual({
+      main: '',
+      suffix: '',
+      waitLine: null,
+    })
+  })
+
+  it('goingCounter: con cupo se ve el número aunque el servidor mande false', () => {
+    expect(goingCounter(make({ showGoingCount: false, capacity: 20, goingCount: 14 }))).toEqual({
+      main: '14',
+      suffix: 'de 20 lugares',
+      waitLine: null,
+    })
+  })
+
+  it('namesLine: "Vos, Martina y otros" en vez de "y 130 más"', () => {
+    expect(namesLine([face('Vos', true), face('Martina')], 132, false)).toBe('Vos, Martina y otros')
+    expect(namesLine([face('Martina'), face('Lucas')], 132, false)).toBe('Martina, Lucas y otros')
+  })
+
+  it('namesLine: con 1 o 2 anotados quedan los nombres, como hoy', () => {
+    expect(namesLine([face('Martina'), face('Lucas')], 2, false)).toBe('Martina y Lucas')
+    expect(namesLine([face('Martina')], 1, false)).toBe('Martina')
+    expect(namesLine([], 0, false)).toBe('')
+  })
+
+  it('namesLine: sin el tercer argumento sigue diciendo el número', () => {
+    expect(namesLine([face('Martina'), face('Lucas')], 132)).toBe('Martina, Lucas y 130 más')
+  })
+
+  it('attendeesSubtitle: "van · fecha" sin número, y con cupo el número siempre', () => {
+    const view = { capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' }
+    expect(attendeesSubtitle(view, false)).toBe('van · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view, true)).toBe('132 van · sábado 19 de diciembre')
+    expect(attendeesSubtitle({ ...view, capacity: 20, total: 14 }, false)).toBe('14 de 20 lugares')
+  })
+})
+
+describe('enlace externo de la página', () => {
+  it('isHttpsUrl: solo https', () => {
+    expect(isHttpsUrl('https://venti.com.ar/x')).toBe(true)
+    expect(isHttpsUrl('  https://venti.com.ar/x ')).toBe(true)
+    expect(isHttpsUrl('http://venti.com.ar/x')).toBe(false)
+    expect(isHttpsUrl('javascript:alert(1)')).toBe(false)
+    expect(isHttpsUrl('//venti.com.ar')).toBe(false)
+    expect(isHttpsUrl('')).toBe(false)
+    expect(isHttpsUrl(null)).toBe(false)
+    expect(isHttpsUrl(undefined)).toBe(false)
+  })
+
+  it('linkButton: sin enlace no hay botón', () => {
+    expect(linkButton(make())).toBeNull()
+  })
+
+  it('linkButton: con enlace y sin texto dice "Comprar entradas"', () => {
+    expect(linkButton(make({ linkUrl: 'https://venti.com.ar/x', linkLabel: null }))).toEqual({
+      url: 'https://venti.com.ar/x',
+      label: 'Comprar entradas',
+    })
+    expect(linkButton(make({ linkUrl: 'https://venti.com.ar/x', linkLabel: '   ' }))?.label).toBe(
+      'Comprar entradas',
+    )
+  })
+
+  it('linkButton: usa el texto del admin', () => {
+    expect(linkButton(make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' }))).toEqual({
+      url: 'https://venti.com.ar/x',
+      label: 'Entradas',
+    })
+  })
+
+  it('linkButton: un enlace que no es https no dibuja el botón (segundo control)', () => {
+    expect(linkButton(make({ linkUrl: 'http://venti.com.ar/x', linkLabel: 'Entradas' }))).toBeNull()
+    expect(linkButton(make({ linkUrl: 'javascript:alert(1)' }))).toBeNull()
   })
 })
