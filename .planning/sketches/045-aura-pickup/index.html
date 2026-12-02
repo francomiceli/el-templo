@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 045 · El Aura como pick-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-top: 112px; background: #e3ddd3; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  button { font-family: inherit; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; display: inline-block; white-space: nowrap; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font: 12.5px system-ui, sans-serif; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .row + .row { margin-top: 8px; }
+  .vtab { border: 1px solid #d9cfc1; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; color: #3d3732; cursor: pointer; }
+  .vtab.on { background: #96593a; border-color: #96593a; color: #fff; }
+  .ctl { display: inline-flex; align-items: center; gap: 4px; color: #6b6459; flex-wrap: wrap; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; cursor: pointer; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  .stage { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; padding: 18px 12px 30px; }
+  .colx h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; }
+  .colx p.sub { margin: 0 auto 12px; font: 12px/1.45 system-ui; color: #666; text-align: center; min-height: 52px; max-width: 380px; }
+  .again { display: block; margin: 10px auto 0; border: 0; background: none; color: #96593a; font: 600 12.5px system-ui; text-decoration: underline; cursor: pointer; }
+  .notes { max-width: 1000px; margin: 0 auto 60px; padding: 0 16px; font: 13.5px/1.55 system-ui; color: #4a443b; }
+  .notes table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; background: #fff; border-radius: 10px; overflow: hidden; }
+  .notes th, .notes td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid #eee4d6; font-size: 13px; }
+  .notes th { background: #f6efe4; font-weight: 700; }
+  .notes td b.w { font: 800 14px 'Montserrat', sans-serif; color: #7e4529; white-space: nowrap; }
+
+  /* Recorte de teléfono */
+  .shot { border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 8px #1d1a17, 0 16px 40px rgba(0,0,0,.22); background: #f2ede5; margin: 0 auto; }
+  .appbar { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); color: #fff; }
+  .appbar img.lg { width: 30px; height: 30px; } .appbar img.tt { height: 17px; } .appbar .sp { flex: 1; } .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; }
+  .mth { display: flex; align-items: center; gap: 12px; padding: 12px 16px 14px; background: linear-gradient(135deg, #96593a 0%, #b89b5e 100%); color: #fff; }
+  .mth .ph { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #f0d58f; }
+  .mth .ph svg { width: 100%; height: 100%; display: block; }
+  .mth h1 { margin: 0; font: 600 21px 'Montserrat', sans-serif; }
+  .mth .hs { margin: 1px 0 0; font-size: 12.5px; color: #fff; opacity: .92; }
+  .chip { margin-left: auto; display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 10px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1px #d4b46a; color: #6a5217; font: 800 15px 'Montserrat', sans-serif; }
+  .chip.hit { animation: chipHit .55s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes chipHit { 0% { transform: scale(1); } 35% { transform: scale(1.22); box-shadow: inset 0 0 0 1px #d4b46a, 0 0 0 5px rgba(246,217,138,.6), 0 0 22px 6px rgba(246,217,138,.8); } 100% { transform: scale(1); } }
+  .gold { font-style: normal; color: #c9a227; }
+  .body { padding: 16px; }
+
+  /* Tarjeta del encuentro (fase 219/220.1), tal cual la app */
+  .a-card { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); overflow: hidden; }
+  .a-card__head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
+  .mt-title { font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .when { margin-left: auto; font-size: 11.5px; color: #6b6459; }
+  .a-card__body { display: flex; gap: 12px; padding: 10px 16px 12px; }
+  .a-thumb { position: relative; flex: none; width: 78px; height: 78px; border-radius: 12px; overflow: hidden; background: #d9cfc1; }
+  .a-thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .a-thumb .d { position: absolute; left: 6px; top: 6px; min-width: 34px; border-radius: 7px; background: #fff; text-align: center; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .a-thumb .d i { display: block; font: 700 8.5px 'Montserrat', sans-serif; letter-spacing: .08em; background: #96593a; color: #fff; padding: 1px 0; font-style: normal; }
+  .a-thumb .d b { display: block; font: 800 15px/1.25 'Montserrat', sans-serif; }
+  .a-info h3 { margin: 0; font: 700 17px/1.2 'Montserrat', sans-serif; }
+  .a-info p { margin: 4px 0 0; font-size: 13px; color: #5f584d; display: flex; align-items: center; gap: 4px; }
+  .a-info p .mi { font-size: 15px; color: #96593a; }
+  .a-card__foot { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid #f0e8dc; min-height: 66px; }
+  .a-card__foot.has-pick { padding-top: 52px; }
+  .a-left { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .a-going { font-size: 13px; color: #5f584d; white-space: nowrap; }
+  .a-going b { font: 800 15px 'Montserrat', sans-serif; color: #2c2318; }
+  .faces { display: inline-flex; }
+  .faces span { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff; }
+  .faces span + span { margin-left: -8px; }
+  .faces svg { width: 100%; height: 100%; display: block; }
+  .btnwrap { position: relative; margin-left: auto; flex: none; }
+  .cta { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 96px; padding: 0 20px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font: 600 15px 'Geologica', sans-serif; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(126,69,41,.35), inset 0 1px 0 rgba(255,255,255,.18); white-space: nowrap; cursor: pointer; }
+  .cta:active { transform: translateY(1px); }
+  .vas { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; background: #e9f0e6; color: #3f6a47; font-weight: 600; font-size: 15px; animation: vasIn .35s ease-out; }
+  .vas .mi { font-size: 18px; }
+  @keyframes vasIn { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* El objeto flota sobre el botón, centrado */
+  .pick { position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); pointer-events: none; }
+  .pick-in { animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .gshadow { position: absolute; z-index: 1; left: 50%; top: -5px; width: 34px; height: 7px; margin-left: -17px; border-radius: 50%; background: radial-gradient(closest-side, rgba(126,69,41,.32), transparent); animation: gs 2.4s ease-in-out infinite; pointer-events: none; }
+  @keyframes gs { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.72); opacity: .6; } }
+  .reduced .pick-in, .reduced .gshadow, .reduced .pick * { animation: none !important; }
+
+  /* ══════ A · EL ORBE: una esfera de luz dorada con el número, con dos chispas que la orbitan ══════ */
+  .orb { position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 38% 32%, #fffbea 0%, #f9e39a 32%, #e2bd4e 68%, #b98f1e 100%); box-shadow: 0 0 0 2px rgba(255,248,220,.7), 0 0 16px 5px rgba(246,217,138,.75), 0 0 34px 10px rgba(246,217,138,.35); color: #5a3c06; font: 900 19px 'Montserrat', sans-serif; letter-spacing: -.03em; text-shadow: 0 1px 0 rgba(255,250,225,.9); animation: orbGlow 2.4s ease-in-out infinite; }
+  @keyframes orbGlow { 0%, 100% { box-shadow: 0 0 0 2px rgba(255,248,220,.7), 0 0 14px 4px rgba(246,217,138,.7), 0 0 30px 8px rgba(246,217,138,.3); } 50% { box-shadow: 0 0 0 2px rgba(255,248,220,.9), 0 0 20px 7px rgba(246,217,138,.9), 0 0 42px 14px rgba(246,217,138,.42); } }
+  .orbit { position: absolute; inset: -14px; animation: spin 3.2s linear infinite; }
+  .orbit i { position: absolute; font-style: normal; color: #e2bd4e; text-shadow: 0 0 6px #fff3c4; }
+  .orbit i:nth-child(1) { top: 0; left: 50%; font-size: 13px; }
+  .orbit i:nth-child(2) { bottom: 4px; left: 6px; font-size: 9px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ══════ B · TEXTO DE JUEGO: "+5 AURA" con contorno, como el texto que salta en un RPG, y brasas que suben ══════ */
+  .rpg { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; white-space: nowrap; }
+  .rpg b { font: 900 32px/1 'Montserrat', sans-serif; letter-spacing: -.01em; color: #f4cf55; text-shadow: -1.5px -1.5px 0 #6e4a0b, 1.5px -1.5px 0 #6e4a0b, -1.5px 1.5px 0 #6e4a0b, 1.5px 1.5px 0 #6e4a0b, 0 3px 0 #5a3c08, 0 0 12px rgba(246,217,138,.95); animation: wob 2.4s ease-in-out infinite; }
+  .rpg small { margin-top: 3px; font: 900 9.5px 'Montserrat', sans-serif; letter-spacing: .32em; padding-left: .32em; color: #7e5a0d; text-shadow: 0 0 6px #fff3c4, 0 0 2px #fff; }
+  @keyframes wob { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  .embers { position: absolute; z-index: 1; left: 50%; bottom: 100%; width: 70px; height: 60px; margin-left: -35px; pointer-events: none; }
+  .embers i { position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: #f6d98a; box-shadow: 0 0 6px 2px rgba(246,217,138,.9); opacity: 0; animation: ember 2.2s ease-out infinite; }
+  @keyframes ember { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), -58px) scale(.3); opacity: 0; } }
+
+  /* ══════ C · HAZ DE BOTÍN: una columna de luz sale del botón y en la punta gira una gema tallada ══════ */
+  .beam { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 6px); width: 56px; height: 104px; margin-left: -28px; background: linear-gradient(0deg, rgba(240,200,90,.95) 0%, rgba(246,217,138,.6) 45%, rgba(246,217,138,0) 100%); -webkit-mask: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); filter: blur(1.5px); animation: beam 1.8s ease-in-out infinite; pointer-events: none; }
+  @keyframes beam { 0%, 100% { opacity: .75; transform: scaleX(.85); } 50% { opacity: 1; transform: scaleX(1.05); } }
+  .gemrow { display: flex; align-items: center; gap: 4px; }
+  .gem3d { perspective: 200px; }
+  .gem { width: 30px; height: 38px; animation: gemSpin 2.6s linear infinite; transform-style: preserve-3d; filter: drop-shadow(0 0 7px rgba(246,217,138,.95)); }
+  .gem svg { width: 100%; height: 100%; display: block; }
+  @keyframes gemSpin { to { transform: rotateY(360deg); } }
+  .gemnum { font: 900 21px 'Montserrat', sans-serif; letter-spacing: -.03em; color: #6e4a0b; text-shadow: 0 0 6px #fff6cf, 0 0 2px #fff; }
+
+  /* ══════ D · LA DRACMA: una moneda de templo que gira sobre sí misma, con un destello cada tanto ══════ */
+  .coin3d { perspective: 240px; }
+  .coin { position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 36% 30%, #fff3c4, #e8c35a 52%, #b98f1e); box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 4px rgba(150,110,20,.45), 0 3px 8px rgba(90,60,10,.4); color: #5a4206; font: 900 17px 'Montserrat', sans-serif; letter-spacing: -.03em; overflow: hidden; animation: coinSpin 3s ease-in-out infinite; }
+  .coin::after { content: ''; position: absolute; inset: -30%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%); transform: translateX(-120%); animation: glint 3s ease-in-out infinite; }
+  @keyframes coinSpin { 0%, 55% { transform: rotateY(0); } 80% { transform: rotateY(360deg); } 100% { transform: rotateY(360deg); } }
+  @keyframes glint { 0%, 82% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+  .coin .laurel { position: absolute; inset: 3px; border-radius: 50%; border: 1px dashed rgba(110,75,5,.45); }
+
+  /* El "+N" que salta junto al contador al cobrar */
+  .float { position: fixed; z-index: 200; pointer-events: none; font: 900 15px 'Montserrat', sans-serif; color: #8a6a12; text-shadow: 0 0 6px #fff3c4, 0 0 2px #fff; }
+  .burst { position: fixed; z-index: 199; pointer-events: none; width: 6px; height: 6px; border-radius: 50%; background: #f6d98a; box-shadow: 0 0 8px 3px rgba(246,217,138,.9); }
+</style>
+</head>
+<body>
+<div id="nav">
+  <div class="row" id="tabs"></div>
+  <div class="row" id="ctls"></div>
+</div>
+<div class="stage" id="stage"></div>
+<div class="notes" id="notes"></div>
+
+<script>
+const rnd = (i, m) => { const x = Math.sin(i * 127.1 + m * 311.7) * 43758.5453; return x - Math.floor(x) }
+function face(i, shortHair) {
+  const pick = (arr, m) => arr[Math.floor(rnd(i, m) * arr.length)]
+  const bg = pick(['#d9c2a3', '#c9a98a', '#b9906f', '#e3d2bb', '#a98d7a'], 3), skin = pick(['#f0c9a5', '#e2ae84', '#c98d62', '#a9724c', '#f4d6b8'], 4)
+  const hair = pick(['#2c2318', '#4a3526', '#6b4a30', '#8b6a45', '#1d1a17'], 5), shirt = pick(['#3d3732', '#7e4529', '#f2ede5', '#5f584d'], 6)
+  const long = !shortHair && rnd(i, 7) > .5
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>${long ? `<path d="M9.5 30V16c0-7 4.5-10.5 10.5-10.5S30.5 9 30.5 16v14z" fill="${hair}"/>` : ''}<path d="M3 44c0-10 7.5-14.5 17-14.5S37 34 37 44z" fill="${shirt}"/><rect x="17" y="23" width="6" height="8" rx="2.5" fill="${skin}"/><circle cx="20" cy="17.5" r="7.8" fill="${skin}"/><path d="M11.8 17c-.6-6.5 3.3-10.3 8.2-10.3s8.8 3.8 8.2 10.3c-1.6-3.3-4.3-5-8.2-5s-6.6 1.7-8.2 5z" fill="${hair}"/></svg>`
+}
+const cover = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cf" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#24150c"/><stop offset=".6" stop-color="#6a3820"/><stop offset="1" stop-color="#b06e42"/></linearGradient></defs><rect width="400" height="240" fill="url(#cf)"/><circle cx="120" cy="150" r="26" fill="#ffcf8a" opacity=".22"/><circle cx="280" cy="110" r="34" fill="#f3a56b" opacity=".2"/><circle cx="210" cy="190" r="20" fill="#ffcf8a" opacity=".25"/></svg>`
+const gemSvg = `<svg viewBox="0 0 26 32"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#f0cf6a"/><stop offset="1" stop-color="#a87d12"/></linearGradient></defs><path d="M13 1 25 11 13 31 1 11Z" fill="url(#g1)" stroke="#7a560a" stroke-width="1"/><path d="M1 11h24M13 1 8 11l5 20 5-20Z" fill="none" stroke="#fff8dc" stroke-opacity=".75" stroke-width=".9"/></svg>`
+
+const S = { v: 'A', aura: '5', word: 'Asisto', w: '390', motion: 'si', pv: 'A' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
+
+const VARS = {
+  A: { name: 'El orbe', sub: 'Una esfera de luz dorada con el número adentro, flotando sobre el botón, con su sombra y dos chispas que la orbitan. Al tocar: se agranda, vuela al contador de Aura de arriba y lo hace latir.' },
+  B: { name: 'Texto de juego', sub: '"+5 AURA" con contorno y relleno dorado, como el número que salta en un RPG, y brasas que suben desde el botón. Al tocar: el texto pega un salto, crece y se desvanece hacia arriba.' },
+  C: { name: 'Haz de botín', sub: 'Una columna de luz sale del botón y en la punta gira una gema tallada con el número: el "botín raro" de los juegos. Al tocar: la luz se apaga y la gema vuela al contador.' },
+  D: { name: 'La dracma', sub: 'Una moneda de templo que cada tanto da una vuelta sobre sí misma y destella. La más sobria. Al tocar: salta, gira rápido y vuela al contador.' },
+}
+const WORDS = [
+  ['Asisto', 'Registro, obligación', 'Suena a lista de asistencia de la escuela o de un trámite. Es claro pero frío: dice "voy a estar", no "quiero estar". No invita.', 'Baja'],
+  ['Voy', 'Compromiso, decisión', 'Corta, rioplatense, la de los eventos de WhatsApp y Facebook. Rima con el contador ("132 van" → "Voy"): tocarla es pasar a ser uno de esos 132. Compromiso firme, lo que justifica cobrar el Aura en el momento.', 'Alta'],
+  ['Me sumo', 'Pertenencia, grupo', 'No dice "voy a un evento" sino "me uno a algo que ya está pasando". Es la que mejor aprovecha las caras y el "132 van": la gente se suma cuando ve que otros ya se sumaron. Es la palabra de la comunidad.', 'Alta'],
+  ['Quiero ir', 'Deseo, sin compromiso', 'La barrera más baja: no promete nada. Suma toques, pero también anotados que no aparecen. Y como el Aura se cobra al tocar, premia un deseo, no un compromiso.', 'Media (infla y no rinde)'],
+  ['Me anoto', 'Trámite', 'Muy nuestra, pero es la palabra de anotarse a una clase o a un curso: lo administrativo. Mejor que "Asisto", sin la calidez de "Me sumo".', 'Media'],
+  ['Contá conmigo', 'Lealtad, afecto', 'La más cálida: le habla al Templo como a un amigo. Larga para un botón: entra a 360 px, pero se come el pie y aprieta las caras. Y algo solemne para un desayuno.', 'Media'],
+  ['¡Vamos!', 'Entusiasmo, arenga', 'Energía de grupo, pero ambigua: ¿es el botón o un grito de aliento? No queda claro que te anota.', 'Media-baja'],
+]
+
+function pickHtml(v, n) {
+  if (v === 'A') return `<span class="pick"><span class="pick-in"><span class="orb">+${n}<span class="orbit"><i>✦</i><i>✦</i></span></span></span></span><span class="gshadow"></span>`
+  if (v === 'B') {
+    const em = [[-22, 0], [-8, .5], [6, 1.1], [18, .3], [-14, 1.5], [12, 1.8]].map(([dx, d]) => `<i style="left:${35 + dx * .6}px;--dx:${dx}px;animation-delay:${d}s"></i>`).join('')
+    return `<span class="embers">${em}</span><span class="pick"><span class="pick-in"><span class="rpg"><b>+${n}</b><small>AURA</small></span></span></span>`
+  }
+  if (v === 'C') return `<span class="beam"></span><span class="pick"><span class="pick-in"><span class="gemrow"><span class="gem3d"><span class="gem">${gemSvg}</span></span><span class="gemnum">+${n}</span></span></span></span>`
+  return `<span class="pick"><span class="pick-in"><span class="coin3d"><span class="coin"><span class="laurel"></span>+${n}</span></span></span></span><span class="gshadow"></span>`
+}
+
+function card(v, word, id) {
+  const n = +S.aura
+  const show = n > 0
+  const faces = `<span class="faces">${[11, 12, 13].map((i) => `<span>${face(i)}</span>`).join('')}</span>`
+  return `<section class="a-card"><div class="a-card__head"><span class="mt-title">Próximo encuentro</span><span class="when">En 16 días</span></div>
+    <div class="a-card__body"><div class="a-thumb">${cover}<div class="d"><i>DIC</i><b>19</b></div></div><div class="a-info"><h3>Fiesta de fin de año</h3><p>Sábado 19 de diciembre · 21:00</p><p><span class="mi">place</span><span>Salón del Puerto</span></p></div></div>
+    <div class="a-card__foot${show ? ' has-pick' : ''}"><span class="a-left">${faces}<span class="a-going"><b>132</b> van</span></span>
+      <span class="btnwrap" data-card="${id}" data-v="${v}">${show ? pickHtml(v, n) : ''}<button class="cta" data-go="${id}">${word}</button></span></div></section>`
+}
+function phone(v, word, id) {
+  return `<div class="shot" style="width:${S.w}px"><div class="appbar"><img class="lg" src="../043-agora-olimpo-y-encuentros/assets/icon-48.webp" alt="" /><img class="tt" src="../043-agora-olimpo-y-encuentros/assets/el-templo-title.png" alt="" /><span class="sp"></span><span class="ib"><span class="mi">notifications_none</span></span><span class="ib"><span class="mi">person</span></span></div>
+    <div class="mth"><span class="ph">${face(4, true)}</span><div><h1>Franco</h1><p class="hs">2 años y 3 meses en El Templo</p></div><span class="chip" id="chip-${id}"><i class="gold">✦</i><span class="cnt">248</span></span></div>
+    <div class="body">${card(v, word, id)}</div></div><button class="again" data-again="1">Volver a ver</button>`
+}
+
+function render() {
+  const tabs = [...Object.entries(VARS).map(([k, x]) => [k, `${k} · ${x.name}`]), ['todas', 'Las cuatro juntas'], ['palabras', 'La palabra del botón']]
+  document.getElementById('tabs').innerHTML = tabs.map(([k, l]) => `<button class="vtab${S.v === k ? ' on' : ''}" data-set="v=${k}">${l}</button>`).join('')
+  const ctl = (label, key, opts) => `<span class="ctl"><span>${label}</span>${opts.map(([val, l]) => `<button class="${S[key] === val ? 'on' : ''}" data-set="${key}=${val}">${l}</button>`).join('')}</span>`
+  document.getElementById('ctls').innerHTML = ctl('Aura:', 'aura', [['1', '1'], ['2', '2'], ['5', '5'], ['0', '0']])
+    + (S.v === 'palabras' ? '' : ctl('Palabra:', 'word', WORDS.map(([w]) => [w, w])))
+    + ctl('Ancho:', 'w', [['360', '360'], ['390', '390'], ['412', '412']])
+    + ctl('Movimiento:', 'motion', [['si', 'sí'], ['no', 'reducido']])
+  document.body.classList.toggle('reduced', S.motion === 'no')
+  const stage = document.getElementById('stage')
+  if (S.v === 'palabras') {
+    const pv = ['A', 'B', 'C', 'D'].includes(S.pv) ? S.pv : 'A'
+    stage.innerHTML = WORDS.map(([w, tag], i) => `<div class="colx"><h3>"${w}"</h3><p class="sub">${tag}</p>${phone(pv, w, 'w' + i)}</div>`).join('')
+    document.getElementById('ctls').innerHTML += `<span class="ctl"><span>Objeto:</span>${['A', 'B', 'C', 'D'].map((k) => `<button class="${pv === k ? 'on' : ''}" data-pv="${k}">${k} · ${VARS[k].name}</button>`).join('')}</span>`
+    document.getElementById('notes').innerHTML = `<h3 style="font:700 15px system-ui">Qué dice cada palabra</h3>
+      <p>El Aura del encuentro se cobra <b>en el momento de tocar</b> (no al llegar). Eso pesa: la palabra tiene que sonar a un compromiso que merezca el premio, y a la vez ser fácil de decir que sí.</p>
+      <table><tr><th>Palabra</th><th>Motivación que despierta</th><th>Lectura</th><th>¿Hace crecer el número?</th></tr>
+      ${WORDS.map(([w, tag, txt, g]) => `<tr><td><b class="w">${w}</b></td><td>${tag}</td><td>${txt}</td><td>${g}</td></tr>`).join('')}</table>
+      <p><b>Mi recomendación: "Me sumo".</b> Es la que convierte el "132 van" y las caras en un empujón ("ya hay 132, me sumo") y la que habla de comunidad, que es justo lo que es Ágora. "Voy" queda segunda: más firme y más corta, ideal si preferimos compromiso a volumen. Después de tocar, el botón sigue diciendo "Vas ✓" en cualquiera de las dos.</p>`
+  } else {
+    const list = S.v === 'todas' ? Object.keys(VARS) : [S.v]
+    stage.innerHTML = list.map((v) => `<div class="colx"><h3>${v} · ${VARS[v].name}</h3><p class="sub">${VARS[v].sub}</p>${phone(v, S.word, 'v' + v)}</div>`).join('')
+    document.getElementById('notes').innerHTML = `<p><b>Qué es igual en las cuatro:</b> el objeto es el Aura real del encuentro (probá 1, 2, 5 y 0: con 0 no aparece nada) y flota justo encima del botón. Tocá el botón para ver cómo se "agarra": el Aura se cobra al tocar, así que el objeto viaja al contador de arriba, que late y suma. Después el botón pasa a "Vas ✓".</p>
+      <p><b>El costo:</b> para que el objeto flote sin tapar el título del encuentro, el pie de la tarjeta crece unos 42 px cuando hay Aura. Con "Movimiento: reducido" (el ajuste del teléfono para quien se marea) todo queda quieto.</p>`
+  }
+  history.replaceState(null, '', '#' + Object.entries(S).map(([k, val]) => `${k}=${val}`).join('&'))
+}
+
+function countUp(chip, from, to) {
+  const el = chip.querySelector('.cnt'); const t0 = performance.now()
+  const step = (t) => { const p = Math.min(1, (t - t0) / 450); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(step) }
+  requestAnimationFrame(step)
+}
+function burst(x, y) {
+  for (let i = 0; i < 8; i++) {
+    const b = document.createElement('span'); b.className = 'burst'; b.style.left = x + 'px'; b.style.top = y + 'px'; document.body.appendChild(b)
+    const a = (i / 8) * Math.PI * 2, r = 26 + (i % 3) * 6
+    b.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 }], { duration: 500, easing: 'ease-out' }).onfinish = () => b.remove()
+  }
+}
+function collect(id) {
+  const wrap = document.querySelector(`[data-card="${id}"]`); if (!wrap) return
+  const v = wrap.dataset.v, n = +S.aura, chip = document.getElementById('chip-' + id)
+  const btn = wrap.querySelector('.cta')
+  const done = () => {
+    btn.outerHTML = `<span class="vas"><span class="mi">check_circle</span>Vas</span>`
+    if (n > 0) {
+      const cr = chip.getBoundingClientRect(); chip.classList.remove('hit'); void chip.offsetWidth; chip.classList.add('hit')
+      countUp(chip, 248, 248 + n)
+      const f = document.createElement('span'); f.className = 'float'; f.textContent = `+${n}`; f.style.left = (cr.left + cr.width / 2 - 10) + 'px'; f.style.top = (cr.bottom + 2) + 'px'; document.body.appendChild(f)
+      f.animate([{ transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: .2 }, { transform: 'translateY(14px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => f.remove()
+    }
+  }
+  const pick = wrap.querySelector('.pick')
+  if (!pick || S.motion === 'no') { if (pick) pick.remove(); wrap.querySelectorAll('.gshadow,.embers,.beam').forEach((e) => e.remove()); done(); return }
+  const pr = pick.getBoundingClientRect(), cr = chip.getBoundingClientRect()
+  const px = pr.left + pr.width / 2, py = pr.top + pr.height / 2
+  const dx = cr.left + cr.width / 2 - px, dy = cr.top + cr.height / 2 - py
+  wrap.querySelectorAll('.gshadow,.embers').forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }))
+  const beam = wrap.querySelector('.beam'); if (beam) beam.animate([{ transform: 'scaleY(1)', opacity: 1 }, { transform: 'scaleY(0)', opacity: 0 }], { duration: 260, fill: 'forwards', easing: 'ease-in' })
+  burst(px, py)
+  let frames, dur
+  if (v === 'B') {
+    frames = [{ transform: 'translateX(-50%) translateY(0) scale(1)', opacity: 1 }, { transform: 'translateX(-50%) translateY(-22px) scale(1.5)', opacity: 1, offset: .3 }, { transform: 'translateX(-50%) translateY(-60px) scale(1.7)', opacity: 0 }]
+    dur = 800
+  } else if (v === 'D') {
+    frames = [{ transform: 'translateX(-50%) translate(0,0) rotateY(0) scale(1)' }, { transform: 'translateX(-50%) translate(0,-34px) rotateY(540deg) scale(1.2)', offset: .35 }, { transform: `translateX(-50%) translate(${dx}px,${dy}px) rotateY(900deg) scale(.4)`, opacity: .9 }]
+    dur = 900
+  } else {
+    frames = [{ transform: 'translateX(-50%) translate(0,0) scale(1)' }, { transform: 'translateX(-50%) translate(0,-6px) scale(1.3)', offset: .2 }, { transform: `translateX(-50%) translate(${dx}px,${dy}px) scale(.35)`, opacity: .9 }]
+    dur = 720
+  }
+  pick.querySelector('.pick-in').style.animation = 'none'
+  pick.animate(frames, { duration: dur, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).onfinish = () => { pick.remove(); done() }
+}
+
+document.addEventListener('click', (e) => {
+  const set = e.target.closest('[data-set]'); if (set) { const [k, val] = set.dataset.set.split('='); S[k] = val; render(); return }
+  const pv = e.target.closest('[data-pv]'); if (pv) { S.pv = pv.dataset.pv; render(); return }
+  const go = e.target.closest('[data-go]'); if (go) { collect(go.dataset.go); return }
+  if (e.target.closest('[data-again]')) render()
+})
+render()
+</script>
+</body>
+</html>

@@ -75,5 +75,6 @@ _Sketch 042 (2026-11-30): fase 220 Oráculo. Las dos tarjetas de hoy (sketch 020
 _Sketch 043 (2026-12-01): fase 221 Ágora. La tarjeta del encuentro es "La plaza" del 039 sin cambios. Dejó a la vista que con la numeración que salta y regalos de 2 puntos, la tabla de "Aura recibida" puede quedar en 3 o 4 puestos con mucha gente._
 
 | 044 | aura-que-invita | ¿Cómo se ve el Aura que suma una acción, puesta de fondo para invitar a hacerla, en la zona del botón "Asisto" y en la zona de la foto sin cargar: número de fondo (A), sello dorado (B) o resplandor con rayos (C)? | ★ A (el número de fondo), elegida por Claude: Franco delegó el diseño y lo ajusta en la prueba | app, aura, mi-templo, encuentros, foto-de-perfil, perfil, fase-220.1 |
+| 045 | aura-pickup | ¿Cómo se ve el Aura del encuentro como un objeto de videojuego que flota sobre el botón y se "agarra" al tocarlo: orbe (A), texto de juego (B), haz de botín con gema (C) o dracma que gira (D)? ¿Y qué palabra lleva el botón (Asisto, Voy, Me sumo, Quiero ir...)? | pendiente | app, aura, encuentros, boton-asisto, animacion, microcopy, uat-comunidad-2 |
 
 _Sketch 044 (2026-12-01): fase 220.1 Aura que invita. El mismo recurso para "Asisto" y para la foto._
