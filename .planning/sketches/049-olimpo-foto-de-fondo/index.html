@@ -51,6 +51,7 @@ function face(i) {
   return `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M3 44c0-10 7.5-14.5 17-14.5S37 34 37 44z" fill="${shirt}"/><rect x="17" y="23" width="6" height="8" rx="2.5" fill="${skin}"/><circle cx="20" cy="17.5" r="7.8" fill="${skin}"/><path d="M11.8 17c-.6-6.5 3.3-10.3 8.2-10.3s8.8 3.8 8.2 10.3c-1.6-3.3-4.3-5-8.2-5s-6.6 1.7-8.2 5z" fill="${hair}"/></svg>`
 }
 const PHOTOS = [
+  ['__SOUNION__', 'Sunión (la tuya)', '22% 38%', 'El templo de Poseidón en Sunión, la imagen que generaste.'],
   ['temple3.webp', 'Templo de frente', 'center 30%', 'El Olimpo como casa de los dioses. Sin marca de agua.'],
   ['temple2.webp', 'Templo con camino', 'center 25%', 'Otro templo de frente; más cielo, que el velo tapa.'],
   ['bar-train3.webp', 'Atleta en anillas', 'center 35%', 'Relieve en piedra: misma familia que la foto de la Guía.'],
@@ -60,10 +61,10 @@ const VEILS = { liviano: [.78, .72, .86], medio: [.86, .8, .9], fuerte: [.92, .8
 let veil = 'medio'
 function card([file, , pos]) {
   const [a1, a2, a3] = VEILS[veil]
-  return `<div class="card" style="--a1:${a1};--a2:${a2};--a3:${a3}"><div class="photo" style="background-image:url(../../../el-templo-app/public/${file});background-position:${pos}"></div><div class="veil"></div>
+  return `<div class="card" style="--a1:${a1};--a2:${a2};--a3:${a3}"><div class="photo" style="background-image:url(${file === '__SOUNION__' ? 'assets/sounion.webp' : '../../../el-templo-app/public/' + file});background-position:${pos}${file === '__SOUNION__' ? ';background-size:175%' : ''}"></div><div class="veil"></div>
     <div class="kick">OLIMPO</div><div class="ttl">Tu Aura de diciembre</div><div class="num">38<i>✦</i></div>
     <p class="place"><b>Vas 34.º en Moreno.</b> Estás a <b>2 de Aura</b> del puesto de arriba.</p>
-    <div class="sec">PRIMEROS DEL MES EN MORENO</div>
+    <div class="sec">ESTE MES EN MORENO</div>
     <div class="top"><div class="p"><div class="av">${face(1)}</div><b>1.º Martina G.</b><span>124 ✦</span></div><div class="p"><div class="av">${face(2)}</div><b>2.º Joaquín R.</b><span>118 ✦</span></div><div class="p"><div class="av ini">LP</div><b>3.º Lucía P.</b><span>117 ✦</span></div></div>
     <span class="more">Ver más</span></div>`
 }
