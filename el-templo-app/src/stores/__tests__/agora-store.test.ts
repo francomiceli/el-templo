@@ -144,7 +144,7 @@ function olimpoRes(opts: {
   const board: OlimpoBoardData = {
     rows: (opts.names ?? ['Ana']).map((n) => olimpoRow(n)),
     cut: null,
-    me: { kind: 'puesto', rank: 1, aura: 10, tiedWith: 0, branchName: null },
+    me: { kind: 'puesto', rank: 1, aura: 10, tiedWith: 0, above: null, branchName: null },
   }
   return {
     access: { canSee: true, reason: 'ok' },

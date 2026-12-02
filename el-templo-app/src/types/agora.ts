@@ -96,6 +96,11 @@ export interface OlimpoMe {
   rank: number | null
   aura: number
   tiedWith: number
+  /**
+   * El puesto distinto inmediatamente superior (solo su puesto y su Aura, nunca quién es). `null` si va primero
+   * o no tiene puesto. Es lo que permite decir "estás a 2 de Aura" aunque ese puesto no esté entre los 10.
+   */
+  above: { rank: number; aura: number } | null
   /** Solo con `otra_sede`: la sede donde suma. */
   branchName: string | null
 }

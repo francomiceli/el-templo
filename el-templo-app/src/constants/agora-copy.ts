@@ -166,7 +166,8 @@ export function boardAnnounce(table: string, scope: string, period: string): str
 
 /** Carteles de quien no puede ver el Olimpo (D-17): el motivo lo manda el servidor. */
 export const OLIMPO_GATE_COPY = {
-  ocultoTitle: 'El Olimpo de la semana', // [BORRADOR]
+  // Sketch 048 (cambia D-17): la portada habla del mes, no de la semana.
+  ocultoTitle: 'El Olimpo de El Templo', // [BORRADOR]
   ocultoBody:
     'Para verlo y ser parte, participá de la comunidad de El Templo. Lo activás desde tu Perfil.', // [BORRADOR]
   ocultoCta: 'Ir a mi Perfil',
@@ -202,4 +203,91 @@ export function pastCountText(kind: PastCountKind, n: number): string {
  */
 export function agoraDotLabel(n: number): string {
   return n === 1 ? 'Novedad: encuentro nuevo' : `Novedades: ${n} encuentros nuevos`
+}
+
+// ── La portada (sketch 048, variante D) ─────────────────────────────────────
+
+/**
+ * [BORRADOR]: todos los textos de la portada son propuestas del sketch que Franco todavía no confirmó.
+ * La palabra para "puesto" es la del resto de Ágora; las sedes se nombran por su calle (llegan del servidor).
+ */
+export const AGORA_COVER_COPY = {
+  /** Botón de la tarjeta del Olimpo (es un dibujo: toda la tarjeta es el botón). */
+  cta: 'Ver más',
+  /** Primera visita: reemplaza a la segunda frase de "tu lugar". */
+  intro: 'El Aura la sumás con cada clase y cada entrenamiento.',
+  /** Sin puesto este mes (hay gente en la lista, pero él no sumó). */
+  noAuraHead: 'Todavía no sumaste Aura este mes.',
+  /** Sede sin nadie este mes. */
+  emptyHead: 'Todavía no hay nadie este mes.',
+  /** Va primero y nadie más sumó Aura. */
+  aloneSub: 'Todavía nadie más sumó Aura este mes.',
+  /** Respaldo si el servidor no manda el puesto de arriba. */
+  keepAddingSub: 'Seguí sumando para subir de puesto.',
+  /** Lugar sin nombre: quien mira es del equipo. */
+  staffTitle: 'Aura del mes',
+  /** Si el servidor no manda el nombre de la sede. */
+  scopeFallback: 'tu sede',
+} as const
+
+/** "Tu Aura de diciembre" (sin el mes, "Tu Aura de este mes"). */
+export function coverTitle(month: string | null): string {
+  return `Tu Aura de ${month ?? 'este mes'}`
+}
+
+/** "Vas 34.º en Mario Bravo." */
+export function coverPlaceHead(rank: number, scope: string): string {
+  return `Vas ${rankLabel(rank)} en ${scope}.`
+}
+
+/** Las dos mitades de "Estás a **2 de Aura** del puesto de arriba." (lo fuerte va aparte). */
+export function coverGapParts(gap: number): [string, string, string] {
+  return ['Estás a ', `${formatAura(gap)} de Aura`, ' del puesto de arriba.']
+}
+
+/** "Le llevás **6 de Aura** a quien te sigue." */
+export function coverLeadParts(lead: number): [string, string, string] {
+  return ['Le llevás ', `${formatAura(lead)} de Aura`, ' a quien te sigue.']
+}
+
+/** "Compartís el puesto con 2 más." */
+export function coverSharedFirst(tiedWith: number): string {
+  return `Compartís el puesto ${meTied(tiedWith)}.`
+}
+
+/** "Con tu próxima clase **entrás al Olimpo**." */
+export function coverNoAuraParts(): [string, string, string] {
+  return ['Con tu próxima clase ', 'entrás al Olimpo', '.']
+}
+
+/** "Tu próxima clase te deja **1.º en Av. Diagonal**." */
+export function coverEmptyParts(scope: string): [string, string, string] {
+  return ['Tu próxima clase te deja ', `${rankLabel(1)} en ${scope}`, '.']
+}
+
+/** "Primeros en Mario Bravo" (el CSS lo pasa a mayúsculas). */
+export function coverTopLabel(scope: string): string {
+  return `Primeros en ${scope}`
+}
+
+/** Un puesto que comparten más alumnos de los que se ven: "21 alumnos". */
+export function coverGroupName(n: number): string {
+  return `${formatAura(n)} alumnos`
+}
+
+/** Enlace de la portada a la lista de encuentros: "Ver los 2 encuentros". */
+export function seeAllEncuentros(n: number): string {
+  return `Ver los ${n} encuentros`
+}
+
+/** Para el lector de pantalla: un lugar de los tres primeros. */
+export function coverPlaceAria(input: {
+  rank: number
+  name: string
+  aura: number
+  group: boolean
+}): string {
+  return input.group
+    ? `Puesto ${input.rank}, compartido: ${input.name}, ${formatAura(input.aura)} de Aura cada uno`
+    : `Puesto ${input.rank}: ${input.name}, ${formatAura(input.aura)} de Aura`
 }

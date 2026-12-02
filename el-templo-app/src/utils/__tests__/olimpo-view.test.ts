@@ -176,7 +176,7 @@ describe('olimpoCutLine', () => {
 
 describe('olimpoMeView', () => {
   function me(over: Partial<OlimpoMe>): OlimpoMe {
-    return { kind: 'puesto', rank: 34, aura: 15, tiedWith: 0, branchName: null, ...over }
+    return { kind: 'puesto', rank: 34, aura: 15, tiedWith: 0, above: null, branchName: null, ...over }
   }
 
   it('el equipo (me nulo) no tiene fila propia', () => {
@@ -251,7 +251,7 @@ describe('olimpoMeView', () => {
 })
 
 describe('showOwnRow (UAT 2026-12-02: no verse dos veces)', () => {
-  const own: OlimpoMe = { kind: 'puesto', rank: 1, aura: 5, tiedWith: 0, branchName: null }
+  const own: OlimpoMe = { kind: 'puesto', rank: 1, aura: 5, tiedWith: 0, above: null, branchName: null }
   const me = olimpoMeView(own, 'week', 'esta')
   it('si quien mira ya está en la lista, no se repite abajo', () => {
     expect(showOwnRow(me, [{ isMe: true }])).toBe(false)
@@ -310,7 +310,7 @@ describe('olimpoBoardState', () => {
   })
 
   it('con datos y sin filas: empty (aunque traiga fila propia)', () => {
-    const me: OlimpoMe = { kind: 'sin_aura', rank: null, aura: 0, tiedWith: 0, branchName: null }
+    const me: OlimpoMe = { kind: 'sin_aura', rank: null, aura: 0, tiedWith: 0, above: null, branchName: null }
     expect(olimpoBoardState({ status: 'ok', data: { rows: [], cut: null, me } })).toBe('empty')
   })
 
