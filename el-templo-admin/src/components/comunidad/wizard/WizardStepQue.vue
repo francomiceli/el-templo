@@ -36,12 +36,41 @@
       outlined
       @update:model-value="(v) => emit('patch', { whatToBring: String(v ?? '') })"
     />
+    <q-input
+      :model-value="form.linkUrl"
+      :label="COPY.fields.link"
+      :placeholder="COPY.fields.linkPlaceholder"
+      :hint="COPY.fields.linkHelp"
+      :maxlength="LINK_URL_MAX"
+      :error="!isValidLinkUrl(form.linkUrl)"
+      :error-message="COPY.errors.linkUrl"
+      type="url"
+      dense
+      outlined
+      @update:model-value="(v) => emit('patch', { linkUrl: String(v ?? '') })"
+    />
+    <q-input
+      :model-value="form.linkLabel"
+      :label="COPY.fields.linkLabel"
+      :placeholder="COPY.fields.linkLabelPlaceholder"
+      :hint="COPY.fields.linkLabelHelp"
+      :maxlength="LINK_LABEL_MAX"
+      counter
+      dense
+      outlined
+      @update:model-value="(v) => emit('patch', { linkLabel: String(v ?? '') })"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ENCUENTROS_ADMIN_COPY as COPY } from 'src/constants/encuentros-copy';
-import type { WizardForm } from 'src/utils/encuentro-wizard';
+import {
+  LINK_LABEL_MAX,
+  LINK_URL_MAX,
+  isValidLinkUrl,
+  type WizardForm,
+} from 'src/utils/encuentro-wizard';
 
 // Espejan los límites del servidor (VARCHAR 80 / 600 / 200 de `encuentros`).
 const TITLE_MAX = 80;

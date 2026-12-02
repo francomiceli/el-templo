@@ -50,10 +50,17 @@ export const WIZARD_STEPS: WizardStepInfo[] = COPY.wizard.steps.map((step, i) =>
 /** Países que el panel sabe elegir (los mismos que acepta la API). */
 export type EncuentroCountry = 'AR' | 'ES';
 
+export const LINK_URL_MAX = 500;
+export const LINK_LABEL_MAX = 40;
+
 export interface WizardForm {
   title: string;
   description: string;
   whatToBring: string;
+  /** Enlace externo ("" si no hay). Solo https. */
+  linkUrl: string;
+  /** Texto del botón del enlace ("" = "Comprar entradas"). */
+  linkLabel: string;
   mode: EncuentroMode;
   /** Horario de Reservas (solo reservable). */
   scheduleId: number | null;
@@ -64,6 +71,8 @@ export interface WizardForm {
   scheduleDayOfWeek: number | null;
   hasCapacity: boolean;
   capacity: number | null;
+  /** "Mostrar cuántos van": solo cuenta sin cupo (con cupo el número se ve siempre). */
+  showGoingCount: boolean;
   auraAmount: number;
   whoCanJoin: WhoCanJoin;
   /** ISO (YYYY-MM-DD). En edición hay UNA sola (D-29, DP-46). */
@@ -103,11 +112,14 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     title: '',
     description: '',
     whatToBring: '',
+    linkUrl: '',
+    linkLabel: '',
     mode: 'asisto',
     scheduleId: null,
     scheduleDayOfWeek: null,
     hasCapacity: false,
     capacity: null,
+    showGoingCount: true,
     auraAmount: AURA_DEFAULT,
     whoCanJoin: 'activos',
     dates: initialDate ? [initialDate] : [],
@@ -140,12 +152,15 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     title: detail.title,
     description: detail.description,
     whatToBring: detail.whatToBring ?? '',
+    linkUrl: detail.linkUrl ?? '',
+    linkLabel: detail.linkLabel ?? '',
     mode: detail.mode,
     scheduleId: detail.scheduleId,
     scheduleDayOfWeek: detail.scheduleDayOfWeek,
     // En un reservable el cupo es el del horario: no se edita acá.
     hasCapacity: !reservable && detail.capacity !== null,
     capacity: reservable ? null : detail.capacity,
+    showGoingCount: detail.showGoingCount,
     auraAmount: detail.auraAmount,
     whoCanJoin: detail.whoCanJoin,
     dates: [detail.date],
@@ -473,6 +488,21 @@ export function withCountryReset(
 
 // ── Validación por paso ──
 
+/**
+ * El enlace es opcional: vacío vale. Con texto tiene que empezar con https://, ser una URL de verdad y
+ * tener hasta 500 letras (la API lo vuelve a controlar).
+ */
+export function isValidLinkUrl(value: string): boolean {
+  const url = value.trim();
+  if (url === '') return true;
+  if (url.length > LINK_URL_MAX || !/^https:\/\//i.test(url)) return false;
+  try {
+    return new URL(url).hostname !== '';
+  } catch {
+    return false;
+  }
+}
+
 function validCapacity(form: WizardForm): boolean {
   const cap = form.capacity;
   return cap !== null && Number.isInteger(cap) && cap >= 1 && cap <= MAX_CAPACITY;
@@ -487,6 +517,8 @@ export function stepErrors(form: WizardForm, step: number, ctx: WizardContext = 
     case 1:
       if (!form.title.trim()) errors.push(e.name);
       if (!form.description.trim()) errors.push(e.description);
+      if (!isValidLinkUrl(form.linkUrl)) errors.push(e.linkUrl);
+      if (form.linkLabel.trim().length > LINK_LABEL_MAX) errors.push(e.linkLabel);
       break;
     case 2:
       if (reservable) {
@@ -585,6 +617,16 @@ function effectiveCapacity(form: WizardForm): number | null {
 }
 
 /**
+ * "Mostrar cuántos van" solo existe sin cupo: con cupo (o en un reservable, que usa el cupo del horario)
+ * el número se ve siempre, y eso es lo que se manda.
+ */
+function effectiveShowGoingCount(form: WizardForm): boolean {
+  return form.mode === 'reservable' || effectiveCapacity(form) !== null
+    ? true
+    : form.showGoingCount;
+}
+
+/**
  * Cuerpo del alta. Un reservable no manda cupo, Aura, llegada ni lugar (los pone el servidor). El país solo
  * viaja con "En otro lugar" (T-221-52): en una sede o en un reservable lo decide el lugar y un país
  * mandado de más podría contradecirlo. Con "En otro lugar" va el elegido o, si el panel no preguntó
@@ -600,9 +642,12 @@ export function toCreateBody(form: WizardForm, ctx: WizardContext = {}): CreateE
     title: form.title.trim(),
     description: form.description.trim(),
     whatToBring: textOrNull(form.whatToBring),
+    linkUrl: textOrNull(form.linkUrl),
+    linkLabel: textOrNull(form.linkLabel),
     mode: form.mode,
     scheduleId: reservable ? form.scheduleId : null,
     capacity: effectiveCapacity(form),
+    showGoingCount: effectiveShowGoingCount(form),
     auraAmount: reservable ? 0 : clampAura(form.auraAmount),
     whoCanJoin: form.whoCanJoin,
     dates: sortedUnique(form.dates),
@@ -632,6 +677,12 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
   if (textOrNull(form.whatToBring) !== textOrNull(initial.whatToBring)) {
     body.whatToBring = textOrNull(form.whatToBring);
   }
+  if (textOrNull(form.linkUrl) !== textOrNull(initial.linkUrl)) {
+    body.linkUrl = textOrNull(form.linkUrl);
+  }
+  if (textOrNull(form.linkLabel) !== textOrNull(initial.linkLabel)) {
+    body.linkLabel = textOrNull(form.linkLabel);
+  }
 
   const newDate = form.dates[0];
   if (newDate !== undefined && newDate !== initial.dates[0]) body.date = qdateToIso(newDate);
@@ -654,6 +705,9 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
     }
     if (effectiveCapacity(form) !== effectiveCapacity(initial)) {
       body.capacity = effectiveCapacity(form);
+    }
+    if (effectiveShowGoingCount(form) !== effectiveShowGoingCount(initial)) {
+      body.showGoingCount = effectiveShowGoingCount(form);
     }
   }
 

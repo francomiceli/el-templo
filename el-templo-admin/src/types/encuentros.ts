@@ -36,6 +36,11 @@ export interface AdminEncuentroSummary {
 export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   description: string;
   whatToBring: string | null;
+  /** Enlace externo (solo https) y texto de su botón. */
+  linkUrl: string | null;
+  linkLabel: string | null;
+  /** false: los alumnos ven las caras y "van" sin el número. Con cupo siempre true. */
+  showGoingCount: boolean;
   coverKind: CoverKind;
   coverKey: string | null;
   coverUrl: string | null;
@@ -63,6 +68,12 @@ export interface CreateEncuentroBody {
   title: string;
   description: string;
   whatToBring?: string | null;
+  /** Opcional, solo https, hasta 500. */
+  linkUrl?: string | null;
+  /** Opcional, hasta 40. Vacío: el alumno ve "Comprar entradas". */
+  linkLabel?: string | null;
+  /** Solo sin cupo: con cupo el servidor guarda true. */
+  showGoingCount?: boolean;
   mode: EncuentroMode;
   scheduleId?: number | null;
   capacity?: number | null;
@@ -97,6 +108,9 @@ export type UpdateEncuentroBody = Partial<
     | 'title'
     | 'description'
     | 'whatToBring'
+    | 'linkUrl'
+    | 'linkLabel'
+    | 'showGoingCount'
     | 'startTime'
     | 'arrivalTime'
     | 'placeBranchId'

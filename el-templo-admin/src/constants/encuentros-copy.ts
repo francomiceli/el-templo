@@ -114,6 +114,13 @@ export const ENCUENTROS_ADMIN_COPY = {
     descriptionHelp: 'Lo lee el alumno en la página del encuentro',
     whatToBring: 'Qué llevar (opcional)',
     whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
+    link: 'Enlace (opcional)',
+    linkPlaceholder: 'https://',
+    linkHelp:
+      'El alumno lo ve como un botón en la página del encuentro. Tiene que empezar con https://',
+    linkLabel: 'Texto del botón',
+    linkLabelPlaceholder: 'Ej: Comprar entradas',
+    linkLabelHelp: 'Si lo dejás vacío dice "Comprar entradas".',
   },
 
   // Paso 2
@@ -126,6 +133,8 @@ export const ENCUENTROS_ADMIN_COPY = {
     reservableIcon: 'event_available',
     hasCapacity: 'Tiene cupo',
     noCapacityHelp: 'Sin cupo: se anota quien quiera.',
+    showGoingCount: 'Mostrar cuántos van',
+    showGoingCountHelp: 'Si lo apagás, los alumnos ven las caras y «van», sin el número.',
     capacity: 'Lugares',
     capacityHelp:
       'Cuando se llena, los siguientes quedan en lista de espera y entran solos si alguien se baja.',
@@ -286,6 +295,8 @@ export const ENCUENTROS_ADMIN_COPY = {
     country: 'Elegí el país.',
     schedule: 'Elegí el horario de Reservas.',
     capacity: 'El cupo tiene que ser de al menos 1.',
+    linkUrl: 'El enlace tiene que ser una dirección que empiece con https://',
+    linkLabel: 'El texto del botón puede tener hasta 40 letras.',
     photo: 'Subí una foto o elegí un dibujo.',
   },
 

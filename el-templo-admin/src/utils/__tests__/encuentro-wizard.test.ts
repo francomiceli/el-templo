@@ -16,6 +16,7 @@ import {
   encuentroCountryOf,
   formFromDetail,
   isDateSelectable,
+  isValidLinkUrl,
   longDateEs,
   missingForPublish,
   needsCountryQuestion,
@@ -103,6 +104,9 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     scheduleId: null,
     description: 'Cerramos el año juntos.',
     whatToBring: null,
+    linkUrl: null,
+    linkLabel: null,
+    showGoingCount: true,
     coverKind: 'dibujo',
     coverKey: 'luces',
     coverUrl: null,
@@ -676,6 +680,126 @@ describe('edición de una fecha (D-29, DP-46)', () => {
       capacity: 9,
     });
     expect(body).toEqual({});
+  });
+});
+
+describe('mostrar cuántos van y enlace externo', () => {
+  it('el formulario vacío muestra el número y no tiene enlace', () => {
+    const form = emptyWizardForm();
+    expect(form.showGoingCount).toBe(true);
+    expect(form.linkUrl).toBe('');
+    expect(form.linkLabel).toBe('');
+  });
+
+  it('el alta sin tocar nada manda showGoingCount true y enlace null', () => {
+    const body = toCreateBody(filled());
+    expect(body.showGoingCount).toBe(true);
+    expect(body.linkUrl).toBeNull();
+    expect(body.linkLabel).toBeNull();
+  });
+
+  it('el alta sin cupo y con el interruptor apagado manda showGoingCount false', () => {
+    const body = toCreateBody(filled({ showGoingCount: false }));
+    expect(body.capacity).toBeNull();
+    expect(body.showGoingCount).toBe(false);
+  });
+
+  it('con cupo manda true aunque el interruptor haya quedado apagado', () => {
+    const body = toCreateBody(filled({ showGoingCount: false, hasCapacity: true, capacity: 20 }));
+    expect(body.capacity).toBe(20);
+    expect(body.showGoingCount).toBe(true);
+  });
+
+  it('un reservable manda true aunque el interruptor haya quedado apagado', () => {
+    const body = toCreateBody(
+      filled({ mode: 'reservable', scheduleId: 77, showGoingCount: false })
+    );
+    expect(body.showGoingCount).toBe(true);
+  });
+
+  it('el alta manda el enlace y el texto recortados', () => {
+    const body = toCreateBody(
+      filled({ linkUrl: '  https://venti.com.ar/evento/1 ', linkLabel: ' Entradas ' })
+    );
+    expect(body.linkUrl).toBe('https://venti.com.ar/evento/1');
+    expect(body.linkLabel).toBe('Entradas');
+  });
+
+  it('formFromDetail trae el enlace, el texto y el interruptor', () => {
+    const form = formFromDetail(
+      detail({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas', showGoingCount: false })
+    );
+    expect(form.linkUrl).toBe('https://venti.com.ar/x');
+    expect(form.linkLabel).toBe('Entradas');
+    expect(form.showGoingCount).toBe(false);
+    const empty = formFromDetail(detail());
+    expect(empty.linkUrl).toBe('');
+    expect(empty.linkLabel).toBe('');
+  });
+
+  it('toUpdateBody manda solo lo que cambió del enlace y del interruptor', () => {
+    const initial = formFromDetail(detail());
+    expect(toUpdateBody(initial, { ...initial, linkUrl: 'https://venti.com.ar/x' })).toEqual({
+      linkUrl: 'https://venti.com.ar/x',
+    });
+    expect(toUpdateBody(initial, { ...initial, linkLabel: 'Entradas' })).toEqual({
+      linkLabel: 'Entradas',
+    });
+    expect(toUpdateBody(initial, { ...initial, showGoingCount: false })).toEqual({
+      showGoingCount: false,
+    });
+  });
+
+  it('toUpdateBody: borrar el enlace manda null', () => {
+    const initial = formFromDetail(detail({ linkUrl: 'https://venti.com.ar/x' }));
+    expect(toUpdateBody(initial, { ...initial, linkUrl: '  ' })).toEqual({ linkUrl: null });
+  });
+
+  it('toUpdateBody: ponerle cupo a un encuentro con el número oculto manda cupo y true', () => {
+    const initial = formFromDetail(detail({ showGoingCount: false }));
+    expect(toUpdateBody(initial, { ...initial, hasCapacity: true, capacity: 15 })).toEqual({
+      capacity: 15,
+      showGoingCount: true,
+    });
+  });
+
+  it('toUpdateBody: tocar el interruptor con cupo no manda nada', () => {
+    const initial = formFromDetail(detail({ capacity: 10 }));
+    expect(toUpdateBody(initial, { ...initial, showGoingCount: false })).toEqual({});
+  });
+
+  it('toUpdateBody: un reservable nunca manda el interruptor', () => {
+    const initial = formFromDetail(
+      detail({ mode: 'reservable', scheduleId: 77, scheduleDayOfWeek: 5, placeBranchId: null })
+    );
+    expect(toUpdateBody(initial, { ...initial, showGoingCount: false })).toEqual({});
+  });
+
+  it('isValidLinkUrl: vacío vale, https vale, y lo demás no', () => {
+    expect(isValidLinkUrl('')).toBe(true);
+    expect(isValidLinkUrl('   ')).toBe(true);
+    expect(isValidLinkUrl('https://venti.com.ar/evento/1')).toBe(true);
+    expect(isValidLinkUrl('http://venti.com.ar')).toBe(false);
+    expect(isValidLinkUrl('venti.com.ar')).toBe(false);
+    expect(isValidLinkUrl('javascript:alert(1)')).toBe(false);
+    expect(isValidLinkUrl('https://')).toBe(false);
+    expect(isValidLinkUrl('https://' + 'a'.repeat(493))).toBe(false);
+    expect(isValidLinkUrl('https://' + 'a'.repeat(492))).toBe(true);
+  });
+
+  it('el paso 1 marca el enlace que no es https y el texto de más de 40 letras', () => {
+    expect(stepErrors(filled({ linkUrl: 'http://venti.com.ar' }), 1)).toEqual([
+      ENCUENTROS_ADMIN_COPY.errors.linkUrl,
+    ]);
+    expect(stepErrors(filled({ linkLabel: 'a'.repeat(41) }), 1)).toEqual([
+      ENCUENTROS_ADMIN_COPY.errors.linkLabel,
+    ]);
+    expect(
+      stepErrors(filled({ linkUrl: 'https://venti.com.ar', linkLabel: 'a'.repeat(40) }), 1)
+    ).toEqual([]);
+    expect(missingForPublish(filled({ linkUrl: 'ftp://x.com' }))).toContain(
+      ENCUENTROS_ADMIN_COPY.errors.linkUrl
+    );
   });
 });
 

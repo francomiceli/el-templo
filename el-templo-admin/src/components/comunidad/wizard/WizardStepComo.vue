@@ -64,9 +64,18 @@
           color="primary"
           @update:model-value="(v) => emit('patch', { hasCapacity: v })"
         />
-        <p v-if="!form.hasCapacity" class="enc-caption enc-help">
-          {{ COPY.signup.noCapacityHelp }}
-        </p>
+        <template v-if="!form.hasCapacity">
+          <p class="enc-caption enc-help">
+            {{ COPY.signup.noCapacityHelp }}
+          </p>
+          <q-toggle
+            :model-value="form.showGoingCount"
+            :label="COPY.signup.showGoingCount"
+            color="primary"
+            @update:model-value="(v) => emit('patch', { showGoingCount: v })"
+          />
+          <p class="enc-caption enc-help">{{ COPY.signup.showGoingCountHelp }}</p>
+        </template>
         <template v-else>
           <q-input
             :model-value="form.capacity"
