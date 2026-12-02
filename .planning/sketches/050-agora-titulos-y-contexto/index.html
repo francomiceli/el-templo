@@ -156,6 +156,7 @@
   .enc__headline { display: flex; align-items: flex-start; gap: 6px; }
   .enc__title { flex: 1 1 auto; min-width: 0; margin: 0; font: 700 18px/1.25 'Geologica', sans-serif; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .enc__tag { display: inline-flex; flex: none; align-items: center; margin-top: 3px; line-height: 16px; }
+  .enc__tag.solo { margin: 6px 2px 0 0; }
   .enc__new { margin-left: 4px; font: 700 13px/16px 'Montserrat', sans-serif; color: var(--ink); white-space: nowrap; }
   .enc__date { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
   .enc__place { display: flex; align-items: center; gap: 4px; margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
@@ -187,6 +188,34 @@
   .w412 .A .stack { gap: 10px; padding: 18px 16px 16px; }
   .A .A-sec + * { margin-top: 0; }
   .A .A-sec.two { margin-top: 10px; }
+  /* Ronda 3: el título a la derecha del filete (el filete arranca apagado a la izquierda y llega al título) */
+  .A.der .A-sec::after { order: 0; background: linear-gradient(90deg, rgba(150,89,58,.1), rgba(150,89,58,.5)); }
+  .A.der .A-sec h2 { order: 1; }
+  .A.der .A-sec .more { order: 2; }
+  .A.der.lnk-izq .A-sec .more { order: -1; }
+  /* Ronda 4: la línea de Ágora como banda que sigue el terracota de la barra y se deshace hacia la página */
+  .phone .A.ins.banda .stack { padding-top: 0; }
+  .A-ins.band { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: 10px; height: 38px; margin: 0 -14px -8px; padding: 3px 16px 0; color: #f6ecdd; line-height: 16px; isolation: isolate; }
+  .w412 .A-ins.band { margin: 0 -16px -8px; height: 44px; padding-top: 5px; }
+  /* El mismo terracota del borde de abajo de la barra, entero hasta la mitad y después se deshace */
+  .A-ins.band::before { content: ''; position: absolute; inset: -1px 0 0; z-index: -1; background: linear-gradient(90deg, #915a3b 0%, #7d5d42 100%); -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0,0,0,.55) 74%, rgba(0,0,0,.18) 90%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0,0,0,.55) 74%, rgba(0,0,0,.18) 90%, transparent 100%); }
+  .A-ins.band i { flex: 1; height: 1px; margin-top: 8px; background: linear-gradient(90deg, rgba(246,236,221,0), rgba(246,236,221,.55)); }
+  .A-ins.band i:last-child { transform: scaleX(-1); }
+  /* Como en Mi Templo (`main-header--unified`): la barra no lleva sombra cuando sigue en un bloque terracota */
+  .phone.unida .appbar { box-shadow: none; }
+  /* Ronda 5: Encuentros primero ; "23 irán" y "Voy" en un renglón. Con "Voy" el botón mide ~118 px y entra solo
+     a 360 (con "Yo también" medía 177 y bajaba por 5 px): el pie no necesita ningún cambio de estilo. */
+  .w360 .A.ins.enc1 .stack { padding-bottom: 12px; }
+  .phone .A.ins.enc1 .A-sec.two { margin-top: 14px; }
+  /* Ronda 2: la inscripción de la pantalla arriba de todo (Cinzel, como `pd-kicker-light`, a 12 px) */
+  .A-ins { margin: 0 2px 2px; font: 700 12px/16px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: var(--kicker); white-space: nowrap; }
+  .A-ins.ctr { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .A-ins.ctr::before, .A-ins.ctr::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(150,89,58,.08), rgba(150,89,58,.45)); }
+  .A-ins.ctr::after { transform: scaleX(-1); }
+  /* A 360 la línea de arriba se paga apretando el aire: 4 px arriba, 2 entre secciones, 4 abajo y 2 del renglón */
+  .w360 .A.ins .stack { padding: 8px 14px 8px; }
+  .w360 .A.ins .A-sec.two { margin-top: 8px; }
+  .w360 .A.ins .A-ins.ctr { margin-bottom: 2px; line-height: 14px; }
   .w412 .A .A-sec.two { margin-top: 14px; }
   /* La tarjeta del encuentro sin su fila de rótulo (ni la flecha, que vivía en esa fila) */
   .A .enc__body { padding-top: 12px; }
@@ -244,9 +273,12 @@
 <body>
 <div id="nav">
   <div class="row">
-    <button class="vtab" data-v="todas">Las cuatro juntas</button>
+    <button class="vtab" data-v="ronda2">Lo último: banda de Ágora, Encuentros primero</button>
+    <button class="vtab" data-v="ronda3">Descartada: los títulos a la derecha del filete</button>
+    <button class="vtab" data-v="todas">Ronda 1: las cuatro juntas</button>
     <button class="vtab" data-v="hoy">Hoy</button>
     <button class="vtab" data-v="A">A · Rótulo y filete</button>
+    <button class="vtab" data-v="A2">A + Ágora arriba</button>
     <button class="vtab" data-v="B">B · La voz</button>
     <button class="vtab" data-v="C">C · Dos suelos</button>
     <button class="vtab" data-v="titulos">Lámina de títulos (Mi Templo · Oráculo · Ágora)</button>
@@ -308,16 +340,19 @@ function cover(d, o = {}) {
 
 /* ───────── La tarjeta del encuentro (EncuentroCard.vue, aspecto de Mi Templo) ───────── */
 function encCard(e, o = {}) {
-  const tag = e.isNew ? `<span class="enc__tag"><i class="dot"></i>${L('tarjeta', 'marca', 'Nuevo', 'enc__new')}</span>` : ''
+  /* Ronda 4 (Franco): sin la palabra "Nuevo", solo el punto */
+  const tag = !e.isNew ? '' : o.dotOnly ? '<span class="enc__tag solo"><i class="dot"></i></span>' : `<span class="enc__tag"><i class="dot"></i>${L('tarjeta', 'marca', 'Nuevo', 'enc__new')}</span>`
   const chev = '<i class="mi enc__chev">chevron_right</i>'
   const head = o.noHead ? '' : `<div class="enc__head">${L('tarjeta', 'rótulo', o.kicker || 'Próximo encuentro', 'enc__kicker')}${chev}</div>`
-  return `<article class="enc" data-blk="Encuentro">${head}
+  /* cardFaceCount(): con Aura en el botón la app muestra 2 caras, no 3 */
+  const faces = GOING.slice(0, e.aura > 0 ? 2 : 3)
+  return `<article class="enc${o.row ? ' enc--row' : ''}" data-blk="Encuentro">${head}
     <div class="enc__body"><div class="enc__thumb">${LUCES}<div class="enc__badge"><i>${e.mon}</i><b>${e.day}</b></div></div>
       <div class="enc__info"><div class="enc__headline"><h3 class="enc__title">${e.title}</h3>${tag}</div>
         <p class="enc__date">${e.date}</p><p class="enc__place"><i class="mi">place</i><span>${e.place}</span></p></div></div>
-    <div class="enc__foot"><span class="enc__faces">${GOING.map((g) => `<span class="av s28">${g}</span>`).join('')}</span>
-      <div class="enc__counter"><b>${e.going}</b>van</div>
-      <button class="ecta">${L('tarjeta', 'botón', 'Yo también', '')}<span class="ecta__tok">+${e.aura}<i>✦</i></span></button></div></article>`
+    <div class="enc__foot"><span class="enc__faces">${faces.map((g) => `<span class="av s28">${g}</span>`).join('')}</span>
+      <div class="enc__counter"><b>${e.going}</b>${o.voy ? 'irán' : 'van'}</div>
+      <button class="ecta">${L('tarjeta', 'botón', o.voy ? 'Voy' : 'Yo también', '')}<span class="ecta__tok">+${e.aura}<i>✦</i></span></button></div></article>`
 }
 const notice = (short) => `<div class="notice" data-blk="Encuentro"><b data-l="tarjeta" data-k="título">${short ? 'Ninguno por ahora' : 'No hay encuentros próximos'}</b><span>Cuando se publique uno lo vas a ver acá.</span></div>`
 /* coverEncuentrosLink(): "Ver los N encuentros" con más de uno, "Encuentros que ya pasaron" si no hay próximos de más */
@@ -328,11 +363,15 @@ const moreLink = (d, short) => { const t = linkText(d, short); return t ? `<butt
 const pageHoy = (d) => `<div class="stack">${cover(d, { tall: !d.enc })}${d.enc ? encCard(d.enc) : notice()}${moreLink(d)}</div>`
 
 /* A · los nombres salen a la página (una vez) y el enlace sube al rótulo de Encuentros */
-const pageA = (d) => `<div class="A" style="display:flex;flex:1 0 auto;flex-direction:column"><div class="stack">
-  <div class="A-sec">${L('seccion', 'título', 'Olimpo', '', 'h2')}</div>
-  ${cover(d, { tall: !d.enc, noKicker: true })}
-  <div class="A-sec two">${L('seccion', 'título', 'Encuentros', '', 'h2')}${moreLink(d, true)}</div>
-  ${d.enc ? encCard(d.enc, { noHead: true }) : notice(true)}</div></div>`
+const pageA = (d, ins, der, o = {}) => {
+  const olimpo = (two) => `<div class="A-sec${two ? ' two' : ''}">${L('seccion', 'título', 'Olimpo', '', 'h2')}</div>
+  ${cover(d, { tall: !d.enc, noKicker: true })}`
+  const encuentros = (two) => `<div class="A-sec${two ? ' two' : ''}">${L('seccion', 'título', 'Encuentros', '', 'h2')}${moreLink(d, true)}</div>
+  ${d.enc ? encCard(d.enc, { noHead: true, dotOnly: !!ins, row: o.row, voy: o.voy }) : notice(true)}`
+  return `<div class="A${ins ? ' ins' : ''}${ins === 'banda' ? ' banda' : ''}${der ? ` der ${der}` : ''}${o.encFirst ? ' enc1' : ''}" style="display:flex;flex:1 0 auto;flex-direction:column"><div class="stack">
+  ${ins === 'banda' ? `<p class="A-ins band"><i></i>${L('pantalla', 'inscripción', 'Ágora · la plaza de El Templo', '')}<i></i></p>` : ins ? L('pantalla', 'inscripción', 'Ágora · la plaza de El Templo', 'A-ins ctr', 'p') : ''}
+  ${o.encFirst ? encuentros(false) + olimpo(true) : olimpo(false) + encuentros(true)}</div></div>`
+}
 
 /* B · una línea que dice qué es Ágora y dos frases que explican; las tarjetas no se tocan */
 const pageB = (d) => `<div class="B" style="display:flex;flex:1 0 auto;flex-direction:column"><div class="stack">
@@ -347,11 +386,16 @@ const pageC = (d) => `<div class="C" style="display:flex;flex:1 0 auto;flex-dire
   ${cover(d, { tall: !d.enc })}
   <div class="C-floor">${d.enc ? encCard(d.enc) : notice()}${moreLink(d)}</div></div></div>`
 
-const PAGES = { hoy: pageHoy, A: pageA, B: pageB, C: pageC }
-const VNAMES = { hoy: 'Hoy (lo que está en staging)', A: 'A · Rótulo y filete', B: 'B · La voz', C: 'C · Dos suelos' }
+const PAGES = { hoy: pageHoy, A: (d) => pageA(d), A2: (d) => pageA(d, true), A6: (d) => pageA(d, 'banda'), A7: (d) => pageA(d, 'banda', null, { encFirst: true, row: true, voy: true }), A4: (d) => pageA(d, true, 'lnk-der'), A5: (d) => pageA(d, true, 'lnk-izq'), B: pageB, C: pageC }
+const VNAMES = { hoy: 'Hoy (lo que está en staging)', A: 'A · Rótulo y filete', A2: 'Ágora arriba, entre filetes', A6: 'Ágora arriba, en banda terracota', A7: 'Encuentros primero, Olimpo después', A4: 'Títulos a la derecha, enlace al lado', A5: 'Títulos a la derecha, enlace a la izquierda', B: 'B · La voz', C: 'C · Dos suelos' }
 const VSUB = {
   hoy: 'Los nombres van adentro de cada tarjeta, en el renglón más chico.',
   A: 'Los nombres salen a la página, una sola vez, y el enlace sube al rótulo.',
+  A2: 'La A con "Ágora · la plaza de El Templo" centrada arriba y, en el encuentro nuevo, solo el punto.',
+  A6: 'La línea de Ágora sobre el terracota de la barra de arriba, que se deshace hacia la página.',
+  A7: 'Lo mismo con el orden cambiado y, en el pie del encuentro, "23 irán" y "Voy" en un renglón.',
+  A4: 'Ronda 3: el título pasa a la derecha del filete. El enlace queda pegado al título.',
+  A5: 'Ronda 3: el título a la derecha y el enlace a la izquierda, donde antes estaba el título.',
   B: 'Frases que explican, afuera. Los nombres siguen adentro. No se toca ninguna tarjeta.',
   C: 'Ni una palabra nueva: los encuentros pisan otro suelo.',
 }
@@ -360,7 +404,7 @@ const VSUB = {
 const TABS = [['Mi Templo', 'account_balance'], ['Ágora', 'groups'], ['Entrenar', null], ['Reservas', 'event_available'], ['Oráculo', 'auto_stories']]
 function phone(v, s, w) {
   const d = STATES[s]
-  return `<div class="phone w${w}" data-v="${v}" data-s="${s}" data-w="${w}">
+  return `<div class="phone w${w}${v === 'A6' || v === 'A7' ? ' unida' : ''}" data-v="${v}" data-s="${s}" data-w="${w}">
     <div class="sb"><span>9:41</span><span><i class="mi">signal_cellular_alt</i><i class="mi">wifi</i><i class="mi">battery_full</i></span></div>
     <div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="grow"></span><span class="ib"><i class="mi">notifications_none</i></span><span class="ib"><i class="mi">person</i></span></div>
     <div class="pg">${PAGES[v](d)}</div>
@@ -375,10 +419,10 @@ function measure(ph) {
   const labels = [...ph.querySelectorAll('[data-l]')].map((el) => ({ t: el.textContent.trim().replace(/\s+/g, ' '), l: el.dataset.l, k: el.dataset.k, visible: el.getBoundingClientRect().bottom <= R.bottom + 1 || !pg.contains(el) }))
   const rep = CONCEPTS.map(([name, re]) => ({ name, n: labels.filter((x) => re.test(x.t)).length })).filter((x) => x.n > 1)
   const names = labels.filter((x) => x.k === 'rótulo' || x.k === 'título' || x.k === 'inscripción')
-  const clipped = [...pg.querySelectorAll('.cov__lbl, .A-sec h2, .B-h, .B-ins, .more')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim().slice(0, 30))
+  const clipped = [...pg.querySelectorAll('.cov__lbl, .A-sec h2, .B-h, .B-ins, .A-ins, .more')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim().slice(0, 30))
   const out = [...pg.querySelectorAll('*')].filter((el) => { if (el.closest('svg') || el.closest('.cov__photo') || el.matches('.cov__photo, .cov__veil, .C-floor')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > R.right + 1 || r.left < R.left - 1) }).map((el) => String(el.className).slice(0, 24) || el.tagName)
   const blk = Object.fromEntries([...pg.querySelectorAll('[data-blk]')].map((el) => [el.dataset.blk, Math.round(el.getBoundingClientRect().height)]))
-  return { v: ph.dataset.v, s: ph.dataset.s, w: +ph.dataset.w, alto: Math.round(R.height), contenido: pg.scrollHeight, debajo: Math.max(0, pg.scrollHeight - pg.clientHeight), sobra: Math.max(0, pg.clientHeight - contentBottom(pg)), rotulos: labels.length, niveles: { pantalla: labels.filter((x) => x.l === 'pantalla').length, seccion: labels.filter((x) => x.l === 'seccion').length, tarjeta: labels.filter((x) => x.l === 'tarjeta').length }, nombres: names.map((x) => `${x.t} (${x.l})`), repetidos: rep.map((x) => `${x.name} ×${x.n}`), lista: labels.map((x) => `${x.t} [${x.l}·${x.k}]`), cortados: clipped, seSalen: [...new Set(out)], bloques: blk }
+  return { v: ph.dataset.v, s: ph.dataset.s, w: +ph.dataset.w, alto: Math.round(R.height), contenido: pg.scrollHeight, debajo: Math.max(0, pg.scrollHeight - pg.clientHeight), sobra: Math.max(0, pg.clientHeight - contentBottom(pg)), aire: pg.clientHeight - contentBottom(pg), rotulos: labels.length, niveles: { pantalla: labels.filter((x) => x.l === 'pantalla').length, seccion: labels.filter((x) => x.l === 'seccion').length, tarjeta: labels.filter((x) => x.l === 'tarjeta').length }, nombres: names.map((x) => `${x.t} (${x.l})`), repetidos: rep.map((x) => `${x.name} ×${x.n}`), lista: labels.map((x) => `${x.t} [${x.l}·${x.k}]`), cortados: clipped, seSalen: [...new Set(out)], bloques: blk }
 }
 /* Aire libre debajo del último elemento de la página (para saber cuánto margen queda antes de desplazar) */
 function contentBottom(pg) {
@@ -389,7 +433,7 @@ function countLine(m) {
   const bad = m.debajo > 0 || m.cortados.length || m.seSalen.length
   return `<div class="cnt${bad ? ' bad' : ''}" style="max-width:${m.w + 20}px"><b>${m.rotulos} rótulos</b>: ${m.niveles.pantalla} de pantalla, ${m.niveles.seccion} de sección, ${m.niveles.tarjeta} de tarjeta.<br>
     ${m.repetidos.length ? `<span class="rep">Se repiten:</span> ${m.repetidos.join(', ')}.` : '<span class="okk">Ninguna palabra clave se repite.</span>'}<br>
-    ${m.debajo ? `<b>Hay que desplazar ${m.debajo} px</b> para ver el final.` : `<b>Entra entera</b>, sobran ${m.sobra} px.`}
+    ${m.debajo ? `<b>Hay que desplazar ${m.debajo} px</b> para llegar al final${m.aire < 0 ? ` (${-m.aire} px de contenido quedan tapados)` : ' (solo el margen de abajo, no se tapa nada)'}.` : `<b>Entra entera</b>, quedan ${m.aire} px de aire.`}
     ${m.cortados.length ? `<br>CORTADO: ${m.cortados.join(' | ')}` : ''}${m.seSalen.length ? `<br>SE SALE: ${m.seSalen.join(' | ')}` : ''}</div>`
 }
 
@@ -417,6 +461,7 @@ function board() {
   const ag = [
     spec(`<div class="phone w360" style="width:100%;height:auto;border-radius:0;box-shadow:none;background:none;overflow:visible"><div class="stack" style="padding:0"><div style="max-height:74px;overflow:hidden;border-radius:21px 21px 0 0">${cover(d)}</div><div style="max-height:64px;overflow:hidden;border-radius:16px 16px 0 0">${encCard(ENC)}</div></div></div>`, `<b>Hoy · Olimpo</b>: rótulo como en Oráculo (12 px), adentro, sobre la foto. <b>Hoy · Encuentros</b>: rótulo como en Mi Templo (13 px), adentro. Dos gramáticas en una pantalla.`),
     spec(`<div class="phone w360" style="width:100%;height:auto;border-radius:0;box-shadow:none;background:none;overflow:visible"><div class="A"><div class="stack" style="padding:0"><div class="A-sec"><h2>Olimpo</h2></div><div style="max-height:74px;overflow:hidden;border-radius:21px 21px 0 0">${cover(d, { noKicker: true })}</div><div class="A-sec two"><h2>Encuentros</h2>${moreLink(d, true)}</div><div style="max-height:64px;overflow:hidden;border-radius:16px 16px 0 0">${encCard(ENC, { noHead: true })}</div></div></div></div>`, `<b>A · Rótulo y filete</b>: <code>mt-block-title</code> en tinta (como Perfil y Planes), <b>afuera</b>, con el filete de la tarjeta del Olimpo en terracota. El enlace va en el mismo renglón.`),
+    spec(`<div class="phone w360" style="width:100%;height:auto;border-radius:0;box-shadow:none;background:none;overflow:visible"><div class="A ins"><div class="stack" style="padding:0"><p class="A-ins ctr">Ágora · la plaza de El Templo</p><div class="A-sec"><h2>Olimpo</h2></div><div style="max-height:50px;overflow:hidden;border-radius:21px 21px 0 0">${cover(d, { noKicker: true })}</div></div></div></div>`, `<b>Ronda 2 · A + Ágora arriba</b>: la línea de la pantalla en Cinzel 700, 12 px, mayúsculas, 0,14 em (<code>pd-kicker-light</code> subido de 11 a 12), centrada entre dos filetes. Es otra letra y otro color que los rótulos de sección, para que no se lea como un rótulo más.`),
     spec(`<div class="phone w360" style="width:100%;height:auto;border-radius:0;box-shadow:none;background:none;overflow:visible"><div class="B"><div class="stack" style="padding:0"><p class="B-ins">Ágora · la plaza de El Templo</p><h2 class="B-h">Así viene tu sede</h2><div style="max-height:70px;overflow:hidden;border-radius:21px 21px 0 0">${cover(d)}</div><h2 class="B-h two">Para vernos las caras</h2><div style="max-height:52px;overflow:hidden;border-radius:16px 16px 0 0">${encCard(ENC)}</div></div></div></div>`, `<b>B · La voz</b>: inscripción Cinzel 700, 11 px (<code>pd-kicker-light</code>) y frases Montserrat 700, 17 px, sin mayúsculas (la familia del título de 22 px del detalle). <b>Afuera</b>. Los rótulos de adentro quedan.`),
     spec(`<div class="phone w360" style="width:100%;height:auto;border-radius:0;box-shadow:none;background:none;overflow:visible"><div class="C"><div class="stack" style="padding:0 14px"><div style="max-height:66px;overflow:hidden;display:flex;align-items:flex-end;border-radius:0 0 21px 21px">${cover(d)}</div><div class="C-floor" style="max-height:86px;overflow:hidden">${encCard(ENC)}</div></div></div></div>`, `<b>C · Dos suelos</b>: ningún título nuevo. Divide una superficie arena (<code>$pd-seg-track</code>) con borde redondeado y un filete, que llega hasta la barra de abajo.`),
   ]
@@ -426,7 +471,7 @@ function board() {
 }
 
 /* ───────── Estado del sketch (se lee del hash para capturar cada combinación) ───────── */
-const S = { v: 'todas', s: 'base', w: 360, cap: false, report: false, solo: false }
+const S = { v: 'ronda2', s: 'base', w: 360, cap: false, report: false, solo: false }
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1))
   for (const k of ['v', 's']) if (q.get(k)) S[k] = q.get(k)
@@ -439,7 +484,7 @@ function render() {
   document.body.classList.toggle('cap', S.cap || S.report)
   document.body.classList.toggle('titulos', S.v === 'titulos' && !S.report)
   if (S.report) {
-    stage.innerHTML = ['hoy', 'A', 'B', 'C'].flatMap((v) => ORDER.flatMap((s) => [360, 390, 412].map((w) => phone(v, s, w)))).join('')
+    stage.innerHTML = ['hoy', 'A', 'A2', 'A6', 'A7', 'B', 'C'].flatMap((v) => ORDER.flatMap((s) => [360, 390, 412].map((w) => phone(v, s, w)))).join('')
     document.getElementById('report').textContent = JSON.stringify([...stage.querySelectorAll('.phone')].map(measure))
     document.getElementById('report').hidden = false
     return
@@ -449,7 +494,7 @@ function render() {
   if (S.solo) { stage.innerHTML = phone(S.v, S.s, S.w); return }
   if (S.v === 'titulos') { document.getElementById('board').innerHTML = board(); }
   else {
-    const vs = S.v === 'todas' ? ['hoy', 'A', 'B', 'C'] : [S.v]
+    const vs = S.v === 'todas' ? ['hoy', 'A', 'B', 'C'] : S.v === 'ronda2' ? ['hoy', 'A6', 'A7'] : S.v === 'ronda3' ? ['A2', 'A4', 'A5'] : [S.v]
     stage.innerHTML = vs.map((v) => col(v, S.s, S.w)).join('')
     stage.querySelectorAll('.colx').forEach((c) => c.insertAdjacentHTML('beforeend', countLine(measure(c.querySelector('.phone')))))
   }

@@ -2,7 +2,7 @@
 sketch: 050
 name: agora-titulos-y-contexto
 question: "¿Cómo se le da contexto a la portada de Ágora y se separa bien el Olimpo de los Encuentros sin nombrar nada dos veces: sacando los nombres de las tarjetas a la página con un filete (A · Rótulo y filete), sumando frases que explican (B · La voz) o cambiando el suelo donde pisan los encuentros, sin una palabra nueva (C · Dos suelos)?"
-winner: "pendiente. Recomendada: A · Rótulo y filete (los nombres salen a la página, una sola vez; el enlace sube al rótulo; entra a 360 con 19 px de sobra, hoy se pasa 13). Plan en IMPLEMENTACION.md"
+winner: "Elegida por Franco en cinco rondas (2026-12-02): la A (los nombres salen a la página, con filete, a la izquierda) con la línea «Ágora · la plaza de El Templo» centrada sobre una banda terracota que sigue la barra de arriba y se deshace hacia la página; Encuentros primero y Olimpo después; en el encuentro, solo el punto de novedad y el pie en un renglón con «23 irán» y «Voy». Falta implementarla y verla en el teléfono. Plan en IMPLEMENTACION.md"
 tags: [app, agora, olimpo, encuentros, portada, titulos, microcopy, uat-comunidad-2]
 ---
 
@@ -13,6 +13,50 @@ Franco (prueba del 2026-12-02): "en general siento que está todo bueno, tal vez
 Abrir desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/050-agora-titulos-y-contexto/index.html`
 
 > El pedido me llegó cortado entre el punto 1(c) y la lista de entregables. No sé cuántas direcciones pedía ni qué más decía ese tramo. Hice tres y lo dejo anotado para que lo corrijas si faltaba algo.
+
+## Cómo quedó (después de cinco rondas con Franco, 2026-12-02)
+
+Es lo que abre por defecto en el HTML, tercera columna. Captura: `capturas/prueba-5s-final-360.webp`; antes y después: `capturas/antes-despues-360.webp`.
+
+1. Arriba, centrada, **"Ágora · la plaza de El Templo"** sobre el mismo terracota de la barra, que se deshace hacia la página. Pegada a la barra, sin espacio claro en el medio.
+2. **Primero ENCUENTROS** (con "Ver los 2" en su renglón) **y después OLIMPO**. Los dos títulos sobre la página, a la izquierda, con filete. Las tarjetas ya no repiten su nombre adentro.
+3. En la tarjeta del encuentro: sin flecha, la novedad es **solo el punto**, y el pie va en **un renglón**: caras, **"23 irán"** y el botón **"Voy"**.
+4. A 360 entra entera con 32 px de aire (hoy se tapan 5).
+
+Lo que queda por decidir está en `IMPLEMENTACION.md`, "Antes de empezar".
+
+## Rondas 2 a 5 (2026-12-02): lo que pidió Franco después de ver las tres
+
+**Ronda 2.** Franco: "probemos el A con el título ÁGORA - LA PLAZA DE EL TEMPLO arriba" y "que esté centrado". En el HTML es el botón "Ágora arriba, entre filetes". Captura: la mitad izquierda de `capturas/ronda4-360-filetes-o-banda.webp`.
+
+- La línea va en Cinzel 700, 12 px, mayúsculas, terracota oscuro, centrada entre dos filetes cortos. Es otra letra y otro color que OLIMPO y ENCUENTROS, para que se lea como el cartel de la pantalla y no como un rótulo más. (Alineada a la izquierda parecía un tercer rótulo apilado; la descarté antes de que Franco pidiera centrarla.)
+- Resuelve lo que la A sola no hacía: decir qué es Ágora.
+- **Cuesta 26 px de alto.** A 390 y 412 entra sin problema. **A 360 quedaba justo** (1 px de aire, con la palabra "Nuevo" todavía en la tarjeta). Las rondas 4 y 5 lo resolvieron: ver abajo.
+- Rótulos: 11 en ese momento (uno más que hoy); 10 después de sacar la palabra "Nuevo". "Ágora" pasa a decirse dos veces en la pantalla (la línea de arriba y el botón de la barra de abajo), que es lo normal para el título de una pantalla.
+- Ágora pasa a ser la única de las pantallas principales con título a la vista: Oráculo decidió no tenerlo (D-22). Si gusta acá, queda la pregunta de si Oráculo quiere su línea.
+
+**Ronda 3.** Franco: "¿qué pasa si ponemos los títulos a la derecha del filete?". Lo dibujé con el enlace en sus dos lugares posibles (botón "Ronda 3" del HTML, `capturas/ronda3-360-titulos-a-la-derecha.webp`). Pasa esto:
+
+1. **El nombre queda donde el ojo llega último.** Todo lo demás se lee desde la izquierda (el título de la tarjeta, el 38, el nombre del encuentro). Con el título a la derecha, lo primero que se encuentra es una línea, y hay que cruzar la pantalla para saber de qué es.
+2. **"Ver los 2" se queda sin lugar.** Pegado al título se lee como una sola frase ("ENCUENTROS Ver los 2"); mandado a la izquierda queda al revés de donde uno busca un enlace para avanzar.
+3. **Tres alineaciones en 60 px**: la línea de Ágora centrada, los títulos a la derecha y las tarjetas a la izquierda.
+
+En OLIMPO solo, sin enlace, a la derecha se ve prolijo. El problema aparece en ENCUENTROS. **Recomiendo dejarlos a la izquierda.** No cambia el alto. Franco: "dejá el título a la izquierda ahora que lo de arriba está centrado".
+
+**Ronda 4.** Franco: "eso que dice nuevo dentro de la tarjeta del encuentro, sacarlo, que solo esté el punto" y "siento que la línea de Ágora debería tener el background terracota del header y terminar con un degradé hacia el color claro del resto de la página". Captura: `capturas/ronda4-360-filetes-o-banda.webp` (izquierda entre filetes, derecha en banda).
+
+- **Solo el punto.** El título del encuentro gana lugar: "Asado de fin de año" pasa de dos renglones a uno a 360. Para lector de pantalla no se pierde nada: el punto ya trae su palabra ("Novedad").
+- **La banda funciona mejor que los filetes.** Sobre el terracota la línea se lee como el nombre de la pantalla (parte de la barra) y no como un tercer rótulo; es lo mismo que hace Mi Templo, donde el saludo sigue el color de la barra. El degradé evita que parezca una segunda barra.
+- **El cuidado:** en la primera versión quedó un espacio claro entre la barra y la banda (un margen de la página que pisaba al de la banda). Franco lo vio. Corregido en el sketch, y en `IMPLEMENTACION.md` están las cuatro causas posibles y cómo se evita cada una.
+- En la app pide un cambio fuera de Ágora: la barra de arriba no lleva sombra en esta pantalla (como en Mi Templo).
+- Con el orden viejo (Olimpo primero) la banda quedaba pegada a otra superficie terracota, con el título OLIMPO apretado en el medio. La ronda 5 lo resolvió sin proponérselo.
+
+**Ronda 5.** Franco: "cambiemos el orden, primero encuentros y luego olimpo", "el botón de yo también tiene que estar en la misma línea que 23 van" y "para todas las vistas de encuentros: en vez de 23 van / Yo también: 23 irán / Voy".
+
+- **Encuentros primero.** Debajo de la banda terracota queda la tarjeta blanca y después la terracota del Olimpo: tres superficies que se alternan, mejor que banda y Olimpo seguidos. Lo que tiene fecha (el encuentro) queda arriba, y lo que se mira todo el mes, abajo. Sin encuentros, la pantalla abre con el aviso "Ninguno por ahora" y el Olimpo crece debajo: se ve bien, y queda anotado como decisión.
+- **Un renglón.** Hoy, a 360, el botón baja a un renglón propio por 5 px (mide 177 con "Yo también"). Con "Voy" mide unos 118 y entra solo, sin tocar estilos. La tarjeta pasa de 207 a 171 px de alto.
+- **"23 irán" / "Voy".** Es un cambio de dos textos (`encuentros-copy.ts`) que llega solo a Mi Templo, la portada, la lista y la página del encuentro. Queda por decidir si "Asisto" (el botón cuando todavía no hay anotados, y el de la página) también pasa a "Voy": recomiendo que sí, una sola palabra. Y si "Quiénes van" se toca: recomiendo que no.
+- Al replicar el pie encontré que el sketch dibujaba 3 caras donde la app muestra 2 (cuando el botón lleva Aura, `cardFaceCount` da 2). Corregido en todas las versiones; no cambia ninguna medida.
 
 ## 1. Entender antes de dibujar
 
@@ -97,7 +141,7 @@ Descartadas antes de dibujar:
 | Tarjetas | La del Olimpo pierde su rótulo; la del encuentro pierde su fila de rótulo y la flecha | No se tocan | No se tocan |
 | Rótulos | 10 (igual que hoy) | 13 (+3) | 10 (igual que hoy) |
 | Palabras repetidas | 3 (se va "encuentro") | 5 (suma "Ágora" y otra vez la sede) | 4 (igual que hoy) |
-| A 360, con 2 encuentros | **entra, sobran 19 px** | hay que desplazar 101 px | hay que desplazar 29 px |
+| A 360, con 2 encuentros | **entra, quedan 19 px de aire** | se tapan 93 px | se tapan 23 px |
 | Archivos de la app | 5 | 2 | 1 |
 | Lo que cuesta | Cambia dos decisiones del mismo día (ver abajo) | La pantalla más larga; frases que se leen una vez y después estorban | Separa, pero no nombra: no contesta "faltan títulos" |
 
@@ -110,7 +154,7 @@ Porque es la única que mueve los nombres al nivel donde faltan, y lo paga sola:
 - **Cada mitad tiene su nombre afuera, una vez, con el mismo estilo.** Son los nombres de las pantallas que se abren: "Olimpo" y "Encuentros".
 - **No inventa nada.** El título es el de Perfil y Planes (`mt-block-title` en tinta). El filete es el de "ESTE MES EN MARIO BRAVO", en terracota. Los textos ya existen en `agora-copy.ts` (`olimpoTitle`, `encuentrosTitle`).
 - **El enlace encuentra su lugar**: "Ver los 2" en el renglón de ENCUENTROS, en vez de colgar al final.
-- **Es la única que deja la pantalla más corta que hoy**: 32 px menos a 360.
+- **Es la única que deja la pantalla más corta que hoy**: 24 px menos de contenido a 360.
 
 Lo que cambia de decisiones anteriores, para que lo decidas:
 
@@ -120,7 +164,7 @@ Lo que cambia de decisiones anteriores, para que lo decidas:
 
 Lo que A no resuelve:
 
-- **No explica qué es Ágora.** Da nombres, no contexto. Si querés la frase de la sección 1(a), mi propuesta es mostrarla una sola vez, en la primera visita, y no dejarla fija.
+- **No explica qué es Ágora.** Da nombres, no contexto. La ronda 2 lo resuelve con la línea de arriba. La frase larga de la sección 1(a) sigue sirviendo para la primera visita, si se quiere.
 - Quien no participa sigue viendo "OLIMPO" y "El Olimpo de El Templo". Ese texto es del cartel compartido con el detalle; no lo toqué.
 - "Aura", "la sede" y "el mes" se siguen diciendo dos veces adentro de la tarjeta del Olimpo. Son los textos que ajustaste hoy ("Este mes en…") y no los toqué.
 
@@ -130,16 +174,18 @@ Lo que A no resuelve:
 
 ## 6. Inventario de rótulos, antes y después (A)
 
-| Nivel | Hoy | A |
-|-------|-----|---|
-| Pantalla | Ágora (barra de abajo) | Ágora (barra de abajo) |
-| Sección | Ver los 2 **encuentros** (enlace suelto) | **OLIMPO** · **ENCUENTROS** · Ver los 2 |
-| Tarjeta del Olimpo | OLIMPO · Tu Aura de diciembre · la frase · ESTE MES EN MARIO BRAVO · Ver más | Tu Aura de diciembre · la frase · ESTE MES EN MARIO BRAVO · Ver más |
-| Tarjeta del encuentro | PRÓXIMO **ENCUENTRO** · Nuevo · Yo también | Nuevo · Yo también |
-| Total | 10: 1 + 1 + 8 | 10: 1 + 3 + 6 |
-| Repetidas | **encuentro ×2**, Aura ×2, la sede ×2, el mes ×2 | Aura ×2, la sede ×2, el mes ×2 |
+| Nivel | Hoy | A | Final |
+|-------|-----|---|-------|
+| Pantalla | Ágora (barra de abajo) | Ágora (barra de abajo) | **Ágora · la plaza de El Templo** · Ágora (barra de abajo) |
+| Sección | Ver los 2 **encuentros** (enlace suelto) | **OLIMPO** · **ENCUENTROS** · Ver los 2 | **ENCUENTROS** · Ver los 2 · **OLIMPO** |
+| Tarjeta del Olimpo | OLIMPO · Tu Aura de diciembre · la frase · ESTE MES EN MARIO BRAVO · Ver más | Tu Aura de diciembre · la frase · ESTE MES EN MARIO BRAVO · Ver más | igual que la A |
+| Tarjeta del encuentro | PRÓXIMO **ENCUENTRO** · Nuevo · Yo también | Nuevo · Yo también | Voy |
+| Total | 10: 1 + 1 + 8 | 10: 1 + 3 + 6 | 10: 2 + 3 + 5 |
+| Repetidas | **encuentro ×2**, Aura ×2, la sede ×2, el mes ×2 | Aura ×2, la sede ×2, el mes ×2 | Aura ×2, la sede ×2, el mes ×2, Ágora ×2 |
 
-Por estado (ancho 360, contado por la página):
+En la final "Ágora" se dice dos veces (la línea de arriba y el botón de la barra de abajo), que es lo normal para el título de una pantalla. La misma cantidad de rótulos que hoy, con uno que dice qué es la pantalla y dos que nombran las partes.
+
+Por estado (ancho 360, contado por la página; la final tiene los mismos que la A más la línea de arriba y menos la palabra "Nuevo"):
 
 | Estado | Hoy | A |
 |--------|-----|---|
@@ -153,23 +199,30 @@ En "Sin Aura todavía" el segundo Olimpo es el de la frase "entrás al Olimpo", 
 
 ## 7. Cuánto entra sin desplazar
 
-Medido en el sketch, con el teléfono del 048 (360 × 800, 650 px útiles entre las dos barras). Positivo: sobran px. Negativo: hay que desplazar.
+Medido en el sketch, con el teléfono del 048 (360 × 800, 650 px útiles entre las dos barras). El número es el **aire entre lo último de la pantalla y la barra de abajo**. Positivo: sobra. Negativo: esos px quedan tapados y hay que desplazar.
 
-| Estado, a 360 | Hoy | A | B | C |
-|---------------|-----|---|---|---|
-| Con puesto, 2 encuentros, título de 2 renglones | **−13** | **+19** | −101 | −29 |
-| 1 encuentro, título de 2 renglones | +31 | +19 | −65 | +13 |
-| Sin encuentros | +85 | +85 | −12 | +67 |
-| Sin Aura todavía, 2 encuentros | −13 | +19 | −101 | −29 |
-| No participa | +138 | +162 | +49 | +120 |
+| Estado, a 360 | Hoy | A | **Final** | B | C |
+|---------------|-----|---|-----------|---|---|
+| Con puesto, 2 encuentros | **−5** | **+19** | **+32** | −93 | −23 |
+| 1 encuentro, título de 2 renglones | +31 | +19 | +25 | −57 | +13 |
+| Sin encuentros | +85 | +85 | +55 | −4 | +67 |
+| Sin Aura todavía, 2 encuentros | −5 | +19 | +32 | −93 | −23 |
+| No participa | +138 | +162 | +175 | +49 | +120 |
 
-A 390: hoy +16, A +44, B −93, C −10. A 412: hoy +54, A +78, B −68, C +34 (los cuatro con puesto y 2 encuentros).
+Con puesto y 2 encuentros, a 390: hoy +16, A +44, final +16, B −79, C −2. A 412: hoy +54, A +78, final +50, B −52, C +34.
+
+(B y C quedaron como en la ronda 1: no llevan los cambios de las rondas siguientes.)
 
 - **La A entra entera en los 15 teléfonos medidos** (5 estados × 3 anchos), sin textos cortados ni piezas fuera del ancho.
-- **Hoy se pasa 13 px a 360** cuando hay dos encuentros y el título del primero ocupa dos renglones (con "Nuevo" al lado, cualquier título de más de unas 14 letras). Con un título de un renglón, hoy entra.
+- **La final no tapa nada en ninguno de los 15** y en 14 no se mueve. El que se mueve: un solo encuentro con título de dos renglones a 390, 5 px del margen de abajo (queda 9 de aire y el margen es de 14).
+- La banda de Ágora ocupa 30 px; el pie del encuentro en un renglón devuelve 36 a 360. Por eso la final tiene más aire que hoy a 360 y casi el mismo a 390 y 412, donde el botón ya entraba en el renglón.
+- Con la banda y el orden viejo (ronda 4, antes de "Voy") a 360 quedaban 2 px de aire.
+- **Hoy se tapan 5 px a 360** cuando hay dos encuentros y el título del primero ocupa dos renglones (con "Nuevo" al lado, cualquier título de más de unas 14 letras). Contando el margen de abajo, hay que desplazar 13 px. Con un título de un renglón, hoy entra.
 - Con un solo encuentro la A deja menos aire que hoy (19 contra 31): suma dos rótulos y no tiene enlace que ahorrar. Igual entra.
 
-Medición completa de los 60 teléfonos: `medicion.json`.
+Corrección: en la primera versión de este documento comparé "hoy se pasa 13" con "la A sobra 19" como si fueran la misma medida. No lo eran (una contaba el margen de abajo y la otra no). Con una sola medida, la A es 24 px más corta que hoy, no 32.
+
+Medición completa de los 105 teléfonos (7 versiones × 5 estados × 3 anchos): `medicion.json`. La final es `A7`; la banda con el orden viejo, `A6`; entre filetes, `A2`.
 
 ## 8. Prueba de 5 segundos (5 alumnos)
 
@@ -177,7 +230,7 @@ Medición completa de los 60 teléfonos: `medicion.json`.
 
 **A quién:** 5 alumnos que todavía no abrieron Ágora (no salió a producción, así que sirve cualquiera). En la sede, antes o después de la clase.
 
-**Qué se muestra:** `capturas/prueba-5s-A-360.webp` a pantalla completa en un teléfono, 5 segundos contados, y se da vuelta el teléfono. Si se puede, otros 5 alumnos con `capturas/prueba-5s-hoy-360.webp` para comparar. A cada alumno, una sola de las dos.
+**Qué se muestra:** `capturas/prueba-5s-final-360.webp` (la versión final) a pantalla completa en un teléfono, 5 segundos contados, y se da vuelta el teléfono. Si se puede, otros 5 alumnos con `capturas/prueba-5s-hoy-360.webp` para comparar. A cada alumno, una sola de las dos.
 
 **Qué se dice antes:** "Te muestro una pantalla de la app cinco segundos. No es una prueba para vos, es para la pantalla."
 
@@ -191,27 +244,30 @@ Medición completa de los 60 teléfonos: `medicion.json`.
 
 **Qué anotar aparte:** las palabras que usan en lugar de las nuestras ("puntos", "tabla", "eventos" y la que no usamos). Si 3 o más dicen "Aura" o "mi puesto" pero no "Olimpo", la palabra Olimpo necesita una explicación además del título, y ahí entra la frase de la primera visita.
 
-**Qué cuenta como fracaso de la A:** que no mejore a la de hoy en cuántos nombran las dos partes. En ese caso el problema no era el nivel de los títulos.
+**Qué cuenta como fracaso:** que no mejore a la de hoy en cuántos nombran las dos partes. En ese caso el problema no era el nivel de los títulos.
 
 ## 9. Qué verifiqué y qué no
 
 Verificado:
 
 - Los valores de cada pieza salen del código de la rama `feat/comunidad-2` (tamaños, pesos, colores, márgenes por ancho), con las tipografías reales y la foto de Sunión.
-- Miré las capturas de las cuatro versiones a 360 en los cinco estados, a 412 en el estado principal, la lámina de títulos y la A al doble de tamaño.
-- La página mide sola los 60 teléfonos: px que sobran o faltan, rótulos por nivel, palabras repetidas, textos cortados y piezas fuera del ancho.
+- Miré las capturas de las cuatro versiones a 360 en los cinco estados, a 412 en el estado principal, la lámina de títulos y la A al doble de tamaño. De las rondas 2 y 3 miré la A con Ágora arriba a 360 (entera y al doble) y los títulos a la derecha a 360, con dos encuentros y con uno. De las rondas 4 y 5 miré la banda al doble de tamaño al lado de los filetes (ahí vi y corregí el espacio claro), y la final a 360 en los cinco estados y al doble.
+- La página mide sola los 105 teléfonos: px que sobran o faltan, rótulos por nivel, palabras repetidas, textos cortados y piezas fuera del ancho.
 - Que el título de página en tinta y el filete ya existen en la app.
+- Leí en el código de dónde salen "van", "Yo también" y "Asisto" (app, API y admin), cuántas caras muestra el pie y cómo une Mi Templo su barra con el saludo.
 
 No verificado (queda para Franco):
 
 - **Nada de esto corrió en la app ni en un teléfono.** Es una réplica en HTML. La tarjeta del Olimpo de la réplica mide 363 px a 360; el código reserva 372 para su esqueleto, así que puede haber unos px de diferencia con la app real.
-- No miré una por una las capturas de 390, ni las de 412 en los estados secundarios: ahí me apoyo en la medición.
+- No miré una por una las capturas de 390, ni las de 412 en los estados secundarios, ni la final a 390 y 412: ahí me apoyo en la medición.
+- **El empalme de la banda con la barra está resuelto en el sketch, no en la app.** La barra real tiene su degradé a 135° y la banda usa los colores de su borde de abajo: hay que mirarlo en un teléfono.
+- El pie en un renglón con cupo ("23 de 40 lugares") o con letra grande del sistema.
 - La prueba de 5 segundos está escrita, no hecha.
-- Los textos nuevos ("Ver los 2", "Ya pasaron", "Ninguno por ahora") y si la tarjeta del encuentro puede perder la flecha.
+- Los textos nuevos ("la plaza de El Templo", "Ver los 2", "Ya pasaron", "Ninguno por ahora"), si la tarjeta del encuentro puede perder la flecha y si "Asisto" pasa a "Voy".
 
 ## 10. Archivos
 
-- `index.html`: las cuatro versiones, tres anchos, cinco estados y la lámina de títulos. Debajo de cada teléfono, la cuenta de rótulos y lo que sobra o falta.
-- `IMPLEMENTACION.md`: el plan para la A (archivos, textos, estilos, tests). No toca código.
-- `capturas/`: `antes-despues-360`, `portada-360-…` (cinco estados), `portada-390-…`, `portada-412-…`, `A-360-detalle-2x`, `titulos-mi-templo-oraculo-agora` y las dos de la prueba.
-- `medicion.json`: los 60 teléfonos.
+- `index.html`: abre en "Lo último" (hoy, la banda con el orden viejo y la final). También la ronda 3, las cuatro versiones de la ronda 1, cada versión suelta, tres anchos, cinco estados y la lámina de títulos. Debajo de cada teléfono, la cuenta de rótulos y lo que sobra o falta.
+- `IMPLEMENTACION.md`: el plan de la versión final (archivos, textos, estilos, tests, cómo evitar el espacio claro). No toca código.
+- `capturas/`: `antes-despues-360` (hoy y la final), `final-360-…` (cinco estados: hoy, banda, final), `final-390-…`, `final-412-…`, `ronda4-360-filetes-o-banda`, `ronda3-360-titulos-a-la-derecha`, `portada-360-…` (ronda 1, cinco estados), `portada-390-…`, `portada-412-…`, `A-360-detalle-2x`, `titulos-mi-templo-oraculo-agora` y las tres de la prueba (`prueba-5s-hoy-360`, `prueba-5s-A-360`, `prueba-5s-final-360`).
+- `medicion.json`: los 105 teléfonos.

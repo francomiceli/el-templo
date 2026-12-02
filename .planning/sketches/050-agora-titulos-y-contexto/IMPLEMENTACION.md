@@ -1,28 +1,41 @@
-# Sketch 050 · Plan de implementación de la A (Rótulo y filete)
+# Sketch 050 · Plan de implementación de la versión final
 
-Este documento no toca código: es el encargo para quien lo programe, si Franco elige la A. Referencia visual: `index.html` (botón "A · Rótulo y filete") y `capturas/A-360-detalle-2x.webp`.
+Este documento no toca código: es el encargo para quien lo programe. Referencia visual: `index.html` (abre en "Lo último", tercera columna) y `capturas/prueba-5s-final-360.webp`.
 
-Rama: `feat/comunidad-2`, worktree `/home/franco/projects/et-comunidad-2`. Es un ajuste de la portada (sketch 048), sin API, sin base de datos y sin dependencias nuevas.
+Rama: `feat/comunidad-2`, worktree `/home/franco/projects/et-comunidad-2`. Es un ajuste de la portada (sketch 048) y de dos textos de encuentros. Sin API, sin base de datos y sin dependencias nuevas.
 
 ## Qué se ve al terminar
 
 ```
-OLIMPO ─────────────────────────────
-[ tarjeta terracota, sin "OLIMPO" adentro ]
+[ barra de arriba, terracota, sin sombra ]
+── ÁGORA · LA PLAZA DE EL TEMPLO ──     ← sobre el mismo terracota, que se deshace hacia la página
 
 ENCUENTROS ───────────── Ver los 2 ›
-[ tarjeta del encuentro, sin "PRÓXIMO ENCUENTRO" ni flecha ]
+[ tarjeta del encuentro: sin "PRÓXIMO ENCUENTRO", sin flecha, "nuevo" es solo el punto ]
+[ pie en un renglón:  (caras) 23 irán            [ Voy  +2✦ ] ]
+
+OLIMPO ─────────────────────────────
+[ tarjeta terracota, sin "OLIMPO" adentro ]
 ```
 
-- Dos títulos de sección sobre la página, cada uno con su filete.
-- El enlace a la lista de encuentros sube al renglón de ENCUENTROS. Ya no hay enlace al final.
-- Cada nombre aparece una sola vez.
+Lo que pidió Franco el 2026-12-02, en orden:
 
-## Antes de empezar: tres cosas que decide Franco
+1. Los nombres salen de las tarjetas a la página, con filete, a la izquierda (la A).
+2. Arriba, centrada, la línea "Ágora · la plaza de El Templo".
+3. Esa línea va sobre el terracota de la barra de arriba y termina en un degradé hacia el color claro de la página. **Sin ningún espacio claro entre la barra y la línea** (en una versión del sketch apareció; ver punto 6).
+4. En la tarjeta del encuentro, "Nuevo" es solo el punto, sin la palabra.
+5. **Primero Encuentros, después Olimpo.**
+6. En el pie del encuentro, el botón va en el mismo renglón que el contador.
+7. En todas las vistas de encuentros: "23 van" pasa a **"23 irán"** y "Yo también" pasa a **"Voy"**.
 
-1. **La flecha de la tarjeta del encuentro.** En la A desaparece, porque vivía en la fila del rótulo. Si la quiere, va al lado del título y en 390 y 412 los títulos medianos pasan a dos renglones.
-2. **Los tres textos nuevos**, todos borradores: "Ver los 2", "Ya pasaron", "Ninguno por ahora".
-3. **Si no quiere tocar `EncuentroCard`** (la comparte Mi Templo): ver "Camino corto" al final.
+## Antes de empezar: lo que decide Franco
+
+1. **"Asisto" → ¿"Voy" también?** Franco pidió cambiar "Yo también". Hoy el botón dice "Yo también" solo en la tarjeta y solo si ya hay anotados; sin anotados y en la página del encuentro dice "Asisto". "Voy" sirve en los dos casos, así que recomiendo una sola palabra en todos lados. Arrastra los textos que la citan (ver archivo 7). Si prefiere dejar "Asisto" donde está, se cambia solo `attendToo`.
+2. **"Quiénes van" → ¿"Quiénes irán"?** Es el título de la fila y de la hoja con la lista. Recomiendo dejar "Quiénes van" (es un nombre, no una cuenta) y cambiar solo el contador. Lo mismo para el aviso del celular "Mirá quiénes van" (lo arma la API).
+3. **La flecha de la tarjeta del encuentro** desaparece, porque vivía en la fila del rótulo. La tarjeta entera sigue abriendo el encuentro.
+4. **Sin la palabra "Nuevo" en la lista de encuentros también**, o solo en la portada. Franco lo pidió mirando la portada. Recomiendo los dos lugares, para que el punto signifique lo mismo.
+5. **Los textos nuevos**, todos borradores: "la plaza de El Templo", "Ver los 2", "Ya pasaron", "Ninguno por ahora".
+6. **Sin encuentros próximos**, la pantalla abre con el aviso "Ninguno por ahora" y el Olimpo queda abajo. Se ve bien en el sketch (estado "Sin encuentros"). Si no gusta, la regla alternativa es "sin próximos, el Olimpo sube".
 
 ## Archivos
 
@@ -30,13 +43,15 @@ Todos bajo `el-templo-app/src/`.
 
 ### 1. `constants/agora-copy.ts`
 
-Los dos títulos **ya existen** y se reusan: `AGORA_COPY.olimpoTitle` ('Olimpo') y `AGORA_COPY.encuentrosTitle` ('Encuentros'). Son los mismos que titulan las pantallas de detalle, así la portada y el detalle no se pueden desfasar.
+Los dos títulos **ya existen** y se reusan: `AGORA_COPY.olimpoTitle` ('Olimpo') y `AGORA_COPY.encuentrosTitle` ('Encuentros').
 
-Se agregan tres claves a `AGORA_COVER_COPY` y una función. Textos exactos:
+Se agrega a `AGORA_COVER_COPY`:
 
 ```ts
 export const AGORA_COVER_COPY = {
   // …lo que ya está…
+  /** Sketch 050: lo que sigue a "Ágora · " en la línea de arriba de la portada. */
+  tagline: 'la plaza de El Templo', // [BORRADOR]
   /** Sketch 050: enlace del rótulo ENCUENTROS cuando no hay próximos de más y sí pasados. */
   seePastShort: 'Ya pasaron', // [BORRADOR]
   /** Sketch 050: aviso de la portada sin encuentros, debajo del rótulo ENCUENTROS (no repite la palabra). */
@@ -51,7 +66,7 @@ export function seeAllShort(n: number): string {
 
 - `seeAllEncuentros(n)` ("Ver los 2 encuentros") y `AGORA_COPY.pastTitle` ("Encuentros que ya pasaron") **no se borran**: pasan a ser el nombre accesible del enlace.
 - `AGORA_COPY.noUpcomingTitle` ("No hay encuentros próximos") sigue usándose en el detalle.
-- Actualizar el comentario de cabecera del bloque de la portada: los tres nuevos son [BORRADOR].
+- `AGORA_COPY.newLabel` ('Nuevo') deja de mostrarse en la tarjeta (ver archivo 5). Si no queda ningún uso, se borra (el test "nada sin usar" lo va a pedir).
 
 ### 2. `utils/agora-cover.ts`
 
@@ -74,23 +89,20 @@ export function coverEncuentrosLink(
 
 - Sacar el `<span class="agora-cover__kicker">` del template y su bloque de estilos.
 - `&__ttl`: `margin-top: 0` (era 6 px, el aire que lo separaba del rótulo).
-- Sacar el import de `AGORA_COPY` (era su único uso en este archivo).
-- Actualizar el comentario "Rótulo, título y texto…" y el de cabecera: el rótulo ahora lo pone la página.
-- Nada más cambia: `view.aria` sigue leyendo el título, el Aura y el lugar.
+- Sacar el import de `AGORA_COPY` si era su único uso en este archivo.
+- Actualizar los comentarios: el rótulo ahora lo pone la página.
+- `view.aria` no cambia.
 
 ### 4. `modules/agora/pages/AgoraPage.vue`
 
-Template: la pila pasa a tener dos secciones con su `<h2>`. El `<h1>` sigue siendo solo para lector de pantalla.
+Template. El `<h1>` deja de ser solo para lector de pantalla: es la línea de arriba. **Encuentros va primero.**
 
 ```vue
-<div class="agora-page__stack">
-  <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
-    <header class="agora-page__head">
-      <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
-    </header>
-    <!-- esqueleto / aviso de error / AgoraCoverOlimpo, como hoy -->
-  </section>
+<h1 class="agora-page__ins">
+  <span>{{ AGORA_TAB_LABEL }} · {{ AGORA_COVER_COPY.tagline }}</span>
+</h1>
 
+<div class="agora-page__stack">
   <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
     <header class="agora-page__head">
       <h2 id="agora-sec-encuentros" class="agora-page__title">{{ AGORA_COPY.encuentrosTitle }}</h2>
@@ -106,15 +118,78 @@ Template: la pila pasa a tener dos secciones con su `<h2>`. El `<h1>` sigue sien
     </header>
     <!-- esqueleto / aviso de error / aviso vacío / EncuentroCard, como hoy -->
   </section>
+
+  <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
+    <header class="agora-page__head">
+      <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
+    </header>
+    <!-- esqueleto / aviso de error / AgoraCoverOlimpo, como hoy -->
+  </section>
 </div>
 ```
 
-- `EncuentroCard`: `:kicker="null"` (ver punto 5). Lo demás igual.
+- `EncuentroCard`: `:kicker="null"` (ver archivo 5). Lo demás igual.
 - Aviso vacío: `:title="AGORA_COVER_COPY.noUpcomingTitle"`.
 - El botón `agora-page__more` de abajo de la pila se borra: es el del encabezado.
-- Constantes de alto: `COVER_SKELETON_PX` baja de 372 a **348** (se van el rótulo, 18 px, y su margen, 6 px). El esqueleto del encuentro en la portada pasa a `ENCUENTRO_CARD_SKELETON_PX - 24` (se va la fila del rótulo, 28 px, y el cuerpo suma 4 px arriba); con nombre propio, no un número suelto.
+- `COVER_SKELETON_PX` baja de 372 a **348** (se van el rótulo, 18 px, y su margen, 6 px). El esqueleto del encuentro en la portada pierde la fila del rótulo (28 px, y el cuerpo suma 4 arriba) y un renglón del pie (ver archivo 5): con nombre propio, no un número suelto. En el sketch la tarjeta mide 171 px a 360.
+- Si las dos secciones cargan por separado, el esqueleto de Encuentros tiene que reservar su alto para que el Olimpo no salte al llegar el encuentro.
 
-Estilos, con los mixins reales. Hay que sumar `@import 'src/css/brand';` (ahí vive `mt-block-title`).
+**La línea de Ágora (cuidado acá: no puede quedar un espacio claro entre la barra y la línea).**
+
+```scss
+// Sketch 050: la línea de la portada sigue el terracota de la barra de arriba y se deshace hacia la página.
+// Va PEGADA a la barra: sin padding arriba en la página, −1 px de margen (como `.mobile-greeting` de
+// MainLayout) y la barra sin sombra en esta ruta. El fondo es un ::before con máscara: el texto no se apaga.
+.agora-page__ins {
+  @include pd-kicker-light; // Cinzel 700, 0.14em, mayúsculas
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  height: 38px;
+  margin: -1px 0 -8px;
+  padding: 4px 16px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $pd-terra-text; // #f2ede5, el claro de los textos sobre terracota (el de la tarjeta del Olimpo)
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    // Los colores del borde de abajo de la barra (su degradé es a 135°): terracota a la izquierda, dorado viejo a la derecha.
+    background: linear-gradient(90deg, mix($brand-terracotta, $brand-aged-gold, 80%), $brand-aged-gold);
+    mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(#000, 0.55) 74%, rgba(#000, 0.18) 90%, transparent 100%);
+  }
+
+  // Dos filetes cortos que flanquean el texto, en marfil.
+  &::after { /* o dos <i aria-hidden> como en el sketch: flex 1, 1 px de alto, margin-top 8px */ }
+
+  @media (min-width: 412px) {
+    height: 44px;
+    padding-top: 6px;
+  }
+}
+```
+
+En el sketch el texto es `#f6ecdd`, casi igual a `$pd-terra-text`. Los filetes son `linear-gradient(90deg, rgba(246,236,221,0), rgba(246,236,221,.55))` y su espejo.
+
+Las cuatro causas posibles del espacio claro, y cómo se evita cada una:
+
+| Causa | Qué hacer |
+|-------|-----------|
+| El `padding` de arriba de la página o de la pila | La línea va **afuera** de `.agora-page__stack`, como primer hijo de la página, y la pila no lleva `padding-top` |
+| La sombra de la barra (`elevated`) cae sobre la línea y dibuja un borde | `MainLayout.vue`: la barra no se eleva en la portada de Ágora (archivo 6) |
+| Una línea de 1 px por redondeo entre la barra y la página | `margin-top: -1px`, igual que `.mobile-greeting` |
+| El color de arriba de la línea no coincide con el de abajo de la barra | El fondo de la línea usa los colores del borde de abajo de la barra, no el degradé a 135° desde cero. Revisarlo en el teléfono a 360 y a 412 |
+
+Si en un teléfono real igual aparece una costura, el plan B es meter la línea **adentro** de `q-header`, debajo del toolbar (una sola superficie pintada), y dejar afuera solo el degradé.
+
+**Las secciones.** Hay que sumar `@import 'src/css/brand';` (ahí vive `mt-block-title`).
 
 ```scss
 // Sección de la portada: el título a 8 px de su tarjeta, como `.profile-section` de Perfil.
@@ -149,11 +224,7 @@ Estilos, con los mixins reales. Hay que sumar `@import 'src/css/brand';` (ahí v
   color: $pd-ink;
   white-space: nowrap;
 }
-```
 
-`.agora-page__more` conserva tipografía, color (`$pd-kicker-ink`), foco y el área tocable de 44 px del `::after`. Cambia:
-
-```scss
 .agora-page__more {
   order: 2; // después del filete
   align-self: center; // era flex-end
@@ -163,13 +234,17 @@ Estilos, con los mixins reales. Hay que sumar `@import 'src/css/brand';` (ahí v
 }
 ```
 
+`.agora-page__more` conserva tipografía, color (`$pd-kicker-ink`), foco y el área tocable de 44 px de su `::after`.
+
 `.agora-page__stack` (la separación entre las dos secciones es mayor que entre título y tarjeta, para que cada título se lea con lo suyo):
 
-| Ancho | `gap` entre secciones | Título a su tarjeta (`gap` de `__sec`) | `padding` |
-|-------|----------------------|------|-----------|
-| hasta 389 | 18 px | 8 px | 12px 14px 12px |
-| 390 a 411 | 18 px | 8 px | 14px |
-| 412 o más | 24 px | 10 px | 18px 16px 16px |
+| Ancho | De la línea de Ágora al primer título | Entre secciones (`gap`) | Título a su tarjeta | `padding` de la pila |
+|-------|------|------|------|------|
+| hasta 389 | 8 px | 22 px | 8 px | 8px 14px 12px |
+| 390 a 411 | 8 px | 22 px | 8 px | 8px 14px 14px |
+| 412 o más | 10 px | 24 px | 10 px | 10px 16px 16px |
+
+(El `padding` de arriba de la pila es el aire entre la línea y el primer título, ya descontado el `margin-bottom: -8px` de la línea, que hace que el degradé termine justo donde empieza ENCUENTROS.)
 
 ### 5. `modules/progression/components/EncuentroCard.vue`
 
@@ -184,14 +259,54 @@ Estilos, con los mixins reales. Hay que sumar `@import 'src/css/brand';` (ahí v
 }
 ```
 
-- "Nuevo" queda donde está (al lado del título, aspecto de Mi Templo).
-- Actualizar el comentario de la prop y el de cabecera.
+- **Solo el punto.** Se borra `<span class="enc-card__new">{{ AGORA_COPY.newLabel }}</span>` en los dos lugares donde está (al lado del título y al lado del rótulo). Queda `<NoveltyDot />`, que ya trae su palabra para lector de pantalla ("Novedad"), así que no se pierde nada. El punto solo necesita `margin-top: 6px` para quedar a la altura del primer renglón del título. Se borra también el estilo `&__new`.
+- **El pie en un renglón.** No hace falta cambiar ningún estilo: con "Voy" el botón mide unos 118 px (con "Yo también", 177) y a 360 entra al lado de las caras y del contador con unos 50 px de sobra. Se deja el `flex-wrap: wrap` como red para letra grande del sistema. Actualizar el comentario que hoy dice "en teléfonos de 360 px el botón (177 px con "Yo también") baja a un renglón propio".
+- Con cupo ("23 de 40 lugares") el contador es más largo: si no entra, se parte el contador en dos renglones y el botón se queda en su renglón. Mirarlo en staging con un encuentro con cupo.
+
+### 6. `layouts/MainLayout.vue`
+
+La barra de arriba no lleva sombra en la portada de Ágora, igual que en Mi Templo:
+
+```ts
+import { AGORA_PATH } from 'src/utils/nav-tabs'
+const isAgoraCover = computed(() => route.path === AGORA_PATH)
+```
+
+```vue
+:elevated="!isMiTemplo && !isAgoraCover"
+```
+
+Solo la portada (`/agora`): el Olimpo y la lista de encuentros (`/agora/olimpo`, `/agora/encuentros`) siguen con la barra de siempre.
+
+### 7. `constants/encuentros-copy.ts` ("23 irán" y "Voy")
+
+```ts
+attendToo: 'Voy',        // era 'Yo también'
+goingNoCount: 'irán',    // era 'van' (con la cantidad oculta)
+
+/** "irán" / "irá" (un solo anotado). */
+export function goingLabel(count: number): string {
+  return count === 1 ? 'irá' : 'irán'
+}
+```
+
+Con eso cambian solos: el contador de la tarjeta (Mi Templo, portada y lista de Ágora), la página del encuentro y el subtítulo de la hoja de anotados ("132 irán · sábado 19 de diciembre"), porque todos salen de `goingCounter` y `attendeesSubtitle` en `utils/encuentro-view.ts`.
+
+`attendWithAura` tiene un caso especial para leer "Yo también voy. Sumás 3 de Aura": con "Voy" sobra, y el nombre accesible queda "Voy. Sumás 3 de Aura".
+
+Si Franco confirma una sola palabra (decisión 1):
+
+- `attend: 'Voy'` y se borra `attendToo`; `attendLabel()` deja de distinguir tarjeta y página y se puede borrar.
+- Textos que citan la palabra: `emptySheet` ('Tocá "Asisto" y sé el primero.' → 'Tocá "Voy" y sé el primero.') y `noticeCancelledDetail` ('Te avisamos porque habías puesto "Asisto".' → '…porque habías puesto "Voy".').
+- Fuera de la app, para que diga lo mismo: en la API, la etiqueta del movimiento de Aura (`modules/aura/movement-labels.ts`, 'Pusiste "Asisto": …'); en el admin, `constants/encuentros-copy.ts` (la vista previa del botón y los textos 'Con "Asisto"', 'a quienes pusieron "Asisto"', "Mostrar cuántos van"). Eso es otro cambio, con sus tests: no entra en este encargo salvo que Franco lo pida.
+
+Lo que **no** cambia sin que Franco lo diga (decisión 2): "Quiénes van" (`whoIsGoing`), "no ves quiénes van", `going: 'Vas'`, y el aviso del celular "Mirá quiénes van" de la API.
 
 ## Tests
 
 No se corren en local (van en CI). En local: `vue-tsc` de la app y lint.
 
-**`utils/__tests__/agora-cover.test.ts`** (reemplaza los cuatro casos de `coverEncuentrosLink`):
+**`utils/__tests__/agora-cover.test.ts`** (reemplaza los casos de `coverEncuentrosLink`):
 
 - 2 próximos, 5 pasados → `{ text: 'Ver los 2', aria: 'Ver los 2 encuentros' }`
 - 30 próximos, 0 pasados → `{ text: 'Ver los 30', aria: 'Ver los 30 encuentros' }`
@@ -202,17 +317,19 @@ No se corren en local (van en CI). En local: `vue-tsc` de la app y lint.
 
 **`constants/__tests__/agora-copy.test.ts`**:
 
-- En "textos fijos": `seeAllShort(2)` es 'Ver los 2', `seePastShort` es 'Ya pasaron', `AGORA_COVER_COPY.noUpcomingTitle` es 'Ninguno por ahora'.
-- Sumar `seeAllShort` al recorrido del test de vocabulario (la palabra prohibida).
-- El test "nada sin usar" tiene que seguir pasando: `seeAllEncuentros` y `pastTitle` ahora se usan en `agora-cover.ts` como nombre accesible.
+- En "textos fijos": `tagline` es 'la plaza de El Templo', `seeAllShort(2)` es 'Ver los 2', `seePastShort` es 'Ya pasaron', `AGORA_COVER_COPY.noUpcomingTitle` es 'Ninguno por ahora'.
+- Sumar `seeAllShort` y `tagline` al recorrido del test de vocabulario (la palabra prohibida).
+- El test "nada sin usar" tiene que seguir pasando: `seeAllEncuentros` y `pastTitle` se usan en `agora-cover.ts`; `newLabel` se borra si quedó sin uso.
 
 **`modules/agora/components/__tests__/agora-portada-source.test.ts`**:
 
-- Cambiar "dos piezas en orden fijo…": el orden es título Olimpo, `<AgoraCoverOlimpo`, título Encuentros, enlace, `<EncuentroCard`. El enlace va **antes** de la tarjeta y adentro de `agora-page__head`.
+- Cambiar "un `<h1>` con AGORA_TAB_LABEL, solo para lector de pantalla": sigue habiendo un solo `<h1>`, ahora con clase `agora-page__ins`, con `AGORA_TAB_LABEL` y `AGORA_COVER_COPY.tagline`, y está **antes** y **afuera** de `agora-page__stack`.
+- Cambiar "dos piezas en orden fijo…": el orden es `<h1`, título Encuentros, enlace, `<EncuentroCard`, título Olimpo, `<AgoraCoverOlimpo`. **Encuentros antes que Olimpo.** El enlace va antes de la tarjeta y adentro de `agora-page__head`.
 - Cambiar "el encuentro es EncuentroCard…": `:kicker="null"` en lugar de `ENCUENTROS_COPY.kicker`.
 - Nuevos:
-  - hay exactamente dos `<h2`, con `AGORA_COPY.olimpoTitle` y `AGORA_COPY.encuentrosTitle`, en ese orden, y un solo `<h1`;
+  - hay exactamente dos `<h2`, con `AGORA_COPY.encuentrosTitle` y `AGORA_COPY.olimpoTitle`, en ese orden;
   - **nada se nombra dos veces**: `AGORA_COPY.olimpoTitle` no aparece en el template de `AgoraCoverOlimpo.vue`, y `ENCUENTROS_COPY.kicker` no aparece en `AgoraPage.vue`;
+  - **sin hueco arriba**: el bloque `.agora-page__ins` tiene `margin: -1px` arriba y el bloque `.agora-page__stack` no tiene `padding` de arriba mayor a 10 px en ningún ancho; `MainLayout.vue` contiene `!isAgoraCover` en `:elevated`;
   - el bloque `.agora-page__title` incluye `@include mt-block-title` y `color: $pd-ink`;
   - el enlace lleva `:aria-label="encuentrosLink.aria"` y sigue teniendo el `::after` de 44 px;
   - la tarjeta del Olimpo ya no tiene `agora-cover__kicker` ni en el template ni en los estilos;
@@ -223,27 +340,38 @@ No se corren en local (van en CI). En local: `vue-tsc` de la app y lint.
 
 - La prop `kicker` acepta `null`; la fila `enc-card__head` lleva `v-if="kicker !== null"`.
 - `enc-card--bare` existe y solo cambia el `padding-top` del cuerpo.
+- El template ya no contiene `AGORA_COPY.newLabel` ni `enc-card__new`; sigue habiendo `<NoveltyDot` en los dos contextos.
 - En "las cuatro props de siempre…": Mi Templo sigue pasando `ENCUENTROS_COPY.kicker` (leer `MiTemplo.vue`).
+
+**`utils/__tests__/encuentro-view.test.ts`** (los que hoy esperan las palabras viejas):
+
+- `goingLabel(132)` es 'irán' y `goingLabel(1)` es 'irá'.
+- `goingCounter` con 132 anotados: `{ main: '132', suffix: 'irán', waitLine: null }`; con la cantidad oculta, `suffix: 'irán'`.
+- `attendLabel(…, 'card')` con anotados: 'Voy' (tres casos).
+- `attendWithAura(ENCUENTROS_COPY.attendToo, 3)` es 'Voy. Sumás 3 de Aura'; se borra el caso "lo dice como frase".
+- El subtítulo de la hoja: "132 irán · sábado 19 de diciembre".
+- Si se unifica con "Asisto" (decisión 1): todos los `'Asisto'` de este archivo, de `attendees-view.test.ts` (`label: 'Asisto'`) y el `detail` del aviso de cancelación.
+
+**`components/__tests__/encuentro-cta-source.test.ts`**: revisar los que nombran `ENCUENTROS_COPY.attend` si se unifica.
 
 ## Cómo comprobarlo
 
 1. `vue-tsc` y lint de la app en local (CI no revisa tipos de la app).
-2. En staging, en un teléfono de 360 de ancho, con dos encuentros publicados y uno "Nuevo" de título largo: la portada tiene que entrar sin desplazar. En el sketch sobran 19 px; la tarjeta real puede medir unos px distinto.
-3. Los cinco estados del sketch: con puesto, un solo encuentro (sin enlace), sin encuentros ("Ninguno por ahora" y "Ya pasaron"), sin Aura, y quien no participa.
-4. Lector de pantalla: "Ágora, encabezado 1; Olimpo, encabezado 2; …; Encuentros, encabezado 2; Ver los 2 encuentros, botón".
-5. Mi Templo: la tarjeta del próximo encuentro tiene que verse igual que antes.
+2. En staging, en un teléfono de 360 de ancho: **entre la barra y la línea de Ágora no se ve ninguna franja clara ni una raya**, quieto y al desplazar. Lo mismo a 412.
+3. Con dos encuentros publicados y uno nuevo de título largo: la portada entra sin desplazar (en el sketch sobran 32 px a 360; la tarjeta real puede medir unos px distinto). El pie del encuentro en un renglón: caras, "23 irán" y "Voy".
+4. Los cinco estados del sketch: con puesto, un solo encuentro (sin enlace), sin encuentros ("Ninguno por ahora" y "Ya pasaron", arriba del Olimpo), sin Aura, y quien no participa.
+5. Un encuentro con cupo y uno con la cantidad oculta: el pie no se rompe.
+6. Lector de pantalla: "Ágora, la plaza de El Templo, encabezado 1; Encuentros, encabezado 2; Ver los 2 encuentros, botón; …; Olimpo, encabezado 2". El encuentro nuevo se anuncia con "Novedad".
+7. Mi Templo: la tarjeta del próximo encuentro conserva su rótulo "PRÓXIMO ENCUENTRO" y su flecha, y ahora dice "irán" y "Voy" (y si marca novedad, solo el punto).
+8. El Olimpo y la lista de encuentros (`/agora/olimpo`, `/agora/encuentros`): la barra de arriba sigue con su sombra.
 
 ## Lo que no entra
 
-- El cartel de quien no participa sigue diciendo "El Olimpo de El Templo" debajo de OLIMPO. Ese texto (`OLIMPO_GATE_COPY`) lo comparte el detalle, donde hoy pasa lo mismo. Si Franco lo quiere cambiar, es un texto aparte.
-- La frase de qué es Ágora (README, 1a). Si se quiere, va solo en la primera visita, con la marca `agora-portada` que ya existe.
-- Las pantallas de detalle, la tarjeta de Mi Templo y la API.
+- El cartel de quien no participa sigue diciendo "El Olimpo de El Templo" debajo de OLIMPO. Ese texto (`OLIMPO_GATE_COPY`) lo comparte el detalle. Si Franco lo quiere cambiar, es un texto aparte.
+- La frase larga de qué es Ágora (README, 1a). Si se quiere, va solo en la primera visita, con la marca `agora-portada` que ya existe.
+- Los textos de la API y del admin que dicen "Asisto" o "van" (archivo 7).
 - "Encuentros que ya pasaron" en el detalle es el único título de página que no va en tinta: se puede alinear en otro momento.
-
-## Camino corto (sin tocar `EncuentroCard`)
-
-Si no se quiere cambiar la tarjeta compartida: la portada pasa otro texto por la prop que ya existe, `:kicker="AGORA_COVER_COPY.nextKicker"` con `nextKicker: 'El próximo'` [BORRADOR], y la fila con la flecha se queda. Cuesta 24 px: a 360, con dos encuentros y título de dos renglones, hay que desplazar unos 5 px (hoy son 13). Quedan dos rótulos en mayúsculas apilados (ENCUENTROS y EL PRÓXIMO), que es lo que la A quería evitar. Son 4 archivos en lugar de 5.
 
 ## Documentos del proyecto
 
-Al implementar, anotar en las decisiones de la fase 221 que el rótulo "OLIMPO" sale de la tarjeta y que la tarjeta del encuentro de la portada va sin fila de rótulo (cambia lo decidido en el sketch 048).
+Al implementar, anotar en las decisiones de la fase 221 lo que cambia respecto del sketch 048: el orden (Encuentros primero), el rótulo "OLIMPO" fuera de la tarjeta, la tarjeta del encuentro de la portada sin fila de rótulo, la línea de Ágora a la vista (Oráculo decidió no tener título, D-22) y los textos "irán" y "Voy".
