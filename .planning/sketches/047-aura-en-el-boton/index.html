@@ -134,7 +134,7 @@
   .roll, .lift { display: inline-flex; align-items: center; gap: 2px; }
   .spark { display: inline-block; font-style: normal; }
 
-  /* Confirmado: la pastilla salvia de siempre ("Vas"), con el Aura ganada adentro. */
+  /* Confirmado: la pastilla salvia de siempre, que ahora dice "Sumaste" con el Aura ganada adentro (sin Aura: "Te sumaste"). */
   .face--vas { z-index: 4; justify-content: center; gap: 8px; padding: 0 14px; color: #3f6a47; font-size: calc(14px * var(--tz, 1)); letter-spacing: 0; }
   .lblv { display: inline-flex; align-items: center; gap: 6px; }
   .lblv .mi { font-size: calc(18px * var(--tz, 1)); }
@@ -213,7 +213,7 @@
   /* recompensa */
   .cta--A.st-reward .flash { animation: flash 240ms ease-out calc(0ms - var(--t)) both; }
   .cta--A.st-reward .lift { animation: rollOutUp 300ms cubic-bezier(.5, 0, .8, .4) calc(60ms - var(--t)) both; }
-  /* La palabra vieja sale por arriba y "Vas" entra por abajo con el MISMO reloj y la misma curva: como un contador, nunca se pisan. */
+  /* La palabra vieja sale por arriba y "Sumaste" entra por abajo con el MISMO reloj y la misma curva: como un contador, nunca se pisan. */
   .cta--A.st-reward .face--ink .roll { animation: rollOutUp 200ms cubic-bezier(.4, 0, .2, 1) calc(200ms - var(--t)) both; }
   .cta--A.st-reward .mat--sage { animation: fadeIn 220ms linear calc(400ms - var(--t)) both; }
   .cta--A.st-reward .shadow { animation: fadeOut 220ms linear calc(400ms - var(--t)) both; }
@@ -390,9 +390,9 @@ const S = { tab: 'navegar', d: 'A', st: 'invitacion', aura: '5', caso: 'abierto'
 location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
 
 const DIRS = {
-  A: { name: 'A · La carga', sub: 'El botón terracota de siempre, con una punta de marfil y oro que lleva el número (el mismo material que tu ficha de Aura). Al tocar, el oro avanza y llena el botón mientras el servidor contesta. Cuando confirma, el "+5" sube a tu ficha y queda "Vas ✦5".' },
-  B: { name: 'B · Filo de luz', sub: 'Una placa de bronce oscuro con filete dorado y el número dorado junto a la palabra. El Aura es una luz que recorre el borde: da vueltas contadas para invitar y gira mientras espera. Al confirmar, la placa se da vuelta y muestra "Vas ✦5".' },
-  C: { name: 'C · El relieve', sub: 'El botón terracota con un nicho tallado donde el número va grande y dorado (el "+5" de fondo de hoy, metido adentro del botón). Una luz lo roza para invitar; al tocar se enciende, y al confirmar baja una cortina salvia con "Vas ✦5".' },
+  A: { name: 'A · La carga', sub: 'El botón terracota de siempre, con una punta de marfil y oro que lleva el número (el mismo material que tu ficha de Aura). Al tocar, el oro avanza y llena el botón mientras el servidor contesta. Cuando confirma, el "+5" sube a tu ficha y queda "Sumaste ✦5".' },
+  B: { name: 'B · Filo de luz', sub: 'Una placa de bronce oscuro con filete dorado y el número dorado junto a la palabra. El Aura es una luz que recorre el borde: da vueltas contadas para invitar y gira mientras espera. Al confirmar, la placa se da vuelta y muestra "Sumaste ✦5".' },
+  C: { name: 'C · El relieve', sub: 'El botón terracota con un nicho tallado donde el número va grande y dorado (el "+5" de fondo de hoy, metido adentro del botón). Una luz lo roza para invitar; al tocar se enciende, y al confirmar baja una cortina salvia con "Sumaste ✦5".' },
 }
 const NET = { rapida: 150, normal: 600, lenta: 2500, falla: 900 }
 const CASOS = {
@@ -412,7 +412,7 @@ const inviteTimes = (n) => (n >= 4 ? 3 : n >= 2 ? 2 : 1)
 const stepMs = (n) => Math.max(40, Math.min(300, Math.round(1100 / n)))
 
 /* ───────── Marcado del botón ───────── */
-const vasFace = (n) => `<span class="face face--vas"><span class="clip"><span class="lblv"><i class="mi">check_circle</i>Vas</span></span>${n > 0 ? `<span class="clip"><span class="earn"><i class="spark">✦</i>${n}</span></span>` : ''}</span>`
+const vasFace = (n) => `<span class="face face--vas"><span class="clip"><span class="lblv"><i class="mi">check_circle</i>${n > 0 ? 'Sumaste' : 'Te sumaste'}</span></span>${n > 0 ? `<span class="clip"><span class="earn"><i class="spark">✦</i>${n}</span></span>` : ''}</span>`
 const lblHtml = (w) => `<span class="lbl"><span class="clip"><span class="roll">${w}</span></span></span>`
 const capHtml = (n, ghost) => `<span class="cap${ghost ? ' cap--ghost' : ''}"><span class="clip"><span class="lift">+${n}<i class="spark">✦</i></span></span></span>`
 
@@ -598,8 +598,8 @@ const CONTRAST = [
   ['A', 'carga · espera', 'palabra, del lado sin cargar (blanco sobre terracota)', '#ffffff', ['#a35f3c', '#7e4529'], 4.5],
   ['A', 'espera', 'palabra, con el reflejo pasando por detrás', '#6a5217', [mix('#f6efdc', '#d4b46a', .5)], 4.5],
   ['A', 'recompensa (golpe de luz)', 'palabra en tinta sobre el destello blanco', '#6a5217', ['#ffffff'], 4.5],
-  ['A', 'recompensa (marfil → salvia)', '"Vas" mientras el fondo cambia', '#3f6a47', ['#fffdf8', '#f6efdc', '#e9f0e6'], 4.5],
-  ['A · B · C', 'confirmado', '"Vas" (salvia sobre su tinte)', '#3f6a47', ['#e9f0e6'], 4.5],
+  ['A', 'recompensa (marfil → salvia)', '"Sumaste" mientras el fondo cambia', '#3f6a47', ['#fffdf8', '#f6efdc', '#e9f0e6'], 4.5],
+  ['A · B · C', 'confirmado', '"Sumaste" (salvia sobre su tinte)', '#3f6a47', ['#e9f0e6'], 4.5],
   ['A · B · C', 'confirmado', '"✦5" ganado (dorado tinta sobre salvia)', '#7d6520', ['#e9f0e6'], 4.5],
   ['B', 'reposo · invitación · presión', 'palabra (crema sobre bronce)', '#f0e6d6', ['#3a2e20', '#2c2318'], 4.5],
   ['B', 'reposo · invitación · presión', 'número (dorado claro sobre bronce)', '#f0d58f', ['#3a2e20', '#2c2318'], 4.5],
@@ -658,7 +658,7 @@ function sizeAudit(probe) {
       const first = foot.querySelector('.faces') || cta
       const wrapped = cta.offsetTop > first.offsetTop + 20
       const inside = r.right <= fr.right + 0.5 && r.left >= fr.left - 0.5
-      const lbl = cta.querySelector('.face--rest'), fits = lbl.scrollWidth <= lbl.clientWidth + 1
+      const fits = [...cta.querySelectorAll('.face--rest, .face--vas')].every((f) => f.scrollWidth <= f.clientWidth + 1)
       const fontsOk = FONTS.every((f) => document.fonts.check(f))
       if (!fontsOk) { cells.push('<td class="bad">sin tipografías</td>'); continue }
       const ok = r.height >= 44 && r.width >= 44 && inside && fits
@@ -699,7 +699,7 @@ function draw() {
   document.body.classList.toggle('rm', S.rm === 'si')
   if (S.tab === 'navegar') {
     root.innerHTML = `<div class="stage">${Object.keys(DIRS).map((d) => `<div class="colx"><h3>${DIRS[d].name}</h3><p class="sub">${DIRS[d].sub}</p>${phoneHtml(d)}<button class="again" data-again="${d}">Volver al reposo</button></div>`).join('')}</div>
-    <div class="notes"><p><b>Cómo usarlo:</b> tocá cualquier botón y mirá la secuencia entera (presión → espera → recompensa → "Vas"). Con "Vas" a la vista, "Darme de baja" muestra cómo se va el Aura. La fila "Estado" deja cada teléfono quieto en ese estado. "Red" simula cuánto tarda el servidor; con "Falla", el Aura no se entrega y el botón vuelve como estaba. Con Aura 0, cupo lleno o reservable las tres direcciones muestran lo mismo: el botón de siempre, sin dorado.</p>
+    <div class="notes"><p><b>Cómo usarlo:</b> tocá cualquier botón y mirá la secuencia entera (presión → espera → recompensa → "Sumaste ✦5"). Con "Sumaste" a la vista, "Darme de baja" muestra cómo se va el Aura. La fila "Estado" deja cada teléfono quieto en ese estado. "Red" simula cuánto tarda el servidor; con "Falla", el Aura no se entrega y el botón vuelve como estaba. Con Aura 0, cupo lleno o reservable las tres direcciones muestran lo mismo: el botón de siempre, sin dorado.</p>
     <p><b>Qué cambia respecto de hoy:</b> el "+5✦" grande y el degradé dorado del pie desaparecen: el único dorado de la tarjeta es el del botón. El destello que cruza cada 5 segundos para siempre se reemplaza por una invitación que se repite 1, 2 o 3 veces según el Aura (1, 2 o 5) y después se queda quieta.</p></div>`
     root.querySelectorAll('.shot').forEach((shot) => applyNavState(shot))
   }
@@ -724,7 +724,7 @@ const PALABRA = `<div class="notes">
 <h2>Las candidatas</h2>
 <table><tr><th>Palabra</th><th>Qué mueve</th><th>Por qué</th><th>Argentina</th><th>España</th></tr>
 <tr><td><span class="w">Me sumo</span><br>recomendada</td><td>Pertenencia</td><td>Es sumarse a algo que ya está pasando. Y es el mismo verbo que la app ya usa para el Aura ("Sumás 5 de Aura", "Sumaste 5 de Aura"): con el número al lado se lee de una, "me sumo y sumo 5".</td><td>Natural</td><td>Natural</td></tr>
-<tr><td><span class="w">Voy</span><br>retadora</td><td>Compromiso</td><td>La más corta. Conjuga con lo que ya dice la tarjeta: "132 van" → "Voy" → "Vas". Decirlo en primera persona es comprometerse.</td><td>Natural</td><td>Natural</td></tr>
+<tr><td><span class="w">Voy</span><br>retadora</td><td>Compromiso</td><td>La más corta. Conjuga con lo que ya dice la tarjeta: "132 van" → "Voy". Decirlo en primera persona es comprometerse.</td><td>Natural</td><td>Natural</td></tr>
 <tr><td><span class="w">Asisto</span><br>la de hoy (control)</td><td>Trámite</td><td>Correcta, pero suena a planilla de asistencia. Es el punto de comparación.</td><td>Formal</td><td>Formal</td></tr>
 </table>
 <p><b>"Yo también" con anotados y "Me sumo" sin anotados:</b> se puede ver en el selector de palabra (con "Sin anotados" el botón cambia solo a "Me sumo"). No la llevo a la primera prueba por cuatro razones: (1) el mismo botón cambiaría de palabra de un día para otro, cuando se anota el primero; (2) la prueba se ensucia: los encuentros con muchos anotados ya convocan más, y no se podría separar el efecto de la palabra del efecto de la gente; (3) es la más larga y a 360 px con letra grande obliga a bajar el botón de renglón; (4) fuera de contexto no dice qué hace ("Yo también… ¿qué?"), y un lector de pantalla la lee sola. Las caras y el "132 van" que están al lado ya hacen ese trabajo. Queda como segunda prueba si "Me sumo" gana.</p>

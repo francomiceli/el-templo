@@ -10,6 +10,15 @@ tags: [app, aura, encuentros, mi-templo, agora, boton-asisto, animacion, microco
 
 Franco, tras ver el 045 y el 046: "buenas ideas, pero tendrían que estar como EMBEBIDAS EN EL BOTÓN, no sobre él". Este sketch toma eso como regla: el Aura es parte del botón. Son tres direcciones, no diez, y cada una está resuelta como una secuencia de estados completa y medida.
 
+## Ronda 2 (2026-12-02): "Sumaste" en vez de "Vas"
+
+Pedido de Franco: la pastilla de confirmado dice **"Sumaste ✦5"** en vez de "Vas ✦5". Ya está en el sketch, en las tres direcciones y en la barra de la página.
+
+- **Sin Aura** puse "Te sumaste": "Sumaste" sin número queda cortado (¿sumaste qué?). Decisión mía, para confirmar.
+- **El botón no puede ser más angosto que "Sumaste ✦5"**: 139 px con letra normal. "Me sumo" no cambia en A ni en C (152 y 157 px); en B pasa de 133 a 139. Con "Voy" el botón pasa de 111 a 139. Medido otra vez: las 36 combinaciones por dirección entran, con 44 px de alto.
+- **A favor**: con "Me sumo" el botón conjuga solo ("Me sumo" y después "Sumaste") y es la misma palabra del Aura en toda la app.
+- **Para mirar en la prueba de 5 segundos**: "Sumaste ✦5" dice lo que ganaste, pero no dice tan directo "estás anotado" como "Vas". La segunda parte de la prueba pregunta justo eso ("¿quedaste anotado?"): si no contestan que sí los 5, hay que volver a "Vas" o probar "Te sumaste ✦5".
+
 ## Cómo verlo
 
 Desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/047-aura-en-el-boton/index.html`
@@ -37,7 +46,7 @@ Desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/
 | Dónde vive el Aura | En el relleno: la punta es la parte visible de una capa de oro que llena el botón | En la luz que recorre el borde | En el relieve: el "+N" de fondo de la 220.1, metido adentro del botón |
 | Invitación | La chispa titila y un reflejo cruza solo la punta | La luz da una vuelta al borde | Una luz roza el nicho y el número se enciende mientras pasa |
 | Espera | El oro avanza de derecha a izquierda (320 ms) y queda lleno; la palabra se lee en tinta donde ya hay oro y en blanco donde no | La luz gira sin parar y la placa entra en calor | El número queda a media luz y respira |
-| Recompensa | Golpe de luz, el "+N" sube y sale, la palabra rueda a "Vas" | Todo el filete se enciende, el número salta y la placa se da vuelta | El número se enciende del todo, salta, sube, y baja una cortina salvia |
+| Recompensa | Golpe de luz, el "+N" sube y sale, la palabra rueda a "Sumaste" | Todo el filete se enciende, el número salta y la placa se da vuelta | El número se enciende del todo, salta, sube, y baja una cortina salvia |
 | Riesgo | La más trabajosa de implementar (dos copias de la palabra) | Botón oscuro: distinto a todos los demás botones de la app | Con poca luz el nicho puede leerse como un segundo botón |
 
 **Recomendada: A · La carga.** Por cuatro razones que se pueden comprobar en el sketch:
@@ -62,24 +71,24 @@ Los tiempos son los del sketch, en milisegundos. "Curva" es cómo acelera y fren
 | Espera | Botón lleno de oro; un reflejo lo cruza cada 1,1 s y la chispa respira. Dura lo que tarde el servidor | | `ease-in-out` |
 | Impacto | Golpe de escala (1,02 con Aura 1; 1,05 con Aura 5), destello blanco y un anillo dorado que se abre | 400 el golpe, 240 el destello, 520 el anillo | golpe `cubic-bezier(.2, 1.3, .4, 1)` (la de la tarjeta de festejo) |
 | El "+N" sale | Sube y desaparece por arriba, recortado (no se funde) | 300, empieza a los 60 | `cubic-bezier(.5, 0, .8, .4)` |
-| Cambio de palabra | "Me sumo" sale por arriba y "Vas" entra por abajo, con el mismo reloj | 200, empieza a los 200 | `cubic-bezier(.4, 0, .2, 1)` |
-| Marfil a salvia | El fondo pasa a la pastilla salvia de "Vas" y la sombra se va | 220, empieza a los 400 | lineal |
+| Cambio de palabra | "Me sumo" sale por arriba y "Sumaste" entra por abajo, con el mismo reloj | 200, empieza a los 200 | `cubic-bezier(.4, 0, .2, 1)` |
+| Marfil a salvia | El fondo pasa a la pastilla salvia de "Sumaste" y la sombra se va | 220, empieza a los 400 | lineal |
 | La ficha de Mi Templo | Late, le sube el "+N" y cuenta. Es la animación que ya existe | arranca a los 450; 1.100 el latido | la que ya tiene |
 | Marca ganada | "✦5" entra en la pastilla y la chispa titila una vez | 240, empieza a los 560 | `cubic-bezier(.2, .8, .2, 1)` |
-| Confirmado | Pastilla salvia "Vas ✦5", quieta, del mismo ancho que el botón (nada salta de lugar) | | |
+| Confirmado | Pastilla salvia "Sumaste ✦5", quieta, del mismo ancho que el botón (nada salta de lugar) | | |
 | Baja | La marca "✦5" cae y desaparece; a los 240 ms el botón vuelve de un corte y se asienta. La ficha resta sin festejo | 240 + 220 | caída `cubic-bezier(.5, 0, .8, .4)` |
 | Falla | El oro vuelve a la punta y aparece el cartel de error de siempre | 240 | `cubic-bezier(.5, 0, .8, .4)` |
 
-Del toque a "Vas" con la marca puesta: unos 800 ms después de la respuesta del servidor. La ficha termina de contar más tarde (hasta 1,5 s con Aura 5), cuando el botón ya está quieto.
+Del toque a "Sumaste" con la marca puesta: unos 800 ms después de la respuesta del servidor. La ficha termina de contar más tarde (hasta 1,5 s con Aura 5), cuando el botón ya está quieto.
 
 ### Los casos
 
-- **Aura 0**: el botón de siempre, sin dorado, igual en las tres direcciones. En la espera se oscurece un 16 % y respira; al confirmar baja la cortina salvia con "Vas". Sin anillo, sin golpe, sin ficha.
+- **Aura 0**: el botón de siempre, sin dorado, igual en las tres direcciones. En la espera se oscurece un 16 % y respira; al confirmar baja la cortina salvia con "Te sumaste" (sin número, "Sumaste" solo queda cortado). Sin anillo, sin golpe, sin ficha.
 - **Aura 1 contra Aura 5**: cambia el número y cambia cuánto festeja. Con 1: una sola invitación, golpe de 1,02, anillo al 35 %, destello al 15 %, un paso de conteo. Con 5: tres invitaciones, golpe de 1,05, anillo al 95 %, destello al 75 %, cinco pasos. Un +1 no promete de más.
 - **Cupo lleno**: botón secundario "Lista de espera", sin Aura (el Aura llega recién al conseguir lugar, como hoy). Al anotarse baja una cortina arena con "Sos el 4.º en espera".
 - **Reservable**: "Reservar →", sin Aura y sin secuencia: lleva a Reservas, como hoy.
 - **Sin anotados**: el pie queda solo con el botón, a la derecha.
-- **Movimiento reducido**: no se mueve nada. Cada estado tiene su pose quieta: en la espera el botón queda lleno de oro, al confirmar aparece "Vas ✦5" y la ficha salta al total (lo mismo que ya hace el festejo de Mi Templo).
+- **Movimiento reducido**: no se mueve nada. Cada estado tiene su pose quieta: en la espera el botón queda lleno de oro, al confirmar aparece "Sumaste ✦5" y la ficha salta al total (lo mismo que ya hace el festejo de Mi Templo).
 - **Letra del sistema grande**: el botón crece con la letra; si no entra al lado del contador, baja solo al renglón siguiente, alineado a la derecha. Medido: con "Me sumo" a 360 px y letra ×1,3 baja de renglón y sigue midiendo 44 px de alto.
 
 ## Las reglas y cómo se cumplen
@@ -114,7 +123,7 @@ Tres candidatas, las tres iguales en Argentina y en España (ninguna necesita re
 | Palabra | Qué mueve | Por qué |
 | --- | --- | --- |
 | **Me sumo** (recomendada) | Pertenencia | Es sumarse a algo que ya está pasando. Y es el verbo que la app ya usa para el Aura ("Sumás 5 de Aura", "Sumaste 5 de Aura"): con el número al lado se lee de una. Mide 152 px en A: entra a 360 px sin bajar de renglón |
-| **Voy** (retadora) | Compromiso | La más corta (111 px). Conjuga con lo que la tarjeta ya dice: "132 van", "Voy", "Vas" |
+| **Voy** (retadora) | Compromiso | La más corta. Conjuga con lo que la tarjeta ya dice: "132 van", "Voy". El botón igual mide 139 px, porque tiene que entrar "Sumaste ✦5" al confirmar |
 | **Asisto** (la de hoy) | Trámite | Correcta, pero suena a planilla. Es el punto de comparación |
 
 **"Yo también" con anotados y "Me sumo" sin anotados**: está en el selector de palabra para verla. No la llevo a la primera prueba: (1) el mismo botón cambiaría de palabra de un día para otro, cuando se anota el primero; (2) ensucia la medición, porque los encuentros con muchos anotados ya convocan más y no se puede separar la palabra de la gente; (3) es la más larga: a 360 px baja de renglón aun con letra normal (medido: 170 px en A, 174 en C); (4) sola no dice qué hace, y un lector de pantalla la lee sola. Las caras y el "132 van" de al lado ya hacen ese trabajo. Queda para una segunda prueba si "Me sumo" gana.
@@ -189,7 +198,7 @@ No la corrí: no hay vía local a datos reales y en producción todavía no exis
 
 Hecho de verdad en esta sesión, con el Chrome de Windows sin ventana:
 
-- **Tiras de cuadros** de las tres direcciones (toque, baja e invitación) con Aura 5, y de A con Aura 1. Las miré una por una. Lo que apareció y se corrigió antes de entregar: (1) en A el filete dorado quedaba corrido 12 px durante la carga; (2) en A el botón quedaba unos 150 ms sin ninguna palabra entre "Me sumo" y "Vas"; (3) al arreglar eso las dos palabras se pisaban un cuadro: ahora ruedan con el mismo reloj; (4) en B la luz del borde casi no se veía: se engrosó el filete y se sumó un resplandor que asoma 6 px hacia adentro sin llegar a la letra; (5) en C el número "encendido" se distinguía poco del apagado: se aclaró.
+- **Tiras de cuadros** de las tres direcciones (toque, baja e invitación) con Aura 5, y de A con Aura 1. Las miré una por una. Lo que apareció y se corrigió antes de entregar: (1) en A el filete dorado quedaba corrido 12 px durante la carga; (2) en A el botón quedaba unos 150 ms sin ninguna palabra entre "Me sumo" y la palabra de confirmado; (3) al arreglar eso las dos palabras se pisaban un cuadro: ahora ruedan con el mismo reloj; (4) en B la luz del borde casi no se veía: se engrosó el filete y se sumó un resplandor que asoma 6 px hacia adentro sin llegar a la letra; (5) en C el número "encendido" se distinguía poco del apagado: se aclaró.
 - **Contraste**: 23 pares calculados, todos en 4,5 : 1 o más. El más justo es "✦5" sobre la pastilla salvia (4,81) y el número de B con la placa en calor (4,92).
 - **Propiedades animadas**: en los 28 casos (4 botones por 7 estados) el navegador informa solo `transform` y `opacity` en el botón. La ficha de Mi Templo anima además su sombra (`box-shadow`): es la animación que ya existe hoy y no la toqué.
 - **Tamaño**: 36 combinaciones por dirección (3 anchos, 2 tamaños de letra, 2 contadores, 3 palabras). Todas miden 44 px de alto, ninguna se sale del pie ni corta la palabra. Ojo: la primera versión de esta tabla medía antes de que cargaran las tipografías y daba un número falso; ahora espera a las tipografías reales.
@@ -206,7 +215,7 @@ No verificado:
 1. Abrir el sketch en Chrome, pestaña "Navegar los estados", ancho 360, Aura 5, red "Normal".
 2. F12, pestaña **Performance**. En el engranaje: **CPU: 6x slowdown**. Tildar **Screenshots**.
 3. En el menú de tres puntos de esas mismas herramientas: **More tools → Rendering**. Tildar **Paint flashing** (pinta de verde lo que se vuelve a dibujar) y **Layout Shift Regions**.
-4. Apretar grabar, tocar el botón de A, esperar a "Vas ✦5", tocar "Darme de baja", parar.
+4. Apretar grabar, tocar el botón de A, esperar a "Sumaste ✦5", tocar "Darme de baja", parar.
 5. Qué tiene que dar:
    - En la fila **Frames** no hay cuadros en rojo (perdidos) durante la carga ni la recompensa. Con el freno de 6 veces se toleran cuadros amarillos sueltos.
    - En **Main**, durante la animación no aparecen bloques violetas de **Layout** ni **Recalculate Style** repetidos: solo al cambiar de estado (4 o 5 veces en toda la secuencia).
@@ -266,6 +275,7 @@ Las de la tabla "La secuencia de estados", copiadas de `index.html` (bloques "Co
 
 - `useAuraCelebration` suma un método `bump(amount)` que reusa lo que ya tiene (`chipPulse`, `plusAmount`, el conteo con `countUpSteps`) sin abrir la tarjeta de festejo, con los mismos 450 ms de retraso (`CELEBRATION_COUNT_DELAY_MS`). `MiTemploHeader` lo expone y `MiTemplo.vue` lo llama cuando `attend` vuelve con Aura.
 - En la baja: `userStore.setAuraEarned(actual - retirada)`, sin latido.
+- Textos: `ENCUENTROS_COPY` suma `joinedWithAura: 'Sumaste'` y `joined: 'Te sumaste'` para la pastilla de confirmado de la tarjeta y de la barra de la página. `going: 'Vas'` hoy solo se usa en esas dos pastillas (comprobado), así que se puede borrar. El cartel ("Vas a… Sumaste 5 de Aura") repite "sumaste": conviene acortarlo a "Vas a… ✦ 5 de Aura" o dejar solo "Vas a…".
 - En Ágora y en la página del encuentro no hay ficha a la vista: la recompensa termina en el botón y el cartel de siempre ("Vas a… Sumaste 5 de Aura") sigue saliendo. El cartel se mantiene en todos los casos: es lo que lee un lector de pantalla.
 
 ### Vibración (propuesta, no instalada)
