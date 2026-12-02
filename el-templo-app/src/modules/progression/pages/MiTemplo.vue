@@ -191,6 +191,7 @@
 // deploy: fase 213 estiramiento, redeploy tras CI rojo por 3 tests del API (paths-filter, 2026-11-12)
 // deploy: fases 214+215 comunidad y regalar Aura, redeploy tras dos CI rojos (el último push solo tocó api+admin, paths-filter, 2026-11-19)
 // deploy: pack de clases "Te quedan X de 20", redeploy tras CI rojo por 2 tests del API (paths-filter, 2026-12-01)
+// deploy: Comunidad 2 (218-221) a staging, redeploy tras CI rojo por tenancy en el test de la 0363 (paths-filter, 2026-12-02)
 /**
  * MiTemplo page — personalized daily briefing ("Tu Dia").
  *

@@ -2,6 +2,7 @@
 // deploy: política con la dirección del socio, redeploy tras fix de tests me-address (paths-filter, 2026-11-05)
 // deploy: política con la comunidad (214+215), redeploy tras dos CI rojos (el último push solo tocó api+admin, paths-filter, 2026-11-19)
 // deploy: política con el consentimiento de la comunidad y España (fase 219.1)
+// deploy: Comunidad 2 (218-221) a staging, redeploy tras CI rojo por tenancy en el test de la 0363 (paths-filter, 2026-12-02)
 useHead({
   title: "Política de Privacidad | El Templo",
   meta: [

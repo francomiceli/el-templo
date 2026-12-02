@@ -209,8 +209,8 @@ describe("0363 member_profiles: interruptor general y Olimpo", () => {
 
     // El valor crudo sigue siendo 0, no NULL: el código anterior lo lee así.
     const [raw] = (await app.dbPool.query(
-      `SELECT community_visible AS visible FROM member_profiles WHERE user_id = ?`,
-      [a],
+      `SELECT community_visible AS visible FROM member_profiles WHERE user_id = ? AND tenant_id = ?`,
+      [a, CTX.tenantId],
     )) as [RowDataPacket[], unknown];
     expect(raw[0].visible).toBe(0);
   });
