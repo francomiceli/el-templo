@@ -416,7 +416,13 @@ const arrivalLine = computed(() => {
 const placeName = computed(() => encuentro.value?.place.name.trim() ?? '')
 const placeAddress = computed(() => encuentro.value?.place.address?.trim() ?? '')
 const mapUrl = computed(() => (encuentro.value ? mapsUrlFor(encuentro.value) : null))
-const busy = computed(() => encuentro.value !== null && actions.busyId.value === encuentro.value.id)
+// Sketch 047: también ocupado mientras se recarga el detalle tras anotarse (la barra no puede creer que el
+// pedido falló en el hueco entre la respuesta y el detalle nuevo).
+const refreshing = ref(false)
+const busy = computed(
+  () =>
+    encuentro.value !== null && (actions.busyId.value === encuentro.value.id || refreshing.value),
+)
 
 /** Caras y "Ver todos": solo si la lista existe y quien mira puede verla. */
 const showFaces = computed(() => {
@@ -517,8 +523,13 @@ function openSheet(): void {
 async function onAttend(waitlist: boolean): Promise<void> {
   const e = encuentro.value
   if (e === null) return
-  await actions.attend(e, waitlist)
-  await load(true)
+  refreshing.value = true
+  try {
+    await actions.attend(e, waitlist)
+    await load(true)
+  } finally {
+    refreshing.value = false
+  }
 }
 
 async function onLeave(): Promise<void> {

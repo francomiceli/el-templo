@@ -18,7 +18,6 @@ describe('useAuraBump (el aviso de página a encabezado)', () => {
   })
 
   it('dos pedidos iguales seguidos traen ids distintos (los dos disparan al mirar)', () => {
-    const request = useAuraBumpRequest()
     requestAuraBump(2)
     const first = pending()?.id
     requestAuraBump(2)

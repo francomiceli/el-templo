@@ -8,7 +8,7 @@
 
     <AgoraEncuentrosRail
       :now="todayBookingStore.now"
-      :busy-id="actions.busyId.value"
+      :busy-id="busyId"
       @attend="onAttend"
       @reserve="onReserve"
       @open="onOpen"
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
@@ -43,6 +43,10 @@ import OlimpoPanel from '../components/OlimpoPanel.vue'
 
 const store = useAgoraStore()
 const actions = useEncuentroActions()
+// Sketch 047: el pedido ya respondió pero la tarjeta todavía no se refrescó. La tarjeta se ve "ocupada"
+// hasta entonces: si no, el botón creería que el pedido falló (terminó sin "vas") y devolvería la ficha.
+const refreshingId = ref<number | null>(null)
+const busyId = computed(() => actions.busyId.value ?? refreshingId.value)
 const todayBookingStore = useTodayBookingStore()
 const consentStore = useCommunityConsentStore()
 const route = useRoute()
@@ -156,8 +160,13 @@ watch(
  * principio (DP-24). Con un error no cambió nada y no hay nada que refrescar.
  */
 async function onAttend(e: MemberEncuentro, waitlist: boolean): Promise<void> {
-  const outcome = await actions.attend(e, waitlist)
-  if (outcome === 'ok' || outcome === 'lleno') await store.refreshEncuentro(e.id)
+  refreshingId.value = e.id
+  try {
+    const outcome = await actions.attend(e, waitlist)
+    if (outcome === 'ok' || outcome === 'lleno') await store.refreshEncuentro(e.id)
+  } finally {
+    if (refreshingId.value === e.id) refreshingId.value = null
+  }
 }
 
 function onReserve(e: MemberEncuentro): void {

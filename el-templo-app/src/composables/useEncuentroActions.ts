@@ -8,6 +8,7 @@ import {
   leaveSuccess,
 } from 'src/constants/encuentros-copy'
 import { errorCodeOf, useEncuentrosStore } from 'src/stores/useEncuentrosStore'
+import { useUserStore } from 'src/stores/useUserStore'
 import { confirmDialog } from 'src/utils/confirm-dialog'
 import { errorMessageForCode } from 'src/utils/encuentro-view'
 import { createLogger } from 'src/utils/logger'
@@ -32,6 +33,7 @@ export function useEncuentroActions() {
   const $q = useQuasar()
   const router = useRouter()
   const store = useEncuentrosStore()
+  const userStore = useUserStore()
 
   /** Id del encuentro con una acción en curso (para el `:loading` del botón). */
   const busyId = ref<number | null>(null)
@@ -96,6 +98,9 @@ export function useEncuentroActions() {
     busyId.value = e.id
     try {
       const result = await store.leave(e.id)
+      // Sketch 047: la baja no lleva animación, pero el total del perfil (el del contador de Mi Templo) no
+      // se vuelve a pedir solo: se pide de nuevo para que al volver quede bien. Best-effort y sin esperar.
+      if (result.auraRemoved > 0) void userStore.refreshProfile()
       $q.notify({
         type: 'info',
         message: wasWaiting ? ENCUENTROS_COPY.leftWaitlist : leaveSuccess(result.auraRemoved),

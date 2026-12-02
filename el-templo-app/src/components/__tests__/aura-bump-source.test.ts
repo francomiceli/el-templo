@@ -16,6 +16,7 @@ function stripCodeComments(text: string): string {
 const HEADER = stripCodeComments(read('../MiTemploHeader.vue'))
 const PAGE = stripCodeComments(read('../../modules/progression/pages/MiTemplo.vue'))
 const COMPOSABLE = stripCodeComments(read('../../composables/useAuraCelebration.ts'))
+const ACTIONS = stripCodeComments(read('../../composables/useEncuentroActions.ts'))
 
 describe('El contador de Aura de Mi Templo al anotarse (lectura del código)', () => {
   it('el encabezado expone bumpAura y lo reenvía a celebration.bump con el total del perfil', () => {
@@ -59,5 +60,13 @@ describe('El contador de Aura de Mi Templo al anotarse (lectura del código)', (
   it('el servidor no se toca: la celebración sigue excluyendo "encuentro"', () => {
     const server = read('../../../../el-templo-api/src/modules/aura/celebration-service.ts')
     expect(server).toMatch(/CELEBRATION_EXCLUDED_SOURCES[\s\S]*['"]encuentro['"]/)
+  })
+
+  it('la baja no lleva animación pero vuelve a pedir el perfil si se retiró Aura (el total queda bien al volver)', () => {
+    const at = ACTIONS.indexOf('async function leave(')
+    expect(at).toBeGreaterThanOrEqual(0)
+    const fn = ACTIONS.slice(at, ACTIONS.indexOf('\n  }\n', at))
+    expect(fn).toContain('if (result.auraRemoved > 0) void userStore.refreshProfile()')
+    expect(fn).not.toContain('bump')
   })
 })

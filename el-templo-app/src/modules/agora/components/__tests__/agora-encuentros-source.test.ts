@@ -374,7 +374,11 @@ describe('AgoraPage: la página (lectura del .vue)', () => {
     ]) {
       expect(rail, handler).toContain(handler)
     }
-    expect(rail).toContain(':busy-id="actions.busyId.value"')
+    // Sketch 047: ocupado también mientras se refresca la tarjeta tras anotarse (si no, el botón creería que falló).
+    expect(rail).toContain(':busy-id="busyId"')
+    expect(PAGE.script).toContain(
+      'const busyId = computed(() => actions.busyId.value ?? refreshingId.value)',
+    )
     expect(rail).toContain(':now="todayBookingStore.now"')
     expect(PAGE.template).not.toContain('=>')
   })
