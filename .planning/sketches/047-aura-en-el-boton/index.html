@@ -235,8 +235,8 @@
      late cuando el servidor confirma. Si el servidor falla, la ficha vuelve a su lugar. */
   .cta--T .face--rest { z-index: 1; padding: 0 6px 0 18px; gap: 12px; }
   .slot { position: relative; flex: none; display: inline-grid; }
-  .slot__bed { position: absolute; inset: -2px; border-radius: 10px; background: rgba(58,26,8,.5); box-shadow: inset 0 1px 3px rgba(38,16,4,.75), 0 1px 0 rgba(255,255,255,.16); }
-  .tok { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: calc(24px + 8px * var(--tz, 1)); padding: 0 8px; overflow: hidden; border-radius: 8px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1.5px #d9bf74; font: 800 1.2em/1 'Montserrat', sans-serif; letter-spacing: 0; color: #6a5217; white-space: nowrap; }
+  /* Ronda 6: sin el aro oscuro alrededor de la ficha (pedido de Franco). Queda el filete dorado fino, que es el del contador de Aura, y una sombra suave que la asienta. */
+  .tok { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: calc(24px + 8px * var(--tz, 1)); padding: 0 8px; overflow: hidden; border-radius: 8px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1.5px #d9bf74, 0 1px 2px rgba(58,26,8,.4); font: 800 1.2em/1 'Montserrat', sans-serif; letter-spacing: 0; color: #6a5217; white-space: nowrap; }
   .tok .spark { font-size: .72em; color: #c9a227; }
   .tok--ghost { visibility: hidden; }
   .tok__sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent calc(50% - 9px), rgba(212,180,106,.5) 50%, transparent calc(50% + 9px)); transform: translateX(-110%); }
@@ -489,7 +489,7 @@ function ctaHtml(d, wide) {
   if (isFicha(d)) {
     return `<button type="button" ${cls('T', ' au')} ${vars} ${aria}><span class="sq"><span class="shadow"></span><span class="ring"></span><span class="body">
       <span class="mat mat--terra"></span>
-      <span class="face face--rest"><span class="lbl">${w}</span><span class="slot"><i class="slot__bed"></i>${tokHtml(n, true)}</span></span>
+      <span class="face face--rest"><span class="lbl">${w}</span><span class="slot">${tokHtml(n, true)}</span></span>
       <span class="curtain">${vasFace(n)}</span>
     </span><span class="tokpos" aria-hidden="true"><span class="tokw"><i class="tok__sh"></i>${tokHtml(n, false)}</span></span></span></button>`
   }

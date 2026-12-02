@@ -49,6 +49,10 @@ De un análisis externo que Franco trajo (elige A, igual que acá) se tomó un s
 
 Descartado de ese análisis: el botón oscuro como estado confirmado (decisión de Franco: la app ya usa la pastilla salvia para "hecho") y que el "+5" vuele a la ficha (sería un objeto aparte del botón, lo contrario del pedido). Pendiente si algún día se elige B: en reposo muestra "✦5" sin el "+", igual que la marca de confirmado, y por eso puede leerse como "ya hecho".
 
+## Ronda 6 (2026-12-02): sin el aro oscuro de la ficha
+
+Pedido de Franco. La ficha de A ya no lleva el aro oscuro alrededor (el "hueco" de la ronda 5). Queda el filete dorado fino, que es el mismo del contador de Aura, y una sombra suave que la asienta sobre el terracota. Así la ficha y el contador se ven como el mismo objeto. Mirado en reposo y en la tira del toque.
+
 ## Ronda 5 (2026-12-02): la ficha que te llevás, sin espera
 
 Dos criterios de Franco que cambian el peso de todo lo anterior:
@@ -58,10 +62,10 @@ Dos criterios de Franco que cambian el peso de todo lo anterior:
 
 Con eso, la variante nueva de A (control "Punta de A: Ficha que te llevás", es lo que se ve al abrir; la anterior sigue en "En diagonal (la carga)"):
 
-- **Reposo**: el premio es una ficha de marfil con borde dorado, del mismo material que el contador de Aura, engarzada en un hueco del botón. Sigue embebida (está adentro del botón, en su engarce), pero se lee como un objeto. El terracota la rodea por los cuatro lados, así que no parece un botón partido en dos.
+- **Reposo**: el premio es una ficha de marfil con borde dorado, del mismo material que el contador de Aura, puesta dentro del botón (en la ronda 6 se le sacó el aro oscuro del hueco). Sigue embebida, pero se lee como un objeto. El terracota la rodea por los cuatro lados, así que no parece un botón partido en dos.
 - **Invitación**: la ficha da un saltito en su engarce (3 px, 350 ms), la chispa titila y un reflejo la cruza. 1, 2 o 3 veces según el Aura, y se calma.
 - **Presión**: el botón baja y la ficha se despega 3 px, con sombra: anticipa que te la llevás.
-- **Al soltar**, sin esperar al servidor: la ficha sale por arriba (340 ms, sube 38 px y se desvanece), queda el hueco vacío, baja la cortina salvia con "Sumaste" (260 ms, a los 200) y entra la marca "✦5" (a los 560). Todo termina en unos 800 ms.
+- **Al soltar**, sin esperar al servidor: la ficha sale por arriba (340 ms, sube 38 px y se desvanece), baja la cortina salvia con "Sumaste" (260 ms, a los 200) y entra la marca "✦5" (a los 560). Todo termina en unos 800 ms.
 - **El contador de Mi Templo** late y cuenta cuando el servidor confirma (con su animación de siempre). Es lo único que espera al servidor, y no hay que diseñar nada para esa espera.
 - **Si el servidor falla** (raro): la cortina sube, la ficha vuelve a su engarce y sale el cartel de error de siempre. El contador nunca se movió.
 - **Baja**: igual que antes (la marca cae, la cortina sube) y la ficha vuelve a su lugar.
