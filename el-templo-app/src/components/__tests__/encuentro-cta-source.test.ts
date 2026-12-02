@@ -429,9 +429,9 @@ describe('EncuentroActionBar: el botón compartido entre asisto y vas (lectura d
     expect(tag).not.toContain('loading')
   })
 
-  it('la nota de Aura queda en asisto y el enlace "Darme de baja" va centrado debajo, en vas', () => {
-    expect(BAR.template).toContain(`v-if="state === 'asisto' && auraNote"`)
-    expect(BAR.template).toContain(`v-else-if="state === 'vas' && canLeave"`)
+  it('sin la nota de Aura (H15) y el enlace "Darme de baja" va centrado debajo, en vas', () => {
+    expect(BAR.template).not.toContain('auraNote')
+    expect(BAR.template).toContain(`v-if="state === 'vas' && canLeave"`)
     expect(BAR.template).toContain('{{ ENCUENTROS_COPY.leave }}')
     expect(BAR.template).toContain('class="enc-bar__leave"')
     const leave = BAR.style.slice(BAR.style.indexOf('&__leave {'))

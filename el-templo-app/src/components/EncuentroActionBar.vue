@@ -18,12 +18,8 @@
           :busy="busy"
           @attend="emit('attend', false)"
         />
-        <p v-if="state === 'asisto' && auraNote" class="enc-bar__note">
-          {{ auraNote.before }}<span class="enc-bar__spark" aria-hidden="true">✦</span
-          ><span class="enc-bar__aura">{{ auraNote.amount }}</span
-          >{{ auraNote.after }}
-        </p>
-        <div v-else-if="state === 'vas' && canLeave" class="enc-bar__leave">
+        <!-- UAT 2026-12-02 (H15): sin la nota "Sumás ✦ N de Aura al anotarte": la ficha del botón ya lo dice. -->
+        <div v-if="state === 'vas' && canLeave" class="enc-bar__leave">
           <button type="button" class="enc-bar__link" :disabled="busy" @click="emit('leave')">
             {{ ENCUENTROS_COPY.leave }}
           </button>
@@ -96,7 +92,6 @@ import EncuentroCta from 'src/components/EncuentroCta.vue'
 import {
   ENCUENTROS_COPY,
   attendWithAura,
-  auraNoteLabel,
   goingWithAura,
   pageWaitLabel,
 } from 'src/constants/encuentros-copy'
@@ -133,14 +128,6 @@ const ctaAriaLabel = computed(() => {
   return ctaAura.value !== null
     ? attendWithAura(ENCUENTROS_COPY.attend, ctaAura.value)
     : ENCUENTROS_COPY.attend
-})
-
-/** "Sumás ✦ 1 de Aura al anotarte" partido para pintar solo la chispa y el número en dorado. */
-const auraNote = computed(() => {
-  const amount = props.encuentro.auraAmount
-  if (props.encuentro.mode === 'reservable' || amount <= 0) return null
-  const [before = '', after = ''] = auraNoteLabel(amount).split(`✦ ${amount}`)
-  return { before, amount: ` ${amount}`, after }
 })
 
 const plainText = computed(() => {
@@ -187,16 +174,6 @@ $wait-bg: #f3ede4;
   }
 
   // Solo la chispa y el número van en dorado: Aura.
-  &__spark {
-    margin: 0 2px 0 3px;
-    color: $pd-aura-spark;
-  }
-
-  &__aura {
-    font-weight: 700;
-    color: $pd-gold-ink;
-  }
-
   // Ya anotado: el enlace de baja va centrado debajo de la pastilla ancha.
   &__leave {
     display: flex;

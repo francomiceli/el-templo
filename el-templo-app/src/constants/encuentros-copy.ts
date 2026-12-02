@@ -135,11 +135,6 @@ export function pageWaitLabel(position: number): string {
   return `En lista de espera · sos el ${position}.º`
 }
 
-/** Nota bajo "Asisto": "Sumás ✦ 1 de Aura al anotarte". */
-export function auraNoteLabel(amount: number): string {
-  return `Sumás ✦ ${amount} de Aura al anotarte`
-}
-
 /**
  * Nombre accesible del botón de anotarse con Aura (sketch 047). Lleva la palabra que se ve: con "Yo también"
  * dice "Yo también voy. Sumás 5 de Aura"; con "Asisto", "Asisto. Sumás 5 de Aura". El "+N" de la ficha es

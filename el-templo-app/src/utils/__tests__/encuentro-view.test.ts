@@ -31,7 +31,6 @@ import {
   ENCUENTROS_COPY,
   attendSuccess,
   attendWithAura,
-  auraNoteLabel,
   capacityLabel,
   changeDetail,
   datesCountLabel,
@@ -899,8 +898,7 @@ describe('textos con parámetros', () => {
     expect(waitlistCountLabel(4)).toBe('4 en lista de espera')
   })
 
-  it('auraNoteLabel y datesCountLabel', () => {
-    expect(auraNoteLabel(1)).toBe('Sumás ✦ 1 de Aura al anotarte')
+  it('datesCountLabel', () => {
     expect(datesCountLabel(3)).toBe('3 fechas')
   })
 
@@ -1179,7 +1177,6 @@ describe('textos: D-15 (nunca "evento" ni "ranking")', () => {
       waitlistCountLabel(2),
       waitPositionLabel(2),
       pageWaitLabel(2),
-      auraNoteLabel(2),
       datesCountLabel(2),
       attendSuccess('Fiesta', 2),
       leaveSuccess(2),
