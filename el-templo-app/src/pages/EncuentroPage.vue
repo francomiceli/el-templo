@@ -40,13 +40,13 @@
         <q-skeleton type="text" width="70%" height="32px" :animation="skeletonAnimation" />
         <q-skeleton type="text" width="60%" :animation="skeletonAnimation" />
         <q-skeleton type="text" width="50%" :animation="skeletonAnimation" />
-        <div class="enc-box enc-box--skeleton">
+        <div class="enc-row enc-row--skeleton">
           <div class="enc-faces">
             <q-skeleton
-              v-for="n in 6"
+              v-for="n in 3"
               :key="n"
               type="circle"
-              size="40px"
+              size="28px"
               :animation="skeletonAnimation"
             />
           </div>
@@ -129,29 +129,19 @@
             </div>
           </div>
 
-          <!-- Quiénes van -->
-          <!-- UAT 2026-12-02: sin anotados no se muestra la caja (antes decía "Sé el primero"). -->
-          <section
+          <!-- Quiénes van: una fila más, como Cuándo y Dónde (UAT 2026-12-02: antes era una caja aparte, muy
+               grande). Sin anotados no se muestra. -->
+          <div
             v-if="encuentro.goingCount > 0"
-            class="enc-box"
+            class="enc-row enc-row--who"
+            role="group"
             :aria-label="ENCUENTROS_COPY.whoIsGoing"
           >
-            <div class="enc-box__head">
-              <h2 class="enc-box__kicker">{{ ENCUENTROS_COPY.whoIsGoing.toUpperCase() }}</h2>
-              <button
-                v-if="showFaces && sheetSource"
-                type="button"
-                class="enc-link enc-link--end"
-                @click="openSheet"
-              >
-                {{ ENCUENTROS_COPY.seeAll }}
-              </button>
-            </div>
-
-            <template v-if="encuentro.goingCount > 0">
-              <p class="enc-box__counter" aria-live="polite">
-                <strong class="enc-box__number">{{ counter.main }}</strong>
-                <span v-if="counter.suffix" class="enc-box__suffix">{{ counter.suffix }}</span>
+            <q-icon name="groups" size="20px" class="enc-row__icon" aria-hidden="true" />
+            <div class="enc-row__text enc-row__text--grow">
+              <p class="enc-row__main" aria-live="polite">
+                <strong class="enc-who__number">{{ counter.main }}</strong>
+                <template v-if="counter.suffix"> {{ counter.suffix }}</template>
               </p>
               <div
                 v-if="encuentro.capacity !== null"
@@ -161,49 +151,48 @@
               >
                 <div class="enc-bar-track__fill" :style="{ width: `${fillPercent}%` }" />
               </div>
-              <p v-if="fullLine" class="enc-box__wait">{{ fullLine }}</p>
+              <p v-if="fullLine" class="enc-row__sub">{{ fullLine }}</p>
 
               <!-- Quien mira está oculto o sin plan: solo el número -->
-              <div v-if="!encuentro.viewer.canSeeList" class="enc-note">
-                <q-icon
-                  :name="encuentro.viewer.listReason === 'oculto' ? 'visibility_off' : 'lock'"
-                  size="20px"
-                  class="enc-note__icon"
-                  aria-hidden="true"
-                />
-                <p class="enc-note__text">
-                  <template v-if="encuentro.viewer.listReason === 'oculto'">
-                    {{ ENCUENTROS_COPY.hiddenNote }}
-                    <button type="button" class="enc-link enc-link--inline" @click="goToProfile">
-                      {{ ENCUENTROS_COPY.changeInProfile }}
-                    </button>
-                  </template>
-                  <template v-else>{{ noPlanNotice(encuentro.goingCount) }}</template>
-                </p>
-              </div>
+              <p v-if="!encuentro.viewer.canSeeList" class="enc-row__sub">
+                <template v-if="encuentro.viewer.listReason === 'oculto'">
+                  {{ ENCUENTROS_COPY.hiddenNote }}
+                  <button type="button" class="enc-link enc-link--inline" @click="goToProfile">
+                    {{ ENCUENTROS_COPY.changeInProfile }}
+                  </button>
+                </template>
+                <template v-else>{{ noPlanNotice(encuentro.goingCount) }}</template>
+              </p>
 
-              <template v-else-if="showFaces">
-                <button
-                  type="button"
-                  class="enc-faces enc-faces--btn"
-                  :aria-label="ENCUENTROS_COPY.seeAll"
-                  :disabled="!sheetSource"
-                  @click="openSheet"
-                >
+              <button
+                v-else-if="showFaces"
+                type="button"
+                class="enc-who"
+                :aria-label="ENCUENTROS_COPY.seeAll"
+                :disabled="!sheetSource"
+                @click="openSheet"
+              >
+                <span class="enc-faces">
                   <span v-for="(face, i) in encuentro.faces" :key="i" class="enc-faces__item">
                     <MemberAvatar
-                      :size="40"
+                      :size="28"
                       :url="face.photoUrl"
                       :first-name="face.firstName"
                       :last-initial="face.lastInitial"
                     />
                   </span>
-                  <span v-if="moreCount > 0" class="enc-faces__more">+{{ moreCount }}</span>
-                </button>
-                <p v-if="names" class="enc-box__names">{{ names }}</p>
-              </template>
-            </template>
-          </section>
+                </span>
+                <span v-if="names" class="enc-who__names">{{ names }}</span>
+                <q-icon
+                  v-if="sheetSource"
+                  name="chevron_right"
+                  size="20px"
+                  class="enc-who__chevron"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </div>
 
           <!-- Aura (solo con Aura > 0 y en "Asisto") -->
           <p v-if="pill" class="enc-aura">
@@ -415,10 +404,6 @@ const busy = computed(() => encuentro.value !== null && actions.busyId.value ===
 const showFaces = computed(() => {
   const e = encuentro.value
   return e !== null && e.listAvailable && e.viewer.canSeeList && e.faces.length > 0
-})
-const moreCount = computed(() => {
-  const e = encuentro.value
-  return e === null ? 0 : Math.max(0, e.goingCount - e.faces.length)
 })
 const names = computed(() =>
   encuentro.value ? namesLine(encuentro.value.faces, encuentro.value.goingCount) : '',
@@ -856,73 +841,7 @@ $chip-edge: #8c806f;
   }
 }
 
-// ── Caja "Quiénes van" ──
-.enc-box {
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid $line;
-  border-radius: 16px;
-  background: #fff;
-
-  &--skeleton {
-    margin-top: 24px;
-  }
-
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  &__kicker {
-    @include mt-block-title;
-    margin: 0;
-  }
-
-  &__counter {
-    margin: 4px 0 0;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  &__number {
-    font-family: 'Montserrat', sans-serif;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.2;
-    color: $pd-ink;
-  }
-
-  &__suffix {
-    font-size: 13px;
-    line-height: 1.35;
-    color: $info;
-  }
-
-  &__wait {
-    margin: 8px 0 0;
-    font-size: 13px;
-    line-height: 1.35;
-    color: $pd-ink-2;
-  }
-
-  &__empty {
-    margin: 8px 0 0;
-    font-size: 15px;
-    line-height: 1.5;
-    color: $pd-ink-2;
-  }
-
-  &__names {
-    margin: 8px 0 0;
-    font-size: 13px;
-    line-height: 1.35;
-    color: $pd-ink-2;
-  }
-}
-
+// ── Quiénes van ──
 .enc-bar-track {
   height: 6px;
   margin-top: 8px;
@@ -938,22 +857,9 @@ $chip-edge: #8c806f;
 }
 
 .enc-faces {
-  display: flex;
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  margin-top: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-
-  &--btn {
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
-      outline-offset: 4px;
-      border-radius: 20px;
-    }
-  }
 
   // Superpuestas −8, con aro blanco.
   &__item {
@@ -965,48 +871,55 @@ $chip-edge: #8c806f;
       margin-left: -8px;
     }
   }
-
-  &__more {
-    margin-left: -8px;
-    width: 40px;
-    height: 40px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: $more-bg;
-    box-shadow: 0 0 0 2px #fff;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    color: $pd-ink-2;
-  }
 }
 
-.enc-box--skeleton .enc-faces {
-  margin-top: 0;
+.enc-row--skeleton .enc-faces {
   gap: 8px;
 }
 
-.enc-note {
+// Quiénes van como fila (UAT 2026-12-02): caras de 28, nombres y la flecha que abre la lista completa.
+.enc-row__text--grow {
+  flex: 1;
+}
+
+.enc-who {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: $tag-bg;
+  width: 100%;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: $pd-ink-2;
+  cursor: pointer;
 
-  &__icon {
-    flex-shrink: 0;
-    color: $pd-terra-ink;
+  &:disabled {
+    cursor: default;
   }
 
-  &__text {
-    margin: 0;
+  &:focus-visible {
+    outline: 2px solid $pd-terra-ink;
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+
+  &__number {
+    font-weight: 700;
+  }
+
+  &__names {
+    flex: 1;
+    min-width: 0;
     font-size: 13px;
     line-height: 1.35;
-    color: $pd-ink-2;
+  }
+
+  &__chevron {
+    flex-shrink: 0;
+    color: $pd-terra-ink;
   }
 }
 

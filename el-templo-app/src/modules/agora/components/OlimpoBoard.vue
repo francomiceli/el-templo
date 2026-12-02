@@ -64,7 +64,7 @@
       </ul>
 
       <p
-        v-if="me && (state === 'board' || state === 'empty')"
+        v-if="me && showOwnRow(me, rows) && (state === 'board' || state === 'empty')"
         class="olimpo-me"
         :class="{ 'olimpo-me--other': me.kind === 'otra_sede' }"
         :aria-label="me.aria"
@@ -95,7 +95,7 @@
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import { AGORA_COPY } from 'src/constants/agora-copy'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
-import type { OlimpoMeView, OlimpoRowView } from 'src/utils/olimpo-view'
+import { showOwnRow, type OlimpoMeView, type OlimpoRowView } from 'src/utils/olimpo-view'
 
 // Fase 221 plan 18 (D-06 a D-08, D-14, D-15): la lista del Olimpo, la línea del corte, la fila propia y los
 // estados. Solo dibuja lo que recibe y en su orden: no ordena, no calcula puestos ni compara Aura. Las filas

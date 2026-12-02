@@ -150,6 +150,14 @@ export function olimpoMeView(
   }
 }
 
+/**
+ * La fila propia fija de abajo solo hace falta si quien mira NO está ya en la lista (UAT 2026-12-02: con el
+ * alumno primero y solo, se veía dos veces). Si está en la lista, su fila ya va resaltada ahí (D-15).
+ */
+export function showOwnRow(me: OlimpoMeView | null, rows: readonly Pick<OlimpoRowView, 'isMe'>[]): boolean {
+  return me !== null && !rows.some((r) => r.isMe)
+}
+
 // ── Controles ───────────────────────────────────────────────────────────────
 
 /** D-10: el control de tablas decide su modo solo por la cantidad. */

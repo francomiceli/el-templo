@@ -104,10 +104,12 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(tag).toContain('v-if="cutLine"')
   })
 
-  it('la fila propia es un <p> con su aria, fuera de la lista y solo con me', () => {
+  it('la fila propia es un <p> con su aria, fuera de la lista, solo con me y si no está ya en la lista', () => {
     const tag = openingTag(BOARD.template, 'class="olimpo-me"')
     expect(tag.startsWith('<p')).toBe(true)
-    expect(tag).toContain("v-if=\"me && (state === 'board' || state === 'empty')\"")
+    expect(tag).toContain(
+      "v-if=\"me && showOwnRow(me, rows) && (state === 'board' || state === 'empty')\"",
+    )
     expect(tag).toContain(':aria-label="me.aria"')
     expect(BOARD.template.indexOf('</ul>')).toBeLessThan(
       BOARD.template.indexOf('class="olimpo-me"'),

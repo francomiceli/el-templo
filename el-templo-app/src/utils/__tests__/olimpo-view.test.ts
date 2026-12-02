@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  showOwnRow,
   boardAnnounceText,
   olimpoEmptyView,
   olimpoGateView,
@@ -246,6 +247,22 @@ describe('olimpoMeView', () => {
 
   it('los casos con puesto no cambian con el tipo de período', () => {
     expect(olimpoMeView(me({}), 'month', 'pasada')).toEqual(olimpoMeView(me({}), 'week', 'esta'))
+  })
+})
+
+describe('showOwnRow (UAT 2026-12-02: no verse dos veces)', () => {
+  const own: OlimpoMe = { kind: 'puesto', rank: 1, aura: 5, tiedWith: 0, branchName: null }
+  const me = olimpoMeView(own, 'week', 'esta')
+  it('si quien mira ya está en la lista, no se repite abajo', () => {
+    expect(showOwnRow(me, [{ isMe: true }])).toBe(false)
+    expect(showOwnRow(me, [{ isMe: false }, { isMe: true }])).toBe(false)
+  })
+  it('si no está en la lista (fuera del corte o sin Aura), la fila propia aparece', () => {
+    expect(showOwnRow(me, [{ isMe: false }, { isMe: false }])).toBe(true)
+    expect(showOwnRow(me, [])).toBe(true)
+  })
+  it('sin fila propia (equipo) no hay nada que mostrar', () => {
+    expect(showOwnRow(null, [{ isMe: false }])).toBe(false)
   })
 })
 
