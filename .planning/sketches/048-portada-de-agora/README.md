@@ -2,7 +2,7 @@
 sketch: 048
 name: portada-de-agora
 question: "¿Qué muestra Ágora apenas se abre para que invite a entrar, con los tres primeros del Aura del mes como adelanto y el detalle (sedes, períodos, tres tablas) a un toque: el templo de frente con los tres adentro (A · El frontón), el monte con los tres en la cumbre y vos en la ladera (B · La cumbre) o tu Aura del mes en grande con los tres en un friso (C · El marcador)?"
-winner: "D · El marcador oscuro (elección de Franco, 2026-12-02: la C en tarjeta oscura premium, con título como en Oráculo, botón \"Ver más\" y el encuentro como en Mi Templo). Falta verla en el teléfono."
+winner: "D · El marcador elegido (Franco, 2026-12-02: la C en su terracota, con título como en Oráculo, botón \"Ver más\" y el encuentro como en Mi Templo). Falta verla en el teléfono. Prompt para implementarla: PROMPT-IMPLEMENTACION.md"
 tags: [app, agora, olimpo, encuentros, portada, comunidad-2, fase-221]
 ---
 
@@ -12,20 +12,24 @@ Franco vio Ágora en el teléfono (2026-12-02): "se ven muchos botones y pills, 
 
 Este sketch no agrega funciones: reordena lo que ya existe en dos niveles. Una **portada** con un solo protagonista y, a un toque, el **detalle** que hoy está todo junto.
 
-## Ronda 2 (2026-12-02): Franco eligió, y salió la D
+## Rondas 2 y 3 (2026-12-02): Franco eligió, y salió la D
+
+**Ronda 3:** después de ver la D en oscuro, Franco dijo "va bien, lo único: volvamos al fondo terracotta". La D quedó en terracota y todo lo demás igual. El encargo para quien la programe está en `PROMPT-IMPLEMENTACION.md`.
+
+**Ronda 2:**
 
 Franco, después de ver A, B y C: "diría ir por la dirección del C, pero con el título tipo guía o tus músculos que vemos dentro de Oráculo ahora, que el botón diga ver más, y que la card sea oscura tipo premium, y que los encuentros se vean como en Mi Templo".
 
-Eso es la **D · El marcador oscuro**. Es la que abre por defecto en el HTML ("Hoy + elegida"). A, B y C quedan para comparar.
+Eso es la **D · El marcador elegido** (en la ronda 2 era oscura; desde la ronda 3 es terracota). Es la que abre por defecto en el HTML ("Hoy + elegida"). A, B y C quedan para comparar.
 
 ### Qué tiene, pieza por pieza
 
 | Pedido de Franco | Cómo quedó | De dónde salen los valores |
 |------------------|------------|----------------------------|
 | Dirección C | Tu Aura del mes en un número dorado grande, tu lugar debajo y los tres primeros en un friso | es la C, sin cambios de contenido |
-| Título como "Guía" o "Tus músculos" | Rótulo chico en mayúsculas ("OLIMPO"), título de 22 px ("Tu Aura de diciembre") y un texto de 14,5 px | los mismos tres estilos de las tarjetas de Oráculo (`guia-home__kicker--dark`, `__ttl`, `__txt--dark`) |
-| Botón "Ver más" | Botón lleno terracota con "Ver más". Se toca toda la tarjeta, como en Oráculo | el botón de siempre (`pd-cta`), con su destello |
-| Tarjeta oscura premium | Fondo oscuro cálido, borde con el degradé de bronce y la línea luminosa abajo | `pd-frame`, `pd-card` y `pd-line` de `_premium-card.scss` |
+| Título como "Guía" o "Tus músculos" | Rótulo chico en mayúsculas ("OLIMPO"), título de 22 px ("Tu Aura de diciembre") y un texto de 14,5 px | tamaños y pesos de las tarjetas de Oráculo (`guia-home__kicker`, `__ttl`, `__txt`); colores de texto sobre terracota (`$pd-terra-text` y blanco) |
+| Botón "Ver más" | Botón crema con "Ver más" (sobre terracota el botón terracota no se vería). Se toca toda la tarjeta, como en Oráculo | el botón de la tarjeta de planes de Oráculo (`$pd-terra-btn-bg`) |
+| Tarjeta premium, fondo terracota (ronda 3; en la ronda 2 era oscura) | Fondo terracota, borde con el degradé claro y la línea luminosa abajo: el material de la tarjeta de planes de Oráculo | `pd-frame-terracota`, `pd-card-terracota` y `pd-line-terracota` de `_premium-card.scss` |
 | Encuentros como en Mi Templo | La tarjeta blanca de Mi Templo tal cual: "PRÓXIMO ENCUENTRO", cuánto falta a la derecha, foto con la fecha, título, día y sede, caritas y "Asisto" | es el mismo componente (`EncuentroCard` en modo Mi Templo), no uno nuevo |
 
 El dorado sigue siendo solo del Aura (el número, las cifras del friso y la ficha del botón). No hay azul.
@@ -44,10 +48,12 @@ El dorado sigue siendo solo del Aura (el número, las cifras del friso y la fich
 
 - **Controles en la primera pantalla: 4 como mucho** (2 a 4 según el estado), **ningún selector**. Hoy son 10, con 8 selectores.
 - **Entra entera, sin desplazar, en 360, 390 y 412**, en los 9 estados (27 teléfonos medidos: 0 px debajo, 0 textos cortados, 0 piezas fuera del ancho).
-- **Miré las 9 láminas** (3 anchos × 3 grupos de estados) y la vista por defecto con el movimiento activo. Al primer intento se pasaba 7 a 9 px en 360 y 390, y 23 px con un encuentro "Nuevo": achiqué márgenes y el número en esos anchos, y puse el rótulo del encuentro en un solo renglón.
+- **Miré las 9 láminas** de la versión oscura (3 anchos × 3 grupos de estados) y la vista por defecto con el movimiento activo. De la versión terracota, que solo cambia colores, miré 4 láminas (dos de 360, una de 390 y una de 412) y volví a medir los 27 teléfonos. Al primer intento se pasaba 7 a 9 px en 360 y 390, y 23 px con un encuentro "Nuevo": achiqué márgenes y el número en esos anchos, y puse el rótulo del encuentro en un solo renglón.
 - Capturas: `capturas/D-360-…`, `D-390-…` y `D-412-…`.
 
 ### Lo que hay que mirar en el teléfono
+
+- **Alumnos sin foto:** el círculo con iniciales usa el mismo terracota que la tarjeta y se pierde. En el sketch lo oscurecí; en la app hay que resolverlo en el avatar.
 
 - **En 360, con un encuentro "Nuevo", el encabezado de la tarjeta queda justo:** "PRÓXIMO ENCUENTRO", el punto con "Nuevo" y "En 3 días" entran en un renglón casi sin aire. Hoy en Mi Templo esa tarjeta nunca lleva "Nuevo", así que es una combinación nueva.
 - **El alto está al límite en 360.** Con un título de encuentro de dos renglones puede dejar de entrar entera y desplazarse unos píxeles (no lo medí con un título largo). No se corta nada.
@@ -55,7 +61,7 @@ El dorado sigue siendo solo del Aura (el número, las cifras del friso y la fich
 
 ### Qué cambia del mini spec (sección 6) con la D
 
-- La pieza `AgoraCoverOlimpo.vue` dibuja el marcador oscuro en vez del frontón. No hay pedestales ni alturas que calcular.
+- La pieza `AgoraCoverOlimpo.vue` dibuja el marcador en vez del frontón. No hay pedestales ni alturas que calcular.
 - El encuentro no necesita pieza nueva: se usa `EncuentroCard` en modo Mi Templo, con el rótulo "Próximo encuentro" y la marca "Nuevo".
 - **Datos de la API: dos.** El mismo `board.me.above` de antes, y además el Aura propia del mes para el alumno oculto, que hoy recibe la respuesta vacía. Si se prefiere no tocar eso, el oculto ve la tarjeta sin número.
 - Cambia el orden de D-28: el Olimpo va arriba y el encuentro abajo. Es lo que pide la dirección C.
@@ -256,7 +262,7 @@ Contados por la página (`medicion.json`: 5 pantallas × 9 estados × 3 anchos =
 | **A · El frontón** | **4** | 2 a 4 | 0 | cumple |
 | **B · La cumbre** | **4** | 2 a 4 | 0 | cumple |
 | **C · El marcador** | **4** | 2 a 4 | 0 | cumple |
-| **D · El marcador oscuro (elegida)** | **4** | 2 a 4 | 0 | cumple |
+| **D · El marcador elegido** | **4** | 2 a 4 | 0 | cumple |
 
 Los números de A, B, C y D son iguales en 360, 390 y 412.
 

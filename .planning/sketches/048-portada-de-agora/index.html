@@ -356,45 +356,48 @@
   .C-enc .tx b { font: 700 15.5px/1.25 'Montserrat', sans-serif; color: #fff; }
   .C-enc .tx span.m { font-size: 13px; color: var(--cream-3); }
 
-  /* ══════════════ D · EL MARCADOR OSCURO (elección de Franco, 2026-12-02): la C en tarjeta oscura premium,
-     con rótulo y título como las tarjetas de Oráculo, botón "Ver más" y el encuentro como en Mi Templo ══════════════ */
+  /* ══════════════ D · EL MARCADOR ELEGIDO (Franco, 2026-12-02): la C en su terracota premium, con rótulo y
+     título como las tarjetas de Oráculo, botón "Ver más" y el encuentro como en Mi Templo.
+     Ronda 2 la probó en oscuro; ronda 3 volvió a la terracota. ══════════════ */
   .D { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; }
   .w412 .D { gap: 12px; padding: 16px; }
-  /* pd-frame + pd-card + pd-line de _premium-card.scss, con sus valores */
-  .D-frame { position: relative; flex: 1 0 auto; display: flex; width: 100%; padding: 1.5px; border: 0; border-radius: 21px; background: linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%); background-size: 250% 250%; background-position: 0% 50%; box-shadow: 0 10px 26px rgba(0,0,0,.22); text-align: left; }
-  .D-card { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: flex; flex-direction: column; padding: 18px 18px 16px; border-radius: 20px; background: var(--surface); color: var(--pd-cream); }
+  /* pd-frame-terracota + pd-card-terracota + pd-line-terracota de _premium-card.scss (los de la tarjeta de planes de Oráculo) */
+  .D-frame { position: relative; flex: 1 0 auto; display: flex; width: 100%; padding: 1.5px; border: 0; border-radius: 21px; background: linear-gradient(115deg, #5e3620 0%, #c98a63 30%, #f6dcc0 45%, #c98a63 60%, #5e3620 100%); background-size: 250% 250%; background-position: 0% 50%; box-shadow: 0 10px 24px rgba(44,35,24,.2); text-align: left; }
+  .D-card { position: relative; isolation: isolate; overflow: hidden; flex: 1; display: flex; flex-direction: column; padding: 18px 18px 16px; border-radius: 20px; background: linear-gradient(135deg, var(--terra-ink) 0%, var(--btn-b) 100%); color: #fff; }
   .w412 .D-card { padding: 22px 20px 20px; }
-  .D-card::before { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(120% 70% at 88% 0%, rgba(163,95,60,.34), transparent 62%), radial-gradient(90% 60% at 0% 100%, rgba(125,93,66,.22), transparent 70%); }
-  .D-card::after { content: ''; position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #a35f3c, #e9bf9b, #a35f3c, transparent); }
-  .D-relief { position: absolute; z-index: -1; right: -28px; top: 4px; width: 190px; height: 190px; opacity: .13; pointer-events: none; }
+  .D-card::before { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(110% 70% at 90% 0%, rgba(255,242,222,.14), transparent 60%); }
+  .D-card::after { content: ''; position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent); opacity: .9; }
+  .D-relief { position: absolute; z-index: -1; right: -28px; top: 4px; width: 190px; height: 190px; opacity: .16; pointer-events: none; }
   .w412 .D-relief { width: 230px; height: 230px; }
-  /* Rótulo, título y texto: los de `guia-home__kicker--dark`, `__ttl` y `__txt--dark` */
-  .D-kick { display: block; font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--cream-2); }
-  .D-ttl { display: block; margin-top: 6px; font: 700 22px/1.2 'Montserrat', sans-serif; letter-spacing: -.01em; color: var(--pd-cream); }
-  .D-num { display: flex; align-items: flex-start; margin: 6px 0 0 -3px; font: 800 64px/.96 'Montserrat', sans-serif; letter-spacing: -.05em; color: var(--gold-bright); text-shadow: 0 0 30px rgba(212,180,106,.3), 0 3px 0 rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
+  /* Rótulo, título y texto: tamaños y pesos de `guia-home__kicker`, `__ttl` y `__txt`. Colores de texto sobre terracota: #f2ede5 y blanco (los cremas de la tarjeta oscura no llegan a AA acá) */
+  .D-kick { display: block; font: 800 12px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--terra-text); }
+  .D-ttl { display: block; margin-top: 6px; font: 700 22px/1.2 'Montserrat', sans-serif; letter-spacing: -.01em; color: #fff; }
+  .D-num { display: flex; align-items: flex-start; margin: 6px 0 0 -3px; font: 800 64px/.96 'Montserrat', sans-serif; letter-spacing: -.05em; color: var(--gold-bright); text-shadow: 0 3px 0 rgba(60,28,12,.35), 0 10px 24px rgba(60,28,12,.35); font-variant-numeric: tabular-nums; }
   .w390 .D-num { font-size: 68px; }
   .w412 .D-num { font-size: 104px; margin-top: 12px; }
-  .D-num i { font-style: normal; font-size: .34em; line-height: 1; margin: .12em 0 0 .08em; letter-spacing: 0; color: var(--gold); }
-  .D-num.none { color: rgba(240,230,214,.26); text-shadow: none; }
-  .D-num.none i { color: rgba(212,180,106,.55); }
-  .D-txt { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.45; color: var(--cream-3); }
+  .D-num i { font-style: normal; font-size: .34em; line-height: 1; margin: .12em 0 0 .08em; letter-spacing: 0; color: var(--gold-bright); }
+  .D-num.none { color: rgba(246,236,221,.5); text-shadow: none; }
+  .D-num.none i { color: var(--gold-bright); }
+  .D-txt { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.45; color: var(--terra-text); }
   .D-txt b { color: #fff; font-weight: 600; }
   .w412 .D-txt { font-size: 15.5px; margin-top: 12px; }
   .D-grow { flex: 1; min-height: 8px; }
-  .D-lbl { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--cream-2); white-space: nowrap; }
-  .D-lbl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(240,210,180,.45), rgba(240,210,180,.04)); }
+  .D-lbl { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--terra-text); white-space: nowrap; }
+  .D-lbl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(246,220,192,.6), rgba(246,220,192,.08)); }
   .D-three { display: flex; gap: 6px; }
   .D-one { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-  .D-one .av { width: 38px; height: 38px; margin-bottom: 5px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px rgba(240,230,214,.5); }
+  .D-one .av { width: 38px; height: 38px; margin-bottom: 5px; box-shadow: 0 0 0 2px rgba(255,255,255,.55); }
   .w412 .D-one .av { width: 50px; height: 50px; }
-  .D-one.me .av { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--btn-a); }
-  .D-one .faces { margin-bottom: 5px; --ring: var(--surface); }
-  .D-one .faces .av { width: 30px; height: 30px; margin-bottom: 0; box-shadow: 0 0 0 2px var(--surface); }
-  .D-one .n { max-width: 100%; font: 600 13px/1.2 'Geologica', sans-serif; color: var(--pd-cream); }
-  .D-one .n small { font: 700 11px 'Cinzel', serif; color: var(--cream-2); margin-right: 5px; }
+  /* Las iniciales (alumno sin foto) llevan fondo más oscuro: el terracota de siempre se pierde contra la tarjeta */
+  .D-one .av { background: linear-gradient(135deg, #6b3a22, #54290f); }
+  .D-one.me .av { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(255,255,255,.35); }
+  .D-one .faces { margin-bottom: 5px; --ring: #8a4f31; }
+  .D-one .faces .av { width: 30px; height: 30px; margin-bottom: 0; box-shadow: 0 0 0 2px #8a4f31; }
+  .D-one .n { max-width: 100%; font: 600 13px/1.2 'Geologica', sans-serif; color: #fff; }
+  .D-one .n small { font: 700 11px 'Cinzel', serif; color: var(--terra-text); margin-right: 5px; }
   .D-one .a { font: 800 15px/1.1 'Montserrat', sans-serif; color: var(--gold-bright); white-space: nowrap; }
-  .D-one .a .sp { color: var(--gold); }
-  .D-one.void .n small { color: var(--cream-3); }
+  .D-one .a .sp { color: var(--gold-bright); }
+  .D-one.void .n small { color: var(--terra-text); }
   .D-card .cta { align-self: flex-start; margin-top: 12px; }
   .w412 .D-card .cta { margin-top: 16px; }
   /* Sin encuentro la tarjeta crece: el número y las caras crecen con ella en vez de dejar un hueco */
@@ -446,7 +449,7 @@
     <button class="vtab" data-v="A">A · El frontón</button>
     <button class="vtab" data-v="B">B · La cumbre</button>
     <button class="vtab" data-v="C">C · El marcador</button>
-    <button class="vtab" data-v="D">D · El marcador oscuro (elegida)</button>
+    <button class="vtab" data-v="D">D · El marcador elegido</button>
     <button class="vtab" data-v="elegida">Hoy + elegida</button>
     <button class="vtab" data-v="todas">Todas + hoy</button>
     <span class="ctl">Ancho: <button data-w="360">360</button><button data-w="390">390</button><button data-w="412">412</button></span>
@@ -537,13 +540,13 @@ const STATES = {
   reducido: { label: 'Movimiento reducido', note: 'Todo quieto: sin destello del botón ni entradas. Se ve igual que el estado final.', ...BASE, rm: true, m: OUT_M, w: OUT_W },
 }
 const ORDER = ['fuera', 'primera', 'dia2', 'vacia', 'primero', 'oculto', 'sinenc', 'nuevo', 'reducido']
-const VNAMES = { hoy: 'Hoy · lo que hay', A: 'A · El frontón', B: 'B · La cumbre', C: 'C · El marcador', D: 'D · El marcador oscuro' }
+const VNAMES = { hoy: 'Hoy · lo que hay', A: 'A · El frontón', B: 'B · La cumbre', C: 'C · El marcador', D: 'D · El marcador elegido' }
 const VSUB = {
   hoy: 'AgoraPage tal como está en el código: encuentros, Olimpo con todos sus controles y pasados.',
   A: 'Mármol claro. El templo de frente, con los tres del mes adentro sobre sus pedestales. Tu lugar es el escalón de la base.',
   B: 'Noche cálida. El monte, los tres en la cumbre y vos en la ladera, con el camino que falta.',
   C: 'Terracota. Tu Aura del mes en grande, como un marcador. Los tres primeros van en un friso.',
-  D: 'Elegida por Franco: la C en oscuro premium, título como en Oráculo, botón "Ver más" y el encuentro de Mi Templo.',
+  D: 'Elegida por Franco: la C en terracota, con título como en Oráculo, botón "Ver más" y el encuentro de Mi Templo.',
 }
 
 /* ───────── Textos de "tu lugar" (propuesta, los mismos en las tres direcciones) ───────── */
@@ -724,9 +727,9 @@ function pageC(d) {
   return `<div class="C"><button class="C-frame" data-ctl="${d.access !== 'ok' ? 'Ir a mi Perfil (toda la tarjeta)' : 'Ver el Olimpo (toda la tarjeta)'}" data-pill data-go="${d.access !== 'ok' ? '' : 'olimpo'}" data-blk="Olimpo del mes"><span class="C-card">${card}</span></button>${encCardC}${moreEnc(d)}</div>`
 }
 
-/* ───────── D · El marcador oscuro (elección de Franco) ───────── */
+/* ───────── D · El marcador elegido (elección de Franco) ───────── */
 function dOne(s, i) {
-  if (!s) return `<span class="D-one void"><span class="av av--void" style="border-color:rgba(240,230,214,.4)"></span><span class="n"><small>${ord(i + 1)}</small>—</span></span>`
+  if (!s) return `<span class="D-one void"><span class="av av--void" style="border-color:rgba(246,236,221,.55)"></span><span class="n"><small>${ord(i + 1)}</small>—</span></span>`
   const many = s.extra > 0
   return `<span class="D-one${s.isMe ? ' me' : ''}">${many ? `<span class="faces">${[s.p, PEOPLE[5], PEOPLE[8]].map((p) => av(p)).join('')}</span>` : av(s.p)}<span class="n cut" data-noclip><small>${ord(s.rank)}</small>${many ? `${s.extra + 1} alumnos` : short(s.p)}</span><span class="a" data-noclip>${aura(s.aura)}</span></span>`
 }
@@ -742,7 +745,7 @@ function pageD(d) {
   let card
   if (d.access !== 'ok') {
     card = `${relief(TEMPLE)}<span class="D-kick">Olimpo</span><span class="D-ttl">Tu Aura de ${d.mes}</span><span class="D-num" data-blk="Tu Aura del mes">38<i>✦</i></span>
-      <span class="D-txt"><b>Tu Aura sigue sumando.</b> Para ver el Olimpo y ser parte, participá de la comunidad de El Templo. Lo activás desde tu Perfil.</span><span class="D-grow"></span><span class="cta">${GATE.cta}</span>`
+      <span class="D-txt"><b>Tu Aura sigue sumando.</b> Para ver el Olimpo y ser parte, participá de la comunidad de El Templo. Lo activás desde tu Perfil.</span><span class="D-grow"></span><span class="cta cta--cream">${GATE.cta}</span>`
   } else {
     const pod = podium(d), L = lugar(d), me = d.m.me
     const has = me.kind === 'puesto'
@@ -752,7 +755,7 @@ function pageD(d) {
       <span class="D-txt" data-blk="Tu lugar"><b>${L.head}.</b> ${sub}</span>
       <span class="D-grow"></span><span class="D-lbl">Primeros en ${d.sede}</span>
       <span class="D-three" data-blk="Los tres primeros">${pod.map(dOne).join('')}</span>
-      <span class="cta">Ver más</span>`
+      <span class="cta cta--cream">Ver más</span>`
   }
   return `<div class="D${enc ? '' : ' tall'}"><button class="D-frame" data-ctl="${d.access !== 'ok' ? 'Ir a mi Perfil (toda la tarjeta)' : 'Ver más (toda la tarjeta del Olimpo)'}" data-pill data-go="${d.access !== 'ok' ? '' : 'olimpo'}" data-blk="Olimpo del mes"><span class="D-card">${card}</span></button>${enc ? encCardMT(enc, d) : noEnc(d)}${moreEnc(d)}</div>`
 }
