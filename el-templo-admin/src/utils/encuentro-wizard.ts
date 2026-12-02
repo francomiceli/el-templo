@@ -790,8 +790,8 @@ export interface PreviewInputs {
   capacity: number | null;
   datesCount: number;
   /**
-   * El "+N" de Aura de fondo junto al botón (fase 220.1 D-09, espejo de `asistoAuraBackdrop` de la app):
-   * solo en modo Asisto y con Aura mayor a 0; si no, null.
+   * El número de la ficha de Aura del botón (fase 220.1 D-09 y sketch 047, espejo de `asistoAuraBackdrop`
+   * de la app): solo en modo Asisto y con Aura mayor a 0; si no, null (botón sin ficha).
    */
   auraBackdrop: number | null;
 }

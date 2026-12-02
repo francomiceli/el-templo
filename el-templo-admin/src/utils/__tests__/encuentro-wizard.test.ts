@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { AdminEncuentroDetail } from 'src/types/encuentros';
 import { ENCUENTROS_ADMIN_COPY } from 'src/constants/encuentros-copy';
 import {
@@ -941,7 +943,7 @@ describe('vista previa (pasos 6 y 7)', () => {
     ).toBeNull();
   });
 
-  it('previewInputs: el "+N" de Aura de fondo solo en Asisto con Aura mayor a 0 (220.1)', () => {
+  it('previewInputs: el número de la ficha del botón solo en Asisto con Aura mayor a 0 (220.1 y sketch 047)', () => {
     expect(previewInputs(filled({ mode: 'asisto', auraAmount: 3 }), CTX).auraBackdrop).toBe(3);
     expect(previewInputs(filled({ mode: 'asisto', auraAmount: 0 }), CTX).auraBackdrop).toBeNull();
     expect(
@@ -953,5 +955,47 @@ describe('vista previa (pasos 6 y 7)', () => {
     const p = previewInputs(filled({ dates: [] }), CTX);
     expect(p.date).toBeNull();
     expect(p.datesCount).toBe(0);
+  });
+});
+
+// Sketch 047 (3.7): la vista previa del admin muestra el reposo nuevo del botón de la app. No hay
+// @vue/test-utils: se lee el .vue como texto (mismo método que los tests de fuente de la app).
+describe('EncuentroCardPreview: el botón con la ficha de Aura (lectura del .vue)', () => {
+  const source = readFileSync(
+    fileURLToPath(new URL('../../components/comunidad/EncuentroCardPreview.vue', import.meta.url)),
+    'utf8'
+  );
+  const styleAt = source.indexOf('<style');
+  const template = source.slice(0, source.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '');
+  const style = source.slice(styleAt);
+
+  it('ya no hay "+N" de fondo ni degradé dorado en el pie', () => {
+    for (const gone of ['enc-card__aura', 'enc-card__foot--aura', 'aura-num']) {
+      expect(template, gone).not.toContain(gone);
+      expect(style, gone).not.toContain(gone);
+    }
+    expect(style).not.toContain('linear-gradient(90deg');
+  });
+
+  it('el botón lleva la palabra y, con Aura, la ficha con el número (prop auraBackdrop)', () => {
+    expect(template).toContain("'enc-card__cta--aura': auraBackdrop !== null");
+    expect(template).toContain('v-if="auraBackdrop !== null" class="enc-card__tok"');
+    expect(template).toContain('+{{ auraBackdrop }}');
+    expect(template).toContain('{{ COPY.preview.attend }}');
+    // Sigue siendo un dibujo: fuera del árbol de accesibilidad.
+    expect(template).toMatch(/class="enc-card__cta"[^>]*aria-hidden="true"/);
+  });
+
+  it('la ficha usa el material del contador de Aura: marfil, filete dorado, 34 px y número de 19 px', () => {
+    expect(style).toContain('linear-gradient(180deg, $aura-ivory, $gold-tint)');
+    expect(style).toContain('inset 0 0 0 1.5px $fillet');
+    expect(style).toContain('min-height: 34px');
+    expect(style).toContain('font-size: 19px');
+  });
+
+  it('es el reposo: sin animaciones ni transiciones', () => {
+    expect(style).not.toMatch(/\banimation\b/);
+    expect(style).not.toMatch(/\btransition\b/);
+    expect(style).not.toContain('@keyframes');
   });
 });

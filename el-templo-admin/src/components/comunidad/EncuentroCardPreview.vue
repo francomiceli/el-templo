@@ -5,7 +5,9 @@
 
      Solo lectura. Todo texto se interpola con `{{ }}` (Vue escapa) y la portada va siempre en un `<img>`:
      PROHIBIDA la directiva de HTML crudo de Vue (mismo criterio que NovedadPreview.vue). El botón "Asisto"
-     es dibujo: no es interactivo y queda fuera del árbol de accesibilidad (`aria-hidden`).
+     es dibujo: no es interactivo y queda fuera del árbol de accesibilidad (`aria-hidden`). Sketch 047:
+     es el reposo del botón de la app (terracota con la ficha de Aura a la derecha), sin animaciones y sin
+     el "+N" de fondo de la 220.1.
      Textos: `ENCUENTROS_ADMIN_COPY` (D-25). Dibujos: `encuentro-covers.ts`, espejo de los de la app. -->
 <template>
   <div class="enc-preview" :class="`enc-preview--${variant}`">
@@ -55,18 +57,22 @@
         </div>
       </div>
 
-      <div class="enc-card__foot" :class="{ 'enc-card__foot--aura': auraBackdrop !== null }">
+      <div class="enc-card__foot">
         <div class="enc-card__counter">
           <span v-if="capacity !== null" class="enc-card__counter-line">
             {{ COPY.capacityLine(capacity) }}
           </span>
         </div>
-        <span v-if="auraBackdrop !== null" class="enc-card__aura" aria-hidden="true">
-          <span class="enc-card__aura-num"
-            >+{{ auraBackdrop }}<span class="enc-card__aura-spark">✦</span></span
+        <span
+          class="enc-card__cta"
+          :class="{ 'enc-card__cta--aura': auraBackdrop !== null }"
+          aria-hidden="true"
+        >
+          <span class="enc-card__cta-label">{{ COPY.preview.attend }}</span>
+          <span v-if="auraBackdrop !== null" class="enc-card__tok"
+            >+{{ auraBackdrop }}<span class="enc-card__tok-spark">✦</span></span
           >
         </span>
-        <span class="enc-card__cta" aria-hidden="true">{{ COPY.preview.attend }}</span>
       </div>
     </article>
   </div>
@@ -98,7 +104,7 @@ const props = withDefaults(
     capacity: number | null;
     /** Fechas del grupo (con 2 o más la tarjeta muestra "N fechas"). */
     datesCount: number;
-    /** "+N" de Aura de fondo junto al botón (220.1), o null. */
+    /** Aura que suma anotarse: el "+N ✦" de la ficha del botón (sketch 047), o null (botón sin ficha). */
     auraBackdrop?: number | null;
     variant?: 'card' | 'cover';
   }>(),
@@ -151,9 +157,12 @@ $info: #6b6459;
 $card-line: #e5dbcd;
 $foot-line: #f0e8dc;
 $surface: #f3ede4;
-// Dorado del Aura de fondo (de _premium-card.scss de la app): único uso del dorado en la tarjeta.
+// Ficha de Aura del botón (de _premium-card.scss de la app): único uso del dorado en la tarjeta.
 $gold-tint: #f6efdc;
+$aura-ivory: #fffdf8;
+$aura-deep: #6a5217;
 $aura-spark: #c9a227;
+$fillet: #d9bf74;
 
 .enc-preview {
   width: 358px;
@@ -303,73 +312,22 @@ $aura-spark: #c9a227;
     white-space: nowrap;
   }
 
+  // Con wrap, como la tarjeta de la app: en una pantalla angosta el botón baja a su propio renglón.
   &__foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     min-height: 64px;
     padding: 8px 12px 12px 16px;
     border-top: 1px solid $foot-line;
   }
 
-  // Fase 220.1 (D-09): el "+N" de Aura de fondo, copia de EncuentroCard.vue de la app con el tamaño de
-  // una pantalla de 375 a 429 px (la vista previa mide 358, como la tarjeta en un teléfono de 390).
-  &__foot--aura {
-    background: linear-gradient(90deg, #fff 30%, $gold-tint 100%);
-    overflow: hidden;
-  }
-
-  &__foot--aura &__counter {
-    flex: 0 1 auto;
-  }
-
-  &__aura {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    align-content: flex-start;
-    height: 64px;
-    margin: -8px -16px -12px 0;
-    overflow: hidden;
-    pointer-events: none;
-
-    &::before {
-      content: '';
-      flex: none;
-      width: 0;
-      height: 64px;
-    }
-  }
-
-  &__aura-num {
-    flex: none;
-    display: flex;
-    align-items: flex-start;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
-    font-size: 48px;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    color: $aura-spark;
-    opacity: 0.5;
-    white-space: nowrap;
-    user-select: none;
-  }
-
-  &__aura-spark {
-    font-size: 18px;
-    letter-spacing: 0;
-    margin: 4px 0 0 3px;
-  }
-
   &__counter {
     display: flex;
-    flex: 1;
+    flex: 1 1 0;
     flex-direction: column;
-    min-width: 0;
+    min-width: 4.6em;
     font-size: 13px;
     line-height: 18px;
     color: $ink-2;
@@ -389,15 +347,57 @@ $aura-spark: #c9a227;
     justify-content: center;
     min-width: 96px;
     min-height: 44px;
+    margin-left: auto;
     padding: 0 20px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #a8643f, #7e4529);
+    background: linear-gradient(135deg, #a35f3c, #7e4529);
     color: #fff;
     font-size: 15px;
     font-weight: 600;
     letter-spacing: 0.3px;
-    box-shadow: 0 4px 14px rgba(126, 69, 41, 0.45);
+    box-shadow:
+      0 4px 14px rgba(126, 69, 41, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
     user-select: none;
+
+    // Con Aura: la palabra y, a la derecha, la ficha (5 px de marco; 12 px de separación).
+    &--aura {
+      gap: 12px;
+      padding: 0 5px 0 18px;
+    }
+  }
+
+  &__cta-label {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  // La ficha: el material del contador de Aura (marfil con filete dorado fino y sombra suave).
+  &__tok {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, $aura-ivory, $gold-tint);
+    box-shadow:
+      inset 0 0 0 1.5px $fillet,
+      0 1px 2px rgba(58, 26, 8, 0.4);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    color: $aura-deep;
+    white-space: nowrap;
+  }
+
+  &__tok-spark {
+    font-size: 0.72em;
+    color: $aura-spark;
   }
 }
 
