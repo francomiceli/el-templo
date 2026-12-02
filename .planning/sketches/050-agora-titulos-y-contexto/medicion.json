@@ -1,0 +1,2636 @@
+[
+ {
+  "v": "hoy",
+  "s": "base",
+  "w": 360,
+  "alto": 650,
+  "contenido": 663,
+  "debajo": 13,
+  "sobra": 0,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "base",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 16,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "base",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 54,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "uno",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 31,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 0,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "uno",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 47,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 0,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 202
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "uno",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 89,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 0,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 202
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 85,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 445,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 80,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 451,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 147,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 482,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "cero",
+  "w": 360,
+  "alto": 650,
+  "contenido": 663,
+  "debajo": 13,
+  "sobra": 0,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "cero",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 16,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "cero",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 54,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 138,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 220,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 193,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 209,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "hoy",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 272,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 228,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "A",
+  "s": "base",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 19,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 339,
+   "Encuentro": 214
+  }
+ },
+ {
+  "v": "A",
+  "s": "base",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 44,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 362,
+   "Encuentro": 171
+  }
+ },
+ {
+  "v": "A",
+  "s": "base",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 78,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 422,
+   "Encuentro": 171
+  }
+ },
+ {
+  "v": "A",
+  "s": "uno",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 19,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 2,
+   "tarjeta": 5
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 339,
+   "Encuentro": 214
+  }
+ },
+ {
+  "v": "A",
+  "s": "uno",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 37,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 2,
+   "tarjeta": 5
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 362,
+   "Encuentro": 178
+  }
+ },
+ {
+  "v": "A",
+  "s": "uno",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 71,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 2,
+   "tarjeta": 5
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 422,
+   "Encuentro": 178
+  }
+ },
+ {
+  "v": "A",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 85,
+  "rotulos": 9,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 5
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)",
+   "Ninguno por ahora (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ya pasaronchevron_right [seccion·enlace]",
+   "Ninguno por ahora [tarjeta·título]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 421,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "A",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 84,
+  "rotulos": 9,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 5
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)",
+   "Ninguno por ahora (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ya pasaronchevron_right [seccion·enlace]",
+   "Ninguno por ahora [tarjeta·título]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 427,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "A",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 147,
+  "rotulos": 9,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 5
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)",
+   "Ninguno por ahora (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ya pasaronchevron_right [seccion·enlace]",
+   "Ninguno por ahora [tarjeta·título]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 458,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "A",
+  "s": "cero",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 19,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 339,
+   "Encuentro": 214
+  }
+ },
+ {
+  "v": "A",
+  "s": "cero",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 44,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 362,
+   "Encuentro": 171
+  }
+ },
+ {
+  "v": "A",
+  "s": "cero",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 78,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 422,
+   "Encuentro": 171
+  }
+ },
+ {
+  "v": "A",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 162,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 4
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Olimpo ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 196,
+   "Encuentro": 214
+  }
+ },
+ {
+  "v": "A",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 221,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 4
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Olimpo ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 185,
+   "Encuentro": 171
+  }
+ },
+ {
+  "v": "A",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 296,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 3,
+   "tarjeta": 4
+  },
+  "nombres": [
+   "Olimpo (seccion)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Encuentros (seccion)"
+  ],
+  "repetidos": [
+   "Olimpo ×2"
+  ],
+  "lista": [
+   "Olimpo [seccion·título]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Encuentros [seccion·título]",
+   "Ver los 2chevron_right [seccion·enlace]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 204,
+   "Encuentro": 171
+  }
+ },
+ {
+  "v": "B",
+  "s": "base",
+  "w": 360,
+  "alto": 650,
+  "contenido": 751,
+  "debajo": 101,
+  "sobra": 0,
+  "rotulos": 13,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "B",
+  "s": "base",
+  "w": 390,
+  "alto": 657,
+  "contenido": 750,
+  "debajo": 93,
+  "sobra": 0,
+  "rotulos": 13,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "B",
+  "s": "base",
+  "w": 412,
+  "alto": 765,
+  "contenido": 833,
+  "debajo": 68,
+  "sobra": 0,
+  "rotulos": 13,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "B",
+  "s": "uno",
+  "w": 360,
+  "alto": 650,
+  "contenido": 715,
+  "debajo": 65,
+  "sobra": 0,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 2,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "B",
+  "s": "uno",
+  "w": 390,
+  "alto": 657,
+  "contenido": 719,
+  "debajo": 62,
+  "sobra": 0,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 2,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 202
+  }
+ },
+ {
+  "v": "B",
+  "s": "uno",
+  "w": 412,
+  "alto": 765,
+  "contenido": 798,
+  "debajo": 33,
+  "sobra": 0,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 2,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 202
+  }
+ },
+ {
+  "v": "B",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "contenido": 662,
+  "debajo": 12,
+  "sobra": 0,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 445,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "B",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "contenido": 686,
+  "debajo": 29,
+  "sobra": 0,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 451,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "B",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 40,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×3",
+   "el mes ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 482,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "B",
+  "s": "cero",
+  "w": 360,
+  "alto": 650,
+  "contenido": 751,
+  "debajo": 101,
+  "sobra": 0,
+  "rotulos": 13,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×3",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "B",
+  "s": "cero",
+  "w": 390,
+  "alto": 657,
+  "contenido": 750,
+  "debajo": 93,
+  "sobra": 0,
+  "rotulos": 13,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×3",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "B",
+  "s": "cero",
+  "w": 412,
+  "alto": 765,
+  "contenido": 833,
+  "debajo": 68,
+  "sobra": 0,
+  "rotulos": 13,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×3",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "B",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 49,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 220,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "B",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 98,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 209,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "B",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 165,
+  "rotulos": 11,
+  "niveles": {
+   "pantalla": 2,
+   "seccion": 3,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Ágora · la plaza de El Templo (pantalla)",
+   "Así viene tu sede (seccion)",
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Para vernos las caras (seccion)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Ágora ×2"
+  ],
+  "lista": [
+   "Ágora · la plaza de El Templo [pantalla·inscripción]",
+   "Así viene tu sede [seccion·título]",
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Para vernos las caras [seccion·título]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 228,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "C",
+  "s": "base",
+  "w": 360,
+  "alto": 650,
+  "contenido": 679,
+  "debajo": 29,
+  "sobra": 0,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "C",
+  "s": "base",
+  "w": 390,
+  "alto": 657,
+  "contenido": 667,
+  "debajo": 10,
+  "sobra": 0,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "C",
+  "s": "base",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 34,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "C",
+  "s": "uno",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 13,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 0,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "C",
+  "s": "uno",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 27,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 0,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 202
+  }
+ },
+ {
+  "v": "C",
+  "s": "uno",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 67,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 0,
+   "tarjeta": 7
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Yo también [tarjeta·botón]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 202
+  }
+ },
+ {
+  "v": "C",
+  "s": "sinenc",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 67,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 445,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "C",
+  "s": "sinenc",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 62,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 451,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "C",
+  "s": "sinenc",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 127,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "No hay encuentros próximos (tarjeta)"
+  ],
+  "repetidos": [
+   "encuentro ×2",
+   "Aura ×2",
+   "la sede ×2",
+   "el mes ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Vas 34.º en Mario Bravo. Estás a 2 de Aura del puesto de arriba. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "No hay encuentros próximos [tarjeta·título]",
+   "Encuentros que ya pasaronchevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 482,
+   "Encuentro": 66
+  }
+ },
+ {
+  "v": "C",
+  "s": "cero",
+  "w": 360,
+  "alto": 650,
+  "contenido": 679,
+  "debajo": 29,
+  "sobra": 0,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 363,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "C",
+  "s": "cero",
+  "w": 390,
+  "alto": 657,
+  "contenido": 667,
+  "debajo": 10,
+  "sobra": 0,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 386,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "C",
+  "s": "cero",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 34,
+  "rotulos": 10,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 8
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "Tu Aura de diciembre (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2",
+   "Aura ×2",
+   "el mes ×3"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "Tu Aura de diciembre [tarjeta·título]",
+   "Todavía no sumaste Aura este mes. Con tu próxima clase entrás al Olimpo. [tarjeta·frase]",
+   "Este mes en Mario Bravo [tarjeta·subrótulo]",
+   "Ver más [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 446,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "C",
+  "s": "oculto",
+  "w": 360,
+  "alto": 650,
+  "contenido": 650,
+  "debajo": 0,
+  "sobra": 120,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 220,
+   "Encuentro": 238
+  }
+ },
+ {
+  "v": "C",
+  "s": "oculto",
+  "w": 390,
+  "alto": 657,
+  "contenido": 657,
+  "debajo": 0,
+  "sobra": 175,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 209,
+   "Encuentro": 195
+  }
+ },
+ {
+  "v": "C",
+  "s": "oculto",
+  "w": 412,
+  "alto": 765,
+  "contenido": 765,
+  "debajo": 0,
+  "sobra": 252,
+  "rotulos": 8,
+  "niveles": {
+   "pantalla": 1,
+   "seccion": 1,
+   "tarjeta": 6
+  },
+  "nombres": [
+   "Olimpo (tarjeta)",
+   "El Olimpo de El Templo (tarjeta)",
+   "Próximo encuentro (tarjeta)"
+  ],
+  "repetidos": [
+   "Olimpo ×2",
+   "encuentro ×2"
+  ],
+  "lista": [
+   "Olimpo [tarjeta·rótulo]",
+   "El Olimpo de El Templo [tarjeta·título]",
+   "Ir a mi Perfil [tarjeta·botón]",
+   "Próximo encuentro [tarjeta·rótulo]",
+   "Nuevo [tarjeta·marca]",
+   "Yo también [tarjeta·botón]",
+   "Ver los 2 encuentroschevron_right [seccion·enlace]",
+   "Ágora [pantalla·botón de la barra]"
+  ],
+  "cortados": [],
+  "seSalen": [],
+  "bloques": {
+   "Olimpo": 228,
+   "Encuentro": 195
+  }
+ }
+]
