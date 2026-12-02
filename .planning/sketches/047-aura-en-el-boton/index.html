@@ -616,7 +616,7 @@ async function tap(shot) {
   if (p.ctas[0].classList.contains('st-going') || p.ctas[0].classList.contains('st-reward') || shot.dataset.busy === '1') return
   const my = bump(shot)
   if (kind === 'reservar') { setSt(p.ctas, 'st-press'); await wait(120); setSt(p.ctas, 'st-rest'); toast(shot, 'Te lleva a Reservas, con el horario ya ubicado.', 'info'); return }
-  if (p.ctas[0].classList.contains('cta--T') || p.ctas[0].classList.contains('cta--G')) {
+  if (p.ctas[0].classList.contains('cta--T') || p.ctas[0].classList.contains('cta--G') || (p.ctas[0].classList.contains('cta--N') && !kind)) {
     /* La ficha: sin espera. La recompensa del botón arranca al soltar; el contador de Mi Templo late cuando contesta el servidor. */
     shot.dataset.busy = '1'
     setSt(p.ctas, 'st-press'); await wait(110)
@@ -631,11 +631,10 @@ async function tap(shot) {
       if (my === shot._run) setSt(p.ctas, 'st-rest')
       return
     }
-    p.chip.style.setProperty('--t', `${Math.min(450, NET[S.red])}ms`)
-    chipSet(p.chip, ['up', 'gain'])
-    toast(shot, `Vas a Desayuno de la comunidad. Sumaste ${S.aura} de Aura.`)
+    if (hasAura()) { p.chip.style.setProperty('--t', `${Math.min(450, NET[S.red])}ms`); chipSet(p.chip, ['up', 'gain']) }
+    toast(shot, hasAura() ? `Vas a Desayuno de la comunidad. Sumaste ${S.aura} de Aura.` : 'Vas a Desayuno de la comunidad.')
     await wait(2100)
-    if (my === shot._run) { setSt(p.ctas, 'st-going'); p.chip.style.removeProperty('--t'); chipSet(p.chip, ['up']) }
+    if (my === shot._run) { setSt(p.ctas, 'st-going'); p.chip.style.removeProperty('--t'); chipSet(p.chip, hasAura() ? ['up'] : []) }
     return
   }
   shot.dataset.busy = '1'

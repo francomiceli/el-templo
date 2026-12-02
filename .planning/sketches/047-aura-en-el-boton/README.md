@@ -321,6 +321,8 @@ No verificado:
 
 ## Mini spec de implementación (dirección A)
 
+> **Reemplazado.** Este mini spec describe la variante anterior ("la carga", con espera del servidor). Lo que se construye está en [`IMPLEMENTACION.md`](IMPLEMENTACION.md): la ficha que te llevás, sin espera. Lo de abajo queda como historia.
+
 Sin tocar código en este sketch. Lo que cambiaría:
 
 ### Estructura
