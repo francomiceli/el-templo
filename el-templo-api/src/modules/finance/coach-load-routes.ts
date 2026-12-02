@@ -231,7 +231,9 @@ const coachAltaSchema = {
       // Rama "alumno nuevo" (dedup por DNI antes de crear).
       firstName: { type: "string", minLength: 1, maxLength: 100 },
       lastName: { type: "string", minLength: 1, maxLength: 100 },
-      dni: { type: "string", minLength: 1, maxLength: 32 },
+      // users.dni es VARCHAR(20): con 32 un DNI de 21-32 era un 500 al crear el
+      // alumno (Sentry NODE-7A, 2026-12-01).
+      dni: { type: "string", minLength: 1, maxLength: 20 },
       // Sede elegida (NUEVO en este plugin — gated por requireBranchAccess).
       branchId: { type: "integer", minimum: 1 },
       planId: { type: "integer", minimum: 1 },

@@ -120,8 +120,8 @@
             </template>
 
             <!-- Classes column: clases/semana cuando el plan las tiene
-                 (presencial, paquete o especial), tope total para especiales
-                 sin clases/semana, "Ilimitado" solo para presenciales -->
+                 (presencial, paquete o especial), tope total sin clases/semana
+                 (especial o pack presencial), "Ilimitado" solo para presenciales -->
             <template #body-cell-clases="props">
               <q-td :props="props">
                 <template v-if="props.row.classesPerWeek !== null">
@@ -133,11 +133,11 @@
                     /sem ({{ passTotalClasses(props.row) }} en total)
                   </span>
                 </template>
-                <template v-else-if="props.row.planCategory === 'presencial'">Ilimitado</template>
                 <template v-else-if="props.row.monthlyClassBudget !== null">
                   {{ props.row.monthlyClassBudget }}
                   <span class="text-caption text-grey-7">en total</span>
                 </template>
+                <template v-else-if="props.row.planCategory === 'presencial'">Ilimitado</template>
                 <span v-else class="text-grey-5">—</span>
               </q-td>
             </template>

@@ -280,6 +280,7 @@
                     outlined
                     dense
                     class="q-mt-sm"
+                    :rules="[dniRule]"
                     :loading="dedupChecking"
                     @blur="onDniBlur"
                   />
@@ -535,11 +536,7 @@
                                 class="text-subtitle2 text-weight-regular"
                                 :class="selectedPlan?.id === plan.id ? 'text-white' : 'text-grey-7'"
                               >
-                                {{ plan.durationDays }} días
-                                <template v-if="plan.classesPerWeek">
-                                  · {{ plan.classesPerWeek }} clases/sem
-                                </template>
-                                <template v-else> · Ilimitado </template>
+                                {{ plan.durationDays }} días · {{ planClassesLabel(plan) }}
                               </div>
                             </q-item-section>
                             <q-item-section side>
@@ -1041,7 +1038,7 @@ import { useAuthStore } from 'src/stores/useAuthStore';
 import { isBranchScopedRole } from 'src/utils/branch-scope';
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_COLORS } from 'src/types/transaction';
 import { WELLHUB_COLOR, WELLHUB_LABEL } from 'src/utils/wellhub-label';
-import { PLAN_TIER_LABELS, isInvitationPlan } from 'src/types/subscription';
+import { PLAN_TIER_LABELS, isInvitationPlan, planClassesLabel } from 'src/types/subscription';
 import type { PaymentMethod, TransactionListItem } from 'src/types/transaction';
 import type { BranchOption, UserStatus } from 'src/types/member';
 import type { DuplicateMatch } from 'src/composables/useMembersApi';
@@ -1049,6 +1046,7 @@ import type { PlanListItem, PlanTier } from 'src/types/subscription';
 import FixedSchedulePicker from 'src/components/scheduling/FixedSchedulePicker.vue';
 import CobroResumen from 'src/components/caja/CobroResumen.vue';
 import CuentaBancariaFormDialog from 'src/components/caja/CuentaBancariaFormDialog.vue';
+import { dniError, dniRule } from 'src/utils/dni';
 
 const log = createLogger('cobros');
 const $q = useQuasar();
@@ -1828,7 +1826,8 @@ const newStudentValid = computed(
     showNewStudentForm.value &&
     newStudent.value.firstName.trim().length > 0 &&
     newStudent.value.lastName.trim().length > 0 &&
-    newStudent.value.dni.trim().length >= 7
+    newStudent.value.dni.trim().length >= 7 &&
+    dniError(newStudent.value.dni) === null
 );
 
 interface TierGroup {

@@ -140,16 +140,32 @@ export function isInvitationPlan(plan: { planCategory: PlanCategory; isTrial: bo
 }
 
 /**
- * Total de clases que otorga un plan con `classesPerWeek`: espejo de la
- * derivación del API al asignar (`ceil(durationDays / 7) * classesPerWeek`,
- * subscriptions/service.ts). Para el pase especial es "el total del pase".
+ * Total de clases que otorga un plan: espejo de `planClassBudget` del API
+ * (subscriptions/types.ts). Con `classesPerWeek` deriva
+ * `ceil(durationDays / 7) * classesPerWeek`; sin ellas usa el tope total
+ * explícito (pase especial o pack presencial, 2026-12-01). NULL = ilimitado.
  */
 export function planTotalClasses(plan: {
   durationDays: number | null;
   classesPerWeek: number | null;
+  monthlyClassBudget?: number | null;
 }): number | null {
-  if (plan.classesPerWeek === null || plan.durationDays === null) return null;
+  if (plan.classesPerWeek === null) return plan.monthlyClassBudget ?? null;
+  if (plan.durationDays === null) return null;
   return Math.ceil(plan.durationDays / 7) * plan.classesPerWeek;
+}
+
+/**
+ * Resumen de clases de un plan para listas y selectores: "3 clases/sem",
+ * "20 clases en total" (tope sin límite semanal) o "Ilimitado".
+ */
+export function planClassesLabel(plan: {
+  classesPerWeek: number | null;
+  monthlyClassBudget: number | null;
+}): string {
+  if (plan.classesPerWeek) return `${plan.classesPerWeek} clases/sem`;
+  if (plan.monthlyClassBudget !== null) return `${plan.monthlyClassBudget} clases en total`;
+  return 'Ilimitado';
 }
 
 /** Orden y título de las tablas de la pantalla Planes. */
@@ -187,8 +203,9 @@ export interface PlanListItem {
   durationDays: number;
   classesPerWeek: number | null;
   /**
-   * Solo `especial`: tope TOTAL de clases del pase cuando no hay classesPerWeek.
-   * Con classesPerWeek el total deriva (semanas × clases) y este campo se ignora.
+   * `especial` y pack `presencial` (2026-12-01): tope TOTAL de clases del
+   * período cuando no hay classesPerWeek. En especial, con classesPerWeek el
+   * total deriva (semanas × clases) y este campo se ignora.
    */
   monthlyClassBudget: number | null;
   /** Solo `especial`: pase Socio (exige presencial activo) vs Externo. */

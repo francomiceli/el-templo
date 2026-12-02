@@ -51,7 +51,11 @@ import {
   PassRequiredError,
 } from "../shared/errors";
 import { sameActivityKindSql, specialLineLabel } from "./special-line";
-import { categoryGroup, isInvitationPlan } from "../subscriptions/types";
+import {
+  categoryGroup,
+  isClassPackPlan,
+  isInvitationPlan,
+} from "../subscriptions/types";
 import {
   effectiveBookingCloseMinutes,
   effectiveCancelCloseMinutes,
@@ -304,8 +308,15 @@ export class BookingService {
       ctx,
       subscription.planId,
     );
+    //
+    //     Pack presencial (2026-12-01, "20 clases en 3 meses"): misma regla —
+    //     sin límite semanal, el tope total es el único freno y el saldo solo
+    //     baja en el check-in, así que sin el conteo reservaba de más.
+    const isPack = plan !== null && isClassPackPlan(plan);
     if (
-      (isSpecialActivity || (plan !== null && isInvitationPlan(plan))) &&
+      (isSpecialActivity ||
+        (plan !== null && isInvitationPlan(plan)) ||
+        isPack) &&
       subscription.classesRemaining !== null
     ) {
       const committed = await this.countFuturePendingBookings(
@@ -317,7 +328,9 @@ export class BookingService {
       );
       if (committed >= subscription.classesRemaining) {
         throw new BadRequestError(
-          "Ya tenés comprometidas todas las clases de tu pase. Cancelá una reserva para liberar cupo.",
+          isPack && !isSpecialActivity
+            ? "Ya tenés reservadas todas las clases que te quedan del plan. Cancelá una reserva para liberar cupo."
+            : "Ya tenés comprometidas todas las clases de tu pase. Cancelá una reserva para liberar cupo.",
         );
       }
     }
