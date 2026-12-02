@@ -74,7 +74,7 @@
       </span>
 
       <div class="enc-card__counter" aria-live="polite">
-        <span class="enc-card__counter-line">
+        <span v-if="counter.main" class="enc-card__counter-line">
           <strong class="enc-card__counter-main">{{ counter.main }}</strong>
           <span v-if="counter.suffix" class="enc-card__counter-suffix">{{ counter.suffix }}</span>
         </span>

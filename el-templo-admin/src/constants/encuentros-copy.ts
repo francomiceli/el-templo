@@ -247,7 +247,6 @@ export const ENCUENTROS_ADMIN_COPY = {
     kicker: 'Próximo encuentro',
     noTitle: 'Nombre del encuentro',
     noDate: 'Falta la fecha',
-    beFirst: 'Sé el primero',
     attend: 'Asisto',
   },
 

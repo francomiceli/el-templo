@@ -72,9 +72,9 @@ export function encuentroCtaState(e: MemberEncuentro): EncuentroCtaState {
 // ── Contador y caras ────────────────────────────────────────────────────────
 
 export interface GoingCounter {
-  /** Lo que va en negrita: "132", "14" o "Sé el primero". */
+  /** Lo que va en negrita: "132" o "14"; vacío si no hay nadie anotado. */
   main: string
-  /** Lo que acompaña: "van", "de 20 lugares" o "" (con "Sé el primero"). */
+  /** Lo que acompaña: "van" o "de 20 lugares"; vacío si no hay nadie anotado. */
   suffix: string
   /** Segundo renglón ("4 en lista de espera") si hay gente esperando. */
   waitLine: string | null
@@ -83,7 +83,8 @@ export interface GoingCounter {
 /** D-20. */
 export function goingCounter(e: MemberEncuentro): GoingCounter {
   const waitLine = e.waitlistCount > 0 ? waitlistCountLabel(e.waitlistCount) : null
-  if (e.goingCount <= 0) return { main: ENCUENTROS_COPY.firstOne, suffix: '', waitLine }
+  // UAT 2026-12-02: con 0 anotados no se muestra nada ("Sé el primero" desalentaba).
+  if (e.goingCount <= 0) return { main: '', suffix: '', waitLine }
   return {
     main: String(e.goingCount),
     suffix: e.capacity === null ? goingLabel(e.goingCount) : capacityLabel(e.capacity),

@@ -130,7 +130,12 @@
           </div>
 
           <!-- Quiénes van -->
-          <section class="enc-box" :aria-label="ENCUENTROS_COPY.whoIsGoing">
+          <!-- UAT 2026-12-02: sin anotados no se muestra la caja (antes decía "Sé el primero"). -->
+          <section
+            v-if="encuentro.goingCount > 0"
+            class="enc-box"
+            :aria-label="ENCUENTROS_COPY.whoIsGoing"
+          >
             <div class="enc-box__head">
               <h2 class="enc-box__kicker">{{ ENCUENTROS_COPY.whoIsGoing.toUpperCase() }}</h2>
               <button
@@ -143,10 +148,7 @@
               </button>
             </div>
 
-            <p v-if="encuentro.goingCount <= 0" class="enc-box__empty">
-              {{ ENCUENTROS_COPY.emptyBox }}
-            </p>
-            <template v-else>
+            <template v-if="encuentro.goingCount > 0">
               <p class="enc-box__counter" aria-live="polite">
                 <strong class="enc-box__number">{{ counter.main }}</strong>
                 <span v-if="counter.suffix" class="enc-box__suffix">{{ counter.suffix }}</span>

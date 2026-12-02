@@ -188,13 +188,17 @@ describe('goingCounter (D-20)', () => {
     })
   })
 
-  it('nadie anotado: "Sé el primero"', () => {
+  it('nadie anotado: el contador queda vacío (UAT 2026-12-02, sin "Sé el primero")', () => {
     expect(goingCounter(make({ goingCount: 0 }))).toEqual({
-      main: 'Sé el primero',
+      main: '',
       suffix: '',
       waitLine: null,
     })
-    expect(goingCounter(make({ goingCount: 0, capacity: 20 })).main).toBe('Sé el primero')
+    expect(goingCounter(make({ goingCount: 0, capacity: 20 }))).toEqual({
+      main: '',
+      suffix: '',
+      waitLine: null,
+    })
   })
 
   it('lleno con espera: segundo renglón "4 en lista de espera"', () => {

@@ -57,7 +57,6 @@
 
       <div class="enc-card__foot">
         <div class="enc-card__counter">
-          <strong class="enc-card__counter-main">{{ COPY.preview.beFirst }}</strong>
           <span v-if="capacity !== null" class="enc-card__counter-line">
             {{ COPY.capacityLine(capacity) }}
           </span>

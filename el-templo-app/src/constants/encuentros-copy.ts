@@ -10,7 +10,6 @@ export const ENCUENTROS_COPY = {
   // Tarjeta de Mi Templo
   kicker: 'Próximo encuentro',
   loadingCard: 'Cargando el próximo encuentro',
-  firstOne: 'Sé el primero',
 
   // Botones y estados
   attend: 'Asisto',
@@ -58,7 +57,6 @@ export const ENCUENTROS_COPY = {
   // Estados vacíos y avisos de lista
   emptyHeading: 'Todavía no se anotó nadie', // [BORRADOR]
   emptySheet: 'Tocá "Asisto" y sé el primero.', // [BORRADOR]
-  emptyBox: 'Todavía no se anotó nadie. Sé el primero.', // [BORRADOR]
   hiddenNote: 'Estás oculto en las listas, por eso ves solo el número.',
   changeInProfile: 'Cambialo en Perfil',
 
