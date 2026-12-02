@@ -1,7 +1,5 @@
 import {
   ENCUENTROS_COPY,
-  auraPillAfter,
-  auraPillBefore,
   capacityLabel,
   changeDetail,
   goingLabel,
@@ -304,19 +302,6 @@ export function changeNotice(e: MemberEncuentro): ChangeNotice | null {
     title: FIELD_TITLE[first],
     detail: changeDetailFor(e, first),
   }
-}
-
-/**
- * Pastilla de Aura (D-16, D-18): nada con Aura 0 ni en un reservable. Antes de anotarse
- * "+1 de Aura por anotarte"; ya anotado, lo que sumó. En la espera, lleno, cancelado o empezado no
- * se muestra (la Aura llega al conseguir lugar).
- */
-export function auraPill(e: MemberEncuentro): string | null {
-  if (e.mode === 'reservable' || e.auraAmount <= 0) return null
-  const state = encuentroCtaState(e)
-  if (state === 'asisto') return auraPillBefore(e.auraAmount)
-  if (state === 'vas' && e.viewer.auraEarned > 0) return auraPillAfter(e.viewer.auraEarned)
-  return null
 }
 
 /**

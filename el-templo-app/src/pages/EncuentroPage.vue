@@ -139,38 +139,11 @@
           >
             <q-icon name="groups" size="20px" class="enc-row__icon" aria-hidden="true" />
             <div class="enc-row__text enc-row__text--grow">
-              <!-- Sin número (el admin apagó "Mostrar cuántos van"): no hay línea, quedan las caras. -->
-              <p v-if="!countHidden" class="enc-row__main" aria-live="polite">
-                <strong class="enc-who__number">{{ counter.main }}</strong>
-                <template v-if="counter.suffix"> {{ counter.suffix }}</template>
-              </p>
-              <div
-                v-if="encuentro.capacity !== null"
-                class="enc-bar-track"
-                role="img"
-                :aria-label="`${encuentro.goingCount} ${capacityLabel(encuentro.capacity)}`"
-              >
-                <div class="enc-bar-track__fill" :style="{ width: `${fillPercent}%` }" />
-              </div>
-              <p v-if="fullLine" class="enc-row__sub">{{ fullLine }}</p>
-
-              <!-- Quien mira está oculto o sin plan: solo el número -->
-              <p v-if="!encuentro.viewer.canSeeList" class="enc-row__sub">
-                <template v-if="encuentro.viewer.listReason === 'oculto'">
-                  {{ countHidden ? ENCUENTROS_COPY.hiddenNoteNoCount : ENCUENTROS_COPY.hiddenNote }}
-                  <button type="button" class="enc-link enc-link--inline" @click="goToProfile">
-                    {{ ENCUENTROS_COPY.changeInProfile }}
-                  </button>
-                </template>
-                <template v-else>{{
-                  countHidden
-                    ? ENCUENTROS_COPY.noPlanNoticeNoCount
-                    : noPlanNotice(encuentro.goingCount)
-                }}</template>
-              </p>
-
+              <!-- Quien ve la lista: caras y nombres en UNA línea ("Vos, Martina y 130 más"); los nombres ya
+                   dicen cuántos van, así que no hay línea aparte con el número (UAT 2026-12-02: "1 va" se veía
+                   raro y las caras quedaban abajo). -->
               <button
-                v-else-if="showFaces"
+                v-if="showFaces"
                 type="button"
                 class="enc-who"
                 :aria-label="ENCUENTROS_COPY.seeAll"
@@ -187,7 +160,7 @@
                     />
                   </span>
                 </span>
-                <span v-if="names" class="enc-who__names">{{ names }}</span>
+                <span v-if="names" class="enc-who__names" aria-live="polite">{{ names }}</span>
                 <q-icon
                   v-if="sheetSource"
                   name="chevron_right"
@@ -196,13 +169,43 @@
                   aria-hidden="true"
                 />
               </button>
+              <!-- Sin lista a la vista (oculto, sin plan o todavía sin caras): solo el número, si se muestra. -->
+              <p v-else-if="!countHidden" class="enc-row__main" aria-live="polite">
+                <strong class="enc-who__number">{{ counter.main }}</strong>
+                <template v-if="counter.suffix"> {{ counter.suffix }}</template>
+              </p>
+
+              <div
+                v-if="encuentro.capacity !== null"
+                class="enc-bar-track"
+                role="img"
+                :aria-label="`${encuentro.goingCount} ${capacityLabel(encuentro.capacity)}`"
+              >
+                <div class="enc-bar-track__fill" :style="{ width: `${fillPercent}%` }" />
+              </div>
+              <!-- Con cupo y la lista a la vista, el "12 de 20 lugares" va debajo de la barra. -->
+              <p v-if="showFaces && encuentro.capacity !== null" class="enc-row__sub">
+                {{ counter.main }} {{ counter.suffix }}
+              </p>
+              <p v-if="fullLine" class="enc-row__sub">{{ fullLine }}</p>
+
+              <!-- Quien mira está oculto o sin plan: solo el número -->
+              <p v-if="!encuentro.viewer.canSeeList" class="enc-row__sub">
+                <template v-if="encuentro.viewer.listReason === 'oculto'">
+                  {{ countHidden ? ENCUENTROS_COPY.hiddenNoteNoCount : ENCUENTROS_COPY.hiddenNote }}
+                  <button type="button" class="enc-link enc-link--inline" @click="goToProfile">
+                    {{ ENCUENTROS_COPY.changeInProfile }}
+                  </button>
+                </template>
+                <template v-else>{{
+                  countHidden
+                    ? ENCUENTROS_COPY.noPlanNoticeNoCount
+                    : noPlanNotice(encuentro.goingCount)
+                }}</template>
+              </p>
             </div>
           </div>
 
-          <!-- Aura (solo con Aura > 0 y en "Asisto") -->
-          <p v-if="pill" class="enc-aura">
-            <span class="enc-aura__spark" aria-hidden="true">✦</span>{{ pill }}
-          </p>
 
           <!-- Enlace externo (por ejemplo comprar entradas): solo con una URL https. -->
           <q-btn
@@ -302,7 +305,6 @@ import { errorCodeOf, errorStatusOf, useEncuentrosStore } from 'src/stores/useEn
 import { displayTime, type AttendeesSheetSource } from 'src/utils/attendees-view'
 import {
   allDateChips,
-  auraPill,
   changeNotice,
   dateBadge,
   encuentroCtaState,
@@ -394,7 +396,6 @@ function retry(): void {
 
 const ctaState = computed(() => (encuentro.value ? encuentroCtaState(encuentro.value) : 'asisto'))
 const notice = computed(() => (encuentro.value ? changeNotice(encuentro.value) : null))
-const pill = computed(() => (encuentro.value ? auraPill(encuentro.value) : null))
 const who = computed(() => (encuentro.value ? whoLabel(encuentro.value) : ''))
 const counter = computed(() =>
   encuentro.value ? goingCounter(encuentro.value) : { main: '', suffix: '', waitLine: null },
@@ -921,12 +922,16 @@ $chip-edge: #8c806f;
   flex: 1;
 }
 
+.enc-row--who .enc-row__icon {
+  margin-top: 4px;
+}
+
 .enc-who {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  margin-top: 4px;
+  min-height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -962,24 +967,7 @@ $chip-edge: #8c806f;
   }
 }
 
-// ── Aura: el único dorado de la página ──
-.enc-aura {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 16px 0 0;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: $pd-gold-tint;
-  font-size: 13px;
-  line-height: 1.35;
-  color: $pd-gold-ink;
-
-  &__spark {
-    color: $pd-aura-spark;
-  }
-}
-
+// ── Enlace externo (por ejemplo, comprar entradas) ──
 .enc-link-btn {
   @include pd-cta(48px);
   @include pd-cta-secondary-light;

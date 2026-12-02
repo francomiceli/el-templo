@@ -4,7 +4,6 @@ import {
   attendeesSubtitle,
   asistoAuraBackdrop,
   attendLabel,
-  auraPill,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -537,39 +536,6 @@ describe('changeNotice', () => {
       going,
     )
     expect(changeNotice(e)?.detail).toBe('Revisá la fecha, la hora y el lugar.')
-  })
-})
-
-describe('auraPill (D-16, D-18)', () => {
-  it('Aura 0: no se muestra', () => {
-    expect(auraPill(make({ auraAmount: 0 }))).toBeNull()
-  })
-
-  it('reservable: no se muestra', () => {
-    expect(auraPill(make({ mode: 'reservable', scheduleId: 7, auraAmount: 0 }))).toBeNull()
-    expect(auraPill(make({ mode: 'reservable', scheduleId: 7, auraAmount: 1 }))).toBeNull()
-  })
-
-  it('antes de anotarse', () => {
-    expect(auraPill(make())).toBe('+1 de Aura por anotarte')
-    expect(auraPill(make({ auraAmount: 3 }))).toBe('+3 de Aura por anotarte')
-  })
-
-  it('anotado: lo que sumó', () => {
-    expect(auraPill(make({ auraAmount: 2 }, { state: 'asiste', auraEarned: 2 }))).toBe(
-      'Sumaste 2 de Aura por anotarte',
-    )
-  })
-
-  it('anotado sin Aura vigente (módulo apagado): no se muestra', () => {
-    expect(auraPill(make({}, { state: 'asiste', auraEarned: 0 }))).toBeNull()
-  })
-
-  it('en espera, lleno, cancelado o empezado: no se muestra', () => {
-    expect(auraPill(make({}, { state: 'espera' }))).toBeNull()
-    expect(auraPill(make({ capacity: 5, goingCount: 5 }))).toBeNull()
-    expect(auraPill(make({ status: 'cancelado' }))).toBeNull()
-    expect(auraPill(make({ started: true }))).toBeNull()
   })
 })
 

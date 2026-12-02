@@ -140,11 +140,6 @@ export function auraNoteLabel(amount: number): string {
   return `Sumás ✦ ${amount} de Aura al anotarte`
 }
 
-/** Pastilla de Aura antes de anotarse. */
-export function auraPillBefore(amount: number): string {
-  return `+${amount} de Aura por anotarte`
-}
-
 /**
  * Nombre accesible del botón de anotarse con Aura (sketch 047). Lleva la palabra que se ve: con "Yo también"
  * dice "Yo también voy. Sumás 5 de Aura"; con "Asisto", "Asisto. Sumás 5 de Aura". El "+N" de la ficha es
@@ -158,11 +153,6 @@ export function attendWithAura(label: string, amount: number): string {
 /** Nombre accesible del botón ya anotado: "Vas. Sumaste 5 de Aura" (sin Aura, "Vas"). */
 export function goingWithAura(earned: number): string {
   return earned > 0 ? `${ENCUENTROS_COPY.going}. Sumaste ${earned} de Aura` : ENCUENTROS_COPY.going
-}
-
-/** Pastilla de Aura ya anotado. */
-export function auraPillAfter(amount: number): string {
-  return `Sumaste ${amount} de Aura por anotarte` // [BORRADOR]
 }
 
 /** Etiqueta del grupo: "3 fechas". */
