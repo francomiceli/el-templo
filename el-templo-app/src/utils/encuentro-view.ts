@@ -72,7 +72,7 @@ export function encuentroCtaState(e: MemberEncuentro): EncuentroCtaState {
 export interface GoingCounter {
   /** Lo que va en negrita: "132" o "14"; vacío si no hay nadie anotado. */
   main: string
-  /** Lo que acompaña: "van" o "de 20 lugares"; vacío si no hay nadie anotado. */
+  /** Lo que acompaña: "irán" o "de 20 lugares"; vacío si no hay nadie anotado. */
   suffix: string
   /** Segundo renglón ("4 en lista de espera") si hay gente esperando. */
   waitLine: string | null
@@ -93,7 +93,7 @@ export function goingCounter(e: MemberEncuentro): GoingCounter {
   const waitLine = e.waitlistCount > 0 ? waitlistCountLabel(e.waitlistCount) : null
   // UAT 2026-12-02: con 0 anotados no se muestra nada ("Sé el primero" desalentaba).
   if (e.goingCount <= 0) return { main: '', suffix: '', waitLine }
-  // Sin número: solo "van" al lado de las caras.
+  // Sin número: solo "irán" al lado de las caras.
   if (isGoingCountHidden(e)) return { main: '', suffix: ENCUENTROS_COPY.goingNoCount, waitLine }
   return {
     main: String(e.goingCount),
@@ -306,7 +306,7 @@ export function changeNotice(e: MemberEncuentro): ChangeNotice | null {
 
 /**
  * Fase 220.1 (D-09, D-10), sketch 047: el Aura que lleva la ficha del botón de anotarse, o null si no
- * corresponde mostrar ninguna. Solo cuando el botón que se ve es "Asisto" (reusa `encuentroCtaState` a
+ * corresponde mostrar ninguna. Solo cuando el botón que se ve es "Voy" (reusa `encuentroCtaState` a
  * propósito: no puede haber ficha con otro botón a la vista), el encuentro no es reservable y da más de 0.
  * Se escribe `!(auraAmount > 0)` para que `NaN` también dé null. El número es el Aura real del encuentro
  * (`auraAmount`), nunca uno escrito a mano. La tarjeta de Ágora (fase 221) lo hereda (D-11). `auraPill` es
@@ -319,19 +319,6 @@ export function asistoAuraBackdrop(e: MemberEncuentro): number | null {
 }
 
 // ── Botón de anotarse (sketch 047, "la ficha que te llevás") ────────────────
-
-/**
- * La palabra del botón de anotarse. "Yo también" solo en la tarjeta y solo si la tarjeta muestra
- * anotados (el contador tiene texto: con la cantidad oculta dice "van", y también cuenta). Con el pie
- * vacío o en la página del encuentro, "Asisto".
- */
-export function attendLabel(e: MemberEncuentro, where: 'card' | 'page'): string {
-  if (where === 'page') return ENCUENTROS_COPY.attend
-  const counter = goingCounter(e)
-  return counter.main !== '' || counter.suffix !== ''
-    ? ENCUENTROS_COPY.attendToo
-    : ENCUENTROS_COPY.attend
-}
 
 /**
  * Cuántas veces invita la ficha del botón antes de quedarse quieta: 0 sin Aura (o con un valor
@@ -435,8 +422,8 @@ export function allDateChips(e: MemberEncuentro): EncuentroDateChip[] {
 }
 
 /**
- * Subtítulo de la hoja "Quiénes van": "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista
- * de espera". Sin número (`showCount` falso y sin cupo): "van · sábado 19 de diciembre".
+ * Subtítulo de la hoja "Quiénes van": "132 irán · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista
+ * de espera". Sin número (`showCount` falso y sin cupo): "irán · sábado 19 de diciembre".
  */
 export function attendeesSubtitle(
   view: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,

@@ -33,7 +33,7 @@
       <span class="enc-cta__body">
         <span class="enc-cta__mat" aria-hidden="true"></span>
         <span class="enc-cta__face" aria-hidden="true">
-          <span class="enc-cta__lbl">{{ shownLabel }}</span>
+          <span class="enc-cta__lbl">{{ label }}</span>
           <!-- Copia invisible de la ficha: reserva el lugar donde se posa la verdadera. -->
           <span v-if="hasAura" class="enc-cta__slot">
             <span class="enc-cta__tok enc-cta__tok--ghost"
@@ -84,7 +84,7 @@ import { prefersReducedMotion } from 'src/utils/reduced-motion'
 
 const props = withDefaults(
   defineProps<{
-    /** La palabra que se ve ("Asisto" o "Yo también"). */
+    /** La palabra que se ve ("Voy"). */
     label: string
     ariaLabel: string
     /** Aura que suma al anotarse; null o 0 = botón sin ficha. */
@@ -121,7 +121,7 @@ const phase = ref<CtaPhase>(props.going ? 'going' : 'rest')
 const inviting = ref(false)
 
 /**
- * El Aura de la ficha. Ya anotado la tarjeta deja de traer `aura` (el botón deja de ser "Asisto"), pero la
+ * El Aura de la ficha. Ya anotado la tarjeta deja de traer `aura` (el botón deja de ser "Voy"), pero la
  * ficha tiene que seguir ocupando su lugar mientras dura la confirmación y la baja: si no, el botón se
  * achicaría justo al confirmar. Por eso se recuerda la última y solo se suelta en el reposo. Si se abre la
  * pantalla ya anotado (nunca hubo `aura`), la ficha reserva su lugar con lo ganado: la pastilla mide lo mismo.
@@ -139,9 +139,6 @@ const shownAura = computed(
     (phase.value === 'rest' ? null : (keptAura.value ?? (props.earned > 0 ? props.earned : null))),
 )
 const hasAura = computed(() => shownAura.value !== null && shownAura.value > 0)
-/** La palabra se congela al tocar: al sumarse el primer anotado pasa de "Asisto" a "Yo también" y la pastilla no puede cambiar de ancho. */
-const lockedLabel = ref<string | null>(null)
-const shownLabel = computed(() => lockedLabel.value ?? props.label)
 /** `--n`: el Aura (mínimo 1) gradúa el rebote y el anillo; `--inv`: cuántas veces invita. */
 const auraVars = computed(() =>
   hasAura.value
@@ -174,8 +171,6 @@ function enter(next: CtaPhase): void {
   phase.value = next
   animDone = false
   inviting.value = false
-  if (next === 'reward') lockedLabel.value = props.label
-  else if (next === 'rest') lockedLabel.value = null
   if (next !== 'reward' && next !== 'leave') return
   const reduced = prefersReducedMotion()
   const ms = next === 'leave' ? LEAVE_MS : mark.value > 0 ? REWARD_WITH_MARK_MS : REWARD_PLAIN_MS

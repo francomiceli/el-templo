@@ -237,7 +237,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   /** "Reservar" o "Anotarme en la lista de espera": la página corre su propio `onSlotTap`. */
   reserve: []
-  /** Solo encuentros: "Asisto" (`false`) o "Anotarme en la lista de espera" (`true`). La página corre su acción. */
+  /** Solo encuentros: "Voy" (`false`) o "Anotarme en la lista de espera" (`true`). La página corre su acción. */
   attend: [waitlist: boolean]
   /** Cara tocable abierta: aviso para quien necesite saberlo (el diálogo lo monta esta hoja). */
   'open-photo': [attendee: Attendee]

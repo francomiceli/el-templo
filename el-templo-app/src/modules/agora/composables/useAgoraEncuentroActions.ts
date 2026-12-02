@@ -19,7 +19,7 @@ export function useAgoraEncuentroActions() {
   const refreshingId = ref<number | null>(null)
   const busyId = computed(() => actions.busyId.value ?? refreshingId.value)
 
-  /** "Asisto" o "Lista de espera" desde una tarjeta. Con un error no cambió nada y no hay nada que refrescar. */
+  /** "Voy" o "Lista de espera" desde una tarjeta. Con un error no cambió nada y no hay nada que refrescar. */
   async function onAttend(e: MemberEncuentro, waitlist: boolean): Promise<void> {
     refreshingId.value = e.id
     try {

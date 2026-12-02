@@ -5,7 +5,7 @@
 <template>
   <div class="enc-bar" aria-live="polite">
     <div class="enc-bar__inner">
-      <!-- Asisto y Vas: el MISMO elemento (el botón ancho y su pastilla "Sumaste"), así no se desmonta al
+      <!-- "Voy" y "Vas": el MISMO elemento (el botón ancho y su pastilla "Sumaste"), así no se desmonta al
            confirmar y la animación sigue donde estaba. Debajo, la nota de Aura (asisto) o el enlace de baja (vas). -->
       <template v-if="state === 'asisto' || state === 'vas'">
         <EncuentroCta
@@ -101,7 +101,7 @@ import type { MemberEncuentro } from 'src/types/encuentros'
 const props = defineProps<{
   encuentro: MemberEncuentro
   state: EncuentroCtaState
-  /** Hay un pedido en curso: los botones quedan en `:loading` o apagados ("Asisto" no usa `:loading`). */
+  /** Hay un pedido en curso: los botones quedan en `:loading` o apagados ("Voy" no usa `:loading`). */
   busy: boolean
 }>()
 
@@ -122,7 +122,7 @@ const waitText = computed(() => {
 /** El Aura de la ficha del botón (null: Aura 0, reservable o ya anotado). Es el mismo número de la nota de abajo. */
 const ctaAura = computed(() => asistoAuraBackdrop(props.encuentro))
 
-/** Nombre accesible: "Asisto. Sumás 5 de Aura" (sin Aura, "Asisto"); ya anotado, "Vas. Sumaste 5 de Aura". */
+/** Nombre accesible: "Voy. Sumás 5 de Aura" (sin Aura, "Voy"); ya anotado, "Vas. Sumaste 5 de Aura". */
 const ctaAriaLabel = computed(() => {
   if (props.state === 'vas') return goingWithAura(props.encuentro.viewer.auraEarned)
   return ctaAura.value !== null

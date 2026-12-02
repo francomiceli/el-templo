@@ -12,8 +12,7 @@ export const ENCUENTROS_COPY = {
   loadingCard: 'Cargando el próximo encuentro',
 
   // Botones y estados
-  attend: 'Asisto',
-  attendToo: 'Yo también',
+  attend: 'Voy',
   // Botón ya anotado (la cortina salvia): con Aura "Sumaste ✦N", sin Aura "Te sumaste"
   joinedWithAura: 'Sumaste',
   joined: 'Te sumaste',
@@ -42,8 +41,8 @@ export const ENCUENTROS_COPY = {
   whatToBring: 'Qué llevar',
   // Enlace externo de la página del encuentro (texto del botón si el admin no escribió uno)
   linkButtonDefault: 'Comprar entradas',
-  // Sin el número de anotados (el admin apagó "Mostrar cuántos van")
-  goingNoCount: 'van',
+  // Sin el número de anotados (el admin apagó "Mostrar cuántos van"): "irán" solo, como "23 irán" sin el número
+  goingNoCount: 'irán',
   namesAndOthers: 'y otros',
   hiddenNoteNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
   noPlanNoticeNoCount: 'La lista con nombres la ven los alumnos con plan vigente.',
@@ -68,7 +67,7 @@ export const ENCUENTROS_COPY = {
 
   // Estados vacíos y avisos de lista
   emptyHeading: 'Todavía no se anotó nadie', // [BORRADOR]
-  emptySheet: 'Tocá "Asisto" y sé el primero.', // [BORRADOR]
+  emptySheet: 'Tocá "Voy" y sé el primero.', // [BORRADOR]
   hiddenNote: 'Estás oculto en las listas, por eso ves solo el número.',
   changeInProfile: 'Cambialo en Perfil',
 
@@ -99,7 +98,7 @@ export const ENCUENTROS_COPY = {
   noticeChangedDate: 'Cambió la fecha', // [BORRADOR]
   noticeChangedMany: 'Cambiaron los datos', // [BORRADOR]
   noticeCancelledCard: 'Se canceló este encuentro',
-  noticeCancelledDetail: 'Te avisamos porque habías puesto "Asisto".',
+  noticeCancelledDetail: 'Te avisamos porque habías puesto "Voy".',
 
   // Diálogos de confirmación (D-17)
   leaveWaitlistConfirm: {
@@ -110,9 +109,9 @@ export const ENCUENTROS_COPY = {
   },
 } as const
 
-/** "van" / "va" (un solo anotado). */
+/** "irán" / "irá" (un solo anotado). */
 export function goingLabel(count: number): string {
-  return count === 1 ? 'va' : 'van'
+  return count === 1 ? 'irá' : 'irán'
 }
 
 /** "de 20 lugares" / "de 1 lugar". */
@@ -136,13 +135,11 @@ export function pageWaitLabel(position: number): string {
 }
 
 /**
- * Nombre accesible del botón de anotarse con Aura (sketch 047). Lleva la palabra que se ve: con "Yo también"
- * dice "Yo también voy. Sumás 5 de Aura"; con "Asisto", "Asisto. Sumás 5 de Aura". El "+N" de la ficha es
- * decorativo (aria-hidden): el dato va acá.
+ * Nombre accesible del botón de anotarse con Aura (sketch 047): la palabra que se ve y el dato de la ficha,
+ * "Voy. Sumás 5 de Aura". El "+N" de la ficha es decorativo (aria-hidden): el dato va acá.
  */
 export function attendWithAura(label: string, amount: number): string {
-  const spoken = label === ENCUENTROS_COPY.attendToo ? `${label} voy` : label
-  return `${spoken}. Sumás ${amount} de Aura`
+  return `${label}. Sumás ${amount} de Aura`
 }
 
 /** Nombre accesible del botón ya anotado: "Vas. Sumaste 5 de Aura" (sin Aura, "Vas"). */

@@ -35,7 +35,7 @@
 
       <!-- Próximo encuentro (fase 219, D-20): el más cercano que todavía no empezó, debajo de Novedades.
            Sin encuentros o con la carga fallida no aparece nada. Reserva el lugar con esqueleto solo si
-           la última vez hubo tarjeta. "Asisto" anota de un toque; el resto de la tarjeta abre la página. -->
+           la última vez hubo tarjeta. "Voy" anota de un toque; el resto de la tarjeta abre la página. -->
       <CardSkeleton
         v-if="slots.encuentro === 'skeleton'"
         :height="ENCUENTRO_CARD_SKELETON_PX"

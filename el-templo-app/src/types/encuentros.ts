@@ -47,7 +47,7 @@ export interface MemberEncuentro {
   /** Enlace externo (solo https; la app lo vuelve a controlar) y el texto de su botón. */
   linkUrl: string | null
   linkLabel: string | null
-  /** false: se ven las caras y "van" sin el número. Con cupo el servidor manda siempre true. */
+  /** false: se ven las caras y "irán" sin el número. Con cupo el servidor manda siempre true. */
   showGoingCount: boolean
   cover: { kind: 'dibujo' | 'foto'; key: string | null; url: string | null }
   /** "YYYY-MM-DD" en la zona de la sede. */

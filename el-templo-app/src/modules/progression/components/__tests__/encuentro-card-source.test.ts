@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
 
 // Fase 220.1 (plan 04, D-09 a D-11, UI-SPEC §1, DP-11): el pie de la tarjeta del encuentro muestra de fondo
-// el Aura real que suma "Asisto". No hay @vue/test-utils (y no se instala), así que se lee el .vue como
+// el Aura real que suma "Voy". No hay @vue/test-utils (y no se instala), así que se lee el .vue como
 // texto (mismo método que oraculo-plan-card-source). La plantilla se compara con los espacios colapsados y
 // sin comentarios.
 
@@ -77,14 +77,15 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     expect(CARD.template).not.toContain(`state === 'vas'" class="enc-card__pill`)
   })
 
-  it('la palabra sale de attendLabel(…, "card") y el número de la ficha de asistoAuraBackdrop', () => {
-    expect(CARD.script).toContain(`attendLabel(props.encuentro, 'card')`)
+  it('la palabra es siempre ENCUENTROS_COPY.attend ("Voy") y el número de la ficha sale de asistoAuraBackdrop', () => {
+    expect(CARD.script).not.toContain('attendLabel')
+    expect(CARD.script).not.toContain('attendToo')
     expect(CARD.script).toContain('asistoAuraBackdrop(props.encuentro)')
     expect(CARD.script).toMatch(
       /import \{[^}]*\basistoAuraBackdrop\b[^}]*\} from 'src\/utils\/encuentro-view'/,
     )
     const tag = openingTag(CARD.template, '<EncuentroCta')
-    expect(tag).toContain(':label="attendWord"')
+    expect(tag).toContain(':label="ENCUENTROS_COPY.attend"')
     expect(tag).toContain(':aura="auraBackdrop"')
     expect(tag).toContain(':earned="encuentro.viewer.auraEarned"')
     expect(tag).toContain(`:going="state === 'vas'"`)
@@ -93,8 +94,8 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     expect(tag).toContain(':encuentro-id="encuentro.id"')
   })
 
-  it('el nombre accesible dice la palabra y el Aura (attendWithAura con la palabra) y, anotado, goingWithAura', () => {
-    expect(CARD.script).toContain('attendWithAura(attendWord.value, auraBackdrop.value)')
+  it('el nombre accesible dice la palabra y el Aura (attendWithAura con "Voy") y, anotado, goingWithAura', () => {
+    expect(CARD.script).toContain('attendWithAura(ENCUENTROS_COPY.attend, auraBackdrop.value)')
     expect(CARD.script).toContain('goingWithAura(props.encuentro.viewer.auraEarned)')
     expect(openingTag(CARD.template, '<EncuentroCta')).toContain(':ariaLabel="ctaAriaLabel"')
   })
@@ -141,7 +142,7 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
 describe('EncuentroCard: el pie con el botón nuevo (lectura del .vue)', () => {
   const foot = CARD.style.slice(CARD.style.indexOf('&__foot {'), CARD.style.indexOf('&__faces'))
 
-  it('el pie baja el botón a un renglón propio en teléfonos chicos: wrap y alto de siempre', () => {
+  it('el pie conserva el wrap como red (con "Voy" el botón entra en un renglón a 360): alto de siempre', () => {
     expect(foot).toContain('flex-wrap: wrap')
     expect(foot).toContain('min-height: 64px')
     expect(foot).toContain('padding: 8px 12px 12px 16px')
@@ -195,10 +196,10 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(CARD.script).toMatch(/withDefaults\([\s\S]*context: 'mi-templo'[\s\S]*isNew: false/)
   })
 
-  it('las cuatro props de siempre siguen como estaban (Mi Templo no pasa las nuevas)', () => {
+  it('las cuatro props de siempre siguen como estaban (Mi Templo no pasa las nuevas); kicker acepta null', () => {
     for (const prop of [
       'encuentro: MemberEncuentro',
-      'kicker: string',
+      'kicker: string | null',
       'now: Date',
       'busy: boolean',
     ]) {
@@ -219,17 +220,35 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(headTemplate()).toContain('{{ kicker }}')
   })
 
-  it('"Nuevo": NoveltyDot y la palabra, solo con isNew, y la palabra visible va aria-hidden', () => {
-    const block = templateBlock(headTemplate(), `v-if="isNew && context === 'agora'"`)
-    expect(block).toContain('<NoveltyDot />')
-    expect(block).toContain('{{ AGORA_COPY.newLabel }}')
-    const word = openingTag(block, 'class="enc-card__new"')
-    expect(word).toContain('aria-hidden="true"')
+  it('la novedad es solo el punto: NoveltyDot con isNew, sin la palabra "Nuevo" (sketch 050)', () => {
+    expect(CARD.template).not.toContain('AGORA_COPY.newLabel')
+    expect(CARD.template).not.toContain('enc-card__new')
+    expect(CARD.style).not.toContain('&__new')
+    expect(CARD.script).not.toMatch(/from 'src\/constants\/agora-copy'/)
+    expect(CARD.template).toContain(`<NoveltyDot v-if="isNew && context === 'agora'" />`)
     expect(headTemplate().match(/<NoveltyDot\b/g) ?? []).toHaveLength(1)
     expect(CARD.script).toMatch(/import NoveltyDot from 'src\/components\/NoveltyDot\.vue'/)
-    expect(CARD.script).toMatch(
-      /import \{[^}]*\bAGORA_COPY\b[^}]*\} from 'src\/constants\/agora-copy'/,
+  })
+
+  it('Mi Templo sigue pasando su rótulo (la fila del rótulo y su flecha se quedan)', () => {
+    const miTemplo = split(read('../../pages/MiTemplo.vue'))
+    expect(openingTag(miTemplo.template, '<EncuentroCard')).toContain(
+      ':kicker="ENCUENTROS_COPY.kicker"',
     )
+  })
+
+  it('sin rótulo (kicker null) no hay fila de encabezado ni flecha, y el cuerpo recupera el aire de arriba', () => {
+    const head = openingTag(CARD.template, 'class="enc-card__head"')
+    expect(head).toContain('v-if="kicker !== null"')
+    // La flecha vive adentro de esa fila: se va con ella.
+    expect(headTemplate()).toContain('class="enc-card__chev"')
+    expect(openingTag(CARD.template, '<article')).toContain("'enc-card--bare': kicker === null")
+    const at = CARD.style.indexOf('&--bare &__body {')
+    expect(at, 'no se encontró &--bare &__body').toBeGreaterThanOrEqual(0)
+    const bare = CARD.style.slice(at, CARD.style.indexOf('}', at)).replace(/\s+/g, ' ')
+    expect(bare).toContain('padding-top: 12px')
+    // Solo cambia el `padding-top` del cuerpo.
+    expect(bare.match(/:/g) ?? []).toHaveLength(1)
   })
 
   it('el encabezado termina en un chevron decorativo a la derecha, en los dos contextos', () => {
@@ -248,7 +267,7 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(CARD.style.slice(at, CARD.style.indexOf('}', at))).toContain('color: $pd-terra-ink')
   })
 
-  it('sketch 048: en el aspecto de Mi Templo la marca "Nuevo" va al lado del título, no en la cabecera', () => {
+  it('sketch 048 y 050: en el aspecto de Mi Templo el punto de novedad va al lado del título, no en la cabecera', () => {
     const at = CARD.template.indexOf('class="enc-card__headline"')
     expect(at).toBeGreaterThanOrEqual(0)
     const headline = CARD.template.slice(at, CARD.template.indexOf('class="enc-card__date"'))
@@ -256,13 +275,13 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     const tag = openingTag(headline, 'class="enc-card__tag"')
     expect(tag).toContain(`v-if="isNew && context === 'mi-templo'"`)
     expect(headline).toContain('<NoveltyDot />')
-    expect(headline).toContain('{{ AGORA_COPY.newLabel }}')
+    expect(headline).not.toContain('newLabel')
     // Con la marca en un solo lugar a la vez: la cabecera la dibuja solo en Ágora.
     expect(headTemplate()).toContain(`isNew && context === 'agora'`)
     expect(CARD.template.match(/<NoveltyDot\b/g) ?? []).toHaveLength(2)
   })
 
-  it('la primera línea no lleva Aura (Ajuste 1 del orquestador: el Aura va de fondo en Asisto)', () => {
+  it('la primera línea no lleva Aura (Ajuste 1 del orquestador: el Aura va en la ficha de "Voy")', () => {
     const head = headTemplate()
     expect(head).not.toMatch(/\+\s*\{\{/)
     expect(head).not.toContain('auraBackdrop')
@@ -314,19 +333,15 @@ describe('EncuentroCard: estilos para una fila de tarjetas (lectura del .vue)', 
     expect(CARD.style).not.toContain(oldFootLine)
   })
 
-  it('la palabra "Nuevo" usa Montserrat 13/700 en $pd-ink', () => {
-    const at = CARD.style.indexOf('&__new {')
-    expect(at, 'no se encontró &__new').toBeGreaterThanOrEqual(0)
+  it('el punto solo (sin palabra) baja 6 px para quedar a la altura del primer renglón del título', () => {
+    const at = CARD.style.indexOf('&__tag {')
+    expect(at, 'no se encontró &__tag').toBeGreaterThanOrEqual(0)
     const block = CARD.style.slice(at, CARD.style.indexOf('}', at))
-    expect(block).toContain("font-family: 'Montserrat', sans-serif")
-    expect(block).toContain('font-size: 13px')
-    expect(block).toContain('font-weight: 700')
-    expect(block).toContain('color: $pd-ink')
-    expect(block).toContain('margin-left: 4px')
+    expect(block).toContain('margin: 6px 2px 0 0')
   })
 
   it('el estilo no usa azul ni dorado nuevo (el dorado es solo de la ficha de Aura)', () => {
-    const at = CARD.style.indexOf('&__new {')
+    const at = CARD.style.indexOf('&__tag {')
     const block = CARD.style.slice(at, CARD.style.indexOf('}', at))
     expect(block).not.toMatch(/blue|azul|gold|aura/i)
   })

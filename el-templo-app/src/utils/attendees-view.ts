@@ -107,7 +107,7 @@ export type AttendeesSheetSource =
       ctaState: EncuentroCtaState
     }
 
-/** Subtítulo de la hoja de un encuentro: "132 van · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
+/** Subtítulo de la hoja de un encuentro: "132 irán · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
 export function encuentroSheetSubtitle(
   input: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
   showCount: boolean = true,

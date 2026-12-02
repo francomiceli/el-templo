@@ -3,7 +3,6 @@ import {
   allDateChips,
   attendeesSubtitle,
   asistoAuraBackdrop,
-  attendLabel,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -186,8 +185,8 @@ describe('encuentroCtaState (D-12)', () => {
 })
 
 describe('goingCounter (D-20)', () => {
-  it('sin cupo: "132 van"', () => {
-    expect(goingCounter(make())).toEqual({ main: '132', suffix: 'van', waitLine: null })
+  it('sin cupo: "132 irán"', () => {
+    expect(goingCounter(make())).toEqual({ main: '132', suffix: 'irán', waitLine: null })
   })
 
   it('con cupo: "14 de 20 lugares"', () => {
@@ -220,7 +219,7 @@ describe('goingCounter (D-20)', () => {
   })
 
   it('un solo anotado: concordancia en singular', () => {
-    expect(goingCounter(make({ goingCount: 1 })).suffix).toBe('va')
+    expect(goingCounter(make({ goingCount: 1 })).suffix).toBe('irá')
     expect(goingCounter(make({ goingCount: 1, capacity: 1 })).suffix).toBe('de 1 lugar')
   })
 })
@@ -264,13 +263,13 @@ describe('cardFaceCount', () => {
       expected: number
     }> = [
       {
-        name: 'sin cupo, Aura 1, botón Asisto: 2 (antes 3)',
+        name: 'sin cupo, Aura 1, botón Voy: 2 (antes 3)',
         e: make(),
         state: 'asisto',
         expected: 2,
       },
       {
-        name: 'sin cupo, Aura 3, botón Asisto: 2',
+        name: 'sin cupo, Aura 3, botón Voy: 2',
         e: make({ auraAmount: 3 }),
         state: 'asisto',
         expected: 2,
@@ -507,7 +506,7 @@ describe('changeNotice', () => {
       kind: 'cancelado',
       icon: 'event_busy',
       title: 'Se canceló este encuentro',
-      detail: 'Te avisamos porque habías puesto "Asisto".',
+      detail: 'Te avisamos porque habías puesto "Voy".',
     })
   })
 
@@ -540,9 +539,9 @@ describe('changeNotice', () => {
 
 describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
   const rows: Array<{ name: string; e: MemberEncuentro; expected: number | null }> = [
-    { name: 'Aura 1, botón Asisto: 1', e: make({ auraAmount: 1 }), expected: 1 },
-    { name: 'Aura 3, botón Asisto: 3 (el Aura real)', e: make({ auraAmount: 3 }), expected: 3 },
-    { name: 'Aura 5, botón Asisto: 5', e: make({ auraAmount: 5 }), expected: 5 },
+    { name: 'Aura 1, botón Voy: 1', e: make({ auraAmount: 1 }), expected: 1 },
+    { name: 'Aura 3, botón Voy: 3 (el Aura real)', e: make({ auraAmount: 3 }), expected: 3 },
+    { name: 'Aura 5, botón Voy: 5', e: make({ auraAmount: 5 }), expected: 5 },
     {
       name: 'con cupo y lugar libre: se muestra',
       e: make({ capacity: 20, goingCount: 14, auraAmount: 2 }),
@@ -593,7 +592,7 @@ describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
     expect(asistoAuraBackdrop(e)).toBe(expected)
   })
 
-  it('coherencia con el botón: si hay fondo, el botón que se ve es Asisto', () => {
+  it('coherencia con el botón: si hay fondo, el botón que se ve es Voy', () => {
     for (const row of rows) {
       if (asistoAuraBackdrop(row.e) !== null) {
         expect(encuentroCtaState(row.e)).toBe('asisto')
@@ -603,20 +602,18 @@ describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
 })
 
 describe('attendWithAura (nombre accesible del botón de anotarse)', () => {
-  it('con "Asisto" dice cuánta Aura suma', () => {
-    expect(attendWithAura(ENCUENTROS_COPY.attend, 3)).toBe('Asisto. Sumás 3 de Aura')
-    expect(attendWithAura(ENCUENTROS_COPY.attend, 1)).toBe('Asisto. Sumás 1 de Aura')
+  it('el botón dice "Voy" siempre (reemplaza a "Yo también" y a "Asisto")', () => {
+    expect(ENCUENTROS_COPY.attend).toBe('Voy')
+    expect(Object.keys(ENCUENTROS_COPY)).not.toContain('attendToo')
   })
 
-  it('con "Yo también" lo dice como frase: "Yo también voy. Sumás 3 de Aura"', () => {
-    expect(attendWithAura(ENCUENTROS_COPY.attendToo, 3)).toBe('Yo también voy. Sumás 3 de Aura')
+  it('con "Voy" dice cuánta Aura suma', () => {
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 3)).toBe('Voy. Sumás 3 de Aura')
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 1)).toBe('Voy. Sumás 1 de Aura')
   })
 
   it('arranca con lo que se ve escrito en el botón', () => {
     expect(attendWithAura(ENCUENTROS_COPY.attend, 2).startsWith(ENCUENTROS_COPY.attend)).toBe(true)
-    expect(attendWithAura(ENCUENTROS_COPY.attendToo, 2).startsWith(ENCUENTROS_COPY.attendToo)).toBe(
-      true,
-    )
   })
 })
 
@@ -624,45 +621,6 @@ describe('goingWithAura (nombre accesible del botón ya anotado)', () => {
   it('con Aura ganada la dice; sin Aura queda "Vas"', () => {
     expect(goingWithAura(5)).toBe('Vas. Sumaste 5 de Aura')
     expect(goingWithAura(0)).toBe('Vas')
-  })
-})
-
-describe('attendLabel (sketch 047: la palabra del botón)', () => {
-  it('tarjeta con anotados: "Yo también"', () => {
-    expect(attendLabel(make({ goingCount: 12 }), 'card')).toBe('Yo también')
-  })
-
-  it('tarjeta con cupo y anotados: "Yo también" (el contador dice "de 20 lugares")', () => {
-    expect(attendLabel(make({ capacity: 20, goingCount: 14 }), 'card')).toBe('Yo también')
-  })
-
-  it('tarjeta con la cantidad oculta: el contador dice "van", así que "Yo también"', () => {
-    const e = make({ showGoingCount: false, capacity: null, goingCount: 12 })
-    expect(goingCounter(e)).toMatchObject({ main: '', suffix: 'van' })
-    expect(attendLabel(e, 'card')).toBe('Yo también')
-  })
-
-  it('tarjeta sin anotados: "Asisto"', () => {
-    expect(attendLabel(make({ goingCount: 0 }), 'card')).toBe('Asisto')
-  })
-
-  it('tarjeta sin anotados y con la cantidad oculta: "Asisto" (el contador queda vacío)', () => {
-    expect(attendLabel(make({ showGoingCount: false, goingCount: 0 }), 'card')).toBe('Asisto')
-  })
-
-  it('tarjeta con el contador vacío (solo la espera, sin anotados): "Asisto"', () => {
-    const e = make({ goingCount: 0, waitlistCount: 3 })
-    const c = goingCounter(e)
-    expect(c.main === '' && c.suffix === '' && c.waitLine !== null).toBe(true)
-    expect(attendLabel(e, 'card')).toBe('Asisto')
-  })
-
-  it('página con anotados: "Asisto"', () => {
-    expect(attendLabel(make({ goingCount: 12 }), 'page')).toBe('Asisto')
-  })
-
-  it('página sin anotados: "Asisto"', () => {
-    expect(attendLabel(make({ goingCount: 0 }), 'page')).toBe('Asisto')
   })
 })
 
@@ -891,8 +849,8 @@ describe('textos con parámetros', () => {
   })
 
   it('goingLabel, capacityLabel y waitlistCountLabel', () => {
-    expect(goingLabel(132)).toBe('van')
-    expect(goingLabel(1)).toBe('va')
+    expect(goingLabel(132)).toBe('irán')
+    expect(goingLabel(1)).toBe('irá')
     expect(capacityLabel(20)).toBe('de 20 lugares')
     expect(capacityLabel(1)).toBe('de 1 lugar')
     expect(waitlistCountLabel(4)).toBe('4 en lista de espera')
@@ -1139,7 +1097,7 @@ describe('attendeesSubtitle (hoja "Quiénes van")', () => {
   }
 
   it('sin cupo: cantidad y fecha', () => {
-    expect(attendeesSubtitle(view({}))).toBe('132 van · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view({}))).toBe('132 irán · sábado 19 de diciembre')
   })
 
   it('con cupo y espera', () => {
@@ -1201,14 +1159,14 @@ describe('"Mostrar cuántos van" apagado (sin número)', () => {
     expect(isGoingCountHidden({ showGoingCount: false, capacity: 20 })).toBe(false)
   })
 
-  it('goingCounter: solo "van", sin número', () => {
-    expect(goingCounter(make(hidden))).toEqual({ main: '', suffix: 'van', waitLine: null })
+  it('goingCounter: solo "irán", sin número', () => {
+    expect(goingCounter(make(hidden))).toEqual({ main: '', suffix: 'irán', waitLine: null })
   })
 
-  it('goingCounter: sin número también con un solo anotado ("van")', () => {
+  it('goingCounter: sin número también con un solo anotado ("irán")', () => {
     expect(goingCounter(make({ ...hidden, goingCount: 1 }))).toEqual({
       main: '',
-      suffix: 'van',
+      suffix: 'irán',
       waitLine: null,
     })
   })
@@ -1244,10 +1202,10 @@ describe('"Mostrar cuántos van" apagado (sin número)', () => {
     expect(namesLine([face('Martina'), face('Lucas')], 132)).toBe('Martina, Lucas y 130 más')
   })
 
-  it('attendeesSubtitle: "van · fecha" sin número, y con cupo el número siempre', () => {
+  it('attendeesSubtitle: "irán · fecha" sin número, y con cupo el número siempre', () => {
     const view = { capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' }
-    expect(attendeesSubtitle(view, false)).toBe('van · sábado 19 de diciembre')
-    expect(attendeesSubtitle(view, true)).toBe('132 van · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view, false)).toBe('irán · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view, true)).toBe('132 irán · sábado 19 de diciembre')
     expect(attendeesSubtitle({ ...view, capacity: 20, total: 14 }, false)).toBe('14 de 20 lugares')
   })
 })

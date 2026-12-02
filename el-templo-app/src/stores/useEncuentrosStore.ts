@@ -109,7 +109,7 @@ export const useEncuentrosStore = defineStore('encuentros', () => {
     return data
   }
 
-  /** "Asisto" (o la lista de espera con `waitlist: true`). El servidor exige un body objeto. */
+  /** "Voy" (o la lista de espera con `waitlist: true`). El servidor exige un body objeto. */
   async function attend(id: number, opts: { waitlist?: boolean } = {}): Promise<AttendResult> {
     const body = opts.waitlist === true ? { waitlist: true } : {}
     const { data } = await api.post<AttendResult>(`/members/encuentros/${id}/attend`, body)
@@ -117,7 +117,7 @@ export const useEncuentrosStore = defineStore('encuentros', () => {
     return data
   }
 
-  /** Darse de baja de "Asisto" o salir de la lista de espera. */
+  /** Darse de baja de "Voy" o salir de la lista de espera. */
   async function leave(id: number): Promise<LeaveResult> {
     const { data } = await api.delete<LeaveResult>(`/members/encuentros/${id}/attend`)
     if (next.value?.id === id) await refreshNext()

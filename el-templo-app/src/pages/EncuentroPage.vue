@@ -79,7 +79,7 @@
       </div>
 
       <template v-else-if="encuentro">
-        <!-- Aviso de cambio o cancelación (solo para quien puso "Asisto") -->
+        <!-- Aviso de cambio o cancelación (solo para quien puso "Voy") -->
         <div v-if="notice" class="enc-notice" :class="`enc-notice--${notice.kind}`" role="status">
           <q-icon :name="notice.icon" size="20px" aria-hidden="true" />
           <div>

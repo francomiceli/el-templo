@@ -4,11 +4,14 @@
      reusa. Todo texto sale de `ENCUENTROS_COPY` y sus funciones (D-25). Sin azul; el dorado se usa solo
      en la ficha de Aura del botón de anotarse (sketch 047, que reemplazó al "+N" de fondo del pie de la
      220.1): la tarjeta de Ágora (fase 221, D-11) lo hereda. Fase 221: dos props para Ágora (`context`,
-     `isNew`; en el aspecto de Mi Templo la marca "Nuevo" va al lado del título). La etiqueta de Aura de la primera línea no existe: el Aura va en la ficha del botón. -->
+     `isNew`; en el aspecto de Mi Templo el punto de novedad va al lado del título). La novedad es solo el
+     punto (sketch 050, sin la palabra "Nuevo"). Con `kicker` en `null` (portada de Ágora) la fila del rótulo
+     y su flecha no se dibujan: la página pone el título de la sección. La etiqueta de Aura de la primera
+     línea no existe: el Aura va en la ficha del botón. -->
 <template>
   <article
     class="enc-card"
-    :class="{ 'enc-card--cancelled': state === 'cancelado' }"
+    :class="{ 'enc-card--cancelled': state === 'cancelado', 'enc-card--bare': kicker === null }"
     role="link"
     tabindex="0"
     @click="emit('open')"
@@ -24,13 +27,10 @@
       <span>{{ notice.title }}</span>
     </div>
 
-    <div class="enc-card__head">
+    <div v-if="kicker !== null" class="enc-card__head">
       <span class="enc-card__lead">
         <span class="enc-card__kicker">{{ kicker }}</span>
-        <template v-if="isNew && context === 'agora'">
-          <NoveltyDot />
-          <span class="enc-card__new" aria-hidden="true">{{ AGORA_COPY.newLabel }}</span>
-        </template>
+        <NoveltyDot v-if="isNew && context === 'agora'" />
       </span>
       <template v-if="context === 'mi-templo'">
         <span v-if="encuentro.groupSize >= 2" class="enc-card__when">
@@ -54,11 +54,10 @@
       <div class="enc-card__info">
         <div class="enc-card__headline">
           <h3 class="enc-card__title">{{ encuentro.title }}</h3>
-          <!-- Sketch 048: en la portada de Ágora (aspecto de Mi Templo) el rótulo, "Nuevo" y "En 17 días" no entran
-               en un renglón en 360 px: la marca va al lado del título. -->
+          <!-- Sketch 048 y 050: en el aspecto de Mi Templo la novedad es solo el punto, al lado del título
+               (sin la palabra "Nuevo": el punto trae su "Novedad" para el lector de pantalla). -->
           <span v-if="isNew && context === 'mi-templo'" class="enc-card__tag">
             <NoveltyDot />
-            <span class="enc-card__new" aria-hidden="true">{{ AGORA_COPY.newLabel }}</span>
           </span>
         </div>
         <p class="enc-card__date">{{ dateLine }}</p>
@@ -90,11 +89,11 @@
         <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>
       </div>
 
-      <!-- "Asisto" y "Vas" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar. -->
+      <!-- "Voy" y "Vas" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar. -->
       <EncuentroCta
         v-if="state === 'asisto' || state === 'vas'"
         class="enc-card__attend"
-        :label="attendWord"
+        :label="ENCUENTROS_COPY.attend"
         :ariaLabel="ctaAriaLabel"
         :aura="auraBackdrop"
         :earned="encuentro.viewer.auraEarned"
@@ -140,7 +139,6 @@ import EncuentroCover from 'src/components/EncuentroCover.vue'
 import EncuentroCta from 'src/components/EncuentroCta.vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import NoveltyDot from 'src/components/NoveltyDot.vue'
-import { AGORA_COPY } from 'src/constants/agora-copy'
 import {
   ENCUENTROS_COPY,
   attendWithAura,
@@ -150,7 +148,6 @@ import {
 } from 'src/constants/encuentros-copy'
 import {
   asistoAuraBackdrop,
-  attendLabel,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -164,15 +161,15 @@ import type { MemberEncuentro } from 'src/types/encuentros'
 const props = withDefaults(
   defineProps<{
     encuentro: MemberEncuentro
-    /** "Próximo encuentro" (el de la tarjeta de Mi Templo) o la distancia ("En 7 días") en Ágora. */
-    kicker: string
+    /** "Próximo encuentro" (Mi Templo) o el de la lista de Ágora. `null`: sin fila de rótulo ni flecha (portada de Ágora). */
+    kicker: string | null
     /** Reloj de la página (para "en 23 días"). */
     now: Date
-    /** Hay un pedido en curso. "Asisto" no usa `:loading` (la ficha ya salió); "Lista de espera" sí. */
+    /** Hay un pedido en curso. "Voy" no usa `:loading` (la ficha ya salió); "Lista de espera" sí. */
     busy: boolean
     /** Dónde se dibuja: en Ágora la distancia es el rótulo y a la derecha no va ni distancia ni "N fechas". */
     context?: 'mi-templo' | 'agora'
-    /** Encuentro que el alumno todavía no vio: punto de novedad y la palabra "Nuevo" al lado del rótulo. */
+    /** Encuentro que el alumno todavía no vio: el punto de novedad (sin la palabra "Nuevo"). */
     isNew?: boolean
   }>(),
   { context: 'mi-templo', isNew: false },
@@ -187,13 +184,12 @@ const emit = defineEmits<{
 const state = computed(() => encuentroCtaState(props.encuentro))
 // El Aura de la ficha del botón (null si no hay: Aura 0, reservable, lleno o ya anotado).
 const auraBackdrop = computed(() => asistoAuraBackdrop(props.encuentro))
-const attendWord = computed(() => attendLabel(props.encuentro, 'card'))
-// Nombre accesible del botón de anotarse y de su pastilla ("Yo también voy. Sumás 5 de Aura" / "Vas. Sumaste 5 de Aura").
+// Nombre accesible del botón de anotarse y de su pastilla ("Voy. Sumás 5 de Aura" / "Vas. Sumaste 5 de Aura").
 const ctaAriaLabel = computed(() => {
   if (state.value === 'vas') return goingWithAura(props.encuentro.viewer.auraEarned)
   return auraBackdrop.value !== null
-    ? attendWithAura(attendWord.value, auraBackdrop.value)
-    : attendWord.value
+    ? attendWithAura(ENCUENTROS_COPY.attend, auraBackdrop.value)
+    : ENCUENTROS_COPY.attend
 })
 const notice = computed(() => changeNotice(props.encuentro))
 const counter = computed(() => goingCounter(props.encuentro))
@@ -244,7 +240,7 @@ $notice-cancel-line: #ecc9c5;
     outline-offset: 2px;
   }
 
-  // ── Aviso de cambio o cancelación (solo para quien puso "Asisto") ──
+  // ── Aviso de cambio o cancelación (solo para quien puso "Voy") ──
   &__notice {
     display: flex;
     align-items: center;
@@ -276,7 +272,7 @@ $notice-cancel-line: #ecc9c5;
     padding: 12px 16px 0;
   }
 
-  // Rótulo y, si el encuentro es nuevo, el punto y la palabra "Nuevo": van juntos a la izquierda.
+  // Rótulo y, si el encuentro es nuevo, el punto de novedad: van juntos a la izquierda.
   &__lead {
     display: inline-flex;
     align-items: center;
@@ -288,18 +284,7 @@ $notice-cancel-line: #ecc9c5;
     line-height: 16px;
   }
 
-  // El punto (NoveltyDot) trae su margen izquierdo de 8 px: la palabra va a 4 px de él.
-  &__new {
-    margin-left: 4px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 16px;
-    color: $pd-ink;
-    white-space: nowrap;
-  }
-
-  // Título y, si el encuentro es nuevo (portada de Ágora), la marca "Nuevo" al lado.
+  // Título y, si el encuentro es nuevo, el punto de novedad al lado.
   &__headline {
     display: flex;
     align-items: flex-start;
@@ -311,12 +296,13 @@ $notice-cancel-line: #ecc9c5;
     min-width: 0;
   }
 
-  // El punto trae su margen izquierdo de 8 px: acá no hace falta (el aire lo da el `gap`).
+  // El punto trae su margen izquierdo de 8 px: acá no hace falta (el aire lo da el `gap`). Solo el punto:
+  // 6 px de margen arriba lo dejan a la altura del primer renglón del título.
   &__tag {
     display: inline-flex;
     flex: none;
     align-items: center;
-    margin-top: 3px;
+    margin: 6px 2px 0 0;
     line-height: 16px;
 
     :deep(.novelty-dot) {
@@ -348,6 +334,11 @@ $notice-cancel-line: #ecc9c5;
     display: flex;
     gap: 12px;
     padding: 8px 16px 12px;
+  }
+
+  // Sin fila de rótulo (portada de Ágora, sketch 050): el cuerpo recupera el aire de arriba.
+  &--bare &__body {
+    padding-top: 12px;
   }
 
   &__thumb {
@@ -451,8 +442,9 @@ $notice-cancel-line: #ecc9c5;
   }
 
   // ── Pie: caras, contador y botón ──
-  // Con wrap: en teléfonos de 360 px el botón (177 px con "Yo también") baja a un renglón propio, a la
-  // derecha, en vez de apretar el contador (que no baja de 4,6 em).
+  // Con wrap como red: con "Voy" (unos 118 px) el botón entra al lado de las caras y el contador a 360 px;
+  // con letra grande del sistema baja a un renglón propio, a la derecha, en vez de apretar el contador
+  // (que no baja de 4,6 em).
   &__foot {
     display: flex;
     flex-wrap: wrap;
@@ -495,7 +487,7 @@ $notice-cancel-line: #ecc9c5;
     color: $pd-ink;
   }
 
-  // El espacio solo cuando hay número delante: con la cantidad oculta "van" va pegado a las caras.
+  // El espacio solo cuando hay número delante: con la cantidad oculta "irán" va pegado a las caras.
   &__counter-main + &__counter-suffix {
     margin-left: 4px;
   }
