@@ -2,7 +2,7 @@
 sketch: 050
 name: agora-titulos-y-contexto
 question: "¿Cómo se le da contexto a la portada de Ágora y se separa bien el Olimpo de los Encuentros sin nombrar nada dos veces: sacando los nombres de las tarjetas a la página con un filete (A · Rótulo y filete), sumando frases que explican (B · La voz) o cambiando el suelo donde pisan los encuentros, sin una palabra nueva (C · Dos suelos)?"
-winner: "Elegida por Franco en cinco rondas (2026-12-02): la A (los nombres salen a la página, con filete, a la izquierda) con la línea «Ágora · la plaza de El Templo» centrada sobre una banda terracota que sigue la barra de arriba y se deshace hacia la página; Encuentros primero y Olimpo después; en el encuentro, solo el punto de novedad y el pie en un renglón con «23 irán» y «Voy». Falta implementarla y verla en el teléfono. Plan en IMPLEMENTACION.md"
+winner: "Elegida por Franco en cinco rondas (2026-12-02): la A (los nombres salen a la página, con filete, a la izquierda) con la línea «Ágora · la plaza de El Templo» centrada sobre una banda terracota que sigue la barra de arriba y se deshace hacia la página; Encuentros primero y Olimpo después; en el encuentro, solo el punto de novedad y el pie en un renglón con «23 irán» y «Voy». «Asisto» también pasa a «Voy». Aprobada (\"vamos con esta versión final\"): falta implementarla y verla en el teléfono. Plan en IMPLEMENTACION.md"
 tags: [app, agora, olimpo, encuentros, portada, titulos, microcopy, uat-comunidad-2]
 ---
 
@@ -23,7 +23,7 @@ Es lo que abre por defecto en el HTML, tercera columna. Captura: `capturas/prueb
 3. En la tarjeta del encuentro: sin flecha, la novedad es **solo el punto**, y el pie va en **un renglón**: caras, **"23 irán"** y el botón **"Voy"**.
 4. A 360 entra entera con 32 px de aire (hoy se tapan 5).
 
-Lo que queda por decidir está en `IMPLEMENTACION.md`, "Antes de empezar".
+Franco la aprobó ("vamos con esta versión final") y sumó que "Asisto" también pase a "Voy". Lo que se programa con la opción recomendada, sin respuesta suya todavía, está en `IMPLEMENTACION.md`, "Decisiones".
 
 ## Rondas 2 a 5 (2026-12-02): lo que pidió Franco después de ver las tres
 
@@ -55,7 +55,7 @@ En OLIMPO solo, sin enlace, a la derecha se ve prolijo. El problema aparece en E
 
 - **Encuentros primero.** Debajo de la banda terracota queda la tarjeta blanca y después la terracota del Olimpo: tres superficies que se alternan, mejor que banda y Olimpo seguidos. Lo que tiene fecha (el encuentro) queda arriba, y lo que se mira todo el mes, abajo. Sin encuentros, la pantalla abre con el aviso "Ninguno por ahora" y el Olimpo crece debajo: se ve bien, y queda anotado como decisión.
 - **Un renglón.** Hoy, a 360, el botón baja a un renglón propio por 5 px (mide 177 con "Yo también"). Con "Voy" mide unos 118 y entra solo, sin tocar estilos. La tarjeta pasa de 207 a 171 px de alto.
-- **"23 irán" / "Voy".** Es un cambio de dos textos (`encuentros-copy.ts`) que llega solo a Mi Templo, la portada, la lista y la página del encuentro. Queda por decidir si "Asisto" (el botón cuando todavía no hay anotados, y el de la página) también pasa a "Voy": recomiendo que sí, una sola palabra. Y si "Quiénes van" se toca: recomiendo que no.
+- **"23 irán" / "Voy".** Es un cambio de dos textos (`encuentros-copy.ts`) que llega solo a Mi Templo, la portada, la lista y la página del encuentro. "Asisto" (el botón cuando todavía no hay anotados, y el de la página) **también pasa a "Voy"**: Franco lo confirmó. Arrastra un texto de la API (el movimiento de Aura) y los del admin que citan el botón. "Quiénes van" no se toca.
 - Al replicar el pie encontré que el sketch dibujaba 3 caras donde la app muestra 2 (cuando el botón lleva Aura, `cardFaceCount` da 2). Corregido en todas las versiones; no cambia ninguna medida.
 
 ## 1. Entender antes de dibujar
@@ -263,7 +263,7 @@ No verificado (queda para Franco):
 - **El empalme de la banda con la barra está resuelto en el sketch, no en la app.** La barra real tiene su degradé a 135° y la banda usa los colores de su borde de abajo: hay que mirarlo en un teléfono.
 - El pie en un renglón con cupo ("23 de 40 lugares") o con letra grande del sistema.
 - La prueba de 5 segundos está escrita, no hecha.
-- Los textos nuevos ("la plaza de El Templo", "Ver los 2", "Ya pasaron", "Ninguno por ahora"), si la tarjeta del encuentro puede perder la flecha y si "Asisto" pasa a "Voy".
+- Los textos nuevos ("la plaza de El Templo", "Ver los 2", "Ya pasaron", "Ninguno por ahora"), y si la tarjeta del encuentro puede perder la flecha.
 
 ## 10. Archivos
 

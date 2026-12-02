@@ -1,8 +1,10 @@
 # Sketch 050 · Plan de implementación de la versión final
 
+**Estado: aprobada por Franco el 2026-12-02 ("vamos con esta versión final"). Lista para programar.**
+
 Este documento no toca código: es el encargo para quien lo programe. Referencia visual: `index.html` (abre en "Lo último", tercera columna) y `capturas/prueba-5s-final-360.webp`.
 
-Rama: `feat/comunidad-2`, worktree `/home/franco/projects/et-comunidad-2`. Es un ajuste de la portada (sketch 048) y de dos textos de encuentros. Sin API, sin base de datos y sin dependencias nuevas.
+Rama: `feat/comunidad-2`, worktree `/home/franco/projects/et-comunidad-2`. Es un ajuste de la portada (sketch 048) y de los textos del botón y del contador de encuentros. Toca la app y, por un texto cada uno, la API y el admin. Sin rutas nuevas, sin base de datos y sin dependencias nuevas.
 
 ## Qué se ve al terminar
 
@@ -26,11 +28,15 @@ Lo que pidió Franco el 2026-12-02, en orden:
 4. En la tarjeta del encuentro, "Nuevo" es solo el punto, sin la palabra.
 5. **Primero Encuentros, después Olimpo.**
 6. En el pie del encuentro, el botón va en el mismo renglón que el contador.
-7. En todas las vistas de encuentros: "23 van" pasa a **"23 irán"** y "Yo también" pasa a **"Voy"**.
+7. En todas las vistas de encuentros: "23 van" pasa a **"23 irán"**, y el botón dice **"Voy"** siempre (reemplaza a "Yo también" y también a "Asisto").
 
-## Antes de empezar: lo que decide Franco
+## Decisiones
 
-1. **"Asisto" → ¿"Voy" también?** Franco pidió cambiar "Yo también". Hoy el botón dice "Yo también" solo en la tarjeta y solo si ya hay anotados; sin anotados y en la página del encuentro dice "Asisto". "Voy" sirve en los dos casos, así que recomiendo una sola palabra en todos lados. Arrastra los textos que la citan (ver archivo 7). Si prefiere dejar "Asisto" donde está, se cambia solo `attendToo`.
+Cerrada por Franco: **"Asisto" también pasa a "Voy"** (una sola palabra para el botón en todos lados).
+
+Las demás no las contestó: se programa con la recomendada y se le avisa en el resumen final, para que las vea en staging.
+
+1. ~~"Asisto" → ¿"Voy" también?~~ **Sí** (Franco, 2026-12-02). Ver archivos 7 a 9.
 2. **"Quiénes van" → ¿"Quiénes irán"?** Es el título de la fila y de la hoja con la lista. Recomiendo dejar "Quiénes van" (es un nombre, no una cuenta) y cambiar solo el contador. Lo mismo para el aviso del celular "Mirá quiénes van" (lo arma la API).
 3. **La flecha de la tarjeta del encuentro** desaparece, porque vivía en la fila del rótulo. La tarjeta entera sigue abriendo el encuentro.
 4. **Sin la palabra "Nuevo" en la lista de encuentros también**, o solo en la portada. Franco lo pidió mirando la portada. Recomiendo los dos lugares, para que el punto signifique lo mismo.
@@ -39,7 +45,7 @@ Lo que pidió Franco el 2026-12-02, en orden:
 
 ## Archivos
 
-Todos bajo `el-templo-app/src/`.
+Del 1 al 7, bajo `el-templo-app/src/`. El 8 es de la API y el 9 del admin.
 
 ### 1. `constants/agora-copy.ts`
 
@@ -281,8 +287,11 @@ Solo la portada (`/agora`): el Olimpo y la lista de encuentros (`/agora/olimpo`,
 ### 7. `constants/encuentros-copy.ts` ("23 irán" y "Voy")
 
 ```ts
-attendToo: 'Voy',        // era 'Yo también'
+attend: 'Voy',           // era 'Asisto'
+// attendToo se borra (era 'Yo también'): ya no hay dos palabras
 goingNoCount: 'irán',    // era 'van' (con la cantidad oculta)
+emptySheet: 'Tocá "Voy" y sé el primero.',                        // era 'Tocá "Asisto"…'
+noticeCancelledDetail: 'Te avisamos porque habías puesto "Voy".', // era '…puesto "Asisto".'
 
 /** "irán" / "irá" (un solo anotado). */
 export function goingLabel(count: number): string {
@@ -290,17 +299,44 @@ export function goingLabel(count: number): string {
 }
 ```
 
-Con eso cambian solos: el contador de la tarjeta (Mi Templo, portada y lista de Ágora), la página del encuentro y el subtítulo de la hoja de anotados ("132 irán · sábado 19 de diciembre"), porque todos salen de `goingCounter` y `attendeesSubtitle` en `utils/encuentro-view.ts`.
+- Con eso cambian solos el contador de la tarjeta (Mi Templo, portada y lista de Ágora), la página del encuentro y el subtítulo de la hoja de anotados ("132 irán · sábado 19 de diciembre"): todos salen de `goingCounter` y `attendeesSubtitle` en `utils/encuentro-view.ts`.
+- `attendLabel()` (en `utils/encuentro-view.ts`) existía para elegir entre "Yo también" y "Asisto". Ya no elige nada: se borra, y quien la llamaba usa `ENCUENTROS_COPY.attend`. En `EncuentroCta.vue` la palabra "se congela al tocar" porque podía cambiar de ancho al sumarse el primer anotado: con una sola palabra ese cuidado sobra (sacarlo solo si queda claramente más simple; si no, dejarlo).
+- `attendWithAura` pierde el caso especial de "Yo también voy": el nombre accesible queda "Voy. Sumás 3 de Aura".
+- Actualizar los comentarios que nombran "Asisto" o "Yo también" como texto del botón (`EncuentroCard.vue`, `EncuentroCta.vue`, `EncuentroActionBar.vue`, `MiTemplo.vue`, `AttendeesSheet.vue`). **Los nombres internos no se tocan**: el modo `asisto`, el estado `'asisto'` del botón, `asistoAuraBackdrop`, `awardAsisto` y demás siguen llamándose igual.
 
-`attendWithAura` tiene un caso especial para leer "Yo también voy. Sumás 3 de Aura": con "Voy" sobra, y el nombre accesible queda "Voy. Sumás 3 de Aura".
+**No cambia:** "Quiénes van" (`whoIsGoing`), "no ves quiénes van", `going: 'Vas'`, `chipGoing: 'Vas'`.
 
-Si Franco confirma una sola palabra (decisión 1):
+### 8. API: `el-templo-api/src/modules/aura/movement-labels.ts`
 
-- `attend: 'Voy'` y se borra `attendToo`; `attendLabel()` deja de distinguir tarjeta y página y se puede borrar.
-- Textos que citan la palabra: `emptySheet` ('Tocá "Asisto" y sé el primero.' → 'Tocá "Voy" y sé el primero.') y `noticeCancelledDetail` ('Te avisamos porque habías puesto "Asisto".' → '…porque habías puesto "Voy".').
-- Fuera de la app, para que diga lo mismo: en la API, la etiqueta del movimiento de Aura (`modules/aura/movement-labels.ts`, 'Pusiste "Asisto": …'); en el admin, `constants/encuentros-copy.ts` (la vista previa del botón y los textos 'Con "Asisto"', 'a quienes pusieron "Asisto"', "Mostrar cuántos van"). Eso es otro cambio, con sus tests: no entra en este encargo salvo que Franco lo pida.
+El alumno lee este texto en el detalle de su Aura, así que tiene que decir lo mismo que el botón:
 
-Lo que **no** cambia sin que Franco lo diga (decisión 2): "Quiénes van" (`whoIsGoing`), "no ves quiénes van", `going: 'Vas'`, y el aviso del celular "Mirá quiénes van" de la API.
+```ts
+: `Pusiste "Voy": ${title}`;   // era `Pusiste "Asisto": ${title}`
+```
+
+Se arma al leer, no se guarda: los movimientos viejos pasan a decir "Voy" solos, sin migración. Tests que lo esperan: `test/unit/aura-movement-labels.test.ts` y `test/aura/member-aura-movements.test.ts` (los demás archivos de test que dicen "Asisto" lo usan como nombre del modo, en descripciones: no cambian).
+
+El aviso del celular "Mirá quiénes van" (`modules/notifications/types.ts`) **no cambia**.
+
+### 9. Admin: `el-templo-admin/src/constants/encuentros-copy.ts`
+
+El staff arma el encuentro viendo el botón del alumno, y varios textos lo citan. Todos pasan a "Voy":
+
+| Clave | Hoy | Queda |
+|-------|-----|-------|
+| `attend` (vista previa de la tarjeta) | Asisto | Voy |
+| `asistoTitle` | Con "Asisto" | Con "Voy" |
+| `auraHelpOn` | Se suma al tocar "Asisto" y se retira… | Se suma al tocar "Voy" y se retira… |
+| `sundayNote` | …o hacelo con "Asisto". | …o hacelo con "Voy". |
+| `cancelNotice` | …a quienes pusieron "Asisto". | …a quienes pusieron "Voy". |
+| `reminder` | …a quienes pusieron "Asisto" | …a quienes pusieron "Voy" |
+| aviso al cancelar (función, 2 textos) | …quien puso / que pusieron "Asisto". | …"Voy". |
+
+- Si la vista previa (`EncuentroCardPreview.vue`) dibuja el contador con "van" o el botón con "Yo también", llevarlos a "irán" y "Voy" para que muestre lo que va a ver el alumno.
+- "Mostrar cuántos van" (`showGoingCount`) **no cambia**.
+- `src/utils/__tests__/encuentro-wizard.test.ts`: cambiar solo los casos que comparan estos textos; los que dicen "modo Asisto" en la descripción quedan.
+
+Son tres componentes (app, API y admin): van en el mismo push.
 
 ## Tests
 
@@ -347,14 +383,20 @@ No se corren en local (van en CI). En local: `vue-tsc` de la app y lint.
 
 - `goingLabel(132)` es 'irán' y `goingLabel(1)` es 'irá'.
 - `goingCounter` con 132 anotados: `{ main: '132', suffix: 'irán', waitLine: null }`; con la cantidad oculta, `suffix: 'irán'`.
-- `attendLabel(…, 'card')` con anotados: 'Voy' (tres casos).
-- `attendWithAura(ENCUENTROS_COPY.attendToo, 3)` es 'Voy. Sumás 3 de Aura'; se borra el caso "lo dice como frase".
+- Se borran los casos de `attendLabel` (la función ya no existe). Queda uno que fija la palabra: `ENCUENTROS_COPY.attend` es 'Voy'.
+- `attendWithAura(ENCUENTROS_COPY.attend, 3)` es 'Voy. Sumás 3 de Aura'; se borra el caso "lo dice como frase" y los que usan `attendToo`.
 - El subtítulo de la hoja: "132 irán · sábado 19 de diciembre".
-- Si se unifica con "Asisto" (decisión 1): todos los `'Asisto'` de este archivo, de `attendees-view.test.ts` (`label: 'Asisto'`) y el `detail` del aviso de cancelación.
+- Todos los `'Asisto'` que comparan el texto del botón pasan a `'Voy'`: en este archivo, en `attendees-view.test.ts` (`label: 'Voy'`) y el `detail` del aviso de cancelación ('…habías puesto "Voy".'). Los que dicen "botón Asisto" en el nombre del caso se pueden dejar o actualizar.
 
-**`components/__tests__/encuentro-cta-source.test.ts`**: revisar los que nombran `ENCUENTROS_COPY.attend` si se unifica.
+**`components/__tests__/encuentro-cta-source.test.ts`**: los que leen `ENCUENTROS_COPY.attend` siguen valiendo (la clave no cambia de nombre); revisar los que nombren `attendToo` o `attendLabel`.
+
+**API** (`el-templo-api/test/`): `unit/aura-movement-labels.test.ts` y `aura/member-aura-movements.test.ts` esperan 'Pusiste "Voy": …'.
+
+**Admin**: `src/utils/__tests__/encuentro-wizard.test.ts`, solo los casos que comparan los textos de la tabla del archivo 9.
 
 ## Cómo comprobarlo
+
+0. `grep -rn 'Yo también\|"Asisto"' el-templo-app/src el-templo-admin/src el-templo-api/src`: no tiene que quedar ningún texto que vea una persona (sí pueden quedar comentarios sobre el modo y nombres internos).
 
 1. `vue-tsc` y lint de la app en local (CI no revisa tipos de la app).
 2. En staging, en un teléfono de 360 de ancho: **entre la barra y la línea de Ágora no se ve ninguna franja clara ni una raya**, quieto y al desplazar. Lo mismo a 412.
@@ -369,9 +411,9 @@ No se corren en local (van en CI). En local: `vue-tsc` de la app y lint.
 
 - El cartel de quien no participa sigue diciendo "El Olimpo de El Templo" debajo de OLIMPO. Ese texto (`OLIMPO_GATE_COPY`) lo comparte el detalle. Si Franco lo quiere cambiar, es un texto aparte.
 - La frase larga de qué es Ágora (README, 1a). Si se quiere, va solo en la primera visita, con la marca `agora-portada` que ya existe.
-- Los textos de la API y del admin que dicen "Asisto" o "van" (archivo 7).
+- "Quiénes van", "Mostrar cuántos van" y el aviso del celular "Mirá quiénes van": se quedan como están.
 - "Encuentros que ya pasaron" en el detalle es el único título de página que no va en tinta: se puede alinear en otro momento.
 
 ## Documentos del proyecto
 
-Al implementar, anotar en las decisiones de la fase 221 lo que cambia respecto del sketch 048: el orden (Encuentros primero), el rótulo "OLIMPO" fuera de la tarjeta, la tarjeta del encuentro de la portada sin fila de rótulo, la línea de Ágora a la vista (Oráculo decidió no tener título, D-22) y los textos "irán" y "Voy".
+Al implementar, anotar en las decisiones de la fase 221 lo que cambia respecto del sketch 048: el orden (Encuentros primero), el rótulo "OLIMPO" fuera de la tarjeta, la tarjeta del encuentro de la portada sin fila de rótulo, la línea de Ágora a la vista (Oráculo decidió no tener título, D-22) y los textos "irán" y "Voy" (una sola palabra para el botón, sin "Asisto" ni "Yo también").
