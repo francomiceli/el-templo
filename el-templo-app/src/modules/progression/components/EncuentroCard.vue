@@ -4,7 +4,7 @@
      reusa. Todo texto sale de `ENCUENTROS_COPY` y sus funciones (D-25). Sin azul; el dorado se usa solo
      en la ficha de Aura del botón de anotarse (sketch 047, que reemplazó al "+N" de fondo del pie de la
      220.1): la tarjeta de Ágora (fase 221, D-11) lo hereda. Fase 221: dos props para Ágora (`context`,
-     `isNew`). La etiqueta de Aura de la primera línea no existe: el Aura va en la ficha del botón. -->
+     `isNew`; en el aspecto de Mi Templo la marca "Nuevo" va al lado del título). La etiqueta de Aura de la primera línea no existe: el Aura va en la ficha del botón. -->
 <template>
   <article
     class="enc-card"
@@ -27,7 +27,7 @@
     <div class="enc-card__head">
       <span class="enc-card__lead">
         <span class="enc-card__kicker">{{ kicker }}</span>
-        <template v-if="isNew">
+        <template v-if="isNew && context === 'agora'">
           <NoveltyDot />
           <span class="enc-card__new" aria-hidden="true">{{ AGORA_COPY.newLabel }}</span>
         </template>
@@ -39,6 +39,8 @@
         </span>
         <span v-else class="enc-card__when">{{ distance }}</span>
       </template>
+      <!-- La tarjeta se abre para ver más: el chevron, a la derecha de "En N días" (decorativo). -->
+      <q-icon name="chevron_right" size="18px" class="enc-card__chev" aria-hidden="true" />
     </div>
 
     <div class="enc-card__body">
@@ -51,7 +53,15 @@
       </div>
 
       <div class="enc-card__info">
-        <h3 class="enc-card__title">{{ encuentro.title }}</h3>
+        <div class="enc-card__headline">
+          <h3 class="enc-card__title">{{ encuentro.title }}</h3>
+          <!-- Sketch 048: en la portada de Ágora (aspecto de Mi Templo) el rótulo, "Nuevo" y "En 17 días" no entran
+               en un renglón en 360 px: la marca va al lado del título. -->
+          <span v-if="isNew && context === 'mi-templo'" class="enc-card__tag">
+            <NoveltyDot />
+            <span class="enc-card__new" aria-hidden="true">{{ AGORA_COPY.newLabel }}</span>
+          </span>
+        </div>
         <p class="enc-card__date">{{ dateLine }}</p>
         <p v-if="previousPlace || placeName" class="enc-card__place">
           <q-icon name="place" size="16px" aria-hidden="true" />
@@ -292,6 +302,39 @@ $notice-cancel-line: #ecc9c5;
     line-height: 16px;
     color: $pd-ink;
     white-space: nowrap;
+  }
+
+  // Título y, si el encuentro es nuevo (portada de Ágora), la marca "Nuevo" al lado.
+  &__headline {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  &__headline &__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // El punto trae su margen izquierdo de 8 px: acá no hace falta (el aire lo da el `gap`).
+  &__tag {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-top: 3px;
+    line-height: 16px;
+
+    :deep(.novelty-dot) {
+      margin-left: 0;
+    }
+  }
+
+  // Chevron del encabezado: pegado a la derecha, tras la distancia (en Mi Templo) o solo (en Ágora).
+  &__chev {
+    flex: none;
+    // 18 px de ícono en una línea de 16: no hace más alto el encabezado.
+    margin: -1px 0 -1px -4px;
+    color: $pd-terra-ink;
   }
 
   &__when {

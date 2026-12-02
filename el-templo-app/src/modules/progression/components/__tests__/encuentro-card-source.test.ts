@@ -221,7 +221,7 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
   })
 
   it('"Nuevo": NoveltyDot y la palabra, solo con isNew, y la palabra visible va aria-hidden', () => {
-    const block = templateBlock(headTemplate(), 'v-if="isNew"')
+    const block = templateBlock(headTemplate(), `v-if="isNew && context === 'agora'"`)
     expect(block).toContain('<NoveltyDot />')
     expect(block).toContain('{{ AGORA_COPY.newLabel }}')
     const word = openingTag(block, 'class="enc-card__new"')
@@ -231,6 +231,36 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(CARD.script).toMatch(
       /import \{[^}]*\bAGORA_COPY\b[^}]*\} from 'src\/constants\/agora-copy'/,
     )
+  })
+
+  it('el encabezado termina en un chevron decorativo a la derecha de "En N días", en los dos contextos', () => {
+    const head = headTemplate()
+    const chev = openingTag(head, 'class="enc-card__chev"')
+    expect(chev).toContain('name="chevron_right"')
+    expect(chev).toContain('size="18px"')
+    expect(chev).toContain('aria-hidden="true"')
+    // Fuera de la condición del contexto (sale en Mi Templo y en Ágora) y después de la distancia.
+    expect(head.indexOf('class="enc-card__chev"')).toBeGreaterThan(head.indexOf('{{ distance }}'))
+    expect(head.replace(templateBlock(head, `v-if="context === 'mi-templo'"`), '')).toContain(
+      'enc-card__chev',
+    )
+    const at = CARD.style.indexOf('&__chev {')
+    expect(at).toBeGreaterThanOrEqual(0)
+    expect(CARD.style.slice(at, CARD.style.indexOf('}', at))).toContain('color: $pd-terra-ink')
+  })
+
+  it('sketch 048: en el aspecto de Mi Templo la marca "Nuevo" va al lado del título, no en la cabecera', () => {
+    const at = CARD.template.indexOf('class="enc-card__headline"')
+    expect(at).toBeGreaterThanOrEqual(0)
+    const headline = CARD.template.slice(at, CARD.template.indexOf('class="enc-card__date"'))
+    expect(headline).toContain('<h3 class="enc-card__title">{{ encuentro.title }}</h3>')
+    const tag = openingTag(headline, 'class="enc-card__tag"')
+    expect(tag).toContain(`v-if="isNew && context === 'mi-templo'"`)
+    expect(headline).toContain('<NoveltyDot />')
+    expect(headline).toContain('{{ AGORA_COPY.newLabel }}')
+    // Con la marca en un solo lugar a la vez: la cabecera la dibuja solo en Ágora.
+    expect(headTemplate()).toContain(`isNew && context === 'agora'`)
+    expect(CARD.template.match(/<NoveltyDot\b/g) ?? []).toHaveLength(2)
   })
 
   it('la primera línea no lleva Aura (Ajuste 1 del orquestador: el Aura va de fondo en Asisto)', () => {
