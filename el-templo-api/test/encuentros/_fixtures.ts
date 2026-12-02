@@ -235,6 +235,10 @@ export interface SeedEncuentroOpts {
   notifyOnPublish?: boolean;
   title?: string;
   createdAt?: Date;
+  /** Migración 0371: por defecto true (se ve el número). */
+  showGoingCount?: boolean;
+  linkUrl?: string | null;
+  linkLabel?: string | null;
 }
 
 /**
@@ -278,6 +282,9 @@ export async function seedEncuentro(
           branchId: opts.branchId === undefined ? branch.id : opts.branchId,
           placeName: opts.placeName ?? null,
           capacity: opts.capacity ?? null,
+          showGoingCount: opts.showGoingCount ?? true,
+          linkUrl: opts.linkUrl ?? null,
+          linkLabel: opts.linkLabel ?? null,
           scopeBranchIds: opts.scopeBranchIds ?? [branch.id],
           country: opts.country ?? "AR",
           timezone,

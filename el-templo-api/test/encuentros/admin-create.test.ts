@@ -1546,3 +1546,192 @@ describe("Fase 221: país del encuentro", () => {
     expect((JSON.parse(detail.body) as { country: string }).country).toBe("ES");
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// "Mostrar cuántos van" y enlace externo (migración 0371)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
+  async function created(payload: object) {
+    const res = await post(owner, payload);
+    expect(res.statusCode).toBe(201);
+    const { groupId } = JSON.parse(res.body) as { groupId: number };
+    return encuentroRows(groupId);
+  }
+
+  it("(m1) sin mandar nada: se muestra el número y no hay enlace", async () => {
+    const rows = await created(validCreateBody(branchA, {}, tz));
+
+    expect(rows[0].showGoingCount).toBe(true);
+    expect(rows[0].linkUrl).toBeNull();
+    expect(rows[0].linkLabel).toBeNull();
+  });
+
+  it("(m2) sin cupo, showGoingCount false se guarda en todas las fechas", async () => {
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          showGoingCount: false,
+          capacity: null,
+          dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)],
+        },
+        tz,
+      ),
+    );
+
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.showGoingCount)).toEqual([false, false]);
+  });
+
+  it("(m3) con cupo el servidor guarda true aunque el cuerpo mande false", async () => {
+    const rows = await created(
+      validCreateBody(branchA, { capacity: 20, showGoingCount: false }, tz),
+    );
+
+    expect(rows[0].capacity).toBe(20);
+    expect(rows[0].showGoingCount).toBe(true);
+  });
+
+  it("(m4) en un reservable (el cupo es el del horario) también se guarda true", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 3,
+      startTime: "19:30",
+    });
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          mode: "reservable",
+          scheduleId: schedule.scheduleId,
+          dates: [nextWeekday(3)],
+          showGoingCount: false,
+        },
+        tz,
+      ),
+    );
+
+    expect(rows[0].showGoingCount).toBe(true);
+  });
+
+  it("(m5) el enlace y el texto se guardan recortados en cada fecha", async () => {
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          linkUrl: "  https://venti.com.ar/evento/123  ",
+          linkLabel: "  Comprar entradas  ",
+          dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)],
+        },
+        tz,
+      ),
+    );
+
+    for (const row of rows) {
+      expect(row.linkUrl).toBe("https://venti.com.ar/evento/123");
+      expect(row.linkLabel).toBe("Comprar entradas");
+    }
+  });
+
+  it("(m6) enlace y texto vacíos pasan a null", async () => {
+    const rows = await created(
+      validCreateBody(branchA, { linkUrl: "   ", linkLabel: "" }, tz),
+    );
+
+    expect(rows[0].linkUrl).toBeNull();
+    expect(rows[0].linkLabel).toBeNull();
+  });
+
+  it("(m7) un enlace http:// da 400 y no guarda nada", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { linkUrl: "http://venti.com.ar/evento" }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(m8) javascript:, sin esquema o una URL inválida dan 400", async () => {
+    for (const linkUrl of [
+      "javascript:alert(1)",
+      "venti.com.ar/evento",
+      "https://",
+      "https://exa mple.com",
+      "ftp://venti.com.ar",
+    ]) {
+      const res = await post(owner, validCreateBody(branchA, { linkUrl }, tz));
+      expect(res.statusCode, linkUrl).toBe(400);
+    }
+    expect(await allEncuentros()).toHaveLength(0);
+  });
+
+  it("(m9) el enlace de 501 letras da 400 y el de 500 se acepta", async () => {
+    const prefix = "https://venti.com.ar/";
+    const ok = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { linkUrl: prefix + "a".repeat(500 - prefix.length) },
+        tz,
+      ),
+    );
+    expect(ok.statusCode).toBe(201);
+
+    const tooLong = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { linkUrl: prefix + "a".repeat(501 - prefix.length) },
+        tz,
+      ),
+    );
+    expect(tooLong.statusCode).toBe(400);
+  });
+
+  it("(m10) el texto del botón de 41 letras da 400 y el de 40 se acepta", async () => {
+    const ok = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { linkUrl: "https://venti.com.ar/x", linkLabel: "a".repeat(40) },
+        tz,
+      ),
+    );
+    expect(ok.statusCode).toBe(201);
+
+    const tooLong = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        { linkUrl: "https://venti.com.ar/x", linkLabel: "a".repeat(41) },
+        tz,
+      ),
+    );
+    expect(tooLong.statusCode).toBe(400);
+  });
+
+  it("(m11) el detalle del admin devuelve los tres campos nuevos", async () => {
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          showGoingCount: false,
+          linkUrl: "https://venti.com.ar/evento",
+          linkLabel: "Entradas",
+        },
+        tz,
+      ),
+    );
+
+    const res = await get(owner, `${BASE}/${rows[0].id}`);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      showGoingCount: false,
+      linkUrl: "https://venti.com.ar/evento",
+      linkLabel: "Entradas",
+    });
+  });
+});

@@ -33,6 +33,12 @@ export interface CreateEncuentroBody {
   title: string;
   description: string;
   whatToBring?: string | null;
+  /** Enlace externo (por ejemplo comprar entradas): solo https, hasta 500. */
+  linkUrl?: string | null;
+  /** Texto del botón del enlace, hasta 40. Vacío: la app muestra "Comprar entradas". */
+  linkLabel?: string | null;
+  /** Solo sin cupo: false oculta el número a los alumnos. Con cupo se guarda true. */
+  showGoingCount?: boolean;
   mode: EncuentroMode;
   scheduleId?: number | null;
   capacity?: number | null;
@@ -61,6 +67,9 @@ export type UpdateEncuentroBody = Partial<
     | "title"
     | "description"
     | "whatToBring"
+    | "linkUrl"
+    | "linkLabel"
+    | "showGoingCount"
     | "startTime"
     | "arrivalTime"
     | "placeBranchId"
@@ -105,6 +114,9 @@ export interface AdminAttendeesView {
 export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   description: string;
   whatToBring: string | null;
+  linkUrl: string | null;
+  linkLabel: string | null;
+  showGoingCount: boolean;
   coverKind: "dibujo" | "foto";
   coverKey: string | null;
   coverUrl: string | null;
@@ -189,6 +201,10 @@ export interface MemberEncuentro {
   title: string;
   description: string;
   whatToBring: string | null;
+  linkUrl: string | null;
+  linkLabel: string | null;
+  /** false: el alumno ve las caras y "van" sin el número. Con cupo siempre true. */
+  showGoingCount: boolean;
   cover: { kind: "dibujo" | "foto"; key: string | null; url: string | null };
   date: string;
   startTime: string;
@@ -285,6 +301,9 @@ const detailProperties = {
   ...summaryProperties,
   description: { type: "string" },
   whatToBring: nullableString,
+  linkUrl: nullableString,
+  linkLabel: nullableString,
+  showGoingCount: { type: "boolean" },
   coverKind: { type: "string", enum: ["dibujo", "foto"] },
   coverKey: nullableString,
   coverUrl: nullableString,
@@ -412,6 +431,9 @@ export const adminCreateSchema = {
       title: { type: "string", maxLength: 80 },
       description: { type: "string", maxLength: 600 },
       whatToBring: { type: ["string", "null"], maxLength: 200 },
+      linkUrl: { type: ["string", "null"], maxLength: 500 },
+      linkLabel: { type: ["string", "null"], maxLength: 40 },
+      showGoingCount: { type: "boolean" },
       mode: { type: "string", enum: ["asisto", "reservable"] },
       scheduleId: nullableInt,
       capacity: { type: ["integer", "null"], minimum: 1, maximum: 999 },
@@ -463,6 +485,9 @@ export const adminUpdateSchema = {
       title: { type: "string", maxLength: 80 },
       description: { type: "string", maxLength: 600 },
       whatToBring: { type: ["string", "null"], maxLength: 200 },
+      linkUrl: { type: ["string", "null"], maxLength: 500 },
+      linkLabel: { type: ["string", "null"], maxLength: 40 },
+      showGoingCount: { type: "boolean" },
       date: { type: "string", pattern: DATE_PATTERN },
       startTime: { type: "string", pattern: TIME_PATTERN },
       arrivalTime: { type: ["string", "null"], pattern: TIME_PATTERN },
@@ -694,6 +719,9 @@ const memberEncuentroProperties = {
   title: { type: "string" },
   description: { type: "string" },
   whatToBring: nullableString,
+  linkUrl: nullableString,
+  linkLabel: nullableString,
+  showGoingCount: { type: "boolean" },
   cover: strictObject({
     kind: { type: "string", enum: ["dibujo", "foto"] },
     key: nullableString,

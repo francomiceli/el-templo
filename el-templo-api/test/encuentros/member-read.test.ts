@@ -664,6 +664,103 @@ describe("lecturas del alumno — reservable", () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// "Mostrar cuántos van" y enlace externo (migración 0371)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("lecturas del alumno — mostrar cuántos van y enlace externo", () => {
+  it("(m1) por defecto se muestra el número y no hay enlace", async () => {
+    const seed = await seedEncuentro(app);
+    const viewer = await newMember();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+
+    expect(view.showGoingCount).toBe(true);
+    expect(view.linkUrl).toBeNull();
+    expect(view.linkLabel).toBeNull();
+  });
+
+  it("(m2) sin cupo y con el número oculto lo devuelve false, en el detalle y en /next, sin esconder los datos", async () => {
+    const seed = await seedEncuentro(app, {
+      capacity: null,
+      showGoingCount: false,
+    });
+    const id = seed.encuentroIds[0];
+    const viewer = await newMember();
+    const other = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: other.id,
+      status: "asiste",
+    });
+
+    const view = await detail(viewer.token, id);
+    expect(view.showGoingCount).toBe(false);
+    // El servidor sigue mandando el número: lo que se oculta es de la pantalla.
+    expect(view.goingCount).toBe(1);
+    expect((await next(viewer.token))?.showGoingCount).toBe(false);
+  });
+
+  it("(m3) con cupo se devuelve true aunque la fila tenga false", async () => {
+    const seed = await seedEncuentro(app, {
+      capacity: 10,
+      showGoingCount: false,
+    });
+    const viewer = await newMember();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+
+    expect(view.showGoingCount).toBe(true);
+  });
+
+  it("(m4) un reservable (cupo del horario) devuelve true aunque la fila tenga false", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 2,
+      maxCapacity: 12,
+    });
+    const seed = await seedEncuentro(app, {
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      dates: [addDays(localToday(tz), 3)],
+      showGoingCount: false,
+    });
+    const viewer = await memberWithPlan();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+
+    expect(view.capacity).toBe(12);
+    expect(view.showGoingCount).toBe(true);
+  });
+
+  it("(m5) devuelve el enlace y el texto del botón", async () => {
+    const seed = await seedEncuentro(app, {
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Entradas",
+    });
+    const viewer = await newMember();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+    const card = await next(viewer.token);
+
+    expect(view.linkUrl).toBe("https://venti.com.ar/evento/9");
+    expect(view.linkLabel).toBe("Entradas");
+    expect(card?.linkUrl).toBe("https://venti.com.ar/evento/9");
+  });
+
+  it("(m6) un enlace que no es https (fila vieja o escrita a mano) no sale al alumno", async () => {
+    const seed = await seedEncuentro(app, {
+      linkUrl: "javascript:alert(1)",
+      linkLabel: "Entradas",
+    });
+    const viewer = await newMember();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+
+    expect(view.linkUrl).toBeNull();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
 // 404 indistinguible (T-219-25)
 // ═══════════════════════════════════════════════════════════════════════════
 

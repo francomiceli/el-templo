@@ -87,6 +87,7 @@ import {
   validateEncuentroDates,
   validateTimes,
   type CoverKey,
+  type EncuentroMode,
 } from "./rules";
 import type {
   AdminEncuentroDetail,
@@ -148,6 +149,56 @@ function cleanWhatToBring(value: string | null | undefined): string | null {
     throw new BadRequestError("Lo que hay que llevar es demasiado largo.");
   }
   return whatToBring;
+}
+
+/** Enlace externo: opcional, solo https, hasta 500 y una URL de verdad. */
+export function cleanLinkUrl(value: string | null | undefined): string | null {
+  const url = cleanOptional(value);
+  if (url === null) return null;
+  if (url.length > 500) {
+    throw new BadRequestError("El enlace es demasiado largo.");
+  }
+  let parsed: URL | null = null;
+  try {
+    parsed = new URL(url);
+  } catch {
+    parsed = null;
+  }
+  if (
+    parsed === null ||
+    parsed.protocol !== "https:" ||
+    !/^https:\/\//i.test(url) ||
+    parsed.hostname === ""
+  ) {
+    throw new BadRequestError(
+      "El enlace tiene que ser una dirección que empiece con https://.",
+    );
+  }
+  return url;
+}
+
+/** Texto del botón del enlace: opcional, hasta 40 letras. */
+export function cleanLinkLabel(
+  value: string | null | undefined,
+): string | null {
+  const label = cleanOptional(value);
+  if (label !== null && label.length > 40) {
+    throw new BadRequestError("El texto del botón es demasiado largo.");
+  }
+  return label;
+}
+
+/**
+ * "Mostrar cuántos van" solo existe sin cupo: con cupo (propio o, en un
+ * reservable, el del horario) el número se ve siempre y se guarda `true`.
+ */
+export function normalizeShowGoingCount(
+  requested: boolean | undefined,
+  capacity: number | null,
+  mode: EncuentroMode,
+): boolean {
+  if (capacity !== null || mode === "reservable") return true;
+  return requested ?? true;
 }
 
 /** Cupo de un encuentro "Asisto": entero de 1 a 999. */
@@ -249,6 +300,8 @@ export class EncuentrosAdminService {
     const title = cleanTitle(body.title);
     const description = cleanDescription(body.description);
     const whatToBring = cleanWhatToBring(body.whatToBring);
+    const linkUrl = cleanLinkUrl(body.linkUrl);
+    const linkLabel = cleanLinkLabel(body.linkLabel);
     if (
       !Number.isInteger(body.auraAmount) ||
       body.auraAmount < AURA_MIN ||
@@ -301,6 +354,12 @@ export class EncuentrosAdminService {
 
     const timesError = validateTimes(startTime, arrivalTime);
     if (timesError) throw new BadRequestError(timesError);
+
+    const showGoingCount = normalizeShowGoingCount(
+      body.showGoingCount,
+      capacity,
+      mode,
+    );
 
     const info = await branchInfo(
       this.db,
@@ -377,6 +436,8 @@ export class EncuentrosAdminService {
             title,
             description,
             whatToBring,
+            linkUrl,
+            linkLabel,
             coverKind: body.coverKind,
             coverKey,
             coverUrl,
@@ -387,6 +448,7 @@ export class EncuentrosAdminService {
             placeName,
             placeAddress,
             capacity,
+            showGoingCount,
             // Ya no se usa para decidir nada (221 D-22): la columna se conserva.
             scopeBranchIds: [],
             country,
@@ -566,6 +628,12 @@ export class EncuentrosAdminService {
       if (body.whatToBring !== undefined) {
         changes.whatToBring = cleanWhatToBring(body.whatToBring);
       }
+      if (body.linkUrl !== undefined) {
+        changes.linkUrl = cleanLinkUrl(body.linkUrl);
+      }
+      if (body.linkLabel !== undefined) {
+        changes.linkLabel = cleanLinkLabel(body.linkLabel);
+      }
       if (
         body.coverKind !== undefined ||
         body.coverKey !== undefined ||
@@ -671,6 +739,15 @@ export class EncuentrosAdminService {
           capacity = wanted;
           changes.capacity = capacity;
         }
+      }
+
+      // "Mostrar cuántos van": con cupo (el que quedó tras este cambio) siempre true.
+      if (body.showGoingCount !== undefined || body.capacity !== undefined) {
+        changes.showGoingCount = normalizeShowGoingCount(
+          body.showGoingCount ?? e.showGoingCount,
+          capacity,
+          mode,
+        );
       }
 
       // Fecha.
@@ -942,6 +1019,8 @@ export class EncuentrosAdminService {
             title: e.title,
             description: e.description,
             whatToBring: e.whatToBring,
+            linkUrl: e.linkUrl,
+            linkLabel: e.linkLabel,
             coverKind: e.coverKind,
             coverKey: e.coverKey,
             coverUrl: e.coverUrl,
@@ -952,6 +1031,7 @@ export class EncuentrosAdminService {
             placeName: e.placeName,
             placeAddress: e.placeAddress,
             capacity: e.capacity,
+            showGoingCount: e.showGoingCount,
             // Ya no se usa para decidir nada (221 D-22): la columna se conserva.
             scopeBranchIds: [],
             country: e.country,
@@ -1174,6 +1254,9 @@ export class EncuentrosAdminService {
       ...summary,
       description: e.description,
       whatToBring: e.whatToBring,
+      linkUrl: e.linkUrl,
+      linkLabel: e.linkLabel,
+      showGoingCount: e.showGoingCount,
       coverKind: e.coverKind,
       coverKey: e.coverKey,
       coverUrl: e.coverUrl,

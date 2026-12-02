@@ -77,6 +77,9 @@ export const encuentros = mysqlTable(
     title: varchar("title", { length: 80 }).notNull(),
     description: varchar("description", { length: 600 }).notNull(),
     whatToBring: varchar("what_to_bring", { length: 200 }),
+    // Migración 0371: enlace externo (solo https) y texto del botón.
+    linkUrl: varchar("link_url", { length: 500 }),
+    linkLabel: varchar("link_label", { length: 40 }),
     coverKind: mysqlEnum("cover_kind", ["dibujo", "foto"])
       .default("dibujo")
       .notNull(),
@@ -94,6 +97,9 @@ export const encuentros = mysqlTable(
     placeAddress: varchar("place_address", { length: 120 }),
     // D-06: NULL = sin cupo.
     capacity: int("capacity"),
+    // Migración 0371: false = el alumno ve las caras y "van" sin el número.
+    // Solo vale sin cupo: con cupo el servidor guarda true.
+    showGoingCount: boolean("show_going_count").default(true).notNull(),
     // 219 D-11: sedes convocadas. Sin lectores desde la fase 221 (D-22); se
     // conserva la columna (DP-9).
     scopeBranchIds: json("scope_branch_ids").$type<number[]>().notNull(),

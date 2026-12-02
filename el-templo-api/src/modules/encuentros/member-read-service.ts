@@ -121,6 +121,11 @@ interface FacesResult {
   listAvailable: boolean;
 }
 
+/** Solo un enlace https se entrega al alumno (doble control: la app también lo revisa). */
+function safeLinkUrl(url: string | null): string | null {
+  return url !== null && /^https:\/\//i.test(url) ? url : null;
+}
+
 /**
  * Todo lo que hace falta para armar uno o varios encuentros, leído una sola vez
  * (`loadViewContext`). Los mapas van por id de fecha, salvo `datesByGroup` (id de
@@ -722,6 +727,12 @@ export class EncuentrosMemberReadService {
       title: encuentro.title,
       description: encuentro.description,
       whatToBring: encuentro.whatToBring,
+      // Solo se dibuja un https (doble control con la app).
+      linkUrl: safeLinkUrl(encuentro.linkUrl),
+      linkLabel: encuentro.linkLabel,
+      // Con cupo (el del encuentro o el del horario) el número se ve siempre.
+      showGoingCount:
+        encuentro.showGoingCount || (here?.capacity ?? null) !== null,
       cover: {
         kind: encuentro.coverKind,
         key: encuentro.coverKey,

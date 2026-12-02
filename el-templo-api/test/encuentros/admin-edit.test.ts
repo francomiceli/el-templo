@@ -1491,3 +1491,157 @@ describe("Fase 221 CR-01: el admin que no es dueño solo toca los encuentros de 
     expect(row.status).toBe("activo");
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// "Mostrar cuántos van" y enlace externo al editar (migración 0371)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
+  it("(m1) agrega el enlace y el texto a UNA fecha, y las otras no cambian", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 11)],
+    });
+
+    const res = await patch(owner, encuentroIds[0], {
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Comprar entradas",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Comprar entradas",
+    });
+    const edited = await encuentroRow(encuentroIds[0]);
+    expect(edited.linkUrl).toBe("https://venti.com.ar/evento/9");
+    const sibling = await encuentroRow(encuentroIds[1]);
+    expect(sibling.linkUrl).toBeNull();
+    expect(sibling.linkLabel).toBeNull();
+  });
+
+  it("(m2) mandar null o vacío quita el enlace", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Entradas",
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { linkUrl: null, linkLabel: "  " });
+
+    expect(res.statusCode).toBe(200);
+    const row = await encuentroRow(id);
+    expect(row.linkUrl).toBeNull();
+    expect(row.linkLabel).toBeNull();
+  });
+
+  it("(m3) http://, texto de 41 letras o URL inválida dan 400 y no cambian nada", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      linkUrl: "https://venti.com.ar/evento/9",
+    });
+    const id = encuentroIds[0];
+
+    for (const payload of [
+      { linkUrl: "http://venti.com.ar/evento" },
+      { linkUrl: "no es una url" },
+      { linkLabel: "a".repeat(41) },
+    ]) {
+      const res = await patch(owner, id, payload);
+      expect(res.statusCode, JSON.stringify(payload)).toBe(400);
+    }
+    expect((await encuentroRow(id)).linkUrl).toBe(
+      "https://venti.com.ar/evento/9",
+    );
+  });
+
+  it("(m4) sin cupo se puede ocultar y volver a mostrar el número", async () => {
+    const { encuentroIds } = await seedEncuentro(app, { capacity: null });
+    const id = encuentroIds[0];
+
+    const hide = await patch(owner, id, { showGoingCount: false });
+    expect(hide.statusCode).toBe(200);
+    expect(hide.json()).toMatchObject({ showGoingCount: false });
+    expect((await encuentroRow(id)).showGoingCount).toBe(false);
+
+    const show = await patch(owner, id, { showGoingCount: true });
+    expect(show.statusCode).toBe(200);
+    expect((await encuentroRow(id)).showGoingCount).toBe(true);
+  });
+
+  it("(m5) con cupo el servidor guarda true aunque el cuerpo mande false", async () => {
+    const { encuentroIds } = await seedEncuentro(app, { capacity: 10 });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { showGoingCount: false });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ showGoingCount: true });
+    expect((await encuentroRow(id)).showGoingCount).toBe(true);
+  });
+
+  it("(m6) ponerle cupo a un encuentro con el número oculto lo vuelve a mostrar", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      capacity: null,
+      showGoingCount: false,
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { capacity: 15 });
+
+    expect(res.statusCode).toBe(200);
+    const row = await encuentroRow(id);
+    expect(row.capacity).toBe(15);
+    expect(row.showGoingCount).toBe(true);
+  });
+
+  it("(m7) ocultar y quitar el cupo en el mismo pedido deja el número oculto", async () => {
+    const { encuentroIds } = await seedEncuentro(app, { capacity: 15 });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, {
+      capacity: null,
+      showGoingCount: false,
+    });
+
+    expect(res.statusCode).toBe(200);
+    const row = await encuentroRow(id);
+    expect(row.capacity).toBeNull();
+    expect(row.showGoingCount).toBe(false);
+  });
+
+  it("(m8) un reservable guarda true aunque se mande false", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 3,
+    });
+    const { encuentroIds } = await seedEncuentro(app, {
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      dates: [nextWeekday(3)],
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { showGoingCount: false });
+
+    expect(res.statusCode).toBe(200);
+    expect((await encuentroRow(id)).showGoingCount).toBe(true);
+  });
+
+  it("(m9) sumar fechas copia el número oculto y el enlace", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      showGoingCount: false,
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Entradas",
+    });
+
+    const res = await addDatesReq(owner, encuentroIds[0], [
+      addDays(today(), 20),
+    ]);
+
+    expect(res.statusCode).toBe(201);
+    const [copyId] = (res.json() as { encuentroIds: number[] }).encuentroIds;
+    const copy = await encuentroRow(copyId);
+    expect(copy.showGoingCount).toBe(false);
+    expect(copy.linkUrl).toBe("https://venti.com.ar/evento/9");
+    expect(copy.linkLabel).toBe("Entradas");
+  });
+});
