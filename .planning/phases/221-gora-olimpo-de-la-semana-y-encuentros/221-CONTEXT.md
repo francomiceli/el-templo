@@ -207,3 +207,22 @@ Relevado el 2026-12-01 en el worktree `et-comunidad-2`.
 
 *Phase: 221-agora-olimpo-de-la-semana-y-encuentros*
 *Context gathered: 2026-12-01*
+
+---
+
+## Cambios de decisiones por la portada de Ágora (sketch 048, 2026-12-02)
+
+Franco eligió la **variante D** del sketch 048 (`.planning/sketches/048-portada-de-agora/`). Ágora pasa a tener una portada y dos pantallas de detalle (`/agora`, `/agora/olimpo`, `/agora/encuentros`). Cambian cinco decisiones de esta fase; las demás siguen como están (empates y numeración D-06, D-07, D-14; las tres tablas D-09, D-10, D-29; sedes D-11, D-12; períodos D-16; la "i" D-18; el punto de la barra D-24; la palabra "ranking" sigue sin aparecer).
+
+- **D-28 (cambia el armado):** la portada lleva arriba la tarjeta del Olimpo del mes y debajo el próximo encuentro (la tarjeta de Mi Templo, **siempre el más cercano en fecha**, aunque otro más adelante sea "Nuevo"). La lista de 10, las tablas, las sedes, los períodos y la "i" pasan a `/agora/olimpo`; la fila de encuentros y los que ya pasaron, a `/agora/encuentros` (las tarjetas una debajo de la otra). La portada tiene 4 controles como mucho y ningún selector.
+- **D-15 (cambia la fila propia):** la portada suma "a cuánto estás del puesto de arriba" ("Estás a 2 de Aura del puesto de arriba"). Es solo un número: nunca nombra a quien está arriba. Para eso la API manda `board.me.above: { rank, aura } | null` (el puesto distinto inmediatamente superior; `null` si va primero o no tiene puesto). La fila propia fija del detalle sigue como era.
+- **D-17 (cambia el cartel del oculto):** el título pasa de "El Olimpo de la semana" a **"El Olimpo de El Templo"** (la portada habla del mes). En la portada el cartel va dentro de la misma tarjeta terracota, **sin número**: el alumno oculto no ve su Aura del mes y no se agregó ningún dato a la API para eso. Menores y alumnos sin plan, igual: solo el cartel (el del menor sin botón).
+- **D-20 (cambia a dónde abre el aviso del lunes):** abre directo `/agora/olimpo` en la tabla de la semana, la semana pasada y todas las sedes. No pasa por la portada: la ruta `/agora` redirige esa dirección exacta (`parseAgoraDeepLink`) antes de montarse. Ese ingreso no marca "visto" el punto de la barra (la pantalla no muestra encuentros).
+- **D-25 (cambia dónde van los pasados):** los encuentros que ya pasaron pasan al final de `/agora/encuentros`. En la portada solo hay un enlace ("Ver los N encuentros", o "Encuentros que ya pasaron" si no hay próximos o hay uno solo).
+
+Detalles que quedaron decididos con la D:
+
+- **Sin foto:** el círculo de las iniciales va en marfil con las iniciales en terracota, solo dentro de la tarjeta del Olimpo (`MemberAvatar tone="ivory"`). El avatar del resto de la app no cambia.
+- **"Nuevo" en 360 px:** el rótulo, "Nuevo", "En N días" y el chevron no entran en un renglón (medido: tampoco en 390 con "En 24 días"). En el aspecto de Mi Templo la marca va al lado del título del encuentro; en la fila de Ágora sigue junto al rótulo.
+- **Una sola llamada del Olimpo para la portada** (`tabla=mes&periodo=esta`, la sede la elige el servidor). El panel del detalle ya no reinicia el store al montarse: lo reinicia la portada, así el detalle abre con lo ya pedido y cada entrada a Ágora sigue arrancando en lo que elige el servidor (Propuesta 23).
+- **Primera visita:** marca guardada en el teléfono (`useTipsSeenStorage`, clave `agora-portada`, por alumno); la segunda frase de "tu lugar" explica de dónde sale el Aura y no vuelve a salir.
