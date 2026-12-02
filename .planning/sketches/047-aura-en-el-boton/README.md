@@ -19,6 +19,30 @@ Pedido de Franco: la pastilla de confirmado dice **"Sumaste ✦5"** en vez de "V
 - **A favor**: con "Me sumo" el botón conjuga solo ("Me sumo" y después "Sumaste") y es la misma palabra del Aura en toda la app.
 - **Para mirar en la prueba de 5 segundos**: "Sumaste ✦5" dice lo que ganaste, pero no dice tan directo "estás anotado" como "Vas". La segunda parte de la prueba pregunta justo eso ("¿quedaste anotado?"): si no contestan que sí los 5, hay que volver a "Vas" o probar "Te sumaste ✦5".
 
+## Ronda 3 (2026-12-02): "Yo también" en la tarjeta, palabra directa en el encuentro
+
+Idea de Franco: le gusta "Yo también", pero dentro del encuentro pondría otro texto, tipo "Asisto". Está en el sketch y es lo que se ve al abrir (controles "Palabra en la tarjeta" y "En la página (y sin anotados)").
+
+- **Tarjeta** (Mi Templo y Ágora), con anotados: "Yo también". El botón está pegado a las caras y al "132 van": ahí se entiende.
+- **Página del encuentro** (botón ancho, solo, al pie): la palabra directa. Es también el respaldo de la tarjeta cuando todavía no hay anotados: así son dos palabras y no tres.
+- **Confirmado**, igual en los dos lugares: "Sumaste ✦5".
+- **Nombre para el lector de pantalla** en la tarjeta: "Yo también voy. Sumás 5 de Aura" (la palabra sola no dice qué hace).
+
+Las cuatro palabras, a favor y en contra:
+
+| Palabra | A favor | En contra |
+| --- | --- | --- |
+| Asisto | Dice sola qué pasa al tocar. Igual en Argentina y España. Sirve en cualquier lugar | Suena a planilla: nadie lo dice hablando. No se apoya ni en la gente ni en el Aura |
+| Me sumo | Pertenencia. Es el verbo del Aura y conjuga con "Sumaste ✦5". Se entiende sola | Puede sonar a adherir más que a ir en persona. El doble sentido (me uno / sumo puntos) puede confundir a algunos |
+| Voy | La más corta y la que la gente dice. Es una promesa. Conjuga con "132 van" | Es la palabra de cualquier app. No conjuga con "Sumaste" |
+| Yo también | La única que usa a los demás como motivo: se lee junto con las caras y el contador | Sola no dice qué hace. No existe sin anotados. La más larga. Cambia el día que se anota el primero |
+
+Lo que la idea resuelve: el contexto (la palabra corta va donde hay caras al lado) y la medición (ver "Plan de prueba": queda una sola diferencia entre los grupos).
+
+Lo que queda en contra, medido: a 360 px "Yo también" no entra al lado del contador en A (170 px) ni en C (174 px) y el botón baja a un renglón propio; la tarjeta crece unos 36 px. En B entra (151 px). A 390 y 412 px entra en las tres. Y la misma acción tiene dos nombres según la pantalla.
+
+Palabra directa: "Asisto" mientras dure la prueba (deja una sola diferencia entre los grupos); después se puede probar "Me sumo" en ese lugar.
+
 ## Cómo verlo
 
 Desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/047-aura-en-el-boton/index.html`
@@ -126,13 +150,13 @@ Tres candidatas, las tres iguales en Argentina y en España (ninguna necesita re
 | **Voy** (retadora) | Compromiso | La más corta. Conjuga con lo que la tarjeta ya dice: "132 van", "Voy". El botón igual mide 139 px, porque tiene que entrar "Sumaste ✦5" al confirmar |
 | **Asisto** (la de hoy) | Trámite | Correcta, pero suena a planilla. Es el punto de comparación |
 
-**"Yo también" con anotados y "Me sumo" sin anotados**: está en el selector de palabra para verla. No la llevo a la primera prueba: (1) el mismo botón cambiaría de palabra de un día para otro, cuando se anota el primero; (2) ensucia la medición, porque los encuentros con muchos anotados ya convocan más y no se puede separar la palabra de la gente; (3) es la más larga: a 360 px baja de renglón aun con letra normal (medido: 170 px en A, 174 en C); (4) sola no dice qué hace, y un lector de pantalla la lee sola. Las caras y el "132 van" de al lado ya hacen ese trabajo. Queda para una segunda prueba si "Me sumo" gana.
+**"Yo también"**: en la primera ronda la dejé afuera de la prueba. La ronda 3 (arriba) la retoma con la idea de Franco, que resuelve casi todas las objeciones. Una la retiro: dije que ensuciaba la medición y no es así, porque los dos grupos ven los mismos encuentros con la misma gente anotada.
 
 Nota aparte: "Me prendo" y "Me apunto" quedaron afuera porque cada una sirve en un solo país. La app ya le habla de vos a todos ("Sumás", "Llegá"), también en España: no es tema de este sketch, pero conviene saberlo.
 
 ### Plan de prueba
 
-- **Qué se compara**: "Asisto" contra "Me sumo", con el mismo botón nuevo en los dos grupos. Así se mide la palabra y no el diseño.
+- **Qué se compara** (actualizado en la ronda 3): "Asisto" en todos lados contra "Yo también" en la tarjeta cuando hay anotados (y "Asisto" en la página del encuentro y cuando no hay anotados). El mismo botón nuevo en los dos grupos: así se mide la palabra y no el diseño. La única diferencia entre los grupos es una palabra en un lugar.
 - **Quién ve qué**: mitad y mitad, por alumno y fijo (el mismo alumno ve siempre la misma palabra). El grupo sale de una cuenta sobre el número de alumno hecha en el servidor, con el mismo método que ya usa el experimento de Estirar (`stretch-timing.ts:66`). El servidor manda la palabra junto con el encuentro.
 - **Qué se mide**: de los alumnos que podían anotarse a un encuentro (mismo país, habilitados), qué proporción quedó anotada cuando empezó. Se cuenta el primer encuentro que le tocó a cada alumno durante la prueba (una medición por alumno). De control: la proporción de bajas no tiene que subir (una palabra que anota más gente que después se baja no ganó).
 - **Contra qué línea de base**: no hay, porque los encuentros no salieron a producción. La línea de base es el grupo "Asisto" de la propia prueba. La consulta de abajo sirve para tenerla si se lanza antes sin prueba.

@@ -386,7 +386,7 @@ function face(i) {
 }
 const cover = `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cf" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#24150c"/><stop offset=".6" stop-color="#6a3820"/><stop offset="1" stop-color="#b06e42"/></linearGradient></defs><rect width="400" height="240" fill="url(#cf)"/><circle cx="120" cy="150" r="26" fill="#ffcf8a" opacity=".22"/><circle cx="280" cy="110" r="34" fill="#f3a56b" opacity=".2"/></svg>`
 
-const S = { tab: 'navegar', d: 'A', st: 'invitacion', aura: '5', caso: 'abierto', w: '390', word: 'Me sumo', red: 'normal', rm: 'no', tz: '1' }
+const S = { tab: 'navegar', d: 'A', st: 'invitacion', aura: '5', caso: 'abierto', w: '390', word: 'Yo también', wp: 'Asisto', red: 'normal', rm: 'no', tz: '1' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, val] = kv.split('='); if (k in S && val) S[k] = decodeURIComponent(val) })
 
 const DIRS = {
@@ -404,8 +404,13 @@ const CASOS = {
 }
 const AURA_BASE = 248
 
-/* La palabra: "Yo también" solo si ya hay anotados; si no, "Me sumo". */
-function wordFor(count) { return S.word === 'Yo también' && count <= 0 ? 'Me sumo' : S.word }
+/* La palabra. "Yo también" solo vale en la tarjeta y con anotados a la vista: sin anotados, y en la página del
+   encuentro (donde el botón está solo), va la palabra que dice la acción por sí misma (control "En la página"). */
+function wordFor(count, wide) {
+  const plain = S.wp !== 'igual' ? S.wp : S.word === 'Yo también' ? 'Me sumo' : S.word
+  if (wide) return S.wp !== 'igual' || S.word === 'Yo también' ? plain : S.word
+  return S.word === 'Yo también' && count <= 0 ? plain : S.word
+}
 /* Cuántas veces invita antes de calmarse: escala con el Aura. */
 const inviteTimes = (n) => (n >= 4 ? 3 : n >= 2 ? 2 : 1)
 /* Ritmo del conteo de la ficha: la misma cuenta de useAuraCelebration.ts (1100 ms repartidos, entre 40 y 300 por paso). */
@@ -417,7 +422,7 @@ const lblHtml = (w) => `<span class="lbl"><span class="clip"><span class="roll">
 const capHtml = (n, ghost) => `<span class="cap${ghost ? ' cap--ghost' : ''}"><span class="clip"><span class="lift">+${n}<i class="spark">✦</i></span></span></span>`
 
 function ctaHtml(d, wide) {
-  const n = +S.aura, c = CASOS[S.caso], w = wordFor(c.main)
+  const n = +S.aura, c = CASOS[S.caso], w = wordFor(c.main, wide)
   const cls = (k, extra = '') => `class="cta cta--${k}${wide ? ' cta--wide' : ''}${extra} st-rest"`
   const vars = `style="--n:${Math.max(n, 1)};--inv:${inviteTimes(n)}"`
   if (S.caso === 'lleno') {
@@ -680,8 +685,9 @@ function drawNav() {
   if (S.tab === 'tira') c.push(ctl('Dirección', 'd', [['A', 'A'], ['B', 'B'], ['C', 'C']]))
   if (S.tab === 'navegar' || S.tab === 'tira') {
     c.push(ctl('Aura', 'aura', [['0', '0'], ['1', '1'], ['2', '2'], ['5', '5']]))
-    c.push(ctl('Palabra', 'word', [['Asisto', 'Asisto'], ['Me sumo', 'Me sumo'], ['Voy', 'Voy'], ['Yo también', 'Yo también']]))
+    c.push(ctl(S.tab === 'navegar' ? 'Palabra en la tarjeta' : 'Palabra', 'word', [['Asisto', 'Asisto'], ['Me sumo', 'Me sumo'], ['Voy', 'Voy'], ['Yo también', 'Yo también']]))
   }
+  if (S.tab === 'navegar') c.push(ctl('En la página (y sin anotados)', 'wp', [['igual', 'Igual a la tarjeta'], ['Asisto', 'Asisto'], ['Me sumo', 'Me sumo'], ['Voy', 'Voy']]))
   if (S.tab === 'navegar') {
     c.push(ctl('Caso', 'caso', [['abierto', 'Abierto'], ['cupo', 'Con cupo'], ['vacio', 'Sin anotados'], ['lleno', 'Cupo lleno'], ['reservable', 'Reservable']]))
     c.push(ctl('Ancho', 'w', [['360', '360'], ['390', '390'], ['412', '412']]))
@@ -721,15 +727,19 @@ function draw() {
 }
 
 const PALABRA = `<div class="notes">
-<h2>Las candidatas</h2>
-<table><tr><th>Palabra</th><th>Qué mueve</th><th>Por qué</th><th>Argentina</th><th>España</th></tr>
-<tr><td><span class="w">Me sumo</span><br>recomendada</td><td>Pertenencia</td><td>Es sumarse a algo que ya está pasando. Y es el mismo verbo que la app ya usa para el Aura ("Sumás 5 de Aura", "Sumaste 5 de Aura"): con el número al lado se lee de una, "me sumo y sumo 5".</td><td>Natural</td><td>Natural</td></tr>
-<tr><td><span class="w">Voy</span><br>retadora</td><td>Compromiso</td><td>La más corta. Conjuga con lo que ya dice la tarjeta: "132 van" → "Voy". Decirlo en primera persona es comprometerse.</td><td>Natural</td><td>Natural</td></tr>
-<tr><td><span class="w">Asisto</span><br>la de hoy (control)</td><td>Trámite</td><td>Correcta, pero suena a planilla de asistencia. Es el punto de comparación.</td><td>Formal</td><td>Formal</td></tr>
+<h2>Las cuatro palabras, a favor y en contra</h2>
+<table><tr><th>Palabra</th><th>Qué mueve</th><th>A favor</th><th>En contra</th></tr>
+<tr><td><span class="w">Asisto</span><br>la de hoy</td><td>Trámite</td><td>Dice sola y sin vueltas qué pasa al tocar. Vale igual en Argentina y en España. Sirve en cualquier lugar de la app.</td><td>Suena a planilla: nadie dice "asisto" hablando. No se apoya en nada de lo que la tarjeta muestra (ni en la gente ni en el Aura).</td></tr>
+<tr><td><span class="w">Me sumo</span></td><td>Pertenencia</td><td>Es sumarse a algo que ya está pasando. Es el verbo del Aura en toda la app ("Sumás 5 de Aura") y conjuga con la pastilla nueva: "Me sumo" → "Sumaste ✦5". Se entiende sola.</td><td>"Sumarse" puede sonar a adherir más que a ir en persona: compromete un poco menos que "Voy". El doble sentido (me uno / sumo puntos) a algunos les va a parecer un guiño y a otros los puede confundir.</td></tr>
+<tr><td><span class="w">Voy</span></td><td>Compromiso</td><td>La más corta y la que la gente dice de verdad. Primera persona: es una promesa. Conjuga con "132 van".</td><td>Es la palabra de cualquier app: no tiene nada del Templo ni del Aura. "Voy" → "Sumaste" no conjuga.</td></tr>
+<tr><td><span class="w">Yo también</span></td><td>La gente</td><td>La única que usa a los demás como motivo: se lee junto con las caras y el "132 van" de al lado ("132 van… yo también"). Cálida y coloquial en los dos países.</td><td>Sola no dice qué hace: no sirve donde el botón está solo. No existe sin anotados: necesita una palabra de respaldo. Es la más larga: a 360 px el botón baja a un renglón propio en A y en C. Cambia de palabra el día que se anota el primero.</td></tr>
 </table>
-<p><b>"Yo también" con anotados y "Me sumo" sin anotados:</b> se puede ver en el selector de palabra (con "Sin anotados" el botón cambia solo a "Me sumo"). No la llevo a la primera prueba por cuatro razones: (1) el mismo botón cambiaría de palabra de un día para otro, cuando se anota el primero; (2) la prueba se ensucia: los encuentros con muchos anotados ya convocan más, y no se podría separar el efecto de la palabra del efecto de la gente; (3) es la más larga y a 360 px con letra grande obliga a bajar el botón de renglón; (4) fuera de contexto no dice qué hace ("Yo también… ¿qué?"), y un lector de pantalla la lee sola. Las caras y el "132 van" que están al lado ya hacen ese trabajo. Queda como segunda prueba si "Me sumo" gana.</p>
+<h2>La idea de Franco: "Yo también" en la tarjeta y una palabra directa en el encuentro</h2>
+<p>Resuelve los dos problemas grandes de "Yo también". En la <b>tarjeta</b> (Mi Templo y Ágora) el botón está pegado a las caras y al contador: ahí "Yo también" se entiende. En la <b>página del encuentro</b> el botón está solo, ancho, al pie: ahí va una palabra que diga la acción sola. Y esa misma palabra es el respaldo de la tarjeta cuando todavía no hay anotados, así son dos palabras y no tres. Ya está en el sketch: es lo que se ve al abrir (control "En la página").</p>
+<p><b>Qué palabra directa:</b> "Asisto" es la más explícita y deja la prueba limpia (ver abajo). "Me sumo" es más cálida y conjuga con "Sumaste ✦5". Mi orden: "Asisto" mientras dure la prueba; después, probar "Me sumo".</p>
+<p><b>Lo que queda en contra:</b> a 360 px (los teléfonos más angostos) "Yo también" no entra al lado del contador en A ni en C y el botón baja a un renglón propio; en B entra. Y la misma acción tiene dos nombres según la pantalla; lo compensa que el resultado es el mismo en las dos: "Sumaste ✦5".</p>
 <h2>La prueba</h2>
-<p>El plan completo (qué se mide, cuánta gente hace falta, cómo se apaga y la consulta para la línea de base) está en el <b>README.md</b> de esta carpeta. En corto: mitad de los alumnos ve "Asisto" y la otra mitad "Me sumo", con el mismo botón nuevo; se mide qué proporción de los que podían anotarse se anotó; hoy no hay línea de base porque los encuentros todavía no salieron a producción, así que el grupo "Asisto" es la línea de base.</p>
+<p>Con esta idea la prueba queda más simple que la que había propuesto: mitad de los alumnos ve "Asisto" en todos lados (como hoy) y la otra mitad ve "Yo también" en la tarjeta cuando hay anotados; todo lo demás es igual. Se mide qué proporción de los que podían anotarse se anotó. Me corrijo en una cosa: había dicho que "Yo también" ensuciaba la medición; no es así, porque los dos grupos ven los mismos encuentros con la misma gente anotada. El plan completo está en el <b>README.md</b>.</p>
 </div>`
 
 document.addEventListener('click', (e) => {
