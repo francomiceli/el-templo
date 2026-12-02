@@ -13,6 +13,10 @@ export const ENCUENTROS_COPY = {
 
   // Botones y estados
   attend: 'Asisto',
+  attendToo: 'Yo también',
+  // Botón ya anotado (la cortina salvia): con Aura "Sumaste ✦N", sin Aura "Te sumaste"
+  joinedWithAura: 'Sumaste',
+  joined: 'Te sumaste',
   waitlistCard: 'Lista de espera',
   waitlistPage: 'Anotarme en la lista de espera',
   going: 'Vas',
@@ -142,11 +146,18 @@ export function auraPillBefore(amount: number): string {
 }
 
 /**
- * Fase 220.1 (UI-SPEC §1): nombre accesible del botón Asisto cuando el pie muestra el Aura de fondo.
- * El número de fondo es decorativo (aria-hidden): el dato va acá.
+ * Nombre accesible del botón de anotarse con Aura (sketch 047). Lleva la palabra que se ve: con "Yo también"
+ * dice "Yo también voy. Sumás 5 de Aura"; con "Asisto", "Asisto. Sumás 5 de Aura". El "+N" de la ficha es
+ * decorativo (aria-hidden): el dato va acá.
  */
-export function attendWithAura(amount: number): string {
-  return `${ENCUENTROS_COPY.attend}. Sumás ${amount} de Aura`
+export function attendWithAura(label: string, amount: number): string {
+  const spoken = label === ENCUENTROS_COPY.attendToo ? `${label} voy` : label
+  return `${spoken}. Sumás ${amount} de Aura`
+}
+
+/** Nombre accesible del botón ya anotado: "Vas. Sumaste 5 de Aura" (sin Aura, "Vas"). */
+export function goingWithAura(earned: number): string {
+  return earned > 0 ? `${ENCUENTROS_COPY.going}. Sumaste ${earned} de Aura` : ENCUENTROS_COPY.going
 }
 
 /** Pastilla de Aura ya anotado. */

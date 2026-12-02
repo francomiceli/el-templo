@@ -3,6 +3,7 @@ import {
   allDateChips,
   attendeesSubtitle,
   asistoAuraBackdrop,
+  attendLabel,
   auraPill,
   cardDateLine,
   cardFaceCount,
@@ -11,6 +12,7 @@ import {
   encuentroCtaState,
   errorMessageForCode,
   goingCounter,
+  inviteTimes,
   isGoingCountHidden,
   isHttpsUrl,
   linkButton,
@@ -18,10 +20,13 @@ import {
   mapsUrl,
   mapsUrlFor,
   namesLine,
+  nextCtaPhase,
   otherDateChip,
   pageKicker,
   relativeFutureLabel,
   whoLabel,
+  type CtaEvent,
+  type CtaPhase,
 } from 'src/utils/encuentro-view'
 import {
   ENCUENTROS_COPY,
@@ -32,6 +37,7 @@ import {
   changeDetail,
   datesCountLabel,
   goingLabel,
+  goingWithAura,
   hiddenSheetNotice,
   leaveConfirm,
   leaveSuccess,
@@ -631,14 +637,285 @@ describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
   })
 })
 
-describe('attendWithAura (fase 220.1, nombre accesible del botón Asisto)', () => {
-  it('dice cuánta Aura suma', () => {
-    expect(attendWithAura(3)).toBe('Asisto. Sumás 3 de Aura')
-    expect(attendWithAura(1)).toBe('Asisto. Sumás 1 de Aura')
+describe('attendWithAura (nombre accesible del botón de anotarse)', () => {
+  it('con "Asisto" dice cuánta Aura suma', () => {
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 3)).toBe('Asisto. Sumás 3 de Aura')
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 1)).toBe('Asisto. Sumás 1 de Aura')
+  })
+
+  it('con "Yo también" lo dice como frase: "Yo también voy. Sumás 3 de Aura"', () => {
+    expect(attendWithAura(ENCUENTROS_COPY.attendToo, 3)).toBe('Yo también voy. Sumás 3 de Aura')
   })
 
   it('arranca con lo que se ve escrito en el botón', () => {
-    expect(attendWithAura(2).startsWith(ENCUENTROS_COPY.attend)).toBe(true)
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 2).startsWith(ENCUENTROS_COPY.attend)).toBe(true)
+    expect(attendWithAura(ENCUENTROS_COPY.attendToo, 2).startsWith(ENCUENTROS_COPY.attendToo)).toBe(
+      true,
+    )
+  })
+})
+
+describe('goingWithAura (nombre accesible del botón ya anotado)', () => {
+  it('con Aura ganada la dice; sin Aura queda "Vas"', () => {
+    expect(goingWithAura(5)).toBe('Vas. Sumaste 5 de Aura')
+    expect(goingWithAura(0)).toBe('Vas')
+  })
+})
+
+describe('attendLabel (sketch 047: la palabra del botón)', () => {
+  it('tarjeta con anotados: "Yo también"', () => {
+    expect(attendLabel(make({ goingCount: 12 }), 'card')).toBe('Yo también')
+  })
+
+  it('tarjeta con cupo y anotados: "Yo también" (el contador dice "de 20 lugares")', () => {
+    expect(attendLabel(make({ capacity: 20, goingCount: 14 }), 'card')).toBe('Yo también')
+  })
+
+  it('tarjeta con la cantidad oculta: el contador dice "van", así que "Yo también"', () => {
+    const e = make({ showGoingCount: false, capacity: null, goingCount: 12 })
+    expect(goingCounter(e)).toMatchObject({ main: '', suffix: 'van' })
+    expect(attendLabel(e, 'card')).toBe('Yo también')
+  })
+
+  it('tarjeta sin anotados: "Asisto"', () => {
+    expect(attendLabel(make({ goingCount: 0 }), 'card')).toBe('Asisto')
+  })
+
+  it('tarjeta sin anotados y con la cantidad oculta: "Asisto" (el contador queda vacío)', () => {
+    expect(attendLabel(make({ showGoingCount: false, goingCount: 0 }), 'card')).toBe('Asisto')
+  })
+
+  it('tarjeta con el contador vacío (solo la espera, sin anotados): "Asisto"', () => {
+    const e = make({ goingCount: 0, waitlistCount: 3 })
+    const c = goingCounter(e)
+    expect(c.main === '' && c.suffix === '' && c.waitLine !== null).toBe(true)
+    expect(attendLabel(e, 'card')).toBe('Asisto')
+  })
+
+  it('página con anotados: "Asisto"', () => {
+    expect(attendLabel(make({ goingCount: 12 }), 'page')).toBe('Asisto')
+  })
+
+  it('página sin anotados: "Asisto"', () => {
+    expect(attendLabel(make({ goingCount: 0 }), 'page')).toBe('Asisto')
+  })
+})
+
+describe('inviteTimes (cuántas veces invita la ficha)', () => {
+  it.each([
+    [0, 0],
+    [1, 1],
+    [2, 2],
+    [3, 2],
+    [4, 3],
+    [5, 3],
+    [8, 3],
+    [-1, 0],
+    [-7, 0],
+    [Number.NaN, 0],
+    [Number.POSITIVE_INFINITY, 3],
+  ])('Aura %s: %s', (aura, expected) => {
+    expect(inviteTimes(aura)).toBe(expected)
+  })
+})
+
+describe('nextCtaPhase (máquina de fases del botón)', () => {
+  const rows: Array<{
+    name: string
+    phase: CtaPhase
+    event: CtaEvent
+    going: boolean
+    expected: CtaPhase
+  }> = [
+    {
+      name: 'reposo + toque: recompensa',
+      phase: 'rest',
+      event: 'tap',
+      going: false,
+      expected: 'reward',
+    },
+    {
+      name: 'reposo + llegó anotado de otro lado: anotado, sin animación',
+      phase: 'rest',
+      event: 'going-on',
+      going: true,
+      expected: 'going',
+    },
+    {
+      name: 'recompensa + fin de animación con anotado: anotado',
+      phase: 'reward',
+      event: 'anim-end',
+      going: true,
+      expected: 'going',
+    },
+    {
+      name: 'recompensa + fin de animación sin anotado: sigue esperando al servidor',
+      phase: 'reward',
+      event: 'anim-end',
+      going: false,
+      expected: 'reward',
+    },
+    {
+      name: 'recompensa + el servidor confirmó con la animación en curso: sigue en recompensa',
+      phase: 'reward',
+      event: 'going-on',
+      going: true,
+      expected: 'reward',
+    },
+    {
+      name: 'recompensa + terminó el pedido sin anotado (falló): baja',
+      phase: 'reward',
+      event: 'request-ended',
+      going: false,
+      expected: 'leave',
+    },
+    {
+      name: 'recompensa + terminó el pedido con anotado (salió bien): sigue',
+      phase: 'reward',
+      event: 'request-ended',
+      going: true,
+      expected: 'reward',
+    },
+    {
+      name: 'anotado + el encuentro dejó de ser "vas": baja',
+      phase: 'going',
+      event: 'going-off',
+      going: false,
+      expected: 'leave',
+    },
+    {
+      name: 'baja + fin de animación: reposo',
+      phase: 'leave',
+      event: 'anim-end',
+      going: false,
+      expected: 'rest',
+    },
+    // Un segundo toque o cualquier otra combinación no cambia nada.
+    {
+      name: 'un segundo toque en recompensa no cambia nada',
+      phase: 'reward',
+      event: 'tap',
+      going: false,
+      expected: 'reward',
+    },
+    {
+      name: 'un toque ya anotado no cambia nada',
+      phase: 'going',
+      event: 'tap',
+      going: true,
+      expected: 'going',
+    },
+    {
+      name: 'un toque durante la baja no cambia nada',
+      phase: 'leave',
+      event: 'tap',
+      going: false,
+      expected: 'leave',
+    },
+    {
+      name: 'reposo + terminó un pedido ajeno: reposo',
+      phase: 'rest',
+      event: 'request-ended',
+      going: false,
+      expected: 'rest',
+    },
+    {
+      name: 'reposo + fin de animación: reposo',
+      phase: 'rest',
+      event: 'anim-end',
+      going: false,
+      expected: 'rest',
+    },
+    {
+      name: 'reposo + going-off: reposo',
+      phase: 'rest',
+      event: 'going-off',
+      going: false,
+      expected: 'rest',
+    },
+    {
+      name: 'recompensa + going-off: sigue',
+      phase: 'reward',
+      event: 'going-off',
+      going: false,
+      expected: 'reward',
+    },
+    {
+      name: 'anotado + fin de animación: anotado',
+      phase: 'going',
+      event: 'anim-end',
+      going: true,
+      expected: 'going',
+    },
+    {
+      name: 'anotado + going-on repetido: anotado',
+      phase: 'going',
+      event: 'going-on',
+      going: true,
+      expected: 'going',
+    },
+    {
+      name: 'anotado + terminó un pedido: anotado',
+      phase: 'going',
+      event: 'request-ended',
+      going: true,
+      expected: 'going',
+    },
+    {
+      name: 'baja + going-on: sigue la baja',
+      phase: 'leave',
+      event: 'going-on',
+      going: true,
+      expected: 'leave',
+    },
+    {
+      name: 'baja + going-off: sigue la baja',
+      phase: 'leave',
+      event: 'going-off',
+      going: false,
+      expected: 'leave',
+    },
+    {
+      name: 'baja + terminó un pedido: sigue la baja',
+      phase: 'leave',
+      event: 'request-ended',
+      going: false,
+      expected: 'leave',
+    },
+  ]
+
+  it.each(rows)('$name', ({ phase, event, going, expected }) => {
+    expect(nextCtaPhase(phase, event, going)).toBe(expected)
+  })
+
+  it('recorrido completo: toque, confirma, termina la animación, baja y vuelve al reposo', () => {
+    let phase: CtaPhase = 'rest'
+    phase = nextCtaPhase(phase, 'tap', false)
+    phase = nextCtaPhase(phase, 'going-on', true)
+    expect(phase).toBe('reward')
+    phase = nextCtaPhase(phase, 'anim-end', true)
+    expect(phase).toBe('going')
+    phase = nextCtaPhase(phase, 'going-off', false)
+    expect(phase).toBe('leave')
+    phase = nextCtaPhase(phase, 'anim-end', false)
+    expect(phase).toBe('rest')
+  })
+
+  it('recorrido de la falla: toque, el pedido termina sin anotar, baja y vuelve al reposo', () => {
+    let phase: CtaPhase = 'rest'
+    phase = nextCtaPhase(phase, 'tap', false)
+    phase = nextCtaPhase(phase, 'request-ended', false)
+    expect(phase).toBe('leave')
+    expect(nextCtaPhase(phase, 'anim-end', false)).toBe('rest')
+  })
+
+  it('abrir la pantalla ya anotado no festeja: la fase inicial es "going" y nada la manda a "reward"', () => {
+    // La fase inicial es `going ? 'going' : 'rest'`; con el encuentro ya anotado, el único camino a
+    // "reward" es un toque, que en "going" no hace nada.
+    const initial: CtaPhase = 'going'
+    for (const event of ['tap', 'going-on', 'request-ended', 'anim-end'] as const) {
+      expect(nextCtaPhase(initial, event, true)).toBe('going')
+    }
   })
 })
 

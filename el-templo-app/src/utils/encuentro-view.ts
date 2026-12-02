@@ -320,16 +320,72 @@ export function auraPill(e: MemberEncuentro): string | null {
 }
 
 /**
- * Fase 220.1 (D-09, D-10): el Aura que el pie de la tarjeta muestra de fondo en la zona del botón
- * "Asisto", o null si no corresponde mostrar nada. Solo cuando el botón que se ve es "Asisto" (reusa
- * `encuentroCtaState` a propósito: no puede haber fondo de "Asisto" con otro botón a la vista), el
- * encuentro no es reservable y da más de 0. Se escribe `!(auraAmount > 0)` para que `NaN` también dé
- * null. El número es el Aura real del encuentro (`auraAmount`), nunca uno escrito a mano. La tarjeta
- * de Ágora (fase 221) lo hereda (D-11). `auraPill` es la pastilla de la PÁGINA del encuentro y no cambia.
+ * Fase 220.1 (D-09, D-10), sketch 047: el Aura que lleva la ficha del botón de anotarse, o null si no
+ * corresponde mostrar ninguna. Solo cuando el botón que se ve es "Asisto" (reusa `encuentroCtaState` a
+ * propósito: no puede haber ficha con otro botón a la vista), el encuentro no es reservable y da más de 0.
+ * Se escribe `!(auraAmount > 0)` para que `NaN` también dé null. El número es el Aura real del encuentro
+ * (`auraAmount`), nunca uno escrito a mano. La tarjeta de Ágora (fase 221) lo hereda (D-11). `auraPill` es
+ * la pastilla de la PÁGINA del encuentro y no cambia. (El nombre viene de cuando el número era el fondo
+ * del pie.)
  */
 export function asistoAuraBackdrop(e: MemberEncuentro): number | null {
   if (e.mode === 'reservable' || !(e.auraAmount > 0)) return null
   return encuentroCtaState(e) === 'asisto' ? e.auraAmount : null
+}
+
+// ── Botón de anotarse (sketch 047, "la ficha que te llevás") ────────────────
+
+/**
+ * La palabra del botón de anotarse. "Yo también" solo en la tarjeta y solo si la tarjeta muestra
+ * anotados (el contador tiene texto: con la cantidad oculta dice "van", y también cuenta). Con el pie
+ * vacío o en la página del encuentro, "Asisto".
+ */
+export function attendLabel(e: MemberEncuentro, where: 'card' | 'page'): string {
+  if (where === 'page') return ENCUENTROS_COPY.attend
+  const counter = goingCounter(e)
+  return counter.main !== '' || counter.suffix !== ''
+    ? ENCUENTROS_COPY.attendToo
+    : ENCUENTROS_COPY.attend
+}
+
+/**
+ * Cuántas veces invita la ficha del botón antes de quedarse quieta: 0 sin Aura (o con un valor
+ * inválido), 1 con 1, 2 con 2 o 3, 3 con 4 o más.
+ */
+export function inviteTimes(aura: number): 0 | 1 | 2 | 3 {
+  if (!(aura >= 1)) return 0
+  if (aura < 2) return 1
+  if (aura < 4) return 2
+  return 3
+}
+
+/** Fases del botón de anotarse: reposo, recompensa (apenas soltás), anotado y baja (o falla). */
+export type CtaPhase = 'rest' | 'reward' | 'going' | 'leave'
+export type CtaEvent = 'tap' | 'going-on' | 'going-off' | 'request-ended' | 'anim-end'
+
+/**
+ * Máquina de fases del botón de anotarse. PURA. `going` = el estado del encuentro ya es "vas".
+ *
+ * `going-on` en `reward` no cambia nada: todavía puede estar corriendo la animación. Cuando la animación
+ * ya terminó, el componente avisa `anim-end` (con `going` verdadero) en vez de `going-on`.
+ * Cualquier combinación que no está en la tabla deja la misma fase. La fase inicial es
+ * `going ? 'going' : 'rest'`: abrir la pantalla ya anotado nunca festeja.
+ */
+export function nextCtaPhase(phase: CtaPhase, event: CtaEvent, going: boolean): CtaPhase {
+  switch (phase) {
+    case 'rest':
+      if (event === 'tap') return 'reward'
+      if (event === 'going-on') return 'going'
+      return phase
+    case 'reward':
+      if (event === 'anim-end') return going ? 'going' : 'reward'
+      if (event === 'request-ended') return going ? 'reward' : 'leave'
+      return phase
+    case 'going':
+      return event === 'going-off' ? 'leave' : phase
+    case 'leave':
+      return event === 'anim-end' ? 'rest' : phase
+  }
 }
 
 /** Etiqueta de a quién está abierto el encuentro. */
