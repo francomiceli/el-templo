@@ -2,7 +2,7 @@
 sketch: 048
 name: portada-de-agora
 question: "¿Qué muestra Ágora apenas se abre para que invite a entrar, con los tres primeros del Aura del mes como adelanto y el detalle (sedes, períodos, tres tablas) a un toque: el templo de frente con los tres adentro (A · El frontón), el monte con los tres en la cumbre y vos en la ladera (B · La cumbre) o tu Aura del mes en grande con los tres en un friso (C · El marcador)?"
-winner: "pendiente (recomendada: A · El frontón)"
+winner: "D · El marcador oscuro (elección de Franco, 2026-12-02: la C en tarjeta oscura premium, con título como en Oráculo, botón \"Ver más\" y el encuentro como en Mi Templo). Falta verla en el teléfono."
 tags: [app, agora, olimpo, encuentros, portada, comunidad-2, fase-221]
 ---
 
@@ -12,13 +12,62 @@ Franco vio Ágora en el teléfono (2026-12-02): "se ven muchos botones y pills, 
 
 Este sketch no agrega funciones: reordena lo que ya existe en dos niveles. Una **portada** con un solo protagonista y, a un toque, el **detalle** que hoy está todo junto.
 
+## Ronda 2 (2026-12-02): Franco eligió, y salió la D
+
+Franco, después de ver A, B y C: "diría ir por la dirección del C, pero con el título tipo guía o tus músculos que vemos dentro de Oráculo ahora, que el botón diga ver más, y que la card sea oscura tipo premium, y que los encuentros se vean como en Mi Templo".
+
+Eso es la **D · El marcador oscuro**. Es la que abre por defecto en el HTML ("Hoy + elegida"). A, B y C quedan para comparar.
+
+### Qué tiene, pieza por pieza
+
+| Pedido de Franco | Cómo quedó | De dónde salen los valores |
+|------------------|------------|----------------------------|
+| Dirección C | Tu Aura del mes en un número dorado grande, tu lugar debajo y los tres primeros en un friso | es la C, sin cambios de contenido |
+| Título como "Guía" o "Tus músculos" | Rótulo chico en mayúsculas ("OLIMPO"), título de 22 px ("Tu Aura de diciembre") y un texto de 14,5 px | los mismos tres estilos de las tarjetas de Oráculo (`guia-home__kicker--dark`, `__ttl`, `__txt--dark`) |
+| Botón "Ver más" | Botón lleno terracota con "Ver más". Se toca toda la tarjeta, como en Oráculo | el botón de siempre (`pd-cta`), con su destello |
+| Tarjeta oscura premium | Fondo oscuro cálido, borde con el degradé de bronce y la línea luminosa abajo | `pd-frame`, `pd-card` y `pd-line` de `_premium-card.scss` |
+| Encuentros como en Mi Templo | La tarjeta blanca de Mi Templo tal cual: "PRÓXIMO ENCUENTRO", cuánto falta a la derecha, foto con la fecha, título, día y sede, caritas y "Asisto" | es el mismo componente (`EncuentroCard` en modo Mi Templo), no uno nuevo |
+
+El dorado sigue siendo solo del Aura (el número, las cifras del friso y la ficha del botón). No hay azul.
+
+### Lo que decidí yo porque el pedido no lo decía (a confirmar)
+
+1. **Rótulo "Olimpo" y título "Tu Aura de diciembre".** En Oráculo el rótulo es el nombre de la sección y el título dice qué hay adentro con palabras del alumno. Acá el título es la pregunta y el número es la respuesta.
+2. **El friso lleva su rótulo: "Primeros en Mario Bravo".** Sin eso, tres caras con números no se entienden a primera vista.
+3. **Tu lugar va en el texto:** "**Vas 34.º en Mario Bravo.** Estás a **2 de Aura** del puesto de arriba."
+4. **Primera visita:** la segunda frase se cambia por "El Aura la sumás con cada clase y cada entrenamiento." No se agrega un renglón, porque en 360 no entra.
+5. **Sin encuentros:** la tarjeta crece, y el número y las caras crecen con ella para no dejar un hueco.
+6. **Alumno oculto:** ve su número, "Tu Aura sigue sumando", la invitación a participar y el botón dice "Ir a mi Perfil" (no "Ver más", porque no hay nada más que ver).
+7. **El botón "Asisto" con su ficha dorada "+2"** es el del sketch 047. Acá está dibujado quieto, solo para que se reconozca.
+
+### Verificación de la D
+
+- **Controles en la primera pantalla: 4 como mucho** (2 a 4 según el estado), **ningún selector**. Hoy son 10, con 8 selectores.
+- **Entra entera, sin desplazar, en 360, 390 y 412**, en los 9 estados (27 teléfonos medidos: 0 px debajo, 0 textos cortados, 0 piezas fuera del ancho).
+- **Miré las 9 láminas** (3 anchos × 3 grupos de estados) y la vista por defecto con el movimiento activo. Al primer intento se pasaba 7 a 9 px en 360 y 390, y 23 px con un encuentro "Nuevo": achiqué márgenes y el número en esos anchos, y puse el rótulo del encuentro en un solo renglón.
+- Capturas: `capturas/D-360-…`, `D-390-…` y `D-412-…`.
+
+### Lo que hay que mirar en el teléfono
+
+- **En 360, con un encuentro "Nuevo", el encabezado de la tarjeta queda justo:** "PRÓXIMO ENCUENTRO", el punto con "Nuevo" y "En 3 días" entran en un renglón casi sin aire. Hoy en Mi Templo esa tarjeta nunca lleva "Nuevo", así que es una combinación nueva.
+- **El alto está al límite en 360.** Con un título de encuentro de dos renglones puede dejar de entrar entera y desplazarse unos píxeles (no lo medí con un título largo). No se corta nada.
+- El número del alumno oculto necesita un dato que la API hoy no manda (ver abajo).
+
+### Qué cambia del mini spec (sección 6) con la D
+
+- La pieza `AgoraCoverOlimpo.vue` dibuja el marcador oscuro en vez del frontón. No hay pedestales ni alturas que calcular.
+- El encuentro no necesita pieza nueva: se usa `EncuentroCard` en modo Mi Templo, con el rótulo "Próximo encuentro" y la marca "Nuevo".
+- **Datos de la API: dos.** El mismo `board.me.above` de antes, y además el Aura propia del mes para el alumno oculto, que hoy recibe la respuesta vacía. Si se prefiere no tocar eso, el oculto ve la tarjeta sin número.
+- Cambia el orden de D-28: el Olimpo va arriba y el encuentro abajo. Es lo que pide la dirección C.
+- La prueba de 5 segundos se hace con la D.
+
 ## Cómo verlo
 
 Abrir desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/048-portada-de-agora/index.html`
 
-- Arriba se elige qué mirar (lo que hay hoy, A, B, C o los cuatro juntos), el ancho (360, 390, 412), la pantalla (portada, lo que se abre al tocar el Olimpo, lo que se abre al tocar los encuentros) y el estado (9).
+- Arriba se elige qué mirar (lo que hay hoy, A, B, C, la D elegida, o todas juntas), el ancho (360, 390, 412), la pantalla (portada, lo que se abre al tocar el Olimpo, lo que se abre al tocar los encuentros) y el estado (9).
 - Debajo de cada teléfono hay una cuenta hecha por la página misma: cuántos controles se ven, cuáles, y si la pantalla entra entera.
-- Las capturas ya sacadas están en `capturas/` (33 láminas, tres estados por lámina). La medición completa de los 108 teléfonos está en `medicion.json`.
+- Las capturas ya sacadas están en `capturas/` (42 láminas, tres estados por lámina). La medición completa de los 135 teléfonos está en `medicion.json`.
 
 ## 1. Entender antes de dibujar
 
@@ -163,11 +212,11 @@ Qué espero ver, y es una **estimación, no una medición**: una clase da 5 de A
 
 Se conservan: empates y numeración (D-06, D-07, D-14), las tres tablas (D-09, D-10, D-29), las sedes (D-11, D-12), los períodos (D-16), la "i" (D-18), el punto de la barra que se apaga al entrar a Ágora (D-24), y la palabra "ranking" sigue sin aparecer.
 
-## 4. Las tres direcciones
+## 4. Las tres direcciones de la primera ronda
 
 Las tres comparten lo de arriba. Cambia el material, el protagonista y lo que se siente al abrir.
 
-### A · El frontón (recomendada)
+### A · El frontón (la que yo recomendaba)
 
 Mármol claro. El templo de frente: frontón con "OLIMPO" grabado, un friso con "DICIEMBRE · MARIO BRAVO", dos columnas y, adentro, tres pedestales con los tres del mes. El escalón de la base es "tu lugar" y debajo va "Entrar al Olimpo". El encuentro va arriba, como una tablilla.
 
@@ -183,7 +232,7 @@ Noche cálida a todo el ancho. El monte Olimpo, los tres parados en la cumbre y 
 - **A favor:** es la que más emociona y la que mejor cuenta "a cuánto estás".
 - **En contra:** depende de una ilustración de verdad (la del sketch es un boceto); las posiciones son fijas y hay que ajustarlas ancho por ancho; es oscura, y la app de día es clara; cambia el orden de D-28.
 
-### C · El marcador
+### C · El marcador (de acá salió la D elegida)
 
 Terracota, el mismo material de la tarjeta de planes de Oráculo. Tu Aura del mes en un número gigante dorado, debajo "Vas 34.º en Mario Bravo", y los tres primeros en un friso chico. El encuentro va abajo, en una tarjeta oscura.
 
@@ -199,7 +248,7 @@ Fuera de los 10 primeros · Primera visita · Día 2 del mes · Sede con el Olim
 
 ### Controles a la vista en la primera pantalla
 
-Contados por la página (`medicion.json`: 4 pantallas × 9 estados × 3 anchos = 108 teléfonos).
+Contados por la página (`medicion.json`: 5 pantallas × 9 estados × 3 anchos = 135 teléfonos).
 
 | | Estado más común, 360 | Entre los 9 estados | Selectores | Objetivo (4, sin selectores) |
 |---|---|---|---|---|
@@ -207,19 +256,20 @@ Contados por la página (`medicion.json`: 4 pantallas × 9 estados × 3 anchos =
 | **A · El frontón** | **4** | 2 a 4 | 0 | cumple |
 | **B · La cumbre** | **4** | 2 a 4 | 0 | cumple |
 | **C · El marcador** | **4** | 2 a 4 | 0 | cumple |
+| **D · El marcador oscuro (elegida)** | **4** | 2 a 4 | 0 | cumple |
 
-Los números de A, B y C son iguales en 360, 390 y 412.
+Los números de A, B, C y D son iguales en 360, 390 y 412.
 
 ### Qué se ve sin desplazar en 360
 
 | | Encuentro | Los de arriba | Mi lugar | Queda debajo |
 |---|---|---|---|---|
 | **Hoy** | la tarjeta entera | 2 filas de 10 | no se ve | 793 px (754 en 390, 637 en 412) |
-| **A, B y C** | entero, con "Asisto" | los tres | entero | 0 px: entra todo |
+| **A, B, C y D** | entero, con "Asisto" | los tres | entero | 0 px: entra todo |
 
-En los 81 teléfonos de A, B y C: 0 textos cortados, 0 piezas que se salen del ancho, 0 px debajo.
+En los 108 teléfonos de A, B, C y D: 0 textos cortados, 0 piezas que se salen del ancho, 0 px debajo.
 
-### Capturas miradas
+### Capturas miradas (primera ronda; las de la D están en la sección "Ronda 2")
 
 Miré las 27 láminas de las direcciones (A, B y C × 3 anchos × 3 grupos de estados), `detalle-390`, la de "Hoy" en 360 y tres vistas de la página completa con el movimiento activo. Después del último ajuste en B (el marcador "Vos" sin Aura) volví a medir los 108 teléfonos y miré tres recortes, no las 9 láminas de nuevo. Lo que encontré mirando y corregí:
 
@@ -233,7 +283,7 @@ Miré las 27 láminas de las direcciones (A, B y C × 3 anchos × 3 grupos de es
 
 Es una prueba para saber qué se entiende de un vistazo, no qué gusta.
 
-- **Qué se muestra:** la portada recomendada (A) en el estado "Fuera de los 10 primeros", en el teléfono del alumno, durante 5 segundos. Después se tapa. Sin explicar nada antes.
+- **Qué se muestra:** la portada elegida (D) en el estado "Fuera de los 10 primeros", en el teléfono del alumno, durante 5 segundos. Después se tapa. Sin explicar nada antes.
 - **A quiénes:** 5 alumnos que no hayan visto Ágora. Al menos uno nuevo (menos de un mes) y uno de España.
 - **Qué se pregunta, en este orden:**
   1. "¿Qué es esta pantalla?"
@@ -248,7 +298,9 @@ Es una prueba para saber qué se entiende de un vistazo, no qué gusta.
 
 ## 6. Recomendación y mini spec
 
-**Recomiendo A · El frontón**, tomando de C la idea para el alumno oculto ("Tu Aura sigue sumando") si se suma ese dato. Es la que responde más directo al pedido, la más de la marca, y la única que no necesita ni ilustración nueva ni cambiar el orden que Franco eligió en D-28.
+> Franco eligió la D. Las pantallas, lo que pasa detrás de un toque, los datos y los cuidados de este spec valen igual; lo que cambia está en "Ronda 2", arriba.
+
+**En la primera ronda recomendé A · El frontón**, tomando de C la idea para el alumno oculto ("Tu Aura sigue sumando") si se suma ese dato. Es la que responde más directo al pedido, la más de la marca, y la única que no necesita ni ilustración nueva ni cambiar el orden que Franco eligió en D-28.
 
 Lo que sigue es el spec, sin tocar código. Los nombres son propuestas.
 
@@ -292,13 +344,12 @@ Lo que sigue es el spec, sin tocar código. Los nombres son propuestas.
 
 ## 7. Qué queda para Franco
 
-1. Elegir dirección (o pedir otra ronda).
+1. ~~Elegir dirección~~ Hecho: D. Falta verla en el teléfono y confirmar las 7 cosas que decidí yo (sección "Ronda 2").
 2. Una captura real de Ágora desde su teléfono, para comparar con la réplica.
 3. Correr `consulta-forma-del-aura-del-mes.sql` (solo lectura) y ver si la distancia entre el 3.º y el 4.º es como la estimé.
 4. Hacer la prueba de 5 segundos con 5 alumnos.
 5. Confirmar los textos en borrador, sobre todo "Estás a 2 de Aura del puesto de arriba" y el título del cartel del oculto.
 6. Decidir si en España, donde casi todos arrancan ocultos, la portada invita a participar (como está dibujada) o pone los encuentros primero.
 7. El movimiento no se ve en las capturas: hay que abrir el HTML.
-8. Si gana B, hace falta una ilustración de verdad del monte.
 
 Detalle menor sin arreglar: en la réplica de "Hoy" un ícono se sale 1 px del ancho. Es solo de la réplica, no de las propuestas.
