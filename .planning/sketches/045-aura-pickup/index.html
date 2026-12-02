@@ -77,7 +77,7 @@
 
   /* El objeto flota sobre el botón, centrado */
   .pick { position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); pointer-events: none; }
-  .pick-in { animation: bob 2.4s ease-in-out infinite; }
+  .pick-in { display: block; animation: bob 2.4s ease-in-out infinite; }
   @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
   .gshadow { position: absolute; z-index: 1; left: 50%; top: -5px; width: 34px; height: 7px; margin-left: -17px; border-radius: 50%; background: radial-gradient(closest-side, rgba(126,69,41,.32), transparent); animation: gs 2.4s ease-in-out infinite; pointer-events: none; }
   @keyframes gs { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.72); opacity: .6; } }
