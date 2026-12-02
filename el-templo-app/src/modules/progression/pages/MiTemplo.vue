@@ -217,6 +217,7 @@ import type { Session } from 'src/modules/training/types/session'
 import TodayCard from '../components/TodayCard.vue'
 import ProgramSheet from '../components/ProgramSheet.vue'
 import GiveAuraSheet from 'src/components/GiveAuraSheet.vue'
+import { requestAuraBump } from 'src/composables/useAuraBump'
 import { pickNextRoute, resolveTodayCard } from '../utils/today-card'
 import { MI_TEMPLO_CARD_KEYS, resolveMiTemploSlots } from '../utils/mi-templo-slots'
 import type { CheckInAnswers } from '../utils/check-in-summary'
@@ -670,7 +671,13 @@ function onOpenEncuentro(): void {
 
 async function onAttendEncuentro(waitlist: boolean): Promise<void> {
   const next = encuentrosStore.next
-  if (next) await encuentroActions.attend(next, waitlist)
+  if (!next) return
+  const outcome = await encuentroActions.attend(next, waitlist)
+  if (outcome !== 'ok') return
+  // Sketch 047: con el Aura ya sumada, el contador de arriba late y cuenta (sin tarjeta de festejo). El
+  // store ya refrescó la tarjeta: `auraEarned` es lo que ganó con esta inscripción (0 en la lista de espera).
+  const earned = encuentrosStore.next?.id === next.id ? encuentrosStore.next.viewer.auraEarned : 0
+  if (earned > 0) requestAuraBump(earned)
 }
 
 function onReserveEncuentro(): void {

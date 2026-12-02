@@ -98,6 +98,7 @@ import ProfilePhotoSheet from 'src/components/ProfilePhotoSheet.vue'
 import AuraDetailSheet from 'src/components/AuraDetailSheet.vue'
 import AuraCelebrationCard from 'src/components/AuraCelebrationCard.vue'
 import { useAuraApi } from 'src/composables/useAuraApi'
+import { useAuraBumpRequest } from 'src/composables/useAuraBump'
 import { useAuraCelebration } from 'src/composables/useAuraCelebration'
 import { prefersReducedMotion } from 'src/utils/reduced-motion'
 
@@ -155,6 +156,22 @@ const celebration = useAuraCelebration({
   ack: (upToId) => auraApi.ackCelebration(upToId),
   onTotal: (total) => userStore.setAuraEarned(total),
   reducedMotion: prefersReducedMotion,
+})
+
+// Sketch 047: al anotarse a un encuentro en Mi Templo el contador late y cuenta lo ganado, sin abrir la
+// tarjeta de festejo. La página lo pide con `requestAuraBump` (el encabezado vive en MainLayout, la
+// página no tiene una referencia a él). Sin Aura prendida no hay contador y no se hace nada.
+function bumpAura(amount: number): void {
+  if (auraValue.value === null) return
+  celebration.bump(auraValue.value, amount)
+}
+defineExpose({ bumpAura })
+
+const bumpRequest = useAuraBumpRequest()
+watch(bumpRequest, (pending) => {
+  if (pending === null) return
+  bumpRequest.value = null
+  bumpAura(pending.amount)
 })
 
 // Con el perfil listo y la Aura prendida (al montar, o cuando el perfil termina de cargar).

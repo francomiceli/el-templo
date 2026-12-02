@@ -18,6 +18,7 @@ import { createLogger } from 'src/utils/logger'
  *  - Si el encabezado no está visible (`canShow()` falso) no se muestra y no se manda `ack`: queda
  *    para la próxima vez.
  *  - Con `prefers-reduced-motion` aparece sin animación y el número salta al total.
+ *  - `bump(from, amount)` (sketch 047): el mismo latido y conteo, sin tarjeta, para el Aura de anotarse.
  *  - El composable no registra nada en el ciclo de vida del componente: quien lo usa llama a
  *    `cleanup()` al desmontarse.
  */
@@ -170,6 +171,33 @@ export function useAuraCelebration(deps: AuraCelebrationDeps) {
   }
 
   /**
+   * Sketch 047: el contador late y cuenta `amount` puntos hacia arriba SIN abrir la tarjeta de festejo
+   * (anotarse a un encuentro no la abre: el servidor lo excluye). Es la cuenta de `show`, sin tarjeta ni
+   * `ack`. Arranca `CELEBRATION_COUNT_DELAY_MS` después. No hace nada si hay una tarjeta en pantalla o
+   * `canShow()` es falso. Con movimiento reducido deja el total de una. Si ya hay un conteo de otro
+   * `bump` en marcha, lo termina y sigue desde su total (dos anotaciones seguidas no se pisan).
+   */
+  function bump(from: number, amount: number): void {
+    if (cleaned || card.value !== null || !deps.canShow()) return
+    if (!(amount > 0) || !Number.isFinite(from)) return
+    const base = chipValue.value !== null ? finalTotal : from
+    if (chipValue.value !== null) {
+      clearTimers()
+      finishChip()
+      chipPulse.value = false
+      plusAmount.value = null
+    }
+    const to = base + amount
+    if (deps.reducedMotion?.() ?? false) {
+      deps.onTotal(to)
+      return
+    }
+    finalTotal = to
+    chipValue.value = base
+    later(() => startCount(base, to, amount), CELEBRATION_COUNT_DELAY_MS)
+  }
+
+  /**
    * Pregunta al servidor y, si hay algo para celebrar y el encabezado sigue visible, muestra la
    * tarjeta. No hace nada si ya hay una en pantalla o hay una consulta en vuelo.
    */
@@ -215,5 +243,5 @@ export function useAuraCelebration(deps: AuraCelebrationDeps) {
     card.value = null
   }
 
-  return { card, shown, chipValue, chipPulse, plusAmount, check, dismiss, cleanup }
+  return { card, shown, chipValue, chipPulse, plusAmount, check, bump, dismiss, cleanup }
 }

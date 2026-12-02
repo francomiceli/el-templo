@@ -285,3 +285,138 @@ describe('useAuraCelebration: animación', () => {
     expect(deps.fetchCelebration).not.toHaveBeenCalled()
   })
 })
+
+describe('useAuraCelebration: bump (sketch 047, el Aura de anotarse al contador)', () => {
+  it('late y cuenta hacia arriba SIN abrir la tarjeta de festejo ni mandar el ack', async () => {
+    const { deps, celebration } = setup()
+
+    celebration.bump(100, 5)
+
+    // Todavía no arrancó el latido: la ficha muestra el número de antes.
+    expect(celebration.card.value).toBeNull()
+    expect(celebration.chipValue.value).toBe(100)
+    expect(celebration.chipPulse.value).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS)
+    expect(celebration.chipPulse.value).toBe(true)
+    expect(celebration.plusAmount.value).toBe(5)
+
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(deps.onTotal).toHaveBeenCalledTimes(1)
+    expect(deps.onTotal).toHaveBeenCalledWith(105)
+    expect(celebration.chipValue.value).toBeNull()
+    expect(celebration.chipPulse.value).toBe(false)
+    expect(celebration.plusAmount.value).toBeNull()
+    expect(celebration.card.value).toBeNull()
+    expect(celebration.shown.value).toBe(false)
+    expect(deps.ack).not.toHaveBeenCalled()
+    expect(deps.fetchCelebration).not.toHaveBeenCalled()
+  })
+
+  it('el número solo sube y termina exactamente en from + amount', async () => {
+    const seen: number[] = []
+    const { deps, celebration } = setup()
+
+    celebration.bump(100, 12)
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS)
+    for (let i = 0; i < 40; i++) {
+      await vi.advanceTimersByTimeAsync(50)
+      if (celebration.chipValue.value !== null) seen.push(celebration.chipValue.value)
+    }
+
+    expect(seen.length).toBeGreaterThan(0)
+    expect([...seen].sort((a, b) => a - b)).toEqual(seen)
+    expect(Math.max(...seen)).toBeLessThanOrEqual(112)
+    expect(deps.onTotal).toHaveBeenLastCalledWith(112)
+  })
+
+  it('no hace nada si hay una tarjeta de festejo en pantalla', async () => {
+    const { deps, celebration } = setup()
+    await celebration.check()
+    expect(celebration.card.value).not.toBeNull()
+    const before = celebration.chipValue.value
+
+    celebration.bump(105, 5)
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS + 200)
+
+    expect(celebration.chipValue.value).toBe(before)
+    expect(deps.onTotal).not.toHaveBeenCalledWith(110)
+  })
+
+  it('no hace nada si canShow() es falso (encabezado tapado o app en segundo plano)', async () => {
+    const { deps, celebration } = setup({ canShow: vi.fn(() => false) })
+
+    celebration.bump(100, 5)
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS + 1500)
+
+    expect(celebration.chipValue.value).toBeNull()
+    expect(celebration.chipPulse.value).toBe(false)
+    expect(deps.onTotal).not.toHaveBeenCalled()
+  })
+
+  it('con 0 puntos, negativo o NaN no late ni toca el perfil', async () => {
+    const { deps, celebration } = setup()
+
+    celebration.bump(100, 0)
+    celebration.bump(100, -3)
+    celebration.bump(100, Number.NaN)
+    celebration.bump(Number.NaN, 5)
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS + 1500)
+
+    expect(celebration.chipValue.value).toBeNull()
+    expect(celebration.chipPulse.value).toBe(false)
+    expect(deps.onTotal).not.toHaveBeenCalled()
+  })
+
+  it('con movimiento reducido deja el total de una, sin latido ni conteo', async () => {
+    const { deps, celebration } = setup({ reducedMotion: vi.fn(() => true) })
+
+    celebration.bump(100, 5)
+
+    expect(deps.onTotal).toHaveBeenCalledTimes(1)
+    expect(deps.onTotal).toHaveBeenCalledWith(105)
+    expect(celebration.chipValue.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS + 1500)
+    expect(celebration.chipPulse.value).toBe(false)
+    expect(celebration.plusAmount.value).toBeNull()
+  })
+
+  it('un segundo bump mientras cuenta el primero termina el primero y sigue desde su total', async () => {
+    const { deps, celebration } = setup()
+
+    celebration.bump(100, 5)
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS + 100)
+    // El perfil todavía dice 100 (el primero no terminó): el segundo no puede partir de ahí.
+    celebration.bump(100, 3)
+
+    expect(deps.onTotal).toHaveBeenCalledWith(105)
+    expect(celebration.chipValue.value).toBe(105)
+
+    await vi.advanceTimersByTimeAsync(CELEBRATION_COUNT_DELAY_MS + 1500)
+    expect(deps.onTotal).toHaveBeenLastCalledWith(108)
+    expect(celebration.chipValue.value).toBeNull()
+  })
+
+  it('cleanup antes de que arranque el conteo deja igual el total real y no deja timers', async () => {
+    const { deps, celebration } = setup()
+
+    celebration.bump(100, 5)
+    celebration.cleanup()
+
+    expect(deps.onTotal).toHaveBeenCalledWith(105)
+    expect(celebration.chipValue.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('después de cleanup, bump no hace nada', async () => {
+    const { deps, celebration } = setup()
+    celebration.cleanup()
+
+    celebration.bump(100, 5)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(deps.onTotal).not.toHaveBeenCalled()
+    expect(celebration.chipValue.value).toBeNull()
+  })
+})
