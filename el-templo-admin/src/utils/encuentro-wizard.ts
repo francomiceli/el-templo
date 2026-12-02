@@ -735,6 +735,16 @@ export interface PreviewInputs {
   coverUrl: string | null;
   capacity: number | null;
   datesCount: number;
+  /**
+   * El "+N" de Aura de fondo junto al botón (fase 220.1 D-09, espejo de `asistoAuraBackdrop` de la app):
+   * solo en modo Asisto y con Aura mayor a 0; si no, null.
+   */
+  auraBackdrop: number | null;
+}
+
+/** Misma regla que `asistoAuraBackdrop` de la app, para un encuentro todavía sin anotados. */
+export function previewAuraBackdrop(form: Pick<WizardForm, 'mode' | 'auraAmount'>): number | null {
+  return form.mode === 'asisto' && form.auraAmount > 0 ? form.auraAmount : null;
 }
 
 export function previewInputs(form: WizardForm, ctx: WizardContext = {}): PreviewInputs {
@@ -749,6 +759,7 @@ export function previewInputs(form: WizardForm, ctx: WizardContext = {}): Previe
     coverUrl: form.coverUrl,
     capacity: effectiveCapacity(form),
     datesCount: dates.length,
+    auraBackdrop: previewAuraBackdrop(form),
   };
 }
 

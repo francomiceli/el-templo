@@ -55,12 +55,17 @@
         </div>
       </div>
 
-      <div class="enc-card__foot">
+      <div class="enc-card__foot" :class="{ 'enc-card__foot--aura': auraBackdrop !== null }">
         <div class="enc-card__counter">
           <span v-if="capacity !== null" class="enc-card__counter-line">
             {{ COPY.capacityLine(capacity) }}
           </span>
         </div>
+        <span v-if="auraBackdrop !== null" class="enc-card__aura" aria-hidden="true">
+          <span class="enc-card__aura-num"
+            >+{{ auraBackdrop }}<span class="enc-card__aura-spark">✦</span></span
+          >
+        </span>
         <span class="enc-card__cta" aria-hidden="true">{{ COPY.preview.attend }}</span>
       </div>
     </article>
@@ -93,9 +98,11 @@ const props = withDefaults(
     capacity: number | null;
     /** Fechas del grupo (con 2 o más la tarjeta muestra "N fechas"). */
     datesCount: number;
+    /** "+N" de Aura de fondo junto al botón (220.1), o null. */
+    auraBackdrop?: number | null;
     variant?: 'card' | 'cover';
   }>(),
-  { variant: 'card' }
+  { variant: 'card', auraBackdrop: null }
 );
 
 const photoFailed = ref(false);
@@ -144,6 +151,9 @@ $info: #6b6459;
 $card-line: #e5dbcd;
 $foot-line: #f0e8dc;
 $surface: #f3ede4;
+// Dorado del Aura de fondo (de _premium-card.scss de la app): único uso del dorado en la tarjeta.
+$gold-tint: #f6efdc;
+$aura-spark: #c9a227;
 
 .enc-preview {
   width: 358px;
@@ -300,6 +310,59 @@ $surface: #f3ede4;
     min-height: 64px;
     padding: 8px 12px 12px 16px;
     border-top: 1px solid $foot-line;
+  }
+
+  // Fase 220.1 (D-09): el "+N" de Aura de fondo, copia de EncuentroCard.vue de la app con el tamaño de
+  // una pantalla de 375 a 429 px (la vista previa mide 358, como la tarjeta en un teléfono de 390).
+  &__foot--aura {
+    background: linear-gradient(90deg, #fff 30%, $gold-tint 100%);
+    overflow: hidden;
+  }
+
+  &__foot--aura &__counter {
+    flex: 0 1 auto;
+  }
+
+  &__aura {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    align-content: flex-start;
+    height: 64px;
+    margin: -8px -16px -12px 0;
+    overflow: hidden;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 0;
+      height: 64px;
+    }
+  }
+
+  &__aura-num {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 48px;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: $aura-spark;
+    opacity: 0.5;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  &__aura-spark {
+    font-size: 18px;
+    letter-spacing: 0;
+    margin: 4px 0 0 3px;
   }
 
   &__counter {

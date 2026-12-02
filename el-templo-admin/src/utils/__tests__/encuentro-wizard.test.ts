@@ -817,6 +817,14 @@ describe('vista previa (pasos 6 y 7)', () => {
     ).toBeNull();
   });
 
+  it('previewInputs: el "+N" de Aura de fondo solo en Asisto con Aura mayor a 0 (220.1)', () => {
+    expect(previewInputs(filled({ mode: 'asisto', auraAmount: 3 }), CTX).auraBackdrop).toBe(3);
+    expect(previewInputs(filled({ mode: 'asisto', auraAmount: 0 }), CTX).auraBackdrop).toBeNull();
+    expect(
+      previewInputs(filled({ mode: 'reservable', scheduleId: 77, auraAmount: 3 }), CTX).auraBackdrop
+    ).toBeNull();
+  });
+
   it('previewInputs: sin fechas la fecha es null', () => {
     const p = previewInputs(filled({ dates: [] }), CTX);
     expect(p.date).toBeNull();
