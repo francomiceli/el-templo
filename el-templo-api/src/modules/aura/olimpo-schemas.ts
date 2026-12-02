@@ -69,6 +69,10 @@ const meSchema = strictObject(
     rank: { type: ["integer", "null"] },
     aura: { type: "integer" },
     tiedWith: { type: "integer" },
+    above: strictObject(
+      { rank: { type: "integer" }, aura: { type: "integer" } },
+      true,
+    ),
     branchName: { type: ["string", "null"] },
   },
   true,

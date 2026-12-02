@@ -90,6 +90,8 @@ export interface OlimpoMeView {
   rank: number | null;
   aura: number;
   tiedWith: number;
+  /** Puesto distinto inmediatamente superior (solo puesto y Aura, sin nombre). */
+  above: { rank: number; aura: number } | null;
   branchName: string | null;
 }
 
@@ -420,6 +422,7 @@ export class OlimpoService {
         rank: null,
         aura: 0,
         tiedWith: 0,
+        above: null,
         branchName,
       };
     } else if (ranked.me) {
@@ -428,6 +431,7 @@ export class OlimpoService {
         rank: ranked.me.rank,
         aura: ranked.me.aura,
         tiedWith: ranked.me.tiedWith,
+        above: ranked.me.above,
         branchName: null,
       };
     } else {
@@ -436,6 +440,7 @@ export class OlimpoService {
         rank: null,
         aura: 0,
         tiedWith: 0,
+        above: null,
         branchName: null,
       };
     }

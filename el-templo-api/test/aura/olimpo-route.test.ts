@@ -709,6 +709,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         rank: null,
         aura: 0,
         tiedWith: 0,
+        above: null,
         branchName: await nombreDeSede(branchAr),
       });
 
@@ -790,6 +791,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         rank: 3,
         aura: 25,
         tiedWith: 0,
+        above: { rank: 1, aura: 30 },
         branchName: null,
       });
 
@@ -804,6 +806,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         rank: 1,
         aura: 30,
         tiedWith: 1,
+        above: null,
         branchName: null,
       });
     });
@@ -983,6 +986,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
           rank: null,
           aura: 0,
           tiedWith: 0,
+          above: null,
           branchName: null,
         });
       }
@@ -1023,6 +1027,9 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         rank: 9,
         aura: 20,
         tiedWith: 2,
+        // Fuera de los 10: el puesto de arriba es el 8.º (30 de Aura); viaja
+        // solo el número, nunca quién es.
+        above: { rank: 8, aura: 30 },
         branchName: null,
       });
 
@@ -1033,6 +1040,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         rank: 12,
         aura: 5,
         tiedWith: 0,
+        above: { rank: 9, aura: 20 },
         branchName: null,
       });
     });

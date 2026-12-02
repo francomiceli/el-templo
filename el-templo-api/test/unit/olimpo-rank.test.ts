@@ -185,22 +185,80 @@ describe("rankOlimpo", () => {
     const entries = uiSpecEntries();
     const board = rankOlimpo(entries, { size: SIZE, meUserId: 25 });
     expect(board.rows.some((r) => r.userId === 25)).toBe(false);
-    expect(board.me).toEqual({ rank: 9, aura: 2, tiedWith: 16 });
+    expect(board.me).toEqual({
+      rank: 9,
+      aura: 2,
+      tiedWith: 16,
+      // Los 4 con 4 de Aura comparten el puesto 5: ese es el de arriba.
+      above: { rank: 5, aura: 4 },
+    });
   });
 
   it("D-15: dentro de los 10, trae su puesto y su fila figura en rows", () => {
     const entries = uiSpecEntries();
     const board = rankOlimpo(entries, { size: SIZE, meUserId: 3 });
     expect(board.rows.some((r) => r.userId === 3)).toBe(true);
-    expect(board.me).toEqual({ rank: 2, aura: 6, tiedWith: 2 });
+    expect(board.me).toEqual({
+      rank: 2,
+      aura: 6,
+      tiedWith: 2,
+      above: { rank: 1, aura: 8 },
+    });
   });
 
   it("puesto lejano: 40 personas con Auras distintas, la de menos Aura es la 40 y no empata", () => {
     const entries = Array.from({ length: 40 }, (_, i) => entry(i + 1, 100 - i));
     const board = rankOlimpo(entries, { size: SIZE, meUserId: 40 });
-    expect(board.me).toEqual({ rank: 40, aura: 61, tiedWith: 0 });
+    expect(board.me).toEqual({
+      rank: 40,
+      aura: 61,
+      tiedWith: 0,
+      above: { rank: 39, aura: 62 },
+    });
     expect(board.rows).toHaveLength(10);
     expect(board.cut).toBeNull();
+  });
+
+  it("above: quien va primero (solo o empatado en el 1.º) no tiene puesto de arriba", () => {
+    const solo = rankOlimpo([entry(1, 9), entry(2, 5)], {
+      size: SIZE,
+      meUserId: 1,
+    });
+    expect(solo.me).toEqual({ rank: 1, aura: 9, tiedWith: 0, above: null });
+
+    const empatado = rankOlimpo([entry(1, 9), entry(2, 9), entry(3, 5)], {
+      size: SIZE,
+      meUserId: 2,
+    });
+    expect(empatado.me?.above).toBeNull();
+  });
+
+  it("above: con empates arriba es el puesto distinto inmediato, no la persona de al lado", () => {
+    // Auras 30, 30, 25, 25, 25, 10: quien tiene 10 va 6.º y el de arriba es el puesto 3 con 25.
+    const entries = [30, 30, 25, 25, 25, 10].map((a, i) => entry(i + 1, a));
+    const board = rankOlimpo(entries, { size: SIZE, meUserId: 6 });
+    expect(board.me).toEqual({
+      rank: 6,
+      aura: 10,
+      tiedWith: 0,
+      above: { rank: 3, aura: 25 },
+    });
+    // Un empatado en el puesto 3 mira al puesto 1, no a su compañero de 25.
+    const medio = rankOlimpo(entries, { size: SIZE, meUserId: 4 });
+    expect(medio.me?.above).toEqual({ rank: 1, aura: 30 });
+  });
+
+  it("above: quien tiene 0 de Aura no figura ni cuenta como 'el de arriba' de nadie", () => {
+    const board = rankOlimpo([entry(1, 5), entry(2, 0), entry(3, 3)], {
+      size: SIZE,
+      meUserId: 3,
+    });
+    expect(board.me).toEqual({
+      rank: 2,
+      aura: 3,
+      tiedWith: 0,
+      above: { rank: 1, aura: 5 },
+    });
   });
 
   it("meUserId null (quien mira es del equipo): sin puesto propio", () => {

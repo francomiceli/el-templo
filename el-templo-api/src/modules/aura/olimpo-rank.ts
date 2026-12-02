@@ -18,6 +18,9 @@
  *   es lo que explica la línea "y N más con X de Aura".
  * - D-15: el puesto propio se calcula sobre la lista completa, no sobre el
  *   recorte: se ve aunque no esté entre los 10.
+ * - Sketch 048: `me.above` es el puesto distinto inmediatamente superior al
+ *   propio (solo puesto y Aura, nunca quién es): con eso la portada dice "estás
+ *   a X de Aura" aunque ese puesto no esté entre los 10 que se muestran.
  */
 
 export interface OlimpoEntry {
@@ -47,7 +50,13 @@ export interface OlimpoBoard {
   /** "y N más con X de Aura". */
   cut: { more: number; aura: number } | null;
   /** null = sin puesto. */
-  me: { rank: number; aura: number; tiedWith: number } | null;
+  me: {
+    rank: number;
+    aura: number;
+    tiedWith: number;
+    /** Puesto distinto inmediatamente superior; null si va primero. */
+    above: { rank: number; aura: number } | null;
+  } | null;
 }
 
 interface RankedEntry {
@@ -122,9 +131,22 @@ export function rankOlimpo(
     opts.meUserId === null
       ? undefined
       : ranked.find((r) => r.userId === opts.meUserId);
-  const me: OlimpoBoard["me"] = mine
-    ? { rank: mine.rank, aura: mine.aura, tiedWith: mine.tiedWith }
-    : null;
+  let me: OlimpoBoard["me"] = null;
+  if (mine) {
+    // `ranked` va de mayor a menor Aura: el último con puesto menor al propio es
+    // el del puesto distinto inmediatamente superior.
+    let above: { rank: number; aura: number } | null = null;
+    for (const r of ranked) {
+      if (r.rank >= mine.rank) break;
+      above = { rank: r.rank, aura: r.aura };
+    }
+    me = {
+      rank: mine.rank,
+      aura: mine.aura,
+      tiedWith: mine.tiedWith,
+      above,
+    };
+  }
 
   return { rows, cut, me };
 }
