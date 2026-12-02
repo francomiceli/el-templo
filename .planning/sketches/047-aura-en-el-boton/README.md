@@ -43,6 +43,12 @@ Lo que queda en contra, medido: a 360 px "Yo también" no entra al lado del cont
 
 Palabra directa: "Asisto" mientras dure la prueba (deja una sola diferencia entre los grupos); después se puede probar "Me sumo" en ese lugar.
 
+## Ronda 4 (2026-12-02): el "+5" de la punta, más grande
+
+De un análisis externo que Franco trajo (elige A, igual que acá) se tomó un solo ajuste: el "+N" de la punta de A pasa de 15 a 18 px. La punta sigue midiendo 39 px, así que el botón no se ensancha (medido otra vez: mismas medidas, todo entra). El color ya era el del número de la ficha (`$pd-aura-deep`, 6,46 : 1 sobre el marfil).
+
+Descartado de ese análisis: el botón oscuro como estado confirmado (decisión de Franco: la app ya usa la pastilla salvia para "hecho") y que el "+5" vuele a la ficha (sería un objeto aparte del botón, lo contrario del pedido). Pendiente si algún día se elige B: en reposo muestra "✦5" sin el "+", igual que la marca de confirmado, y por eso puede leerse como "ya hecho".
+
 ## Cómo verlo
 
 Desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/047-aura-en-el-boton/index.html`
