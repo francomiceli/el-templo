@@ -5,21 +5,29 @@
 <template>
   <div class="enc-bar" aria-live="polite">
     <div class="enc-bar__inner">
-      <!-- Asisto: ancho completo + nota de Aura -->
-      <template v-if="state === 'asisto'">
-        <q-btn
-          unelevated
-          no-caps
-          class="enc-bar__cta"
+      <!-- Asisto y Vas: el MISMO elemento (el botón ancho y su pastilla "Sumaste"), así no se desmonta al
+           confirmar y la animación sigue donde estaba. Debajo, la nota de Aura (asisto) o el enlace de baja (vas). -->
+      <template v-if="state === 'asisto' || state === 'vas'">
+        <EncuentroCta
+          wide
           :label="ENCUENTROS_COPY.attend"
-          :loading="busy"
-          @click="emit('attend', false)"
+          :ariaLabel="ctaAriaLabel"
+          :aura="ctaAura"
+          :earned="encuentro.viewer.auraEarned"
+          :going="state === 'vas'"
+          :busy="busy"
+          @attend="emit('attend', false)"
         />
-        <p v-if="auraNote" class="enc-bar__note">
+        <p v-if="state === 'asisto' && auraNote" class="enc-bar__note">
           {{ auraNote.before }}<span class="enc-bar__spark" aria-hidden="true">✦</span
           ><span class="enc-bar__aura">{{ auraNote.amount }}</span
           >{{ auraNote.after }}
         </p>
+        <div v-else-if="state === 'vas' && canLeave" class="enc-bar__leave">
+          <button type="button" class="enc-bar__link" :disabled="busy" @click="emit('leave')">
+            {{ ENCUENTROS_COPY.leave }}
+          </button>
+        </div>
       </template>
 
       <!-- Lleno: lista de espera -->
@@ -34,23 +42,6 @@
         />
         <p class="enc-bar__note">{{ ENCUENTROS_COPY.waitlistNote }}</p>
       </template>
-
-      <!-- Vas -->
-      <div v-else-if="state === 'vas'" class="enc-bar__row">
-        <span class="enc-bar__pill enc-bar__pill--done">
-          <q-icon name="check_circle" size="20px" aria-hidden="true" />
-          {{ ENCUENTROS_COPY.going }}
-        </span>
-        <button
-          v-if="canLeave"
-          type="button"
-          class="enc-bar__link"
-          :disabled="busy"
-          @click="emit('leave')"
-        >
-          {{ ENCUENTROS_COPY.leave }}
-        </button>
-      </div>
 
       <!-- En lista de espera -->
       <div v-else-if="state === 'espera'" class="enc-bar__row">
@@ -101,14 +92,21 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ENCUENTROS_COPY, auraNoteLabel, pageWaitLabel } from 'src/constants/encuentros-copy'
-import type { EncuentroCtaState } from 'src/utils/encuentro-view'
+import EncuentroCta from 'src/components/EncuentroCta.vue'
+import {
+  ENCUENTROS_COPY,
+  attendWithAura,
+  auraNoteLabel,
+  goingWithAura,
+  pageWaitLabel,
+} from 'src/constants/encuentros-copy'
+import { asistoAuraBackdrop, type EncuentroCtaState } from 'src/utils/encuentro-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
 const props = defineProps<{
   encuentro: MemberEncuentro
   state: EncuentroCtaState
-  /** Hay un pedido en curso: los botones quedan en `:loading` o apagados. */
+  /** Hay un pedido en curso: los botones quedan en `:loading` o apagados ("Asisto" no usa `:loading`). */
   busy: boolean
 }>()
 
@@ -124,6 +122,17 @@ const canLeave = computed(() => !props.encuentro.started)
 const waitText = computed(() => {
   const position = props.encuentro.viewer.waitlistPosition
   return position === null ? ENCUENTROS_COPY.chipWaiting : pageWaitLabel(position)
+})
+
+/** El Aura de la ficha del botón (null: Aura 0, reservable o ya anotado). Es el mismo número de la nota de abajo. */
+const ctaAura = computed(() => asistoAuraBackdrop(props.encuentro))
+
+/** Nombre accesible: "Asisto. Sumás 5 de Aura" (sin Aura, "Asisto"); ya anotado, "Vas. Sumaste 5 de Aura". */
+const ctaAriaLabel = computed(() => {
+  if (props.state === 'vas') return goingWithAura(props.encuentro.viewer.auraEarned)
+  return ctaAura.value !== null
+    ? attendWithAura(ENCUENTROS_COPY.attend, ctaAura.value)
+    : ENCUENTROS_COPY.attend
 })
 
 /** "Sumás ✦ 1 de Aura al anotarte" partido para pintar solo la chispa y el número en dorado. */
@@ -186,6 +195,13 @@ $wait-bg: #f3ede4;
   &__aura {
     font-weight: 700;
     color: $pd-gold-ink;
+  }
+
+  // Ya anotado: el enlace de baja va centrado debajo de la pastilla ancha.
+  &__leave {
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
   }
 
   &__row {

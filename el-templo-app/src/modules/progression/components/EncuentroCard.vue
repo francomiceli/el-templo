@@ -2,9 +2,9 @@
      Presentacional: recibe el encuentro y lo pinta con el modelo de vista de `encuentro-view.ts`. No
      habla con la API ni con stores: avisa con eventos (`open`, `attend`, `reserve`), así la fase 221 la
      reusa. Todo texto sale de `ENCUENTROS_COPY` y sus funciones (D-25). Sin azul; el dorado se usa solo
-     en el Aura de fondo del pie (fase 220.1, D-09): la tarjeta de Ágora (fase 221, D-11) lo hereda.
-     Fase 221: dos props para Ágora (`context`, `isNew`). La etiqueta de Aura de la primera línea no
-     existe: el Aura va de fondo en 'Asisto' (220.1). -->
+     en la ficha de Aura del botón de anotarse (sketch 047, que reemplazó al "+N" de fondo del pie de la
+     220.1): la tarjeta de Ágora (fase 221, D-11) lo hereda. Fase 221: dos props para Ágora (`context`,
+     `isNew`). La etiqueta de Aura de la primera línea no existe: el Aura va en la ficha del botón. -->
 <template>
   <article
     class="enc-card"
@@ -61,7 +61,7 @@
       </div>
     </div>
 
-    <div class="enc-card__foot" :class="{ 'enc-card__foot--aura': auraBackdrop !== null }">
+    <div class="enc-card__foot">
       <span v-if="faces.length > 0" class="enc-card__faces" aria-hidden="true">
         <span v-for="(face, i) in faces" :key="i" class="enc-card__face">
           <MemberAvatar
@@ -81,21 +81,19 @@
         <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>
       </div>
 
-      <span v-if="auraBackdrop !== null" class="enc-card__aura" aria-hidden="true">
-        <span class="enc-card__aura-num"
-          >+{{ auraBackdrop }}<span class="enc-card__aura-spark">✦</span></span
-        >
-      </span>
-
-      <q-btn
-        v-if="state === 'asisto'"
-        unelevated
-        no-caps
-        class="enc-card__cta"
-        :label="ENCUENTROS_COPY.attend"
-        :aria-label="auraBackdrop !== null ? attendWithAura(auraBackdrop) : undefined"
-        :loading="busy"
-        @click.stop="emit('attend', false)"
+      <!-- "Asisto" y "Vas" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar. -->
+      <EncuentroCta
+        v-if="state === 'asisto' || state === 'vas'"
+        class="enc-card__attend"
+        :label="attendWord"
+        :ariaLabel="ctaAriaLabel"
+        :aura="auraBackdrop"
+        :earned="encuentro.viewer.auraEarned"
+        :going="state === 'vas'"
+        :busy="busy"
+        :encuentro-id="encuentro.id"
+        invite
+        @attend="emit('attend', false)"
       />
       <q-btn
         v-else-if="state === 'lleno'"
@@ -115,10 +113,6 @@
         icon-right="arrow_forward"
         @click.stop="emit('reserve')"
       />
-      <span v-else-if="state === 'vas'" class="enc-card__pill enc-card__pill--done">
-        <q-icon name="check_circle" size="18px" aria-hidden="true" />
-        {{ ENCUENTROS_COPY.going }}
-      </span>
       <span v-else-if="state === 'reservado'" class="enc-card__pill enc-card__pill--done">
         <q-icon name="check_circle" size="18px" aria-hidden="true" />
         {{ ENCUENTROS_COPY.reserved }}
@@ -134,6 +128,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import EncuentroCover from 'src/components/EncuentroCover.vue'
+import EncuentroCta from 'src/components/EncuentroCta.vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import NoveltyDot from 'src/components/NoveltyDot.vue'
 import { AGORA_COPY } from 'src/constants/agora-copy'
@@ -141,10 +136,12 @@ import {
   ENCUENTROS_COPY,
   attendWithAura,
   datesCountLabel,
+  goingWithAura,
   waitPositionLabel,
 } from 'src/constants/encuentros-copy'
 import {
   asistoAuraBackdrop,
+  attendLabel,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -163,7 +160,7 @@ const props = withDefaults(
     kicker: string
     /** Reloj de la página (para "en 23 días"). */
     now: Date
-    /** Hay un pedido en curso: el botón queda en `:loading`. */
+    /** Hay un pedido en curso. "Asisto" no usa `:loading` (la ficha ya salió); "Lista de espera" sí. */
     busy: boolean
     /** Dónde se dibuja: en Ágora la distancia es el rótulo y a la derecha no va ni distancia ni "N fechas". */
     context?: 'mi-templo' | 'agora'
@@ -180,7 +177,16 @@ const emit = defineEmits<{
 }>()
 
 const state = computed(() => encuentroCtaState(props.encuentro))
+// El Aura de la ficha del botón (null si no hay: Aura 0, reservable, lleno o ya anotado).
 const auraBackdrop = computed(() => asistoAuraBackdrop(props.encuentro))
+const attendWord = computed(() => attendLabel(props.encuentro, 'card'))
+// Nombre accesible del botón de anotarse y de su pastilla ("Yo también voy. Sumás 5 de Aura" / "Vas. Sumaste 5 de Aura").
+const ctaAriaLabel = computed(() => {
+  if (state.value === 'vas') return goingWithAura(props.encuentro.viewer.auraEarned)
+  return auraBackdrop.value !== null
+    ? attendWithAura(attendWord.value, auraBackdrop.value)
+    : attendWord.value
+})
 const notice = computed(() => changeNotice(props.encuentro))
 const counter = computed(() => goingCounter(props.encuentro))
 const faces = computed(() =>
@@ -407,10 +413,13 @@ $notice-cancel-line: #ecc9c5;
   }
 
   // ── Pie: caras, contador y botón ──
+  // Con wrap: en teléfonos de 360 px el botón (177 px con "Yo también") baja a un renglón propio, a la
+  // derecha, en vez de apretar el contador (que no baja de 4,6 em).
   &__foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     min-height: 64px;
     padding: 8px 12px 12px 16px;
     border-top: 1px solid $pd-light-line-soft;
@@ -433,8 +442,8 @@ $notice-cancel-line: #ecc9c5;
   }
 
   &__counter {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: 4.6em;
     display: flex;
     flex-direction: column;
     font-size: 13px;
@@ -456,86 +465,9 @@ $notice-cancel-line: #ecc9c5;
     font-size: 13px;
   }
 
-  // Fase 220.1 (D-09, UI-SPEC §1): el Aura de fondo. Único uso del dorado en la tarjeta. Decorativo
-  // (aria-hidden): el dato va en el nombre del botón. Si el número no entra al lado del contador, salta a
-  // un segundo renglón que queda fuera de la vista: nunca se dibuja debajo del texto y no se mide nada
-  // desde JavaScript (DP-11).
-  &__foot--aura {
-    background: linear-gradient(90deg, #fff 30%, $pd-gold-tint 100%);
-    overflow: hidden;
-  }
-
-  // Con el fondo, el contador deja de estirarse: el lugar que sobra es de la caja del número.
-  &__foot--aura &__counter {
-    flex: 0 1 auto;
-  }
-
-  // La caja toma el lugar que sobra, con alto fijo. El puntal (::before) ocupa el primer renglón; si el
-  // número no entra a su lado pasa al segundo renglón, que empieza a los 64 px y queda recortado.
-  // Márgenes negativos: compensan el relleno del pie (no lo agranda) y dejan que el botón la pise 4 px.
-  &__aura {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    align-content: flex-start;
-    height: 64px;
-    margin: -8px -16px -12px 0;
-    overflow: hidden;
-    pointer-events: none;
-
-    &::before {
-      content: '';
-      flex: none;
-      width: 0;
-      height: 64px;
-    }
-  }
-
-  &__aura-num {
-    flex: none;
-    display: flex;
-    align-items: flex-start;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
-    font-size: 40px;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    color: $pd-aura-spark;
-    opacity: 0.5;
-    white-space: nowrap;
-    user-select: none;
-  }
-
-  &__aura-spark {
-    font-size: 14px;
-    letter-spacing: 0;
-    margin: 3px 0 0 3px;
-  }
-
-  // Tamaño por ancho de pantalla, mobile-first: hasta 374 px vale lo de arriba (40 px y chispa de 14).
-  @media (min-width: 375px) {
-    &__aura-num {
-      font-size: 48px;
-    }
-
-    &__aura-spark {
-      font-size: 18px;
-      margin-top: 4px;
-    }
-  }
-
-  @media (min-width: 430px) {
-    &__aura-num {
-      font-size: 60px;
-    }
-
-    &__aura-spark {
-      font-size: 22px;
-      margin-top: 6px;
-    }
+  // El botón de anotarse (EncuentroCta): pegado a la derecha, también cuando baja a su propio renglón.
+  &__attend {
+    margin-left: auto;
   }
 
   &__cta {
