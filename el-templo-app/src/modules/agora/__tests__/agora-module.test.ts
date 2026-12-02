@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import {
+  AGORA_ENCUENTROS_PATH,
+  AGORA_ENCUENTROS_ROUTE_NAME,
+  AGORA_OLIMPO_PATH,
+  AGORA_OLIMPO_ROUTE_NAME,
   AGORA_PATH,
   AGORA_ROUTE_NAME,
   NAV_TABS,
@@ -33,17 +37,54 @@ const SCRIPT = PAGE.slice(PAGE.indexOf('<script'), PAGE.indexOf('</script>'))
 const MODULES_BOOT = stripComments(read('../../../boot/modules.ts'))
 
 describe('Ágora: ruta (D-16)', () => {
-  it('hay exactamente una ruta y se llama como dice la barra', () => {
-    expect(routes).toHaveLength(1)
-    expect(routes[0]?.name).toBe(AGORA_ROUTE_NAME)
+  it('hay tres rutas (sketch 048): la portada, el detalle del Olimpo y la lista de encuentros', () => {
+    expect(routes.map((r) => r.name)).toEqual([
+      AGORA_ROUTE_NAME,
+      AGORA_OLIMPO_ROUTE_NAME,
+      AGORA_ENCUENTROS_ROUTE_NAME,
+    ])
   })
 
-  it('el path (sin barra, cuelga del layout) es la dirección de la barra', () => {
+  it('el path de la portada (sin barra, cuelga del layout) es la dirección de la barra', () => {
     expect('/' + String(routes[0]?.path)).toBe(AGORA_PATH)
   })
 
-  it('exige sesión como las demás rutas del layout (T-220-16)', () => {
-    expect(routes[0]?.meta?.requiresAuth).toBe(true)
+  it('el detalle y la lista cuelgan de /agora', () => {
+    expect('/' + String(routes[1]?.path)).toBe(AGORA_OLIMPO_PATH)
+    expect('/' + String(routes[2]?.path)).toBe(AGORA_ENCUENTROS_PATH)
+    for (const path of [AGORA_OLIMPO_PATH, AGORA_ENCUENTROS_PATH]) {
+      expect(path.startsWith(AGORA_PATH + '/')).toBe(true)
+    }
+  })
+
+  it('exigen sesión como las demás rutas del layout (T-220-16)', () => {
+    for (const route of routes) expect(route.meta?.requiresAuth).toBe(true)
+  })
+
+  it('las tres dejan marcado el botón Ágora de la barra', () => {
+    const tab = NAV_TABS.find((t) => t.key === 'agora')
+    expect(tab).toBeDefined()
+    if (!tab) return
+    for (const path of [AGORA_PATH, AGORA_OLIMPO_PATH, AGORA_ENCUENTROS_PATH]) {
+      expect(isNavTabActive(tab, path), path).toBe(true)
+    }
+  })
+
+  describe('el aviso del lunes entra por la portada y abre directo el detalle del Olimpo (221 D-20)', () => {
+    type Guard = (to: { query: Record<string, string> }) => unknown
+    const guard = routes[0]?.beforeEnter as Guard
+
+    it('con la dirección exacta del aviso redirige al Olimpo y conserva la query', () => {
+      const query = { semana: 'pasada', sedes: 'todas' }
+      expect(guard({ query })).toEqual({ name: AGORA_OLIMPO_ROUTE_NAME, query, replace: true })
+    })
+
+    it('sin query, o con cualquier otra cosa, entra a la portada de siempre', () => {
+      expect(guard({ query: {} })).toBe(true)
+      expect(guard({ query: { semana: 'pasada' } })).toBe(true)
+      expect(guard({ query: { semana: 'otra', sedes: 'todas' } })).toBe(true)
+      expect(guard({ query: { semana: 'esta', sedes: '3' } })).toBe(true)
+    })
   })
 
   it('el botón Ágora de la barra apunta a esa dirección y la marca', () => {

@@ -1,0 +1,433 @@
+import { describe, expect, it } from 'vitest'
+import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
+import {
+  code,
+  expectNoMeasuring,
+  fnBody,
+  openingTag,
+  read,
+  split,
+  styleBlock,
+} from './sfc-source'
+
+// Sketch 048 (variante D): la portada de Ágora y sus dos pantallas de detalle. No hay @vue/test-utils (y no se
+// instala): se leen los .vue como texto (mismo método que `agora-encuentros-source`). Lo que dibuja cada estado se
+// prueba en `utils/__tests__/agora-cover.test.ts` (función pura); acá se ata el armado.
+
+const here = import.meta.url
+const PAGE = split(read(here, '../../pages/AgoraPage.vue'))
+const OLIMPO_PAGE = split(read(here, '../../pages/AgoraOlimpoPage.vue'))
+const ENCUENTROS_PAGE = split(read(here, '../../pages/AgoraEncuentrosPage.vue'))
+const COVER = split(read(here, '../AgoraCoverOlimpo.vue'))
+const HEADER = split(read(here, '../AgoraDetailHeader.vue'))
+const ACTIONS = code(read(here, '../../composables/useAgoraEncuentroActions.ts'))
+const SEEN = code(read(here, '../../composables/useAgoraSeen.ts'))
+
+describe('AgoraPage: la portada', () => {
+  it('un <h1> con AGORA_TAB_LABEL, solo para lector de pantalla', () => {
+    expect(PAGE.template.match(/<h1\b/g) ?? []).toHaveLength(1)
+    expect(openingTag(PAGE.template, '<h1')).toContain('class="agora-page__sr"')
+    expect(PAGE.template).toContain('{{ AGORA_TAB_LABEL }}')
+    expect(AGORA_TAB_LABEL).toBe('Ágora')
+    const sr = styleBlock(PAGE.style, '.agora-page__sr')
+    for (const rule of ['position: absolute', 'width: 1px', 'height: 1px', 'overflow: hidden']) {
+      expect(sr, rule).toContain(rule)
+    }
+  })
+
+  it('dos piezas en orden fijo: la tarjeta del Olimpo, el próximo encuentro y el enlace', () => {
+    const cover = PAGE.template.indexOf('<AgoraCoverOlimpo')
+    const encuentro = PAGE.template.indexOf('<EncuentroCard')
+    const link = PAGE.template.indexOf('class="agora-page__more"')
+    expect(cover).toBeGreaterThanOrEqual(0)
+    expect(cover).toBeLessThan(encuentro)
+    expect(encuentro).toBeLessThan(link)
+    // Ni el panel del Olimpo ni la fila de encuentros ni los pasados: eso está a un toque.
+    for (const detail of ['<OlimpoPanel', '<AgoraEncuentrosRail', '<AgoraPastEncuentros']) {
+      expect(PAGE.template, detail).not.toContain(detail)
+    }
+  })
+
+  it('la tarjeta del Olimpo recibe lo que arma la función pura y avisa con `open`', () => {
+    const tag = openingTag(PAGE.template, '<AgoraCoverOlimpo')
+    expect(tag).toContain(':view="cover"')
+    expect(tag).toContain(':tall="tall"')
+    expect(tag).toContain('@open="onOpenCover"')
+    expect(PAGE.script).toContain('buildAgoraCover(')
+    expect(PAGE.script).toContain('coverCardState(')
+  })
+
+  it('el encuentro es EncuentroCard tal como se ve en Mi Templo (sin `context`), con el rótulo y la marca "Nuevo"', () => {
+    const tag = openingTag(PAGE.template, '<EncuentroCard')
+    expect(tag).not.toContain('context=')
+    expect(tag).toContain(':kicker="ENCUENTROS_COPY.kicker"')
+    expect(tag).toContain(':is-new="next.isNew"')
+    expect(tag).toContain(':busy="busyId === next.encuentro.id"')
+    expect(tag).toContain(':now="todayBookingStore.now"')
+    expect(PAGE.script).toContain("import EncuentroCard from 'src/modules/progression/components/EncuentroCard.vue'")
+  })
+
+  it('siempre el más cercano en fecha: el primero que manda el servidor, aunque otro sea "Nuevo"', () => {
+    expect(PAGE.script).toContain('const next = computed(() => store.upcoming[0] ?? null)')
+    for (const forbidden of ['.sort(', '.find(', '.filter(', '.isNew']) {
+      expect(PAGE.script.slice(PAGE.script.indexOf('const next ='))).toBeDefined()
+      expect(fnBody(PAGE.script, 'const next ='), forbidden).not.toContain(forbidden)
+    }
+  })
+
+  it('el estado de la fila de encuentros sale de upcomingRailState: esqueleto, error con reintento, vacío y tarjeta', () => {
+    expect(PAGE.script).toContain('upcomingRailState(store.upcomingStatus, store.upcoming.length)')
+    for (const state of ['loading', 'error', 'empty']) {
+      expect(PAGE.template, state).toContain(`encuentroState === '${state}'`)
+    }
+    expect(PAGE.template).toContain(':title="AGORA_COPY.noUpcomingTitle"')
+    expect(PAGE.template).toContain(':text="AGORA_COPY.noUpcomingBody"')
+  })
+
+  it('el enlace de abajo sale de coverEncuentrosLink y lleva a la lista de encuentros', () => {
+    expect(PAGE.script).toContain('coverEncuentrosLink(store.upcoming.length, store.past.length)')
+    expect(fnBody(PAGE.script, 'function goEncuentros(')).toContain(
+      'router.push({ name: AGORA_ENCUENTROS_ROUTE_NAME })',
+    )
+    expect(openingTag(PAGE.template, 'class="agora-page__more"')).toContain('@click="goEncuentros"')
+  })
+
+  it('la tarjeta del Olimpo abre el detalle; los carteles, el Perfil o los planes', () => {
+    const fn = fnBody(PAGE.script, 'function onOpenCover(')
+    expect(fn).toContain("if (action === 'olimpo') void router.push({ name: AGORA_OLIMPO_ROUTE_NAME })")
+    expect(fn).toContain('router.push(olimpoGateRoute(action))')
+  })
+
+  it('al montar reinicia el Olimpo y hace UNA sola llamada: la tabla del mes (sede y período del servidor)', () => {
+    const mounted = PAGE.script.slice(PAGE.script.indexOf('onMounted('))
+    const body = mounted.slice(0, mounted.indexOf('\n})'))
+    const reset = body.indexOf('store.resetOlimpo()')
+    const load = body.indexOf('store.loadOlimpo(COVER_REQUEST)')
+    expect(reset).toBeGreaterThanOrEqual(0)
+    expect(load).toBeGreaterThan(reset)
+    expect(body.match(/loadOlimpo\(/g) ?? []).toHaveLength(1)
+    expect(body).toContain('store.loadPast()')
+    expect(body).toContain('seen.loadList()')
+  })
+
+  it('anotarse refresca ESA tarjeta (la lógica vive en el composable) y la portada la deja ocupada hasta entonces', () => {
+    expect(PAGE.script).toContain('useAgoraEncuentroActions()')
+    expect(PAGE.script.match(/useAgoraEncuentroActions\(\)/g) ?? []).toHaveLength(1)
+    expect(PAGE.script).not.toContain('useEncuentroActions(')
+    expect(PAGE.script).toMatch(/onBeforeUnmount\(\(\) => \{\s*cleanup\(\)/)
+    const tag = openingTag(PAGE.template, '<EncuentroCard')
+    expect(tag).toContain('@attend="onAttend(next.encuentro, $event)"')
+    expect(tag).toContain('@reserve="onReserve(next.encuentro)"')
+    expect(tag).toContain('@open="onOpen(next.encuentro.id)"')
+  })
+
+  it('el punto de la barra se apaga igual que antes: con la lista de esta entrada y sin pop-up de consentimiento', () => {
+    expect(PAGE.script).toContain('const seen = useAgoraSeen()')
+    // El "visto" del punto lo manda el composable; la página solo guarda su marca de primera visita en el teléfono.
+    expect(PAGE.script).not.toContain('store.markSeen(')
+    expect(PAGE.script).not.toContain('refreshUnseenCount(')
+  })
+
+  it('el aviso del lunes tocado dentro de la portada pasa al detalle del Olimpo con su query', () => {
+    const start = PAGE.script.indexOf('watch(\n  () => route.query')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const body = PAGE.script.slice(start, PAGE.script.indexOf('\n)\n', start))
+    expect(body).toContain('parseAgoraDeepLink(query)')
+    expect(body).toContain(
+      "router.replace({ name: AGORA_OLIMPO_ROUTE_NAME, query: { ...route.query } })",
+    )
+  })
+
+  it('limpia una query ajena con router.replace, pero no la del aviso (esa la lleva al detalle)', () => {
+    expect(PAGE.script).toContain(
+      'if (Object.keys(route.query).length > 0 && !parseAgoraDeepLink(route.query)) {',
+    )
+    expect(PAGE.script).toContain('router.replace({ name: AGORA_ROUTE_NAME, query: {} })')
+  })
+
+  it('primera visita: marca guardada en el teléfono, se lee al entrar y se escribe enseguida', () => {
+    expect(PAGE.script).toContain("const FIRST_VISIT_TIP = 'agora-portada'")
+    const mounted = PAGE.script.slice(PAGE.script.indexOf('onMounted('))
+    const read = mounted.indexOf('tips.hasSeen(userId, FIRST_VISIT_TIP)')
+    const write = mounted.indexOf('tips.markSeen(userId, FIRST_VISIT_TIP)')
+    expect(read).toBeGreaterThanOrEqual(0)
+    expect(write).toBeGreaterThan(read)
+    expect(mounted.slice(read, write)).toContain('firstVisit.value = true')
+  })
+
+  it('q-page transparente en columna; la pila crece para llenar la pantalla y nunca se corta', () => {
+    const page = styleBlock(PAGE.style, '.agora-page')
+    expect(page).toContain('background-color: transparent')
+    expect(page).toContain('display: flex')
+    expect(page).toContain('flex-direction: column')
+    const stack = styleBlock(PAGE.style, '.agora-page__stack')
+    expect(stack).toContain('flex: 1 0 auto')
+    expect(stack).toContain('padding: 14px')
+    expect(stack).toContain('gap: 8px')
+    expect(PAGE.style).toContain('@media (min-width: 412px)')
+    expect(stack).not.toContain('overflow')
+  })
+
+  it('no mide el layout, no se mueve y no dice la palabra prohibida', () => {
+    expectNoMeasuring(PAGE)
+    for (const forbidden of ['transition', 'animation', '@keyframes', 'scrollIntoView']) {
+      expect(PAGE.script, forbidden).not.toContain(forbidden)
+      expect(PAGE.style, forbidden).not.toContain(forbidden)
+    }
+    const word = ['ran', 'king'].join('')
+    for (const part of [PAGE.template, PAGE.script]) expect(part.toLowerCase()).not.toContain(word)
+    expect(PAGE.script).not.toContain('console.')
+  })
+})
+
+describe('AgoraCoverOlimpo: la tarjeta del Olimpo', () => {
+  it('toda la tarjeta es UN solo botón; sin botón (menores) es una sección quieta', () => {
+    expect(COVER.template).toContain(":is=\"interactive ? 'button' : 'section'\"")
+    expect(COVER.template.match(/<button\b/g) ?? []).toHaveLength(0)
+    expect(COVER.template.match(/<a\b/g) ?? []).toHaveLength(0)
+    expect(COVER.script).toContain("props.view.kind === 'board' || props.view.action !== null")
+    expect(openingTag(COVER.template, '<component')).toContain(':aria-label="view.aria"')
+  })
+
+  it('"Ver más" es un dibujo (span) dentro del botón, no otro botón', () => {
+    const cta = openingTag(COVER.template, 'class="agora-cover__cta"')
+    expect(cta.startsWith('<span')).toBe(true)
+    expect(cta).toContain('aria-hidden="true"')
+  })
+
+  it('el material es el de la tarjeta de planes de Oráculo (mixins pd-*, terracota)', () => {
+    for (const mixin of [
+      '@include pd-frame;',
+      '@include pd-frame-terracota;',
+      '@include pd-card;',
+      '@include pd-card-terracota;',
+      '@include pd-line;',
+      '@include pd-line-terracota;',
+    ]) {
+      expect(COVER.style, mixin).toContain(mixin)
+    }
+    // Ningún azul y el dorado solo en el Aura.
+    expect(COVER.style.toLowerCase()).not.toMatch(/blue|#00[0-9a-f]{2}ff|#1[0-9a-f]{2}[0-9a-f]ff/)
+    expect(COVER.style.match(/\$pd-gold-bright/g)?.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('rótulo, título y botón con los tamaños y pesos de las tarjetas de Oráculo', () => {
+    const kicker = styleBlock(COVER.style, '&__kicker')
+    expect(kicker).toContain('font-size: 12px')
+    expect(kicker).toContain('font-weight: 800')
+    const ttl = styleBlock(COVER.style, '&__ttl')
+    expect(ttl).toContain('font-size: 22px')
+    expect(ttl).toContain('font-weight: 700')
+    const cta = styleBlock(COVER.style, '&__cta')
+    expect(cta).toContain('min-height: 46px')
+    expect(cta).toContain('background: $pd-terra-btn-bg')
+    expect(cta).not.toContain('animation')
+  })
+
+  it('el único movimiento es la entrada del número, detrás de prefers-reduced-motion: no-preference', () => {
+    expect(COVER.style.match(/animation:/g) ?? []).toHaveLength(1)
+    const guard = COVER.style.indexOf('@media (prefers-reduced-motion: no-preference)')
+    expect(guard).toBeGreaterThanOrEqual(0)
+    expect(COVER.style.indexOf('animation:')).toBeGreaterThan(guard)
+    expect(COVER.style).not.toContain('transition')
+  })
+
+  it('las iniciales (sin foto) van en marfil con terracota solo acá; el avatar del resto de la app no cambia', () => {
+    // La cara de uno y las caras de un puesto compartido; el lugar vacío no lleva avatar.
+    expect(COVER.template.match(/tone="ivory"/g)?.length).toBe(2)
+    const avatar = split(read(here, '../../../../components/MemberAvatar.vue'))
+    expect(avatar.script).toContain("tone: 'terracotta'")
+    expect(avatar.template).toContain("'member-avatar--ivory': !showImage && tone === 'ivory'")
+  })
+
+  it('no mide el layout', () => {
+    expectNoMeasuring(COVER)
+  })
+})
+
+describe('AgoraDetailHeader: el botón que vuelve a la portada', () => {
+  it('vuelve atrás si veníamos de la portada y, si no, la reemplaza (sin vueltas de más en el historial)', () => {
+    const fn = fnBody(HEADER.script, 'function goBack(')
+    expect(fn).toContain('if (previous === AGORA_PATH) router.back()')
+    expect(fn).toContain('router.replace({ name: AGORA_ROUTE_NAME })')
+  })
+  it('es un botón de 44 px de alto con el nombre de la sección', () => {
+    expect(HEADER.template).toContain('{{ AGORA_TAB_LABEL }}')
+    expect(styleBlock(HEADER.style, '&__back')).toContain('min-height: 44px')
+  })
+})
+
+describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
+  it('aloja OlimpoPanel debajo del botón de volver, sin rediseñarlo', () => {
+    expect(OLIMPO_PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" :initial="initial" />')
+    expect(OLIMPO_PAGE.template.indexOf('<AgoraDetailHeader')).toBeLessThan(
+      OLIMPO_PAGE.template.indexOf('<OlimpoPanel'),
+    )
+    expect(OLIMPO_PAGE.template.match(/<h1\b/g) ?? []).toHaveLength(1)
+  })
+
+  it('desde la portada abre con lo que ya guardó el store; sin nada guardado pide la tabla del mes', () => {
+    expect(OLIMPO_PAGE.script).toContain('parseAgoraDeepLink(route.query)')
+    expect(OLIMPO_PAGE.script).toMatch(
+      /const initial = deepLink\s*\?\s*\{ table: deepLink\.table, period: deepLink\.period, scope: deepLink\.scope \}\s*:\s*store\.selection\s*\?\s*null\s*:\s*COVER_REQUEST/,
+    )
+  })
+
+  it('no reinicia el store (la portada ya lo hizo) y no marca "visto" (acá no se ven encuentros)', () => {
+    expect(OLIMPO_PAGE.script).not.toContain('resetOlimpo(')
+    expect(OLIMPO_PAGE.script).not.toContain('markSeen(')
+    expect(OLIMPO_PAGE.script).not.toContain('useAgoraSeen')
+    expect(OLIMPO_PAGE.script).not.toContain('loadUpcoming(')
+  })
+
+  it('el aviso del lunes (221 D-20): tabla semanal, semana pasada, todas las sedes, y lleva el foco al título', () => {
+    const watchStart = OLIMPO_PAGE.script.indexOf('watch(\n  () => route.query')
+    expect(watchStart).toBeGreaterThanOrEqual(0)
+    const body = OLIMPO_PAGE.script.slice(
+      watchStart,
+      OLIMPO_PAGE.script.indexOf('\n)\n', watchStart),
+    )
+    expect(body).toContain('parseAgoraDeepLink(query)')
+    expect(body).toContain(
+      'store.loadOlimpo({ table: link.table, period: link.period, scope: link.scope })',
+    )
+    expect(body).toContain('applyDeepLinkLanding()')
+    const mounted = OLIMPO_PAGE.script.slice(OLIMPO_PAGE.script.indexOf('onMounted('))
+    expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('applyDeepLinkLanding()')
+    const landing = fnBody(OLIMPO_PAGE.script, 'async function applyDeepLinkLanding')
+    expect(landing.indexOf('await olimpoSettled()')).toBeGreaterThanOrEqual(0)
+    expect(landing.indexOf('await nextTick()')).toBeGreaterThan(landing.indexOf('await olimpoSettled()'))
+    expect(landing).toContain('focusTitle()')
+  })
+
+  it('limpia la dirección con router.replace y query: {} solo si la query traía algo (T-221-78)', () => {
+    expect(OLIMPO_PAGE.script).toMatch(
+      /if \(Object\.keys\(route\.query\)\.length > 0\)\s*void router\.replace\(\{ name: AGORA_OLIMPO_ROUTE_NAME, query: \{\} \}\)/,
+    )
+  })
+
+  it('no calcula posiciones ni mide (T-221-80)', () => {
+    for (const word of ['getBoundingClientRect', 'offsetTop', 'scrollTop =', 'window.scrollTo(']) {
+      expect(OLIMPO_PAGE.script, word).not.toContain(word)
+    }
+    expectNoMeasuring(OLIMPO_PAGE)
+  })
+})
+
+describe('AgoraEncuentrosPage: la lista de encuentros', () => {
+  it('todos los próximos en vertical y los que ya pasaron', () => {
+    expect(ENCUENTROS_PAGE.template).toContain('<AgoraEncuentrosRail')
+    expect(openingTag(ENCUENTROS_PAGE.template, '<AgoraEncuentrosRail')).toContain('vertical')
+    expect(ENCUENTROS_PAGE.template).toContain('<AgoraPastEncuentros :items="store.past" />')
+    expect(ENCUENTROS_PAGE.template).toContain('<AgoraDetailHeader')
+    expect(ENCUENTROS_PAGE.template.match(/<h1\b/g) ?? []).toHaveLength(1)
+  })
+
+  it('los eventos de la fila se atan a las acciones del composable', () => {
+    const rail = openingTag(ENCUENTROS_PAGE.template, '<AgoraEncuentrosRail')
+    for (const handler of [
+      '@attend="onAttend"',
+      '@reserve="onReserve"',
+      '@open="onOpen"',
+      '@retry="onRetry"',
+      ':busy-id="busyId"',
+    ]) {
+      expect(rail, handler).toContain(handler)
+    }
+    expect(ENCUENTROS_PAGE.script).toContain('useAgoraEncuentroActions()')
+    expect(ENCUENTROS_PAGE.script).toMatch(/onBeforeUnmount\(\(\) => \{\s*cleanup\(\)/)
+  })
+
+  it('con la lista de la portada no vuelve a pedirla (le quitaría los "Nuevo"); los pasados sí', () => {
+    const mounted = ENCUENTROS_PAGE.script.slice(ENCUENTROS_PAGE.script.indexOf('onMounted('))
+    const body = mounted.slice(0, mounted.indexOf('\n})'))
+    expect(body).toContain('seen.loadList(true)')
+    expect(body).toContain('store.loadPast()')
+    expect(ENCUENTROS_PAGE.script).not.toContain('store.loadUpcoming(')
+  })
+
+  it('solo marca "visto" si todavía quedan encuentros sin ver (la portada ya lo hizo)', () => {
+    expect(ENCUENTROS_PAGE.script).toContain('useAgoraSeen({ requireUnseen: true })')
+  })
+
+  it('no mide el layout', () => {
+    expectNoMeasuring(ENCUENTROS_PAGE)
+  })
+})
+
+describe('useAgoraEncuentroActions: anotarse desde la portada o la lista', () => {
+  it('una sola instancia de las acciones y busyId incluye el refresco de la tarjeta', () => {
+    expect(ACTIONS.match(/useEncuentroActions\(\)/g) ?? []).toHaveLength(1)
+    expect(ACTIONS).toContain('const busyId = computed(() => actions.busyId.value ?? refreshingId.value)')
+  })
+
+  it('después de anotarse refresca ESA tarjeta y no recarga la fila entera', () => {
+    const body = fnBody(ACTIONS, 'async function onAttend(')
+    expect(body).toContain('actions.attend(')
+    expect(body).toContain('store.refreshEncuentro(')
+    expect(body).not.toContain('loadUpcoming(')
+    expect(body).toMatch(/'ok'/)
+    expect(body).toMatch(/'lleno'/)
+    // Queda ocupada desde que se toca hasta que la tarjeta se refrescó.
+    expect(body.indexOf('refreshingId.value = e.id')).toBeLessThan(body.indexOf('actions.attend('))
+    expect(body).toContain('finally')
+  })
+
+  it('reservar y abrir van por el composable de la app', () => {
+    expect(ACTIONS).toContain('actions.goToReservas(')
+    expect(ACTIONS).toContain('actions.openEncuentro(')
+    expect(ACTIONS).toContain('actions.cleanup()')
+  })
+
+  it('sin hooks de desmontaje adentro (convención de los composables)', () => {
+    expect(ACTIONS).not.toContain('onUnmounted')
+    expect(ACTIONS).not.toContain('onBeforeUnmount')
+  })
+})
+
+describe('useAgoraSeen: el punto del botón Ágora (221 D-24)', () => {
+  it('marca visto solo cuando shouldMarkAgoraSeen lo permite, y una sola vez en el script', () => {
+    expect(SEEN).toContain('shouldMarkAgoraSeen(')
+    expect(SEEN.match(/markSeen\(/g) ?? []).toHaveLength(1)
+    const cond = SEEN.search(/if \(\s*shouldMarkAgoraSeen\(/)
+    const flag = SEEN.indexOf('marked.value = true')
+    const mark = SEEN.indexOf('store.markSeen()')
+    expect(cond).toBeGreaterThanOrEqual(0)
+    expect(flag).toBeGreaterThan(cond)
+    expect(mark).toBeGreaterThan(flag)
+    expect(SEEN.slice(flag, mark)).not.toContain('}')
+  })
+
+  it('un watch mira el estado de la lista y el consentimiento, no solo el montaje', () => {
+    expect(SEEN).toContain('useCommunityConsentStore()')
+    const at = SEEN.indexOf('shouldMarkAgoraSeen(')
+    const start = SEEN.lastIndexOf('watch(', at)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const head = SEEN.slice(start, at)
+    expect(head).toContain('() => store.upcomingStatus')
+    expect(head).toContain('() => consentStore.gate')
+    expect(SEEN.slice(at)).toContain('{ immediate: true }')
+  })
+
+  it('no marca antes de que llegue la lista de ESTA entrada (el store guarda la de la visita anterior)', () => {
+    expect(SEEN).toContain('const listFresh = ref(false)')
+    expect(SEEN).toMatch(
+      /store\.loadUpcoming\(\)\.then\(\(result\) => \{\s*if \(result === 'ok'\) listFresh\.value = true/,
+    )
+    expect(SEEN).toContain("upcomingStatus: fresh ? upcomingStatus : 'loading'")
+  })
+
+  it('con `requireUnseen` no repite un "visto" que ya se mandó', () => {
+    expect(SEEN).toContain('if (options.requireUnseen && unseenCount === 0) return')
+  })
+
+  it('con `reuse` y una lista cargada en esta sesión no la vuelve a pedir', () => {
+    const fn = fnBody(SEEN, 'function loadList(')
+    expect(fn.indexOf("reuse && store.upcomingStatus === 'ok'")).toBeGreaterThanOrEqual(0)
+    expect(fn.indexOf('return')).toBeLessThan(fn.indexOf('store.loadUpcoming()'))
+  })
+
+  it('no pide el conteo del punto: lo pide el layout', () => {
+    expect(SEEN).not.toContain('refreshUnseenCount(')
+  })
+})

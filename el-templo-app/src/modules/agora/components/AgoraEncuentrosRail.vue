@@ -2,7 +2,8 @@
      alumno, de cualquier sede, con la tarjeta "La plaza" de la 219 (`EncuentroCard`, `context="agora"`).
      Dibuja lo que manda el servidor, en su orden. No hace pedidos de acciones: avisa con eventos y la página
      (que tiene la única instancia de `useEncuentroActions`) decide. El armado es CSS: ninguna medida desde
-     JavaScript. La app no muestra a quiénes se convocó el encuentro (D-22). -->
+     JavaScript. La app no muestra a quiénes se convocó el encuentro (D-22). Sketch 048: con `vertical` las
+     tarjetas van una debajo de la otra (la pantalla "Encuentros"). -->
 <template>
   <section class="agora-rail">
     <header class="agora-rail__head">
@@ -37,7 +38,10 @@
     <div
       v-else
       class="agora-rail__row"
-      :class="{ 'agora-rail__row--single': store.upcoming.length === 1 }"
+      :class="{
+        'agora-rail__row--single': store.upcoming.length === 1,
+        'agora-rail__row--column': vertical,
+      }"
       role="list"
       :aria-label="AGORA_COPY.upcomingListAria"
     >
@@ -77,6 +81,8 @@ import type { MemberEncuentro } from 'src/types/encuentros'
 const props = defineProps<{
   /** Reloj de la página (para "en 7 días"). */
   now: Date
+  /** Las tarjetas una debajo de la otra (la pantalla de todos los encuentros) en vez de la fila que se desliza. */
+  vertical?: boolean
   /** Encuentro con una acción en curso (el botón de su tarjeta queda en `:loading`). */
   busyId: number | null
 }>()
@@ -185,6 +191,17 @@ function onRetry(): void {
 
   // Un solo encuentro: toda la fila para él y nada que deslizar.
   &__row--single &__item {
+    width: 100%;
+  }
+
+  // Una debajo de la otra (sketch 048, pantalla "Encuentros"): nada que deslizar, cada tarjeta a todo el ancho.
+  &__row--column {
+    flex-direction: column;
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
+  &__row--column &__item {
     width: 100%;
   }
 
