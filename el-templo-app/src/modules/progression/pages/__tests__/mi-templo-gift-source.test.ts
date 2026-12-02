@@ -34,13 +34,13 @@ function onGiftGivenBody(): string {
 }
 
 describe('MiTemplo: la ficha de Aura se pone al día al regalar (220.1 D-02, DP-7)', () => {
-  it('la hoja escucha given y conserva v-model, gift y stale', () => {
+  it('la hoja escucha given y conserva v-model, las clases pendientes y stale', () => {
     const tag = TEMPLATE.match(/<GiveAuraSheet[^>]*>/)?.[0] ?? ''
     expect(tag).not.toBe('')
     expect(tag).toContain('@given="onGiftGiven"')
     expect(tag).toContain('@stale="giftsStore.load()"')
     expect(tag).toContain('v-model="giftSheetOpen"')
-    expect(tag).toContain(':gift="giftToGive"')
+    expect(tag).toContain(':gifts="giftsStore.pending"')
   })
 
   it('onGiftGiven vuelve a pedir el perfil', () => {

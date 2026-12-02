@@ -174,11 +174,11 @@
     />
     <MemberCard v-model="memberCardOpen" />
 
-    <!-- Fase 215 (D-14): hoja "Dar Aura". Una sola, abierta desde la fila de regalo de la card con
-         la clase que vence antes. Tras dar o si los pendientes quedaron viejos la hoja emite `stale` y se vuelven a pedir. -->
+    <!-- Fase 215 (D-14): hoja "Dar Aura". Una sola, abierta desde la fila de regalo de la card; con
+         varias clases pendientes abre en la más reciente y deja elegir (H18). Tras dar o si los pendientes quedaron viejos la hoja emite `stale` y se vuelven a pedir. -->
     <GiveAuraSheet
       v-model="giftSheetOpen"
-      :gift="giftToGive"
+      :gifts="giftsStore.pending"
       @given="onGiftGiven"
       @stale="giftsStore.load()"
     />
@@ -306,12 +306,7 @@ const giftSheetOpen = ref(false)
 // Fase 215 (D-14, UI-SPEC Pantalla 1): fila de regalo de la card. El servidor decide qué hay para
 // dar (`cardState`); acá solo se arman los textos con `gift-view.ts`, con el "hoy" de la SEDE (nunca
 // el del teléfono). Sin dato (`null`) la card no muestra nada y no explica.
-// La clase que vence antes (`pending[0]`): la que abre la hoja.
-const giftToGive = computed(() => {
-  const state = giftsStore.cardState
-  return state?.kind === 'offer' ? state.first : null
-})
-
+// La hoja recibe todas las clases pendientes y abre en la más reciente (H18).
 const todayGift = computed(() => {
   const state = giftsStore.cardState
   if (!state) return null

@@ -24,6 +24,27 @@
           ¿A quién de tu clase?
         </h3>
         <p v-if="subtitle" class="gsheet__sub">{{ subtitle }}</p>
+        <!-- UAT 2026-12-02 (H18): con más de una clase pendiente se elige en cuál regalar. Abre en la más
+             reciente; la que vence hoy lo dice. -->
+        <div
+          v-if="classOptions.length > 1"
+          class="gsheet__classes"
+          role="group"
+          aria-label="Clase"
+        >
+          <button
+            v-for="g in classOptions"
+            :key="g.attendanceId"
+            type="button"
+            class="gsheet__chip"
+            :class="{ 'gsheet__chip--on': g.attendanceId === currentGift?.attendanceId }"
+            :aria-pressed="g.attendanceId === currentGift?.attendanceId"
+            :disabled="sending"
+            @click="selectClass(g.attendanceId)"
+          >
+            {{ giftClassChipLabel(g, todayLocal) }}
+          </button>
+        </div>
       </div>
 
       <!-- Cuerpo con scroll -->
@@ -191,6 +212,10 @@ import {
   sheetHelp,
   sheetSubtitle,
   weeklyCapNote,
+  giftClassChipLabel,
+  giftClassesForSelector,
+  mostRecentGift,
+  SHEET_SUBTITLE_MULTI,
 } from 'src/utils/gift-view'
 import { createLogger } from 'src/utils/logger'
 import { prefersReducedMotion } from 'src/utils/reduced-motion'
@@ -200,8 +225,8 @@ type Status = 'loading' | 'ready' | 'error' | 'expired' | 'empty'
 
 const props = defineProps<{
   modelValue: boolean
-  /** La clase por la que se regala (la que vence antes). */
-  gift: PendingGift | null
+  /** Todas las clases con regalo pendiente (H18). La hoja abre en la más reciente y deja elegir. */
+  gifts: readonly PendingGift[]
 }>()
 
 const emit = defineEmits<{
@@ -266,11 +291,28 @@ let requestSeq = 0
 
 const tz = computed(() => userStore.profile?.branchTimezone ?? DEFAULT_BRANCH_TZ)
 
+/** La clase elegida en el selector; si ya no está pendiente (o no se eligió), la más reciente. */
+const currentId = ref<number | null>(null)
+const currentGift = computed<PendingGift | null>(
+  () =>
+    props.gifts.find((g) => g.attendanceId === currentId.value) ?? mostRecentGift(props.gifts),
+)
+const classOptions = computed(() => giftClassesForSelector(props.gifts))
+const todayLocal = computed(() => todayInTz(tz.value, new Date()))
+
 const subtitle = computed(() => {
-  const cls = props.gift ?? loadedClass.value
+  if (classOptions.value.length > 1) return SHEET_SUBTITLE_MULTI
+  const cls = currentGift.value ?? loadedClass.value
   if (!cls) return ''
-  return sheetSubtitle(cls, todayInTz(tz.value, new Date()))
+  return sheetSubtitle(cls, todayLocal.value)
 })
+
+/** Cambiar de clase: se descarta la persona elegida y se piden los compañeros de esa clase. */
+function selectClass(attendanceId: number): void {
+  if (sending.value || attendanceId === currentGift.value?.attendanceId) return
+  currentId.value = attendanceId
+  void loadCandidates(false)
+}
 
 const selectedCandidate = computed(
   () => candidates.value.find((c) => c.receiverAttendanceId === selectedId.value) ?? null,
@@ -323,6 +365,7 @@ function focusTitle(): void {
 function resetState(): void {
   candidates.value = []
   loadedClass.value = null
+  currentId.value = null
   selectedId.value = null
   selectedReason.value = null
   expiredText.value = ''
@@ -356,7 +399,7 @@ function reconcileSelection(): void {
 
 /** `silent`: vuelve a pedir la lista sin esqueleto (tras un 409); si falla, queda la anterior. */
 async function loadCandidates(silent: boolean): Promise<void> {
-  const gift = props.gift
+  const gift = currentGift.value
   if (!gift) {
     // Sin clase no hay nada que mostrar: se cierra y se vuelve a pedir lo pendiente.
     closeNow()
@@ -421,7 +464,7 @@ function toggleReason(code: GiftReasonCode): void {
 }
 
 async function submit(): Promise<void> {
-  const gift = props.gift
+  const gift = currentGift.value
   const person = selectedCandidate.value
   const reason = selectedReason.value
   if (sending.value || !gift || !person || !reason || status.value !== 'ready') return
@@ -458,6 +501,7 @@ watch(
   () => props.modelValue,
   (open) => {
     if (open) {
+      currentId.value = mostRecentGift(props.gifts)?.attendanceId ?? null
       selectedId.value = null
       selectedReason.value = null
       revealed.value = false
@@ -662,6 +706,14 @@ onBeforeUnmount(() => {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  // Selector de clase (H18): los mismos botones que los motivos, en la cabecera.
+  &__classes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
   }
 
   &__chip {

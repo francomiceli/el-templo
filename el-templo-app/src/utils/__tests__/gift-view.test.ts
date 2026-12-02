@@ -16,6 +16,10 @@ import {
   sheetHelp,
   sheetSubtitle,
   weeklyCapNote,
+  SHEET_SUBTITLE_MULTI,
+  giftClassChipLabel,
+  giftClassesForSelector,
+  mostRecentGift,
 } from '../gift-view'
 
 const HOY = '2026-11-18'
@@ -398,5 +402,51 @@ describe('220.1: los textos del regalo no prometen discreción ni dicen "ranking
       expect(low).not.toContain('anónim')
       expect(low).not.toContain('nadie se entera')
     }
+  })
+})
+
+describe('varias clases pendientes: la hoja abre en la más reciente y deja elegir (UAT 2026-12-02, H18)', () => {
+  // La lista llega como la manda el servidor: vence antes primero (la de ayer arriba).
+  const ayer8: PendingGift = {
+    attendanceId: 11,
+    sessionDate: AYER,
+    startTime: '08:00',
+    activityName: 'Funcional',
+    expiresOn: HOY,
+  }
+  const hoy7: PendingGift = {
+    attendanceId: 12,
+    sessionDate: HOY,
+    startTime: '07:00',
+    activityName: 'Funcional',
+    expiresOn: '2026-11-19',
+  }
+  const hoy19: PendingGift = {
+    attendanceId: 13,
+    sessionDate: HOY,
+    startTime: '19:00',
+    activityName: 'Funcional',
+    expiresOn: '2026-11-19',
+  }
+
+  it('mostRecentGift: la de hoy más tarde, aunque el servidor ponga primero la que vence antes', () => {
+    expect(mostRecentGift([ayer8, hoy7, hoy19])?.attendanceId).toBe(13)
+    expect(mostRecentGift([ayer8])?.attendanceId).toBe(11)
+    expect(mostRecentGift([])).toBeNull()
+  })
+
+  it('giftClassesForSelector: de la más reciente a la más vieja, sin tocar la lista original', () => {
+    const original = [ayer8, hoy7, hoy19]
+    expect(giftClassesForSelector(original).map((g) => g.attendanceId)).toEqual([13, 12, 11])
+    expect(original.map((g) => g.attendanceId)).toEqual([11, 12, 13])
+  })
+
+  it('giftClassChipLabel: "Hoy 19:00" y "Ayer 8:00 · vence hoy"', () => {
+    expect(giftClassChipLabel(hoy19, HOY)).toBe('Hoy 19:00')
+    expect(giftClassChipLabel(ayer8, HOY)).toBe('Ayer 8:00 · vence hoy')
+  })
+
+  it('el subtítulo con selector no repite el día ni la hora', () => {
+    expect(SHEET_SUBTITLE_MULTI).toBe('Elegí la clase y a una sola persona')
   })
 })

@@ -109,6 +109,46 @@ export function sheetSubtitle(
   return `${day} ${displayTime(cls.startTime)} · elegí a una sola persona`
 }
 
+/**
+ * UAT 2026-12-02 (H18): con varias clases pendientes, la hoja abre en la MÁS RECIENTE (la que el
+ * alumno tiene en la cabeza) y deja pasar a las otras con un toque. Antes abría siempre la que vence
+ * antes y había que regalar en esa para llegar a la de hoy. La lista del servidor sigue ordenada
+ * "vence antes primero": acá solo se elige cuál se abre.
+ */
+export function mostRecentGift(pending: readonly PendingGift[]): PendingGift | null {
+  let best: PendingGift | null = null
+  for (const g of pending) {
+    if (
+      best === null ||
+      g.sessionDate > best.sessionDate ||
+      (g.sessionDate === best.sessionDate && g.startTime > best.startTime)
+    ) {
+      best = g
+    }
+  }
+  return best
+}
+
+/** Las clases pendientes en el orden del selector de la hoja: la más reciente primero. */
+export function giftClassesForSelector(pending: readonly PendingGift[]): PendingGift[] {
+  return [...pending].sort(
+    (a, b) =>
+      b.sessionDate.localeCompare(a.sessionDate) ||
+      b.startTime.localeCompare(a.startTime) ||
+      b.attendanceId - a.attendanceId,
+  )
+}
+
+/** Subtítulo de la hoja cuando hay que elegir la clase (el día y la hora ya están en los botones). */
+export const SHEET_SUBTITLE_MULTI = 'Elegí la clase y a una sola persona'
+
+/** Botón del selector de clases: "Hoy 19:00" / "Ayer 8:00 · vence hoy". */
+export function giftClassChipLabel(g: PendingGift, todayLocal: string): string {
+  const day = isToday(g.sessionDate, todayLocal) ? 'Hoy' : 'Ayer'
+  const base = `${day} ${displayTime(g.startTime)}`
+  return g.expiresOn === todayLocal ? `${base} · vence hoy` : base
+}
+
 /** "Sofía M." / "Sofía" (sin inicial). Nunca el apellido completo. */
 export function candidateName(c: { firstName: string; lastInitial: string | null }): string {
   const initial = c.lastInitial?.trim() ?? ''
