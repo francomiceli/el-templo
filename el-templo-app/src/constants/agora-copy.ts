@@ -25,8 +25,6 @@ import type { OlimpoPeriodKey, OlimpoPeriodKind, PastCountKind } from 'src/types
 export const AGORA_COPY = {
   /** La fila propia dice "Vos" (el mismo texto de `attendeeName`). */
   me: 'Vos',
-  /** La marca de un encuentro que el alumno todavía no vio (Propuesta 7): va con el punto de novedad. */
-  newLabel: 'Nuevo',
   /** Título de la sección de los próximos encuentros. */
   encuentrosTitle: 'Encuentros',
   /** Nombre accesible de la fila deslizable. */
@@ -228,6 +226,12 @@ export const AGORA_COVER_COPY = {
   staffTitle: 'Aura del mes',
   /** Lugar vacío de los tres primeros. */
   emptyPlace: '—',
+  /** Sketch 050: lo que sigue a "Ágora · " en la línea de arriba de la portada. */
+  tagline: 'la plaza de El Templo', // [BORRADOR]
+  /** Sketch 050: enlace del rótulo ENCUENTROS cuando no hay próximos de más y sí pasados. */
+  seePastShort: 'Ya pasaron', // [BORRADOR]
+  /** Sketch 050: aviso de la portada sin encuentros, debajo del rótulo ENCUENTROS (no repite la palabra). */
+  noUpcomingTitle: 'Ninguno por ahora', // [BORRADOR]
   /** Esqueleto de la tarjeta, para el lector de pantalla. */
   loading: 'Cargando tu Aura del mes',
   /** Si el servidor no manda el nombre de la sede. */
@@ -279,7 +283,12 @@ export function coverGroupName(n: number): string {
   return `${formatAura(n)} alumnos`
 }
 
-/** Enlace de la portada a la lista de encuentros: "Ver los 2 encuentros". */
+/** Sketch 050: enlace del rótulo ENCUENTROS, corto porque el rótulo ya dice de qué: "Ver los 2". */
+export function seeAllShort(n: number): string {
+  return `Ver los ${n}` // [BORRADOR]
+}
+
+/** Nombre accesible de ese enlace: "Ver los 2 encuentros". */
 export function seeAllEncuentros(n: number): string {
   return `Ver los ${n} encuentros`
 }

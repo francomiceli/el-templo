@@ -6,7 +6,7 @@
     <!-- Header: full bar on mobile, greeting-only on desktop Mi Templo, hidden otherwise -->
     <q-header
       v-if="(!isDesktop || isMiTemplo) && !isEncuentroPage"
-      :elevated="!isMiTemplo"
+      :elevated="!isMiTemplo && !isAgoraCover"
       class="main-header"
       :class="{ 'main-header--unified': isMiTemplo, 'main-header--desktop': isDesktop }"
     >
@@ -265,7 +265,7 @@ import { useTipsSeenStorage } from 'src/composables/useTipsSeenStorage'
 import { TIPS_CONTENT } from 'src/config/tips-content'
 import { isNewMember } from 'src/modules/guia/new-member'
 import { decideIntroAutoOpen, INTRO_AUTO_OPEN_ROUTE } from 'src/modules/guia/intro-auto-open'
-import { buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
+import { AGORA_PATH, buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { maybeRequestReview } from 'src/utils/in-app-review'
@@ -502,6 +502,9 @@ watch(
 
 const isDesktop = computed(() => $q.screen.width >= 768)
 const isMiTemplo = computed(() => route.path === '/mi-templo')
+// Sketch 050: la portada de Ágora (solo `/agora`, no el Olimpo ni la lista) apoya su línea "Ágora · la plaza de El
+// Templo" pegada a la barra de arriba, así que la barra no lleva sombra (igual que en Mi Templo).
+const isAgoraCover = computed(() => route.path === AGORA_PATH)
 // Fase 219 (Hallazgo 4): la página del encuentro lleva la portada hasta arriba, sin el encabezado de la app.
 const isEncuentroPage = computed(() => route.name === 'encuentro')
 // Fase 214 (D-55, D-62): selector de nivel en la barra de celular, solo dentro de Entrenar.

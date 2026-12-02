@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import * as copy from '../agora-copy'
 import {
   AGORA_COPY,
+  AGORA_COVER_COPY,
   agoraDotLabel,
   meAria,
   meNoAura,
@@ -41,7 +42,8 @@ describe('agora-copy: textos del UI-SPEC', () => {
   it('textos fijos', () => {
     expect(AGORA_COPY.me).toBe('Vos')
     expect(AGORA_COPY.ruleTie).toBe('Si dos tienen la misma Aura, comparten el puesto.')
-    expect(AGORA_COPY.newLabel).toBe('Nuevo')
+    // Sketch 050: la novedad es solo el punto, sin la palabra "Nuevo".
+    expect(Object.keys(AGORA_COPY)).not.toContain('newLabel')
     expect(AGORA_COPY.encuentrosTitle).toBe('Encuentros')
     expect(AGORA_COPY.upcomingListAria).toBe('Próximos encuentros')
     expect(AGORA_COPY.encuentrosLoading).toBe('Cargando los encuentros')
@@ -56,6 +58,14 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(AGORA_COPY.ruleCut).toBe(
       'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.',
     )
+  })
+
+  it('portada (sketch 050): la línea de arriba, el enlace corto y el aviso sin encuentros', () => {
+    expect(AGORA_COVER_COPY.tagline).toBe('la plaza de El Templo')
+    expect(copy.seeAllShort(2)).toBe('Ver los 2')
+    expect(copy.seeAllEncuentros(2)).toBe('Ver los 2 encuentros')
+    expect(AGORA_COVER_COPY.seePastShort).toBe('Ya pasaron')
+    expect(AGORA_COVER_COPY.noUpcomingTitle).toBe('Ninguno por ahora')
   })
 
   it('puesto, corte y fila de un alumno', () => {
@@ -202,6 +212,9 @@ describe('agora-copy: vocabulario', () => {
       upcomingCount(3),
       agoraDotLabel(1),
       agoraDotLabel(4),
+      copy.seeAllShort(2),
+      copy.seeAllShort(30),
+      AGORA_COVER_COPY.tagline,
     ]
     for (const kind of ['week', 'month'] as const) {
       for (const key of ['esta', 'pasada'] as const) {

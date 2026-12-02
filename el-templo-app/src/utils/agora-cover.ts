@@ -14,6 +14,7 @@ import {
   meOtherBranch,
   rankLabel,
   seeAllEncuentros,
+  seeAllShort,
 } from 'src/constants/agora-copy'
 import type { AgoraListStatus } from 'src/stores/useAgoraStore'
 import type { OlimpoAccess, OlimpoBoardData, OlimpoBoardEntry, OlimpoRow } from 'src/types/agora'
@@ -292,13 +293,18 @@ export function buildAgoraCover(input: AgoraCoverInput): AgoraCoverView | null {
   }
 }
 
-/** Enlace de debajo del encuentro: "Ver los N encuentros" (más de uno) o "Encuentros que ya pasaron". */
+/**
+ * Enlace del rótulo ENCUENTROS (sketch 050): "Ver los 2" (más de un próximo) o "Ya pasaron" (hay pasados).
+ * El texto es corto porque el rótulo ya dice de qué; el nombre accesible es el largo.
+ */
 export function coverEncuentrosLink(
   upcomingCount: number,
   pastCount: number,
-): { text: string } | null {
-  if (upcomingCount > 1) return { text: seeAllEncuentros(upcomingCount) }
-  if (pastCount > 0) return { text: AGORA_COPY.pastTitle }
+): { text: string; aria: string } | null {
+  if (upcomingCount > 1) {
+    return { text: seeAllShort(upcomingCount), aria: seeAllEncuentros(upcomingCount) }
+  }
+  if (pastCount > 0) return { text: AGORA_COVER_COPY.seePastShort, aria: AGORA_COPY.pastTitle }
   return null
 }
 

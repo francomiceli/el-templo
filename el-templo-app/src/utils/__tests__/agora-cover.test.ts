@@ -338,16 +338,23 @@ describe('otros casos de la respuesta', () => {
   })
 })
 
-describe('estados 7 y 8: encuentros (sin próximos y "Nuevo")', () => {
+describe('estados 7 y 8: encuentros (sin próximos y con novedad)', () => {
+  // Sketch 050: el enlace vive en el rótulo ENCUENTROS: texto corto y nombre accesible largo.
   it('con más de un próximo, el enlace cuenta cuántos hay', () => {
-    expect(coverEncuentrosLink(2, 5)).toEqual({ text: 'Ver los 2 encuentros' })
-    expect(coverEncuentrosLink(30, 0)).toEqual({ text: 'Ver los 30 encuentros' })
+    expect(coverEncuentrosLink(2, 5)).toEqual({ text: 'Ver los 2', aria: 'Ver los 2 encuentros' })
+    expect(coverEncuentrosLink(30, 0)).toEqual({ text: 'Ver los 30', aria: 'Ver los 30 encuentros' })
   })
   it('con un solo próximo y pasados, el enlace lleva a los que ya pasaron', () => {
-    expect(coverEncuentrosLink(1, 3)).toEqual({ text: 'Encuentros que ya pasaron' })
+    expect(coverEncuentrosLink(1, 3)).toEqual({
+      text: 'Ya pasaron',
+      aria: 'Encuentros que ya pasaron',
+    })
   })
   it('sin próximos pero con pasados, también', () => {
-    expect(coverEncuentrosLink(0, 1)).toEqual({ text: 'Encuentros que ya pasaron' })
+    expect(coverEncuentrosLink(0, 1)).toEqual({
+      text: 'Ya pasaron',
+      aria: 'Encuentros que ya pasaron',
+    })
   })
   it('sin nada que ver no hay enlace', () => {
     expect(coverEncuentrosLink(0, 0)).toBeNull()

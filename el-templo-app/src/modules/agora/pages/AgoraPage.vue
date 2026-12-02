@@ -1,61 +1,85 @@
-<!-- Sketch 048 (variante D): la portada de Ágora. Responde "¿cuánta Aura sumé este mes, dónde estoy y quiénes van arriba
-     en mi sede?" con dos piezas, en este orden fijo: la tarjeta del Olimpo del mes (un solo botón que abre el
-     detalle) y el próximo encuentro (la tarjeta de Mi Templo, el más cercano en fecha). Debajo, un enlace a todos
-     los encuentros. Todo lo demás (la lista de 10, las tablas, las sedes, los períodos y los encuentros que ya
-     pasaron) está a un toque, en `/agora/olimpo` y `/agora/encuentros`. El título de la pantalla existe solo para el
-     lector de pantalla. Esta página tiene la única instancia de las acciones de un encuentro y refresca solo la
-     tarjeta tocada. Una sola llamada del Olimpo (la tabla del mes): el detalle abre con lo que ya guardó el store. -->
+<!-- Sketch 048 (variante D) y 050 (títulos y contexto): la portada de Ágora. Responde "¿qué encuentros vienen y
+     cuánta Aura sumé este mes, dónde estoy y quiénes van arriba en mi sede?" con dos secciones en este orden fijo:
+     ENCUENTROS (el más cercano en fecha, con la tarjeta de Mi Templo sin su fila de rótulo) y OLIMPO (la tarjeta
+     del mes, un solo botón que abre el detalle). Los nombres de las secciones salen de las tarjetas a la página, con
+     un filete; el enlace "Ver los 2" vive en el rótulo de ENCUENTROS. Arriba de todo, pegada a la barra, va la línea
+     "Ágora · la plaza de El Templo" (es el `<h1>`). Todo lo demás (la lista de 10, las tablas, las sedes, los
+     períodos y los encuentros que ya pasaron) está a un toque, en `/agora/olimpo` y `/agora/encuentros`. Esta
+     página tiene la única instancia de las acciones de un encuentro y refresca solo la tarjeta tocada. Una sola
+     llamada del Olimpo (la tabla del mes): el detalle abre con lo que ya guardó el store. -->
 <template>
   <q-page class="agora-page">
-    <h1 class="agora-page__sr">{{ AGORA_TAB_LABEL }}</h1>
+    <!-- La línea va AFUERA de la pila y es el primer hijo de la página: sin padding de arriba que la despegue de la barra. -->
+    <h1 class="agora-page__ins">
+      <i aria-hidden="true" />
+      <span>{{ AGORA_TAB_LABEL }} · {{ AGORA_COVER_COPY.tagline }}</span>
+      <i aria-hidden="true" />
+    </h1>
 
     <div class="agora-page__stack">
-      <CardSkeleton
-        v-if="coverState === 'loading'"
-        :height="COVER_SKELETON_PX"
-        :radius="21"
-        :label="AGORA_COVER_COPY.loading"
-      />
-      <AgoraNotice
-        v-else-if="coverState === 'error'"
-        :text="AGORA_COPY.olimpoLoadError"
-        :retry-label="ENCUENTROS_COPY.retry"
-        @retry="onRetryOlimpo"
-      />
-      <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
+      <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
+        <header class="agora-page__head">
+          <h2 id="agora-sec-encuentros" class="agora-page__title">{{ AGORA_COPY.encuentrosTitle }}</h2>
+          <button
+            v-if="encuentrosLink"
+            type="button"
+            class="agora-page__more"
+            :aria-label="encuentrosLink.aria"
+            @click="goEncuentros"
+          >
+            {{ encuentrosLink.text }}<q-icon name="chevron_right" size="18px" aria-hidden="true" />
+          </button>
+        </header>
 
-      <CardSkeleton
-        v-if="encuentroState === 'loading'"
-        :height="ENCUENTRO_CARD_SKELETON_PX"
-        :radius="16"
-        :label="AGORA_COPY.encuentrosLoading"
-      />
-      <AgoraNotice
-        v-else-if="encuentroState === 'error'"
-        :text="AGORA_COPY.encuentrosLoadError"
-        :retry-label="ENCUENTROS_COPY.retry"
-        @retry="onRetryEncuentros"
-      />
-      <AgoraNotice
-        v-else-if="encuentroState === 'empty'"
-        :title="AGORA_COPY.noUpcomingTitle"
-        :text="AGORA_COPY.noUpcomingBody"
-      />
-      <EncuentroCard
-        v-else-if="next"
-        :encuentro="next.encuentro"
-        :is-new="next.isNew"
-        :kicker="ENCUENTROS_COPY.kicker"
-        :now="todayBookingStore.now"
-        :busy="busyId === next.encuentro.id"
-        @open="onOpen(next.encuentro.id)"
-        @attend="onAttend(next.encuentro, $event)"
-        @reserve="onReserve(next.encuentro)"
-      />
+        <CardSkeleton
+          v-if="encuentroState === 'loading'"
+          :height="ENCUENTRO_COVER_SKELETON_PX"
+          :radius="16"
+          :label="AGORA_COPY.encuentrosLoading"
+        />
+        <AgoraNotice
+          v-else-if="encuentroState === 'error'"
+          :text="AGORA_COPY.encuentrosLoadError"
+          :retry-label="ENCUENTROS_COPY.retry"
+          @retry="onRetryEncuentros"
+        />
+        <AgoraNotice
+          v-else-if="encuentroState === 'empty'"
+          :title="AGORA_COVER_COPY.noUpcomingTitle"
+          :text="AGORA_COPY.noUpcomingBody"
+        />
+        <EncuentroCard
+          v-else-if="next"
+          :encuentro="next.encuentro"
+          :is-new="next.isNew"
+          :kicker="null"
+          :now="todayBookingStore.now"
+          :busy="busyId === next.encuentro.id"
+          @open="onOpen(next.encuentro.id)"
+          @attend="onAttend(next.encuentro, $event)"
+          @reserve="onReserve(next.encuentro)"
+        />
+      </section>
 
-      <button v-if="encuentrosLink" type="button" class="agora-page__more" @click="goEncuentros">
-        {{ encuentrosLink.text }}<q-icon name="chevron_right" size="18px" aria-hidden="true" />
-      </button>
+      <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
+        <header class="agora-page__head">
+          <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
+        </header>
+
+        <CardSkeleton
+          v-if="coverState === 'loading'"
+          :height="COVER_SKELETON_PX"
+          :radius="21"
+          :label="AGORA_COVER_COPY.loading"
+        />
+        <AgoraNotice
+          v-else-if="coverState === 'error'"
+          :text="AGORA_COPY.olimpoLoadError"
+          :retry-label="ENCUENTROS_COPY.retry"
+          @retry="onRetryOlimpo"
+        />
+        <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
+      </section>
     </div>
   </q-page>
 </template>
@@ -92,8 +116,15 @@ import AgoraNotice from '../components/AgoraNotice.vue'
 import { useAgoraEncuentroActions } from '../composables/useAgoraEncuentroActions'
 import { useAgoraSeen } from '../composables/useAgoraSeen'
 
-/** Alto reservado de la tarjeta del Olimpo mientras carga (la de un alumno con puesto, sin desplazar). */
-const COVER_SKELETON_PX = 372
+/** Alto reservado de la tarjeta del Olimpo mientras carga (la de un alumno con puesto, sin desplazar). Sketch 050: 24 px menos que antes (el rótulo y su margen ya no van adentro). */
+const COVER_SKELETON_PX = 348
+/** Alto de la fila del rótulo de la tarjeta del encuentro (12 de aire arriba + 16 de línea), que la portada no dibuja. */
+const ENCUENTRO_HEAD_PX = 28
+/** Lo que el cuerpo de la tarjeta suma arriba cuando no hay fila de rótulo (`enc-card--bare`: 12 en vez de 8). */
+const ENCUENTRO_BARE_EXTRA_PX = 4
+/** Alto reservado del encuentro de la portada mientras carga: la tarjeta de Mi Templo sin la fila del rótulo. */
+const ENCUENTRO_COVER_SKELETON_PX =
+  ENCUENTRO_CARD_SKELETON_PX - ENCUENTRO_HEAD_PX + ENCUENTRO_BARE_EXTRA_PX
 /** La marca de "ya abrió la portada" en este teléfono (primera visita). */
 const FIRST_VISIT_TIP = 'agora-portada'
 
@@ -161,10 +192,10 @@ function onRetryOlimpo(): void {
 
 const encuentroState = computed(() => upcomingRailState(store.upcomingStatus, store.upcoming.length))
 // Siempre el más cercano en fecha, como Mi Templo: el servidor manda la lista por fecha, hora e id. Aunque haya
-// otro "Nuevo" más adelante, la portada muestra el primero.
+// otro nuevo más adelante, la portada muestra el primero.
 const next = computed(() => store.upcoming[0] ?? null)
 const encuentrosLink = computed(() => coverEncuentrosLink(store.upcoming.length, store.past.length))
-// Sin encuentro debajo la tarjeta del Olimpo crece (el número y las caras crecen con ella).
+// Sin encuentro (solo el aviso) la tarjeta del Olimpo crece (el número y las caras crecen con ella).
 const tall = computed(() => encuentroState.value === 'empty')
 
 function goEncuentros(): void {
@@ -194,7 +225,7 @@ onMounted(() => {
   store.resetOlimpo()
   void store.loadOlimpo(COVER_REQUEST)
   seen.loadList()
-  // Hay "Encuentros que ya pasaron" para el enlace de debajo cuando no hay próximos.
+  // Hay "Ya pasaron" para el enlace del rótulo ENCUENTROS cuando no hay próximos de más.
   void store.loadPast()
   const userId = userStore.profile?.id
   if (userId) {
@@ -216,6 +247,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @import 'src/css/quasar.variables.scss';
+@import 'src/css/brand';
 @import 'src/css/premium-card';
 
 .agora-page {
@@ -224,49 +256,156 @@ onBeforeUnmount(() => {
   background-color: transparent; // se ve el fondo del layout
 }
 
-// Solo para el lector de pantalla: el mismo bloque de reglas que `.novelty-dot__sr`.
-.agora-page__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+// Sketch 050: la línea de la portada sigue el terracota de la barra de arriba y se deshace hacia la página.
+// Va PEGADA a la barra, sin ningún espacio claro ni raya: sin padding arriba en la página (la línea es su primer
+// hijo y va afuera de la pila), -1 px de margen (como `.mobile-greeting` de MainLayout) y la barra sin sombra en
+// esta ruta (`isAgoraCover` en MainLayout). El fondo es un ::before con máscara: el texto no se apaga.
+.agora-page__ins {
+  @include pd-kicker-light; // Cinzel 700, 0.14em, mayúsculas
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  height: 38px;
+  margin: -1px 0 -8px;
+  padding: 4px 16px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $pd-terra-text; // el claro de los textos sobre terracota (el de la tarjeta del Olimpo)
   white-space: nowrap;
-  border: 0;
+
+  // Los colores del borde de abajo de la barra (su degradé es a 135°): terracota a la izquierda, dorado viejo a la derecha.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      90deg,
+      mix($brand-terracotta, $brand-aged-gold, 80%),
+      $brand-aged-gold
+    );
+    mask-image: linear-gradient(
+      180deg,
+      #000 0%,
+      #000 52%,
+      rgba(#000, 0.55) 74%,
+      rgba(#000, 0.18) 90%,
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      #000 0%,
+      #000 52%,
+      rgba(#000, 0.55) 74%,
+      rgba(#000, 0.18) 90%,
+      transparent 100%
+    );
+  }
+
+  // Dos filetes cortos que flanquean el texto, en marfil: se apagan hacia afuera.
+  i {
+    flex: 1;
+    height: 1px;
+    margin-top: 8px;
+    background: linear-gradient(90deg, transparent, currentColor);
+    opacity: 0.55;
+
+    &:last-child {
+      transform: scaleX(-1);
+    }
+  }
+
+  @media (min-width: 412px) {
+    height: 44px;
+    padding-top: 6px;
+  }
+
+  // Escritorio: ahí la barra de arriba no se dibuja en Ágora, así que no hay terracota al que pegarse. La línea
+  // queda sobre la página, en tinta, sin banda.
+  @media (min-width: 768px) {
+    height: 32px;
+    margin: 0;
+    padding-top: 12px;
+    color: $pd-kicker-ink;
+
+    &::before {
+      display: none;
+    }
+  }
 }
 
-// La portada: la tarjeta del Olimpo y el próximo encuentro, cada uno de su alto. Con poco alto la página se
-// desplaza con el scroll normal de `q-page`, y nada se corta.
+// La portada: las dos secciones, cada una de su alto. Con poco alto la página se desplaza con el scroll normal
+// de `q-page`, y nada se corta. SIN padding de arriba mayor a 10 px en ningún ancho: es el aire entre la línea y el
+// primer título, ya descontado el `margin-bottom: -8px` de la línea (que hace que el degradé termine justo donde
+// empieza ENCUENTROS).
 .agora-page__stack {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px;
+  gap: 22px; // entre secciones: mayor que entre título y tarjeta, para que cada título se lea con lo suyo
+  padding: 8px 14px 12px;
 
-  // Teléfonos angostos (360): el botón de anotarse baja a un renglón propio; con menos aire la pantalla entra sin desplazar.
-  @media (max-width: 389px) {
-    gap: 6px;
-    padding: 12px 14px 8px;
+  @media (min-width: 390px) {
+    padding-bottom: 14px;
   }
 
   @media (min-width: 412px) {
-    gap: 12px;
-    padding: 16px;
+    gap: 24px;
+    padding: 10px 16px 16px;
   }
 }
 
-// "Ver los 2 encuentros" / "Encuentros que ya pasaron": un enlace a la derecha, con área tocable de 44 px.
+// Sección de la portada: el título a 8 px de su tarjeta, como `.profile-section` de Perfil.
+.agora-page__sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  @media (min-width: 412px) {
+    gap: 10px;
+  }
+}
+
+// Título de sección + filete que se apaga a la derecha (el de `agora-cover__lbl`, en terracota) + enlace.
+.agora-page__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 16px;
+  margin: 0 2px;
+
+  &::after {
+    content: '';
+    order: 1;
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba($pd-terra-ink, 0.5), rgba($pd-terra-ink, 0.1));
+  }
+}
+
+// Sobre la PÁGINA va en tinta (terracota no llega a AA ahí): igual que `.profile-title` y `.planes-title`.
+.agora-page__title {
+  @include mt-block-title;
+  margin: 0;
+  line-height: 16px;
+  color: $pd-ink;
+  white-space: nowrap;
+}
+
+// "Ver los 2" / "Ya pasaron": el enlace del rótulo ENCUENTROS, a la derecha del filete, con área tocable de 44 px.
 .agora-page__more {
   position: relative;
   display: inline-flex;
+  order: 2; // después del filete
   align-items: center;
-  align-self: flex-end;
+  align-self: center;
   gap: 2px;
-  min-height: 30px;
-  margin: 0;
+  min-height: 16px; // comparte renglón con el título
+  margin: -7px 0; // no hace más alto el renglón
   padding: 0 2px;
   border: 0;
   background: none;
@@ -274,6 +413,7 @@ onBeforeUnmount(() => {
   font-family: 'Geologica', sans-serif;
   font-weight: 600;
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 

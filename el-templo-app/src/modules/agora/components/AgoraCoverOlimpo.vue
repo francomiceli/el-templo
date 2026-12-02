@@ -2,7 +2,8 @@
      terracota premium, el mismo de la tarjeta de planes de Oráculo (`pd-frame-terracota`, `pd-card-terracota`,
      `pd-line-terracota`). Toda la tarjeta es UN solo botón (el "Ver más" de adentro es un dibujo, como en la guía
      de Oráculo); sin botón (menores) es una sección quieta. Presentacional: recibe lo que arma `buildAgoraCover` y
-     avisa con `open`. No pide datos, no navega y no calcula nada. Sin medir la pantalla con código: los tamaños
+     avisa con `open`. No pide datos, no navega y no calcula nada. El rótulo OLIMPO lo pone la página (sketch 050),
+     no esta tarjeta. Sin medir la pantalla con código: los tamaños
      salen del CSS (en iPhone medir y escribir estado puede colgar la app). -->
 <template>
   <component
@@ -18,7 +19,6 @@
       <span class="agora-cover__photo" aria-hidden="true" />
       <span class="agora-cover__veil" aria-hidden="true" />
 
-      <span class="agora-cover__kicker" aria-hidden="true">{{ AGORA_COPY.olimpoTitle }}</span>
       <span class="agora-cover__ttl" aria-hidden="true">{{ view.title }}</span>
 
       <template v-if="view.kind === 'board'">
@@ -97,12 +97,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
-import { AGORA_COPY, AGORA_COVER_COPY } from 'src/constants/agora-copy'
+import { AGORA_COVER_COPY } from 'src/constants/agora-copy'
 import type { AgoraCoverView } from 'src/utils/agora-cover'
 
 const props = defineProps<{
   view: AgoraCoverView
-  /** Sin encuentro debajo la tarjeta crece: el número y las caras crecen con ella (no queda un hueco). */
+  /** Sin encuentro (solo el aviso) la tarjeta crece: el número y las caras crecen con ella (no queda un hueco). */
   tall: boolean
 }>()
 
@@ -220,20 +220,11 @@ function onClick(): void {
     pointer-events: none;
   }
 
-  // Rótulo, título y texto: los tamaños y pesos de `guia-home__kicker`, `__ttl` y `__txt`.
-  &__kicker {
-    display: block;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: $pd-terra-text;
-  }
-
+  // Título y texto: los tamaños y pesos de `guia-home__ttl` y `__txt`. El rótulo OLIMPO ya no va adentro: lo
+  // pone la página arriba de la tarjeta (sketch 050), así que el título arranca pegado al borde de arriba.
   &__ttl {
     display: block;
-    margin-top: 6px;
+    margin-top: 0;
     font-family: 'Montserrat', sans-serif;
     font-weight: 700;
     font-size: 22px;

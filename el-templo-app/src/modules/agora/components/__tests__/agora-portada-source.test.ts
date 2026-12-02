@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { AGORA_COPY, AGORA_COVER_COPY } from 'src/constants/agora-copy'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import {
   code,
@@ -19,33 +20,85 @@ const PAGE = split(read(here, '../../pages/AgoraPage.vue'))
 const OLIMPO_PAGE = split(read(here, '../../pages/AgoraOlimpoPage.vue'))
 const ENCUENTROS_PAGE = split(read(here, '../../pages/AgoraEncuentrosPage.vue'))
 const COVER = split(read(here, '../AgoraCoverOlimpo.vue'))
+const LAYOUT = split(read(here, '../../../../layouts/MainLayout.vue'))
 const HEADER = split(read(here, '../AgoraDetailHeader.vue'))
 const ACTIONS = code(read(here, '../../composables/useAgoraEncuentroActions.ts'))
 const SEEN = code(read(here, '../../composables/useAgoraSeen.ts'))
 
 describe('AgoraPage: la portada', () => {
-  it('un <h1> con AGORA_TAB_LABEL, solo para lector de pantalla', () => {
-    expect(PAGE.template.match(/<h1\b/g) ?? []).toHaveLength(1)
-    expect(openingTag(PAGE.template, '<h1')).toContain('class="agora-page__sr"')
-    expect(PAGE.template).toContain('{{ AGORA_TAB_LABEL }}')
-    expect(AGORA_TAB_LABEL).toBe('Ágora')
-    const sr = styleBlock(PAGE.style, '.agora-page__sr')
-    for (const rule of ['position: absolute', 'width: 1px', 'height: 1px', 'overflow: hidden']) {
-      expect(sr, rule).toContain(rule)
+  // Sketch 050: el bloque COMPLETO de un selector (con sus @media anidados), contando llaves. `styleBlock` corta en
+  // la primera llave que cierra y no ve los anchos grandes.
+  function fullRule(selector: string): string {
+    const at = PAGE.style.indexOf(`${selector} {`)
+    expect(at, `no se encontró ${selector}`).toBeGreaterThanOrEqual(0)
+    let depth = 0
+    for (let i = PAGE.style.indexOf('{', at); i < PAGE.style.length; i++) {
+      if (PAGE.style[i] === '{') depth++
+      else if (PAGE.style[i] === '}' && --depth === 0) return PAGE.style.slice(at, i + 1)
     }
+    throw new Error(`sin cierre: ${selector}`)
+  }
+
+  it('un solo <h1>: la línea "Ágora · la plaza de El Templo", antes y AFUERA de la pila', () => {
+    expect(PAGE.template.match(/<h1\b/g) ?? []).toHaveLength(1)
+    expect(openingTag(PAGE.template, '<h1')).toContain('class="agora-page__ins"')
+    expect(PAGE.template).toContain('{{ AGORA_TAB_LABEL }} · {{ AGORA_COVER_COPY.tagline }}')
+    expect(AGORA_TAB_LABEL).toBe('Ágora')
+    expect(AGORA_COVER_COPY.tagline).toBe('la plaza de El Templo')
+    const h1 = PAGE.template.indexOf('<h1')
+    const h1End = PAGE.template.indexOf('</h1>')
+    const stack = PAGE.template.indexOf('class="agora-page__stack"')
+    expect(h1End).toBeGreaterThan(h1)
+    expect(h1End).toBeLessThan(stack)
+    // La línea no es solo para lector de pantalla: ya no existe la clase vieja.
+    expect(PAGE.template).not.toContain('agora-page__sr')
+    expect(PAGE.style).not.toContain('agora-page__sr')
   })
 
-  it('dos piezas en orden fijo: la tarjeta del Olimpo, el próximo encuentro y el enlace', () => {
-    const cover = PAGE.template.indexOf('<AgoraCoverOlimpo')
-    const encuentro = PAGE.template.indexOf('<EncuentroCard')
-    const link = PAGE.template.indexOf('class="agora-page__more"')
-    expect(cover).toBeGreaterThanOrEqual(0)
-    expect(cover).toBeLessThan(encuentro)
-    expect(encuentro).toBeLessThan(link)
+  it('dos secciones en orden fijo: ENCUENTROS (título, enlace y tarjeta) y después OLIMPO', () => {
+    const order = [
+      '<h1',
+      'AGORA_COPY.encuentrosTitle',
+      'class="agora-page__more"',
+      '<EncuentroCard',
+      'AGORA_COPY.olimpoTitle',
+      '<AgoraCoverOlimpo',
+    ]
+    let cursor = -1
+    for (const part of order) {
+      const at = PAGE.template.indexOf(part, cursor + 1)
+      expect(at, `${part} fuera de orden o ausente`).toBeGreaterThan(cursor)
+      cursor = at
+    }
+    // El enlace va adentro del encabezado de la sección, antes de la tarjeta.
+    const head = PAGE.template.slice(
+      PAGE.template.indexOf('<header'),
+      PAGE.template.indexOf('</header>'),
+    )
+    expect(head).toContain('class="agora-page__more"')
     // Ni el panel del Olimpo ni la fila de encuentros ni los pasados: eso está a un toque.
     for (const detail of ['<OlimpoPanel', '<AgoraEncuentrosRail', '<AgoraPastEncuentros']) {
       expect(PAGE.template, detail).not.toContain(detail)
     }
+  })
+
+  it('exactamente dos <h2>, con los títulos de las secciones, Encuentros primero', () => {
+    const titles = PAGE.template.match(/<h2\b[^>]*>([^<]*)<\/h2>/g) ?? []
+    expect(titles).toHaveLength(2)
+    expect(titles[0]).toContain('{{ AGORA_COPY.encuentrosTitle }}')
+    expect(titles[1]).toContain('{{ AGORA_COPY.olimpoTitle }}')
+    expect(AGORA_COPY.encuentrosTitle).toBe('Encuentros')
+    expect(AGORA_COPY.olimpoTitle).toBe('Olimpo')
+    expect(PAGE.template.match(/<section\b/g) ?? []).toHaveLength(2)
+  })
+
+  it('nada se nombra dos veces: la tarjeta del Olimpo no dice OLIMPO y la del encuentro no dice su rótulo', () => {
+    expect(COVER.template).not.toContain('AGORA_COPY.olimpoTitle')
+    expect(COVER.template).not.toContain('agora-cover__kicker')
+    expect(COVER.style).not.toContain('agora-cover__kicker')
+    expect(COVER.style).not.toContain('&__kicker')
+    expect(PAGE.template).not.toContain('ENCUENTROS_COPY.kicker')
+    expect(PAGE.script).not.toContain('ENCUENTROS_COPY.kicker')
   })
 
   it('la tarjeta del Olimpo recibe lo que arma la función pura y avisa con `open`', () => {
@@ -57,10 +110,10 @@ describe('AgoraPage: la portada', () => {
     expect(PAGE.script).toContain('coverCardState(')
   })
 
-  it('el encuentro es EncuentroCard tal como se ve en Mi Templo (sin `context`), con el rótulo y la marca "Nuevo"', () => {
+  it('el encuentro es EncuentroCard tal como se ve en Mi Templo (sin `context`), sin fila de rótulo y con el punto de novedad', () => {
     const tag = openingTag(PAGE.template, '<EncuentroCard')
     expect(tag).not.toContain('context=')
-    expect(tag).toContain(':kicker="ENCUENTROS_COPY.kicker"')
+    expect(tag).toContain(':kicker="null"')
     expect(tag).toContain(':is-new="next.isNew"')
     expect(tag).toContain(':busy="busyId === next.encuentro.id"')
     expect(tag).toContain(':now="todayBookingStore.now"')
@@ -80,16 +133,25 @@ describe('AgoraPage: la portada', () => {
     for (const state of ['loading', 'error', 'empty']) {
       expect(PAGE.template, state).toContain(`encuentroState === '${state}'`)
     }
-    expect(PAGE.template).toContain(':title="AGORA_COPY.noUpcomingTitle"')
+    expect(PAGE.template).toContain(':title="AGORA_COVER_COPY.noUpcomingTitle"')
+    expect(AGORA_COVER_COPY.noUpcomingTitle).toBe('Ninguno por ahora')
     expect(PAGE.template).toContain(':text="AGORA_COPY.noUpcomingBody"')
   })
 
-  it('el enlace de abajo sale de coverEncuentrosLink y lleva a la lista de encuentros', () => {
+  it('el enlace del rótulo ENCUENTROS sale de coverEncuentrosLink, lleva a la lista y se nombra con el texto largo', () => {
     expect(PAGE.script).toContain('coverEncuentrosLink(store.upcoming.length, store.past.length)')
     expect(fnBody(PAGE.script, 'function goEncuentros(')).toContain(
       'router.push({ name: AGORA_ENCUENTROS_ROUTE_NAME })',
     )
-    expect(openingTag(PAGE.template, 'class="agora-page__more"')).toContain('@click="goEncuentros"')
+    const link = openingTag(PAGE.template, 'class="agora-page__more"')
+    expect(link).toContain('@click="goEncuentros"')
+    expect(link).toContain(':aria-label="encuentrosLink.aria"')
+    expect(PAGE.template).toContain('{{ encuentrosLink.text }}')
+    // El área tocable de 44 px sigue (el renglón mide 16).
+    const more = styleBlock(PAGE.style, '.agora-page__more')
+    expect(more).toContain('min-height: 16px')
+    expect(more).toContain('order: 2')
+    expect(fullRule('.agora-page__more')).toContain('height: 44px')
   })
 
   it('la tarjeta del Olimpo abre el detalle; los carteles, el Perfil o los planes', () => {
@@ -160,12 +222,51 @@ describe('AgoraPage: la portada', () => {
     expect(page).toContain('background-color: transparent')
     expect(page).toContain('display: flex')
     expect(page).toContain('flex-direction: column')
-    const stack = styleBlock(PAGE.style, '.agora-page__stack')
+    const stack = fullRule('.agora-page__stack')
     expect(stack).toContain('flex: 1 0 auto')
-    expect(stack).toContain('padding: 14px')
-    expect(stack).toContain('gap: 8px')
+    expect(stack).toContain('gap: 22px')
     expect(PAGE.style).toContain('@media (min-width: 412px)')
     expect(stack).not.toContain('overflow')
+  })
+
+  it('sin hueco arriba: la línea con -1 px de margen, la pila sin padding de arriba mayor a 10 px y la barra sin sombra', () => {
+    const ins = styleBlock(PAGE.style, '.agora-page__ins')
+    expect(ins).toContain('margin: -1px 0 -8px')
+    expect(ins).toContain('position: relative')
+    // El degradé es un ::before con máscara: el texto no se apaga.
+    expect(fullRule('.agora-page__ins')).toContain('mask-image: linear-gradient(')
+    expect(fullRule('.agora-page__ins')).toContain('&::before {')
+    // Ninguna regla de la página pone aire de arriba a la página (el hueco claro de la ronda 4).
+    expect(styleBlock(PAGE.style, '.agora-page')).not.toContain('padding')
+    const stack = fullRule('.agora-page__stack')
+    const paddings = [...stack.matchAll(/(?<![-\w])padding:\s*([^;]+);/g)].map((m) => m[1])
+    expect(paddings.length).toBeGreaterThanOrEqual(2)
+    for (const value of paddings) {
+      const top = Number.parseFloat(value.trim().split(/\s+/)[0])
+      expect(top, value).toBeLessThanOrEqual(10)
+    }
+    // MainLayout: la barra no se eleva en la portada (solo `/agora`, no el Olimpo ni la lista).
+    expect(LAYOUT.template).toContain(':elevated="!isMiTemplo && !isAgoraCover"')
+    expect(LAYOUT.script).toContain('const isAgoraCover = computed(() => route.path === AGORA_PATH)')
+  })
+
+  it('los títulos de sección usan mt-block-title en tinta, con el filete que se apaga a la derecha', () => {
+    const title = styleBlock(PAGE.style, '.agora-page__title')
+    expect(title).toContain('@include mt-block-title')
+    expect(title).toContain('color: $pd-ink')
+    expect(PAGE.style).toContain("@import 'src/css/brand';")
+    const head = fullRule('.agora-page__head')
+    expect(head).toContain('&::after {')
+    expect(head).toContain('order: 1')
+    // Título a 8 px de su tarjeta (10 en teléfonos anchos).
+    expect(styleBlock(PAGE.style, '.agora-page__sec')).toContain('gap: 8px')
+  })
+
+  it('los esqueletos reservan su alto con nombre propio (sin números sueltos)', () => {
+    expect(PAGE.script).toContain('const COVER_SKELETON_PX = 348')
+    expect(PAGE.script).toContain('const ENCUENTRO_COVER_SKELETON_PX =')
+    expect(openingTag(PAGE.template, ':height="ENCUENTRO_COVER_SKELETON_PX"')).toContain('<CardSkeleton')
+    expect(PAGE.template).not.toContain(':height="ENCUENTRO_CARD_SKELETON_PX"')
   })
 
   it('no mide el layout, no se mueve y no dice la palabra prohibida', () => {
@@ -211,11 +312,9 @@ describe('AgoraCoverOlimpo: la tarjeta del Olimpo', () => {
     expect(COVER.style.match(/\$pd-gold-bright/g)?.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('rótulo, título y botón con los tamaños y pesos de las tarjetas de Oráculo', () => {
-    const kicker = styleBlock(COVER.style, '&__kicker')
-    expect(kicker).toContain('font-size: 12px')
-    expect(kicker).toContain('font-weight: 800')
+  it('título y botón con los tamaños y pesos de las tarjetas de Oráculo; el título arranca pegado arriba', () => {
     const ttl = styleBlock(COVER.style, '&__ttl')
+    expect(ttl).toContain('margin-top: 0')
     expect(ttl).toContain('font-size: 22px')
     expect(ttl).toContain('font-weight: 700')
     const cta = styleBlock(COVER.style, '&__cta')
