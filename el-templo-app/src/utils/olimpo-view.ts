@@ -295,6 +295,16 @@ export function olimpoGateView(reason: OlimpoAccessReason): OlimpoGateView | nul
   return null
 }
 
+/**
+ * A dónde lleva el botón de un cartel (el del panel del Olimpo y el de la portada): el interruptor de la
+ * comunidad está en el Perfil; sin plan, a los planes.
+ */
+export function olimpoGateRoute(
+  action: OlimpoGateAction,
+): { path: string; hash: string } | { name: string } {
+  return action === 'perfil' ? { path: '/profile', hash: '#comunidad' } : { name: 'planes' }
+}
+
 export interface OlimpoEmptyView {
   /** `null` en el período pasado: solo va la frase. */
   title: string | null

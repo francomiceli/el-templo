@@ -15,7 +15,8 @@ import {
   rankLabel,
   seeAllEncuentros,
 } from 'src/constants/agora-copy'
-import type { OlimpoAccess, OlimpoBoardData, OlimpoRow } from 'src/types/agora'
+import type { AgoraListStatus } from 'src/stores/useAgoraStore'
+import type { OlimpoAccess, OlimpoBoardData, OlimpoBoardEntry, OlimpoRow } from 'src/types/agora'
 import { attendeeName } from 'src/utils/attendees-view'
 import { formatAura } from 'src/utils/aura-format'
 import { olimpoGateView } from 'src/utils/olimpo-view'
@@ -77,6 +78,8 @@ export interface AgoraCoverBoardView {
   head: string | null
   /** La segunda frase de "tu lugar". */
   sub: CoverTextPart[]
+  /** Va primero: el dibujo de fondo es el laurel en vez del templo. */
+  leader: boolean
   /** "Primeros en Mario Bravo". */
   topLabel: string
   places: CoverPlace[]
@@ -281,6 +284,7 @@ export function buildAgoraCover(input: AgoraCoverInput): AgoraCoverView | null {
     auraMuted: place.auraMuted,
     head: place.head,
     sub: place.sub,
+    leader: board.me?.kind === 'puesto' && board.me.rank === 1,
     topLabel,
     places,
     cta: AGORA_COVER_COPY.cta,
@@ -296,4 +300,26 @@ export function coverEncuentrosLink(
   if (upcomingCount > 1) return { text: seeAllEncuentros(upcomingCount) }
   if (pastCount > 0) return { text: AGORA_COPY.pastTitle }
   return null
+}
+
+export type CoverCardState = 'loading' | 'error' | 'ready'
+
+/**
+ * Qué dibuja el lugar de la tarjeta: la tarjeta (`ready`), el esqueleto o el aviso de que no se pudo cargar.
+ * Un error solo cuenta si no hay nada que dibujar: con la tarjeta armada no se la cambia por un cartel.
+ */
+export function coverCardState(input: {
+  view: AgoraCoverView | null
+  /** Ya llegó la primera respuesta del Olimpo (con ella viene el acceso). */
+  metaLoaded: boolean
+  /** Estado de la primera carga del Olimpo. */
+  olimpoStatus: AgoraListStatus
+  /** Estado de la lista del mes que pidió la portada (`undefined` si todavía no se pidió). */
+  boardStatus: OlimpoBoardEntry['status'] | undefined
+}): CoverCardState {
+  if (input.view) return 'ready'
+  const failed = input.metaLoaded
+    ? input.boardStatus === 'error'
+    : input.olimpoStatus === 'error'
+  return failed ? 'error' : 'loading'
 }

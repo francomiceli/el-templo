@@ -71,6 +71,7 @@ import {
   olimpoComboKey,
   olimpoCutLine,
   olimpoEmptyView,
+  olimpoGateRoute,
   olimpoGateView,
   olimpoMeView,
   olimpoRowViews,
@@ -207,8 +208,7 @@ function onRetry(): void {
 }
 
 function onGate(action: OlimpoGateAction): void {
-  if (action === 'perfil') void router.push({ path: '/profile', hash: '#comunidad' })
-  else void router.push({ name: 'planes' })
+  void router.push(olimpoGateRoute(action))
 }
 
 /**
@@ -220,8 +220,8 @@ function focusTitle(): void {
 }
 
 onMounted(() => {
-  // Cada entrada a Ágora arranca en lo que el servidor elige por defecto (Propuesta 23).
-  store.resetOlimpo()
+  // El panel no reinicia el store: de eso se encarga la portada al entrar a Ágora (Propuesta 23), y así este
+  // panel abre sin esperar con lo que la portada ya pidió (sketch 048). `initial` manda cuando hay un aviso.
   void store.loadOlimpo(props.initial ?? undefined)
 })
 

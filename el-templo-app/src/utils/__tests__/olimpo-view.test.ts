@@ -3,6 +3,7 @@ import {
   showOwnRow,
   boardAnnounceText,
   olimpoEmptyView,
+  olimpoGateRoute,
   olimpoGateView,
   olimpoBoardState,
   olimpoComboKey,
@@ -455,6 +456,13 @@ describe('olimpoGateView', () => {
     expect(sinPlan?.action).toBe('planes')
     expect(sinPlan?.cta).toBe('Ver planes')
     expect(olimpoGateView('ok')).toBeNull()
+  })
+})
+
+describe('olimpoGateRoute', () => {
+  it('"Ir a mi Perfil" lleva al interruptor de la comunidad, y sin plan, a los planes', () => {
+    expect(olimpoGateRoute('perfil')).toEqual({ path: '/profile', hash: '#comunidad' })
+    expect(olimpoGateRoute('planes')).toEqual({ name: 'planes' })
   })
 })
 

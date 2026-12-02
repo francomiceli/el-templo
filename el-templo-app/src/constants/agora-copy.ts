@@ -226,6 +226,10 @@ export const AGORA_COVER_COPY = {
   keepAddingSub: 'Seguí sumando para subir de puesto.',
   /** Lugar sin nombre: quien mira es del equipo. */
   staffTitle: 'Aura del mes',
+  /** Lugar vacío de los tres primeros. */
+  emptyPlace: '—',
+  /** Esqueleto de la tarjeta, para el lector de pantalla. */
+  loading: 'Cargando tu Aura del mes',
   /** Si el servidor no manda el nombre de la sede. */
   scopeFallback: 'tu sede',
 } as const

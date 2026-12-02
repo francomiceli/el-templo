@@ -37,7 +37,7 @@ function split(source: string): Sfc {
 const BOARD = split(read('../OlimpoBoard.vue'))
 const GATE = split(read('../OlimpoGate.vue'))
 const PANEL = split(read('../OlimpoPanel.vue'))
-const PAGE = split(read('../../pages/AgoraPage.vue'))
+const PAGE = split(read('../../pages/AgoraOlimpoPage.vue'))
 
 /** Etiqueta de apertura (hasta su `>`) que contiene `marker`. */
 function openingTag(text: string, marker: string): string {
@@ -205,12 +205,11 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     expect(PANEL.script).toContain('defineExpose({ focusTitle })')
   })
 
-  it('al montar reinicia y pide con lo que trae `initial` (o lo que elige el servidor sin él)', () => {
+  it('al montar pide con lo que trae `initial` y NO reinicia el store (lo reinicia la portada, sketch 048)', () => {
     const mounted = PANEL.script.slice(PANEL.script.indexOf('onMounted('))
-    const reset = mounted.indexOf('store.resetOlimpo()')
-    const load = mounted.indexOf('store.loadOlimpo(props.initial ?? undefined)')
-    expect(reset).toBeGreaterThanOrEqual(0)
-    expect(load).toBeGreaterThan(reset)
+    const body = mounted.slice(0, mounted.indexOf('\n})'))
+    expect(body).toContain('store.loadOlimpo(props.initial ?? undefined)')
+    expect(body).not.toContain('resetOlimpo(')
   })
 
   it('declara la prop `initial` opcional, por defecto null (el aviso del lunes, plan 20)', () => {
@@ -267,8 +266,8 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
   })
 
   it('el cartel lleva a Perfil o a Planes', () => {
-    expect(PANEL.script).toContain("{ path: '/profile', hash: '#comunidad' }")
-    expect(PANEL.script).toContain("{ name: 'planes' }")
+    // A dónde lleva cada botón lo decide `olimpoGateRoute` (lo comparte la portada): se prueba en olimpo-view.
+    expect(PANEL.script).toContain('router.push(olimpoGateRoute(action))')
   })
 
   it('el bloque de abajo es un tabpanel nombrado por la tabla elegida', () => {
@@ -319,13 +318,11 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     }
   })
 
-  it('la página monta el panel entre la fila de encuentros y los pasados', () => {
-    expect(PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" :initial="olimpoInitial" />')
-    const rail = PAGE.template.indexOf('<AgoraEncuentrosRail')
+  it('la pantalla del Olimpo monta el panel debajo del botón que vuelve a la portada', () => {
+    expect(PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" :initial="initial" />')
+    const back = PAGE.template.indexOf('<AgoraDetailHeader')
     const panel = PAGE.template.indexOf('<OlimpoPanel')
-    const past = PAGE.template.indexOf('<AgoraPastEncuentros')
-    expect(rail).toBeGreaterThanOrEqual(0)
-    expect(rail).toBeLessThan(panel)
-    expect(panel).toBeLessThan(past)
+    expect(back).toBeGreaterThanOrEqual(0)
+    expect(back).toBeLessThan(panel)
   })
 })

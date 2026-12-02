@@ -27,6 +27,12 @@ export const GUIA_PATH = '/training/guia'
 export const PLANES_PATH = '/planes'
 export const AGORA_PATH = '/agora'
 export const AGORA_ROUTE_NAME = 'agora'
+// Sketch 048: la portada de Ágora y, a un toque, el detalle del Olimpo y la lista de encuentros. Las tres cuelgan
+// de `/agora`, así que el botón Ágora de la barra queda marcado en las tres (`pathIsUnder`).
+export const AGORA_OLIMPO_PATH = '/agora/olimpo'
+export const AGORA_OLIMPO_ROUTE_NAME = 'agora-olimpo'
+export const AGORA_ENCUENTROS_PATH = '/agora/encuentros'
+export const AGORA_ENCUENTROS_ROUTE_NAME = 'agora-encuentros'
 export const ENCUENTROS_PATH = '/encuentros'
 
 export type NavTabKey = 'mi-templo' | 'agora' | 'entrenar' | 'reservas' | 'oraculo'

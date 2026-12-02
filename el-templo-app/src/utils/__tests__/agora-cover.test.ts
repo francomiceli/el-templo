@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildAgoraCover,
+  coverCardState,
   coverEncuentrosLink,
   monthNameFromStart,
   type AgoraCoverBoardView,
@@ -105,6 +106,7 @@ describe('estado 1: fuera de los 10 (el caso más común)', () => {
     expect(v.sub.filter((p) => p.strong).map((p) => p.text)).toEqual(['2 de Aura'])
     expect(v.topLabel).toBe('Primeros en Mario Bravo')
     expect(v.cta).toBe('Ver más')
+    expect(v.leader).toBe(false)
   })
 
   it('el de arriba es un número: ningún texto de la tarjeta nombra a quien está ahí', () => {
@@ -244,6 +246,7 @@ describe('estado 5: va 1.º', () => {
     const v = boardView({ board: primero(rows) })
     expect(v.head).toBe('Vas 1.º en Mario Bravo.')
     expect(text(v)).toBe('Le llevás 6 de Aura a quien te sigue.')
+    expect(v.leader).toBe(true)
     expect(names(v)[0]).toBe('Vos')
     expect((v.places[0] as { isMe: boolean }).isMe).toBe(true)
   })
@@ -349,5 +352,36 @@ describe('estados 7 y 8: encuentros (sin próximos y "Nuevo")', () => {
   it('sin nada que ver no hay enlace', () => {
     expect(coverEncuentrosLink(0, 0)).toBeNull()
     expect(coverEncuentrosLink(1, 0)).toBeNull()
+  })
+})
+
+describe('coverCardState: tarjeta, esqueleto o aviso de error', () => {
+  const view = buildAgoraCover(input())
+  it('con la tarjeta armada, listo (aunque haya un error de otra cosa)', () => {
+    expect(
+      coverCardState({ view, metaLoaded: true, olimpoStatus: 'ok', boardStatus: 'error' }),
+    ).toBe('ready')
+  })
+  it('antes de la primera respuesta: esqueleto, o error si esa carga falló', () => {
+    expect(
+      coverCardState({ view: null, metaLoaded: false, olimpoStatus: 'loading', boardStatus: undefined }),
+    ).toBe('loading')
+    expect(
+      coverCardState({ view: null, metaLoaded: false, olimpoStatus: 'idle', boardStatus: undefined }),
+    ).toBe('loading')
+    expect(
+      coverCardState({ view: null, metaLoaded: false, olimpoStatus: 'error', boardStatus: undefined }),
+    ).toBe('error')
+  })
+  it('con el acceso ya conocido, falla solo la lista del mes', () => {
+    expect(
+      coverCardState({ view: null, metaLoaded: true, olimpoStatus: 'ok', boardStatus: 'loading' }),
+    ).toBe('loading')
+    expect(
+      coverCardState({ view: null, metaLoaded: true, olimpoStatus: 'ok', boardStatus: undefined }),
+    ).toBe('loading')
+    expect(
+      coverCardState({ view: null, metaLoaded: true, olimpoStatus: 'ok', boardStatus: 'error' }),
+    ).toBe('error')
   })
 })

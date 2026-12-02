@@ -8,6 +8,7 @@
       ringClass,
       {
         'member-avatar--initials': !showImage,
+        'member-avatar--ivory': !showImage && tone === 'ivory',
         'member-avatar--aura': !showImage && auraHint !== null,
       },
     ]"
@@ -69,8 +70,13 @@ const props = withDefaults(
      * combina con `ring`.
      */
     auraHint?: number | null
+    /**
+     * Color del círculo de las iniciales (sin foto). `ivory`: marfil con iniciales terracota, para ir sobre
+     * una superficie terracota donde el círculo de siempre se pierde (portada de Ágora, sketch 048).
+     */
+    tone?: 'terracotta' | 'ivory'
   }>(),
-  { lastInitial: null, ring: null, badge: null, auraHint: null },
+  { lastInitial: null, ring: null, badge: null, auraHint: null, tone: 'terracotta' },
 )
 
 const emit = defineEmits<{
@@ -153,6 +159,16 @@ function onImageError(): void {
     align-items: center;
     justify-content: center;
     background: linear-gradient(135deg, $pd-btn-a, $pd-btn-b);
+  }
+
+  // Sketch 048: sobre la tarjeta terracota de la portada de Ágora. #7e4529 sobre #f6ecdd da 7:1.
+  // Va DESPUÉS de `&--initials` para pisarle el fondo.
+  &--ivory {
+    background: $pd-terra-btn-bg;
+  }
+
+  &--ivory &__initials {
+    color: $pd-btn-b;
   }
 
   // Fase 220.1 (UI-SPEC §2.2): sin foto y con Aura que sumar, marfil con borde dorado y "+N" en dorado

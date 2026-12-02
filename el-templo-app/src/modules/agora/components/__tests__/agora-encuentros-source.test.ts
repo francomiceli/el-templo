@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 
-// Fase 221 (plan 16, COM-07, D-21 a D-25, D-28): la fila de próximos encuentros, la lista de los que ya pasaron
-// y la página de Ágora. No hay @vue/test-utils (y no se instala): se leen los .vue como texto (mismo método
+// Fase 221 (plan 16, COM-07, D-21 a D-25, D-28): la fila de próximos encuentros y la lista de los que ya pasaron
+// (la página de Ágora, desde el sketch 048, se prueba en `agora-portada-source.test.ts`). No hay @vue/test-utils (y no se instala): se leen los .vue como texto (mismo método
 // que encuentro-card-source). La plantilla se compara con los espacios colapsados y sin comentarios.
 
 function read(relative: string): string {
@@ -37,7 +36,6 @@ function split(source: string): Sfc {
 
 const RAIL = split(read('../AgoraEncuentrosRail.vue'))
 const PAST = split(read('../AgoraPastEncuentros.vue'))
-const PAGE = split(read('../../pages/AgoraPage.vue'))
 
 /** Etiqueta de apertura (hasta su `>`) que contiene `marker`. */
 function openingTag(text: string, marker: string): string {
@@ -239,10 +237,27 @@ describe('AgoraEncuentrosRail: la fila de próximos (lectura del .vue)', () => {
 
   it('sin la palabra prohibida en ningún texto del componente', () => {
     const forbidden = ['ran', 'king'].join('')
-    for (const sfc of [RAIL, PAST, PAGE]) {
+    for (const sfc of [RAIL, PAST]) {
       expect(sfc.template.toLowerCase()).not.toContain(forbidden)
       expect(sfc.script.toLowerCase()).not.toContain(forbidden)
     }
+  })
+})
+
+describe('AgoraEncuentrosRail: la variante vertical (sketch 048)', () => {
+  it('con `vertical` las tarjetas van una debajo de la otra, a todo el ancho y sin deslizar', () => {
+    expect(RAIL.script).toContain('vertical?: boolean')
+    expect(RAIL.template).toContain("'agora-rail__row--column': vertical")
+    const column = styleBlock(RAIL.style, '&__row--column')
+    expect(column).toContain('flex-direction: column')
+    expect(column).toContain('overflow-x: visible')
+    expect(column).toContain('scroll-snap-type: none')
+    expect(styleBlock(RAIL.style, '&__row--column &__item')).toContain('width: 100%')
+  })
+
+  it('sin `vertical` sigue siendo la fila que se desliza (la clase solo se suma con la prop)', () => {
+    expect(RAIL.style).toContain('overflow-x: auto')
+    expect(RAIL.style).toContain('scroll-snap-type: x mandatory')
   })
 })
 
@@ -309,185 +324,5 @@ describe('AgoraPastEncuentros: los que ya pasaron (lectura del .vue)', () => {
     expectNoMeasuring(PAST)
     expectNoMotion(PAST)
     expectNoTargeting(PAST)
-  })
-})
-
-describe('AgoraPage: la página (lectura del .vue)', () => {
-  it('un <h1> con AGORA_TAB_LABEL, solo para lector de pantalla', () => {
-    expect(PAGE.template.match(/<h1\b/g) ?? []).toHaveLength(1)
-    const h1 = openingTag(PAGE.template, '<h1')
-    expect(h1).toContain('class="agora-page__sr"')
-    expect(PAGE.template).toContain('{{ AGORA_TAB_LABEL }}')
-    expect(AGORA_TAB_LABEL).toBe('Ágora')
-    const sr = styleBlock(PAGE.style, '.agora-page__sr')
-    for (const rule of ['position: absolute', 'width: 1px', 'height: 1px', 'overflow: hidden']) {
-      expect(sr, rule).toContain(rule)
-    }
-  })
-
-  it('arma la fila y los pasados, en ese orden (el Olimpo entra en el medio en el plan 18)', () => {
-    expect(PAGE.template).toContain('<AgoraEncuentrosRail')
-    expect(PAGE.template).toContain('<OlimpoPanel')
-    expect(PAGE.template).toContain('<AgoraPastEncuentros')
-    expect(
-      inOrder(PAGE.template, ['<AgoraEncuentrosRail', '<OlimpoPanel', '<AgoraPastEncuentros']),
-    ).toBe(true)
-  })
-
-  it('al montar pide próximos y pasados', () => {
-    expect(PAGE.script).toContain('onMounted(')
-    expect(PAGE.script).toContain('store.loadUpcoming()')
-    expect(PAGE.script).toContain('store.loadPast()')
-  })
-
-  it('una sola instancia de las acciones y su cleanup() al desmontar', () => {
-    expect(PAGE.script.match(/useEncuentroActions\(\)/g) ?? []).toHaveLength(1)
-    expect(PAGE.script).toMatch(/onBeforeUnmount\(\(\) => \{?\s*actions\.cleanup\(\)/)
-  })
-
-  it('después de anotarse refresca ESA tarjeta y no recarga la fila entera', () => {
-    const at = PAGE.script.indexOf('async function onAttend(')
-    expect(at, 'no se encontró onAttend').toBeGreaterThanOrEqual(0)
-    const body = PAGE.script.slice(at, PAGE.script.indexOf('\n}', at))
-    expect(body).toContain('actions.attend(')
-    expect(body).toContain('store.refreshEncuentro(')
-    expect(body).not.toContain('loadUpcoming(')
-    expect(body).toMatch(/'ok'/)
-    expect(body).toMatch(/'lleno'/)
-  })
-
-  it('reservar y abrir van por el composable; reintentar vuelve a pedir la fila', () => {
-    expect(PAGE.script).toContain('actions.goToReservas(')
-    expect(PAGE.script).toContain('actions.openEncuentro(')
-    const at = PAGE.script.indexOf('function onRetry(')
-    expect(at, 'no se encontró onRetry').toBeGreaterThanOrEqual(0)
-    expect(PAGE.script.slice(at, PAGE.script.indexOf('\n}', at))).toContain('store.loadUpcoming()')
-  })
-
-  it('los eventos de la fila se atan a funciones del script', () => {
-    const rail = openingTag(PAGE.template, '<AgoraEncuentrosRail')
-    for (const handler of [
-      '@attend="onAttend"',
-      '@reserve="onReserve"',
-      '@open="onOpen"',
-      '@retry="onRetry"',
-    ]) {
-      expect(rail, handler).toContain(handler)
-    }
-    // Sketch 047: ocupado también mientras se refresca la tarjeta tras anotarse (si no, el botón creería que falló).
-    expect(rail).toContain(':busy-id="busyId"')
-    expect(PAGE.script).toContain(
-      'const busyId = computed(() => actions.busyId.value ?? refreshingId.value)',
-    )
-    expect(rail).toContain(':now="todayBookingStore.now"')
-    expect(PAGE.template).not.toContain('=>')
-  })
-
-  it('ya no es la pantalla provisoria: sin su texto ni la fuente Cinzel', () => {
-    const placeholder = ['AGORA', 'PLACEHOLDER', 'COPY'].join('_')
-    expect(PAGE.script).not.toContain(placeholder)
-    expect(PAGE.template).not.toContain(placeholder)
-    expect(PAGE.style).not.toContain('Cinzel')
-    expect(PAGE.template).not.toContain('agora-page__soon')
-  })
-
-  it('q-page transparente con el relleno del UI-SPEC y los pasados a 24 px de lo de arriba', () => {
-    const page = styleBlock(PAGE.style, '.agora-page')
-    expect(page).toContain('background-color: transparent')
-    expect(page).toContain('padding: 16px 0 24px')
-    const past = styleBlock(PAGE.style, '.agora-page__past')
-    expect(past).toContain('padding: 24px 16px 0')
-  })
-
-  it('marca visto solo cuando shouldMarkAgoraSeen lo permite, y una sola vez en el script (221 D-24)', () => {
-    expect(PAGE.script).toContain('shouldMarkAgoraSeen(')
-    expect(PAGE.script.match(/markSeen\(/g) ?? []).toHaveLength(1)
-    const cond = PAGE.script.search(/if \(\s*shouldMarkAgoraSeen\(/)
-    const flag = PAGE.script.indexOf('marked.value = true')
-    const mark = PAGE.script.indexOf('store.markSeen()')
-    expect(cond).toBeGreaterThanOrEqual(0)
-    expect(flag).toBeGreaterThan(cond)
-    expect(mark).toBeGreaterThan(flag)
-    expect(PAGE.script.slice(flag, mark)).not.toContain('}')
-  })
-
-  it('un watch mira el estado de la lista y el consentimiento, no solo el montaje', () => {
-    expect(PAGE.script).toContain('useCommunityConsentStore()')
-    const at = PAGE.script.indexOf('shouldMarkAgoraSeen(')
-    const start = PAGE.script.lastIndexOf('watch(', at)
-    expect(start).toBeGreaterThanOrEqual(0)
-    const head = PAGE.script.slice(start, at)
-    expect(head).toContain('() => store.upcomingStatus')
-    expect(head).toContain('() => consentStore.gate')
-    expect(PAGE.script.slice(at)).toContain('{ immediate: true }')
-  })
-
-  it('no marca antes de que llegue la lista de ESTA entrada (el store guarda la de la visita anterior)', () => {
-    expect(PAGE.script).toContain('const listFresh = ref(false)')
-    expect(PAGE.script).toMatch(
-      /store\.loadUpcoming\(\)\.then\(\(result\) => \{\s*if \(result === 'ok'\) listFresh\.value = true/,
-    )
-    expect(PAGE.script).toContain("upcomingStatus: fresh ? upcomingStatus : 'loading'")
-  })
-
-  it('la página no pide el conteo del punto: lo pide el layout', () => {
-    expect(PAGE.script).not.toContain('refreshUnseenCount(')
-  })
-
-  it('lee la dirección del aviso con parseAgoraDeepLink(route.query) y se la pasa al panel con :initial (221 D-20)', () => {
-    expect(PAGE.script).toContain('parseAgoraDeepLink(route.query)')
-    expect(PAGE.script).toContain('const olimpoInitial')
-    expect(PAGE.template).toMatch(/<OlimpoPanel[^>]*:initial="olimpoInitial"/)
-  })
-
-  it('limpia la dirección con router.replace y query: {} solo si la query traía algo (T-221-78)', () => {
-    expect(PAGE.script).toMatch(
-      /if \(Object\.keys\(route\.query\)\.length > 0\)\s*\{?\s*void router\.replace\(\{ name: AGORA_ROUTE_NAME, query: \{\} \}\)/,
-    )
-  })
-
-  it('un watch sobre route.query vuelve a parsear y pide el Olimpo del aviso, con la tabla semanal', () => {
-    const start = PAGE.script.indexOf('watch(\n  () => route.query')
-    expect(start).toBeGreaterThanOrEqual(0)
-    const body = PAGE.script.slice(start, PAGE.script.indexOf('\n)\n', start))
-    expect(body).toContain('parseAgoraDeepLink(query)')
-    expect(body).toContain(
-      'store.loadOlimpo({ table: link.table, period: link.period, scope: link.scope })',
-    )
-    expect(body).toContain('applyDeepLinkLanding()')
-    expect(body).toContain('router.replace(')
-  })
-
-  it('la carga del aviso va después de que el panel monte: se aplica desde el onMounted de la página', () => {
-    const mounted = PAGE.script.slice(PAGE.script.indexOf('onMounted('))
-    expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('applyDeepLinkLanding()')
-  })
-
-  it('baja con scrollIntoView (block start, behavior según prefersReducedMotion) y después lleva el foco', () => {
-    const fn = PAGE.script.slice(PAGE.script.indexOf('async function applyDeepLinkLanding'))
-    expect(fn).toContain('scrollIntoView(')
-    expect(fn).toContain("block: 'start'")
-    expect(fn).toContain("behavior: prefersReducedMotion() ? 'auto' : 'smooth'")
-    expect(fn.indexOf('scrollIntoView(')).toBeLessThan(fn.indexOf('focusTitle()'))
-    expect(PAGE.script).toContain("const OLIMPO_TITLE_ID = 'agora-olimpo'")
-    expect(fn).toContain('getElementById(OLIMPO_TITLE_ID)')
-  })
-
-  it('espera a que el Olimpo termine de cargar y el próximo ciclo de dibujo antes de bajar', () => {
-    const fn = PAGE.script.slice(PAGE.script.indexOf('async function applyDeepLinkLanding'))
-    expect(fn.indexOf('await olimpoSettled()')).toBeGreaterThanOrEqual(0)
-    expect(fn.indexOf('await nextTick()')).toBeGreaterThan(fn.indexOf('await olimpoSettled()'))
-  })
-
-  it('no calcula posiciones: sin offsetTop, scrollTop = ni window.scrollTo (T-221-80)', () => {
-    for (const word of ['getBoundingClientRect', 'offsetTop', 'scrollTop =', 'window.scrollTo(']) {
-      expect(PAGE.script, word).not.toContain(word)
-    }
-  })
-
-  it('no mide el layout, no se mueve y no habla de a quiénes se convocó', () => {
-    expectNoMeasuring(PAGE)
-    expectNoMotion(PAGE)
-    expectNoTargeting(PAGE)
   })
 })

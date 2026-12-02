@@ -1,196 +1,227 @@
-<!-- Fase 221 (D-28, COM-07): Ágora. Orden fijo de las tres secciones: Encuentros, Olimpo y Encuentros que ya
-     pasaron; no se reordena según la situación del alumno. El título de la pantalla existe solo para el lector
-     de pantalla (los visibles son los de cada sección). Esta página tiene la única instancia de las acciones
-     de un encuentro (anotarse, ir a Reservas, abrir) y refresca solo la tarjeta tocada. -->
+<!-- Sketch 048 (variante D): la portada de Ágora. Responde "¿cuánta Aura sumé este mes, dónde estoy y quiénes van arriba
+     en mi sede?" con dos piezas, en este orden fijo: la tarjeta del Olimpo del mes (un solo botón que abre el
+     detalle) y el próximo encuentro (la tarjeta de Mi Templo, el más cercano en fecha). Debajo, un enlace a todos
+     los encuentros. Todo lo demás (la lista de 10, las tablas, las sedes, los períodos y los encuentros que ya
+     pasaron) está a un toque, en `/agora/olimpo` y `/agora/encuentros`. El título de la pantalla existe solo para el
+     lector de pantalla. Esta página tiene la única instancia de las acciones de un encuentro y refresca solo la
+     tarjeta tocada. Una sola llamada del Olimpo (la tabla del mes): el detalle abre con lo que ya guardó el store. -->
 <template>
   <q-page class="agora-page">
     <h1 class="agora-page__sr">{{ AGORA_TAB_LABEL }}</h1>
 
-    <AgoraEncuentrosRail
-      :now="todayBookingStore.now"
-      :busy-id="busyId"
-      @attend="onAttend"
-      @reserve="onReserve"
-      @open="onOpen"
-      @retry="onRetry"
-    />
+    <div class="agora-page__stack">
+      <CardSkeleton
+        v-if="coverState === 'loading'"
+        :height="COVER_SKELETON_PX"
+        :radius="21"
+        :label="AGORA_COVER_COPY.loading"
+      />
+      <AgoraNotice
+        v-else-if="coverState === 'error'"
+        :text="AGORA_COPY.olimpoLoadError"
+        :retry-label="ENCUENTROS_COPY.retry"
+        @retry="onRetryOlimpo"
+      />
+      <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
 
-    <OlimpoPanel ref="olimpoPanel" :initial="olimpoInitial" />
+      <CardSkeleton
+        v-if="encuentroState === 'loading'"
+        :height="ENCUENTRO_CARD_SKELETON_PX"
+        :radius="16"
+        :label="AGORA_COPY.encuentrosLoading"
+      />
+      <AgoraNotice
+        v-else-if="encuentroState === 'error'"
+        :text="AGORA_COPY.encuentrosLoadError"
+        :retry-label="ENCUENTROS_COPY.retry"
+        @retry="onRetryEncuentros"
+      />
+      <AgoraNotice
+        v-else-if="encuentroState === 'empty'"
+        :title="AGORA_COPY.noUpcomingTitle"
+        :text="AGORA_COPY.noUpcomingBody"
+      />
+      <EncuentroCard
+        v-else-if="next"
+        :encuentro="next.encuentro"
+        :is-new="next.isNew"
+        :kicker="ENCUENTROS_COPY.kicker"
+        :now="todayBookingStore.now"
+        :busy="busyId === next.encuentro.id"
+        @open="onOpen(next.encuentro.id)"
+        @attend="onAttend(next.encuentro, $event)"
+        @reserve="onReserve(next.encuentro)"
+      />
 
-    <div v-if="store.past.length > 0" class="agora-page__past">
-      <AgoraPastEncuentros :items="store.past" />
+      <button v-if="encuentrosLink" type="button" class="agora-page__more" @click="goEncuentros">
+        {{ encuentrosLink.text }}<q-icon name="chevron_right" size="18px" aria-hidden="true" />
+      </button>
     </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import CardSkeleton from 'src/components/CardSkeleton.vue'
+import EncuentroCard from 'src/modules/progression/components/EncuentroCard.vue'
+import { useTipsSeenStorage } from 'src/composables/useTipsSeenStorage'
+import { AGORA_COPY, AGORA_COVER_COPY } from 'src/constants/agora-copy'
+import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
-import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
-import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
-import { parseAgoraDeepLink } from 'src/utils/agora-deep-link'
-import { shouldMarkAgoraSeen } from 'src/utils/agora-view'
-import { olimpoComboKey } from 'src/utils/olimpo-view'
-import { AGORA_ROUTE_NAME } from 'src/utils/nav-tabs'
-import { prefersReducedMotion } from 'src/utils/reduced-motion'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
-import type { MemberEncuentro } from 'src/types/encuentros'
-import AgoraEncuentrosRail from '../components/AgoraEncuentrosRail.vue'
-import AgoraPastEncuentros from '../components/AgoraPastEncuentros.vue'
-import OlimpoPanel from '../components/OlimpoPanel.vue'
+import { useUserStore } from 'src/stores/useUserStore'
+import { parseAgoraDeepLink } from 'src/utils/agora-deep-link'
+import {
+  COVER_REQUEST,
+  buildAgoraCover,
+  coverCardState,
+  coverEncuentrosLink,
+} from 'src/utils/agora-cover'
+import { upcomingRailState } from 'src/utils/agora-view'
+import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
+import {
+  AGORA_ENCUENTROS_ROUTE_NAME,
+  AGORA_OLIMPO_ROUTE_NAME,
+  AGORA_ROUTE_NAME,
+} from 'src/utils/nav-tabs'
+import { olimpoComboKey, olimpoGateRoute } from 'src/utils/olimpo-view'
+import AgoraCoverOlimpo from '../components/AgoraCoverOlimpo.vue'
+import AgoraNotice from '../components/AgoraNotice.vue'
+import { useAgoraEncuentroActions } from '../composables/useAgoraEncuentroActions'
+import { useAgoraSeen } from '../composables/useAgoraSeen'
+
+/** Alto reservado de la tarjeta del Olimpo mientras carga (la de un alumno con puesto, sin desplazar). */
+const COVER_SKELETON_PX = 372
+/** La marca de "ya abrió la portada" en este teléfono (primera visita). */
+const FIRST_VISIT_TIP = 'agora-portada'
 
 const store = useAgoraStore()
-const actions = useEncuentroActions()
-// Sketch 047: el pedido ya respondió pero la tarjeta todavía no se refrescó. La tarjeta se ve "ocupada"
-// hasta entonces: si no, el botón creería que el pedido falló (terminó sin "vas") y devolvería la ficha.
-const refreshingId = ref<number | null>(null)
-const busyId = computed(() => actions.busyId.value ?? refreshingId.value)
 const todayBookingStore = useTodayBookingStore()
-const consentStore = useCommunityConsentStore()
+const userStore = useUserStore()
+const tips = useTipsSeenStorage()
 const route = useRoute()
 const router = useRouter()
-// Referencia para llevar el foco al título del Olimpo (aviso del lunes, plan 20).
-const olimpoPanel = ref<InstanceType<typeof OlimpoPanel> | null>(null)
+const { busyId, onAttend, onReserve, onOpen, cleanup } = useAgoraEncuentroActions()
+const seen = useAgoraSeen()
 
-// Fase 221 plan 20 (D-20, Propuesta 14, D-29, DP-29): al llegar por el aviso del lunes, el Olimpo se abre en la tabla
-// semanal, la semana pasada y todas las sedes, que es donde vale el puesto que el aviso anuncia. La dirección se
-// valida acá (`parseAgoraDeepLink`: cualquier cosa rara da `null`); el servidor valida igual la sede y el acceso, y si
-// el alumno ya no puede ver el Olimpo, el panel dibuja su cartel.
-const deepLink = parseAgoraDeepLink(route.query)
-const olimpoInitial = deepLink
-  ? { table: deepLink.table, period: deepLink.period, scope: deepLink.scope }
-  : null
+// ── La tarjeta del Olimpo ───────────────────────────────────────────────────
 
-/** El título del Olimpo existe siempre (también arriba del cartel): es el destino del salto. */
-const OLIMPO_TITLE_ID = 'agora-olimpo'
-let stopSettledWatch: (() => void) | null = null
+// Primera visita: una marca guardada en el teléfono. Se lee al entrar y se escribe enseguida: la frase de
+// bienvenida queda a la vista durante esta visita y no vuelve a salir.
+const firstVisit = ref(false)
 
-/** El panel ya recibió su respuesta (lista, error o cartel) y no hay una lista pedida a medias. */
-function isOlimpoSettled(): boolean {
-  if (store.olimpoMeta === null) return store.olimpoStatus === 'error'
-  const selected = store.selection
-  if (selected === null) return true
-  return store.boards[olimpoComboKey(selected)]?.status !== 'loading'
-}
+// La portada pide UNA sola vez la tabla del mes (sede y período: lo que elige el servidor). La lista de esa
+// combinación es la que se dibuja, y es la misma que abre el detalle sin esperar.
+const meta = computed(() => store.olimpoMeta)
+const selected = computed(() => {
+  const sel = store.selection
+  return sel && sel.table === COVER_REQUEST.table && sel.period === COVER_REQUEST.period ? sel : null
+})
+const boardEntry = computed(() => (selected.value ? store.boards[olimpoComboKey(selected.value)] : undefined))
+const scopeName = computed(
+  () => meta.value?.scopes.find((s) => s.key === selected.value?.scope)?.name ?? null,
+)
+const monthStart = computed(
+  () => store.olimpoPeriods[COVER_REQUEST.table]?.find((p) => p.key === COVER_REQUEST.period)?.start ?? null,
+)
 
-function olimpoSettled(): Promise<void> {
-  stopSettledWatch?.()
-  return new Promise((resolve) => {
-    if (isOlimpoSettled()) {
-      resolve()
-      return
-    }
-    stopSettledWatch = watch(isOlimpoSettled, (done) => {
-      if (!done) return
-      stopSettledWatch?.()
-      stopSettledWatch = null
-      resolve()
-    })
+const cover = computed(() => {
+  const current = meta.value
+  if (!current) return null
+  return buildAgoraCover({
+    access: current.access,
+    board: boardEntry.value?.status === 'ok' ? boardEntry.value.data : null,
+    scopeName: scopeName.value,
+    monthStart: monthStart.value,
+    firstVisit: firstVisit.value,
   })
+})
+
+const coverState = computed(() =>
+  coverCardState({
+    view: cover.value,
+    metaLoaded: meta.value !== null,
+    olimpoStatus: store.olimpoStatus,
+    boardStatus: boardEntry.value?.status,
+  }),
+)
+
+function onOpenCover(action: 'olimpo' | 'perfil' | 'planes'): void {
+  if (action === 'olimpo') void router.push({ name: AGORA_OLIMPO_ROUTE_NAME })
+  else void router.push(olimpoGateRoute(action))
 }
 
-/**
- * Baja hasta el título "Olimpo" y le pasa el foco, cuando la combinación que pidió el aviso terminó de cargar.
- * Sin medir nada (`scrollIntoView` no escribe estado, T-221-80); con "reducir movimiento" salta sin animar.
- */
-async function applyDeepLinkLanding(): Promise<void> {
-  await olimpoSettled()
-  await nextTick()
-  document
-    .getElementById(OLIMPO_TITLE_ID)
-    ?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-  olimpoPanel.value?.focusTitle()
+function onRetryOlimpo(): void {
+  void store.loadOlimpo(COVER_REQUEST)
 }
 
-// El aviso tocado estando ya en Ágora: la página no se monta de nuevo, así que se mira la query. El alumno pudo
-// dejar elegida otra tabla (incluida la mensual): el puesto del aviso vale en la semanal, se vuelve a pedir.
+// ── El próximo encuentro ────────────────────────────────────────────────────
+
+const encuentroState = computed(() => upcomingRailState(store.upcomingStatus, store.upcoming.length))
+// Siempre el más cercano en fecha, como Mi Templo: el servidor manda la lista por fecha, hora e id. Aunque haya
+// otro "Nuevo" más adelante, la portada muestra el primero.
+const next = computed(() => store.upcoming[0] ?? null)
+const encuentrosLink = computed(() => coverEncuentrosLink(store.upcoming.length, store.past.length))
+// Sin encuentro debajo la tarjeta del Olimpo crece (el número y las caras crecen con ella).
+const tall = computed(() => encuentroState.value === 'empty')
+
+function goEncuentros(): void {
+  void router.push({ name: AGORA_ENCUENTROS_ROUTE_NAME })
+}
+
+function onRetryEncuentros(): void {
+  seen.loadList()
+}
+
+// ── Entrada ─────────────────────────────────────────────────────────────────
+
+// El aviso del lunes tocado estando ya en la portada: la página no se monta de nuevo, así que se mira la query y
+// se pasa al detalle del Olimpo, que sabe abrirse en la semana pasada y todas las sedes. (Si se entra desde afuera
+// con esa dirección, la ruta ya redirige antes de montar la portada.)
 watch(
   () => route.query,
   (query) => {
-    const link = parseAgoraDeepLink(query)
-    if (!link) return
-    void store.loadOlimpo({ table: link.table, period: link.period, scope: link.scope })
-    void applyDeepLinkLanding()
-    void router.replace({ name: AGORA_ROUTE_NAME, query: {} })
-  },
-)
-
-// UI-SPEC Pantalla 5 y DP-23: el punto del botón se apaga una vez por entrada, con la lista bien cargada y sin un
-// pop-up de consentimiento encima. Si la carga falla no se marca nada. `markSeen` no toca `upcoming`: los "Nuevo"
-// de las tarjetas siguen a la vista mientras el alumno está acá.
-// `listFresh`: el store conserva la lista de la visita anterior (`upcomingStatus` ya vale 'ok' al montar); sin esta
-// marca el "visto" saldría antes de que el servidor responda esta carga y le quitaría los "Nuevo" (el servidor
-// los calcula con la hora del último "visto").
-const marked = ref(false)
-const listFresh = ref(false)
-
-onMounted(() => {
-  void store.loadUpcoming().then((result) => {
-    if (result === 'ok') listFresh.value = true
-  })
-  void store.loadPast()
-  // El panel (hijo) ya montó y pidió el Olimpo con `initial`: acá solo se baja hasta él y se limpia la dirección.
-  if (deepLink) void applyDeepLinkLanding()
-  if (Object.keys(route.query).length > 0)
-    void router.replace({ name: AGORA_ROUTE_NAME, query: {} })
-})
-
-watch(
-  [() => store.upcomingStatus, () => consentStore.gate, listFresh],
-  ([upcomingStatus, gate, fresh]) => {
-    if (
-      shouldMarkAgoraSeen({
-        upcomingStatus: fresh ? upcomingStatus : 'loading',
-        gate,
-        marked: marked.value,
-      })
-    ) {
-      marked.value = true
-      void store.markSeen()
+    if (parseAgoraDeepLink(query)) {
+      void router.replace({ name: AGORA_OLIMPO_ROUTE_NAME, query: { ...route.query } })
     }
   },
-  { immediate: true },
 )
 
-/**
- * "Asisto" o "Lista de espera" desde una tarjeta. Si el servidor respondió (anotado o cupo lleno justo antes)
- * se vuelve a pedir ESA tarjeta y cambia en su lugar: la fila no se recarga, no se reordena ni vuelve al
- * principio (DP-24). Con un error no cambió nada y no hay nada que refrescar.
- */
-async function onAttend(e: MemberEncuentro, waitlist: boolean): Promise<void> {
-  refreshingId.value = e.id
-  try {
-    const outcome = await actions.attend(e, waitlist)
-    if (outcome === 'ok' || outcome === 'lleno') await store.refreshEncuentro(e.id)
-  } finally {
-    if (refreshingId.value === e.id) refreshingId.value = null
+onMounted(() => {
+  // Cada entrada a la portada arranca en lo que el servidor elige por defecto (Propuesta 23).
+  store.resetOlimpo()
+  void store.loadOlimpo(COVER_REQUEST)
+  seen.loadList()
+  // Hay "Encuentros que ya pasaron" para el enlace de debajo cuando no hay próximos.
+  void store.loadPast()
+  const userId = userStore.profile?.id
+  if (userId) {
+    void tips.hasSeen(userId, FIRST_VISIT_TIP).then((already) => {
+      if (already) return
+      firstVisit.value = true
+      void tips.markSeen(userId, FIRST_VISIT_TIP)
+    })
   }
-}
-
-function onReserve(e: MemberEncuentro): void {
-  actions.goToReservas(e)
-}
-
-function onOpen(id: number): void {
-  actions.openEncuentro(id)
-}
-
-function onRetry(): void {
-  void store.loadUpcoming()
-}
+  if (Object.keys(route.query).length > 0 && !parseAgoraDeepLink(route.query)) {
+    void router.replace({ name: AGORA_ROUTE_NAME, query: {} })
+  }
+})
 
 onBeforeUnmount(() => {
-  actions.cleanup()
-  stopSettledWatch?.()
+  cleanup()
 })
 </script>
 
 <style scoped lang="scss">
+@import 'src/css/quasar.variables.scss';
+@import 'src/css/premium-card';
+
 .agora-page {
+  display: flex;
+  flex-direction: column;
   background-color: transparent; // se ve el fondo del layout
-  padding: 16px 0 24px;
 }
 
 // Solo para el lector de pantalla: el mismo bloque de reglas que `.novelty-dot__sr`.
@@ -206,8 +237,59 @@ onBeforeUnmount(() => {
   border: 0;
 }
 
-// Encuentros que ya pasaron: 24 px debajo de lo de arriba y el margen lateral de la pantalla.
-.agora-page__past {
-  padding: 24px 16px 0;
+// La tarjeta del Olimpo crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su
+// contenido: con poco alto la página se desplaza con el scroll normal de `q-page`, y nada se corta.
+.agora-page__stack {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+
+  // Teléfonos angostos (360): el botón de anotarse baja a un renglón propio; con menos aire la pantalla entra sin desplazar.
+  @media (max-width: 389px) {
+    gap: 6px;
+    padding: 12px 14px 8px;
+  }
+
+  @media (min-width: 412px) {
+    gap: 12px;
+    padding: 16px;
+  }
+}
+
+// "Ver los 2 encuentros" / "Encuentros que ya pasaron": un enlace a la derecha, con área tocable de 44 px.
+.agora-page__more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 2px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: $pd-kicker-ink;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -8px;
+    left: -8px;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $pd-terra-ink;
+    outline-offset: 2px;
+  }
 }
 </style>
