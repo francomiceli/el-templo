@@ -558,8 +558,12 @@ describe("claves de avatar (fase 214, D-34)", () => {
     expect(key).toMatch(
       /^private\/avatars\/1\/[0-9a-f]{24}\/[0-9a-f-]{36}\.jpg$/,
     );
+    // Se mira solo el segmento del dueño: el nombre del archivo es un UUID al
+    // azar y puede contener "42-" por casualidad (falló así en CI).
+    const ownerSegment = key.split("/")[3];
+    expect(ownerSegment).toBe(avatarOwnerSegment(1, 42));
+    expect(ownerSegment).not.toBe("42");
     expect(key).not.toContain("/42/");
-    expect(key).not.toContain("42-");
   });
 
   it("avatarOwnerSegment es estable y distinto por usuario y por gimnasio", () => {

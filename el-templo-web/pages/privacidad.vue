@@ -3,6 +3,7 @@
 // deploy: política con la comunidad (214+215), redeploy tras dos CI rojos (el último push solo tocó api+admin, paths-filter, 2026-11-19)
 // deploy: política con el consentimiento de la comunidad y España (fase 219.1)
 // deploy: Comunidad 2 (218-221) a staging, redeploy tras CI rojo por tenancy en el test de la 0363 (paths-filter, 2026-12-02)
+// deploy: Comunidad 2 a staging, 2º intento tras CI rojo por 2 tests (zona de España en admin-create, UUID con "42-" en avatares) (paths-filter, 2026-12-02)
 useHead({
   title: "Política de Privacidad | El Templo",
   meta: [

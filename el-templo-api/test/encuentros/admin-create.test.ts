@@ -25,7 +25,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   cleanAllTestData,
   createStaffUser,
@@ -468,9 +468,27 @@ describe("alta de encuentros — sin sedes convocadas (221 D-22)", () => {
     const spainRows = await encuentroRows(
       (JSON.parse(spain.body) as { groupId: number }).groupId,
     );
+    // La regla (D-22) toma la zona de la sede de España activa, no virtual y de
+    // menor id. La base de tests es compartida y otros archivos crean sedes de
+    // España sin zona propia, así que se calcula cuál es en vez de suponer que
+    // la de este archivo es la única.
+    const [firstEs] = await app.db
+      .select({ timezone: schema.branches.timezone })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, ENC_CTX),
+          eq(schema.branches.country, "ES"),
+          eq(schema.branches.isActive, true),
+          eq(schema.branches.isVirtual, false),
+        ),
+      )
+      .orderBy(asc(schema.branches.id))
+      .limit(1);
+    expect(firstEs).toBeDefined();
     expect(spainRows[0]).toMatchObject({
       country: "ES",
-      timezone: "Europe/Madrid",
+      timezone: firstEs.timezone,
       branchId: null,
     });
 
