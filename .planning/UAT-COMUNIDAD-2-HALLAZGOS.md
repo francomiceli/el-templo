@@ -9,6 +9,7 @@ Prueba guiada iniciada el 2026-12-02 con la cuenta de Franco (`francomiceli.94@g
 | Pop-up a un alumno sin plan | 219.1 D-12/D-20 | OK por diseño: lo ve todo alumno mayor de 18 que no respondió la versión vigente, tenga plan o no |
 | E5.1/E5.2 pop-up y "Acepto" | 219.1 §1.1, §1.2 | OK |
 | E6.1 tres interruptores | 218 §1.1–1.4 | OK de comportamiento; cambio de nombre (H1) |
+| E1.2 domingo y varias fechas | 219 (b), (c) | OK por código, a pedido de Franco (domingo elegible con test, tope de 6 en el alta y en el servidor, sin "cada semana") |
 | E1.1 alta de encuentro paso a paso | 219 (a), 221 §6.1, §6.3 | OK (7 pasos, frase arriba, "todas las sedes de Argentina" sin selector, barra en el calendario) |
 
 ## Hallazgos
@@ -19,3 +20,5 @@ Prueba guiada iniciada el 2026-12-02 con la cuenta de Franco (`francomiceli.94@g
 | H2 | El ícono de Ágora en la barra se ve más chico que el resto (el glifo `groups` es ancho y bajo) | Pasa de 24 a 28 px | Hecho, sin push |
 | H3 | "Sé el primero" en encuentros desalienta (tarjeta, página del encuentro y vista previa del admin) | Con 0 anotados el contador no muestra nada y la caja "Quiénes van" de la página no aparece. "Sé el primero" de las clases en Reservas queda igual (no es de este milestone) | Hecho, sin push |
 | H4 | La vista previa del admin no mostraba el "+N" de Aura de fondo junto al botón (sí estaba en la app) | Copia del de la app (220.1 D-09), con la misma regla: modo Asisto y Aura mayor a 0 | Hecho, sin push |
+| H5 | El botón con el Aura: Franco quiere el "+N" como pick-up de videojuego, pero EMBEBIDO en el botón, no flotando encima. Y revisar la palabra ("Asisto") | Sketches 045 y 046 (objetos que flotan encima, descartados como forma, sirven de ingredientes); derivado a otro agente: sketch 047 "Aura en el botón" | En curso (otro agente) |
+| H6 | Ágora en el teléfono: demasiados botones y pills, le falta diseño. Pide una portada que invite a entrar, como la de Oráculo, con un adelanto (p. ej. el top 3 del Aura del mes) | Derivado a otro agente: sketch 048 "Portada de Ágora" | En curso (otro agente) |
