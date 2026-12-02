@@ -58,6 +58,8 @@ export const NAV_TABS: readonly NavTab[] = [
     // Elección provisoria (sketch 042, falta que Franco elija): cambiar el par de íconos es tocar
     // estas dos líneas (Ágora y Oráculo) y nada más.
     icon: 'groups',
+    // UAT 2026-12-02: el glifo de "groups" es ancho y bajo y a 24px se veía más chico que el resto.
+    size: '28px',
     label: AGORA_TAB_LABEL,
     match: [AGORA_PATH, ENCUENTROS_PATH],
   },

@@ -15,7 +15,7 @@ export const GENERAL_LABEL = 'Mostrarme a mis compañeros'
 export const GENERAL_CAPTION =
   'Si lo apagás, no aparecés en ninguna lista y vos tampoco las ves. Tu Aura sigue sumando igual.'
 
-export const ATTENDEES_LABEL = 'Aparecer en quiénes van'
+export const ATTENDEES_LABEL = 'Aparecer en Reservas y encuentros'
 export const ATTENDEES_CAPTION =
   'En las clases y encuentros a los que vas, tus compañeros ven tu nombre de pila, la inicial de tu apellido, tu foto y tu Aura. Si lo apagás, vos tampoco ves quiénes van.'
 

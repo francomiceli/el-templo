@@ -104,9 +104,10 @@ describe('lista de botones', () => {
     expect(() => navTabIcon('no-existe' as NavTabKey)).toThrow('no-existe')
   })
 
-  it('solo Entrenar lleva tamaño propio (26px)', () => {
+  it('solo Entrenar (26px) y Ágora (28px) llevan tamaño propio', () => {
     for (const tab of NAV_TABS) {
       if (tab.key === 'entrenar') expect(tab.size).toBe('26px')
+      else if (tab.key === 'agora') expect(tab.size).toBe('28px')
       else expect(tab.size).toBeUndefined()
     }
   })

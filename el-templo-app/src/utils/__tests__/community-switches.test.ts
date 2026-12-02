@@ -137,7 +137,7 @@ describe('textos', () => {
   it('textos exactos de la decisión 12', () => {
     expect(switches.COMMUNITY_SECTION_TITLE).toBe('Ágora')
     expect(switches.GENERAL_LABEL).toBe('Mostrarme a mis compañeros')
-    expect(switches.ATTENDEES_LABEL).toBe('Aparecer en quiénes van')
+    expect(switches.ATTENDEES_LABEL).toBe('Aparecer en Reservas y encuentros')
     expect(switches.OLIMPO_LABEL).toBe('Aparecer en el Olimpo')
     expect(MINOR_CAPTION).toBe('La comunidad es para mayores de 18.')
   })
