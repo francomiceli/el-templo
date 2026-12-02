@@ -49,6 +49,34 @@ De un análisis externo que Franco trajo (elige A, igual que acá) se tomó un s
 
 Descartado de ese análisis: el botón oscuro como estado confirmado (decisión de Franco: la app ya usa la pastilla salvia para "hecho") y que el "+5" vuele a la ficha (sería un objeto aparte del botón, lo contrario del pedido). Pendiente si algún día se elige B: en reposo muestra "✦5" sin el "+", igual que la marca de confirmado, y por eso puede leerse como "ya hecho".
 
+## Ronda 5 (2026-12-02): la ficha que te llevás, sin espera
+
+Dos criterios de Franco que cambian el peso de todo lo anterior:
+
+1. **La intención primaria es antes del toque**: que el premio se vea como un objeto que te llevás. Lo posterior importa menos, porque una vez que alguien se anota es raro que se baje.
+2. **No complicarlo esperando la respuesta del servidor.**
+
+Con eso, la variante nueva de A (control "Punta de A: Ficha que te llevás", es lo que se ve al abrir; la anterior sigue en "En diagonal (la carga)"):
+
+- **Reposo**: el premio es una ficha de marfil con borde dorado, del mismo material que el contador de Aura, engarzada en un hueco del botón. Sigue embebida (está adentro del botón, en su engarce), pero se lee como un objeto. El terracota la rodea por los cuatro lados, así que no parece un botón partido en dos.
+- **Invitación**: la ficha da un saltito en su engarce (3 px, 350 ms), la chispa titila y un reflejo la cruza. 1, 2 o 3 veces según el Aura, y se calma.
+- **Presión**: el botón baja y la ficha se despega 3 px, con sombra: anticipa que te la llevás.
+- **Al soltar**, sin esperar al servidor: la ficha sale por arriba (340 ms, sube 38 px y se desvanece), queda el hueco vacío, baja la cortina salvia con "Sumaste" (260 ms, a los 200) y entra la marca "✦5" (a los 560). Todo termina en unos 800 ms.
+- **El contador de Mi Templo** late y cuenta cuando el servidor confirma (con su animación de siempre). Es lo único que espera al servidor, y no hay que diseñar nada para esa espera.
+- **Si el servidor falla** (raro): la cortina sube, la ficha vuelve a su engarce y sale el cartel de error de siempre. El contador nunca se movió.
+- **Baja**: igual que antes (la marca cae, la cortina sube) y la ficha vuelve a su lugar.
+
+Lo que hay que saber: el botón dice "Sumaste" unas décimas antes de que el servidor confirme. Hoy la app no hace eso en ningún lugar de encuentros ("nada es optimista"). El caso feo es el cupo que se llena justo en ese instante: el alumno ve "Sumaste" y enseguida el botón vuelve con el aviso. Es raro y se entiende, pero es un cambio de regla.
+
+Verificado: tira de cuadros del toque, la baja y la invitación mirada cuadro por cuadro; secuencia en vivo con red normal y con falla; solo `transform` y `opacity`; contraste igual que A (blanco sobre terracota 4,93; número de la ficha 6,46; con el reflejo 4,97). Medidas: "Yo también" 172 px, "Me sumo" 155 px (2 o 3 px más que la punta en diagonal); a 360 px "Yo también" sigue bajando de renglón.
+
+**Para implementarla es bastante más simple que "la carga"**: la palabra va escrita una sola vez, no hay capa de oro que avance ni estado de espera. Cambia el mini spec de abajo en esto:
+
+- Capas: `mat--terra`, `face--rest` (palabra + hueco con una copia invisible de la ficha, para el ancho), `curtain` (salvia, con "Sumaste ✦N"), y la ficha fuera de la caja recortada para que pueda salir por arriba.
+- Fases: `press`, `reward`, `leave`. No hay `charge` ni `hold`. `reward` arranca al soltar; si `attend` devuelve error, `leave`.
+- Animaciones: `tokHop` (invitación), `tokLift` 100 ms `ease-out`, `tokTake` 340 ms `cubic-bezier(.3, 0, .6, 1)` con 40 de retraso, `curtainIn` 260 ms `cubic-bezier(.2, .8, .2, 1)` con 200 de retraso, `rollIn` de la marca 240 ms con 560 de retraso, `tokBack` 240 ms con 300 de retraso. Golpe y anillo, los mismos.
+- `ctaMove` se achica: ya no hace falta distinguir "pedido en curso"; alcanza con "el usuario tocó" (reward) y "volvió el error" (leave).
+
 ## Cómo verlo
 
 Desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/047-aura-en-el-boton/index.html`
