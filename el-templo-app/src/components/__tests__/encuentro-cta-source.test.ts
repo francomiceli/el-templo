@@ -201,6 +201,19 @@ describe('EncuentroCta: estructura (lectura del .vue)', () => {
     expect(CTA.script).toContain("'--inv': inviteTimes(")
   })
 
+  it('el botón no se achica al confirmar: recuerda la ficha y congela la palabra hasta volver al reposo', () => {
+    expect(CTA.script).toContain('const keptAura = ref<number | null>(props.aura)')
+    expect(CTA.script).toMatch(
+      /const shownAura = computed\(\s*\(\) =>\s*props\.aura \?\?\s*\(phase\.value === 'rest' \? null : \(keptAura\.value \?\? \(props\.earned > 0 \? props\.earned : null\)\)\),\s*\)/,
+    )
+    expect(CTA.script).toContain("if (next === 'reward') lockedLabel.value = props.label")
+    expect(CTA.script).toContain("else if (next === 'rest') lockedLabel.value = null")
+    expect(CTA.template).toContain('{{ shownLabel }}')
+    expect(CTA.template).toContain('+{{ shownAura }}')
+    expect(CTA.template).not.toContain('{{ label }}')
+    expect(CTA.template).not.toContain('{{ aura }}')
+  })
+
   it('no mide el layout desde JavaScript', () => {
     for (const forbidden of [
       'getBoundingClientRect',

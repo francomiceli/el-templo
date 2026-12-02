@@ -33,11 +33,11 @@
       <span class="enc-cta__body">
         <span class="enc-cta__mat" aria-hidden="true"></span>
         <span class="enc-cta__face" aria-hidden="true">
-          <span class="enc-cta__lbl">{{ label }}</span>
+          <span class="enc-cta__lbl">{{ shownLabel }}</span>
           <!-- Copia invisible de la ficha: reserva el lugar donde se posa la verdadera. -->
           <span v-if="hasAura" class="enc-cta__slot">
             <span class="enc-cta__tok enc-cta__tok--ghost"
-              >+{{ aura }}<span class="enc-cta__spark">✦</span></span
+              >+{{ shownAura }}<span class="enc-cta__spark">✦</span></span
             >
           </span>
         </span>
@@ -61,7 +61,8 @@
         <span class="enc-cta__tokw">
           <span class="enc-cta__tok-sh"></span>
           <span class="enc-cta__tok"
-            >+{{ aura }}<span class="enc-cta__spark">✦</span><span class="enc-cta__tok-sheen"></span
+            >+{{ shownAura }}<span class="enc-cta__spark">✦</span
+            ><span class="enc-cta__tok-sheen"></span
           ></span>
         </span>
       </span>
@@ -119,18 +120,39 @@ const root = ref<HTMLButtonElement | null>(null)
 const phase = ref<CtaPhase>(props.going ? 'going' : 'rest')
 const inviting = ref(false)
 
-const hasAura = computed(() => props.aura !== null && props.aura > 0)
+/**
+ * El Aura de la ficha. Ya anotado la tarjeta deja de traer `aura` (el botón deja de ser "Asisto"), pero la
+ * ficha tiene que seguir ocupando su lugar mientras dura la confirmación y la baja: si no, el botón se
+ * achicaría justo al confirmar. Por eso se recuerda la última y solo se suelta en el reposo. Si se abre la
+ * pantalla ya anotado (nunca hubo `aura`), la ficha reserva su lugar con lo ganado: la pastilla mide lo mismo.
+ */
+const keptAura = ref<number | null>(props.aura)
+watch(
+  () => props.aura,
+  (now) => {
+    if (now !== null) keptAura.value = now
+  },
+)
+const shownAura = computed(
+  () =>
+    props.aura ??
+    (phase.value === 'rest' ? null : (keptAura.value ?? (props.earned > 0 ? props.earned : null))),
+)
+const hasAura = computed(() => shownAura.value !== null && shownAura.value > 0)
+/** La palabra se congela al tocar: al sumarse el primer anotado pasa de "Asisto" a "Yo también" y la pastilla no puede cambiar de ancho. */
+const lockedLabel = ref<string | null>(null)
+const shownLabel = computed(() => lockedLabel.value ?? props.label)
 /** `--n`: el Aura (mínimo 1) gradúa el rebote y el anillo; `--inv`: cuántas veces invita. */
 const auraVars = computed(() =>
   hasAura.value
-    ? { '--n': Math.max(props.aura ?? 1, 1), '--inv': inviteTimes(props.aura ?? 0) }
+    ? { '--n': Math.max(shownAura.value ?? 1, 1), '--inv': inviteTimes(shownAura.value ?? 0) }
     : undefined,
 )
 /**
  * El número de la marca. Mientras el servidor no respondió, `earned` todavía es 0: se usa el Aura del
- * botón. Ya anotado, el botón no trae `aura` (deja de ser "Asisto") y manda lo ganado.
+ * botón.
  */
-const mark = computed(() => (props.earned > 0 ? props.earned : (props.aura ?? 0)))
+const mark = computed(() => (props.earned > 0 ? props.earned : (shownAura.value ?? 0)))
 const curtainText = computed(() =>
   mark.value > 0 ? ENCUENTROS_COPY.joinedWithAura : ENCUENTROS_COPY.joined,
 )
@@ -152,6 +174,8 @@ function enter(next: CtaPhase): void {
   phase.value = next
   animDone = false
   inviting.value = false
+  if (next === 'reward') lockedLabel.value = props.label
+  else if (next === 'rest') lockedLabel.value = null
   if (next !== 'reward' && next !== 'leave') return
   const reduced = prefersReducedMotion()
   const ms = next === 'leave' ? LEAVE_MS : mark.value > 0 ? REWARD_WITH_MARK_MS : REWARD_PLAIN_MS
