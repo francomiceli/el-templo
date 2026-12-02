@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 049 · Foto de fondo del Olimpo</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 12px 40px; background: #f2ede5; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  h1 { margin: 0 0 4px; font: 700 16px system-ui; text-align: center; }
+  p.lead { margin: 0 auto 20px; max-width: 760px; font: 13px/1.5 system-ui; color: #5f584d; text-align: center; }
+  .ctl { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; font: 12.5px system-ui; color: #6b6459; align-items: center; flex-wrap: wrap; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 10px; font: 12px system-ui; cursor: pointer; }
+  .ctl button.on { background: #3d3732; color: #fff; border-color: #3d3732; }
+  .stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+  .col h3 { margin: 0 0 8px; font: 700 13.5px system-ui; text-align: center; }
+  .col small { display: block; margin: -4px 0 10px; font: 12px system-ui; color: #6b6459; text-align: center; max-width: 358px; }
+
+  /* La tarjeta del Olimpo de la portada (sketch 048, D), con la foto fundida en el terracota */
+  .card { position: relative; width: 358px; overflow: hidden; border-radius: 18px; padding: 18px 18px 18px; color: #fff; box-shadow: 0 0 0 1px rgba(212,180,106,.45), 0 10px 26px rgba(126,69,41,.28); isolation: isolate; }
+  .card .photo { position: absolute; inset: 0; z-index: -2; background-size: cover; background-repeat: no-repeat; filter: sepia(.55) saturate(.7) contrast(1.05); }
+  .card .veil { position: absolute; inset: 0; z-index: -1; background: linear-gradient(160deg, rgba(150,89,58,var(--a1)) 0%, rgba(126,69,41,var(--a2)) 48%, rgba(74,38,20,var(--a3)) 100%); }
+  .kick { font: 800 12px 'Montserrat', sans-serif; letter-spacing: .12em; color: #f3e6cf; }
+  .ttl { margin: 4px 0 0; font: 700 21px 'Montserrat', sans-serif; }
+  .num { display: flex; align-items: flex-start; margin: 2px 0 6px; font: 900 56px/1 'Montserrat', sans-serif; letter-spacing: -.03em; color: #f0d58f; text-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .num i { font-style: normal; font-size: 22px; margin: 4px 0 0 2px; }
+  .place { margin: 0; font-size: 14px; line-height: 1.45; color: #fff; }
+  .place b { font-weight: 700; }
+  .sec { display: flex; align-items: center; gap: 8px; margin: 14px 0 10px; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .12em; color: #f3e6cf; }
+  .sec::after { content: ''; flex: 1; height: 1px; background: rgba(243,230,207,.35); }
+  .top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .p .av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(240,213,143,.7); margin-bottom: 6px; background: #e8d8c0; }
+  .p .av svg { width: 100%; height: 100%; display: block; }
+  .p .av.ini { display: grid; place-items: center; background: #fffdf8; color: #96593a; font: 800 13px 'Montserrat', sans-serif; }
+  .p b { display: block; font-size: 13px; font-weight: 700; }
+  .p span { display: block; font: 800 14px 'Montserrat', sans-serif; color: #f0d58f; }
+  .more { display: inline-flex; align-items: center; margin-top: 16px; min-height: 44px; padding: 0 20px; border-radius: 10px; background: #fbf3e6; color: #7e4529; font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+</style>
+</head>
+<body>
+<h1>Sketch 049 · La foto de fondo de la tarjeta del Olimpo</h1>
+<p class="lead">La misma tarjeta de la portada de Ágora con cada foto real de la app fundida en el terracota (la foto pasa a sepia y un velo terracota la cubre, más oscuro abajo para que el texto se lea). Probá el velo más liviano o más fuerte arriba.</p>
+<div class="ctl"><span>Velo:</span><button data-v="liviano">más liviano</button><button data-v="medio" class="on">medio</button><button data-v="fuerte">más fuerte</button></div>
+<div class="stage" id="stage"></div>
+<script>
+const rnd = (i, m) => { const x = Math.sin(i * 127.1 + m * 311.7) * 43758.5453; return x - Math.floor(x) }
+function face(i) {
+  const pick = (arr, m) => arr[Math.floor(rnd(i, m) * arr.length)]
+  const bg = pick(['#d9c2a3', '#c9a98a', '#e3d2bb'], 3), skin = pick(['#f0c9a5', '#e2ae84', '#c98d62'], 4), hair = pick(['#2c2318', '#4a3526', '#6b4a30'], 5), shirt = pick(['#3d3732', '#7e4529', '#5f584d'], 6)
+  return `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M3 44c0-10 7.5-14.5 17-14.5S37 34 37 44z" fill="${shirt}"/><rect x="17" y="23" width="6" height="8" rx="2.5" fill="${skin}"/><circle cx="20" cy="17.5" r="7.8" fill="${skin}"/><path d="M11.8 17c-.6-6.5 3.3-10.3 8.2-10.3s8.8 3.8 8.2 10.3c-1.6-3.3-4.3-5-8.2-5s-6.6 1.7-8.2 5z" fill="${hair}"/></svg>`
+}
+const PHOTOS = [
+  ['temple3.webp', 'Templo de frente', 'center 30%', 'El Olimpo como casa de los dioses. Sin marca de agua.'],
+  ['temple2.webp', 'Templo con camino', 'center 25%', 'Otro templo de frente; más cielo, que el velo tapa.'],
+  ['bar-train3.webp', 'Atleta en anillas', 'center 35%', 'Relieve en piedra: misma familia que la foto de la Guía.'],
+  ['bar-train.webp', 'Atleta en barra', 'center 30%', 'El más parecido a la Guía: pueden confundirse.'],
+]
+const VEILS = { liviano: [.78, .72, .86], medio: [.86, .8, .9], fuerte: [.92, .88, .94] }
+let veil = 'medio'
+function card([file, , pos]) {
+  const [a1, a2, a3] = VEILS[veil]
+  return `<div class="card" style="--a1:${a1};--a2:${a2};--a3:${a3}"><div class="photo" style="background-image:url(../../../el-templo-app/public/${file});background-position:${pos}"></div><div class="veil"></div>
+    <div class="kick">OLIMPO</div><div class="ttl">Tu Aura de diciembre</div><div class="num">38<i>✦</i></div>
+    <p class="place"><b>Vas 34.º en Moreno.</b> Estás a <b>2 de Aura</b> del puesto de arriba.</p>
+    <div class="sec">PRIMEROS DEL MES EN MORENO</div>
+    <div class="top"><div class="p"><div class="av">${face(1)}</div><b>1.º Martina G.</b><span>124 ✦</span></div><div class="p"><div class="av">${face(2)}</div><b>2.º Joaquín R.</b><span>118 ✦</span></div><div class="p"><div class="av ini">LP</div><b>3.º Lucía P.</b><span>117 ✦</span></div></div>
+    <span class="more">Ver más</span></div>`
+}
+function render() {
+  document.getElementById('stage').innerHTML = PHOTOS.map((p, i) => `<div class="col"><h3>${String.fromCharCode(65 + i)} · ${p[1]}</h3><small>${p[3]}</small>${card(p)}</div>`).join('')
+  document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === veil))
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { veil = b.dataset.v; render() } })
+render()
+</script>
+</body>
+</html>
