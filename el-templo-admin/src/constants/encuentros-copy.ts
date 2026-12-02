@@ -114,7 +114,11 @@ export const ENCUENTROS_ADMIN_COPY = {
     descriptionHelp: 'Lo lee el alumno en la página del encuentro',
     whatToBring: 'Qué llevar (opcional)',
     whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
-    link: 'Enlace (opcional)',
+    linkToggle: 'Agregar un botón con un enlace',
+    linkToggleHelp: 'Por ejemplo, para comprar entradas. El alumno lo ve en la página del encuentro.',
+    linkPreviewLabel: 'Así ve el botón el alumno',
+    linkDefaultLabel: 'Comprar entradas',
+    link: 'Enlace',
     linkPlaceholder: 'https://',
     linkHelp:
       'El alumno lo ve como un botón en la página del encuentro. Tiene que empezar con https://',

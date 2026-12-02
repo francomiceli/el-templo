@@ -492,6 +492,16 @@ export function withCountryReset(
  * El enlace es opcional: vacío vale. Con texto tiene que empezar con https://, ser una URL de verdad y
  * tener hasta 500 letras (la API lo vuelve a controlar).
  */
+/** El texto que ve el alumno en el botón del enlace: el escrito o, si está vacío, "Comprar entradas". */
+export function linkButtonLabel(form: Pick<WizardForm, 'linkLabel'>): string {
+  return form.linkLabel.trim() || COPY.fields.linkDefaultLabel;
+}
+
+/** El interruptor del botón arranca prendido si el encuentro ya tiene enlace o texto cargados. */
+export function hasLinkButton(form: Pick<WizardForm, 'linkUrl' | 'linkLabel'>): boolean {
+  return form.linkUrl.trim() !== '' || form.linkLabel.trim() !== '';
+}
+
 export function isValidLinkUrl(value: string): boolean {
   const url = value.trim();
   if (url === '') return true;

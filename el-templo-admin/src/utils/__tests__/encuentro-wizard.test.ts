@@ -25,6 +25,8 @@ import {
   pageKicker,
   placeLabelOf,
   previewInputs,
+  hasLinkButton,
+  linkButtonLabel,
   reconcileDatesWithSchedule,
   shortDateEs,
   stepErrors,
@@ -997,5 +999,20 @@ describe('EncuentroCardPreview: el botón con la ficha de Aura (lectura del .vue
     expect(style).not.toMatch(/\banimation\b/);
     expect(style).not.toMatch(/\btransition\b/);
     expect(style).not.toContain('@keyframes');
+  });
+});
+
+describe('botón con enlace (UAT 2026-12-02, H12)', () => {
+  it('linkButtonLabel: el texto escrito o "Comprar entradas" si está vacío', () => {
+    expect(linkButtonLabel({ linkLabel: 'Sacá tu entrada' })).toBe('Sacá tu entrada');
+    expect(linkButtonLabel({ linkLabel: '' })).toBe('Comprar entradas');
+    expect(linkButtonLabel({ linkLabel: '   ' })).toBe('Comprar entradas');
+  });
+
+  it('hasLinkButton: prendido si ya hay enlace o texto cargados', () => {
+    expect(hasLinkButton({ linkUrl: '', linkLabel: '' })).toBe(false);
+    expect(hasLinkButton({ linkUrl: ' ', linkLabel: '' })).toBe(false);
+    expect(hasLinkButton({ linkUrl: 'https://venti.com.ar/x', linkLabel: '' })).toBe(true);
+    expect(hasLinkButton({ linkUrl: '', linkLabel: 'Entradas' })).toBe(true);
   });
 });
