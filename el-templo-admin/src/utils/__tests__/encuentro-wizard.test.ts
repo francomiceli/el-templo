@@ -988,6 +988,23 @@ describe('EncuentroCardPreview: el botón con la ficha de Aura (lectura del .vue
     expect(template).toMatch(/class="enc-card__cta"[^>]*aria-hidden="true"/);
   });
 
+  it('el botón dice "Voy" (la palabra de la app) y los textos que lo citan también, sin "Asisto" ni "Yo también"', () => {
+    const copy = ENCUENTROS_ADMIN_COPY;
+    expect(copy.preview.attend).toBe('Voy');
+    expect(copy.signup.asistoTitle).toBe('Con "Voy"');
+    expect(copy.signup.auraHelpOn).toContain('"Voy"');
+    expect(copy.signup.sundayNote).toContain('"Voy"');
+    expect(copy.panel.cancelNotice).toContain('"Voy"');
+    expect(copy.autoNotices.reminder).toContain('"Voy"');
+    expect(copy.cancelConfirmMessage(1, false)).toBe('Se avisa a quien puso "Voy".');
+    expect(copy.cancelConfirmMessage(3, false)).toBe('Se avisa a los 3 que pusieron "Voy".');
+    // Ningún texto que ve el staff nombra el botón con las palabras viejas.
+    const all = JSON.stringify(copy);
+    expect(all).not.toContain('"Asisto"');
+    expect(all).not.toContain('Asisto');
+    expect(all).not.toContain('Yo también');
+  });
+
   it('la ficha usa el material del contador de Aura: marfil, filete dorado, 34 px y número de 19 px', () => {
     expect(style).toContain('linear-gradient(180deg, $aura-ivory, $gold-tint)');
     expect(style).toContain('inset 0 0 0 1.5px $fillet');

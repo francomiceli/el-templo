@@ -4,7 +4,7 @@
      no la del admin, porque es lo que ve el alumno.
 
      Solo lectura. Todo texto se interpola con `{{ }}` (Vue escapa) y la portada va siempre en un `<img>`:
-     PROHIBIDA la directiva de HTML crudo de Vue (mismo criterio que NovedadPreview.vue). El botón "Asisto"
+     PROHIBIDA la directiva de HTML crudo de Vue (mismo criterio que NovedadPreview.vue). El botón "Voy"
      es dibujo: no es interactivo y queda fuera del árbol de accesibilidad (`aria-hidden`). Sketch 047:
      es el reposo del botón de la app (terracota con la ficha de Aura a la derecha), sin animaciones y sin
      el "+N" de fondo de la 220.1.

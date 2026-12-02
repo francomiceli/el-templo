@@ -48,7 +48,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     upcomingTitle: 'Próximos 30 días',
     cancelledTag: 'Cancelada',
     ownAttendees: 'Esta fecha tiene sus propios anotados.',
-    cancelNotice: 'Al cancelar se avisa a quienes pusieron "Asisto".',
+    cancelNotice: 'Al cancelar se avisa a quienes pusieron "Voy".',
     readOnly: 'Solo gerencia crea y edita encuentros.',
     goingCounterLabel: 'anotados',
   },
@@ -129,7 +129,7 @@ export const ENCUENTROS_ADMIN_COPY = {
 
   // Paso 2
   signup: {
-    asistoTitle: 'Con "Asisto"',
+    asistoTitle: 'Con "Voy"',
     asistoHelp: 'Un toque. Sirve para saber quién quiere venir y que los demás lo vean.',
     asistoIcon: 'front_hand',
     reservableTitle: 'Reservable',
@@ -138,19 +138,19 @@ export const ENCUENTROS_ADMIN_COPY = {
     hasCapacity: 'Tiene cupo',
     noCapacityHelp: 'Sin cupo: se anota quien quiera.',
     showGoingCount: 'Mostrar cuántos van',
-    showGoingCountHelp: 'Si lo apagás, los alumnos ven las caras y «van», sin el número.',
+    showGoingCountHelp: 'Si lo apagás, los alumnos ven las caras y «irán», sin el número.',
     capacity: 'Lugares',
     capacityHelp:
       'Cuando se llena, los siguientes quedan en lista de espera y entran solos si alguien se baja.',
     auraTitle: 'Aura por anotarse',
     auraMinusAria: 'Restar un punto de Aura',
     auraPlusAria: 'Sumar un punto de Aura',
-    auraHelpOn: 'Se suma al tocar "Asisto" y se retira si se da de baja. No se toma asistencia.',
+    auraHelpOn: 'Se suma al tocar "Voy" y se retira si se da de baja. No se toma asistencia.',
     auraHelpOff: 'Este encuentro no da Aura.',
     schedule: 'Horario de Reservas',
     reservableNote:
       'El botón del alumno dice "Reservar" y lo lleva a Reservas. Pide plan o pase, y el cupo, la lista de espera, la asistencia y el Aura son los de ese horario. "Quiénes van" sale de las reservas.',
-    sundayNote: 'Reservas no abre los domingos. Elegí otro día o hacelo con "Asisto".',
+    sundayNote: 'Reservas no abre los domingos. Elegí otro día o hacelo con "Voy".',
     schedulesLoadError: 'No pudimos cargar los horarios de Reservas.',
   },
 
@@ -245,7 +245,7 @@ export const ENCUENTROS_ADMIN_COPY = {
         : `Al publicar, a los alumnos de todas las sedes de ${country}`;
     },
     onPublishMany: ' (un solo aviso para todas las fechas)',
-    reminder: 'El día anterior, a quienes pusieron "Asisto"',
+    reminder: 'El día anterior, a quienes pusieron "Voy"',
     reminderReservable: 'Recordatorio: lo manda Reservas, no se duplica',
     change:
       'Si cambia la fecha, la hora o el lugar, o si se cancela: a quienes se anotaron a esa fecha',
@@ -260,7 +260,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     kicker: 'Próximo encuentro',
     noTitle: 'Nombre del encuentro',
     noDate: 'Falta la fecha',
-    attend: 'Asisto',
+    attend: 'Voy',
   },
 
   // Navegación
@@ -365,8 +365,8 @@ export const ENCUENTROS_ADMIN_COPY = {
       n <= 0
         ? 'Nadie se anotó todavía, así que no se avisa a nadie.'
         : n === 1
-          ? 'Se avisa a quien puso "Asisto".'
-          : `Se avisa a los ${n} que pusieron "Asisto".`;
+          ? 'Se avisa a quien puso "Voy".'
+          : `Se avisa a los ${n} que pusieron "Voy".`;
     return hasGroup ? `${first} Las otras fechas siguen en pie.` : first;
   },
 
