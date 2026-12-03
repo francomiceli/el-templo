@@ -80,6 +80,17 @@ describe('OlimpoPodium: el podio alineado (la corrección de Franco: "a veces el
     expect(PODIUM.style).toContain('left: -14px')
   })
 
+  it('la penumbra se funde arriba con una máscara, no se corta de golpe (UAT 2026-12-02)', () => {
+    const before = styleBlock(PODIUM.style, '&::before')
+    expect(before).toContain('mask-image: linear-gradient(180deg, transparent 0, #000 46%)')
+    expect(before).toContain('-webkit-mask-image')
+  })
+
+  it('los rótulos de puesto se leen grandes: 14 px y el del 1.º 16 px (UAT 2026-12-02)', () => {
+    expect(styleBlock(PODIUM.style, '&__tag')).toContain('font-size: 14px')
+    expect(styleBlock(PODIUM.style, '&__seat--first &__tag')).toContain('font-size: 16px')
+  })
+
   it('el dorado es solo el Aura: una vez en el estilo y nada más de oro', () => {
     expect(PODIUM.style.match(/\$pd-gold-bright/g)).toHaveLength(1)
     expect(styleBlock(PODIUM.style, '&__aura')).toContain('color: $pd-gold-bright')

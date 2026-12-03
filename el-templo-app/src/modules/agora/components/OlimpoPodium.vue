@@ -137,11 +137,12 @@ const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
   isolation: isolate;
 
   // La penumbra detrás del podio NO es adorno: sin ella el dorado del Aura sobre la foto da 3,3:1; con ella, 5,6:1.
-  // De borde a borde de la pantalla, detrás de los medallones.
+  // De borde a borde de la pantalla, detrás de los medallones. Arriba se funde de a poco con una máscara (Franco:
+  // "en el top se corta muy abruptamente"); abajo, donde está el Aura, queda entera.
   &::before {
     content: '';
     position: absolute;
-    top: 26px;
+    top: -12px;
     right: -16px;
     bottom: -6px;
     left: -16px;
@@ -152,6 +153,8 @@ const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
       rgba(48, 22, 9, 0.44) 60%,
       transparent 100%
     );
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 46%);
     pointer-events: none;
 
     @media (max-width: 389px) {
@@ -213,18 +216,18 @@ const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
     position: relative;
     display: grid;
     place-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 18px;
   }
 
   &__seat--big &__medal {
     width: 116px;
     height: 96px;
-    margin-bottom: 9px;
+    margin-bottom: 12px;
   }
 
   &__seat--group &__medal,
   &__seat--all &__medal {
-    margin-bottom: 20px;
+    margin-bottom: 23px;
   }
 
   &__laurel {
@@ -277,40 +280,41 @@ const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
   // El rótulo de puesto: Cinzel sobre una pastilla oscura; el del 1.º, crema.
   &__tag {
     position: absolute;
-    bottom: -9px;
+    bottom: -11px;
     left: 50%;
     display: grid;
     place-items: center;
-    min-width: 34px;
-    height: 20px;
-    padding: 0 7px;
+    min-width: 40px;
+    height: 24px;
+    padding: 0 8px;
     border: 1px solid rgba(246, 220, 192, 0.6);
     border-radius: 999px;
     background: #4a2414;
     color: $pd-terra-text-strong;
     font-family: 'Cinzel', serif;
     font-weight: 700;
-    font-size: 11px;
+    font-size: 14px;
     line-height: 1;
     white-space: nowrap;
     transform: translateX(-50%);
   }
 
   &__seat--first &__tag {
-    height: 22px;
+    min-width: 44px;
+    height: 26px;
     border-color: #fff;
     background: $pd-terra-btn-bg;
     color: $pd-btn-b;
-    font-size: 12px;
+    font-size: 16px;
   }
 
   &__seat--big &__tag {
-    bottom: -3px;
+    bottom: -5px;
   }
 
   &__seat--group &__tag,
   &__seat--all &__tag {
-    bottom: -14px;
+    bottom: -16px;
   }
 
   // Los pisos de abajo: el nombre (un renglón de 20 px) y el Aura (un renglón de 32 px), iguales en todos.

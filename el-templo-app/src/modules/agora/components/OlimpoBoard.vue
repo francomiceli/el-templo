@@ -1,12 +1,14 @@
 <template>
-  <div class="olimpo-board" :class="{ 'olimpo-board--with-me': ownRow }">
+  <div class="olimpo-board">
     <div v-if="state === 'empty' && empty" class="olimpo-board__empty">
       <p class="olimpo-board__empty-title">{{ empty.title }}</p>
       <p class="olimpo-board__empty-body"><OlimpoRichText :parts="empty.body" /></p>
     </div>
 
     <div
-      v-if="state === 'loading' || state === 'error' || (state === 'board' && rows.length > 0)"
+      v-if="
+        state === 'loading' || state === 'error' || (state === 'board' && rows.length > 0) || ownRow
+      "
       class="olimpo-board__surface"
     >
       <div v-if="state === 'loading'" role="status" aria-busy="true">
@@ -52,43 +54,41 @@
           </span>
         </li>
         <li v-if="cutLine" class="olimpo-cut">{{ cutLine }}</li>
-      </ul>
-    </div>
-
-    <!-- Tu fila pegada abajo, siempre a la vista. Quasar la ubica encima de la barra de abajo con las medidas
-         del layout (como la barra de acciones del encuentro): acá no se mide nada. -->
-    <q-page-sticky v-if="ownRow" position="bottom" expand>
-      <div class="olimpo-me">
-        <p
-          class="olimpo-me__card"
-          :class="{ 'olimpo-me__card--other': ownRow.kind === 'otra_sede' }"
+        <!-- Tu fila, al final de la lista (pedido de Franco: nada flotando; si hay que desplazar, se desplaza). -->
+        <li
+          v-if="ownRow"
+          class="olimpo-row olimpo-row--me olimpo-row--own"
+          :class="{ 'olimpo-row--other': ownRow.kind === 'otra_sede' }"
           :aria-label="ownRow.aria"
         >
-          <template v-if="ownRow.kind === 'otra_sede'">{{ ownRow.branchText }}</template>
-          <template v-else>
-            <span class="olimpo-me__rank">{{ ownRow.rankText }}</span>
+          <span v-if="ownRow.kind === 'otra_sede'" class="olimpo-row__branch" aria-hidden="true">{{
+            ownRow.branchText
+          }}</span>
+          <span v-else class="olimpo-row__inner" aria-hidden="true">
+            <span class="olimpo-row__rank">{{ ownRow.rankText }}</span>
             <MemberAvatar
               :size="40"
               :url="mePhoto.url"
               :first-name="mePhoto.firstName"
               :last-initial="mePhoto.lastInitial"
+              tone="ivory"
             />
-            <span class="olimpo-me__text">
-              <strong class="olimpo-me__name"
+            <span class="olimpo-row__me-text">
+              <strong class="olimpo-row__name olimpo-row__name--me"
                 >{{ ownRow.name
-                }}<small v-if="ownRow.kind === 'puesto' && ownRow.detail" class="olimpo-me__tied">
+                }}<small v-if="ownRow.kind === 'puesto' && ownRow.detail" class="olimpo-row__tied">
                   · {{ ownRow.detail }}</small
                 ></strong
               >
-              {{ ownRow.kind === 'puesto' ? ownRow.gapText : ownRow.detail }}
+              <span v-if="ownRowSub" class="olimpo-row__gap">{{ ownRowSub }}</span>
             </span>
-            <span v-if="ownRow.auraText" class="olimpo-me__aura"
-              >{{ ownRow.auraText }}<i class="olimpo-me__spark" aria-hidden="true">✦</i></span
+            <span v-if="ownRow.auraText" class="olimpo-row__aura"
+              >{{ ownRow.auraText }}<i class="olimpo-spark">✦</i></span
             >
-          </template>
-        </p>
-      </div>
-    </q-page-sticky>
+          </span>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 
@@ -126,6 +126,13 @@ const ownRow = computed(() =>
     ? props.me
     : null,
 )
+
+/** El renglón chico de tu fila: con puesto, a cuánto estás del de arriba; sin Aura, por qué. */
+const ownRowSub = computed(() => {
+  const own = ownRow.value
+  if (!own) return null
+  return own.kind === 'puesto' ? own.gapText : own.detail
+})
 </script>
 
 <style scoped lang="scss">
@@ -133,11 +140,6 @@ const ownRow = computed(() =>
 @import 'src/css/premium-card';
 
 .olimpo-board {
-  // La ficha de abajo tapa lo último de la lista: se deja lugar.
-  &--with-me {
-    padding-bottom: 88px;
-  }
-
   // La lista sobre el terracota, más oscura que la página.
   &__surface {
     margin: 14px 0 0;
@@ -350,88 +352,50 @@ const ownRow = computed(() =>
   line-height: 40px;
 }
 
-// Tu fila, pegada abajo: ficha crema sobre un degradé que la separa de la lista. Texto: tinta sobre crema.
-.olimpo-me {
-  width: 100%;
-  padding: 8px 16px 10px;
-  background: linear-gradient(180deg, rgba(84, 48, 28, 0), $pd-terra-page-c 38%);
+// Tu fila, al final de la lista: resaltada como cuando estás en la lista, con un renglón chico debajo del nombre.
+.olimpo-row--own {
+  min-height: 60px;
+  border-top: 1px solid rgba(246, 220, 192, 0.14);
 
-  @media (max-width: 389px) {
-    padding: 8px 14px 10px;
-  }
-
-  &__card {
+  .olimpo-row__me-text {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 56px;
-    margin: 0;
-    padding: 0 16px 0 8px;
-    border: 1px solid $pd-terra-btn-bg;
-    border-radius: 14px;
-    background: $pd-terra-btn-bg;
-    box-shadow:
-      inset 3px 0 0 $pd-kicker-ink,
-      0 8px 20px rgba(30, 16, 8, 0.22);
-    font-variant-numeric: tabular-nums;
-
-    &--other {
-      padding: 0 16px;
-      color: $pd-ink-2;
-      font-family: 'Geologica', sans-serif;
-      font-weight: 400;
-      font-size: 13px;
-      box-shadow: 0 8px 20px rgba(30, 16, 8, 0.22);
-    }
-  }
-
-  &__rank {
-    flex: none;
-    min-width: 40px;
-    color: $pd-kicker-ink;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 700;
-    font-size: 15px;
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  &__text {
     flex: 1;
+    flex-direction: column;
     min-width: 0;
-    color: $pd-ink-2;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 400;
-    font-size: 12.5px;
-    line-height: 1.3;
   }
 
-  &__name {
-    display: block;
-    color: $pd-ink;
-    font-weight: 700;
-    font-size: 15px;
-  }
-
-  &__tied {
-    color: $pd-ink-2;
-    font-weight: 400;
-    font-size: 13px;
-  }
-
-  &__aura {
+  .olimpo-row__name {
     flex: none;
-    color: $pd-aura-deep;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 700;
-    font-size: 15px;
   }
+}
 
-  &__spark {
-    margin-left: 0.18em;
-    color: $pd-aura-spark;
-    font-style: normal;
-    font-size: 0.78em;
-  }
+.olimpo-row__tied {
+  color: $pd-terra-text;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.olimpo-row__gap {
+  overflow: hidden;
+  color: $pd-terra-text;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 400;
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Mirando otra sede: una frase en lugar de la fila.
+.olimpo-row--other {
+  padding: 10px 16px;
+}
+
+.olimpo-row__branch {
+  color: $pd-terra-text;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.4;
 }
 </style>

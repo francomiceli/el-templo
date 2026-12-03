@@ -111,23 +111,26 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(tag).toContain('v-if="cutLine"')
   })
 
-  it('tu fila va pegada abajo con q-page-sticky (Quasar la ubica encima de la barra), fuera de la lista y solo con showMe', () => {
-    const sticky = openingTag(BOARD.template, '<q-page-sticky')
-    expect(sticky).toContain('v-if="ownRow"')
-    expect(sticky).toContain('position="bottom"')
-    expect(sticky).toContain('expand')
-    const card = openingTag(BOARD.template, 'class="olimpo-me__card"')
-    expect(card.startsWith('<p')).toBe(true)
-    expect(card).toContain(':aria-label="ownRow.aria"')
+  it('tu fila va DENTRO de la lista, al final y solo con showMe: nada pegado abajo (UAT 2026-12-02)', () => {
+    expect(BOARD.template).not.toContain('q-page-sticky')
+    const own = openingTag(BOARD.template, 'olimpo-row--own')
+    expect(own.startsWith('<li')).toBe(true)
+    expect(own).toContain('v-if="ownRow"')
+    expect(own).toContain(':aria-label="ownRow.aria"')
+    const at = BOARD.template.indexOf('olimpo-row--own')
+    expect(at).toBeGreaterThan(BOARD.template.indexOf('class="olimpo-cut"'))
+    expect(at).toBeLessThan(BOARD.template.indexOf('</ul>'))
     expect(BOARD.script).toContain("props.state === 'board' || props.state === 'empty'")
     expect(BOARD.script).toContain('props.me && props.showMe')
-    expect(BOARD.template.indexOf('</ul>')).toBeLessThan(BOARD.template.indexOf('<q-page-sticky'))
+    // Con la lista vacía (estado 'empty') la superficie se dibuja igual para alojar tu fila.
+    expect(openingTag(BOARD.template, 'class="olimpo-board__surface"')).toContain('|| ownRow')
   })
 
-  it('tu fila dice la distancia al puesto de arriba y deja lugar abajo para que no tape la última fila', () => {
-    expect(BOARD.template).toContain('ownRow.gapText')
-    expect(BOARD.template).toContain("'olimpo-board--with-me': ownRow")
-    expect(styleBlock(BOARD.style, '&--with-me')).toContain('padding-bottom: 88px')
+  it('tu fila dice la distancia al puesto de arriba y no deja relleno para una ficha flotante', () => {
+    expect(BOARD.script).toContain('own.gapText')
+    expect(BOARD.template).toContain('{{ ownRowSub }}')
+    expect(BOARD.template).not.toContain('olimpo-board--with-me')
+    expect(BOARD.style).not.toContain('padding-bottom: 88px')
   })
 
   it('los tres estados están en la plantilla y la lista vacía ya no tiene enlace al período pasado', () => {
@@ -148,10 +151,8 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(BOARD.script).toContain("props.state === 'board' || props.state === 'empty'")
   })
 
-  it('estilos: tu ficha crema con filete, la fila resaltada, atenuado, primero y alto de fila', () => {
-    const me = styleBlock(BOARD.style, '&__card')
-    expect(me).toContain('background: $pd-terra-btn-bg')
-    expect(me).toContain('inset 3px 0 0 $pd-kicker-ink')
+  it('estilos: tu fila al final con su línea, la fila resaltada, atenuado, primero y alto de fila', () => {
+    expect(styleBlock(BOARD.style, '.olimpo-row--own')).toContain('border-top: 1px solid rgba(246, 220, 192, 0.14)')
     const mine = styleBlock(BOARD.style, '&--me')
     expect(mine).toContain('background: rgba(246, 236, 221, 0.12)')
     expect(mine).toContain('box-shadow: inset 3px 0 0 $pd-terra-btn-bg')
@@ -159,10 +160,9 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(first).toContain('font-size: 18px')
     expect(styleBlock(BOARD.style, '.olimpo-row')).toContain('min-height: 54px')
     expect(styleBlock(BOARD.style, '&__surface')).toContain('background: rgba(48, 22, 9, 0.42)')
-    expect(BOARD.style).toContain('$pd-aura-spark')
   })
 
-  it('el dorado es solo el Aura (la lista), el de tu ficha es el oscuro; sin azul', () => {
+  it('el dorado es solo el Aura (la lista, también en tu fila); sin azul', () => {
     expect(styleBlock(BOARD.style, '&__aura')).toContain('color: $pd-gold-bright')
     expect(BOARD.style.match(/\$pd-gold-bright/g)).toHaveLength(1)
     expect(BOARD.style.replace(/\$pd-gold-bright/g, '')).not.toMatch(/gold/i)

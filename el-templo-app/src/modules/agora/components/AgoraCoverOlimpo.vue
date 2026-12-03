@@ -207,15 +207,17 @@ function onClick(): void {
     pointer-events: none;
   }
 
+  // El velo es el terracota del detalle del Olimpo ($pd-terra-page-a/b/c), para que la tarjeta y la página
+  // que abre sean del mismo color (UAT 2026-12-02: "hoy está muy clarito").
   &__veil {
     position: absolute;
     inset: 0;
     z-index: -1;
     background: linear-gradient(
       160deg,
-      rgba(150, 89, 58, 0.86) 0%,
-      rgba(126, 69, 41, 0.8) 48%,
-      rgba(74, 38, 20, 0.9) 100%
+      rgba(120, 65, 38, 0.93) 0%,
+      rgba(109, 58, 33, 0.9) 48%,
+      rgba(84, 48, 28, 0.95) 100%
     );
     pointer-events: none;
   }
