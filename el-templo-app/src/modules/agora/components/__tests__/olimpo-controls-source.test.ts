@@ -241,6 +241,18 @@ describe('OlimpoScopes: la sede en un botón con hoja (D-11, D-12, sketch 051)',
     expect(pill).toContain('height: 32px')
     expect(pill).toContain('rgba(246, 220, 192, 0.45)')
   })
+
+  it('2026-12-03: el botón no corta el nombre de la sede (el margen de -6 se compensa en el ancho máximo)', () => {
+    const button = styleBlock(SCOPES.style, '&__button')
+    // Con `max-width: 100%` y el margen de -6 el botón quedaba 6 px más angosto que su texto ("Mor…").
+    expect(button).toContain('margin: 0 -6px 0 0')
+    expect(button).toContain('max-width: calc(100% + 6px)')
+    expect(button).not.toMatch(/max-width: 100%;/)
+    // El nombre largo de verdad se sigue cortando con puntos suspensivos.
+    const name = styleBlock(SCOPES.style, '&__name')
+    expect(name).toContain('min-width: 0')
+    expect(name).toContain('text-overflow: ellipsis')
+  })
 })
 
 describe('OlimpoScopeSheet: la hoja de sedes (sketch 051)', () => {

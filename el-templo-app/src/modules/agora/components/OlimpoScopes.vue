@@ -61,7 +61,10 @@ const currentName = computed(
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    max-width: 100%;
+    // El margen de -6 achica en 6 px la caja que mide el contenedor: con `max-width: 100%` el botón quedaba 6 px
+    // más angosto que su texto y cortaba TODOS los nombres ("Mor…"). Se le devuelven esos 6 px: el nombre entra
+    // entero y solo se corta si de verdad no hay lugar en la fila.
+    max-width: calc(100% + 6px);
     margin: 0 -6px 0 0;
     padding: 0 6px 0 10px;
     border: 0;
