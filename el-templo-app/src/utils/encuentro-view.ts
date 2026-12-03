@@ -105,6 +105,17 @@ export function goingCounter(e: MemberEncuentro): GoingCounter {
 }
 
 /**
+ * Contador del pie de la tarjeta. Sin número, "irán" solo tiene sentido pegado a las caras: si quien mira
+ * no ve ninguna (está oculto, sin plan o la lista todavía no existe) no queda un "irán" suelto, va vacío
+ * (2026-12-03, reporte de un alumno oculto). Con número se muestra igual que siempre.
+ */
+export function cardGoingCounter(e: MemberEncuentro, faceCount: number): GoingCounter {
+  const counter = goingCounter(e)
+  if (isGoingCountHidden(e) && faceCount === 0) return { ...counter, main: '', suffix: '' }
+  return counter
+}
+
+/**
  * Cuántas caras lleva el pie de la tarjeta: 3 sin cupo y sin Aura de fondo, 2 con cupo o con el Aura
  * de fondo de la fase 220.1 (UI-SPEC §1: el número necesita lugar); 0 si quien mira no puede ver la
  * lista (oculto o sin plan), está en la espera, el cupo está lleno o la lista todavía no existe.

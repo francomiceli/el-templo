@@ -170,7 +170,7 @@ import {
   changeNotice,
   dateBadge,
   encuentroCtaState,
-  goingCounter,
+  cardGoingCounter,
   goingLinkButton,
   longDateEs,
 } from 'src/utils/encuentro-view'
@@ -212,10 +212,10 @@ const ctaAriaLabel = computed(() => {
 const notice = computed(() => changeNotice(props.encuentro))
 // El botón del enlace externo: solo para quien ya está anotado (null en cualquier otro estado).
 const goingLink = computed(() => goingLinkButton(props.encuentro, state.value))
-const counter = computed(() => goingCounter(props.encuentro))
 const faces = computed(() =>
   props.encuentro.faces.slice(0, cardFaceCount(props.encuentro, state.value)),
 )
+const counter = computed(() => cardGoingCounter(props.encuentro, faces.value.length))
 const badge = computed(() => dateBadge(props.encuentro.date))
 const dateAria = computed(() => longDateEs(props.encuentro.date))
 const dateLine = computed(() => cardDateLine(props.encuentro.date, props.encuentro.startTime))

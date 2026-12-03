@@ -5,6 +5,7 @@ import {
   asistoAuraBackdrop,
   cardDateLine,
   cardFaceCount,
+  cardGoingCounter,
   celebratingAfterPhase,
   changeNotice,
   dateBadge,
@@ -1357,5 +1358,27 @@ describe('el botón del enlace ocupa el lugar de "Voy" después del festejo', ()
     // Pasó `LINK_REVEAL_HOLD_MS`: quien envuelve al botón suelta el festejo.
     celebrating = false
     expect(showsLinkButton(link, true, celebrating)).toBe(true)
+  })
+})
+
+describe('cardGoingCounter: sin número, "irán" solo va pegado a las caras (2026-12-03)', () => {
+  const hidden = { showGoingCount: false, capacity: null, goingCount: 40 }
+
+  it('quien está oculto no ve caras: no queda un "irán" suelto', () => {
+    const e = make(hidden, { canSeeList: false, listReason: 'oculto' })
+    const faces = cardFaceCount(e, encuentroCtaState(e))
+    expect(faces).toBe(0)
+    expect(cardGoingCounter(e, faces)).toEqual({ main: '', suffix: '', waitLine: null })
+  })
+
+  it('con caras a la vista sigue diciendo "irán"', () => {
+    const e = make(hidden)
+    expect(cardGoingCounter(e, 3).suffix).toBe('irán')
+  })
+
+  it('con el número a la vista no cambia nada aunque no haya caras', () => {
+    const e = make({ goingCount: 40 }, { canSeeList: false, listReason: 'oculto' })
+    expect(cardGoingCounter(e, 0)).toEqual(goingCounter(e))
+    expect(cardGoingCounter(e, 0).main).toBe('40')
   })
 })
