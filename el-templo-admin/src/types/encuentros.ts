@@ -60,6 +60,13 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   auraAmount: number;
   whoCanJoin: WhoCanJoin;
   notifyOnPublish: boolean;
+  /** Textos propios de los avisos del grupo (mig 0374); `null` = texto automático. */
+  publishPushTitle: string | null;
+  publishPushBody: string | null;
+  lastCallPushTitle: string | null;
+  lastCallPushBody: string | null;
+  reminderPushTitle: string | null;
+  reminderPushBody: string | null;
   timezone: string;
   groupDates: Array<{ id: number; date: string; status: EncuentroStatus }>;
   /** 1..6 del horario en reservables (lunes a sábado), null en "Asisto" (DP-46). */
@@ -100,6 +107,18 @@ export interface CreateEncuentroBody {
   coverKey?: string | null;
   coverUrl?: string | null;
   notifyOnPublish: boolean;
+  /**
+   * Textos propios de los avisos (mig 0374). Sin el campo o en null: texto automático. El servidor guarda
+   * NULL el de publicación si no se avisa al publicar y los de último llamado y recordatorio en un reservable.
+   */
+  publishPushTitle?: string | null;
+  publishPushBody?: string | null;
+  lastCallPushTitle?: string | null;
+  lastCallPushBody?: string | null;
+  reminderPushTitle?: string | null;
+  reminderPushBody?: string | null;
+  /** Borrador desde el que se publica: el servidor lo borra en la misma transacción del alta. */
+  draftId?: number;
 }
 
 /**
@@ -125,6 +144,10 @@ export type UpdateEncuentroBody = Partial<
     | 'coverKind'
     | 'coverKey'
     | 'coverUrl'
+    | 'lastCallPushTitle'
+    | 'lastCallPushBody'
+    | 'reminderPushTitle'
+    | 'reminderPushBody'
   >
 > & { date?: string };
 
@@ -182,4 +205,24 @@ export interface CancelEncuentroResult {
 export interface CoverUploadResult {
   uploadUrl: string;
   publicUrl: string;
+}
+
+// ── Borradores del asistente (mig 0374) ──
+
+/** Fila de la sección "Borradores" (`GET /admin/encuentros/borradores`). */
+export interface EncuentroDraftListItem {
+  id: number;
+  /** Título del formulario guardado, o null si todavía no tiene nombre. */
+  title: string | null;
+  /** ISO. */
+  updatedAt: string;
+  updatedByName: string | null;
+}
+
+/** Un borrador completo (`GET /admin/encuentros/borradores/:id`): `form` es el del asistente, opaco para el servidor. */
+export interface EncuentroDraftDetail {
+  id: number;
+  title: string | null;
+  form: Record<string, unknown>;
+  updatedAt: string;
 }

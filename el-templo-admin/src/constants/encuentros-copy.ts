@@ -9,6 +9,10 @@
  * `publish.notifyOnPublishHelp`, `autoNotices.onPublish`, `autoNotices.lastCall`, `summary.missingCountry`,
  * `errors.country` y la pregunta del paso "Para quiénes".
  *
+ * Hotfix de textos de avisos y borradores: `avisos`, `drafts`, `nav.saveDraft`, `errors.pushTitle` y
+ * `errors.pushBody` son nuevos. Los textos automáticos de los avisos (lo que recibe el alumno) NO viven acá:
+ * están replicados en `utils/encuentro-notice-copy.ts`.
+ *
  * Los textos que ve el alumno (app y avisos) viven en la app y en la API; esto es solo del admin.
  * Las funciones reciben los datos YA formateados (fecha larga, lista corta, etc.).
  */
@@ -242,6 +246,73 @@ export const ENCUENTROS_ADMIN_COPY = {
     saveButton: 'Guardar cambios',
     missingTitle: 'Falta para publicar',
   },
+  // Paso 7: una tarjeta por aviso con texto editable (hotfix de textos de avisos)
+  avisos: {
+    /** Título de la lista de avisos que no se editan (cambio, cancelación, lista de espera). */
+    fixedTitle: 'Avisos automáticos que no se editan',
+    /** Antes de la tarjeta de cada aviso. */
+    sectionTitle: 'Avisos que salen solos',
+    sectionHelp: 'Mirá qué le llega al alumno y cuándo. Podés cambiar el título y el texto.',
+    destination: 'Al tocarla abre la página del encuentro en la app.',
+    whenLabel: 'Cuándo sale',
+    audienceLabel: 'A quién le llega',
+    previewLabel: 'Así se ve en el celular',
+    appName: 'El Templo',
+    changeText: 'Cambiar texto',
+    useAuto: 'Usar el texto automático',
+    titleField: 'Título',
+    bodyField: 'Texto',
+    counter(n: number, max: number): string {
+      return `${n}/${max}`;
+    },
+    /** Dentro de la tarjeta, mientras el texto es el automático. */
+    isAuto: 'Texto automático',
+    isCustom: 'Texto propio',
+    /** Aclaración del último llamado: el automático cambia con los anotados, el propio no. */
+    lastCallAutoNote:
+      'El texto automático cambia según los anotados. Hoy dice "Todavía hay lugar. ¿Te sumás?" y, si ya hay anotados, "Ya van N. ¿Te sumás?". Un texto propio sale siempre igual.',
+    editNote: 'Si ya salió, el cambio no se aplica a ese aviso.',
+    manyDates: 'Sale para cada fecha con este mismo texto.',
+    lastCallFew: 'En un grupo de fechas, solo sale en las que tienen pocos anotados.',
+    lastCallNotSent: 'No sale si el cupo está lleno ni si publicás menos de 48 h antes.',
+    publishManyDates: 'Es un solo aviso para todas las fechas.',
+    pending: {
+      date: 'fecha por definir',
+      time: 'hora por definir',
+      place: 'lugar por definir',
+    },
+    publish: {
+      label: 'Al publicar',
+      short: 'Al publicar',
+      when: 'En los 5 minutos siguientes a publicar',
+      audience(country: string | null): string {
+        return `Alumnos activos de todas las sedes de ${country ?? 'el país del encuentro'} con la app y las notificaciones de anuncios prendidas`;
+      },
+    },
+    lastCall: {
+      label: 'Último llamado',
+      short: 'Último llamado',
+      /** `dateLong` ya viene con mayúscula inicial ("Martes 8 de diciembre"). */
+      when(dateLong: string | null, time: string): string {
+        return dateLong === null
+          ? `Tres días antes de la fecha, a las ${time}`
+          : `${dateLong} a las ${time}`;
+      },
+      audience(country: string | null): string {
+        return `Alumnos activos de todas las sedes de ${country ?? 'el país del encuentro'} con la app y las notificaciones de anuncios prendidas, que todavía no se anotaron`;
+      },
+    },
+    reminder: {
+      label: 'Recordatorio del día anterior',
+      short: 'Recordatorio',
+      when(dateLong: string | null, time: string): string {
+        return dateLong === null
+          ? `El día anterior a la fecha, a las ${time}`
+          : `${dateLong} a las ${time}`;
+      },
+      audience: 'Quienes pusieron "Voy"',
+    },
+  },
   autoNotices: {
     onPublish(country: string | null): string {
       return country === null
@@ -274,6 +345,32 @@ export const ENCUENTROS_ADMIN_COPY = {
     exit: 'Salir',
     back: 'Atrás',
     next: 'Siguiente',
+    saveDraft: 'Guardar borrador',
+  },
+
+  // Borradores del asistente (guardados en el servidor, los ve cualquier owner o admin)
+  drafts: {
+    title: 'Borradores',
+    help: 'Encuentros que quedaron a medias. Tocá uno para seguir donde lo dejaste.',
+    noName: 'Sin nombre',
+    savedLine(date: string, by: string | null): string {
+      return by ? `Guardado el ${date} por ${by}` : `Guardado el ${date}`;
+    },
+    deleteAria(name: string): string {
+      return `Borrar el borrador ${name}`;
+    },
+    deleteTitle: 'Borrar borrador',
+    deleteMessage: '¿Borrar este borrador? No se puede deshacer.',
+    deleteOk: 'Borrar',
+    deleteBack: 'Volver',
+    saved: 'Borrador guardado',
+    deleted: 'Borrador borrado.',
+    saveError: 'No pudimos guardar el borrador.',
+    deleteError: 'No pudimos borrar el borrador.',
+    loadError: 'No pudimos cargar los borradores.',
+    openError: 'No pudimos abrir el borrador.',
+    /** Si el borrador ya no existe (alguien lo borró o lo publicó). */
+    gone: 'Ese borrador ya no existe.',
   },
 
   // Frase que se va armando
@@ -308,6 +405,13 @@ export const ENCUENTROS_ADMIN_COPY = {
     linkUrl: 'El enlace tiene que ser una dirección que empiece con https://',
     linkLabel: 'El texto del botón puede tener hasta 40 letras.',
     photo: 'Subí una foto o elegí un dibujo.',
+    /** Un texto propio de aviso que se pasa del máximo (bloquea publicar y guardar hasta acortarlo). */
+    pushTitle(label: string, max: number): string {
+      return `${label}: el título puede tener hasta ${max} letras.`;
+    },
+    pushBody(label: string, max: number): string {
+      return `${label}: el texto puede tener hasta ${max} letras.`;
+    },
   },
 
   // Resultado de publicar y guardar

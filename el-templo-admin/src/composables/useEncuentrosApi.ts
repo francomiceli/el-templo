@@ -18,6 +18,8 @@ import type {
   CancelEncuentroResult,
   CreateEncuentroBody,
   CreateEncuentroResult,
+  EncuentroDraftDetail,
+  EncuentroDraftListItem,
   ReservableSchedule,
   UpdateEncuentroBody,
 } from 'src/types/encuentros';
@@ -132,6 +134,62 @@ export function useEncuentrosApi() {
     }
   }
 
+  // ── Borradores del asistente (mig 0374): solo owner y admin; un id ajeno o inexistente da 404 ──
+
+  /** Borradores del gimnasio, el último guardado primero. */
+  async function listDrafts(): Promise<EncuentroDraftListItem[]> {
+    try {
+      const { data } = await api.get<EncuentroDraftListItem[]>('/admin/encuentros/borradores');
+      return data;
+    } catch (err: unknown) {
+      log.error('No se pudieron cargar los borradores', { error: errorText(err) });
+      throw err;
+    }
+  }
+
+  async function getDraft(id: number): Promise<EncuentroDraftDetail> {
+    try {
+      const { data } = await api.get<EncuentroDraftDetail>(`/admin/encuentros/borradores/${id}`);
+      return data;
+    } catch (err: unknown) {
+      log.error('No se pudo cargar el borrador', { id, error: errorText(err) });
+      throw err;
+    }
+  }
+
+  /** Guarda un borrador nuevo; devuelve su id. */
+  async function createDraft(form: Record<string, unknown>): Promise<number> {
+    try {
+      const { data } = await api.post<{ id: number }>('/admin/encuentros/borradores', { form });
+      return data.id;
+    } catch (err: unknown) {
+      log.error('No se pudo guardar el borrador', { error: errorText(err) });
+      throw err;
+    }
+  }
+
+  /** Pisa el formulario de un borrador ya guardado. */
+  async function updateDraft(id: number, form: Record<string, unknown>): Promise<number> {
+    try {
+      const { data } = await api.put<{ id: number }>(`/admin/encuentros/borradores/${id}`, {
+        form,
+      });
+      return data.id;
+    } catch (err: unknown) {
+      log.error('No se pudo guardar el borrador', { id, error: errorText(err) });
+      throw err;
+    }
+  }
+
+  async function deleteDraft(id: number): Promise<void> {
+    try {
+      await api.delete(`/admin/encuentros/borradores/${id}`);
+    } catch (err: unknown) {
+      log.error('No se pudo borrar el borrador', { id, error: errorText(err) });
+      throw err;
+    }
+  }
+
   /** Sin estado ni suscripciones que soltar: existe para cumplir el contrato de los composables. */
   function cleanup(): void {
     // nada que liberar
@@ -148,6 +206,11 @@ export function useEncuentrosApi() {
     addDates,
     attendees,
     slotDetail,
+    listDrafts,
+    getDraft,
+    createDraft,
+    updateDraft,
+    deleteDraft,
     cleanup,
   };
 }

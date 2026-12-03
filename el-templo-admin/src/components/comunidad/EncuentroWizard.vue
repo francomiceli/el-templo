@@ -12,6 +12,11 @@
      y emite `patch`; NUNCA muta la prop (regla `vue/no-mutating-props`). Acá se aplica el parche con
      `Object.assign(form, patch)` y se marca `dirty`.
 
+     Borradores (hotfix de textos de avisos): en el alta, "Guardar borrador" en el pie guarda el formulario en
+     el servidor (primera vez POST, después PUT al mismo id) sin pedir ningún dato. Un borrador abierto llega por
+     `initialForm` + `draftId` y arranca en el paso 1; al publicar desde él el alta manda `draftId` y el
+     servidor lo borra en la misma transacción.
+
      "Siguiente" no bloquea: si el paso tiene errores, queda marcado con "!" y deja avanzar. Los errores del
      paso se recalculan en vivo, así que el "!" se apaga solo cuando se completa. Textos: D-25. -->
 <template>
@@ -122,6 +127,7 @@
             :going-count="goingCount"
             :preview="preview"
             :country-name="countryName"
+            :notice-context="noticeContext"
             @patch="applyPatch"
           />
 
@@ -141,6 +147,19 @@
       <!-- Pie -->
       <div class="enc-foot">
         <q-btn flat no-caps class="enc-touch" :label="COPY.nav.exit" @click="onExit" />
+        <q-btn
+          v-if="showSaveDraft"
+          flat
+          no-caps
+          color="primary"
+          icon="save"
+          class="enc-touch"
+          :label="COPY.nav.saveDraft"
+          :loading="savingDraft"
+          :disable="submitting || savingDraft"
+          data-test="encuentro-save-draft"
+          @click="onSaveDraft"
+        />
         <q-space />
         <q-btn
           v-if="step > 0"
@@ -188,10 +207,12 @@ import {
   WIZARD_STEPS,
   countryLabel,
   emptyWizardForm,
+  effectiveStartTime,
   encuentroCountryOf,
   formFromDetail,
   isoWeekday,
   missingForPublish,
+  placeLabelOf,
   previewInputs,
   scheduleDayOfQdateDay,
   scheduleWeekdayName,
@@ -199,6 +220,7 @@ import {
   stepErrors,
   summaryPhrase,
   toCreateBody,
+  toDraftForm,
   toUpdateBody,
   weekdayPlural,
   withCountryReset,
@@ -215,7 +237,7 @@ import WizardStepQuienes from './wizard/WizardStepQuienes.vue';
 
 const log = createLogger('EncuentroWizard');
 const $q = useQuasar();
-const { listSchedules, create, update } = useEncuentrosApi();
+const { listSchedules, create, update, createDraft, updateDraft } = useEncuentrosApi();
 
 const props = withDefaults(
   defineProps<{
@@ -229,8 +251,21 @@ const props = withDefaults(
     branches: BranchOption[];
     /** Hoy, YYYY-MM-DD, el día local de la sede. */
     today: string;
+    /** Borrador abierto (solo en el alta): el formulario ya armado con `formFromDraft`. */
+    initialForm?: WizardForm | null;
+    /** Id del borrador abierto; los siguientes "Guardar borrador" lo pisan y publicar lo borra. */
+    draftId?: number | null;
+    /** Quien puede crear encuentros (owner y admin) ve "Guardar borrador"; admin_sede no. */
+    canSaveDraft?: boolean;
   }>(),
-  { initialDate: null, detail: null, goingCount: 0 }
+  {
+    initialDate: null,
+    detail: null,
+    goingCount: 0,
+    initialForm: null,
+    draftId: null,
+    canSaveDraft: false,
+  }
 );
 
 const emit = defineEmits<{
@@ -248,15 +283,26 @@ const isEdit = computed(() => props.mode === 'edit' && props.detail !== null);
 const form = reactive<WizardForm>(
   props.mode === 'edit' && props.detail
     ? formFromDetail(props.detail)
-    : emptyWizardForm(props.initialDate ?? undefined)
+    : props.initialForm
+      ? { ...props.initialForm, dates: [...props.initialForm.dates] }
+      : emptyWizardForm(props.initialDate ?? undefined)
 );
 const step = ref(0);
-/** Pasos a los que se puede saltar. En edición, todos (UI-SPEC "Editar esta fecha"). */
-const visited = ref(new Set<number>(isEdit.value ? WIZARD_STEPS.map((_, i) => i) : [0]));
+/** Un borrador abierto ya tiene datos cargados: se puede saltar a cualquier paso, pero arranca en el 1. */
+const fromDraft = props.mode === 'create' && props.initialForm !== null;
+/** Pasos a los que se puede saltar. En edición (y con un borrador), todos (UI-SPEC "Editar esta fecha"). */
+const visited = ref(
+  new Set<number>(isEdit.value || fromDraft ? WIZARD_STEPS.map((_, i) => i) : [0])
+);
 /** Pasos que ya se dejaron atrás: desde ahí muestran su estado (hecho o con "!"). */
 const left = ref(new Set<number>(isEdit.value ? WIZARD_STEPS.map((_, i) => i) : []));
 const dirty = ref(false);
 const submitting = ref(false);
+const savingDraft = ref(false);
+/** Borrador en el que se está trabajando: viene con `draftId` o nace con el primer "Guardar borrador". */
+const currentDraftId = ref<number | null>(props.draftId);
+/** "Guardar borrador" solo existe en el alta y solo para quien puede crear encuentros. */
+const showSaveDraft = computed(() => props.canSaveDraft && !isEdit.value);
 const schedules = ref<ReservableSchedule[]>([]);
 
 const ctx = computed<WizardContext>(() => ({
@@ -271,6 +317,12 @@ const countryName = computed(() => {
   const code = encuentroCountryOf(form, ctx.value);
   return code === null ? null : countryLabel(code);
 });
+
+/** Lugar y hora como los leerá el alumno en los avisos (en un reservable salen del horario elegido). */
+const noticeContext = computed(() => ({
+  placeLabel: placeLabelOf(form, ctx.value),
+  startTime: effectiveStartTime(form, ctx.value),
+}));
 
 /** Lo que las vistas previas (pasos 6 y 7) necesitan del formulario. */
 const preview = computed(() => previewInputs(form, ctx.value));
@@ -354,6 +406,7 @@ function errorText(err: unknown): string {
 
 async function publish(): Promise<void> {
   const body = toCreateBody(form, ctx.value);
+  if (currentDraftId.value !== null) body.draftId = currentDraftId.value;
   const result = await create(body);
   $q.notify({ type: 'positive', message: COPY.publishedMessage(result.encuentroIds.length) });
   dirty.value = false;
@@ -397,6 +450,36 @@ async function onSubmit(): Promise<void> {
     });
   } finally {
     submitting.value = false;
+  }
+}
+
+// ── Borrador ──
+
+/** Guarda el formulario como está, sin pedir ningún dato. Primera vez POST, después PUT al mismo borrador. */
+async function onSaveDraft(): Promise<void> {
+  if (savingDraft.value || submitting.value) return;
+  savingDraft.value = true;
+  try {
+    const saved = toDraftForm(form);
+    const id = currentDraftId.value;
+    if (id === null) {
+      currentDraftId.value = await createDraft(saved);
+    } else {
+      try {
+        await updateDraft(id, saved);
+      } catch (err: unknown) {
+        // Otro admin lo borró (o ya se publicó): se guarda como borrador nuevo para no perder lo cargado.
+        if (!(axios.isAxiosError(err) && err.response?.status === 404)) throw err;
+        currentDraftId.value = await createDraft(saved);
+      }
+    }
+    dirty.value = false;
+    $q.notify({ type: 'positive', message: COPY.drafts.saved });
+  } catch (err: unknown) {
+    log.warn('No se pudo guardar el borrador', { error: errorText(err) });
+    $q.notify({ type: 'negative', message: COPY.drafts.saveError });
+  } finally {
+    savingDraft.value = false;
   }
 }
 
@@ -461,9 +544,12 @@ const stepHelp = computed(() => {
   return currentInfo.value.help;
 });
 
-/** Los errores del paso actual, solo si ya se pasó por él. La hora de llegada la muestra el propio campo. */
+/**
+ * Los errores del paso actual, solo si ya se pasó por él. La hora de llegada la muestra el propio campo. En
+ * el último paso la lista "Falta para publicar" ya los trae (incluidos los de los textos de los avisos).
+ */
 const visibleErrors = computed(() =>
-  left.value.has(step.value)
+  left.value.has(step.value) && !isLastStep.value
     ? stepErrors(form, step.value + 1, ctx.value).filter(
         (message) => message !== COPY.errors.arrivalBeforeStart
       )

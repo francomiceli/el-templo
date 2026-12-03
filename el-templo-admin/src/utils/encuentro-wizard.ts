@@ -30,6 +30,11 @@ export const AURA_MAX = 5;
 export const AURA_DEFAULT = 1;
 export const MAX_CAPACITY = 999;
 export const DEFAULT_COVER_KEY = 'luces';
+/** Largo máximo del título y del texto propios de un aviso push (los mismos números que la API, mig 0374). */
+export const PUSH_TITLE_MAX = 65;
+export const PUSH_BODY_MAX = 180;
+/** Versión del formulario guardado en un borrador: si el modelo cambia de forma, se sube. */
+export const DRAFT_FORM_VERSION = 1;
 
 export interface WizardStepInfo {
   /** 1 a 7. */
@@ -96,7 +101,26 @@ export interface WizardForm {
   coverKey: string | null;
   coverUrl: string | null;
   notifyOnPublish: boolean;
+  /**
+   * Textos propios de los avisos (mig 0374). `null` = texto automático. Una cadena (aunque esté vacía)
+   * significa "Cambiar texto" abierto: al mandar se recorta y vacío vuelve a null (`pushTextOrNull`).
+   */
+  publishPushTitle: string | null;
+  publishPushBody: string | null;
+  lastCallPushTitle: string | null;
+  lastCallPushBody: string | null;
+  reminderPushTitle: string | null;
+  reminderPushBody: string | null;
 }
+
+/** Campos de texto propio de los avisos. */
+export type PushTextField =
+  | 'publishPushTitle'
+  | 'publishPushBody'
+  | 'lastCallPushTitle'
+  | 'lastCallPushBody'
+  | 'reminderPushTitle'
+  | 'reminderPushBody';
 
 /** Lo que las reglas necesitan saber de afuera del formulario. Todo es opcional. */
 export interface WizardContext {
@@ -137,6 +161,12 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     coverKey: DEFAULT_COVER_KEY,
     coverUrl: null,
     notifyOnPublish: true,
+    publishPushTitle: null,
+    publishPushBody: null,
+    lastCallPushTitle: null,
+    lastCallPushBody: null,
+    reminderPushTitle: null,
+    reminderPushBody: null,
   };
 }
 
@@ -179,6 +209,12 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     coverKey: detail.coverKey,
     coverUrl: detail.coverUrl,
     notifyOnPublish: detail.notifyOnPublish,
+    publishPushTitle: detail.publishPushTitle ?? null,
+    publishPushBody: detail.publishPushBody ?? null,
+    lastCallPushTitle: detail.lastCallPushTitle ?? null,
+    lastCallPushBody: detail.lastCallPushBody ?? null,
+    reminderPushTitle: detail.reminderPushTitle ?? null,
+    reminderPushBody: detail.reminderPushBody ?? null,
   };
 }
 
@@ -527,6 +563,38 @@ function validCapacity(form: WizardForm): boolean {
   return cap !== null && Number.isInteger(cap) && cap >= 1 && cap <= MAX_CAPACITY;
 }
 
+// ── Textos propios de los avisos (mig 0374) ──
+
+export type AvisoKey = 'publish' | 'lastCall' | 'reminder';
+
+/** Los dos campos (título y texto) de cada aviso. */
+export const AVISO_FIELDS: Record<AvisoKey, { title: PushTextField; body: PushTextField }> = {
+  publish: { title: 'publishPushTitle', body: 'publishPushBody' },
+  lastCall: { title: 'lastCallPushTitle', body: 'lastCallPushBody' },
+  reminder: { title: 'reminderPushTitle', body: 'reminderPushBody' },
+};
+
+/**
+ * Avisos con texto editable que salen para este formulario: el de publicación solo en el alta y con "Avisar
+ * al publicar" prendido; último llamado y recordatorio solo en "Asisto" (un reservable los maneja Reservas).
+ */
+export function activeAvisos(form: WizardForm, editing: boolean): AvisoKey[] {
+  const keys: AvisoKey[] = [];
+  if (!editing && form.notifyOnPublish) keys.push('publish');
+  if (form.mode === 'asisto') keys.push('lastCall', 'reminder');
+  return keys;
+}
+
+/** Largo de un texto de aviso como lo cuenta la API: recortado y por letra (un emoji cuenta 1). */
+export function pushLength(text: string): number {
+  return Array.from(text.trim()).length;
+}
+
+/** Texto propio recortado; vacío o null vuelve a "texto automático" (null). */
+export function pushTextOrNull(value: string | null): string | null {
+  return value === null ? null : textOrNull(value);
+}
+
 /** Errores del paso `step` (1 a 7). Vacía si está bien. */
 export function stepErrors(form: WizardForm, step: number, ctx: WizardContext = {}): string[] {
   const e = COPY.errors;
@@ -578,16 +646,28 @@ export function stepErrors(form: WizardForm, step: number, ctx: WizardContext = 
     case 6:
       if (form.coverKind === 'foto' && !form.coverUrl) errors.push(e.photo);
       break;
+    case 7:
+      // Un título automático puede pasar del máximo (el nombre del encuentro llega a 80): solo cuenta el
+      // texto que el admin dejó escrito. Y solo los avisos que de verdad salen.
+      for (const key of activeAvisos(form, ctx.editing === true)) {
+        const fields = AVISO_FIELDS[key];
+        const label = COPY.avisos[key].short;
+        if (pushLength(form[fields.title] ?? '') > PUSH_TITLE_MAX)
+          errors.push(e.pushTitle(label, PUSH_TITLE_MAX));
+        if (pushLength(form[fields.body] ?? '') > PUSH_BODY_MAX)
+          errors.push(e.pushBody(label, PUSH_BODY_MAX));
+      }
+      break;
     default:
       break;
   }
   return errors;
 }
 
-/** Todo lo que falta para publicar (pasos 1 a 6), sin repetir y en el orden de los pasos. */
+/** Todo lo que falta para publicar (pasos 1 a 7), sin repetir y en el orden de los pasos. */
 export function missingForPublish(form: WizardForm, ctx: WizardContext = {}): string[] {
   const all: string[] = [];
-  for (let step = 1; step <= 6; step++) all.push(...stepErrors(form, step, ctx));
+  for (let step = 1; step <= 7; step++) all.push(...stepErrors(form, step, ctx));
   return [...new Set(all)];
 }
 
@@ -677,8 +757,32 @@ export function toCreateBody(form: WizardForm, ctx: WizardContext = {}): CreateE
     ...(country !== null ? { country } : {}),
     ...coverFields(form),
     notifyOnPublish: form.notifyOnPublish,
+    ...createPushTexts(form),
   };
 }
+
+/**
+ * Textos propios del alta: solo los de avisos que salen (el servidor igual guarda NULL el de publicación si
+ * no se avisa y los de último llamado y recordatorio en un reservable) y solo si quedó algo escrito.
+ */
+function createPushTexts(form: WizardForm): Partial<Record<PushTextField, string>> {
+  const out: Partial<Record<PushTextField, string>> = {};
+  for (const key of activeAvisos(form, false)) {
+    for (const field of [AVISO_FIELDS[key].title, AVISO_FIELDS[key].body]) {
+      const text = pushTextOrNull(form[field]);
+      if (text !== null) out[field] = text;
+    }
+  }
+  return out;
+}
+
+/** Los únicos textos de aviso que acepta el PATCH de una fecha. */
+const UPDATE_PUSH_FIELDS = [
+  'lastCallPushTitle',
+  'lastCallPushBody',
+  'reminderPushTitle',
+  'reminderPushBody',
+] as const satisfies readonly PushTextField[];
 
 /**
  * Cuerpo del PATCH de UNA fecha: SOLO lo que cambió (el servidor rechaza un cuerpo vacío con 400, así
@@ -732,6 +836,12 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
     if (effectiveShowGoingCount(form) !== effectiveShowGoingCount(initial)) {
       body.showGoingCount = effectiveShowGoingCount(form);
     }
+    // Último llamado y recordatorio: solo si cambiaron (el de publicación ya salió y la API lo rechaza).
+    // En un reservable no se mandan nunca: la API da 400 con un valor que no sea null.
+    for (const field of UPDATE_PUSH_FIELDS) {
+      const text = pushTextOrNull(form[field]);
+      if (text !== pushTextOrNull(initial[field])) body[field] = text;
+    }
   }
 
   const cover = coverFields(form);
@@ -747,6 +857,90 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
   }
 
   return body;
+}
+
+// ── Borradores (mig 0374) ──
+
+/** Lo que se guarda en el servidor: el formulario tal cual más su versión. */
+export function toDraftForm(form: WizardForm): Record<string, unknown> {
+  return { ...form, dates: [...form.dates], formVersion: DRAFT_FORM_VERSION };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+type Sanitizer<T> = (value: unknown, fallback: T) => T;
+
+const asString: Sanitizer<string> = (v, fallback) => (typeof v === 'string' ? v : fallback);
+const asBoolean: Sanitizer<boolean> = (v, fallback) => (typeof v === 'boolean' ? v : fallback);
+const asNumber: Sanitizer<number> = (v, fallback) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+const asIntOrNull: Sanitizer<number | null> = (v, fallback) => {
+  if (v === null) return null;
+  return typeof v === 'number' && Number.isInteger(v) ? v : fallback;
+};
+const asStringOrNull: Sanitizer<string | null> = (v, fallback) => {
+  if (v === null) return null;
+  return typeof v === 'string' ? v : fallback;
+};
+function oneOf<T extends string>(allowed: readonly T[]): Sanitizer<T> {
+  return (v, fallback) => (allowed.find((x) => x === v) ?? fallback) as T;
+}
+const asCountry: Sanitizer<EncuentroCountry | null> = (v, fallback) => {
+  if (v === null) return null;
+  return v === 'AR' || v === 'ES' ? v : fallback;
+};
+const asDates: Sanitizer<string[]> = (v, fallback) => {
+  if (!Array.isArray(v)) return fallback;
+  const dates = v.filter((x): x is string => typeof x === 'string' && parseIso(x) !== null);
+  return sortedUnique(dates).slice(0, MAX_DATES);
+};
+
+/**
+ * Arma el formulario del asistente desde lo guardado en un borrador. Pura y tolerante: ignora las claves
+ * que no conoce, completa las que faltan con las del formulario vacío y descarta los valores de tipo
+ * equivocado (un borrador viejo o a medias nunca rompe el asistente). Con `today`, las fechas que ya
+ * pasaron se sacan (publicarlas daría error): el asistente las marca como "falta la fecha".
+ */
+export function formFromDraft(raw: unknown, today?: string): WizardForm {
+  const base = emptyWizardForm();
+  const src: Record<string, unknown> = isRecord(raw) ? raw : {};
+  const dates = asDates(src.dates, base.dates);
+  return {
+    title: asString(src.title, base.title),
+    description: asString(src.description, base.description),
+    whatToBring: asString(src.whatToBring, base.whatToBring),
+    linkUrl: asString(src.linkUrl, base.linkUrl),
+    linkLabel: asString(src.linkLabel, base.linkLabel),
+    linkPremium: asBoolean(src.linkPremium, base.linkPremium),
+    mode: oneOf<EncuentroMode>(['asisto', 'reservable'])(src.mode, base.mode),
+    scheduleId: asIntOrNull(src.scheduleId, base.scheduleId),
+    scheduleDayOfWeek: asIntOrNull(src.scheduleDayOfWeek, base.scheduleDayOfWeek),
+    hasCapacity: asBoolean(src.hasCapacity, base.hasCapacity),
+    capacity: asIntOrNull(src.capacity, base.capacity),
+    showGoingCount: asBoolean(src.showGoingCount, base.showGoingCount),
+    auraAmount: clampAura(asNumber(src.auraAmount, base.auraAmount)),
+    whoCanJoin: oneOf<WhoCanJoin>(['activos', 'todos'])(src.whoCanJoin, base.whoCanJoin),
+    dates: today === undefined ? dates : dates.filter((iso) => iso >= today),
+    startTime: asString(src.startTime, base.startTime),
+    arrivalTime: asString(src.arrivalTime, base.arrivalTime),
+    placeKind: oneOf<'sede' | 'otro'>(['sede', 'otro'])(src.placeKind, base.placeKind),
+    placeBranchId: asIntOrNull(src.placeBranchId, base.placeBranchId),
+    placeName: asString(src.placeName, base.placeName),
+    placeAddress: asString(src.placeAddress, base.placeAddress),
+    country: asCountry(src.country, base.country),
+    coverKind: oneOf<CoverKind>(['dibujo', 'foto'])(src.coverKind, base.coverKind),
+    coverKey: asStringOrNull(src.coverKey, base.coverKey),
+    coverUrl: asStringOrNull(src.coverUrl, base.coverUrl),
+    notifyOnPublish: asBoolean(src.notifyOnPublish, base.notifyOnPublish),
+    publishPushTitle: asStringOrNull(src.publishPushTitle, base.publishPushTitle),
+    publishPushBody: asStringOrNull(src.publishPushBody, base.publishPushBody),
+    lastCallPushTitle: asStringOrNull(src.lastCallPushTitle, base.lastCallPushTitle),
+    lastCallPushBody: asStringOrNull(src.lastCallPushBody, base.lastCallPushBody),
+    reminderPushTitle: asStringOrNull(src.reminderPushTitle, base.reminderPushTitle),
+    reminderPushBody: asStringOrNull(src.reminderPushBody, base.reminderPushBody),
+  };
 }
 
 // ── Avisos que salen solos (paso 7, D-21, D-27) ──
@@ -799,6 +993,18 @@ export function placeLabelOf(form: WizardForm, ctx: WizardContext = {}): string 
   }
   if (form.placeKind === 'otro') return form.placeName.trim();
   return ctx.branches?.find((b) => b.id === form.placeBranchId)?.name ?? '';
+}
+
+/**
+ * Hora de inicio que va a tener el encuentro: la escrita en "Asisto"; en un reservable, la del horario de
+ * Reservas elegido ("" mientras no hay horario). Los avisos la nombran.
+ */
+export function effectiveStartTime(form: WizardForm, ctx: WizardContext = {}): string {
+  if (form.mode === 'reservable') {
+    const schedule = ctx.schedules?.find((x) => x.id === form.scheduleId);
+    return schedule ? schedule.startTime.slice(0, 5) : '';
+  }
+  return form.startTime;
 }
 
 /** Lo que `EncuentroCardPreview` necesita del formulario (todo menos `variant`). */
