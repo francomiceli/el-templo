@@ -2,7 +2,7 @@
 sketch: 051
 name: olimpo-detalle
 question: "¿Cómo es el detalle del Olimpo (/agora/olimpo) con cuatro tablas, sin navegar hacia atrás en el tiempo, con podio y fondo propio: el terracota de la tarjeta de Sunión hecho pantalla con el podio en columnas (A · La columnata), la tarjeta oscura premium con medallones y laurel (B · La noche del Olimpo) o mármol claro con los tres primeros grabados en losas (C · La estela)?"
-winner: "Sin elegir todavía. Recomendada: A · La columnata, con el juego de nombres 1 (Sumada / Recibida × Semana / Mes). Plan en IMPLEMENTACION.md"
+winner: "D · Los laureles (elegida por Franco el 2026-12-02): los medallones y el laurel de la B sobre el terracota y la foto de la A, con el podio alineado. Nombres: se sigue con el juego 1 (Sumada / Recibida × Semana / Mes), sin confirmar. Plan en IMPLEMENTACION.md"
 tags: [app, agora, olimpo, podio, tablas, nombres, controles, aviso-del-lunes, microcopy, uat-comunidad-2]
 ---
 
@@ -10,7 +10,7 @@ tags: [app, agora, olimpo, podio, tablas, nombres, controles, aviso-del-lunes, m
 
 Abrir desde Windows: `file://wsl.localhost/Ubuntu/home/franco/projects/et-comunidad-2/.planning/sketches/051-olimpo-detalle/index.html`
 
-Arriba del HTML se elige la dirección (A, B, C o las tres juntas), el ancho (360, 390, 412), el juego de nombres y el estado. Los dos selectores y la sede **funcionan** dentro del teléfono (en el estado "Tabla normal" cambian entre las cuatro tablas).
+Arriba del HTML se elige la dirección (A, B, C, la elegida D, o las tres primeras juntas), el ancho (360, 390, 412), el juego de nombres y el estado. Los dos selectores y la sede **funcionan** dentro del teléfono (en el estado "Tabla normal" cambian entre las cuatro tablas).
 
 ## Lo que Franco ya decidió (y cómo quedó en el sketch)
 
@@ -19,7 +19,7 @@ Arriba del HTML se elige la dirección (A, B, C o las tres juntas), el ancho (36
 | Orden: total semana, total mes, recibida semana, recibida mes | Dos selectores: el primero elige total o recibida, el segundo semana o mes. Lo primero de cada selector es total y semana, y esa es la tabla que el servidor elige si no se le pide otra. Al entrar desde la portada hoy se abre la tabla del mes, que es la que muestra la tarjeta: si eso sigue así es la decisión 5 de IMPLEMENTACION.md. En la API el orden de la lista es el de Franco |
 | Sin el título "Olimpo" adentro | No está. Queda solo para el lector de pantalla |
 | Sin navegar hacia atrás en el tiempo | No hay flechas. Un texto chico: "ESTA SEMANA · CIERRA EL DOMINGO" |
-| Podio y fondo propio | Las tres direcciones tienen podio y un fondo que no es el de la app |
+| Podio y fondo propio | Todas las direcciones tienen podio y un fondo que no es el de la app. Elegida: D (medallones con laurel sobre el terracota de Sunión) |
 | Nombres nuevos | Tres juegos completos, abajo |
 
 ## 1. Antes de dibujar
@@ -149,11 +149,13 @@ El caso 2 hace falta porque el aviso sale el lunes a las 10: a esa hora la seman
 - La API sigue aceptando `periodo=pasada`. La 1.9.9 lo usa para sus flechas y la app nueva lo usa para la pieza quieta.
 - La 1.9.9 dibuja las tablas que le manda el servidor: va a mostrar cuatro pestañas, en el orden nuevo y con los nombres nuevos, sin tocarla.
 
-## 5. Las tres direcciones
+## 5. Las direcciones
 
-Las tres comparten estructura, controles, textos y reglas. Cambia el material, el fondo y la forma del podio. Las tres juntas: `capturas/tres-direcciones-390.webp`.
+**Elegida (Franco, 2026-12-02): D · Los laureles.** Es la mezcla que pidió al ver las tres: el podio de la B sobre el terracota de la A. Está al final de esta sección, con lo que se corrigió.
 
-### A · La columnata (recomendada)
+Todas comparten estructura, controles, textos y reglas. Cambia el material, el fondo y la forma del podio. Las tres juntas: `capturas/tres-direcciones-390.webp`.
+
+### A · La columnata (era mi recomendada)
 
 El terracota de la tarjeta de Sunión, con la misma foto y el mismo velo, sigue en toda la pantalla: se toca la tarjeta y la tarjeta se abre. El podio son **tres columnas del templo**, con capitel y estrías, y la altura la da el puesto. La lista va sobre el mismo terracota, más oscuro. Tu fila, cuando estás fuera de los 10, es una ficha crema pegada abajo.
 
@@ -167,13 +169,31 @@ La tarjeta oscura premium (la de los pop-ups) hecha pantalla. El podio son **med
 
 Mármol claro con la foto de Sunión como marca de agua. Los tres primeros van **grabados en losas**: una grande para el 1.º y dos chicas debajo. No hay alturas: se lee de arriba hacia abajo, y los empates se acomodan solos. Es la más tranquila y la más parecida a lo de hoy.
 
-### Cuál y por qué
+### D · Los laureles (elegida)
+
+El fondo, la foto, el velo, los selectores, la lista, tu ficha y la pieza quieta son los de la **A**. El podio es el de la **B**: medallones, el primero más grande y con laurel, y la línea luminosa debajo. No hay columnas ni piso.
+
+**La corrección de Franco: "a veces el 2 parece más arriba que el 1".** Tenía razón. En la B cada lugar colgaba desde arriba con un escalón distinto (el 2.º 30 px más abajo, el 3.º 42 px) y, como el medallón del 1.º es más alto, el nombre y el número del 2.º terminaban **más arriba** que los del 1.º. Ahora la regla es una sola:
+
+- Todo **apoya en las mismas líneas**: los rótulos de puesto (1.º, 2.º, 3.º) en un renglón, los nombres en otro y los números de Aura en otro.
+- El 1.º es más grande, entonces sobresale **hacia arriba** y nada más.
+- El 2.º y el 3.º van a la **misma altura**. El orden lo dicen el rótulo y el lado (2.º a la izquierda, 3.º a la derecha), no un escalón.
+- Vale igual con empates, con el grupo ("Lucía y 13 más"), con lugares libres y en el cartel. La B quedó corregida con la misma regla.
+
+Dos ajustes que salieron de medir:
+
+- Detrás del podio va una **penumbra**, no el brillo de la B. Con el brillo, el dorado del Aura sobre la foto daba 3,3:1; con la penumbra da 5,6:1 o más.
+- Un filete oscuro separa la cara del 1.º de su laurel, porque los dos son marfil y se pegaban.
+
+Capturas: `D-normal-360-390-412`, `D-estados-1…`, `D-estados-2…`, `D-estados-3…`, `D-360-dificiles`, `D-412-dificiles`.
+
+### Cuál recomendaba yo y por qué (antes de la elección)
 
 **La A.** Es la única que continúa lo que el alumno acaba de tocar, las columnas del podio repiten las de la foto, y es la que más distinta se ve de la pantalla de hoy sin salir de la marca. La B es más vistosa pero corta con la portada (de terracota a negro). La C es la de menor riesgo, y también la que menos cumple "le falta un nivel de diseño".
 
 Costo de la A: el texto va sobre color y sobre una foto en toda la pantalla, así que cada texto nuevo hay que medirlo. Hoy pasan todos con margen (abajo).
 
-### Estados (los mismos en las tres)
+### Estados (los mismos en todas)
 
 | Estado | Qué hace el diseño |
 |---|---|
@@ -191,14 +211,14 @@ Costo de la A: el texto va sobre color y sobre una foto en toda la pantalla, as�
 | Movimiento reducido | El podio aparece quieto (sin la subida de medio segundo) |
 | Hoja de sedes | La lista de sedes en una hoja clara |
 
-**La regla del podio** es una sola para las tres. Hay tres lugares y se recorre cada puesto en el orden que manda el servidor: si todos los de ese puesto entran en los lugares que quedan, van uno por uno; si no entran, ese puesto va como grupo, el podio termina ahí y la lista empieza en ese puesto. La app no calcula ningún puesto.
+**La regla del podio** es una sola para todas. Hay tres lugares y se recorre cada puesto en el orden que manda el servidor: si todos los de ese puesto entran en los lugares que quedan, van uno por uno; si no entran, ese puesto va como grupo, el podio termina ahí y la lista empieza en ese puesto. La app no calcula ningún puesto.
 
 ## 6. Qué verifiqué
 
 Con máquina (no es mi opinión):
 
 - **Capturas** de las tres direcciones a 360, 390 y 412, miradas una por una. En el camino corregí: mi fila tapada por su propia foto, el laurel mal armado, un nombre cortado en las losas a 360, "35 comparten el 1.º" cortado, tu fila 2 px más ancha que la pantalla a 360. También pasé las caras a los tamaños que la app ya tiene (28, 32, 40, 52 y 64), para que el sketch no prometa algo que hoy no se puede dibujar.
-- **Desbordes y textos cortados:** 210 teléfonos (3 direcciones × 14 estados × 3 anchos, más los juegos de nombres 2 y 3 a 360). 0 elementos fuera de la pantalla y 0 textos cortados.
+- **Desbordes y textos cortados:** 280 teléfonos (4 direcciones × 14 estados × 3 anchos, más los juegos de nombres 2 y 3 a 360). 0 elementos fuera de la pantalla y 0 textos cortados. La B se volvió a revisar entera después de alinear el podio.
 - **Controles:** 7 en todos los estados y 2 en el cartel, contados por el propio HTML.
 - **Contraste**, medido sobre la captura real y no sobre el color declarado: se captura la pantalla sin el texto y se mira el fondo que queda detrás de cada texto. 13 estados por dirección a 390, y 5 estados más a 360 y a 412. **Ningún texto baja de 4,5:1.** Los más justos a 390:
 
@@ -207,11 +227,12 @@ Con máquina (no es mi opinión):
 | A | 5,69:1 | La bajada sobre la foto. La invitación de la tabla vacía: 5,75 |
 | B | 4,76:1 | El selector apagado ("Mes"). Tu ficha: 4,85 a 5,10 |
 | C | 5,12:1 | El selector apagado. El resto, de 5,4 para arriba |
+| **D (elegida)** | 5,69:1 | La bajada sobre la foto, igual que la A. El Aura del podio, 5,6 o más |
 
-  A 360 los mínimos son 5,69 (A), 4,72 (B) y 5,17 (C). A 412: 5,70 (A), 4,79 (B) y 5,17 (C). La primera medición de la A dio 4,55 a 412 (la foto se recorta distinto y quedaba más clara detrás de la bajada): oscurecí un poco el velo para tener margen y volví a medir.
+  A 360 los mínimos son 5,69 (A), 4,72 (B), 5,17 (C) y 5,69 (D). A 412: 5,70 (A), 4,79 (B), 5,17 (C) y 5,70 (D). La D se midió en los 13 estados a los tres anchos. La primera medición de la A dio 4,55 a 412 (la foto se recorta distinto y quedaba más clara detrás de la bajada): oscurecí un poco el velo para tener margen y volví a medir.
 
   El número es el del 5 % de puntos más desfavorables detrás de cada texto, para no contar el borde de un botón como si fuera fondo. El Aura del podio de la A da 5,6:1 o más.
-- **Movimiento reducido:** el navegador informa la animación `ol-rise` en el estado normal y ninguna en el reducido, en las tres.
+- **Movimiento reducido:** el navegador informa la animación `ol-rise` en el estado normal y ninguna en el reducido, en las cuatro.
 - **La consulta SQL** corre sin error contra las tres bases plantilla de tests.
 
 Lo que **no** verifiqué:
@@ -250,7 +271,7 @@ Lo que **no** verifiqué:
 ## Archivos
 
 - `index.html`: el sketch.
-- `IMPLEMENTACION.md`: el plan para la recomendada, los textos exactos, el punto 6 (ningún texto de Ágora dice "alumno") y las decisiones para Franco.
+- `IMPLEMENTACION.md`: el plan para la elegida (D), los textos exactos, el punto 6 (ningún texto de Ágora dice "alumno") y las decisiones para Franco.
 - `consulta-forma-de-las-cuatro-tablas.sql`: solo lectura, sin correr en producción.
-- `capturas/`: 21 imágenes.
+- `capturas/`: 27 imágenes (las 6 de la D son las de la dirección elegida; las de la B están rehechas con el podio alineado).
 - `assets/`: tipografías, íconos y la foto reales de la app.

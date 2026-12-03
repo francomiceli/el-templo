@@ -1,4 +1,6 @@
-# Sketch 051 · Plan de implementación (dirección A · La columnata, nombres del juego 1)
+# Sketch 051 · Plan de implementación (dirección D · Los laureles, nombres del juego 1)
+
+**Dirección elegida por Franco el 2026-12-02:** el podio de medallones de la B sobre el terracota de la A, con el podio alineado. En el sketch es la D (`index.html#dir=D`).
 
 Solo el documento: no se tocó código. Entra en la app **1.9.10** (está en master sin build). Sin migraciones, sin dependencias nuevas, sin recursos nuevos (la foto `agora-olimpo.webp` ya está en `public/`).
 
@@ -109,7 +111,7 @@ En la app:
 | `components/OlimpoAxes.vue` (nuevo) | Los dos selectores. Dos `radiogroup` con teclado (`rovingIndex`, el que ya existe) |
 | `components/OlimpoTables.vue` | Queda como respaldo: se usa solo si las tablas no forman la grilla completa |
 | `components/OlimpoScopes.vue` | Pasa de fila de pills a un botón ("Mario Bravo ▾") que abre `OlimpoScopeSheet.vue` (nuevo): hoja clara con la lista como `radiogroup`. Con una sola sede no existe, como hoy |
-| `components/OlimpoPodium.vue` (nuevo) | Las columnas. Presentacional: recibe lo que arma `olimpoPodium` |
+| `components/OlimpoPodium.vue` (nuevo) | Los medallones, con el laurel del 1.º como SVG dentro del componente (sin archivo nuevo). Presentacional: recibe lo que arma `olimpoPodium` |
 | `components/OlimpoBoard.vue` | La lista arranca donde termina el podio; tu fila pegada abajo con la distancia al puesto de arriba; se va el enlace `see-last-week` |
 | `components/OlimpoClosed.vue` (nuevo) | La pieza quieta. Sin botones ni enlaces |
 | `components/OlimpoRuleTip.vue` | Suma el renglón del tiempo arriba de la bajada. La "i" y el globo no cambian |
@@ -183,10 +185,15 @@ $pd-terra-page-c: #54301c;
 | Renglón del tiempo | Los valores de `.agora-cover__lbl` (Montserrat 800, 11 px, 0,1em, mayúsculas) con `$pd-terra-text` |
 | Selectores | Pista `rgba(60, 28, 12, 0.38)`; opción encendida `$pd-terra-btn-bg` con texto `$pd-btn-b`; 38 px de alto dentro de una pista de 44 |
 | Botón de sede | `pd-hit-44`; pastilla de 32 px con borde `rgba(246, 220, 192, 0.45)` |
-| Capitel y piso del podio | Los dos claros de `pd-frame-terracota`: `#f6dcc0` → `#c98a63` |
-| Fuste | Estrías con `repeating-linear-gradient` sobre `rgba(52, 24, 10, 0.74)` |
+| Podio: la alineación | Ver "El podio" abajo. Es la corrección que pidió Franco |
+| Penumbra detrás del podio | `radial-gradient(ellipse 64% 72% at 50% 62%, rgba(48, 22, 9, 0.52) 0, rgba(48, 22, 9, 0.44) 60%, transparent 100%)`, de borde a borde de la pantalla, detrás de los medallones. No es adorno: sin ella el dorado del Aura da 3,3:1 sobre la foto, y con ella 5,6:1 |
+| Línea luminosa bajo el podio | 1,5 px: `linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent)` (la misma de la pieza quieta) |
+| Laurel del 1.º | SVG de 124 × 104, dos ramas de 8 hojas, relleno `#f6dcc0`, `aria-hidden`. Solo cuando el 1.º es de una o dos personas |
+| Cara del 1.º | Filete de 3 px `#5e3620` alrededor, para separarla del laurel (los dos son marfil). Si sos vos, el doble aro blanco de siempre |
+| Rótulo de puesto | Pastilla de 20 px de alto, Cinzel 700 de 11 px: fondo `#4a2414`, borde `rgba(246, 220, 192, 0.6)`, texto blanco. La del 1.º: 22 px, fondo `$pd-terra-btn-bg`, texto `$pd-btn-b`, borde blanco |
+| Nombre y Aura del podio | Nombre: Geologica 600 de 13 px (16 el 1.º), `$pd-terra-text-strong`. Aura: Montserrat 800 de 18 px (28 el 1.º, 24 si son tres en el 1.º), `$pd-gold-bright` |
 | Aura (podio, lista, pieza quieta) | `$pd-gold-bright`. Es el único dorado de la pantalla |
-| Caras | `MemberAvatar` con `tone="ivory"`: 64 el 1.º, 52 el 2.º y el 3.º, 40 las del grupo y las de la lista, 32 las de la pieza quieta. Son tamaños que el componente ya tiene |
+| Caras | `MemberAvatar` con `tone="ivory"`: 64 el 1.º (56 cuando son tres en el 1.º), 52 el 2.º y el 3.º, 40 las del grupo y las de la lista, 32 las de la pieza quieta. Son tamaños que el componente ya tiene |
 | Lista | Fondo `rgba(48, 22, 9, 0.42)`, borde `rgba(246, 220, 192, 0.2)`, radio 16 |
 | Tu fila en la lista | `rgba(246, 236, 221, 0.12)` y filete `$pd-terra-btn-bg` |
 | Tu fila pegada abajo | Ficha `$pd-terra-btn-bg`; texto `$pd-ink` y `$pd-ink-2`; puesto `$pd-kicker-ink`; Aura `$pd-aura-deep` con chispa `$pd-aura-spark` |
@@ -195,9 +202,19 @@ $pd-terra-page-c: #54301c;
 | Hoja de sedes | `pd-sheet-light`, `pd-sheet-grabber`, `pd-sheet-drag-handle` y `useSheetSwipeDismiss` |
 | Foco visible | `outline: 2px solid $pd-terra-text-strong` (sobre terracota el de hoy, `$pd-terra-ink`, no se ve) |
 | Movimiento | Un `@keyframes` como `agora-cover-rise`, solo dentro de `@media (prefers-reduced-motion: no-preference)` |
-| 360 | `@media (max-width: 389px)`: 14 px de margen y columnas de 80, 60 y 46 de alto |
+| 360 | `@media (max-width: 389px)`: 14 px de margen y el medallón del 1.º de 108 × 92 en vez de 116 × 96 |
 
-**Tu fila pegada abajo.** Es lo único delicado. En el sketch es `position: sticky; bottom: 0` porque el teléfono dibujado tiene su propio desplazamiento. En la app desplaza la ventana y la barra de abajo es fija, así que va con `q-page-sticky position="bottom" expand` (lo resuelve Quasar con las medidas del layout que ya toma) y un margen abajo en la lista para que la ficha no tape la última fila. Nada de medir con código propio: en iPhone eso puede colgar la app. **Hay que verla en un iPhone antes del build.** Si falla, tu fila vuelve al final de la lista, como hoy, y el resto del diseño no cambia.
+**El podio (la corrección de Franco: "a veces el 2 parece más arriba que el 1").** La regla es una sola y hay que respetarla tal cual:
+
+- El podio es una fila (`display: flex`) con `align-items: flex-end`: todos los lugares **apoyan abajo**. Nada cuelga desde arriba y ningún lugar lleva un escalón propio (`padding-top` o `margin-top` distinto por puesto).
+- Cada lugar tiene tres pisos de alto fijo, iguales en todos: el medallón con su rótulo, el nombre (un renglón de 20 px) y el Aura (un renglón de 32 px). Así los rótulos, los nombres y los números quedan cada uno en su renglón, a lo ancho de los tres lugares.
+- Lo único que cambia de alto es el medallón: el del 1.º es más grande (116 × 96 con laurel, cara de 64) y por eso sobresale **hacia arriba**. El 2.º y el 3.º son iguales (cara de 52) y van a la **misma altura**.
+- Los números de Aura comparten la línea de base aunque sean de distinto tamaño: el chico lleva 7 px de relleno arriba y 25 px de interlínea, y el grande 32 px de interlínea.
+- El lugar libre lleva los mismos tres pisos (el del Aura, vacío) para no desalinearse.
+- Orden en pantalla con tres lugares: 2.º, 1.º, 3.º. Con uno o dos, en el orden en que llegan.
+- Los valores exactos están en el CSS del sketch, bloque `.podB` y bloque `.ol[data-dir="D"]` de `index.html`.
+
+**Tu fila pegada abajo.** Es lo otro delicado. En el sketch es `position: sticky; bottom: 0` porque el teléfono dibujado tiene su propio desplazamiento. En la app desplaza la ventana y la barra de abajo es fija, así que va con `q-page-sticky position="bottom" expand` (lo resuelve Quasar con las medidas del layout que ya toma) y un margen abajo en la lista para que la ficha no tape la última fila. Nada de medir con código propio: en iPhone eso puede colgar la app. **Hay que verla en un iPhone antes del build.** Si falla, tu fila vuelve al final de la lista, como hoy, y el resto del diseño no cambia.
 
 Sin azul. El estado de error de la lista hoy usa `$info` para el ícono: sobre terracota pasa a `$pd-terra-text`.
 
@@ -222,7 +239,7 @@ Se suman:
 3. **`olimpoWhenView`** y **`olimpoClosedView`**: semana y mes; sin fechas todavía; con y sin aviso; sin Aura ese período.
 4. **`showClosedPiece`**: las cuatro combinaciones más "la cerrada vino vacía".
 5. **Store (`agora-store.test.ts`)**: `loadClosedBoard` no cambia `selection`; no pide dos veces; un error de la cerrada no pone en error la lista de ahora; al cambiar de tabla la pieza de la tabla anterior no se muestra.
-6. **Fuente de los componentes** (al estilo de los que hay): `OlimpoClosed` no tiene `button`, `a` ni `@click`; `OlimpoPodium` no ordena ni compara Aura; `OlimpoAxes` no escribe ningún nombre de tabla; el podio del cartel va con `aria-hidden`; el dorado aparece solo en el Aura; no hay azul; la animación está dentro de `prefers-reduced-motion: no-preference`.
+6. **Fuente de los componentes** (al estilo de los que hay): `OlimpoClosed` no tiene `button`, `a` ni `@click`; `OlimpoPodium` no ordena ni compara Aura, alinea con `align-items: flex-end` y no pone `padding-top` ni `margin-top` por puesto (la corrección de Franco, fijada por test); `OlimpoAxes` no escribe ningún nombre de tabla; el podio del cartel va con `aria-hidden`; el dorado aparece solo en el Aura; no hay azul; la animación está dentro de `prefers-reduced-motion: no-preference`.
 7. **Barrido de textos**: ningún texto de `agora-copy.ts` contiene "alumn" (punto 6).
 
 CI no revisa los tipos de la app: correr `vue-tsc` a mano.
@@ -268,7 +285,7 @@ Sobre el 8: es la misma hoja de anotados, pero esa rama es la de una **clase** (
 
 Cada una con mi recomendada primero. Mientras no haya respuesta, el plan sigue con la recomendada.
 
-1. **Dirección.** A · La columnata (recomendada: continúa la tarjeta de Sunión). B · La noche del Olimpo. C · La estela.
+1. **Dirección.** ✅ Decidida por Franco el 2026-12-02: **D · Los laureles** (el podio de la B sobre el terracota de la A, con el podio alineado). Ya no es una pregunta.
 2. **Nombres.** Juego 1, Sumada / Recibida × Semana / Mes (recomendado: es el único que se entiende sin explicación). Juego 2, Constancia / Respeto. Juego 3, Cumbre / Elegidos.
 3. **Sedes.** Un botón que abre una hoja (recomendada: una fila menos, sirve con dos sedes o con muchas; cuesta un toque más para cambiar). O dejar las pills como hoy, debajo de los selectores (2 controles más, o uno por sede).
 4. **Cuándo aparece la pieza quieta.** Solo con la tabla vacía o al llegar por el aviso (recomendada: una regla sola). O también cuando hay 1 o 2 personas. O siempre, al pie.

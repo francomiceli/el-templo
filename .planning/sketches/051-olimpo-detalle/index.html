@@ -186,7 +186,7 @@
   .sheet button.on .mi { color: var(--terra); }
 
   /* ══════════ Dirección A · LA COLUMNATA: el terracota de la tarjeta de Sunión sigue en toda la pantalla ══════════ */
-  .ol[data-dir="A"] {
+  .ol[data-dir="A"], .ol[data-dir="D"] {
     --bg: linear-gradient(180deg, #78412a 0, #6d3a21 420px, #54301c 100%); --hero: 430px;
     --t1: #fff; --t2: #f2ede5; --t3: rgba(246,236,221,.72); --t-link: #fff; --t-kick: #f2ede5; --fil: linear-gradient(90deg, rgba(246,220,192,.6), rgba(246,220,192,.08));
     --chip-bg: rgba(60,28,12,.34); --chip-line: rgba(246,220,192,.45);
@@ -199,9 +199,9 @@
     --cl-bg: rgba(40,18,7,.5); --cl-edge: rgba(246,220,192,.26); --cl-line: linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent); --cl-kick: #f6dcc0; --cl-t1: #fff; --cl-t2: #f2ede5; --cl-aura: #f0d58f;
     --cta-bg: #f6ecdd; --cta-ink: #7e4529;
   }
-  .ol[data-dir="A"] .ol__photo { filter: sepia(.55) saturate(.7) contrast(1.05); }
-  .ol[data-dir="A"] .ol__veil { background: linear-gradient(180deg, rgba(120,65,38,.93) 0%, rgba(112,60,34,.89) 45%, rgba(109,58,33,.96) 86%, #6d3a21 100%); }
-  .ol[data-dir="A"] .me .spark { color: #c9a227; }
+  .ol[data-dir="A"] .ol__photo, .ol[data-dir="D"] .ol__photo { filter: sepia(.55) saturate(.7) contrast(1.05); }
+  .ol[data-dir="A"] .ol__veil, .ol[data-dir="D"] .ol__veil { background: linear-gradient(180deg, rgba(120,65,38,.93) 0%, rgba(112,60,34,.89) 45%, rgba(109,58,33,.96) 86%, #6d3a21 100%); }
+  .ol[data-dir="A"] .me .spark, .ol[data-dir="D"] .me .spark { color: #c9a227; }
   /* El podio: tres columnas dóricas (capitel + fuste con estrías). La altura la da el puesto, no el lugar. */
   .podA { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 10px; }
   .podA .seat { flex: 1; min-width: 0; max-width: 132px; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -241,28 +241,42 @@
   .ol[data-dir="B"] .ol__photo { filter: sepia(.7) saturate(.5) contrast(1.1) brightness(.8); }
   .ol[data-dir="B"] .ol__veil { background: linear-gradient(180deg, rgba(44,35,24,.9) 0%, rgba(44,35,24,.8) 40%, rgba(44,35,24,.96) 82%, #2c2318 100%); }
   .ol[data-dir="B"] .me .n { color: #fff; }
-  .podB { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin-top: 18px; padding-bottom: 14px; }
+  /* El podio de medallones. Todo apoya en las mismas líneas: los rótulos de puesto, los nombres y los números de Aura
+     comparten renglón. El 1.º es más grande y por eso sobresale hacia arriba. El 2.º y el 3.º van a la misma altura:
+     nunca queda uno de ellos más arriba que el 1.º. */
+  .podB { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin-top: 18px; padding-bottom: 12px; }
   .podB::before { content: ''; position: absolute; left: 50%; top: -10px; width: 240px; height: 200px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(255,242,222,.13), transparent); pointer-events: none; z-index: -1; }
   .podB::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 1.5px; background: linear-gradient(90deg, transparent, #c98a63, #f6dcc0, #c98a63, transparent); }
   .podB .seat { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .podB .seat.r2 { padding-top: 30px; } .podB .seat.r3 { padding-top: 42px; }
-  .podB .seat.r1 { flex: 1.35; } .podB .seat.g { flex: 1.5; } .podB .seat.all { padding-top: 6px; }
+  .podB .seat.r1 { flex: 1.35; } .podB .seat.g { flex: 1.5; }
   .podB .medal { position: relative; display: grid; place-items: center; }
-  .podB .r1 .medal { width: 116px; height: 96px; }
-  .podB .r1.many .medal, .podB .r1.all .medal, .podB .r1.g .medal { width: auto; height: auto; }
-  .podB .r1.many .tag { bottom: -9px; }
-  .podB .r1.many .nm { margin-top: 15px; font-size: 14px; }
-  .podB .r1.many .a { font-size: 24px; }
+  .podB .r1 .medal { width: 116px; height: 96px; margin-bottom: -6px; }
+  .podB .r1.many .medal, .podB .r1.all .medal, .podB .r1.g .medal { width: auto; height: auto; margin-bottom: 0; }
+  .podB .seat.g .medal, .podB .seat.all .medal { margin-bottom: 5px; }
   .podB .laurel { position: absolute; inset: 0; width: 100%; height: 100%; }
   .podB .tag { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); min-width: 34px; height: 20px; padding: 0 7px; display: grid; place-items: center; border-radius: 999px; background: #2c2318; border: 1px solid rgba(240,230,214,.5); font-size: 11px; line-height: 1; color: #f0e6d6; white-space: nowrap; }
   .podB .r1 .tag { bottom: -3px; background: linear-gradient(135deg, #a35f3c, #7e4529); border-color: #f6dcc0; color: #fff; font-size: 12px; height: 22px; }
-  .podB .nm { max-width: 100%; margin-top: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.2 'Geologica', sans-serif; color: #f0e6d6; }
-  .podB .r1 .nm { margin-top: 10px; font-size: 16px; }
-  .podB .a { font: 800 18px/1.25 'Montserrat', sans-serif; color: #f0d58f; }
-  .podB .r1 .a { font-size: 30px; line-height: 1.1; letter-spacing: -.03em; }
-  .podB .seat.e .nm { color: #c9bba6; font-weight: 400; }
+  .podB .r1.many .tag { bottom: -9px; }
   .podB .seat.g .tag, .podB .seat.all .tag { bottom: -14px; }
-  .podB .seat.g .nm, .podB .seat.all .nm { margin-top: 19px; }
+  .podB .nm { max-width: 100%; height: 20px; margin-top: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/20px 'Geologica', sans-serif; color: #f0e6d6; }
+  .podB .r1 .nm { font-size: 16px; }
+  .podB .r1.many .nm { font-size: 14px; }
+  .podB .a { height: 32px; padding-top: 7px; font: 800 18px/25px 'Montserrat', sans-serif; color: #f0d58f; white-space: nowrap; }
+  .podB .r1 .a { padding-top: 0; font-size: 28px; line-height: 32px; letter-spacing: -.03em; }
+  .podB .r1.many .a { padding-top: 3px; font-size: 24px; line-height: 29px; }
+  .podB .seat.e .nm { color: #c9bba6; font-weight: 400; }
+
+  /* ══════════ Dirección D · LOS LAURELES (elegida): los medallones de la B sobre el terracota de la A ══════════ */
+  /* Detrás del podio, una penumbra (no un brillo): es lo que deja el dorado del Aura por encima de 4,5:1 sobre la foto */
+  .ol[data-dir="D"] .podB::before { left: -16px; right: -16px; top: 26px; bottom: -6px; width: auto; height: auto; transform: none; background: radial-gradient(ellipse 64% 72% at 50% 62%, rgba(48,22,9,.52) 0, rgba(48,22,9,.44) 60%, transparent 100%); }
+  .ol[data-dir="D"] .podB::after { background: linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent); }
+  .ol[data-dir="D"] .podB .tag { background: #4a2414; border-color: rgba(246,220,192,.6); color: #fff; }
+  .ol[data-dir="D"] .podB .r1 .tag { background: #f6ecdd; border-color: #fff; color: #7e4529; }
+  .ol[data-dir="D"] .podB .nm { color: #fff; }
+  .ol[data-dir="D"] .podB .seat.e .nm { color: #f2ede5; }
+  .ol[data-dir="D"] .podB .laurel g { fill: #f6dcc0; }
+  /* un filete oscuro separa la cara del laurel (los dos son marfil) */
+  .ol[data-dir="D"] .podB .r1:not(.many) .medal > .av:not(.is-me):not(.void) { box-shadow: 0 0 0 3px #5e3620; }
 
   /* ══════════ Dirección C · LA ESTELA: mármol claro, los nombres grabados en losas ══════════ */
   .ol[data-dir="C"] {
@@ -491,7 +505,7 @@ function podB(p) {
   const firsts = p.seats.filter((r) => r.rank === 1).length
   const one = (r) => `<div class="seat r${r.rank}${r.rank === 1 && firsts > 2 ? ' many' : ''}"><span class="medal">${r.rank === 1 && firsts <= 2 ? LAUREL : ''}${av(r, r.rank === 1 ? (firsts > 2 ? 56 : 64) : 52)}<span class="tag rk">${T.ord(r.rank)}</span></span><span class="nm">${nameOf(r)}</span><span class="a">${aura(r.aura)}</span></div>`
   const grp = (g) => `<div class="seat g r${g.rank}"><span class="medal">${faces(g.faces, 40)}<span class="tag rk">${T.ord(g.rank)}</span></span><span class="nm">${g.faces[0].firstName} ${T.more(g.total - 1)}</span><span class="a">${aura(g.aura)}</span></div>`
-  const empty = (rk) => `<div class="seat e r${rk}"><span class="medal">${av(null, 52)}<span class="tag rk">${T.ord(rk)}</span></span><span class="nm">${FREE}</span></div>`
+  const empty = (rk) => `<div class="seat e r${rk}"><span class="medal">${av(null, 52)}<span class="tag rk">${T.ord(rk)}</span></span><span class="nm">${FREE}</span><span class="a" aria-hidden="true">&nbsp;</span></div>`
   const items = p.seats.map(one)
   if (p.group) items.push(grp(p.group))
   for (let i = 0; i < p.empties; i++) items.push(empty(p.seats.length + i + 1))
@@ -518,7 +532,7 @@ function podC(p) {
   for (let i = 0; i < p.empties; i++) items.push(empty(p.seats.length + i + 1))
   return `<div class="podC">${items.join('')}</div>`
 }
-const PODS = { A: podA, B: podB, C: podC }
+const PODS = { A: podA, B: podB, C: podC, D: podB }
 let FREE = T.free
 
 /* ───────────────────────── La pantalla ───────────────────────── */
@@ -594,8 +608,9 @@ const DIRS = {
   A: ['A · La columnata', 'El terracota de la tarjeta de Sunión sigue en toda la pantalla; el podio son tres columnas del templo.'],
   B: ['B · La noche del Olimpo', 'La tarjeta oscura premium hecha pantalla: medallones, laurel para el primero y la línea luminosa.'],
   C: ['C · La estela', 'Mármol claro con la foto como marca de agua; los tres primeros van grabados en losas.'],
+  D: ['D · Los laureles ★', 'La elegida: los medallones y el laurel de la B sobre el terracota y la foto de la A.'],
 }
-const S = { dir: 'A', s: 'normal', w: 'all', names: 1, cap: false, full: false, report: false, notext: false, ui: {} }
+const S = { dir: 'D', s: 'normal', w: 'all', names: 1, cap: false, full: false, report: false, notext: false, ui: {} }
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1))
   for (const k of ['dir', 's', 'w']) if (q.get(k)) S[k] = q.get(k)
