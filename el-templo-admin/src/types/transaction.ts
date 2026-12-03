@@ -412,6 +412,8 @@ export interface OutstandingBalanceRow {
   balanceId: number;
   status: DebtManagementStatus;
   promisedPaymentDate: string | null; // YYYY-MM-DD
+  /** Modo de pago elegido por gestión; null = sin elegir. */
+  paymentMethod: DebtPaymentMethod | null;
   managementNotes: string | null;
   /** Última asistencia del miembro (YYYY-MM-DD); null = nunca asistió. */
   lastAttendanceAt: string | null;
@@ -457,10 +459,20 @@ export interface OutstandingBalancesFilters {
   limit?: number;
 }
 
+/** Modo de pago de una deuda (mig 0373): subconjunto de PaymentMethod. */
+export type DebtPaymentMethod = Extract<PaymentMethod, 'card' | 'transfer' | 'cash'>;
+
+/** Opciones del select "Modo de pago" de Deudas, en el orden pedido. */
+export const DEBT_PAYMENT_METHOD_OPTIONS: { label: string; value: DebtPaymentMethod }[] = (
+  ['card', 'transfer', 'cash'] as const
+).map((value) => ({ label: PAYMENT_METHOD_LABELS[value], value }));
+
 /** Body del PATCH de gestión — parcial; null borra promesa/observaciones. */
 export interface DebtManagementUpdateInput {
   status?: DebtManagementStatus;
   promisedPaymentDate?: string | null;
+  /** null vuelve a "sin elegir". */
+  paymentMethod?: DebtPaymentMethod | null;
   notes?: string | null;
 }
 
@@ -469,6 +481,7 @@ export interface DebtManagementView {
   balanceId: number;
   status: DebtManagementStatus;
   promisedPaymentDate: string | null;
+  paymentMethod: DebtPaymentMethod | null;
   notes: string | null;
 }
 

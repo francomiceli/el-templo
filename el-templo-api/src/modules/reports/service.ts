@@ -1436,6 +1436,7 @@ export class ReportsService {
         originNotes: schema.financialTransactions.notes,
         dmStatus: schema.debtManagement.status,
         dmPromisedPaymentDate: schema.debtManagement.promisedPaymentDate,
+        dmPaymentMethod: schema.debtManagement.paymentMethod,
         dmNotes: schema.debtManagement.notes,
         lastCheckinAt: opts.lastAtt.lastCheckinAt,
       })
@@ -1544,6 +1545,7 @@ export class ReportsService {
         balanceId: r.balanceId,
         status: effectiveDebtStatus(r.dmStatus),
         promisedPaymentDate: r.dmPromisedPaymentDate ?? null,
+        paymentMethod: r.dmPaymentMethod ?? null,
         managementNotes: r.dmNotes ?? null,
         lastAttendanceAt:
           r.lastCheckinAt !== null && r.lastCheckinAt !== undefined
@@ -3520,6 +3522,7 @@ export class ReportsService {
           balanceId,
           status: input.status ?? "activa",
           promisedPaymentDate: input.promisedPaymentDate ?? null,
+          paymentMethod: input.paymentMethod ?? null,
           notes: input.notes ?? null,
           updatedBy: actor.userId,
         }),
@@ -3531,6 +3534,9 @@ export class ReportsService {
           ...(input.promisedPaymentDate !== undefined
             ? { promisedPaymentDate: input.promisedPaymentDate }
             : {}),
+          ...(input.paymentMethod !== undefined
+            ? { paymentMethod: input.paymentMethod }
+            : {}),
           ...(input.notes !== undefined ? { notes: input.notes } : {}),
         },
       });
@@ -3539,6 +3545,7 @@ export class ReportsService {
       .select({
         status: schema.debtManagement.status,
         promisedPaymentDate: schema.debtManagement.promisedPaymentDate,
+        paymentMethod: schema.debtManagement.paymentMethod,
         notes: schema.debtManagement.notes,
       })
       .from(schema.debtManagement)
@@ -3554,6 +3561,7 @@ export class ReportsService {
       balanceId,
       status: row?.status ?? "activa",
       promisedPaymentDate: row?.promisedPaymentDate ?? null,
+      paymentMethod: row?.paymentMethod ?? null,
       notes: row?.notes ?? null,
     };
   }

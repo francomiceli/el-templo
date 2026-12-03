@@ -2,6 +2,8 @@
  * Fastify JSON schemas for Reports API request/response validation.
  */
 
+import { DEBT_PAYMENT_METHODS } from "../../db/schema/debt-management";
+
 // =============================================================================
 // Shared fragments
 // =============================================================================
@@ -494,6 +496,7 @@ export const outstandingBalancesSchema = {
                 enum: ["activa", "cobrada", "incobrable"],
               },
               promisedPaymentDate: { type: ["string", "null"] },
+              paymentMethod: { type: ["string", "null"] },
               managementNotes: { type: ["string", "null"] },
               lastAttendanceAt: { type: ["string", "null"] },
             },
@@ -539,6 +542,12 @@ export const debtManagementPatchSchema = {
     properties: {
       status: { type: "string", enum: ["activa", "cobrada", "incobrable"] },
       promisedPaymentDate: { type: ["string", "null"], format: "date" },
+      // null = volver a "sin elegir". `enum` con null porque ajv valida el
+      // enum aparte del type.
+      paymentMethod: {
+        type: ["string", "null"],
+        enum: [...DEBT_PAYMENT_METHODS, null],
+      },
       notes: { type: ["string", "null"], maxLength: 2000 },
     },
     additionalProperties: false,
@@ -553,6 +562,7 @@ export const debtManagementPatchSchema = {
           enum: ["activa", "cobrada", "incobrable"],
         },
         promisedPaymentDate: { type: ["string", "null"] },
+        paymentMethod: { type: ["string", "null"] },
         notes: { type: ["string", "null"] },
       },
     },

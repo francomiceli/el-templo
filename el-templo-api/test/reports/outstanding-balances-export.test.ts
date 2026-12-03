@@ -341,9 +341,9 @@ describe("Reports API — GET /outstanding-balances/export (Phase 109-04)", () =
     // Header row + 2 data rows = 3.
     expect(sheet.rowCount).toBe(3);
 
-    // 17 columns (Phase 153 sumó Motivo / Período / Fecha de registro; la
+    // 18 columns (Phase 153 sumó Motivo / Período / Fecha de registro; la
     // gestión de deudas sumó Última asistencia / Promesa / Estado /
-    // Observaciones) — orden load-bearing.
+    // Observaciones; mig 0373 sumó Modo de pago) — orden load-bearing.
     const header = sheet.getRow(1);
     expect(header.getCell(1).value).toBe("Miembro");
     expect(header.getCell(2).value).toBe("Teléfono");
@@ -359,9 +359,10 @@ describe("Reports API — GET /outstanding-balances/export (Phase 109-04)", () =
     expect(header.getCell(12).value).toBe("Fecha de registro");
     expect(header.getCell(13).value).toBe("Última asistencia");
     expect(header.getCell(14).value).toBe("Promesa de pago");
-    expect(header.getCell(15).value).toBe("Estado");
-    expect(header.getCell(16).value).toBe("Observaciones");
-    expect(header.getCell(17).value).toBe("Tipo");
+    expect(header.getCell(15).value).toBe("Modo de pago");
+    expect(header.getCell(16).value).toBe("Estado");
+    expect(header.getCell(17).value).toBe("Observaciones");
+    expect(header.getCell(18).value).toBe("Tipo");
 
     // Sort: ageInDays DESC. Oldest balance (45d, Juan) is first data row.
     const firstRow = sheet.getRow(2);
@@ -372,8 +373,8 @@ describe("Reports API — GET /outstanding-balances/export (Phase 109-04)", () =
     expect(firstRow.getCell(10).value).toBe("15+ días");
     // Sin asistencias ni gestión seedeadas: defaults honestos.
     expect(firstRow.getCell(13).value).toBe("Nunca");
-    expect(firstRow.getCell(15).value).toBe("Activa");
-    expect(firstRow.getCell(17).value).toBe("Plan");
+    expect(firstRow.getCell(16).value).toBe("Activa");
+    expect(firstRow.getCell(18).value).toBe("Plan");
   });
 
   it("X1b: un plan programado a futuro SÍ se exporta como deuda (cobrable hoy)", async () => {

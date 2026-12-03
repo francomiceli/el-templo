@@ -23,6 +23,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { eq, and } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { Workbook } from "exceljs";
 import {
   createTestApp,
   cleanAllTestData,
@@ -324,6 +325,115 @@ describe("Gestión de deudas — PATCH management + filtros del listado", () => 
     const body2 = res2.json() as Record<string, unknown>;
     expect(body2.promisedPaymentDate).toBeNull();
     expect(body2.status).toBe("incobrable");
+  });
+
+  // ─── Modo de pago (mig 0373) ───────────────────────────────────────────────
+
+  it("modo de pago: sin elegir por defecto; se guarda, sobrevive a un PATCH parcial y null lo vuelve a vaciar", async () => {
+    const { balanceId } = await seedDebt({ app, ctx, amount: 10000 });
+
+    const before = await listDebts(app, ctx.ownerToken);
+    const rowBefore = before.rows.find((r) => r.balanceId === balanceId);
+    expect(rowBefore?.paymentMethod).toBeNull();
+
+    const res1 = await patchManagement(app, ctx.gestionArToken, balanceId, {
+      paymentMethod: "transfer",
+    });
+    expect(res1.statusCode).toBe(200);
+    const body1 = res1.json() as Record<string, unknown>;
+    expect(body1.paymentMethod).toBe("transfer");
+    // Crear la gestión solo con el modo de pago no inventa promesa ni notas.
+    expect(body1.promisedPaymentDate).toBeNull();
+    expect(body1.notes).toBeNull();
+    expect(body1.status).toBe("activa");
+
+    const listed = await listDebts(app, ctx.ownerToken);
+    const rowAfter = listed.rows.find((r) => r.balanceId === balanceId);
+    expect(rowAfter?.paymentMethod).toBe("transfer");
+
+    // PATCH de otro campo no pisa el modo de pago.
+    const res2 = await patchManagement(app, ctx.ownerToken, balanceId, {
+      promisedPaymentDate: dateOffset(2),
+    });
+    expect((res2.json() as Record<string, unknown>).paymentMethod).toBe(
+      "transfer",
+    );
+
+    // Cambiar de opción.
+    const res3 = await patchManagement(app, ctx.ownerToken, balanceId, {
+      paymentMethod: "card",
+    });
+    expect((res3.json() as Record<string, unknown>).paymentMethod).toBe("card");
+
+    // null = volver a "sin elegir", sin tocar la promesa.
+    const res4 = await patchManagement(app, ctx.ownerToken, balanceId, {
+      paymentMethod: null,
+    });
+    const body4 = res4.json() as Record<string, unknown>;
+    expect(body4.paymentMethod).toBeNull();
+    expect(body4.promisedPaymentDate).toBe(dateOffset(2));
+  });
+
+  it("modo de pago: un valor fuera de Tarjeta/Transferencia/Efectivo → 400 y no se guarda", async () => {
+    const { balanceId } = await seedDebt({ app, ctx, amount: 10000 });
+    for (const invalid of ["aura_credit", "cheque", "tarjeta", ""]) {
+      const res = await patchManagement(app, ctx.ownerToken, balanceId, {
+        paymentMethod: invalid,
+      });
+      expect(res.statusCode).toBe(400);
+    }
+    const [row] = await app.db
+      .select()
+      .from(schema.debtManagement)
+      .where(eq(schema.debtManagement.balanceId, balanceId));
+    // Ningún PATCH válido llegó: la gestión ni siquiera se creó.
+    expect(row).toBeUndefined();
+  });
+
+  it("modo de pago: el Excel trae la columna 'Modo de pago' con la etiqueta en castellano", async () => {
+    const elegido = await seedDebt({
+      app,
+      ctx,
+      amount: 10000,
+      firstName: "ConModo",
+    });
+    await seedDebt({ app, ctx, amount: 20000, firstName: "SinModo" });
+    await patchManagement(app, ctx.ownerToken, elegido.balanceId, {
+      paymentMethod: "cash",
+    });
+
+    const res = await app.inject({
+      method: "GET",
+      url: `${REPORTS_URL}/outstanding-balances/export`,
+      headers: { authorization: `Bearer ${ctx.ownerToken}` },
+    });
+    expect(res.statusCode).toBe(200);
+
+    const wb = new Workbook();
+    await wb.xlsx.load(
+      res.rawPayload as unknown as Parameters<typeof wb.xlsx.load>[0],
+    );
+    const sheet = wb.getWorksheet("Deudas");
+    expect(sheet).toBeDefined();
+    if (!sheet) return;
+
+    const headers = sheet.getRow(1).values as unknown[];
+    const modoCol = headers.indexOf("Modo de pago");
+    const miembroCol = headers.indexOf("Miembro");
+    // Va justo después de "Promesa de pago".
+    expect(modoCol).toBe(headers.indexOf("Promesa de pago") + 1);
+
+    const byName = new Map<string, unknown>();
+    for (let i = 2; i <= sheet.rowCount; i++) {
+      const row = sheet.getRow(i);
+      byName.set(
+        String(row.getCell(miembroCol).value),
+        row.getCell(modoCol).value,
+      );
+    }
+    expect(byName.get("ConModo Test")).toBe("Efectivo");
+    const vacio = byName.get("SinModo Test");
+    expect(vacio === "" || vacio === null || vacio === undefined).toBe(true);
   });
 
   it("PATCH: 404 para un balanceId inexistente", async () => {

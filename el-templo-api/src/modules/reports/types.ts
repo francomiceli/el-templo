@@ -6,6 +6,7 @@
  */
 
 import type { TrialSessionStatus, TrialNextAction } from "./trial-cadence";
+import type { DebtPaymentMethod } from "../../db/schema/debt-management";
 
 // -- Filters -----------------------------------------------------------------
 
@@ -476,6 +477,7 @@ export type DebtBucket = "0-5" | "6-10" | "11-15" | "15+";
  * cobrable — el registro nunca se borra.
  */
 export type DebtManagementStatus = "activa" | "cobrada" | "incobrable";
+export type { DebtPaymentMethod };
 
 /** Filtro de promesa de pago (brief §4.3). 'vencida' = fecha < hoy y estado ≠ cobrada. */
 export type DebtPromiseFilter = "con" | "sin" | "vencida";
@@ -546,6 +548,8 @@ export interface OutstandingBalanceRow {
   balanceId: number;
   status: DebtManagementStatus;
   promisedPaymentDate: string | null; // YYYY-MM-DD
+  /** Modo de pago elegido por gestión; null = sin elegir. */
+  paymentMethod: DebtPaymentMethod | null;
   managementNotes: string | null;
   /**
    * Última asistencia del miembro (brief §2.3): MAX(attendance.checkedInAt),
@@ -641,6 +645,7 @@ export interface DebtManagementView {
   balanceId: number;
   status: DebtManagementStatus;
   promisedPaymentDate: string | null;
+  paymentMethod: DebtPaymentMethod | null;
   notes: string | null;
 }
 
@@ -649,6 +654,8 @@ export interface DebtManagementUpdateInput {
   status?: DebtManagementStatus;
   /** null borra la promesa. */
   promisedPaymentDate?: string | null;
+  /** null vuelve a "sin elegir". */
+  paymentMethod?: DebtPaymentMethod | null;
   /** null borra las observaciones. */
   notes?: string | null;
 }

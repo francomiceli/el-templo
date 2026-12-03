@@ -289,6 +289,26 @@
           </q-popup-proxy>
         </q-td>
       </template>
+      <!-- Modo de pago (mig 0373): lo elige gestión; por defecto ninguno. -->
+      <template #body-cell-modoPago="props">
+        <q-td :props="props">
+          <q-select
+            :model-value="props.row.paymentMethod"
+            :options="DEBT_PAYMENT_METHOD_OPTIONS"
+            emit-value
+            map-options
+            dense
+            borderless
+            options-dense
+            clearable
+            placeholder="—"
+            style="min-width: 130px"
+            @update:model-value="
+              (v: DebtPaymentMethod | null) => onPaymentMethodChange(props.row, v ?? null)
+            "
+          />
+        </q-td>
+      </template>
       <!-- Estado (brief §2.4/§3): badge + cambio rápido desde la fila. -->
       <template #body-cell-estado="props">
         <q-td :props="props" class="cursor-pointer">
@@ -375,9 +395,11 @@ import { useTransactionsApi } from 'src/composables/useTransactionsApi';
 import { formatPrice } from 'src/utils/format-price';
 import { formatDate } from 'src/utils/format-date';
 import { createLogger } from 'src/utils/logger';
+import { DEBT_PAYMENT_METHOD_OPTIONS } from 'src/types/transaction';
 import type {
   DebtBucket,
   DebtManagementStatus,
+  DebtPaymentMethod,
   DebtPromiseFilter,
   DebtSortBy,
   OutstandingBalanceRow,
@@ -551,6 +573,14 @@ const columns = [
     align: 'left' as const,
     sortable: false,
     headerStyle: 'width: 140px',
+  },
+  {
+    name: 'modoPago',
+    label: 'Modo de pago',
+    field: 'paymentMethod',
+    align: 'left' as const,
+    sortable: false,
+    headerStyle: 'width: 150px',
   },
   {
     name: 'estado',
@@ -809,6 +839,24 @@ async function onPromiseChange(
     });
   } catch {
     $q.notify({ type: 'negative', message: api.error.value ?? 'Error guardando la promesa' });
+  }
+}
+
+async function onPaymentMethodChange(
+  row: OutstandingBalanceRow,
+  paymentMethod: DebtPaymentMethod | null
+): Promise<void> {
+  if (paymentMethod === row.paymentMethod) return;
+  try {
+    const view = await api.updateDebtManagement(row.balanceId, { paymentMethod });
+    row.paymentMethod = view.paymentMethod;
+    $q.notify({
+      type: 'positive',
+      message: paymentMethod === null ? 'Modo de pago borrado' : 'Modo de pago guardado',
+    });
+  } catch {
+    // La fila no se toca: el select vuelve solo al valor guardado.
+    $q.notify({ type: 'negative', message: api.error.value ?? 'Error guardando el modo de pago' });
   }
 }
 

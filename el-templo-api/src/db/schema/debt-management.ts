@@ -16,6 +16,10 @@
 // - 'incobrable' baja manual del total cobrable (fantasmas). El registro se
 //                conserva — nunca se borra (trazabilidad si la persona vuelve).
 //
+// `paymentMethod` (mig 0373): modo de pago con el que la persona dice que va a
+// pagar. NULL = sin elegir — lo completa gestión. Mismos valores que
+// financial_transactions.payment_method (subconjunto cash/transfer/card).
+//
 // `notes` es el campo único de observaciones (fallback elegido en el brief
 // §2.2): una línea por actualización, lo pisan las administrativas a mano.
 import {
@@ -38,6 +42,9 @@ export const debtManagementStatusEnum = mysqlEnum("status", [
   "incobrable",
 ]);
 
+export const DEBT_PAYMENT_METHODS = ["cash", "transfer", "card"] as const;
+export type DebtPaymentMethod = (typeof DEBT_PAYMENT_METHODS)[number];
+
 export const debtManagement = mysqlTable(
   "debt_management",
   {
@@ -49,6 +56,7 @@ export const debtManagement = mysqlTable(
       .notNull(),
     status: debtManagementStatusEnum.default("activa").notNull(),
     promisedPaymentDate: date("promised_payment_date", { mode: "string" }),
+    paymentMethod: mysqlEnum("payment_method", DEBT_PAYMENT_METHODS),
     notes: text("notes"),
     updatedBy: int("updated_by").references(() => users.id),
     createdAt: timestamp("created_at").defaultNow().notNull(),

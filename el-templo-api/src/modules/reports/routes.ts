@@ -23,6 +23,7 @@ import type {
   AttendedFilter,
   ChargeReportFilters,
   DebtManagementStatus,
+  DebtPaymentMethod,
   DebtManagementUpdateInput,
   DebtPromiseFilter,
   DebtSortBy,
@@ -967,7 +968,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
 
         // Phase 153 (DEUDA-01/02/03) adds Motivo / Período / Fecha de registro.
         // Gestión de deudas (brief §2) adds Última asistencia / Promesa /
-        // Observaciones / Estado.
+        // Observaciones / Estado. Modo de pago: mig 0373 (2026-12-03).
         sheet.columns = [
           { header: "Miembro", key: "miembro", width: 28 },
           { header: "Teléfono", key: "telefono", width: 18 },
@@ -983,6 +984,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
           { header: "Fecha de registro", key: "fechaRegistro", width: 18 },
           { header: "Última asistencia", key: "ultimaAsistencia", width: 18 },
           { header: "Promesa de pago", key: "promesa", width: 16 },
+          { header: "Modo de pago", key: "modoPago", width: 16 },
           { header: "Estado", key: "estado", width: 14 },
           { header: "Observaciones", key: "observaciones", width: 40 },
           { header: "Tipo", key: "tipo", width: 18 },
@@ -1006,6 +1008,9 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
             fechaRegistro: row.registeredAt,
             ultimaAsistencia: row.lastAttendanceAt ?? "Nunca",
             promesa: row.promisedPaymentDate ?? "",
+            modoPago: row.paymentMethod
+              ? DEBT_PAYMENT_METHOD_LABEL_ES[row.paymentMethod]
+              : "",
             estado: DEBT_STATUS_LABEL_ES[row.status],
             observaciones: row.managementNotes ?? "",
             tipo: TARGET_KIND_LABEL_ES[row.targetKind] ?? row.targetKind,
@@ -1288,6 +1293,12 @@ const DEBT_STATUS_LABEL_ES: Record<DebtManagementStatus, string> = {
   activa: "Activa",
   cobrada: "Cobrada",
   incobrable: "Incobrable",
+};
+
+const DEBT_PAYMENT_METHOD_LABEL_ES: Record<DebtPaymentMethod, string> = {
+  card: "Tarjeta",
+  transfer: "Transferencia",
+  cash: "Efectivo",
 };
 
 /**
