@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 052 · El comienzo</title>
+<style>
+  @font-face { font-family: 'Montserrat'; font-weight: 600; src: url(assets/fonts/montserrat-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Material Icons'; font-weight: 400; src: url(assets/fonts/material-icons.woff2) format('woff2'); }
+
+  /* Tokens reales: _brand.scss y _premium-card.scss (los mismos del sketch 050) */
+  :root {
+    --terra: #96593a; --cream: #f2ede5; --pd-cream: #f0e6d6; --cream-2: #e3c9a8;
+    --btn-a: #a35f3c; --btn-b: #7e4529; --ink: #2c2318; --ink-2: #5f584d; --ink-3: #8a8174;
+    --line: #e5dbcd; --line-soft: #f0e8dc; --sand: #f3ede4;
+    --gold: #d4b46a; --gold-tint: #f6efdc; --aura-deep: #6a5217; --gold-bright: #f0d58f; --ivory: #fffdf8; --spark: #c9a227;
+  }
+
+  /* ───────── Base del sketch (no es diseño de la app) ───────── */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-top: 96px; background: #e3ddd3; font-family: 'Geologica', system-ui, sans-serif; line-height: 1.5; color: var(--ink); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; display: inline-block; white-space: nowrap; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font: 12.5px system-ui, sans-serif; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .row + .row { margin-top: 8px; }
+  .ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: #6b6459; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  #stage { display: flex; flex-wrap: wrap; gap: 30px 34px; justify-content: center; align-items: flex-start; padding: 22px 14px 30px; }
+  .colx > h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; }
+  .colx > p.sub { margin: 0 auto 14px; font: 12px/1.4 system-ui; color: #5f584d; text-align: center; max-width: 380px; min-height: 34px; }
+  body.cap { padding-top: 0; }
+  body.cap #nav { display: none; }
+  body.cap #stage { flex-wrap: nowrap; justify-content: flex-start; padding: 18px 22px; }
+  body.cap *, body.cap *::before, body.cap *::after { animation: none !important; transition: none !important; }
+  .notes { max-width: 1240px; margin: 0 auto 60px; padding: 0 16px; font: 13px/1.55 system-ui; color: #4a443b; }
+
+  /* ───────── Teléfono ───────── */
+  .phone { --w: 390px; --h: 844px; --sb: 47px; --safe: 34px; position: relative; width: var(--w); height: var(--h); border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 10px #1d1a17, 0 20px 50px rgba(0,0,0,.25); background: var(--cream); display: flex; flex-direction: column; isolation: isolate; flex: none; }
+  .phone.w360 { --w: 360px; --h: 800px; --sb: 24px; --safe: 20px; }
+  .sb { flex: none; height: var(--sb); display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 9px; background: #96593a; color: #fff; font: 600 15px system-ui, sans-serif; }
+  .phone.w360 .sb { padding: 0 22px 4px; font-size: 13px; }
+  .sb .mi { font-size: 15px; margin-left: 4px; }
+  .appbar { flex: none; height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); color: #fff; z-index: 20; }
+  .appbar img.lg { width: 32px; height: 32px; } .appbar img.tt { height: 17px; } .appbar .grow { flex: 1; } .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; }
+  .pg { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .pg::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(assets/bars-open.webp) left center / cover no-repeat; filter: saturate(.3) sepia(.4) contrast(1.05); opacity: .08; }
+  .tb { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); box-shadow: 0 -2px 8px rgba(0,0,0,.2); z-index: 30; }
+  .tb span.t { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #f2ede5; font: 500 10px 'Geologica', sans-serif; }
+  .tb .ic { position: relative; z-index: 0; width: 26px; height: 26px; display: grid; place-items: center; }
+  .tb .ic img { width: 26px; height: 26px; opacity: .9; }
+  .tb .t.on { color: #fff; font-weight: 600; }
+  .tb .t.on .ic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 58px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.2); transform: translate(-50%, -50%); }
+  .safe { flex: none; height: var(--safe); background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); display: grid; place-items: center; }
+  .safe i { width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.75); }
+
+  /* Encabezado de Mi Templo (MiTemploHeader.vue) */
+  .mth { display: flex; align-items: center; gap: 12px; padding: 12px 16px 14px; background: linear-gradient(135deg, #96593a 0%, #b89b5e 100%); color: #fff; }
+  .mth .ph { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #a35f3c, #7e4529); box-shadow: 0 0 0 2px #f0d58f; font: 700 19px 'Montserrat', sans-serif; }
+  .mth h1 { margin: 0; font: 600 21px/1.2 'Montserrat', sans-serif; }
+  .mth .hs { margin: 1px 0 0; font-size: 12.5px; opacity: .92; }
+  .mth .chip { margin-left: auto; display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 10px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1px #d4b46a; color: #6a5217; font: 800 15px 'Montserrat', sans-serif; }
+  .mth .chip i { font-style: normal; color: #c9a227; }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* TodayCard (oscura, con la foto de las barras) */
+  .dcard { position: relative; overflow: hidden; border-radius: 20px; background: linear-gradient(180deg, rgba(44,35,24,.72), rgba(44,35,24,.9)), url(assets/bars-open.webp) center / cover; color: var(--pd-cream); padding: 16px 18px 14px; }
+  .tk { margin: 0; font: 700 12px/16px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #e3c9a8; }
+  .dcard h2 { margin: 4px 0 2px; font: 700 23px/1.15 'Montserrat', sans-serif; color: #f0e6d6; }
+  .dcard p { margin: 0; font-size: 13px; color: #e3c9a8; }
+  /* Encuentro (blanca), asomando abajo para dar contexto */
+  .enc { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); padding: 12px 16px; }
+  .enc .t { font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .enc h3 { margin: 6px 0 0; font: 700 17px 'Montserrat', sans-serif; }
+  .enc p { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+
+  /* El botón de la casa (premium-btn) */
+  .cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(135deg, var(--btn-a), var(--btn-b)); color: #fff; font: 600 15px 'Geologica', sans-serif; box-shadow: 0 4px 14px rgba(126,69,41,.3), inset 0 1px 0 rgba(255,255,255,.18); white-space: nowrap; }
+  .cta .mi { font-size: 18px; }
+
+  /* ══════════════ A · LA ESCALINATA: mármol claro; siete escalones que suben hacia el +20 ══════════════ */
+  .A { position: relative; background: linear-gradient(180deg, #fffdf8, #f8f2e8); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 18px rgba(150,89,58,.1); padding: 14px 16px 14px; overflow: hidden; }
+  .A .kick { margin: 0; font: 700 13px/1 'Cinzel', serif; letter-spacing: .16em; color: var(--terra); }
+  .A .subt { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; white-space: nowrap; }
+  .A .tag { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 3px; padding: 7px 12px 8px 14px; border-bottom-left-radius: 14px; background: linear-gradient(135deg, #f6e5ad, #e3c063); color: #5a4410; font: 800 15px/1 'Montserrat', sans-serif; box-shadow: inset 1px -1px 0 rgba(255,255,255,.6), -1px 1px 4px rgba(120,90,20,.2); }
+  .A .tag small { font: 700 9.5px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; margin-left: 3px; opacity: .85; }
+  .A .stairs { display: flex; align-items: flex-end; gap: 3px; height: 50px; margin: 14px 0 12px; }
+  .A .st { flex: 1; border-radius: 3px 3px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; font: 700 10px 'Cinzel', serif; }
+  .A .st.done { background: linear-gradient(180deg, #a35f3c, #7e4529); color: rgba(255,255,255,.75); }
+  .A .st.now { background: linear-gradient(180deg, #f3dc94, #d4b46a); color: #5a4410; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #d4b46a, 0 0 12px rgba(212,180,106,.7); }
+  .A .st.next { background: repeating-linear-gradient(135deg, #efe6d8 0 4px, #e8dccb 4px 8px); color: var(--ink-3); }
+  .A .cur { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+  .A .cur .n { margin: 0; font: 600 11px 'Geologica', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .A .cur h4 { margin: 1px 0 0; font: 700 18px/1.2 'Montserrat', sans-serif; }
+  .A .cur p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+  .A .cur .cta { margin-left: auto; }
+  .A .wait h4 { color: var(--ink-2); font-size: 16px; }
+  .A .lock { display: inline-flex; align-items: center; gap: 4px; }
+  .A .lock .mi { font-size: 16px; color: var(--ink-3); }
+  .A .read { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13px; color: #3f6a47; }
+  .A .read .mi { font-size: 17px; }
+
+  /* ══════════════ B · LA COLUMNATA: el terracota del Olimpo; cada sección levanta una columna ══════════════ */
+  .B { position: relative; border-radius: 20px; overflow: hidden; color: var(--pd-cream); background: linear-gradient(180deg, rgba(150,89,58,.9), rgba(110,60,36,.96)), url(assets/bars-open.webp) center / cover; padding: 0 16px 16px; box-shadow: 0 8px 22px rgba(110,60,36,.28); }
+  .B .front { position: relative; height: 46px; margin: 0 -16px; display: grid; place-items: end center; padding-bottom: 7px; }
+  .B .front::before { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 34px; background: linear-gradient(180deg, rgba(240,230,214,.16), rgba(240,230,214,.06)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .B .front::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: rgba(240,230,214,.45); }
+  .B .kick { position: relative; margin: 0; font: 700 12.5px/1 'Cinzel', serif; letter-spacing: .2em; color: var(--pd-cream); }
+  .B .medal { position: absolute; top: 10px; right: 12px; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 35% 30%, #fff3c4, #e2bd4e 55%, #b98f1e); box-shadow: 0 3px 8px rgba(40,20,5,.45), inset 0 0 0 2px rgba(255,255,255,.5), inset 0 0 0 4px rgba(150,110,20,.35); color: #4f3b06; z-index: 2; }
+  .B .medal b { display: block; font: 800 16px/1 'Montserrat', sans-serif; letter-spacing: -.03em; }
+  .B .medal small { display: block; font: 700 7.5px/1 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; margin-top: 1px; }
+  .B .cols { display: flex; justify-content: space-between; gap: 6px; height: 58px; padding: 0 4px; margin-top: 2px; }
+  .B .col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .B .col .cap, .B .col .base { width: 100%; height: 6px; border-radius: 1px; }
+  .B .col .sh { width: 62%; flex: 1; background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgba(0,0,0,.12) 3px 4px); }
+  .B .col.done .cap, .B .col.done .base, .B .col.done .sh { background-color: #f0e6d6; }
+  .B .col.now .cap, .B .col.now .base, .B .col.now .sh { background-color: #e9c96e; box-shadow: 0 0 10px rgba(240,213,143,.8); }
+  .B .col.next .cap, .B .col.next .base, .B .col.next .sh { background-color: transparent; outline: 1px dashed rgba(240,230,214,.4); outline-offset: -1px; background-image: none; }
+  .B .floor { height: 3px; margin: 0 -2px 12px; background: rgba(240,230,214,.45); border-radius: 2px; }
+  .B .subt { margin: 0 0 10px; font-size: 12.5px; color: #e3c9a8; text-align: center; }
+  .B .cur { background: rgba(255,253,248,.96); color: var(--ink); border-radius: 14px; padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .B .cur .n { margin: 0; font: 700 11px 'Cinzel', serif; letter-spacing: .12em; color: var(--terra); }
+  .B .cur h4 { margin: 1px 0 0; font: 700 17px/1.2 'Montserrat', sans-serif; }
+  .B .cur p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+  .B .cur .cta { margin-left: auto; padding: 0 14px; }
+  .B .wait { background: rgba(255,253,248,.12); color: var(--pd-cream); box-shadow: inset 0 0 0 1px rgba(240,230,214,.3); }
+  .B .wait .n { color: #e3c9a8; } .B .wait p { color: #e3c9a8; }
+  .B .wait .mi { font-size: 26px; color: #e3c9a8; }
+
+  /* ══════════════ C · LA ESTELA: piedra clara grabada; números romanos y un sello de lacre ══════════════ */
+  .C { position: relative; border-radius: 6px 6px 18px 18px; background:
+      radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.7), transparent 60%),
+      repeating-linear-gradient(115deg, rgba(120,100,80,.035) 0 2px, transparent 2px 9px),
+      linear-gradient(180deg, #f1ebe1, #e6ddcf);
+    border: 1px solid #d6cab7; box-shadow: inset 0 2px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(120,100,80,.12), 0 6px 18px rgba(80,60,40,.14); padding: 16px 16px 14px; display: grid; grid-template-columns: 38px 1fr; gap: 0 14px; }
+  .C::before { content: ''; position: absolute; left: 8px; right: 8px; top: 6px; height: 1px; background: rgba(120,100,80,.25); }
+  .C .rom { display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px 0 2px; border-right: 1px solid rgba(120,100,80,.25); margin-right: -6px; padding-right: 6px; }
+  .C .r { position: relative; width: 30px; height: 22px; display: grid; place-items: center; font: 700 12px/1 'Cinzel', serif; color: #b3a690; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+  .C .r.done { color: var(--terra); }
+  .C .r.done::after { content: ''; position: absolute; right: -3px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: #5d8a63; }
+  .C .r.now { width: 30px; height: 30px; border-radius: 50%; background: #2c2318; color: #f0d58f; text-shadow: none; box-shadow: 0 0 0 2px #e3c063; }
+  .C .seal { position: absolute; top: -14px; right: -10px; width: 56px; height: 56px; border-radius: 47% 53% 50% 48% / 52% 46% 54% 48%; transform: rotate(-8deg); display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 38% 32%, #f9e6a4, #d9ae3e 50%, #a67a14); box-shadow: 0 3px 8px rgba(60,40,5,.4), inset 0 0 0 3px rgba(255,255,255,.25), inset 0 0 0 6px rgba(140,100,15,.35); color: #4a3605; }
+  .C .seal b { display: block; font: 800 17px/1 'Montserrat', sans-serif; letter-spacing: -.03em; }
+  .C .seal small { display: block; font: 700 8px/1 'Cinzel', serif; letter-spacing: .1em; margin-top: 2px; }
+  .C .kick { margin: 0; font: 700 12px/1 'Cinzel', serif; letter-spacing: .18em; color: var(--ink-2); padding-right: 48px; }
+  .C .subt { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); line-height: 1.35; padding-right: 34px; white-space: nowrap; }
+  .C h4 { margin: 14px 0 0; font: 700 22px/1.15 'Cinzel', serif; letter-spacing: .02em; color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+  .C .tx { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: #4a4238; }
+  .C .ft { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .C .ft .n { font: 600 11px 'Geologica', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .C .lnk { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: #2c2318; color: #f0e6d6; font: 600 14px 'Geologica', sans-serif; border: 0; }
+  .C .lnk .mi { font-size: 18px; color: #f0d58f; }
+  .C .wait h4 { color: #8a7f70; }
+  .C .ok { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #3f6a47; margin-top: 10px; }
+  .C .ok .mi { font-size: 16px; }
+
+  /* ══════════════ D · LA COLUMNATA CON LA FILA DE LA ESCALINATA (ronda 2, pedido de Franco) ══════════════ */
+  .D { position: relative; border-radius: 20px; overflow: hidden; color: var(--pd-cream); background: linear-gradient(180deg, rgba(150,89,58,.9), rgba(110,60,36,.96)), url(assets/bars-open.webp) center / cover; padding: 14px 16px 16px; box-shadow: 0 8px 22px rgba(110,60,36,.28); }
+  .D .kick { margin: 0; font: 700 13px/1 'Cinzel', serif; letter-spacing: .16em; color: var(--pd-cream); }
+  .D .subt { margin: 6px 0 0; font-size: 12.5px; color: #e3c9a8; line-height: 1.35; white-space: nowrap; }
+  .D .tag { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 3px; padding: 7px 12px 8px 14px; border-bottom-left-radius: 14px; background: linear-gradient(135deg, #f6e5ad, #e3c063); color: #5a4410; font: 800 15px/1 'Montserrat', sans-serif; box-shadow: inset 1px -1px 0 rgba(255,255,255,.6), -1px 1px 6px rgba(40,20,5,.35); }
+  .D .tag small { font: 700 9.5px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; margin-left: 3px; opacity: .85; }
+  .D .arch { height: 2px; margin: 14px -2px 0; background: rgba(240,230,214,.45); border-radius: 2px; }
+  .D .cols { display: flex; justify-content: space-between; gap: 5px; height: 74px; padding: 0 2px; }
+  .D .col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .D .col .cap, .D .col .base { width: 100%; height: 6px; border-radius: 1px; }
+  .D .col .sh { position: relative; width: 70%; flex: 1; display: grid; place-items: center; background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgba(0,0,0,.1) 3px 4px); }
+  .D .col .sh b { position: relative; z-index: 1; padding: 2px 0; font: 700 10.5px/1 'Cinzel', serif; letter-spacing: .02em; }
+  .D .col.done .cap, .D .col.done .base, .D .col.done .sh { background-color: #f0e6d6; }
+  .D .col.done .sh b { color: #7e4529; background: #f0e6d6; }
+  .D .col.now .cap, .D .col.now .base, .D .col.now .sh { background-color: #e9c96e; box-shadow: 0 0 10px rgba(240,213,143,.8); }
+  .D .col.now .sh b { color: #4f3b06; background: #e9c96e; font-size: 11.5px; }
+  .D .col.next .cap, .D .col.next .base, .D .col.next .sh { background-color: transparent; outline: 1px dashed rgba(240,230,214,.4); outline-offset: -1px; background-image: none; }
+  .D .col.next .sh b { color: rgba(240,230,214,.5); }
+  .D .floor { height: 3px; margin: 0 -2px 14px; background: rgba(240,230,214,.45); border-radius: 2px; }
+  .D .cur { background: rgba(255,253,248,.96); color: var(--ink); border-radius: 14px; padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .D .cur .n { margin: 0; font: 700 11px 'Cinzel', serif; letter-spacing: .12em; color: var(--terra); }
+  .D .cur h4 { margin: 1px 0 0; font: 700 17px/1.2 'Montserrat', sans-serif; }
+  .D .cur p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+  .D .cur .cta { margin-left: auto; padding: 0 14px; }
+  .D .wait { background: rgba(255,253,248,.12); color: var(--pd-cream); box-shadow: inset 0 0 0 1px rgba(240,230,214,.3); }
+  .D .wait .n { color: #e3c9a8; } .D .wait p { color: #e3c9a8; }
+  .D .wait .mi { font-size: 26px; color: #e3c9a8; }
+
+  /* Terminado (las tres) */
+  .fin-msg { font-size: 13.5px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="nav">
+  <div class="row"><span class="ctl" id="cv"></span><span class="ctl" id="cs"></span><span class="ctl" id="cw"></span></div>
+  <div class="row" style="color:#6b6459">Mi Templo de Juan, que pagó su primera membresía hace 9 días. La tarjeta va debajo de la de hoy. Tocá los estados para ver cómo cambia.</div>
+</div>
+<div id="stage"></div>
+<div class="notes" id="notes"></div>
+<script>
+const SECC = [
+  ['Tu app', 'Cómo reservar, el QR al llegar y el registro del día.'],
+  ['Cómo es una clase', 'Una hora y cuatro bloques: qué se hace en cada uno.'],
+  ['Tu semana', 'Por qué cada día y cada semana cambia lo que entrenás.'],
+  ['Las rutas', 'Siempre hay una versión del ejercicio que podés hacer.'],
+  ['Los formatos', 'AMRAP, EMOM, Tabata: cómo se juega cada bloque.'],
+  ['Tus músculos', 'Tocá el cuerpo y mirá qué trabaja cada ejercicio.'],
+  ['El Aura y la comunidad', 'Cómo se suma, el Olimpo, el Ágora y los encuentros.'],
+]
+const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
+/* done = secciones leídas; ready = la siguiente ya está habilitada (hizo la clase) */
+const STATES = {
+  p1: { label: 'Recién pagó (paso 1)', done: 0, ready: true },
+  p4: { label: 'Paso 4 listo para leer', done: 3, ready: true },
+  wait: { label: 'Leyó la 4, espera su próxima clase', done: 4, ready: false },
+  fin: { label: 'Terminó las 7 (se ve una vez)', done: 7, ready: false },
+}
+const V = {
+  A: ['A · La escalinata', 'Mármol claro. Siete escalones que suben; la etiqueta dorada del +20 cuelga del borde.'],
+  B: ['B · La columnata', 'El terracota del Olimpo. Cada sección leída levanta una columna del templo; el +20 es una medalla.'],
+  C: ['C · La estela', 'Piedra grabada. Los siete pasos en números romanos y el +20 como sello de lacre.'],
+  D: ['D · La columnata (ronda 2)', 'La B con la fila de la A (EL COMIENZO + la etiqueta +20 que cuelga del borde) y el número romano de cada paso inscrito en su columna.'],
+}
+let cur = { v: 'D', s: 'p4', w: '390' }
+
+function kind(i, d) { return i < d.done ? 'done' : (i === d.done && d.ready ? 'now' : 'next') }
+
+function cardA(d) {
+  const steps = SECC.map((_, i) => `<span class="st ${kind(i, d)}" style="height:${34 + i * 11}%">${ROM[i]}</span>`).join('')
+  let foot
+  if (d.done === 7) foot = `<div class="cur"><div><p class="n">Completaste las 7</p><h4>Ya sabés lo básico</h4><p class="fin-msg">Sumaste <b>+20 de Aura</b>. Todo queda en el Oráculo para volver a leer.</p></div></div>`
+  else if (d.ready) { const [t, x] = SECC[d.done]; foot = `<div class="cur"><div><p class="n">Paso ${d.done + 1} de 7</p><h4>${t}</h4><p>${x}</p></div><button class="cta">Leer</button></div>` }
+  else { const [t] = SECC[d.done]; foot = `<div class="cur wait" style="display:block"><p class="read"><i class="mi">check_circle</i>Leíste ${SECC[d.done - 1][0]}</p><p class="n">Paso ${d.done + 1} de 7</p><h4 class="lock"><i class="mi">lock</i>${t}</h4><p>Se abre después de tu próxima clase.</p></div>` }
+  return `<div class="A"><span class="tag">${d.done === 7 ? '<i class="mi" style="font-size:16px">check</i>+20' : '+20'}<small>Aura</small></span><p class="kick">EL COMIENZO</p><p class="subt">Conceptos para entrenar en El Templo</p><div class="stairs">${steps}</div>${foot}</div>`
+}
+
+function cardB(d) {
+  const cols = SECC.map((_, i) => `<span class="col ${kind(i, d)}"><i class="cap"></i><i class="sh"></i><i class="base"></i></span>`).join('')
+  let foot
+  if (d.done === 7) foot = `<div class="cur"><div><p class="n">EL TEMPLO ESTÁ EN PIE</p><h4>Ya sabés lo básico</h4><p class="fin-msg">Sumaste <b>+20 de Aura</b>. Todo queda en el Oráculo para volver a leer.</p></div></div>`
+  else if (d.ready) { const [t, x] = SECC[d.done]; foot = `<div class="cur"><div><p class="n">PASO ${ROM[d.done]} · DE VII</p><h4>${t}</h4><p>${x}</p></div><button class="cta">Leer</button></div>` }
+  else { const [t] = SECC[d.done]; foot = `<div class="cur wait"><i class="mi">lock</i><div><p class="n">PASO ${ROM[d.done]} · DE VII</p><h4>${t}</h4><p>Se abre después de tu próxima clase.</p></div></div>` }
+  return `<div class="B"><span class="medal"><span><b>${d.done === 7 ? '<i class="mi" style="font-size:22px">check</i>' : '+20'}</b><small>Aura</small></span></span><div class="front"><p class="kick">EL COMIENZO</p></div><div class="cols">${cols}</div><div class="floor"></div><p class="subt">Conceptos para entrenar en El Templo</p>${foot}</div>`
+}
+
+function cardC(d) {
+  const rom = ROM.map((r, i) => `<span class="r ${kind(i, d)}">${r}</span>`).join('')
+  let main
+  if (d.done === 7) main = `<h4>Ya sabés lo básico</h4><p class="tx">Sumaste <b>+20 de Aura</b>. Todo queda en el Oráculo para volver a leer.</p>`
+  else if (d.ready) { const [t, x] = SECC[d.done]; main = `<h4>${t}</h4><p class="tx">${x}</p><div class="ft"><span class="n">Paso ${d.done + 1} de 7</span><button class="lnk">Leer <i class="mi">arrow_forward</i></button></div>` }
+  else { const [t] = SECC[d.done]; main = `<span class="ok"><i class="mi">check_circle</i>Leíste ${SECC[d.done - 1][0]}</span><div class="wait"><h4 style="margin-top:6px">${t}</h4></div><p class="tx">Se abre después de tu próxima clase.</p><div class="ft"><span class="n">Paso ${d.done + 1} de 7</span></div>` }
+  return `<div class="C"><span class="seal"><span><b>${d.done === 7 ? '<i class="mi" style="font-size:24px">check</i>' : '+20'}</b><small>AURA</small></span></span><div class="rom">${rom}</div><div><p class="kick">EL COMIENZO</p><p class="subt">Conceptos para entrenar en El Templo</p>${main}</div></div>`
+}
+
+function cardD(d) {
+  const cols = SECC.map((_, i) => `<span class="col ${kind(i, d)}"><i class="cap"></i><span class="sh"><b>${ROM[i]}</b></span><i class="base"></i></span>`).join('')
+  let foot
+  if (d.done === 7) foot = `<div class="cur"><div><p class="n">EL TEMPLO ESTÁ EN PIE</p><h4>Ya sabés lo básico</h4><p class="fin-msg">Sumaste <b>+20 de Aura</b>. Todo queda en el Oráculo para volver a leer.</p></div></div>`
+  else if (d.ready) { const [t, x] = SECC[d.done]; foot = `<div class="cur"><div><p class="n">PASO ${ROM[d.done]} · DE VII</p><h4>${t}</h4><p>${x}</p></div><button class="cta">Leer</button></div>` }
+  else { const [t] = SECC[d.done]; foot = `<div class="cur wait"><i class="mi">lock</i><div><p class="n">PASO ${ROM[d.done]} · DE VII</p><h4>${t}</h4><p>Se abre después de tu próxima clase.</p></div></div>` }
+  return `<div class="D"><span class="tag">${d.done === 7 ? '<i class="mi" style="font-size:16px">check</i>+20' : '+20'}<small>Aura</small></span><p class="kick">EL COMIENZO</p><p class="subt">Conceptos para entrenar en El Templo</p><div class="arch"></div><div class="cols">${cols}</div><div class="floor"></div>${foot}</div>`
+}
+
+const CARDS = { A: cardA, B: cardB, C: cardC, D: cardD }
+const TABS = [['Mi Templo', 'account_balance'], ['Ágora', 'groups'], ['Entrenar', null], ['Reservas', 'event_available'], ['Oráculo', 'auto_stories']]
+function phone(v, s, w) {
+  const d = STATES[s]
+  return `<div class="phone w${w}">
+    <div class="sb"><span>9:41</span><span><i class="mi">signal_cellular_alt</i><i class="mi">wifi</i><i class="mi">battery_full</i></span></div>
+    <div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="grow"></span><span class="ib"><i class="mi">notifications_none</i></span><span class="ib"><i class="mi">person</i></span></div>
+    <div class="pg"><div class="mth"><span class="ph">J</span><div><h1>Juan</h1><p class="hs">Nuevo en El Templo</p></div><span class="chip"><i>✦</i>35</span></div>
+      <div class="body">
+        <div class="dcard"><p class="tk">Hoy · miércoles 10</p><h2>Tu clase de las 19:00</h2><p>Mario Bravo · Profe Nacho</p></div>
+        ${CARDS[v](d)}
+        <div class="enc"><span class="t">Próximo encuentro</span><h3>Caminata a la costanera</h3><p>Sábado 13 · 9:00</p></div>
+      </div></div>
+    <div class="tb">${TABS.map(([n, ic]) => `<span class="t${n === 'Mi Templo' ? ' on' : ''}"><span class="ic">${ic ? `<i class="mi">${ic}</i>` : `<img src="assets/entrenar.svg" alt="" />`}</span>${n}</span>`).join('')}</div>
+    <div class="safe"><i></i></div></div>`
+}
+
+function render() {
+  const vs = cur.v === 'all' ? ['A', 'B', 'C'] : cur.v === 'BD' ? ['B', 'D'] : [cur.v]
+  document.getElementById('stage').innerHTML = vs.map((v) => `<div class="colx"><h3>${V[v][0]}</h3><p class="sub">${V[v][1]}</p>${phone(v, cur.s, cur.w)}</div>`).join('')
+  const btn = (k, val, txt) => `<button class="${cur[k] === val ? 'on' : ''}" onclick="cur.${k}='${val}';sync()">${txt}</button>`
+  document.getElementById('cv').innerHTML = 'Dirección: ' + btn('v', 'all', 'Las tres de la ronda 1') + btn('v', 'BD', 'B y D lado a lado') + ['A', 'B', 'C', 'D'].map((v) => btn('v', v, V[v][0])).join('')
+  document.getElementById('cs').innerHTML = 'Estado: ' + Object.entries(STATES).map(([k, x]) => btn('s', k, x.label)).join('')
+  document.getElementById('cw').innerHTML = 'Ancho: ' + btn('w', '390', '390') + btn('w', '360', '360')
+}
+function sync() { location.hash = `v=${cur.v}&s=${cur.s}&w=${cur.w}${document.body.classList.contains('cap') ? '&cap=1' : ''}`; render() }
+function fromHash() { const h = new URLSearchParams(location.hash.slice(1)); for (const k of ['v', 's', 'w']) if (h.get(k)) cur[k] = h.get(k); document.body.classList.toggle('cap', h.get('cap') === '1'); render() }
+window.addEventListener('hashchange', fromHash)
+fromHash()
+document.getElementById('notes').innerHTML = `<p><b>Fijo en las tres:</b> título EL COMIENZO, subtítulo "Conceptos para entrenar en El Templo", +20 de Aura en el borde superior derecho, una sección a la vez (la siguiente se ve con candado hasta la próxima clase), y el cierre que se ve una sola vez cuando termina las 7. "Leer" abre la sección en el formato de láminas de "Empezá acá".</p>`
+</script>
+</body>
+</html>

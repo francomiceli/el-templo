@@ -63,8 +63,8 @@ Sumado por Franco el 2026-11-30 (D-17); AUR-04 el 2026-12-01. Van en la fase 220
 - [ ] **ACC-01**: El profe ve, en el detalle de la clase, a los anotados agrupados por accionable
 - [ ] **ACC-02**: Cada grupo muestra una indicación concreta de qué hacer
 - [ ] **ACC-03**: Un alumno puede aparecer en más de un grupo
-- [ ] **ACC-04**: La primera versión incluye los grupos: sesión de prueba, nuevo en su primer mes de membresía, lesión o registro negativo, vuelve tras ausencia, cumpleaños o aniversario hoy
-- [ ] **ACC-05**: Gerencia puede editar el texto de la indicación de cada grupo (a confirmar en el discuss)
+- [ ] **ACC-04**: La primera versión incluye los grupos: sesión de prueba, nuevo en su primer mes de membresía, molestia o mal día (registro del día; sin registrar lesiones, 222 D-08), vuelve tras ausencia (14 días o más), cumpleaños o aniversario
+- [ ] **ACC-05**: Gerencia puede editar el texto de la indicación de cada grupo (confirmado en el discuss de la 222, 2026-12-03)
 
 ## Para más adelante
 

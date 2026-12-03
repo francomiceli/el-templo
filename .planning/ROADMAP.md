@@ -1514,6 +1514,7 @@ Plans:
 **Plans:** 12/12 plans complete
 
 Plans:
+
 - [x] 219.1-01-PLAN.md — API: línea de base, migración 0367 (historial y columnas del perfil) y registro de tenancy
 - [x] 219.1-02-PLAN.md — API: consentimiento, corte y menores en la regla de visibilidad y en todas sus lecturas
 - [x] 219.1-03-PLAN.md — API: ruta del pop-up, historial desde Perfil, estado en /me y gates
@@ -1542,6 +1543,7 @@ Plans:
 **Plans:** 8/8 plans complete (ejecutada el 2026-11-30; el 08 corrió antes del 07). Falta el UAT de Franco (`220-UAT.md`): nadie vio todavía la pantalla en un teléfono. Discuss cerrado 2026-11-30 (`220-CONTEXT.md`). Sketch 042 elegido por Franco el 2026-11-30: variante D (Tu plan en terracota, sin título). UI-SPEC: `220-UI-SPEC.md`. Solo app, sin migración
 
 Plans:
+
 - [x] 220-01-PLAN.md — App: línea de base, textos y resumen del plan compartido (Planes lo usa)
 - [x] 220-02-PLAN.md — App: lógica pura de la barra (botones, botón activo, punto unificado, apertura automática) y portada registrada siempre
 - [x] 220-03-PLAN.md — App: modelo puro de la tarjeta de planes, un test por estado
@@ -1584,18 +1586,64 @@ Plans:
 
 ### Phase 222: Accionables para el profe
 
-**Fuera del milestone Comunidad 2** (Franco, 2026-12-01, milestone D-18): se hace después de publicar 218 a 221 en las tiendas. No planificar hasta entonces.
+**Fuera del milestone Comunidad 2** (Franco, 2026-12-01, milestone D-18). Se discutió el 2026-12-03, cuando Comunidad 2 ya estaba en producción. Contexto en `phases/222-accionables-para-el-profe/222-CONTEXT.md`. El discuss separó la parte de la app en la 222.1.
 
 **Goal**: En cada clase el profe ve qué hacer y con quién, en lugar de una lista de alumnos con etiquetas sueltas
-**Depends on**: nada del lado de la app. Requiere el discuss en profundidad sobre los grupos, con `.planning/comunidad-2/research/accionables-profes-buenas-practicas.md`
+**Depends on**: nada. Es admin + API y sale con deploy, sin tiendas.
 **Requirements**: ACC-01, ACC-02, ACC-03, ACC-04, ACC-05
 **Success Criteria**:
 
-1. El detalle de la clase agrupa a los anotados por accionable y cada grupo dice qué hacer
-2. Una persona en sesión de prueba aparece con la indicación de no exigirle la sesión completa y darle ejercicios específicos
-3. Un alumno en su primer mes de membresía aparece como nuevo, contado desde su primera membresía paga y no desde la creación de la cuenta
-4. Un alumno puede estar en dos grupos a la vez y se ven ambos
-5. Los datos de salud que se muestran son los que el profe ya puede ver hoy
+1. El detalle de la clase agrupa a los anotados en cinco grupos con su texto (línea de contexto y tres viñetas), en este orden: Sesión de prueba, Para celebrar, Nuevo, Vuelve tras ausencia, Molestia o mal día, y "El resto" al final
+2. Una persona de prueba aparece con la indicación de no exigirle el bloque completo y darle ejercicios para que muestre su fuerza
+3. Un alumno nuevo se cuenta desde su primera membresía paga (30 días), no desde la creación de la cuenta, y se ve en qué día y en qué clase va
+4. Un alumno puede estar en dos grupos a la vez y aparece en los dos
+5. Los datos de salud que se muestran son los que cada rol ya puede ver hoy: "Molestia o mal día" solo lo ven profes y dueños
+6. Gerencia edita los textos desde el admin y puede volver al original. El profe oculta las viñetas y la preferencia se le guarda
+
+**Plans:** 8 planes, en secuencia (planificado el 2026-12-03; reglas en `222-EJECUTORES.md`, decisiones en `222-DECISIONES-PLANIFICADOR.md`)
+
+Plans:
+**Wave 1**
+
+- [ ] 222-01-PLAN.md — Contrato de tipos, textos por defecto (D-11) y reglas puras de los cinco grupos, con tests unit
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 222-02-PLAN.md — Textos por gimnasio en `tenant_settings` y rutas de gerencia (leer, guardar, volver al original)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 222-03-PLAN.md — Preferencia "Ocultar viñetas" por profe: migración 0375, `PUT /preference` y campo en `/auth/me`
+- [ ] 222-04-PLAN.md — Datos de cada alumno en lote (primera paga, Wellhub, pruebas, asistencia anterior, registro del día) y `buildAccionables`
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 222-05-PLAN.md — Grupos en las dos rutas del diálogo (hoy y futura), gate de rol del registro del día y test HTTP
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 222-06-PLAN.md — Admin: tipos, clientes, util puro de los bloques y componente `AccionableGroup.vue`
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 222-07-PLAN.md — Admin: `SlotDetailDialog` por grupos en las dos vistas, botón de viñetas y limpieza de etiquetas
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 222-08-PLAN.md — Admin: pantalla "Accionables del profe" para gerencia y UAT de la fase
+
+### Phase 222.1: El comienzo
+
+**Separada de la 222 en su discuss** (Franco, 2026-12-03). Contexto en `phases/222.1-el-comienzo/222.1-CONTEXT.md`. Diseño: sketch 052 D.
+
+**Goal**: El alumno nuevo aprende lo básico de El Templo de a un paso por clase, desde una tarjeta en Mi Templo que no se va hasta que termina
+**Depends on**: el contenido de las secciones nuevas, escrito por Claude y revisado por Franco antes de programar. Sale con build a tiendas. Le suma a la 222 el dato "El comienzo N de 7".
+**Success Criteria**:
+
+1. Quien paga su primera membresía ve en Mi Templo la tarjeta "El comienzo" con la sección I lista para leer y el +20 de Aura arriba a la derecha
+2. Cada sección se habilita después de una clase más (contada desde la primera paga) y solo si leyó la anterior; nunca hay más de una pendiente
+3. Al leer la séptima suma +20 de Aura una sola vez, ve el cierre una vez y la tarjeta desaparece
+4. Las secciones nuevas (Tu app, Tu semana, Las rutas, Los formatos, El Aura y la comunidad) están en la Guía para cualquier alumno
+5. El día del lanzamiento la ven los nuevos y los que estén en sus primeros 30 días de paga
 
 **Plans:** sin planificar
-

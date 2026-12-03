@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 053 · La lista de la clase por accionables</title>
+<style>
+  @font-face { font-family: 'Material Icons'; font-weight: 400; src: url(../052-el-comienzo/assets/fonts/material-icons.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(../052-el-comienzo/assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  * { box-sizing: border-box; }
+  /* El admin usa Roboto de Quasar; acá la del sistema */
+  body { margin: 0; padding-top: 92px; background: #8d8478; font-family: Roboto, 'Segoe UI', system-ui, sans-serif; color: #1d1d1d; font-size: 14px; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; white-space: nowrap; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; vertical-align: middle; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font: 12.5px system-ui, sans-serif; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .row + .row { margin-top: 8px; }
+  .ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: #6b6459; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; cursor: pointer; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  #stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; padding: 20px 12px 40px; }
+  .colx > h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; color: #fff; }
+  .colx > p.sub { margin: 0 auto 12px; font: 12px/1.4 system-ui; color: #f2ede5; text-align: center; max-width: 480px; min-height: 34px; }
+  body.cap { padding-top: 0; } body.cap #nav { display: none; }
+  body.cap #stage { flex-wrap: nowrap; justify-content: flex-start; padding: 16px 18px; }
+
+  /* ───────── El diálogo (q-card 500 px) ───────── */
+  .dlg { position: relative; width: 500px; background: #fff; border-radius: 4px; box-shadow: 0 8px 30px rgba(0,0,0,.35); overflow: hidden; }
+  .dlg .x { position: absolute; top: 10px; right: 10px; color: #757575; }
+  .hd { padding: 16px 16px 10px; border-bottom: 1px solid #eee; }
+  .hd h2 { margin: 0; font: 500 20px/1.3 Roboto, system-ui; }
+  .hd p { margin: 2px 0 0; color: #757575; font-size: 14px; }
+  .hd .cnt { margin-top: 6px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: #5f584d; white-space: nowrap; }
+  .scroll { max-height: 1140px; overflow: hidden; }
+  .ft { padding: 8px 12px; border-top: 1px solid #eee; text-align: right; } .ft span { color: #96593a; font-weight: 500; font-size: 14px; text-transform: uppercase; padding: 8px; }
+
+  /* Fila de alumno (q-item) */
+  .it { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; }
+  .it.ok { background: #e8f5e9; }
+  .it .av { color: #c8c8c8; font-size: 28px; } .it.ok .av { color: #21ba45; }
+  .it .nm { flex: 1; min-width: 0; }
+  .it .nm b { font-weight: 400; color: #1d1d1d; border-bottom: 1px dotted #b9b0a4; }
+  .it .why { display: block; margin-top: 1px; font-size: 12.5px; color: #4a443b; }
+  .it .cap { display: block; font-size: 12px; color: #9e9e9e; }
+  .it .side { display: flex; gap: 2px; color: #96593a; }
+  .bd { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 500; line-height: 16px; vertical-align: 1px; }
+  .bd.seg-o { background: #e8f5e9; color: #2e7d32; } .bd.seg-r { background: #fff3e0; color: #b26a00; }
+  .bd.ven { background: #fdecea; color: #b3261e; } .bd.wh { background: #e85d2a; color: #fff; } .bd.aura { background: #f6efdc; color: #6a5217; }
+
+  /* Colores de grupo: paleta cálida, sin azul */
+  .g-prueba { --g: #c98a1b; --gt: #fbf1dd; } .g-celebrar { --g: #b8901f; --gt: #faf4df; } .g-nuevo { --g: #96593a; --gt: #f6ece4; }
+  .g-vuelve { --g: #6b7f5a; --gt: #eef2ea; } .g-molestia { --g: #b34a4a; --gt: #fbeceb; } .g-resto { --g: #9e9e9e; --gt: #f5f5f5; }
+
+  /* ══════ A · LA FICHA: cada grupo es un bloque con banda de color y las tres cosas siempre a la vista ══════ */
+  .A .grp { margin: 10px 12px; border: 1px solid #ece6dd; border-left: 4px solid var(--g); border-radius: 6px; overflow: hidden; }
+  .A .gh { background: var(--gt); padding: 9px 12px 10px; }
+  .A .gh .t { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--g); }
+  .A .gh .t i.n { font-style: normal; margin-left: auto; min-width: 22px; height: 22px; border-radius: 11px; background: var(--g); color: #fff; font-size: 12px; display: grid; place-items: center; }
+  .A .gh .ctx { margin: 3px 0 4px; font-size: 13px; color: #3d3732; }
+  .A .gh ul { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.45; color: #3d3732; }
+  .A .gh li { margin: 2px 0; } .A .gh li b { color: #1d1d1d; }
+  .A .grp .it { padding: 6px 12px; border-top: 1px solid #f1ece4; }
+  .A .grp.g-resto .gh .ctx, .A .grp.g-resto ul { display: none; }
+  .tgl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; color: #96593a; font-size: 12.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; cursor: pointer; }
+  .tgl .mi { font-size: 17px; text-transform: none; }
+  .hb .A .gh ul { display: none; } .hb .A .gh .ctx { margin-bottom: 0; }
+
+  /* ══════ B · EL RENGLÓN: cada grupo es un título con su línea; las tres cosas se abren con "Qué hacer" ══════ */
+  .B .gh { display: flex; align-items: center; gap: 8px; padding: 14px 16px 4px; }
+  .B .gh .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--g); flex: none; }
+  .B .gh .t { font: 700 12px/1 Roboto, system-ui; letter-spacing: .08em; text-transform: uppercase; color: var(--g); }
+  .B .gh .n { color: #9e9e9e; font-size: 12px; }
+  .B .gh .tg { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 500; color: #96593a; }
+  .B .gh .tg .mi { font-size: 18px; }
+  .B .ctx { margin: 0 16px 2px 34px; font-size: 13px; color: #5f584d; }
+  .B .how { margin: 4px 16px 6px 34px; padding: 8px 10px; background: var(--gt); border-radius: 6px; font-size: 12.5px; line-height: 1.45; color: #3d3732; }
+  .B .how p { margin: 2px 0; } .B .how b { color: var(--g); }
+  .B .grp .it { padding-left: 24px; }
+  .B .grp + .grp { border-top: 1px solid #f1ece4; }
+
+  /* ══════ C · EL MOMENTO: arriba, una chuleta con los tres momentos de la clase; abajo, los grupos sin texto ══════ */
+  .C .ch { margin: 12px 12px 4px; border-radius: 8px; background: #2c2318; color: #f0e6d6; padding: 12px 12px 10px; }
+  .C .ch .k { margin: 0 0 8px; font: 700 11px/1 'Cinzel', serif; letter-spacing: .16em; color: #e3c9a8; }
+  .C .mo { display: grid; grid-template-columns: 22px 1fr; gap: 2px 8px; padding: 6px 0; border-top: 1px solid rgba(240,230,214,.15); }
+  .C .mo:first-of-type { border-top: 0; }
+  .C .mo .mi { font-size: 18px; color: #e3c9a8; margin-top: 1px; }
+  .C .mo h5 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #e3c9a8; }
+  .C .mo p { grid-column: 2; margin: 1px 0 0; font-size: 12.5px; line-height: 1.4; }
+  .C .mo p i { font-style: normal; display: inline-block; padding: 0 5px; margin-right: 4px; border-radius: 3px; font-size: 11px; font-weight: 600; color: #fff; background: var(--g); }
+  .C .gh { display: flex; align-items: center; gap: 8px; padding: 12px 16px 2px; }
+  .C .gh .t { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; background: var(--g); color: #fff; font-size: 12px; font-weight: 600; }
+  .C .gh .ctx { font-size: 12.5px; color: #757575; }
+  .C .grp .it { padding-left: 20px; }
+</style>
+</head>
+<body>
+<div id="nav">
+  <div class="row"><span class="ctl" id="cv"></span><span class="ctl" id="cr"></span></div>
+  <div class="row" style="color:#6b6459">Martes 9 · 19:00 · Mario Bravo. Juan está en dos grupos (nuevo y mal día) y aparece en los dos. Con el rol de recepción, "Molestia o mal día" no se ve.</div>
+</div>
+<div id="stage"></div>
+<script>
+const G = [
+  { k: 'prueba', name: 'Sesión de prueba', icon: 'waving_hand', ctx: 'Es su primera vez en El Templo.',
+    b: [['Al llegar', 'preguntale qué lo trae, si tiene alguna lesión o dolor y si entrenó antes.'], ['Si le falta entrenamiento', 'no le exijas el bloque completo: dale ejercicios para que muestre su fuerza y vaya entendiendo su cuerpo.'], ['Al terminar', 'preguntale cómo se sintió.']],
+    p: [['Sofía Gómez', '34 años', 0], ['Martín López', '2.ª prueba', 0]] },
+  { k: 'celebrar', name: 'Para celebrar', icon: 'celebration', ctx: 'Hay algo para festejar.',
+    b: [['Al llegar', 'saludalo por su cumpleaños o su aniversario en El Templo.'], ['Durante la clase', 'que el grupo se entere: una mención o un aplauso al empezar.'], ['Al terminar', 'regalale Aura desde la lista.']],
+    p: [['Lucía Fernández', '🎂 cumple 34 hoy', 1, 'seg-o', 'Óptima'], ['Martín Ruiz', '🎉 1 año en El Templo', 1, 'seg-r', 'Regular']] },
+  { k: 'nuevo', name: 'Nuevo', icon: 'person_add', ctx: 'Está en su primer mes en El Templo.',
+    b: [['Al llegar', 'saludalo por su nombre y preguntale cómo viene con las clases.'], ['Durante la clase', 'asegurate de que entienda la mecánica: qué bloque toca, qué formato es y qué versión del ejercicio le conviene.'], ['Al terminar', 'recordale que en la app tiene "El comienzo" para seguir aprendiendo.']],
+    p: [['Juan Pérez', 'día 9 · 3.ª clase · El comienzo 3 de 7', 1]] },
+  { k: 'vuelve', name: 'Vuelve tras ausencia', icon: 'replay', ctx: 'Volvió después de una pausa.',
+    b: [['Al llegar', 'dale la bienvenida y preguntale por qué paró, sin reproche.'], ['Durante la clase', 'que arranque más suave: menos carga o una versión más simple del ejercicio.'], ['Al terminar', 'preguntale cómo se sintió y animalo a reservar la próxima.']],
+    p: [['Pedro Díaz', 'volvió después de 18 días', 0, 'seg-r', 'Regular', 'ven', '3 Venc']] },
+  { k: 'molestia', name: 'Molestia o mal día', icon: 'healing', coachOnly: true, ctx: 'Hoy no viene al 100 %.',
+    b: [['Al llegar', 'preguntale cómo está la zona o cómo se siente.'], ['Durante la clase', 'dale una versión que no cargue la zona, o bajale la intensidad si durmió mal o tiene poca energía.'], ['Al terminar', 'preguntale cómo terminó.']],
+    p: [['Marta López', 'molestia moderada en hombros (hace 2 días)', 1, 'seg-o', 'Óptima'], ['Juan Pérez', 'durmió mal (hoy)', 1]] },
+  { k: 'resto', name: 'El resto', icon: 'group', ctx: '', b: [],
+    p: [['Ana Torres', '', 1, 'seg-o', 'Óptima', 'aura', '✦ 42'], ['Carla Medina', '', 0, 'seg-o', 'Óptima', 'wh', 'Wellhub'], ['Diego Sosa', '', 1, 'seg-r', 'Regular', 'ven', '7 Venc']] },
+]
+const V = {
+  A: ['A · La ficha', 'Cada grupo es un bloque con banda de color y las tres cosas a la vista. Ronda 2: arriba, «Ocultar viñetas» deja solo la línea de contexto y se guarda por profe.'],
+  B: ['B · El renglón', 'Cada grupo es un título con su línea de contexto. Las tres cosas se abren con "Qué hacer" (en la captura, abierto el primero).'],
+  C: ['C · El momento', 'Arriba, una chuleta oscura ordenada por momento de la clase (al llegar / durante / al terminar) que junta lo de todos los grupos. Abajo, los grupos solo con su etiqueta.'],
+}
+let cur = { v: 'A', r: 'profe', b: 'ver' }
+const esc = (s) => s
+
+function row(p) {
+  const [n, why, ok, c1, t1, c2, t2] = p
+  const tags = (c1 ? `<span class="bd ${c1}">${t1}</span>` : '') + (c2 ? `<span class="bd ${c2}">${t2}</span>` : '')
+  return `<div class="it ${ok ? 'ok' : ''}"><i class="mi av">${ok ? 'check_circle' : 'radio_button_unchecked'}</i><div class="nm"><b>${n}</b>${tags}${why ? `<span class="why">${why}</span>` : ''}<span class="cap">${ok ? '18:52' : 'Reservado'}</span></div><span class="side">${ok ? '<i class="mi" style="color:#bdbdbd">undo</i>' : '<i class="mi">how_to_reg</i>'}<i class="mi" style="color:#bdbdbd">more_vert</i></span></div>`
+}
+const groups = () => G.filter((g) => !(g.coachOnly && cur.r === 'recepcion'))
+const total = () => new Set(G.flatMap((g) => g.p.map((p) => p[0]))).size
+
+function bodyA() {
+  return groups().map((g) => `<div class="grp g-${g.k}"><div class="gh"><div class="t"><i class="mi" style="font-size:18px">${g.icon}</i>${g.name}<i class="n">${g.p.length}</i></div>${g.ctx ? `<p class="ctx">${g.ctx}</p><ul>${g.b.map(([h, t]) => `<li><b>${h}</b>, ${t}</li>`).join('')}</ul>` : ''}</div>${g.p.map(row).join('')}</div>`).join('')
+}
+function bodyB() {
+  return groups().map((g, i) => `<div class="grp g-${g.k}"><div class="gh"><span class="dot"></span><span class="t">${g.name}</span><span class="n">${g.p.length}</span>${g.b.length ? `<span class="tg">Qué hacer<i class="mi">${i === 0 ? 'visibility_off' : 'visibility'}</i></span>` : ''}</div>${g.ctx ? `<p class="ctx">${g.ctx}</p>` : ''}${i === 0 && g.b.length ? `<div class="how">${g.b.map(([h, t]) => `<p><b>${h}</b>, ${t}</p>`).join('')}</div>` : ''}${g.p.map(row).join('')}</div>`).join('')
+}
+function bodyC() {
+  const gs = groups().filter((g) => g.b.length)
+  const mom = [['login', 'Al llegar', 0], ['fitness_center', 'Durante la clase', 1], ['flag', 'Al terminar', 2]]
+  const ch = `<div class="ch"><p class="k">EN ESTA CLASE</p>${mom.map(([ic, h, j]) => `<div class="mo"><i class="mi">${ic}</i><h5>${h}</h5>${gs.map((g) => `<p class="g-${g.k}"><i>${g.name}</i>${g.b[j][0] !== h ? `<b>${g.b[j][0]}:</b> ` : ''}${g.b[j][1]}</p>`).join('')}</div>`).join('')}</div>`
+  return ch + groups().map((g) => `<div class="grp g-${g.k}"><div class="gh"><span class="t"><i class="mi" style="font-size:15px">${g.icon}</i>${g.name} · ${g.p.length}</span>${g.ctx ? `<span class="ctx">${g.ctx}</span>` : ''}</div>${g.p.map(row).join('')}</div>`).join('')
+}
+const BODY = { A: bodyA, B: bodyB, C: bodyC }
+function dlg(v) {
+  return `<div class="dlg ${v}"><i class="mi x">close</i><div class="hd"><h2>Entrenamiento</h2><p>Martes 9 dic · 19:00 · Profe Nacho</p><div class="cnt"><span><b>${total()}</b> anotados</span><span><b>6</b> presentes</span><span>Mario Bravo</span>${v === 'A' ? `<span class="tgl" onclick="cur.b=cur.b==='ver'?'ocultas':'ver';sync()"><i class="mi">${cur.b === 'ver' ? 'visibility_off' : 'visibility'}</i>${cur.b === 'ver' ? 'Ocultar viñetas' : 'Mostrar viñetas'}</span>` : ''}</div></div><div class="scroll">${BODY[v]()}</div><div class="ft"><span>Cerrar</span></div></div>`
+}
+function render() {
+  const vs = cur.v === 'all' ? ['A', 'B', 'C'] : [cur.v]
+  document.body.classList.toggle('hb', cur.b === 'ocultas'); document.getElementById('stage').innerHTML = vs.map((v) => `<div class="colx"><h3>${V[v][0]}</h3><p class="sub">${V[v][1]}</p>${dlg(v)}</div>`).join('')
+  const btn = (k, val, txt) => `<button class="${cur[k] === val ? 'on' : ''}" onclick="cur.${k}='${val}';sync()">${txt}</button>`
+  document.getElementById('cv').innerHTML = 'Dirección: ' + btn('v', 'all', 'Las tres') + ['A', 'B', 'C'].map((v) => btn('v', v, V[v][0])).join('')
+  document.getElementById('cr').innerHTML = 'Rol: ' + btn('r', 'profe', 'Profe') + btn('r', 'recepcion', 'Recepción')
+}
+function sync() { location.hash = `v=${cur.v}&r=${cur.r}&b=${cur.b}${document.body.classList.contains('cap') ? '&cap=1' : ''}`; render() }
+function fromHash() { const h = new URLSearchParams(location.hash.slice(1)); for (const k of ['v', 'r', 'b']) if (h.get(k)) cur[k] = h.get(k); document.body.classList.toggle('cap', h.get('cap') === '1'); render() }
+window.addEventListener('hashchange', fromHash)
+fromHash()
+</script>
+</body>
+</html>
