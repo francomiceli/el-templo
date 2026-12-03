@@ -276,6 +276,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: modo de pago en Deudas + nota de ejercicio, redeploy tras CI rojo por un test de tenancy (paths-filter, 2026-12-03)
 // deploy: Egresos + Resultado por sede + Excel de recategorizaciones, redeploy tras CI rojo de egresos-identidades (paths-filter, 2026-11-13)
 // deploy: forzar build del admin tras el CI rojo del hotfix de renovación fin de mes (tests de prorrateo, paths-filter, 2026-10-30)
 // deploy: fase 213 estiramiento, redeploy tras CI rojo por 3 tests del API (paths-filter, 2026-11-12)

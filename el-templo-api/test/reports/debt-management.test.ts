@@ -385,7 +385,12 @@ describe("Gestión de deudas — PATCH management + filtros del listado", () => 
     const [row] = await app.db
       .select()
       .from(schema.debtManagement)
-      .where(eq(schema.debtManagement.balanceId, balanceId));
+      .where(
+        and(
+          tenantWhere(schema.debtManagement, TEMPLO_CTX),
+          eq(schema.debtManagement.balanceId, balanceId),
+        ),
+      );
     // Ningún PATCH válido llegó: la gestión ni siquiera se creó.
     expect(row).toBeUndefined();
   });
