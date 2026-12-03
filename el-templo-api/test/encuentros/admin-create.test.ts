@@ -1565,6 +1565,7 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
     expect(rows[0].showGoingCount).toBe(true);
     expect(rows[0].linkUrl).toBeNull();
     expect(rows[0].linkLabel).toBeNull();
+    expect(rows[0].linkPremium).toBe(false);
   });
 
   it("(m2) sin cupo, showGoingCount false se guarda en todas las fechas", async () => {
@@ -1732,6 +1733,38 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
       showGoingCount: false,
       linkUrl: "https://venti.com.ar/evento",
       linkLabel: "Entradas",
+      linkPremium: false,
     });
+  });
+
+  it("(m12) el botón destacado se guarda en cada fecha y sale en el detalle del admin", async () => {
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          linkUrl: "https://venti.com.ar/evento",
+          linkPremium: true,
+          dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)],
+        },
+        tz,
+      ),
+    );
+
+    for (const row of rows) expect(row.linkPremium).toBe(true);
+    const res = await get(owner, `${BASE}/${rows[0].id}`);
+    expect(res.json()).toMatchObject({ linkPremium: true });
+  });
+
+  it("(m13) linkPremium que no es un booleano es 400", async () => {
+    const res = await post(owner, {
+      ...validCreateBody(
+        branchA,
+        { linkUrl: "https://venti.com.ar/evento" },
+        tz,
+      ),
+      linkPremium: "si",
+    });
+
+    expect(res.statusCode).toBe(400);
   });
 });

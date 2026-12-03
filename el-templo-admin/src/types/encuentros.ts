@@ -39,6 +39,8 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   /** Enlace externo (solo https) y texto de su botón. */
   linkUrl: string | null;
   linkLabel: string | null;
+  /** true: el botón del enlace se ve oscuro ("destacado"). */
+  linkPremium: boolean;
   /** false: los alumnos ven las caras y "van" sin el número. Con cupo siempre true. */
   showGoingCount: boolean;
   coverKind: CoverKind;
@@ -72,6 +74,8 @@ export interface CreateEncuentroBody {
   linkUrl?: string | null;
   /** Opcional, hasta 40. Vacío: el alumno ve "Comprar entradas". */
   linkLabel?: string | null;
+  /** Botón del enlace destacado (oscuro). Por defecto false: claro. */
+  linkPremium?: boolean;
   /** Solo sin cupo: con cupo el servidor guarda true. */
   showGoingCount?: boolean;
   mode: EncuentroMode;
@@ -110,6 +114,7 @@ export type UpdateEncuentroBody = Partial<
     | 'whatToBring'
     | 'linkUrl'
     | 'linkLabel'
+    | 'linkPremium'
     | 'showGoingCount'
     | 'startTime'
     | 'arrivalTime'

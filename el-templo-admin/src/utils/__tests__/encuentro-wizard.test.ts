@@ -26,6 +26,7 @@ import {
   placeLabelOf,
   previewInputs,
   previewLinkLabel,
+  effectiveLinkPremium,
   hasLinkButton,
   linkButtonLabel,
   reconcileDatesWithSchedule,
@@ -111,6 +112,7 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     whatToBring: null,
     linkUrl: null,
     linkLabel: null,
+    linkPremium: false,
     showGoingCount: true,
     coverKind: 'dibujo',
     coverKey: 'luces',
@@ -694,6 +696,7 @@ describe('mostrar cuántos van y enlace externo', () => {
     expect(form.showGoingCount).toBe(true);
     expect(form.linkUrl).toBe('');
     expect(form.linkLabel).toBe('');
+    expect(form.linkPremium).toBe(false);
   });
 
   it('el alta sin tocar nada manda showGoingCount true y enlace null', () => {
@@ -701,6 +704,43 @@ describe('mostrar cuántos van y enlace externo', () => {
     expect(body.showGoingCount).toBe(true);
     expect(body.linkUrl).toBeNull();
     expect(body.linkLabel).toBeNull();
+    expect(body.linkPremium).toBe(false);
+  });
+
+  it('el alta con enlace manda el botón destacado tal como quedó el interruptor', () => {
+    const link = { linkUrl: 'https://venti.com.ar/evento/1' };
+    expect(toCreateBody(filled({ ...link, linkPremium: true })).linkPremium).toBe(true);
+    expect(toCreateBody(filled({ ...link, linkPremium: false })).linkPremium).toBe(false);
+  });
+
+  it('sin enlace el destacado no viaja prendido, aunque el interruptor haya quedado así', () => {
+    expect(toCreateBody(filled({ linkUrl: '  ', linkPremium: true })).linkPremium).toBe(false);
+    expect(effectiveLinkPremium({ linkUrl: '', linkPremium: true })).toBe(false);
+    expect(effectiveLinkPremium({ linkUrl: 'https://venti.com.ar/x', linkPremium: true })).toBe(
+      true
+    );
+  });
+
+  it('formFromDetail trae el botón destacado', () => {
+    const on = formFromDetail(detail({ linkUrl: 'https://venti.com.ar/x', linkPremium: true }));
+    expect(on.linkPremium).toBe(true);
+    expect(formFromDetail(detail()).linkPremium).toBe(false);
+  });
+
+  it('toUpdateBody manda linkPremium solo si cambió', () => {
+    const initial = formFromDetail(detail({ linkUrl: 'https://venti.com.ar/x' }));
+    expect(toUpdateBody(initial, { ...initial, linkPremium: true })).toEqual({ linkPremium: true });
+    expect(toUpdateBody(initial, { ...initial })).toEqual({});
+    const dark = formFromDetail(detail({ linkUrl: 'https://venti.com.ar/x', linkPremium: true }));
+    expect(toUpdateBody(dark, { ...dark, linkPremium: false })).toEqual({ linkPremium: false });
+  });
+
+  it('toUpdateBody: quitar el enlace de un botón destacado manda el enlace en null y apaga el destacado', () => {
+    const dark = formFromDetail(detail({ linkUrl: 'https://venti.com.ar/x', linkPremium: true }));
+    expect(toUpdateBody(dark, { ...dark, linkUrl: '', linkPremium: false })).toEqual({
+      linkUrl: null,
+      linkPremium: false,
+    });
   });
 
   it('el alta sin cupo y con el interruptor apagado manda showGoingCount false', () => {
@@ -949,7 +989,8 @@ describe('vista previa (pasos 6 y 7)', () => {
   it('previewInputs: el botón del enlace de la tarjeta solo con un enlace https válido (2026-12-03)', () => {
     expect(previewInputs(filled(), CTX).linkLabel).toBeNull();
     expect(
-      previewInputs(filled({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' }), CTX).linkLabel
+      previewInputs(filled({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' }), CTX)
+        .linkLabel
     ).toBe('Entradas');
     // Sin texto: el mismo texto por defecto que usa la app.
     expect(previewInputs(filled({ linkUrl: ' https://venti.com.ar/x ' }), CTX).linkLabel).toBe(
@@ -957,8 +998,17 @@ describe('vista previa (pasos 6 y 7)', () => {
     );
     // Texto escrito pero sin enlace, o con un enlace que no es https: la app no dibuja el botón.
     expect(previewLinkLabel({ linkUrl: '', linkLabel: 'Entradas' })).toBeNull();
-    expect(previewLinkLabel({ linkUrl: 'http://venti.com.ar/x', linkLabel: 'Entradas' })).toBeNull();
+    expect(
+      previewLinkLabel({ linkUrl: 'http://venti.com.ar/x', linkLabel: 'Entradas' })
+    ).toBeNull();
     expect(previewLinkLabel({ linkUrl: 'no es un enlace', linkLabel: '' })).toBeNull();
+  });
+
+  it('previewInputs: el botón del enlace va destacado solo con enlace y el interruptor prendido', () => {
+    const link = { linkUrl: 'https://venti.com.ar/x' };
+    expect(previewInputs(filled({ ...link, linkPremium: true }), CTX).linkPremium).toBe(true);
+    expect(previewInputs(filled(link), CTX).linkPremium).toBe(false);
+    expect(previewInputs(filled({ linkPremium: true }), CTX).linkPremium).toBe(false);
   });
 
   it('previewInputs: el número de la ficha del botón solo en Asisto con Aura mayor a 0 (220.1 y sketch 047)', () => {

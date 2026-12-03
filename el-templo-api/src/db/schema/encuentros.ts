@@ -80,6 +80,8 @@ export const encuentros = mysqlTable(
     // Migración 0371: enlace externo (solo https) y texto del botón.
     linkUrl: varchar("link_url", { length: 500 }),
     linkLabel: varchar("link_label", { length: 40 }),
+    // Migración 0372: true = el botón del enlace se ve oscuro ("destacado").
+    linkPremium: boolean("link_premium").default(false).notNull(),
     coverKind: mysqlEnum("cover_kind", ["dibujo", "foto"])
       .default("dibujo")
       .notNull(),

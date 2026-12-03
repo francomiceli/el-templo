@@ -68,20 +68,23 @@
         outlined
         @update:model-value="(v) => emit('patch', { linkLabel: String(v ?? '') })"
       />
+      <q-toggle
+        :model-value="form.linkPremium"
+        :label="COPY.fields.linkPremiumToggle"
+        color="primary"
+        @update:model-value="(v) => emit('patch', { linkPremium: v === true })"
+      />
+      <p class="enc-step__help">{{ COPY.fields.linkPremiumHelp }}</p>
       <div>
         <p class="enc-step__preview-label">{{ COPY.fields.linkPreviewLabel }}</p>
-        <!-- Copia del botón de la app (EncuentroPage .enc-link-btn: pd-cta + pd-cta-secondary-light). Dibujo. -->
-        <span class="enc-link-preview" aria-hidden="true">
+        <!-- Copia del botón de la app (EncuentroLinkButton), claro o destacado según el interruptor. Dibujo. -->
+        <span
+          class="enc-link-preview"
+          :class="form.linkPremium ? 'enc-link-preview--premium' : 'enc-link-preview--light'"
+          aria-hidden="true"
+        >
           {{ linkButtonLabel(form) }}
-          <q-icon name="open_in_new" size="18px" />
-        </span>
-      </div>
-      <div>
-        <p class="enc-step__preview-label">{{ COPY.fields.linkCardPreviewLabel }}</p>
-        <!-- Copia del botón oscuro de la tarjeta de la app (EncuentroCard .enc-card__link-btn). Dibujo. -->
-        <span class="enc-link-card-preview" aria-hidden="true">
-          {{ linkButtonLabel(form) }}
-          <q-icon name="open_in_new" size="26px" />
+          <q-icon name="open_in_new" size="16px" />
         </span>
       </div>
     </template>
@@ -118,7 +121,7 @@ const emit = defineEmits<{
 const linkOn = ref(hasLinkButton(props.form));
 function onLinkToggle(on: boolean): void {
   linkOn.value = on;
-  if (!on) emit('patch', { linkUrl: '', linkLabel: '' });
+  if (!on) emit('patch', { linkUrl: '', linkLabel: '', linkPremium: false });
 }
 </script>
 
@@ -143,29 +146,14 @@ function onLinkToggle(on: boolean): void {
   }
 }
 
-// Botón secundario claro de la app (pd-cta-secondary-light), con los valores copiados: el admin no
-// comparte las variables de la app.
+// El botón del enlace de la app, en sus dos aspectos (los mixins copian los valores de la app).
 .enc-link-preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  max-width: 358px;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 1.5px solid #96593a;
-  border-radius: 10px;
-  background: #fff;
-  color: #96593a;
-  font-family: 'Geologica', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-}
+  &--light {
+    @include enc-app-link-light;
+  }
 
-// Botón oscuro de la tarjeta (ancho de la tarjeta de la app menos sus 16 de aire a cada lado).
-.enc-link-card-preview {
-  @include enc-app-link-dark;
-  max-width: 326px;
+  &--premium {
+    @include enc-app-link-dark;
+  }
 }
 </style>

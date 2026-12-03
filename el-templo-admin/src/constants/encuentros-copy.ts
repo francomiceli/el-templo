@@ -116,9 +116,11 @@ export const ENCUENTROS_ADMIN_COPY = {
     whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
     linkToggle: 'Agregar un botón con un enlace',
     linkToggleHelp:
-      'Por ejemplo, para comprar entradas. El alumno lo ve en la página del encuentro y, cuando ya está anotado, también en la tarjeta.',
-    linkPreviewLabel: 'Así ve el botón el alumno en la página del encuentro',
-    linkCardPreviewLabel: 'Y así en la tarjeta, cuando ya está anotado',
+      'Por ejemplo, para comprar entradas. El alumno lo ve recién cuando se anota: aparece en el lugar del botón "Voy", en la tarjeta y en la página del encuentro.',
+    linkPremiumToggle: 'Botón destacado',
+    linkPremiumHelp:
+      'Se ve oscuro, como la tarjeta de arriba de Mi Templo. Apagado se ve claro, con el borde terracota.',
+    linkPreviewLabel: 'Así ve el botón el alumno cuando ya está anotado',
     linkDefaultLabel: 'Comprar entradas',
     link: 'Enlace',
     linkPlaceholder: 'https://',
@@ -264,7 +266,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     noDate: 'Falta la fecha',
     attend: 'Voy',
     seeAllInfo: 'Ver toda la información',
-    linkNote: 'El botón del enlace aparece en la tarjeta cuando el alumno ya está anotado.',
+    linkNote: 'Cuando el alumno se anota, en el lugar de "Voy" aparece este botón:',
   },
 
   // Navegación

@@ -677,6 +677,7 @@ describe("lecturas del alumno — mostrar cuántos van y enlace externo", () => 
     expect(view.showGoingCount).toBe(true);
     expect(view.linkUrl).toBeNull();
     expect(view.linkLabel).toBeNull();
+    expect(view.linkPremium).toBe(false);
   });
 
   it("(m2) sin cupo y con el número oculto lo devuelve false, en el detalle y en /next, sin esconder los datos", async () => {
@@ -745,6 +746,21 @@ describe("lecturas del alumno — mostrar cuántos van y enlace externo", () => 
     expect(view.linkUrl).toBe("https://venti.com.ar/evento/9");
     expect(view.linkLabel).toBe("Entradas");
     expect(card?.linkUrl).toBe("https://venti.com.ar/evento/9");
+    expect(view.linkPremium).toBe(false);
+  });
+
+  it("(m5b) el botón destacado sale en el detalle y en /next", async () => {
+    const seed = await seedEncuentro(app, {
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkPremium: true,
+    });
+    const viewer = await newMember();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+    const card = await next(viewer.token);
+
+    expect(view.linkPremium).toBe(true);
+    expect(card?.linkPremium).toBe(true);
   });
 
   it("(m6) un enlace que no es https (fila vieja o escrita a mano) no sale al alumno", async () => {

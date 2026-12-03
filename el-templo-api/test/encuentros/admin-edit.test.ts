@@ -1534,6 +1534,29 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect(row.linkLabel).toBeNull();
   });
 
+  it("(m2b) el botón destacado se prende y se apaga en UNA fecha, sin tocar el enlace", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 11)],
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Entradas",
+    });
+    const id = encuentroIds[0];
+
+    const on = await patch(owner, id, { linkPremium: true });
+
+    expect(on.statusCode).toBe(200);
+    expect(on.json()).toMatchObject({ linkPremium: true });
+    const edited = await encuentroRow(id);
+    expect(edited.linkPremium).toBe(true);
+    expect(edited.linkUrl).toBe("https://venti.com.ar/evento/9");
+    expect((await encuentroRow(encuentroIds[1])).linkPremium).toBe(false);
+
+    const off = await patch(owner, id, { linkPremium: false });
+
+    expect(off.statusCode).toBe(200);
+    expect((await encuentroRow(id)).linkPremium).toBe(false);
+  });
+
   it("(m3) http://, texto de 41 letras o URL inválida dan 400 y no cambian nada", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       linkUrl: "https://venti.com.ar/evento/9",
@@ -1626,11 +1649,12 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect((await encuentroRow(id)).showGoingCount).toBe(true);
   });
 
-  it("(m9) sumar fechas copia el número oculto y el enlace", async () => {
+  it("(m9) sumar fechas copia el número oculto, el enlace y el botón destacado", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       showGoingCount: false,
       linkUrl: "https://venti.com.ar/evento/9",
       linkLabel: "Entradas",
+      linkPremium: true,
     });
 
     const res = await addDatesReq(owner, encuentroIds[0], [
@@ -1643,5 +1667,6 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect(copy.showGoingCount).toBe(false);
     expect(copy.linkUrl).toBe("https://venti.com.ar/evento/9");
     expect(copy.linkLabel).toBe("Entradas");
+    expect(copy.linkPremium).toBe(true);
   });
 });

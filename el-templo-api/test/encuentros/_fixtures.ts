@@ -239,6 +239,8 @@ export interface SeedEncuentroOpts {
   showGoingCount?: boolean;
   linkUrl?: string | null;
   linkLabel?: string | null;
+  /** Migración 0372: por defecto false (botón claro). */
+  linkPremium?: boolean;
 }
 
 /**
@@ -285,6 +287,7 @@ export async function seedEncuentro(
           showGoingCount: opts.showGoingCount ?? true,
           linkUrl: opts.linkUrl ?? null,
           linkLabel: opts.linkLabel ?? null,
+          linkPremium: opts.linkPremium ?? false,
           scopeBranchIds: opts.scopeBranchIds ?? [branch.id],
           country: opts.country ?? "AR",
           timezone,

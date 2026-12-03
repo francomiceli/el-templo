@@ -61,6 +61,8 @@ export interface WizardForm {
   linkUrl: string;
   /** Texto del botón del enlace ("" = "Comprar entradas"). */
   linkLabel: string;
+  /** Botón del enlace destacado (oscuro, como la card de arriba de Mi Templo). Apagado: claro. */
+  linkPremium: boolean;
   mode: EncuentroMode;
   /** Horario de Reservas (solo reservable). */
   scheduleId: number | null;
@@ -114,6 +116,7 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     whatToBring: '',
     linkUrl: '',
     linkLabel: '',
+    linkPremium: false,
     mode: 'asisto',
     scheduleId: null,
     scheduleDayOfWeek: null,
@@ -154,6 +157,7 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     whatToBring: detail.whatToBring ?? '',
     linkUrl: detail.linkUrl ?? '',
     linkLabel: detail.linkLabel ?? '',
+    linkPremium: detail.linkPremium,
     mode: detail.mode,
     scheduleId: detail.scheduleId,
     scheduleDayOfWeek: detail.scheduleDayOfWeek,
@@ -498,6 +502,11 @@ export function linkButtonLabel(form: Pick<WizardForm, 'linkLabel'>): string {
 }
 
 /** El interruptor del botón arranca prendido si el encuentro ya tiene enlace o texto cargados. */
+/** "Destacado" solo vale con un enlace cargado: sin enlace se manda (y se compara) apagado. */
+export function effectiveLinkPremium(form: Pick<WizardForm, 'linkUrl' | 'linkPremium'>): boolean {
+  return form.linkUrl.trim() !== '' && form.linkPremium;
+}
+
 export function hasLinkButton(form: Pick<WizardForm, 'linkUrl' | 'linkLabel'>): boolean {
   return form.linkUrl.trim() !== '' || form.linkLabel.trim() !== '';
 }
@@ -654,6 +663,7 @@ export function toCreateBody(form: WizardForm, ctx: WizardContext = {}): CreateE
     whatToBring: textOrNull(form.whatToBring),
     linkUrl: textOrNull(form.linkUrl),
     linkLabel: textOrNull(form.linkLabel),
+    linkPremium: effectiveLinkPremium(form),
     mode: form.mode,
     scheduleId: reservable ? form.scheduleId : null,
     capacity: effectiveCapacity(form),
@@ -692,6 +702,9 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
   }
   if (textOrNull(form.linkLabel) !== textOrNull(initial.linkLabel)) {
     body.linkLabel = textOrNull(form.linkLabel);
+  }
+  if (effectiveLinkPremium(form) !== effectiveLinkPremium(initial)) {
+    body.linkPremium = effectiveLinkPremium(form);
   }
 
   const newDate = form.dates[0];
@@ -805,10 +818,12 @@ export interface PreviewInputs {
    */
   auraBackdrop: number | null;
   /**
-   * Texto del botón del enlace externo que el alumno ve en la tarjeta cuando ya está anotado (espejo de
-   * `cardLinkButton` de la app), o null si el encuentro no tiene un enlace https válido.
+   * Texto del botón del enlace externo que el alumno ve, ya anotado, en el lugar de "Voy" (espejo de
+   * `goingLinkButton` de la app), o null si el encuentro no tiene un enlace https válido.
    */
   linkLabel: string | null;
+  /** Ese botón va destacado (oscuro) o claro. */
+  linkPremium: boolean;
 }
 
 /** El botón del enlace solo se dibuja con un enlace cargado y válido (https), igual que en la app. */
@@ -835,6 +850,7 @@ export function previewInputs(form: WizardForm, ctx: WizardContext = {}): Previe
     datesCount: dates.length,
     auraBackdrop: previewAuraBackdrop(form),
     linkLabel: previewLinkLabel(form),
+    linkPremium: effectiveLinkPremium(form),
   };
 }
 

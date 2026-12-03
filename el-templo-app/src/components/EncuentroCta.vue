@@ -105,7 +105,11 @@ const props = withDefaults(
   { wide: false, invite: false, encuentroId: null },
 )
 
-const emit = defineEmits<{ attend: [] }>()
+const emit = defineEmits<{
+  attend: []
+  /** Cada cambio de fase: quien lo envuelve (EncuentroAttend) sabe así cuándo terminó el festejo. */
+  phase: [phase: CtaPhase]
+}>()
 
 /** Con la última chispa: la marca "✦N" entra a los 560 ms y la chispa termina a los 1.230 ms. */
 const REWARD_WITH_MARK_MS = 1230
@@ -169,6 +173,7 @@ function enter(next: CtaPhase): void {
   if (next === phase.value) return
   clearTimer()
   phase.value = next
+  emit('phase', next)
   animDone = false
   inviting.value = false
   if (next !== 'reward' && next !== 'leave') return

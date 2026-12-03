@@ -97,31 +97,45 @@ $enc-font-strong: 'Montserrat', 'Geologica', sans-serif;
   }
 }
 
-// Dibujo del botón OSCURO del enlace externo, como sale en la tarjeta del encuentro de la app cuando el
-// alumno ya está anotado (app: `pd-cta(44px)` + `pd-cta-dark`, el look de la card de hoy). Valores copiados:
-// el admin no comparte las variables de la app. Lo usan la vista previa de la tarjeta y el paso "Qué".
-@mixin enc-app-link-dark {
+// Dibujo del botón del enlace externo de la app (EncuentroLinkButton), el que el alumno ve en el lugar de
+// "Voy" cuando ya está anotado. Dos aspectos, a elección del admin: claro (`pd-cta-secondary-light`) y
+// destacado (`pd-cta-dark`, el look de la card de hoy). Valores copiados: el admin no comparte las variables
+// de la app. Lo usan la vista previa de la tarjeta y el paso "Qué".
+@mixin enc-app-link-base {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 6px;
   box-sizing: border-box;
+  max-width: 100%;
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 14px;
   overflow: hidden;
-  border: 1.5px solid transparent;
   border-radius: 10px;
+  font-family: $enc-font-text;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+@mixin enc-app-link-light {
+  @include enc-app-link-base;
+  border: 1.5px solid #96593a;
+  background: #fff;
+  color: #96593a;
+}
+
+@mixin enc-app-link-dark {
+  @include enc-app-link-base;
+  border: 1.5px solid transparent;
   background:
     linear-gradient(#2c2318, #2c2318) padding-box,
     linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%)
       border-box;
   box-shadow: 0 6px 16px rgba(44, 35, 24, 0.22);
   color: #f0e6d6;
-  font-family: $enc-font-text;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
 
   .q-icon {
     color: #e3c9a8;

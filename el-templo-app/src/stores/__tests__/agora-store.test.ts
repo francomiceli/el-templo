@@ -41,6 +41,7 @@ function encuentro(id: number, over: Partial<MemberEncuentro> = {}): MemberEncue
     whatToBring: null,
     linkUrl: null,
     linkLabel: null,
+    linkPremium: false,
     showGoingCount: true,
     cover: { kind: 'dibujo', key: null, url: null },
     date: '2026-12-19',

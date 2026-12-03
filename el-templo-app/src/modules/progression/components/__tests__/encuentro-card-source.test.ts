@@ -67,11 +67,13 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     }
   })
 
-  it('asisto y vas son UN solo EncuentroCta (no se desmonta al confirmar)', () => {
-    const tag = openingTag(CARD.template, '<EncuentroCta')
+  it('asisto y vas son UN solo EncuentroAttend (el botón no se desmonta al confirmar)', () => {
+    const tag = openingTag(CARD.template, '<EncuentroAttend')
     expect(tag).toContain(`v-if="state === 'asisto' || state === 'vas'"`)
-    expect(CARD.template.match(/<EncuentroCta\b/g) ?? []).toHaveLength(1)
-    expect(CARD.script).toMatch(/import EncuentroCta from 'src\/components\/EncuentroCta\.vue'/)
+    expect(CARD.template.match(/<EncuentroAttend\b/g) ?? []).toHaveLength(1)
+    expect(CARD.script).toMatch(
+      /import EncuentroAttend from 'src\/components\/EncuentroAttend\.vue'/,
+    )
     // La pastilla vieja de "Vas" ya no existe.
     expect(CARD.template).not.toContain('ENCUENTROS_COPY.going')
     expect(CARD.template).not.toContain(`state === 'vas'" class="enc-card__pill`)
@@ -84,7 +86,7 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     expect(CARD.script).toMatch(
       /import \{[^}]*\basistoAuraBackdrop\b[^}]*\} from 'src\/utils\/encuentro-view'/,
     )
-    const tag = openingTag(CARD.template, '<EncuentroCta')
+    const tag = openingTag(CARD.template, '<EncuentroAttend')
     expect(tag).toContain(':label="ENCUENTROS_COPY.attend"')
     expect(tag).toContain(':aura="auraBackdrop"')
     expect(tag).toContain(':earned="encuentro.viewer.auraEarned"')
@@ -97,15 +99,15 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
   it('el nombre accesible dice la palabra y el Aura (attendWithAura con "Voy") y, anotado, goingWithAura', () => {
     expect(CARD.script).toContain('attendWithAura(ENCUENTROS_COPY.attend, auraBackdrop.value)')
     expect(CARD.script).toContain('goingWithAura(props.encuentro.viewer.auraEarned)')
-    expect(openingTag(CARD.template, '<EncuentroCta')).toContain(':ariaLabel="ctaAriaLabel"')
+    expect(openingTag(CARD.template, '<EncuentroAttend')).toContain(':ariaLabel="ctaAriaLabel"')
   })
 
   it('no hay :loading en ese botón: solo "Lista de espera" lo conserva', () => {
-    const cta = openingTag(CARD.template, '<EncuentroCta')
+    const cta = openingTag(CARD.template, '<EncuentroAttend')
     expect(cta).not.toContain('loading')
     const buttons = CARD.template.match(/<q-btn\b[^>]*>/g) ?? []
-    // "Lista de espera", "Reservar" y el botón del enlace externo.
-    expect(buttons).toHaveLength(3)
+    // "Lista de espera" y "Reservar" (el botón del enlace es EncuentroLinkButton, no un q-btn).
+    expect(buttons).toHaveLength(2)
     const loading = buttons.filter((tag) => tag.includes(':loading="busy"'))
     expect(loading).toHaveLength(1)
     expect(loading[0]).toContain('ENCUENTROS_COPY.waitlistCard')
@@ -120,7 +122,7 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
   })
 
   it('el botón va después del contador', () => {
-    expect(inOrder(CARD.template, ['class="enc-card__counter"', '<EncuentroCta'])).toBe(true)
+    expect(inOrder(CARD.template, ['class="enc-card__counter"', '<EncuentroAttend'])).toBe(true)
   })
 
   it('no mide el layout desde JavaScript', () => {
@@ -344,47 +346,98 @@ describe('EncuentroCard: "Ver toda la información" (lectura del .vue)', () => {
 })
 
 describe('EncuentroCard: botón del enlace externo para quien ya está anotado (lectura del .vue)', () => {
-  it('el botón sale solo con `goingLink`, que arma cardLinkButton con el estado del botón', () => {
-    expect(openingTag(CARD.template, 'class="enc-card__link"')).toContain('v-if="goingLink"')
-    expect(CARD.script).toContain('cardLinkButton(props.encuentro, state.value)')
+  it('`goingLink` sale de goingLinkButton con el estado del botón (null si no está anotado)', () => {
+    expect(CARD.script).toContain('goingLinkButton(props.encuentro, state.value)')
     expect(CARD.script).toMatch(
-      /import \{[^}]*\bcardLinkButton\b[^}]*\} from 'src\/utils\/encuentro-view'/,
+      /import \{[^}]*\bgoingLinkButton\b[^}]*\} from 'src\/utils\/encuentro-view'/,
     )
   })
 
-  it('lleva el texto del enlace, abre en el navegador con openExternal y no abre la tarjeta', () => {
-    const tag = openingTag(CARD.template, 'class="enc-card__link-btn"')
-    expect(tag.startsWith('<q-btn')).toBe(true)
+  it('en "Voy" / "Vas" el enlace va al MISMO lugar del botón: se lo pasa a EncuentroAttend', () => {
+    const tag = openingTag(CARD.template, '<EncuentroAttend')
+    expect(tag).toContain(':link="goingLink"')
+    expect(tag).toContain('class="enc-card__attend"')
+    expect(CARD.script).toMatch(
+      /import EncuentroAttend from 'src\/components\/EncuentroAttend\.vue'/,
+    )
+  })
+
+  it('en "Reservado" con enlace, el botón del enlace ocupa el lugar de la pastilla', () => {
+    const tag = openingTag(CARD.template, '<EncuentroLinkButton')
+    expect(tag).toContain(`v-else-if="state === 'reservado' && goingLink"`)
+    expect(tag).toContain('class="enc-card__attend"')
     expect(tag).toContain(':label="goingLink.label"')
-    expect(tag).toContain('icon-right="open_in_new"')
-    expect(tag).toContain('@click.stop="openExternal(goingLink.url)"')
-    expect(tag).not.toContain('loading')
-    expect(CARD.script).toMatch(/import \{ openExternal \} from 'src\/utils\/open-external'/)
-    // La URL nunca se arma ni se abre a mano en la tarjeta.
+    expect(tag).toContain(':url="goingLink.url"')
+    expect(tag).toContain(':premium="goingLink.premium"')
+    // Sin enlace sigue la pastilla "Reservado", después de esa rama.
+    expect(
+      inOrder(CARD.template, [
+        '<EncuentroLinkButton',
+        `v-else-if="state === 'reservado'" class="enc-card__pill`,
+      ]),
+    ).toBe(true)
+  })
+
+  it('ya no hay un renglón aparte para el enlace bajo el pie, ni se abre la URL a mano', () => {
+    expect(CARD.template).not.toContain('enc-card__link')
+    expect(CARD.style).not.toContain('&__link')
+    expect(CARD.script).not.toContain('openExternal')
     expect(CARD.script).not.toContain('window.open')
     expect(CARD.template).not.toContain('window.open')
+    // El botón del enlace vive adentro del pie, después del contador.
+    const foot = CARD.template.slice(CARD.template.indexOf('class="enc-card__foot"'))
+    expect(
+      inOrder(foot, ['class="enc-card__counter"', '<EncuentroAttend', '<EncuentroLinkButton']),
+    ).toBe(true)
   })
 
-  it('va en un renglón propio después del pie (no aprieta las caras ni el contador)', () => {
-    expect(inOrder(CARD.template, ['class="enc-card__foot"', 'class="enc-card__link"'])).toBe(true)
-    // El pie se cierra antes de que empiece el renglón del enlace: el botón no vive adentro del pie.
-    const from = CARD.template.indexOf('class="enc-card__foot"')
-    const row = CARD.template.indexOf('<div v-if="goingLink" class="enc-card__link">')
-    expect(row).toBeGreaterThan(from)
-    const foot = CARD.template.slice(from, row)
-    expect(foot.trimEnd().endsWith('</div>')).toBe(true)
-    expect(foot).not.toContain('goingLink')
-    expect(foot).not.toContain('open_in_new')
+  it('con enlace el pie es un solo renglón: se arma de derecha a izquierda y lo que no entra queda fuera de la vista', () => {
+    expect(openingTag(CARD.template, 'class="enc-card__foot"')).toContain(
+      `:class="{ 'enc-card__foot--link': goingLink !== null }"`,
+    )
+    const foot = styleBlock('&__foot--link {')
+    expect(foot).toContain('flex-direction: row-reverse')
+    expect(foot).toContain('height: 64px')
+    expect(foot).toContain('overflow: hidden')
+    // El segundo renglón empieza 20 px más abajo: fuera de los 12 px de relleno del pie.
+    expect(foot).toContain('gap: 20px 0')
+    // El pie base sigue con wrap: el renglón escondido existe gracias a eso.
+    expect(styleBlock('&__foot {')).toContain('flex-wrap: wrap')
   })
 
-  it('es un botón oscuro de 44 px a lo ancho (el look de la card de hoy), sin dorado', () => {
-    const btn = styleBlock('&__link-btn {')
-    expect(btn).toContain('@include pd-cta(44px)')
-    expect(btn).toContain('@include pd-cta-dark')
-    expect(btn).not.toContain('pd-cta-secondary-light')
-    expect(btn).not.toContain('width')
-    expect(styleBlock('&__link {')).toContain('padding: 0 16px 12px')
-    expect(btn).not.toMatch(/blue|azul|gold|aura/i)
+  it('contador y botón van en un grupo que solo dibuja caja con enlace: es la pieza que nunca se va', () => {
+    expect(
+      inOrder(CARD.template, [
+        'class="enc-card__faces"',
+        '<div class="enc-card__main">',
+        'class="enc-card__counter"',
+        '<EncuentroAttend',
+      ]),
+    ).toBe(true)
+    expect(styleBlock('&__main {')).toContain('display: contents')
+    const main = styleBlock('&__foot--link &__main {')
+    expect(main).toContain('order: 1')
+    expect(main).toContain('display: flex')
+    expect(main).toContain('max-width: 100%')
+    // El contador no se aprieta; el botón sí (su texto se corta con puntos suspensivos).
+    expect(styleBlock('&__foot--link &__counter {')).toContain('flex: 0 0 auto')
+    const attend = styleBlock('&__foot--link &__attend {')
+    expect(attend).toContain('flex: 0 1 auto')
+    expect(attend).toContain('min-width: 0')
+  })
+
+  it('las caras son las únicas que pueden irse, enteras y de izquierda a derecha, sin medir nada', () => {
+    expect(styleBlock('&__foot--link &__faces {')).toContain('display: contents')
+    // El bloque entero, con sus reglas anidadas (`styleBlock` corta en la primera llave de cierre).
+    const faceAt = CARD.style.indexOf('&__foot--link &__face {')
+    expect(faceAt).toBeGreaterThanOrEqual(0)
+    const face = CARD.style.slice(faceAt, CARD.style.indexOf('&__cta {', faceAt))
+    expect(face).toContain('order: 2')
+    expect(face).toContain('flex: none')
+    expect(face).toMatch(/&:nth-last-child\(2\) \{\s*order: 3/)
+    expect(face).toMatch(/&:nth-last-child\(3\) \{\s*order: 4/)
+    expect(face).toMatch(/&:last-child \{\s*margin-right: 12px/)
+    expect(CARD.script).not.toMatch(/getBoundingClientRect|offsetWidth|clientWidth|ResizeObserver/)
   })
 
   it('pd-cta-dark: superficie oscura, texto crema, borde degradé y la línea luminosa quieta (sin destello)', () => {

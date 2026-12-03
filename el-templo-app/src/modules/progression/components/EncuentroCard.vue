@@ -8,7 +8,8 @@
      punto (sketch 050, sin la palabra "Nuevo"). Con `kicker` en `null` (portada de Ágora) la fila del rótulo
      no se dibuja: la página pone el título de la sección. La etiqueta de Aura de la primera línea no
      existe: el Aura va en la ficha del botón. 2026-12-03: la flecha del encabezado se fue; bajo los datos
-     va "Ver toda la información" (subrayado) y, ya anotado, el botón del enlace externo si hay uno. -->
+     va "Ver toda la información" (subrayado). Ya anotado y con un enlace cargado, el botón del enlace
+     ocupa el lugar de "Voy" (EncuentroAttend lo revela después del festejo). -->
 <template>
   <article
     class="enc-card"
@@ -70,7 +71,7 @@
       </div>
     </div>
 
-    <div class="enc-card__foot">
+    <div class="enc-card__foot" :class="{ 'enc-card__foot--link': goingLink !== null }">
       <span v-if="faces.length > 0" class="enc-card__faces" aria-hidden="true">
         <span v-for="(face, i) in faces" :key="i" class="enc-card__face">
           <MemberAvatar
@@ -82,67 +83,68 @@
         </span>
       </span>
 
-      <div class="enc-card__counter" aria-live="polite">
-        <span v-if="counter.main || counter.suffix" class="enc-card__counter-line">
-          <strong v-if="counter.main" class="enc-card__counter-main">{{ counter.main }}</strong>
-          <span v-if="counter.suffix" class="enc-card__counter-suffix">{{ counter.suffix }}</span>
+      <!-- Contador y botón: un grupo que normalmente no dibuja caja (`display: contents`); con el botón
+           del enlace pasa a ser la pieza del pie que nunca se va (ver `&__foot--link`). -->
+      <div class="enc-card__main">
+        <div class="enc-card__counter" aria-live="polite">
+          <span v-if="counter.main || counter.suffix" class="enc-card__counter-line">
+            <strong v-if="counter.main" class="enc-card__counter-main">{{ counter.main }}</strong>
+            <span v-if="counter.suffix" class="enc-card__counter-suffix">{{ counter.suffix }}</span>
+          </span>
+          <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>
+        </div>
+
+        <!-- "Voy" y "Vas" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar.
+             Con un enlace cargado, ya anotado, en este mismo lugar queda el botón del enlace. -->
+        <EncuentroAttend
+          v-if="state === 'asisto' || state === 'vas'"
+          class="enc-card__attend"
+          :link="goingLink"
+          :label="ENCUENTROS_COPY.attend"
+          :ariaLabel="ctaAriaLabel"
+          :aura="auraBackdrop"
+          :earned="encuentro.viewer.auraEarned"
+          :going="state === 'vas'"
+          :busy="busy"
+          :encuentro-id="encuentro.id"
+          invite
+          @attend="emit('attend', false)"
+        />
+        <q-btn
+          v-else-if="state === 'lleno'"
+          unelevated
+          no-caps
+          class="enc-card__cta enc-card__cta--secondary"
+          :label="ENCUENTROS_COPY.waitlistCard"
+          :loading="busy"
+          @click.stop="emit('attend', true)"
+        />
+        <q-btn
+          v-else-if="state === 'reservar'"
+          unelevated
+          no-caps
+          class="enc-card__cta"
+          :label="ENCUENTROS_COPY.reserve"
+          icon-right="arrow_forward"
+          @click.stop="emit('reserve')"
+        />
+        <!-- Reservado y con enlace: el botón del enlace, también en el lugar del botón. -->
+        <EncuentroLinkButton
+          v-else-if="state === 'reservado' && goingLink"
+          class="enc-card__attend"
+          :label="goingLink.label"
+          :url="goingLink.url"
+          :premium="goingLink.premium"
+        />
+        <span v-else-if="state === 'reservado'" class="enc-card__pill enc-card__pill--done">
+          <q-icon name="check_circle" size="18px" aria-hidden="true" />
+          {{ ENCUENTROS_COPY.reserved }}
         </span>
-        <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>
+        <span v-else-if="state === 'espera'" class="enc-card__pill enc-card__pill--wait">
+          <q-icon name="hourglass_top" size="18px" aria-hidden="true" />
+          {{ waitText }}
+        </span>
       </div>
-
-      <!-- "Voy" y "Vas" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar. -->
-      <EncuentroCta
-        v-if="state === 'asisto' || state === 'vas'"
-        class="enc-card__attend"
-        :label="ENCUENTROS_COPY.attend"
-        :ariaLabel="ctaAriaLabel"
-        :aura="auraBackdrop"
-        :earned="encuentro.viewer.auraEarned"
-        :going="state === 'vas'"
-        :busy="busy"
-        :encuentro-id="encuentro.id"
-        invite
-        @attend="emit('attend', false)"
-      />
-      <q-btn
-        v-else-if="state === 'lleno'"
-        unelevated
-        no-caps
-        class="enc-card__cta enc-card__cta--secondary"
-        :label="ENCUENTROS_COPY.waitlistCard"
-        :loading="busy"
-        @click.stop="emit('attend', true)"
-      />
-      <q-btn
-        v-else-if="state === 'reservar'"
-        unelevated
-        no-caps
-        class="enc-card__cta"
-        :label="ENCUENTROS_COPY.reserve"
-        icon-right="arrow_forward"
-        @click.stop="emit('reserve')"
-      />
-      <span v-else-if="state === 'reservado'" class="enc-card__pill enc-card__pill--done">
-        <q-icon name="check_circle" size="18px" aria-hidden="true" />
-        {{ ENCUENTROS_COPY.reserved }}
-      </span>
-      <span v-else-if="state === 'espera'" class="enc-card__pill enc-card__pill--wait">
-        <q-icon name="hourglass_top" size="18px" aria-hidden="true" />
-        {{ waitText }}
-      </span>
-    </div>
-
-    <!-- Ya anotado ("Vas" o "Reservado") y con enlace cargado en el admin: el botón queda a mano acá,
-         sin entrar a la página. Se abre en el navegador y no abre la tarjeta (`.stop`). -->
-    <div v-if="goingLink" class="enc-card__link">
-      <q-btn
-        unelevated
-        no-caps
-        class="enc-card__link-btn"
-        :label="goingLink.label"
-        icon-right="open_in_new"
-        @click.stop="openExternal(goingLink.url)"
-      />
     </div>
   </article>
 </template>
@@ -150,7 +152,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import EncuentroCover from 'src/components/EncuentroCover.vue'
-import EncuentroCta from 'src/components/EncuentroCta.vue'
+import EncuentroAttend from 'src/components/EncuentroAttend.vue'
+import EncuentroLinkButton from 'src/components/EncuentroLinkButton.vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import NoveltyDot from 'src/components/NoveltyDot.vue'
 import {
@@ -164,14 +167,13 @@ import {
   asistoAuraBackdrop,
   cardDateLine,
   cardFaceCount,
-  cardLinkButton,
   changeNotice,
   dateBadge,
   encuentroCtaState,
   goingCounter,
+  goingLinkButton,
   longDateEs,
 } from 'src/utils/encuentro-view'
-import { openExternal } from 'src/utils/open-external'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
 const props = withDefaults(
@@ -209,7 +211,7 @@ const ctaAriaLabel = computed(() => {
 })
 const notice = computed(() => changeNotice(props.encuentro))
 // El botón del enlace externo: solo para quien ya está anotado (null en cualquier otro estado).
-const goingLink = computed(() => cardLinkButton(props.encuentro, state.value))
+const goingLink = computed(() => goingLinkButton(props.encuentro, state.value))
 const counter = computed(() => goingCounter(props.encuentro))
 const faces = computed(() =>
   props.encuentro.faces.slice(0, cardFaceCount(props.encuentro, state.value)),
@@ -515,9 +517,74 @@ $notice-cancel-line: #ecc9c5;
     font-size: 13px;
   }
 
-  // El botón de anotarse (EncuentroCta): pegado a la derecha, también cuando baja a su propio renglón.
+  // El lugar del botón de anotarse (y del botón del enlace, ya anotado): pegado a la derecha, también
+  // cuando baja a su propio renglón.
   &__attend {
     margin-left: auto;
+  }
+
+  // Contador + botón. Sin caja propia: sus hijos son piezas del pie, como siempre.
+  &__main {
+    display: contents;
+  }
+
+  // Con el botón del enlace el pie es UN renglón: el botón queda donde estaba "Voy" y no baja. Se ven las
+  // caras que entran ENTERAS, sin medir nada desde JavaScript: el pie se arma de derecha a izquierda (primero
+  // el grupo contador + botón, después las caras) y lo que no entra pasa a un segundo renglón que queda
+  // fuera de la vista (alto fijo). Las caras van últimas: son las únicas que pueden irse. Si ni el grupo
+  // entra (texto del botón muy largo), el contador queda entero y el texto del botón se corta con puntos
+  // suspensivos.
+  &__foot--link {
+    flex-direction: row-reverse;
+    align-content: flex-start;
+    gap: 20px 0;
+    height: 64px;
+    overflow: hidden;
+  }
+
+  &__foot--link &__main {
+    order: 1;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__foot--link &__counter {
+    flex: 0 0 auto;
+    min-width: 0;
+    margin-right: 12px;
+  }
+
+  &__foot--link &__attend {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  // Las caras pasan a ser piezas del pie (su contenedor no dibuja caja).
+  &__foot--link &__faces {
+    display: contents;
+  }
+
+  // De derecha a izquierda, la última cara queda junto al contador y las anteriores a su izquierda: se ven
+  // en el mismo orden de siempre, y cuando falta lugar se van primero las de la izquierda. (Hasta 3 caras.)
+  &__foot--link &__face {
+    order: 2;
+    flex: none;
+    margin: 0 -8px 0 0;
+
+    &:nth-last-child(2) {
+      order: 3;
+    }
+
+    &:nth-last-child(3) {
+      order: 4;
+    }
+
+    &:last-child {
+      margin-right: 12px;
+    }
   }
 
   &__cta {
@@ -555,21 +622,6 @@ $notice-cancel-line: #ecc9c5;
       .q-icon {
         color: $pd-terra-ink;
       }
-    }
-  }
-
-  // ── Botón del enlace externo (ya anotado): un renglón propio bajo el pie, a lo ancho ──
-  &__link {
-    padding: 0 16px 12px;
-  }
-
-  // Oscuro, como la card de hoy de arriba de Mi Templo (superficie #2c2318 con el borde degradé).
-  &__link-btn {
-    @include pd-cta(44px);
-    @include pd-cta-dark;
-
-    :deep(.q-icon) {
-      color: $pd-cream-2;
     }
   }
 

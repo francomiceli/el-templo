@@ -206,18 +206,6 @@
             </div>
           </div>
 
-
-          <!-- Enlace externo (por ejemplo comprar entradas): solo con una URL https. -->
-          <q-btn
-            v-if="externalLink"
-            unelevated
-            no-caps
-            class="enc-link-btn"
-            :label="externalLink.label"
-            icon-right="open_in_new"
-            @click="openExternalLink"
-          />
-
           <section class="enc-section">
             <h2 class="enc-section__kicker">{{ ENCUENTROS_COPY.about.toUpperCase() }}</h2>
             <p class="enc-section__text">{{ encuentro.description }}</p>
@@ -310,7 +298,6 @@ import {
   encuentroCtaState,
   goingCounter,
   isGoingCountHidden,
-  linkButton,
   longDateEs,
   longDateLine,
   mapsUrlFor,
@@ -436,7 +423,6 @@ const names = computed(() =>
     ? namesLine(encuentro.value.faces, encuentro.value.goingCount, !countHidden.value)
     : '',
 )
-const externalLink = computed(() => (encuentro.value ? linkButton(encuentro.value) : null))
 const fillPercent = computed(() => {
   const e = encuentro.value
   if (e === null || e.capacity === null || e.capacity <= 0) return 0
@@ -574,11 +560,6 @@ function goToDate(id: number): void {
 /** "Cómo llegar": la URL siempre la arma `mapsUrlFor` (google.com/maps con la consulta codificada). */
 function openMap(): void {
   if (mapUrl.value) window.open(mapUrl.value, '_blank')
-}
-
-/** Enlace externo: el botón solo existe con una URL https (`linkButton`), y se abre en el navegador. */
-function openExternalLink(): void {
-  if (externalLink.value) window.open(externalLink.value.url, '_blank')
 }
 
 function scrollToTop(): void {
@@ -965,14 +946,6 @@ $chip-edge: #8c806f;
     flex-shrink: 0;
     color: $pd-terra-ink;
   }
-}
-
-// ── Enlace externo (por ejemplo, comprar entradas) ──
-.enc-link-btn {
-  @include pd-cta(48px);
-  @include pd-cta-secondary-light;
-  width: 100%;
-  margin-top: 16px;
 }
 
 .enc-section {

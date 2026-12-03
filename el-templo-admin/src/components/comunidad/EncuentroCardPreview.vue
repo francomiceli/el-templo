@@ -77,18 +77,19 @@
           >
         </span>
       </div>
-
-      <!-- Botón del enlace externo: en la app sale cuando el alumno ya está anotado. Dibujo. -->
-      <div v-if="linkLabel" class="enc-card__link" aria-hidden="true">
-        <span class="enc-card__link-btn">
-          {{ linkLabel }}
-          <q-icon name="open_in_new" size="26px" />
-        </span>
-      </div>
     </article>
-    <p v-if="variant === 'card' && linkLabel" class="enc-preview__note">
-      {{ COPY.preview.linkNote }}
-    </p>
+    <!-- El botón del enlace: en la app ocupa el lugar de "Voy" cuando el alumno ya está anotado. Dibujo. -->
+    <div v-if="variant === 'card' && linkLabel" class="enc-preview__link">
+      <p class="enc-preview__note">{{ COPY.preview.linkNote }}</p>
+      <span
+        class="enc-preview__link-btn"
+        :class="linkPremium ? 'enc-preview__link-btn--premium' : 'enc-preview__link-btn--light'"
+        aria-hidden="true"
+      >
+        {{ linkLabel }}
+        <q-icon name="open_in_new" size="16px" />
+      </span>
+    </div>
   </div>
 </template>
 
@@ -120,11 +121,13 @@ const props = withDefaults(
     datesCount: number;
     /** Aura que suma anotarse: el "+N ✦" de la ficha del botón (sketch 047), o null (botón sin ficha). */
     auraBackdrop?: number | null;
-    /** Texto del botón del enlace externo (el que el alumno ve en la tarjeta ya anotado), o null si no hay enlace. */
+    /** Texto del botón del enlace externo (el que el alumno ve, ya anotado, en el lugar de "Voy"), o null si no hay enlace. */
     linkLabel?: string | null;
+    /** Ese botón va destacado (oscuro) o claro. */
+    linkPremium?: boolean;
     variant?: 'card' | 'cover';
   }>(),
-  { variant: 'card', auraBackdrop: null, linkLabel: null }
+  { variant: 'card', auraBackdrop: null, linkLabel: null, linkPremium: false }
 );
 
 const photoFailed = ref(false);
@@ -192,6 +195,24 @@ $fillet: #d9bf74;
     font-size: 12px;
     line-height: 16px;
     color: $info;
+  }
+
+  // El botón del enlace, dibujado debajo de la tarjeta con su aclaración.
+  &__link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  &__link-btn {
+    &--light {
+      @include enc-app-link-light;
+    }
+
+    &--premium {
+      @include enc-app-link-dark;
+    }
   }
 }
 
@@ -346,15 +367,6 @@ $fillet: #d9bf74;
     line-height: 18px;
     color: $terracotta;
     text-decoration: underline;
-  }
-
-  // Botón del enlace externo: un renglón propio bajo el pie, a lo ancho.
-  &__link {
-    padding: 0 16px 12px;
-  }
-
-  &__link-btn {
-    @include enc-app-link-dark;
   }
 
   &__foot {

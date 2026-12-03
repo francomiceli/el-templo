@@ -48,6 +48,16 @@ function braceBlock(text: string, openAt: number): string {
   throw new Error('llave sin cerrar')
 }
 
+function inOrderText(text: string, parts: string[]): boolean {
+  let from = 0
+  for (const part of parts) {
+    const at = text.indexOf(part, from)
+    if (at < 0) return false
+    from = at + part.length
+  }
+  return true
+}
+
 const CTA = split(read('../EncuentroCta.vue'))
 const BAR = split(read('../EncuentroActionBar.vue'))
 
@@ -175,6 +185,13 @@ describe('EncuentroCta: estructura (lectura del .vue)', () => {
     )
     expect(CTA.script).toContain("ref<CtaPhase>(props.going ? 'going' : 'rest')")
     expect(CTA.script).toContain('nextCtaPhase(phase.value, event, props.going)')
+  })
+
+  it('avisa cada cambio de fase (`phase`), antes de que el toque avise `attend`', () => {
+    expect(CTA.script).toContain('phase: [phase: CtaPhase]')
+    const enter = CTA.script.slice(CTA.script.indexOf('function enter('))
+    const body = enter.slice(0, enter.indexOf('\n}'))
+    expect(inOrderText(body, ['phase.value = next', "emit('phase', next)"])).toBe(true)
   })
 
   it('el toque pasa a "reward" y avisa en el mismo momento; solo desde el reposo y sin pedido en curso', () => {
@@ -415,9 +432,10 @@ describe('EncuentroCta: valores de estilo del sketch (lectura del .vue)', () => 
 })
 
 describe('EncuentroActionBar: el botón compartido entre asisto y vas (lectura del .vue)', () => {
-  it('asisto y vas son UN solo EncuentroCta ancho (no dos ramas que se desmontan)', () => {
-    expect(BAR.template.match(/<EncuentroCta\b/g) ?? []).toHaveLength(1)
-    const at = BAR.template.indexOf('<EncuentroCta')
+  it('asisto y vas son UN solo EncuentroAttend ancho (no dos ramas que se desmontan)', () => {
+    expect(BAR.template.match(/<EncuentroAttend\b/g) ?? []).toHaveLength(1)
+    expect(BAR.template).not.toMatch(/<EncuentroCta\b/)
+    const at = BAR.template.indexOf('<EncuentroAttend')
     const tag = BAR.template.slice(at, BAR.template.indexOf('/>', at))
     expect(BAR.template.slice(BAR.template.lastIndexOf('<template', at), at)).toContain(
       `v-if="state === 'asisto' || state === 'vas'"`,

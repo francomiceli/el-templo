@@ -446,26 +446,62 @@ export function isHttpsUrl(url: string | null | undefined): url is string {
   return typeof url === 'string' && /^https:\/\//i.test(url.trim())
 }
 
-/** Botón del enlace externo de la página, o null si no hay enlace o no es https. Texto vacío: "Comprar entradas". */
-export function linkButton(
-  e: Pick<MemberEncuentro, 'linkUrl' | 'linkLabel'>,
-): { url: string; label: string } | null {
+/** El botón del enlace externo: a dónde lleva, qué dice y si va destacado (oscuro) o claro. */
+export interface EncuentroLink {
+  url: string
+  label: string
+  premium: boolean
+}
+
+type LinkFields = Pick<MemberEncuentro, 'linkUrl' | 'linkLabel' | 'linkPremium'>
+
+/** Botón del enlace externo, o null si no hay enlace o no es https. Texto vacío: "Comprar entradas". */
+export function linkButton(e: LinkFields): EncuentroLink | null {
   if (!isHttpsUrl(e.linkUrl)) return null
   return {
     url: e.linkUrl.trim(),
     label: e.linkLabel?.trim() || ENCUENTROS_COPY.linkButtonDefault,
+    premium: e.linkPremium === true,
   }
 }
 
 /**
- * Botón del enlace externo en la TARJETA: solo para quien ya está anotado ("Vas" o "Reservado"), así lo tiene
- * a mano sin entrar a la página. En cualquier otro estado (incluido cancelado y lista de espera), null.
+ * El botón del enlace que ve el alumno, en la tarjeta y en la página: solo quien ya está anotado ("Vas" o
+ * "Reservado"), y ocupa el lugar del botón de anotarse. En cualquier otro estado (incluido cancelado y
+ * lista de espera), null: el enlace se revela al anotarse.
  */
-export function cardLinkButton(
-  e: Pick<MemberEncuentro, 'linkUrl' | 'linkLabel'>,
-  state: EncuentroCtaState,
-): { url: string; label: string } | null {
+export function goingLinkButton(e: LinkFields, state: EncuentroCtaState): EncuentroLink | null {
   return state === 'vas' || state === 'reservado' ? linkButton(e) : null
+}
+
+/**
+ * Cuánto queda a la vista "Sumaste ✦N", ya terminada la confirmación, antes de irse hacia arriba y dejarle
+ * el lugar al botón del enlace.
+ */
+export const LINK_REVEAL_HOLD_MS = 900
+
+/**
+ * ¿El festejo de anotarse ("Sumaste") sigue ocupando el lugar del botón? PURA. Recibe la fase a la que
+ * acaba de pasar el botón de anotarse y si el festejo estaba en curso:
+ *   - `reward`: empieza el festejo.
+ *   - `going` con festejo en curso: sigue (quien llama lo suelta pasados `LINK_REVEAL_HOLD_MS`).
+ *   - cualquier otra (falla, baja, reposo, o `going` sin festejo): no hay festejo.
+ */
+export function celebratingAfterPhase(phase: CtaPhase, celebrating: boolean): boolean {
+  if (phase === 'reward') return true
+  return phase === 'going' && celebrating
+}
+
+/**
+ * ¿Se dibuja el botón del enlace en el lugar del de anotarse? Hace falta un enlace, estar anotado y que
+ * el festejo ya haya pasado. Abrir la pantalla ya anotado lo muestra de entrada (no hay festejo).
+ */
+export function showsLinkButton(
+  link: EncuentroLink | null,
+  going: boolean,
+  celebrating: boolean,
+): boolean {
+  return link !== null && going && !celebrating
 }
 
 // ── Mapa (T-219-39) ─────────────────────────────────────────────────────────

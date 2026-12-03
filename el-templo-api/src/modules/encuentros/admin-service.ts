@@ -438,6 +438,7 @@ export class EncuentrosAdminService {
             whatToBring,
             linkUrl,
             linkLabel,
+            linkPremium: body.linkPremium ?? false,
             coverKind: body.coverKind,
             coverKey,
             coverUrl,
@@ -633,6 +634,9 @@ export class EncuentrosAdminService {
       }
       if (body.linkLabel !== undefined) {
         changes.linkLabel = cleanLinkLabel(body.linkLabel);
+      }
+      if (body.linkPremium !== undefined) {
+        changes.linkPremium = body.linkPremium;
       }
       if (
         body.coverKind !== undefined ||
@@ -1021,6 +1025,7 @@ export class EncuentrosAdminService {
             whatToBring: e.whatToBring,
             linkUrl: e.linkUrl,
             linkLabel: e.linkLabel,
+            linkPremium: e.linkPremium,
             coverKind: e.coverKind,
             coverKey: e.coverKey,
             coverUrl: e.coverUrl,
@@ -1256,6 +1261,7 @@ export class EncuentrosAdminService {
       whatToBring: e.whatToBring,
       linkUrl: e.linkUrl,
       linkLabel: e.linkLabel,
+      linkPremium: e.linkPremium,
       showGoingCount: e.showGoingCount,
       coverKind: e.coverKind,
       coverKey: e.coverKey,

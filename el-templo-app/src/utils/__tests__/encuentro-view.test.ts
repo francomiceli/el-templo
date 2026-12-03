@@ -5,15 +5,17 @@ import {
   asistoAuraBackdrop,
   cardDateLine,
   cardFaceCount,
-  cardLinkButton,
+  celebratingAfterPhase,
   changeNotice,
   dateBadge,
   encuentroCtaState,
   errorMessageForCode,
   goingCounter,
+  goingLinkButton,
   inviteTimes,
   isGoingCountHidden,
   isHttpsUrl,
+  LINK_REVEAL_HOLD_MS,
   linkButton,
   longDateLine,
   mapsUrl,
@@ -23,6 +25,7 @@ import {
   otherDateChip,
   pageKicker,
   relativeFutureLabel,
+  showsLinkButton,
   whoLabel,
   type CtaEvent,
   type CtaPhase,
@@ -68,6 +71,7 @@ function make(
     whatToBring: null,
     linkUrl: null,
     linkLabel: null,
+    linkPremium: false,
     showGoingCount: true,
     cover: { kind: 'dibujo', key: 'arena', url: null },
     date: '2026-12-19',
@@ -1232,6 +1236,7 @@ describe('enlace externo de la página', () => {
     expect(linkButton(make({ linkUrl: 'https://venti.com.ar/x', linkLabel: null }))).toEqual({
       url: 'https://venti.com.ar/x',
       label: 'Comprar entradas',
+      premium: false,
     })
     expect(linkButton(make({ linkUrl: 'https://venti.com.ar/x', linkLabel: '   ' }))?.label).toBe(
       'Comprar entradas',
@@ -1242,7 +1247,16 @@ describe('enlace externo de la página', () => {
     expect(linkButton(make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' }))).toEqual({
       url: 'https://venti.com.ar/x',
       label: 'Entradas',
+      premium: false,
     })
+  })
+
+  it('linkButton: destacado solo si el admin lo eligió (un servidor que no manda el campo = claro)', () => {
+    const base = { linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' }
+    expect(linkButton(make({ ...base, linkPremium: true }))?.premium).toBe(true)
+    expect(linkButton(make({ ...base, linkPremium: false }))?.premium).toBe(false)
+    const old = { ...make(base), linkPremium: undefined } as unknown as MemberEncuentro
+    expect(linkButton(old)?.premium).toBe(false)
   })
 
   it('linkButton: un enlace que no es https no dibuja el botón (segundo control)', () => {
@@ -1250,14 +1264,14 @@ describe('enlace externo de la página', () => {
     expect(linkButton(make({ linkUrl: 'javascript:alert(1)' }))).toBeNull()
   })
 
-  it('cardLinkButton: ya anotado ("Vas" o "Reservado") devuelve el botón del enlace', () => {
-    const e = make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' })
-    const button = { url: 'https://venti.com.ar/x', label: 'Entradas' }
-    expect(cardLinkButton(e, 'vas')).toEqual(button)
-    expect(cardLinkButton(e, 'reservado')).toEqual(button)
+  it('goingLinkButton: ya anotado ("Vas" o "Reservado") devuelve el botón del enlace, con su aspecto', () => {
+    const e = make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas', linkPremium: true })
+    const button = { url: 'https://venti.com.ar/x', label: 'Entradas', premium: true }
+    expect(goingLinkButton(e, 'vas')).toEqual(button)
+    expect(goingLinkButton(e, 'reservado')).toEqual(button)
   })
 
-  it('cardLinkButton: sin anotarse (o en espera, cancelado, empezado) no hay botón en la tarjeta', () => {
+  it('goingLinkButton: sin anotarse (o en espera, cancelado, empezado) no hay botón del enlace', () => {
     const e = make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' })
     const states: EncuentroCtaState[] = [
       'asisto',
@@ -1269,24 +1283,79 @@ describe('enlace externo de la página', () => {
       'no_habilitado',
     ]
     for (const state of states) {
-      expect(cardLinkButton(e, state), state).toBeNull()
+      expect(goingLinkButton(e, state), state).toBeNull()
     }
   })
 
-  it('cardLinkButton: anotado pero sin enlace (o con uno que no es https) no hay botón', () => {
-    expect(cardLinkButton(make(), 'vas')).toBeNull()
-    expect(cardLinkButton(make({ linkUrl: 'http://venti.com.ar/x' }), 'vas')).toBeNull()
-    expect(cardLinkButton(make({ linkUrl: 'javascript:alert(1)' }), 'reservado')).toBeNull()
+  it('goingLinkButton: anotado pero sin enlace (o con uno que no es https) no hay botón', () => {
+    expect(goingLinkButton(make(), 'vas')).toBeNull()
+    expect(goingLinkButton(make({ linkUrl: 'http://venti.com.ar/x' }), 'vas')).toBeNull()
+    expect(goingLinkButton(make({ linkUrl: 'javascript:alert(1)' }), 'reservado')).toBeNull()
   })
 
-  it('cardLinkButton: sale del estado real del encuentro (anotarse lo hace aparecer)', () => {
+  it('goingLinkButton: sale del estado real del encuentro (anotarse lo hace aparecer)', () => {
     const base = { linkUrl: 'https://venti.com.ar/x', linkLabel: null }
     const before = make(base)
-    expect(cardLinkButton(before, encuentroCtaState(before))).toBeNull()
+    expect(goingLinkButton(before, encuentroCtaState(before))).toBeNull()
     const after = make(base, { state: 'asiste' })
-    expect(cardLinkButton(after, encuentroCtaState(after))).toEqual({
+    expect(goingLinkButton(after, encuentroCtaState(after))).toEqual({
       url: 'https://venti.com.ar/x',
       label: 'Comprar entradas',
+      premium: false,
     })
+  })
+})
+
+describe('el botón del enlace ocupa el lugar de "Voy" después del festejo', () => {
+  const link = { url: 'https://venti.com.ar/x', label: 'Entradas', premium: false }
+
+  it('celebratingAfterPhase: el toque ("reward") empieza el festejo', () => {
+    expect(celebratingAfterPhase('reward', false)).toBe(true)
+    expect(celebratingAfterPhase('reward', true)).toBe(true)
+  })
+
+  it('celebratingAfterPhase: al confirmar ("going") el festejo sigue solo si venía de un toque', () => {
+    expect(celebratingAfterPhase('going', true)).toBe(true)
+    // Anotado desde otra pantalla (o el dato llegó solo): no hubo festejo, el enlace sale directo.
+    expect(celebratingAfterPhase('going', false)).toBe(false)
+  })
+
+  it('celebratingAfterPhase: una falla o una baja ("leave") y el reposo cortan el festejo', () => {
+    for (const phase of ['leave', 'rest'] as const) {
+      expect(celebratingAfterPhase(phase, true), phase).toBe(false)
+      expect(celebratingAfterPhase(phase, false), phase).toBe(false)
+    }
+  })
+
+  it('showsLinkButton: con enlace, anotado y sin festejo', () => {
+    expect(showsLinkButton(link, true, false)).toBe(true)
+  })
+
+  it('showsLinkButton: durante el festejo todavía se ve "Sumaste"', () => {
+    expect(showsLinkButton(link, true, true)).toBe(false)
+  })
+
+  it('showsLinkButton: sin anotarse o sin enlace nunca', () => {
+    expect(showsLinkButton(link, false, false)).toBe(false)
+    expect(showsLinkButton(null, true, false)).toBe(false)
+    expect(showsLinkButton(null, false, true)).toBe(false)
+  })
+
+  it('"Sumaste" queda a la vista un momento antes de irse (ni un parpadeo ni una espera larga)', () => {
+    expect(LINK_REVEAL_HOLD_MS).toBeGreaterThanOrEqual(600)
+    expect(LINK_REVEAL_HOLD_MS).toBeLessThanOrEqual(1500)
+  })
+
+  it('la secuencia completa: toque, confirmación, espera y recién ahí el enlace', () => {
+    let celebrating = false
+    celebrating = celebratingAfterPhase('reward', celebrating)
+    expect(showsLinkButton(link, false, celebrating)).toBe(false)
+    // El servidor confirma en medio del festejo.
+    expect(showsLinkButton(link, true, celebrating)).toBe(false)
+    celebrating = celebratingAfterPhase('going', celebrating)
+    expect(showsLinkButton(link, true, celebrating)).toBe(false)
+    // Pasó `LINK_REVEAL_HOLD_MS`: quien envuelve al botón suelta el festejo.
+    celebrating = false
+    expect(showsLinkButton(link, true, celebrating)).toBe(true)
   })
 })

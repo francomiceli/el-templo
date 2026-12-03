@@ -6,10 +6,12 @@
   <div class="enc-bar" aria-live="polite">
     <div class="enc-bar__inner">
       <!-- "Voy" y "Vas": el MISMO elemento (el botón ancho y su pastilla "Sumaste"), así no se desmonta al
-           confirmar y la animación sigue donde estaba. Debajo, la nota de Aura (asisto) o el enlace de baja (vas). -->
+           confirmar y la animación sigue donde estaba. Con un enlace cargado, ya anotado, en ese mismo lugar
+           queda el botón del enlace (EncuentroAttend). Debajo, el enlace de baja (vas). -->
       <template v-if="state === 'asisto' || state === 'vas'">
-        <EncuentroCta
+        <EncuentroAttend
           wide
+          :link="goingLink"
           :label="ENCUENTROS_COPY.attend"
           :ariaLabel="ctaAriaLabel"
           :aura="ctaAura"
@@ -71,7 +73,16 @@
 
       <!-- Reservable con reserva -->
       <div v-else-if="state === 'reservado'" class="enc-bar__row">
-        <span class="enc-bar__pill enc-bar__pill--done">
+        <!-- Con enlace: el botón del enlace ocupa el lugar de la pastilla. -->
+        <EncuentroLinkButton
+          v-if="goingLink"
+          class="enc-bar__grow"
+          wide
+          :label="goingLink.label"
+          :url="goingLink.url"
+          :premium="goingLink.premium"
+        />
+        <span v-else class="enc-bar__pill enc-bar__pill--done">
           <q-icon name="check_circle" size="20px" aria-hidden="true" />
           {{ ENCUENTROS_COPY.reserved }}
         </span>
@@ -88,14 +99,19 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import EncuentroCta from 'src/components/EncuentroCta.vue'
+import EncuentroAttend from 'src/components/EncuentroAttend.vue'
+import EncuentroLinkButton from 'src/components/EncuentroLinkButton.vue'
 import {
   ENCUENTROS_COPY,
   attendWithAura,
   goingWithAura,
   pageWaitLabel,
 } from 'src/constants/encuentros-copy'
-import { asistoAuraBackdrop, type EncuentroCtaState } from 'src/utils/encuentro-view'
+import {
+  asistoAuraBackdrop,
+  goingLinkButton,
+  type EncuentroCtaState,
+} from 'src/utils/encuentro-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
 const props = defineProps<{
@@ -118,6 +134,9 @@ const waitText = computed(() => {
   const position = props.encuentro.viewer.waitlistPosition
   return position === null ? ENCUENTROS_COPY.chipWaiting : pageWaitLabel(position)
 })
+
+/** El botón del enlace externo: solo para quien ya está anotado, en el lugar del botón de anotarse. */
+const goingLink = computed(() => goingLinkButton(props.encuentro, props.state))
 
 /** El Aura de la ficha del botón (null: Aura 0, reservable o ya anotado). Es el mismo número de la nota de abajo. */
 const ctaAura = computed(() => asistoAuraBackdrop(props.encuentro))
@@ -185,6 +204,12 @@ $wait-bg: #f3ede4;
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  // El botón del enlace en la fila de "Reservado": ocupa el lugar de la pastilla.
+  &__grow {
+    flex: 1;
+    min-width: 0;
   }
 
   &__pill {
