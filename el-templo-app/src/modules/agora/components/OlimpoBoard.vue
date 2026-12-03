@@ -1,24 +1,19 @@
 <template>
-  <div class="olimpo-board">
-    <div v-if="state === 'empty'" class="olimpo-board__empty">
-      <p v-if="empty.title" class="olimpo-board__empty-title">{{ empty.title }}</p>
-      <p class="olimpo-board__empty-body">{{ empty.body }}</p>
+  <div class="olimpo-board" :class="{ 'olimpo-board--with-me': ownRow }">
+    <div v-if="state === 'empty' && empty" class="olimpo-board__empty">
+      <p class="olimpo-board__empty-title">{{ empty.title }}</p>
+      <p class="olimpo-board__empty-body"><OlimpoRichText :parts="empty.body" /></p>
     </div>
-    <button
-      v-if="state === 'empty' && empty.link"
-      type="button"
-      class="olimpo-board__see-last"
-      @click="emit('see-last-week')"
-    >
-      {{ empty.linkText }}
-    </button>
 
-    <div v-if="state !== 'empty' || me" class="olimpo-board__surface">
+    <div
+      v-if="state === 'loading' || state === 'error' || (state === 'board' && rows.length > 0)"
+      class="olimpo-board__surface"
+    >
       <div v-if="state === 'loading'" role="status" aria-busy="true">
         <span class="olimpo-board__sr">{{ AGORA_COPY.olimpoLoading }}</span>
         <div v-for="n in skeletonRows + 1" :key="n" class="olimpo-row olimpo-row--skeleton">
-          <q-skeleton type="circle" size="40px" animation="none" />
-          <q-skeleton type="text" width="45%" animation="none" />
+          <span class="olimpo-row__ghost-face" />
+          <span class="olimpo-row__ghost-bar" />
         </div>
       </div>
 
@@ -30,12 +25,7 @@
         </button>
       </div>
 
-      <ul
-        v-else-if="state === 'board'"
-        role="list"
-        :aria-label="listLabel"
-        class="olimpo-board__list"
-      >
+      <ul v-else role="list" :aria-label="listLabel" class="olimpo-board__list">
         <li
           v-for="(row, index) in rows"
           :key="index"
@@ -53,6 +43,7 @@
               :url="row.photoUrl"
               :first-name="row.firstName"
               :last-initial="row.lastInitial"
+              tone="ivory"
             />
             <span class="olimpo-row__name" :class="{ 'olimpo-row__name--me': row.isMe }">{{
               row.name
@@ -62,59 +53,79 @@
         </li>
         <li v-if="cutLine" class="olimpo-cut">{{ cutLine }}</li>
       </ul>
-
-      <p
-        v-if="me && showOwnRow(me, rows) && (state === 'board' || state === 'empty')"
-        class="olimpo-me"
-        :class="{ 'olimpo-me--other': me.kind === 'otra_sede' }"
-        :aria-label="me.aria"
-      >
-        <template v-if="me.kind === 'otra_sede'">{{ me.branchText }}</template>
-        <template v-else>
-          <span class="olimpo-me__rank">{{ me.rankText }}</span>
-          <MemberAvatar
-            :size="40"
-            :url="mePhoto.url"
-            :first-name="mePhoto.firstName"
-            :last-initial="mePhoto.lastInitial"
-          />
-          <span class="olimpo-me__text">
-            <strong class="olimpo-me__name">{{ me.name }}</strong>
-            <template v-if="me.detail"> · {{ me.detail }}</template>
-          </span>
-          <span v-if="me.auraText" class="olimpo-row__aura"
-            >{{ me.auraText }}<i class="olimpo-spark" aria-hidden="true">✦</i></span
-          >
-        </template>
-      </p>
     </div>
+
+    <!-- Tu fila pegada abajo, siempre a la vista. Quasar la ubica encima de la barra de abajo con las medidas
+         del layout (como la barra de acciones del encuentro): acá no se mide nada. -->
+    <q-page-sticky v-if="ownRow" position="bottom" expand>
+      <div class="olimpo-me">
+        <p
+          class="olimpo-me__card"
+          :class="{ 'olimpo-me__card--other': ownRow.kind === 'otra_sede' }"
+          :aria-label="ownRow.aria"
+        >
+          <template v-if="ownRow.kind === 'otra_sede'">{{ ownRow.branchText }}</template>
+          <template v-else>
+            <span class="olimpo-me__rank">{{ ownRow.rankText }}</span>
+            <MemberAvatar
+              :size="40"
+              :url="mePhoto.url"
+              :first-name="mePhoto.firstName"
+              :last-initial="mePhoto.lastInitial"
+            />
+            <span class="olimpo-me__text">
+              <strong class="olimpo-me__name"
+                >{{ ownRow.name
+                }}<small v-if="ownRow.kind === 'puesto' && ownRow.detail" class="olimpo-me__tied">
+                  · {{ ownRow.detail }}</small
+                ></strong
+              >
+              {{ ownRow.kind === 'puesto' ? ownRow.gapText : ownRow.detail }}
+            </span>
+            <span v-if="ownRow.auraText" class="olimpo-me__aura"
+              >{{ ownRow.auraText }}<i class="olimpo-me__spark" aria-hidden="true">✦</i></span
+            >
+          </template>
+        </p>
+      </div>
+    </q-page-sticky>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import { AGORA_COPY } from 'src/constants/agora-copy'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
-import { showOwnRow, type OlimpoMeView, type OlimpoRowView } from 'src/utils/olimpo-view'
+import type { OlimpoEmptyView, OlimpoMeView, OlimpoRowView } from 'src/utils/olimpo-view'
+import OlimpoRichText from './OlimpoRichText.vue'
 
-// Fase 221 plan 18 (D-06 a D-08, D-14, D-15): la lista del Olimpo, la línea del corte, la fila propia y los
-// estados. Solo dibuja lo que recibe y en su orden: no ordena, no calcula puestos ni compara Aura. Las filas
-// no se tocan en esta fase.
-defineProps<{
+// Fase 221 plan 18 (D-06 a D-08, D-14, D-15) y sketch 051: la lista del Olimpo (desde donde termina el podio), la
+// línea del corte, tu fila pegada abajo y los estados. Solo dibuja lo que recibe y en su orden: no ordena, no calcula
+// puestos ni compara Aura. `rows` ya viene sin los que están en el podio, y `showMe` lo decide el panel mirando la
+// lista COMPLETA (quien está en el podio no repite su fila abajo).
+const props = defineProps<{
   state: 'loading' | 'error' | 'empty' | 'board'
   rows: OlimpoRowView[]
   cutLine: string | null
   me: OlimpoMeView | null
+  showMe: boolean
   mePhoto: { url: string | null; firstName: string; lastInitial: string | null }
   listLabel: string
-  empty: { title: string | null; body: string; link: boolean; linkText: string | null }
+  empty: OlimpoEmptyView | null
   skeletonRows: number
 }>()
 
 const emit = defineEmits<{
   retry: []
-  'see-last-week': []
 }>()
+
+/** Tu fila de abajo solo existe con una lista (o una lista vacía) a la vista. */
+const ownRow = computed(() =>
+  props.me && props.showMe && (props.state === 'board' || props.state === 'empty')
+    ? props.me
+    : null,
+)
 </script>
 
 <style scoped lang="scss">
@@ -122,10 +133,18 @@ const emit = defineEmits<{
 @import 'src/css/premium-card';
 
 .olimpo-board {
-  &__surface {
-    @include pd-surface-light;
+  // La ficha de abajo tapa lo último de la lista: se deja lugar.
+  &--with-me {
+    padding-bottom: 88px;
+  }
 
+  // La lista sobre el terracota, más oscura que la página.
+  &__surface {
+    margin: 14px 0 0;
     overflow: hidden;
+    border: 1px solid rgba(246, 220, 192, 0.2);
+    border-radius: 16px;
+    background: rgba(48, 22, 9, 0.42);
   }
 
   &__list {
@@ -135,45 +154,28 @@ const emit = defineEmits<{
   }
 
   &__empty {
-    padding: 24px 16px;
-    border: 1.5px dashed $pd-light-edge;
+    margin: 12px 0 0;
+    padding: 18px 16px;
+    border: 1.5px dashed rgba(246, 236, 221, 0.6);
     border-radius: 16px;
     text-align: center;
   }
 
   &__empty-title {
     margin: 0;
-    color: $pd-ink;
+    color: $pd-terra-text-strong;
     font-family: 'Geologica', sans-serif;
     font-weight: 700;
     font-size: 15px;
   }
 
   &__empty-body {
-    margin: 4px 0 0;
-    color: $pd-ink-2;
+    margin: 2px 0 0;
+    color: $pd-terra-text;
     font-family: 'Geologica', sans-serif;
     font-weight: 400;
-    font-size: 15px;
-  }
-
-  &__see-last {
-    display: block;
-    min-height: 44px;
-    margin: 0 auto 8px;
-    padding: 0 16px;
-    border: 0;
-    background: none;
-    color: $pd-kicker-ink;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
-      outline-offset: 2px;
-    }
+    font-size: 14px;
+    line-height: 1.45;
   }
 
   &__state {
@@ -186,25 +188,32 @@ const emit = defineEmits<{
   }
 
   &__state-icon {
-    color: $info;
+    color: $pd-terra-text;
   }
 
   &__state-text {
     margin: 0;
-    color: $pd-ink-2;
+    color: $pd-terra-text;
     font-family: 'Geologica', sans-serif;
     font-weight: 400;
     font-size: 15px;
   }
 
   &__retry {
-    @include pd-cta(44px);
-    @include pd-cta-secondary-light;
-
+    min-height: 44px;
     padding: 0 24px;
+    border: 0;
+    border-radius: 10px;
+    background: $pd-terra-btn-bg;
+    color: $pd-btn-b;
+    font-family: 'Geologica', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+    cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
+      outline: 2px solid $pd-terra-text-strong;
       outline-offset: 2px;
     }
   }
@@ -227,20 +236,36 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 54px;
   padding: 0 16px 0 8px;
   font-variant-numeric: tabular-nums;
 
   &--sep {
-    border-top: 1px solid $pd-light-line-soft;
+    border-top: 1px solid rgba(246, 220, 192, 0.14);
   }
 
   &--me {
-    background: $pd-sand;
+    background: rgba(246, 236, 221, 0.12);
+    box-shadow: inset 3px 0 0 $pd-terra-btn-bg;
   }
 
   &--skeleton {
-    border-top: 1px solid $pd-light-line-soft;
+    border-top: 1px solid rgba(246, 220, 192, 0.14);
+  }
+
+  &__ghost-face {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(246, 220, 192, 0.14);
+  }
+
+  &__ghost-bar {
+    width: 45%;
+    height: 14px;
+    border-radius: 7px;
+    background: rgba(246, 220, 192, 0.14);
   }
 
   &__inner {
@@ -249,24 +274,34 @@ const emit = defineEmits<{
     align-items: center;
     gap: 8px;
     min-width: 0;
+
+    :deep(.member-avatar) {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+    }
+  }
+
+  &--me &__inner :deep(.member-avatar) {
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 5px rgba(255, 255, 255, 0.35);
   }
 
   &__rank {
     flex: none;
     width: 40px;
-    color: $pd-ink;
+    color: $pd-terra-text-strong;
     font-family: 'Geologica', sans-serif;
     font-weight: 700;
     font-size: 15px;
     text-align: center;
   }
 
+  // Mismo puesto que la fila de arriba: atenuado.
   &--dim .olimpo-row__rank {
-    color: $info;
+    color: rgba(246, 236, 221, 0.72);
   }
 
   &--first .olimpo-row__rank {
-    color: $pd-terra-ink;
     font-size: 18px;
   }
 
@@ -274,7 +309,7 @@ const emit = defineEmits<{
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    color: $pd-ink;
+    color: $pd-terra-text-strong;
     font-family: 'Geologica', sans-serif;
     font-weight: 400;
     font-size: 15px;
@@ -286,12 +321,12 @@ const emit = defineEmits<{
     }
   }
 
+  // El Aura es lo único dorado.
   &__aura {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 4px;
-    color: $pd-ink;
+    color: $pd-gold-bright;
     font-family: 'Geologica', sans-serif;
     font-weight: 700;
     font-size: 15px;
@@ -299,39 +334,55 @@ const emit = defineEmits<{
 }
 
 .olimpo-spark {
-  color: $pd-aura-spark;
+  margin-left: 0.18em;
   font-style: normal;
+  font-size: 0.78em;
 }
 
 .olimpo-cut {
   min-height: 40px;
   padding: 0 16px 0 56px;
-  border-top: 1px solid $pd-light-line-soft;
-  color: $pd-ink-2;
+  border-top: 1px solid rgba(246, 220, 192, 0.14);
+  color: $pd-terra-text;
   font-family: 'Geologica', sans-serif;
   font-weight: 400;
   font-size: 13px;
   line-height: 40px;
 }
 
+// Tu fila, pegada abajo: ficha crema sobre un degradé que la separa de la lista. Texto: tinta sobre crema.
 .olimpo-me {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  margin: 0;
-  padding: 0 16px 0 8px;
-  border-top: 1px solid $pd-light-line;
-  background: $pd-sand;
-  box-shadow: inset 3px 0 0 $pd-terra-ink;
-  font-variant-numeric: tabular-nums;
+  width: 100%;
+  padding: 8px 16px 10px;
+  background: linear-gradient(180deg, rgba(84, 48, 28, 0), $pd-terra-page-c 38%);
 
-  &--other {
-    padding: 0 16px;
-    color: $pd-ink-2;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 400;
-    font-size: 13px;
+  @media (max-width: 389px) {
+    padding: 8px 14px 10px;
+  }
+
+  &__card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0 16px 0 8px;
+    border: 1px solid $pd-terra-btn-bg;
+    border-radius: 14px;
+    background: $pd-terra-btn-bg;
+    box-shadow:
+      inset 3px 0 0 $pd-kicker-ink,
+      0 8px 20px rgba(30, 16, 8, 0.22);
+    font-variant-numeric: tabular-nums;
+
+    &--other {
+      padding: 0 16px;
+      color: $pd-ink-2;
+      font-family: 'Geologica', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(30, 16, 8, 0.22);
+    }
   }
 
   &__rank {
@@ -351,13 +402,36 @@ const emit = defineEmits<{
     color: $pd-ink-2;
     font-family: 'Geologica', sans-serif;
     font-weight: 400;
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.3;
   }
 
   &__name {
+    display: block;
     color: $pd-ink;
     font-weight: 700;
     font-size: 15px;
+  }
+
+  &__tied {
+    color: $pd-ink-2;
+    font-weight: 400;
+    font-size: 13px;
+  }
+
+  &__aura {
+    flex: none;
+    color: $pd-aura-deep;
+    font-family: 'Geologica', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  &__spark {
+    margin-left: 0.18em;
+    color: $pd-aura-spark;
+    font-style: normal;
+    font-size: 0.78em;
   }
 }
 </style>

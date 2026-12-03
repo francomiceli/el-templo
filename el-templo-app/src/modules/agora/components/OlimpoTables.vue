@@ -32,7 +32,8 @@ import { AGORA_COPY } from 'src/constants/agora-copy'
 import { olimpoTablesMode, rovingIndex } from 'src/utils/olimpo-view'
 import type { OlimpoTable } from 'src/types/agora'
 
-// Fase 221 plan 17 (D-09, D-10): control de tablas. Recibe la lista que manda la API y decide su modo solo por
+// Fase 221 plan 17 (D-09, D-10): control de tablas. Sketch 051: es el RESPALDO de `OlimpoAxes` (se usa solo si las
+// tablas no forman la grilla qué × cuándo), ya sobre el terracota. Recibe la lista que manda la API y decide su modo solo por
 // la cantidad (nada, dos botones iguales o fila que se desliza): ningún nombre de tabla está escrito acá.
 const props = defineProps<{
   tables: OlimpoTable[]
@@ -85,9 +86,9 @@ onMounted(reveal)
 .olimpo-tables {
   display: flex;
   padding: 4px;
-  border: 1px solid $pd-light-line;
   border-radius: 12px;
-  background: $pd-seg-track;
+  background: rgba(60, 28, 12, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(246, 220, 192, 0.22);
 
   &__tab {
     flex: 1;
@@ -96,7 +97,7 @@ onMounted(reveal)
     border: 0;
     border-radius: 8px;
     background: none;
-    color: $pd-ink-2;
+    color: $pd-terra-text;
     font-family: 'Geologica', sans-serif;
     font-weight: 600;
     font-size: 13px;
@@ -104,17 +105,15 @@ onMounted(reveal)
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
-      outline-offset: 2px;
+      outline: 2px solid $pd-terra-text-strong;
+      outline-offset: 1px;
     }
   }
 
   &__tab--on {
-    background: #fff;
-    color: $pd-kicker-ink;
-    box-shadow:
-      0 0 0 1.5px $pd-kicker-ink,
-      0 2px 6px rgba(44, 35, 24, 0.14);
+    background: $pd-terra-btn-bg;
+    color: $pd-btn-b;
+    box-shadow: 0 2px 8px rgba(40, 18, 6, 0.3);
   }
 
   // Con tres tablas o más: cada botón toma el ancho de su texto y la pista llega al borde de la pantalla.
@@ -122,9 +121,8 @@ onMounted(reveal)
     margin: 0 -16px;
     padding: 4px 16px;
     overflow-x: auto;
-    border-right: 0;
-    border-left: 0;
     border-radius: 0;
+    box-shadow: none;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {

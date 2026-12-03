@@ -13,11 +13,8 @@ import {
   meTied,
   moreTied,
   pastCountText,
-  periodGroupAria,
-  periodNextAria,
-  periodPrevAria,
   periodRuleReset,
-  periodTitle,
+  periodShort,
   rankLabel,
   rowAria,
   upcomingCount,
@@ -68,7 +65,7 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(AGORA_COVER_COPY.noUpcomingTitle).toBe('Ninguno por ahora')
   })
 
-  it('puesto, corte y fila de un alumno', () => {
+  it('puesto, corte y fila de una persona', () => {
     expect(rankLabel(1)).toBe('1.º')
     expect(rankLabel(134)).toBe('134.º')
     expect(moreTied(15, 2)).toBe('y 15 más con 2 de Aura')
@@ -109,20 +106,18 @@ describe('agora-copy: textos del UI-SPEC', () => {
 })
 
 describe('agora-copy: un texto por tipo de período (D-29)', () => {
-  it('rótulo del centro de la barra', () => {
-    expect(periodTitle('week', 'esta')).toBe('Esta semana')
-    expect(periodTitle('week', 'pasada')).toBe('Semana pasada')
-    expect(periodTitle('month', 'esta')).toBe('Este mes')
-    expect(periodTitle('month', 'pasada')).toBe('Mes pasado')
-  })
-
-  it('nombres accesibles de la barra', () => {
-    expect(periodGroupAria('week')).toBe('Semana del Olimpo')
-    expect(periodGroupAria('month')).toBe('Mes del Olimpo')
-    expect(periodPrevAria('week')).toBe('Semana anterior')
-    expect(periodPrevAria('month')).toBe('Mes anterior')
-    expect(periodNextAria('week')).toBe('Semana siguiente')
-    expect(periodNextAria('month')).toBe('Mes siguiente')
+  it('sketch 051: el renglón del tiempo y la palabra de cada período en el selector', () => {
+    expect(periodShort('week')).toBe('Semana')
+    expect(periodShort('month')).toBe('Mes')
+    expect(copy.whenNow('week')).toBe('Esta semana')
+    expect(copy.whenNow('month', 'diciembre')).toBe('Diciembre')
+    expect(copy.whenNow('month')).toBe('Este mes')
+    expect(copy.whenCloses('week')).toBe('cierra el domingo')
+    expect(copy.whenCloses('month', 31)).toBe('cierra el 31')
+    expect(copy.whenCloses('month')).toBeNull()
+    expect(AGORA_COPY.whenJustStarted).toBe('recién empieza')
+    expect(AGORA_COPY.axesWhatAria).toBe('Qué Aura')
+    expect(AGORA_COPY.axesWhenAria).toBe('Cuándo')
   })
 
   it('cuándo se reinicia', () => {
@@ -131,9 +126,9 @@ describe('agora-copy: un texto por tipo de período (D-29)', () => {
   })
 
   it('fila propia sin Aura', () => {
-    expect(meNoAura('week', 'esta')).toBe('sin Aura todavía')
+    expect(meNoAura('week', 'esta')).toBe('sin Aura esta semana, todavía')
     expect(meNoAura('week', 'pasada')).toBe('sin Aura esa semana')
-    expect(meNoAura('month', 'esta')).toBe('sin Aura todavía')
+    expect(meNoAura('month', 'esta')).toBe('sin Aura este mes, todavía')
     expect(meNoAura('month', 'pasada')).toBe('sin Aura ese mes')
     expect(meNoRankAria('week')).toBe('Todavía no tenés puesto esta semana')
     expect(meNoRankAria('month')).toBe('Todavía no tenés puesto este mes')
@@ -141,12 +136,12 @@ describe('agora-copy: un texto por tipo de período (D-29)', () => {
 
   it('nada de lo mensual nombra el lunes', () => {
     const month = [
-      periodTitle('month', 'esta'),
-      periodTitle('month', 'pasada'),
-      periodGroupAria('month'),
-      periodPrevAria('month'),
-      periodNextAria('month'),
+      periodShort('month'),
+      copy.whenNow('month', 'diciembre'),
+      copy.whenCloses('month', 31) ?? '',
       periodRuleReset('month'),
+      copy.nowLabel('month'),
+      copy.closedMeNone('month'),
       meNoAura('month', 'esta'),
       meNoAura('month', 'pasada'),
       meNoRankAria('month'),
@@ -163,19 +158,12 @@ describe('agora-copy: lista, vacío y carteles (plan 18)', () => {
     expect(AGORA_COPY.olimpoTitle).toBe('Olimpo')
     expect(AGORA_COPY.olimpoLoading).toBe('Cargando el Olimpo')
     expect(AGORA_COPY.olimpoLoadError).toBe('No pudimos cargar el Olimpo.')
-    expect(AGORA_COPY.emptyBody).toBe('Sumá Aura y subí al Olimpo.')
     expect(copy.emptyPeriodTitle('week')).toBe('Esta semana todavía no hay nadie')
     expect(copy.emptyPeriodTitle('month')).toBe('Este mes todavía no hay nadie')
-    expect(copy.seeLastPeriod('week')).toBe('Ver la semana pasada')
-    expect(copy.seeLastPeriod('month')).toBe('Ver el mes pasado')
-    expect(copy.emptyLastPeriod('week')).toBe('La semana pasada no hubo nadie en esta tabla.')
-    expect(copy.emptyLastPeriod('month')).toBe('El mes pasado no hubo nadie en esta tabla.')
-    expect(copy.periodAnnounce('week', 'esta')).toBe('esta semana')
-    expect(copy.periodAnnounce('week', 'pasada')).toBe('semana pasada')
-    expect(copy.periodAnnounce('month', 'esta')).toBe('este mes')
-    expect(copy.periodAnnounce('month', 'pasada')).toBe('mes pasado')
-    expect(copy.boardAnnounce('Aura recibida', 'Mario Bravo', 'esta semana')).toBe(
-      'Aura recibida, Mario Bravo, esta semana',
+    expect(copy.periodAnnounce('week')).toBe('esta semana')
+    expect(copy.periodAnnounce('month')).toBe('este mes')
+    expect(copy.boardAnnounce('Recibida · semana', 'Mario Bravo', 'esta semana')).toBe(
+      'Recibida · semana, Mario Bravo, esta semana',
     )
   })
 
@@ -218,16 +206,36 @@ describe('agora-copy: vocabulario', () => {
     ]
     for (const kind of ['week', 'month'] as const) {
       for (const key of ['esta', 'pasada'] as const) {
-        samples.push(periodTitle(kind, key), meNoAura(kind, key))
+        samples.push(meNoAura(kind, key))
       }
       samples.push(
-        periodGroupAria(kind),
-        periodPrevAria(kind),
-        periodNextAria(kind),
+        periodShort(kind),
+        copy.whenNow(kind, 'diciembre'),
+        copy.whenCloses(kind, 31) ?? '',
         periodRuleReset(kind),
         meNoRankAria(kind),
+        copy.nowLabel(kind),
+        copy.closedTitle(kind, 'noviembre'),
+        copy.closedDates('23 al 29 de noviembre', 'Mario Bravo'),
+        copy.closedMeNone(kind),
+        copy.periodAnnounce(kind),
       )
     }
+    for (const measure of ['sumada', 'recibida'] as const) {
+      samples.push(...copy.podiumRoom(measure).map((p) => p.text))
+    }
+    samples.push(
+      copy.podiumGroup('Lucía', 13),
+      copy.podiumAllShare(35, 1),
+      copy.scopeButtonAria('Mario Bravo'),
+      copy.meGap(1),
+      ...copy.podiumMeFirst(3).map((p) => p.text),
+      ...copy.podiumMeFirst(null).map((p) => p.text),
+      ...copy.emptyInviteParts('Mario Bravo').map((p) => p.text),
+      ...copy.closedMe(12, 14).map((p) => p.text),
+      ...copy.closedMeNotice(3, 29).map((p) => p.text),
+      copy.coverGroupName(21),
+    )
     for (const pastKind of ['anotados', 'fueron'] as const) {
       for (const n of [0, 1, 5]) samples.push(pastCountText(pastKind, n))
     }
@@ -235,6 +243,95 @@ describe('agora-copy: vocabulario', () => {
     for (const text of samples) {
       expect(text.toLowerCase(), text).not.toContain(FORBIDDEN)
     }
+  })
+})
+
+describe('agora-copy: el detalle del Olimpo (sketch 051)', () => {
+  const text = (parts: Array<{ text: string }>): string => parts.map((p) => p.text).join('')
+
+  it('podio', () => {
+    expect(AGORA_COPY.podiumFree).toBe('Libre')
+    expect(AGORA_COPY.podiumAria).toBe('Los tres primeros')
+    expect(copy.podiumGroup('Lucía', 13)).toBe('Lucía y 13 más')
+    expect(copy.podiumAllShare(35, 1)).toBe('35 comparten el 1.º')
+    expect(text(copy.podiumRoom('sumada'))).toBe('Hay lugar en el podio. Tu próxima clase te sube.')
+    expect(text(copy.podiumRoom('recibida'))).toBe(
+      'Hay lugar en el podio. Regalá Aura: quien la recibe sube acá.',
+    )
+    expect(copy.podiumRoom('sumada')[0]).toEqual({ text: 'Hay lugar en el podio.', kind: 'strong' })
+    expect(text(copy.podiumMeFirst(3))).toBe('Vas primero. Le llevás 3 de Aura a quien te sigue.')
+    expect(text(copy.podiumMeFirst(null))).toBe('Vas primero.')
+    expect(copy.meGap(1)).toBe('A 1 de Aura del puesto de arriba')
+  })
+
+  it('pieza quieta', () => {
+    expect(copy.closedTitle('week')).toBe('Así terminó la semana pasada')
+    expect(copy.closedTitle('month', 'noviembre')).toBe('Así terminó noviembre')
+    expect(copy.closedDates('23 al 29 de noviembre', 'Mario Bravo')).toBe(
+      '23 al 29 de noviembre · Mario Bravo',
+    )
+    expect(copy.closedDates('', 'Mario Bravo')).toBe('Mario Bravo')
+    expect(text(copy.closedMe(12, 14))).toBe('Terminaste 12.º con 14')
+    expect(copy.closedMe(12, 14)[1]).toEqual({ text: '12.º', kind: 'strong' })
+    expect(copy.closedMe(12, 14)[3]).toEqual({ text: '14', kind: 'aura' })
+    expect(text(copy.closedMeNotice(3, 29))).toBe('Terminaste 3.º entre todas las sedes, con 29')
+    expect(copy.closedMeNone('week')).toBe('No sumaste Aura esa semana.')
+    expect(copy.closedMeNone('month')).toBe('No sumaste Aura ese mes.')
+    expect(copy.nowLabel('week')).toBe('Esta semana')
+    expect(copy.nowLabel('month')).toBe('Este mes')
+  })
+
+  it('la invitación de la lista vacía nombra la sede', () => {
+    expect(text(copy.emptyInviteParts('Mario Bravo'))).toBe(
+      'Tu próxima clase te deja 1.º en Mario Bravo.',
+    )
+  })
+
+  it('hoja de sedes', () => {
+    expect(AGORA_COPY.scopeSheetTitle).toBe('Sede')
+    expect(AGORA_COPY.scopeMine).toBe('tu sede')
+    expect(copy.scopeButtonAria('Mario Bravo')).toBe('Sede: Mario Bravo. Cambiar')
+  })
+
+  it('el cartel de quien no tiene plan y el empate de la portada no dicen "alumno"', () => {
+    expect(copy.OLIMPO_GATE_COPY.sinPlanTitle).toBe('Para ver el Olimpo necesitás un plan vigente')
+    expect(copy.coverGroupName(21)).toBe('21 comparten')
+    expect(copy.coverGroupName(8)).toBe('8 comparten')
+  })
+
+  it('no quedan los textos de las flechas de período ni del enlace "Ver la semana pasada"', () => {
+    for (const name of [
+      'periodGroupAria',
+      'periodPrevAria',
+      'periodNextAria',
+      'seeLastPeriod',
+      'emptyLastPeriod',
+      'periodTitle',
+    ]) {
+      expect(name in copy, name).toBe(false)
+    }
+    expect(Object.keys(AGORA_COPY)).not.toContain('emptyBody')
+  })
+})
+
+describe('agora-copy: ningún texto de Ágora dice "alumno"', () => {
+  const ALUMNO = /alumn/i
+
+  it('ni las constantes ni lo que arman las funciones con valores de ejemplo', () => {
+    const samples: string[] = [
+      ...collectTexts(AGORA_COPY),
+      ...collectTexts(AGORA_COVER_COPY),
+      ...collectTexts(copy.OLIMPO_GATE_COPY),
+      copy.coverGroupName(21),
+      copy.coverGroupName(8),
+      copy.coverPlaceAria({ rank: 3, name: copy.coverGroupName(21), aura: 5, group: true }),
+      copy.podiumGroup('Lucía', 13),
+      copy.podiumAllShare(35, 1),
+      ...copy.coverNoAuraParts(),
+      ...copy.coverEmptyParts('Mario Bravo'),
+    ]
+    expect(samples.length).toBeGreaterThan(40)
+    for (const sample of samples) expect(sample, sample).not.toMatch(ALUMNO)
   })
 })
 

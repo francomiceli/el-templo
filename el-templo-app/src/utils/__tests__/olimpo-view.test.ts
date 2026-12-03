@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   showOwnRow,
   boardAnnounceText,
+  olimpoAxes,
+  olimpoAxesTable,
+  olimpoClosedKey,
+  olimpoClosedView,
+  olimpoNotes,
+  olimpoPodium,
+  olimpoWhenView,
+  showClosedPiece,
   olimpoEmptyView,
   olimpoGateRoute,
   olimpoGateView,
@@ -11,7 +19,6 @@ import {
   olimpoMeView,
   olimpoRowViews,
   olimpoTablesMode,
-  periodBarView,
   rovingIndex,
   ruleSentences,
   skeletonRowCount,
@@ -22,6 +29,7 @@ import type {
   OlimpoMe,
   OlimpoPeriod,
   OlimpoRow,
+  OlimpoTable,
 } from 'src/types/agora'
 
 /** Fila como la manda el servidor; lo que no se pide queda como una fila sin empate. */
@@ -177,7 +185,15 @@ describe('olimpoCutLine', () => {
 
 describe('olimpoMeView', () => {
   function me(over: Partial<OlimpoMe>): OlimpoMe {
-    return { kind: 'puesto', rank: 34, aura: 15, tiedWith: 0, above: null, branchName: null, ...over }
+    return {
+      kind: 'puesto',
+      rank: 34,
+      aura: 15,
+      tiedWith: 0,
+      above: null,
+      branchName: null,
+      ...over,
+    }
   }
 
   it('el equipo (me nulo) no tiene fila propia', () => {
@@ -190,10 +206,19 @@ describe('olimpoMeView', () => {
       rankText: '34.º',
       name: 'Vos',
       detail: null,
+      gapText: null,
       auraText: '15',
       branchText: null,
       aria: 'Tu puesto: 34, 15 de Aura',
     })
+  })
+
+  it('con puesto y el puesto de arriba que manda el servidor: "A 1 de Aura del puesto de arriba"', () => {
+    const v = olimpoMeView(me({ aura: 9, above: { rank: 33, aura: 10 } }), 'week', 'esta')
+    expect(v?.gapText).toBe('A 1 de Aura del puesto de arriba')
+    expect(
+      olimpoMeView(me({ aura: 9, above: { rank: 33, aura: 1240 } }), 'week', 'esta')?.gapText,
+    ).toBe('A 1.231 de Aura del puesto de arriba')
   })
 
   it.each([
@@ -210,9 +235,9 @@ describe('olimpoMeView', () => {
   it('sin Aura: puesto "—", sin número, y el detalle depende del tipo y de la clave', () => {
     const none = me({ kind: 'sin_aura', rank: null, aura: 0 })
     const cases: Array<['week' | 'month', 'esta' | 'pasada', string, string]> = [
-      ['week', 'esta', 'sin Aura todavía', 'Todavía no tenés puesto esta semana'],
+      ['week', 'esta', 'sin Aura esta semana, todavía', 'Todavía no tenés puesto esta semana'],
       ['week', 'pasada', 'sin Aura esa semana', 'Todavía no tenés puesto esta semana'],
-      ['month', 'esta', 'sin Aura todavía', 'Todavía no tenés puesto este mes'],
+      ['month', 'esta', 'sin Aura este mes, todavía', 'Todavía no tenés puesto este mes'],
       ['month', 'pasada', 'sin Aura ese mes', 'Todavía no tenés puesto este mes'],
     ]
     for (const [kind, period, detail, aria] of cases) {
@@ -222,6 +247,7 @@ describe('olimpoMeView', () => {
         rankText: '—',
         name: 'Vos',
         detail,
+        gapText: null,
         auraText: null,
         branchText: null,
         aria,
@@ -240,6 +266,7 @@ describe('olimpoMeView', () => {
       rankText: null,
       name: 'Vos',
       detail: null,
+      gapText: null,
       auraText: null,
       branchText: 'Tu Aura suma en Mario Bravo.',
       aria: 'Tu Aura suma en Mario Bravo.',
@@ -252,7 +279,14 @@ describe('olimpoMeView', () => {
 })
 
 describe('showOwnRow (UAT 2026-12-02: no verse dos veces)', () => {
-  const own: OlimpoMe = { kind: 'puesto', rank: 1, aura: 5, tiedWith: 0, above: null, branchName: null }
+  const own: OlimpoMe = {
+    kind: 'puesto',
+    rank: 1,
+    aura: 5,
+    tiedWith: 0,
+    above: null,
+    branchName: null,
+  }
   const me = olimpoMeView(own, 'week', 'esta')
   it('si quien mira ya está en la lista, no se repite abajo', () => {
     expect(showOwnRow(me, [{ isMe: true }])).toBe(false)
@@ -311,7 +345,14 @@ describe('olimpoBoardState', () => {
   })
 
   it('con datos y sin filas: empty (aunque traiga fila propia)', () => {
-    const me: OlimpoMe = { kind: 'sin_aura', rank: null, aura: 0, tiedWith: 0, above: null, branchName: null }
+    const me: OlimpoMe = {
+      kind: 'sin_aura',
+      rank: null,
+      aura: 0,
+      tiedWith: 0,
+      above: null,
+      branchName: null,
+    }
     expect(olimpoBoardState({ status: 'ok', data: { rows: [], cut: null, me } })).toBe('empty')
   })
 
@@ -348,86 +389,6 @@ describe('ruleSentences', () => {
     expect(month.slice(0, 3)).toEqual(week.slice(0, 3))
     expect(month[3]).toBe('Se reinicia el día 1 de cada mes.')
   })
-})
-
-describe('periodBarView', () => {
-  const weeks: OlimpoPeriod[] = [
-    { key: 'esta', start: '2026-11-30', end: '2026-12-06' },
-    { key: 'pasada', start: '2026-11-23', end: '2026-11-29' },
-  ]
-  const months: OlimpoPeriod[] = [
-    { key: 'esta', start: '2026-12-01', end: '2026-12-31' },
-    { key: 'pasada', start: '2026-11-01', end: '2026-11-30' },
-  ]
-
-  it('semana, esta: título, fechas del lunes al domingo y flechas', () => {
-    expect(periodBarView('week', weeks, 'esta')).toEqual({
-      title: 'Esta semana',
-      dates: '30 de noviembre al 6 de diciembre',
-      prev: 'pasada',
-      next: null,
-      groupAria: 'Semana del Olimpo',
-      prevAria: 'Semana anterior',
-      nextAria: 'Semana siguiente',
-    })
-  })
-
-  it('semana, pasada: fechas dentro de un mismo mes y la flecha izquierda sin destino', () => {
-    const v = periodBarView('week', weeks, 'pasada')
-    expect(v.title).toBe('Semana pasada')
-    expect(v.dates).toBe('23 al 29 de noviembre')
-    expect(v.prev).toBeNull()
-    expect(v.next).toBe('esta')
-  })
-
-  it('mes, esta: "Este mes" y el mes con el año', () => {
-    expect(periodBarView('month', months, 'esta')).toEqual({
-      title: 'Este mes',
-      dates: 'diciembre de 2026',
-      prev: 'pasada',
-      next: null,
-      groupAria: 'Mes del Olimpo',
-      prevAria: 'Mes anterior',
-      nextAria: 'Mes siguiente',
-    })
-  })
-
-  it('mes, pasada: "Mes pasado" y el mes anterior', () => {
-    const v = periodBarView('month', months, 'pasada')
-    expect(v.title).toBe('Mes pasado')
-    expect(v.dates).toBe('noviembre de 2026')
-    expect(v.prev).toBeNull()
-    expect(v.next).toBe('esta')
-  })
-
-  it('el cambio de año: el primer día de enero dice "enero de 2027"', () => {
-    const v = periodBarView(
-      'month',
-      [{ key: 'esta', start: '2027-01-01', end: '2027-01-31' }],
-      'esta',
-    )
-    expect(v.dates).toBe('enero de 2027')
-  })
-
-  it.each([
-    ['null', null],
-    ['vacío', [] as OlimpoPeriod[]],
-    ['undefined', undefined],
-  ])(
-    'períodos sin cargar (%s): el resto sale igual y las fechas quedan vacías',
-    (_name, periods) => {
-      const week = periodBarView('week', periods, 'esta')
-      expect(week.dates).toBe('')
-      expect(week.title).toBe('Esta semana')
-      expect(week.prev).toBe('pasada')
-      expect(week.next).toBeNull()
-      expect(week.groupAria).toBe('Semana del Olimpo')
-      const month = periodBarView('month', periods, 'pasada')
-      expect(month.dates).toBe('')
-      expect(month.title).toBe('Mes pasado')
-      expect(month.prevAria).toBe('Mes anterior')
-    },
-  )
 })
 
 describe('skeletonRowCount', () => {
@@ -467,58 +428,579 @@ describe('olimpoGateRoute', () => {
 })
 
 describe('olimpoEmptyView', () => {
-  it('el período en curso tiene título, frase y enlace', () => {
-    expect(olimpoEmptyView('week', 'esta')).toEqual({
+  it('título del período en curso e invitación con el puesto que espera, sin enlace', () => {
+    expect(olimpoEmptyView('week', 'Mario Bravo')).toEqual({
       title: 'Esta semana todavía no hay nadie',
-      body: 'Sumá Aura y subí al Olimpo.',
-      link: true,
-      linkText: 'Ver la semana pasada',
+      body: [
+        { text: 'Tu próxima clase te deja ', kind: 'plain' },
+        { text: '1.º en Mario Bravo', kind: 'strong' },
+        { text: '.', kind: 'plain' },
+      ],
     })
-    expect(olimpoEmptyView('month', 'esta')).toEqual({
-      title: 'Este mes todavía no hay nadie',
-      body: 'Sumá Aura y subí al Olimpo.',
-      link: true,
-      linkText: 'Ver el mes pasado',
-    })
-  })
-
-  it('el período pasado solo dice la frase, sin enlace', () => {
-    expect(olimpoEmptyView('week', 'pasada')).toEqual({
-      title: null,
-      body: 'La semana pasada no hubo nadie en esta tabla.',
-      link: false,
-      linkText: null,
-    })
-    expect(olimpoEmptyView('month', 'pasada').body).toBe(
-      'El mes pasado no hubo nadie en esta tabla.',
-    )
+    expect(olimpoEmptyView('month', 'Av. Diagonal').title).toBe('Este mes todavía no hay nadie')
+    expect(olimpoEmptyView('week', 'Mario Bravo')).not.toHaveProperty('link')
   })
 })
 
 describe('boardAnnounceText', () => {
-  it('nombra la tabla, la sede y el período', () => {
-    const base = { tableName: 'Aura de la semana', scopeName: 'Mario Bravo' }
-    expect(boardAnnounceText({ ...base, kind: 'week', period: 'esta' })).toBe(
-      'Aura de la semana, Mario Bravo, esta semana',
-    )
-    expect(boardAnnounceText({ ...base, kind: 'week', period: 'pasada' })).toBe(
-      'Aura de la semana, Mario Bravo, semana pasada',
-    )
+  it('nombra la tabla, la sede y el período en curso', () => {
+    expect(
+      boardAnnounceText({ tableName: 'Sumada · semana', scopeName: 'Mario Bravo', kind: 'week' }),
+    ).toBe('Sumada · semana, Mario Bravo, esta semana')
     expect(
       boardAnnounceText({
-        tableName: 'Aura del mes',
+        tableName: 'Recibida · mes',
         scopeName: 'Todas las sedes',
         kind: 'month',
-        period: 'esta',
       }),
-    ).toBe('Aura del mes, Todas las sedes, este mes')
+    ).toBe('Recibida · mes, Todas las sedes, este mes')
+  })
+})
+
+// ── Sketch 051: los dos selectores ──────────────────────────────────────────
+
+function table(key: string, over: Partial<OlimpoTable> = {}): OlimpoTable {
+  return { key, name: key, blurb: '', rule: '', period: 'week', ...over }
+}
+
+const GRID: OlimpoTable[] = [
+  table('semana', { measure: 'sumada', measureName: 'Sumada', period: 'week' }),
+  table('mes', { measure: 'sumada', measureName: 'Sumada', period: 'month' }),
+  table('recibida', { measure: 'recibida', measureName: 'Recibida', period: 'week' }),
+  table('recibida_mes', { measure: 'recibida', measureName: 'Recibida', period: 'month' }),
+]
+
+describe('olimpoAxes', () => {
+  it('grilla completa: las medidas y los períodos salen del servidor, en su orden', () => {
+    const axes = olimpoAxes(GRID)
+    expect(axes?.measures).toEqual([
+      { key: 'sumada', name: 'Sumada' },
+      { key: 'recibida', name: 'Recibida' },
+    ])
+    expect(axes?.kinds).toEqual([
+      { kind: 'week', name: 'Semana' },
+      { kind: 'month', name: 'Mes' },
+    ])
+  })
+
+  it('el orden sale del servidor: si manda recibida primero, recibida va primero', () => {
+    const reversed = [GRID[2], GRID[3], GRID[0], GRID[1]] as OlimpoTable[]
+    expect(olimpoAxes(reversed)?.measures.map((m) => m.key)).toEqual(['recibida', 'sumada'])
+  })
+
+  it('encuentra la tabla de cada cruce', () => {
+    const axes = olimpoAxes(GRID)
+    if (!axes) throw new Error('sin grilla')
+    expect(olimpoAxesTable(axes, 'sumada', 'week')?.key).toBe('semana')
+    expect(olimpoAxesTable(axes, 'sumada', 'month')?.key).toBe('mes')
+    expect(olimpoAxesTable(axes, 'recibida', 'week')?.key).toBe('recibida')
+    expect(olimpoAxesTable(axes, 'recibida', 'month')?.key).toBe('recibida_mes')
+  })
+
+  it('sin grilla: falta measure, falta measureName, cruce repetido, cruce faltante o ninguna tabla', () => {
+    expect(olimpoAxes([])).toBeNull()
+    expect(olimpoAxes([table('semana'), ...GRID.slice(1)])).toBeNull()
     expect(
-      boardAnnounceText({
-        tableName: 'Aura del mes',
-        scopeName: 'Todas las sedes',
-        kind: 'month',
-        period: 'pasada',
+      olimpoAxes([{ ...GRID[0], measureName: undefined } as OlimpoTable, ...GRID.slice(1)]),
+    ).toBeNull()
+    expect(olimpoAxes([GRID[0], GRID[0], GRID[2], GRID[3]] as OlimpoTable[])).toBeNull()
+    expect(olimpoAxes(GRID.slice(0, 3))).toBeNull()
+  })
+
+  it('con las tres tablas de la API vieja (sin measure) no hay grilla: se usan las pestañas', () => {
+    expect(
+      olimpoAxes([table('semana'), table('recibida'), table('mes', { period: 'month' })]),
+    ).toBeNull()
+  })
+})
+
+describe('olimpoWhenView', () => {
+  const weeks: OlimpoPeriod[] = [
+    { key: 'esta', start: '2026-11-30', end: '2026-12-06' },
+    { key: 'pasada', start: '2026-11-23', end: '2026-11-29' },
+  ]
+  const months: OlimpoPeriod[] = [
+    { key: 'esta', start: '2026-12-01', end: '2026-12-31' },
+    { key: 'pasada', start: '2026-11-01', end: '2026-11-30' },
+  ]
+
+  it('semana: "Esta semana" y "cierra el domingo"', () => {
+    expect(olimpoWhenView('week', weeks, false)).toEqual({
+      label: 'Esta semana',
+      closes: 'cierra el domingo',
+    })
+  })
+
+  it('mes: el nombre del mes y el día de cierre que manda el servidor', () => {
+    expect(olimpoWhenView('month', months, false)).toEqual({
+      label: 'Diciembre',
+      closes: 'cierra el 31',
+    })
+    expect(
+      olimpoWhenView('month', [{ key: 'esta', start: '2027-02-01', end: '2027-02-28' }], false),
+    ).toEqual({ label: 'Febrero', closes: 'cierra el 28' })
+  })
+
+  it('con la lista vacía dice "recién empieza"', () => {
+    expect(olimpoWhenView('week', weeks, true)).toEqual({
+      label: 'Esta semana',
+      closes: 'recién empieza',
+    })
+    expect(olimpoWhenView('month', months, true)).toEqual({
+      label: 'Diciembre',
+      closes: 'recién empieza',
+    })
+  })
+
+  it.each([
+    ['null', null],
+    ['vacío', [] as OlimpoPeriod[]],
+    ['undefined', undefined],
+  ])('sin fechas todavía (%s): la semana igual, el mes sin nombre ni cierre', (_name, periods) => {
+    expect(olimpoWhenView('week', periods, false)).toEqual({
+      label: 'Esta semana',
+      closes: 'cierra el domingo',
+    })
+    expect(olimpoWhenView('month', periods, false)).toEqual({ label: 'Este mes', closes: null })
+  })
+})
+
+// ── Sketch 051: el podio ────────────────────────────────────────────────────
+
+/** Una fila con su puesto, calculado por el que arma el caso (como lo haría el servidor). */
+function r(rank: number, aura: number, name: string, over: Partial<OlimpoRow> = {}): OlimpoRow {
+  return row({ rank, aura, firstName: name, lastInitial: null, ...over })
+}
+
+function names(podium: ReturnType<typeof olimpoPodium>): string[] {
+  return podium.seats.map((v) => v.firstName)
+}
+
+describe('olimpoPodium', () => {
+  it('normal (1, 2, 3): tres lugares, uno por uno; la lista arranca en la cuarta fila', () => {
+    const p = olimpoPodium(
+      board([
+        r(1, 31, 'Ana'),
+        r(2, 28, 'Beto'),
+        r(3, 27, 'Cami'),
+        r(4, 24, 'Dani'),
+        r(5, 22, 'Eli'),
+      ]),
+    )
+    expect(names(p)).toEqual(['Ana', 'Beto', 'Cami'])
+    expect(p.group).toBeNull()
+    expect(p.emptySeats).toBe(0)
+    expect(p.listFrom).toBe(3)
+    expect(p.items.map((i) => [i.kind, i.rankLabel])).toEqual([
+      ['seat', '1.º'],
+      ['seat', '2.º'],
+      ['seat', '3.º'],
+    ])
+  })
+
+  it('con tres lugares la pantalla pone el 2.º a la izquierda, el 1.º al medio y el 3.º a la derecha, sin tocar el orden de lectura', () => {
+    const p = olimpoPodium(board([r(1, 31, 'Ana'), r(2, 28, 'Beto'), r(3, 27, 'Cami')]))
+    expect(p.items.map((i) => i.name)).toEqual(['Ana', 'Beto', 'Cami'])
+    expect(p.items.map((i) => i.slot)).toEqual([1, 0, 2])
+  })
+
+  it('el 1.º es más grande (64, con laurel); el 2.º y el 3.º miden lo mismo (52)', () => {
+    const p = olimpoPodium(board([r(1, 31, 'Ana'), r(2, 28, 'Beto'), r(3, 27, 'Cami')]))
+    expect(p.items.map((i) => i.avatarSize)).toEqual([64, 52, 52])
+    expect(p.items.map((i) => i.laurel)).toEqual([true, false, false])
+    expect(p.items.map((i) => i.first)).toEqual([true, false, false])
+  })
+
+  it('empate en el 1.º (1, 1, 3): dos primeros con laurel y el 3.º; el 2.º no existe', () => {
+    const p = olimpoPodium(
+      board([
+        r(1, 28, 'Ana', { shared: true }),
+        r(1, 28, 'Beto', { shared: true, repeat: true }),
+        r(3, 27, 'Cami'),
+        r(4, 24, 'Dani'),
+      ]),
+    )
+    expect(names(p)).toEqual(['Ana', 'Beto', 'Cami'])
+    expect(p.items.map((i) => i.rankLabel)).toEqual(['1.º', '1.º', '3.º'])
+    expect(p.items.map((i) => i.laurel)).toEqual([true, true, false])
+    expect(p.listFrom).toBe(3)
+  })
+
+  it('(1, 2, 2): los dos segundos van uno por uno', () => {
+    const p = olimpoPodium(
+      board([
+        r(1, 30, 'Ana'),
+        r(2, 25, 'Beto', { shared: true }),
+        r(2, 25, 'Cami', { shared: true, repeat: true }),
+        r(4, 20, 'Dani'),
+      ]),
+    )
+    expect(names(p)).toEqual(['Ana', 'Beto', 'Cami'])
+    expect(p.items.map((i) => i.rankLabel)).toEqual(['1.º', '2.º', '2.º'])
+    expect(p.listFrom).toBe(3)
+  })
+
+  it('tres en el 1.º: entran los tres, sin laurel y con el medallón de 56', () => {
+    const p = olimpoPodium(
+      board([
+        r(1, 2, 'Ana', { shared: true }),
+        r(1, 2, 'Beto', { shared: true, repeat: true }),
+        r(1, 2, 'Cami', { shared: true, repeat: true }),
+        r(4, 1, 'Dani'),
+      ]),
+    )
+    expect(names(p)).toEqual(['Ana', 'Beto', 'Cami'])
+    expect(p.items.every((i) => i.many && !i.laurel && i.avatarSize === 56)).toBe(true)
+    expect(p.listFrom).toBe(3)
+  })
+
+  it('cuatro en el 1.º: el 1.º va como grupo y es todo el podio ("4 comparten el 1.º")', () => {
+    const rows = [1, 2, 3, 4].map((n) => r(1, 5, `P${n}`, { shared: true, repeat: n > 1 }))
+    const p = olimpoPodium(board([...rows, r(5, 4, 'Zeta')]))
+    expect(p.seats).toEqual([])
+    expect(p.group?.rank).toBe(1)
+    expect(p.group?.total).toBe(4)
+    expect(p.group?.faces.map((f) => f.firstName)).toEqual(['P1', 'P2', 'P3'])
+    expect(p.listFrom).toBe(0)
+    expect(p.items).toHaveLength(1)
+    expect(p.items[0]).toMatchObject({
+      kind: 'group',
+      all: true,
+      name: '4 comparten el 1.º',
+      slot: 0,
+    })
+  })
+
+  it('1, 2 y ocho en el 3.º con corte: el 3.º va como grupo de 14 y la lista arranca en el 3.º', () => {
+    const third = Array.from({ length: 8 }, (_, i) =>
+      r(3, 24, `T${i}`, { shared: true, repeat: i > 0 }),
+    )
+    const p = olimpoPodium(
+      board([r(1, 31, 'Ana'), r(2, 28, 'Beto'), ...third], { more: 6, aura: 24 }),
+    )
+    expect(names(p)).toEqual(['Ana', 'Beto'])
+    expect(p.group).toMatchObject({ rank: 3, total: 14, auraText: '24', hasMe: false })
+    expect(p.listFrom).toBe(2)
+    const group = p.items[2]
+    expect(group).toMatchObject({ kind: 'group', name: 'T0 y 13 más', avatarSize: 40 })
+    expect(group?.aria).toBe('Puesto 3, compartido: T0 y 13 más, 24 de Aura cada uno')
+    expect(p.items.map((i) => i.slot)).toEqual([1, 0, 2])
+  })
+
+  it('1 y cuatro en el 2.º: el grupo es el 2.º y arranca la lista en el 2.º', () => {
+    const second = [0, 1, 2, 3].map((i) => r(2, 20, `S${i}`, { shared: true, repeat: i > 0 }))
+    const p = olimpoPodium(board([r(1, 30, 'Ana'), ...second]))
+    expect(names(p)).toEqual(['Ana'])
+    expect(p.group).toMatchObject({ rank: 2, total: 4 })
+    expect(p.listFrom).toBe(1)
+    expect(p.items[1]).toMatchObject({ kind: 'group', rankLabel: '2.º', name: 'S0 y 3 más' })
+  })
+
+  it('todos empatan con corte ("35 comparten el 1.º"): una sola pieza con las diez caras recortadas a tres', () => {
+    const rows = Array.from({ length: 10 }, (_, i) =>
+      r(1, 1, `P${i}`, { shared: true, repeat: i > 0 }),
+    )
+    const p = olimpoPodium(board(rows, { more: 25, aura: 1 }))
+    expect(p.group).toMatchObject({ rank: 1, total: 35 })
+    expect(p.group?.faces).toHaveLength(3)
+    expect(p.items).toHaveLength(1)
+    expect(p.items[0]?.name).toBe('35 comparten el 1.º')
+    expect(p.listFrom).toBe(0)
+  })
+
+  it('una persona: dos lugares libres al lado', () => {
+    const p = olimpoPodium(board([r(1, 2, 'Ana')]))
+    expect(names(p)).toEqual(['Ana'])
+    expect(p.emptySeats).toBe(2)
+    expect(p.items.map((i) => [i.kind, i.rankLabel, i.name])).toEqual([
+      ['seat', '1.º', 'Ana'],
+      ['free', '2.º', 'Libre'],
+      ['free', '3.º', 'Libre'],
+    ])
+    expect(p.items.map((i) => i.slot)).toEqual([1, 0, 2])
+    expect(
+      p.items.filter((i) => i.kind === 'free').every((i) => i.auraText === null && i.aria === ''),
+    ).toBe(true)
+    expect(p.listFrom).toBe(1)
+  })
+
+  it('dos personas: un lugar libre; con tres lugares el 1.º va al medio', () => {
+    const p = olimpoPodium(board([r(1, 3, 'Ana'), r(2, 1, 'Beto')]))
+    expect(p.emptySeats).toBe(1)
+    expect(p.items.map((i) => i.kind)).toEqual(['seat', 'seat', 'free'])
+    expect(p.items.map((i) => i.slot)).toEqual([1, 0, 2])
+  })
+
+  it('con dos lugares (uno y un grupo) van en el orden en que llegan, sin acomodar', () => {
+    const second = [0, 1, 2, 3].map((i) => r(2, 20, `S${i}`, { shared: true, repeat: i > 0 }))
+    const p = olimpoPodium(board([r(1, 30, 'Ana'), ...second]))
+    expect(p.items.map((i) => i.slot)).toEqual([0, 1])
+  })
+
+  it('vacía: tres lugares libres y la lista no empieza en ningún lado', () => {
+    const p = olimpoPodium(board([]))
+    expect(p.seats).toEqual([])
+    expect(p.emptySeats).toBe(3)
+    expect(p.listFrom).toBe(0)
+    expect(p.items.map((i) => i.rankLabel)).toEqual(['1.º', '2.º', '3.º'])
+  })
+
+  it('el que mira en un lugar: se dice "Vos" y el lugar lo marca', () => {
+    const p = olimpoPodium(
+      board([r(1, 31, 'Ana', { isMe: true }), r(2, 28, 'Beto'), r(3, 27, 'Cami')]),
+    )
+    expect(p.items[0]).toMatchObject({ name: 'Vos', isMe: true })
+    expect(p.items[1]?.isMe).toBe(false)
+  })
+
+  it('el que mira dentro del grupo: el grupo lo sabe y lo nombra si es la primera cara', () => {
+    const rows = [
+      r(1, 5, 'Ana', { isMe: true, shared: true }),
+      r(1, 5, 'Beto', { shared: true, repeat: true }),
+      r(1, 5, 'Cami', { shared: true, repeat: true }),
+      r(1, 5, 'Dani', { shared: true, repeat: true }),
+    ]
+    const p = olimpoPodium(board(rows))
+    expect(p.group?.hasMe).toBe(true)
+    const withMeFourth = olimpoPodium(
+      board([
+        r(1, 5, 'Ana', { shared: true }),
+        r(1, 5, 'Beto', { shared: true, repeat: true }),
+        r(1, 5, 'Cami', { shared: true, repeat: true }),
+        r(1, 5, 'Dani', { isMe: true, shared: true, repeat: true }),
+      ]),
+    )
+    expect(withMeFourth.group?.hasMe).toBe(true)
+    expect(withMeFourth.group?.faces.some((f) => f.isMe)).toBe(false)
+    const second = olimpoPodium(
+      board([
+        r(1, 9, 'Zeta'),
+        r(2, 5, 'Ana', { isMe: true, shared: true }),
+        r(2, 5, 'Beto', { shared: true, repeat: true }),
+        r(2, 5, 'Cami', { shared: true, repeat: true }),
+        r(2, 5, 'Dani', { shared: true, repeat: true }),
+      ]),
+    )
+    expect(second.items[1]?.name).toBe('Vos y 3 más')
+  })
+
+  it('un corte cuyo Aura no es el del último puesto no se suma', () => {
+    const p = olimpoPodium(
+      board([r(1, 30, 'Ana'), r(2, 20, 'Beto'), r(3, 15, 'Cami'), r(4, 10, 'Dani')], {
+        more: 20,
+        aura: 10,
       }),
-    ).toBe('Aura del mes, Todas las sedes, mes pasado')
+    )
+    // El corte es del 4.º (Aura 10): no cuenta para el 3.º.
+    expect(p.group).toBeNull()
+    expect(names(p)).toEqual(['Ana', 'Beto', 'Cami'])
+    expect(p.listFrom).toBe(3)
+  })
+
+  it('un corte del Aura del último puesto SÍ se suma', () => {
+    const p = olimpoPodium(
+      board(
+        [
+          r(1, 30, 'Ana'),
+          r(2, 20, 'Beto'),
+          r(3, 15, 'Cami', { shared: true }),
+          r(3, 15, 'Dani', { shared: true, repeat: true }),
+        ],
+        { more: 5, aura: 15 },
+      ),
+    )
+    expect(p.group).toMatchObject({ rank: 3, total: 7 })
+    expect(p.listFrom).toBe(2)
+  })
+
+  it('no reordena: respeta el orden del servidor aunque el Aura no lo parezca', () => {
+    const p = olimpoPodium(board([r(1, 5, 'Ana'), r(2, 9, 'Beto'), r(3, 7, 'Cami')]))
+    expect(names(p)).toEqual(['Ana', 'Beto', 'Cami'])
+  })
+})
+
+describe('olimpoNotes', () => {
+  const podiumOf = (rows: OlimpoRow[]) => olimpoPodium(board(rows))
+
+  it('vas primero sin empate: "Vas primero." y la diferencia con el siguiente puesto', () => {
+    const rows = [r(1, 31, 'Ana', { isMe: true }), r(2, 28, 'Beto'), r(3, 27, 'Cami')]
+    const notes = olimpoNotes(board(rows), podiumOf(rows), 'sumada')
+    expect(notes.first).toEqual([
+      { text: 'Vas primero.', kind: 'strong' },
+      { text: ' Le llevás ', kind: 'plain' },
+      { text: '3 de Aura', kind: 'strong' },
+      { text: ' a quien te sigue.', kind: 'plain' },
+    ])
+    expect(notes.room).toBeNull()
+  })
+
+  it('vas primero y solo: sin la diferencia', () => {
+    const rows = [r(1, 4, 'Ana', { isMe: true })]
+    expect(olimpoNotes(board(rows), podiumOf(rows), 'sumada').first).toEqual([
+      { text: 'Vas primero.', kind: 'strong' },
+    ])
+  })
+
+  it('vas primero pero compartido: no hay frase', () => {
+    const rows = [
+      r(1, 4, 'Ana', { isMe: true, shared: true }),
+      r(1, 4, 'Beto', { shared: true, repeat: true }),
+    ]
+    expect(olimpoNotes(board(rows), podiumOf(rows), 'sumada').first).toBeNull()
+  })
+
+  it('lugares libres: invita a lo que sube esa tabla', () => {
+    const rows = [r(1, 3, 'Ana')]
+    const p = podiumOf(rows)
+    expect(
+      olimpoNotes(board(rows), p, 'sumada')
+        .room?.map((x) => x.text)
+        .join(''),
+    ).toBe('Hay lugar en el podio. Tu próxima clase te sube.')
+    expect(
+      olimpoNotes(board(rows), p, 'recibida')
+        .room?.map((x) => x.text)
+        .join(''),
+    ).toBe('Hay lugar en el podio. Regalá Aura: quien la recibe sube acá.')
+    expect(olimpoNotes(board(rows), p, undefined).room).toBeNull()
+  })
+})
+
+// ── Sketch 051: la pieza quieta ─────────────────────────────────────────────
+
+describe('olimpoClosedView', () => {
+  const weeks: OlimpoPeriod[] = [
+    { key: 'esta', start: '2026-11-30', end: '2026-12-06' },
+    { key: 'pasada', start: '2026-11-23', end: '2026-11-29' },
+  ]
+  const months: OlimpoPeriod[] = [
+    { key: 'esta', start: '2026-12-01', end: '2026-12-31' },
+    { key: 'pasada', start: '2026-11-01', end: '2026-11-30' },
+  ]
+  const closedRows = [r(1, 33, 'Martina'), r(2, 30, 'Joaquín'), r(3, 29, 'Lucía'), r(4, 20, 'Otro')]
+  const withMe = (me: OlimpoMe | null): OlimpoBoardData => ({ rows: closedRows, cut: null, me })
+  const puesto = (rank: number, aura: number): OlimpoMe => ({
+    kind: 'puesto',
+    rank,
+    aura,
+    tiedWith: 0,
+    above: null,
+    branchName: null,
+  })
+
+  it('semana: título, fechas con la sede, los tres primeros como llegan y tu resultado', () => {
+    const v = olimpoClosedView('week', weeks, 'Mario Bravo', withMe(puesto(12, 14)), false)
+    expect(v.title).toBe('Así terminó la semana pasada')
+    expect(v.dates).toBe('23 al 29 de noviembre · Mario Bravo')
+    expect(v.top.map((t) => t.firstName)).toEqual(['Martina', 'Joaquín', 'Lucía'])
+    expect(v.me).toEqual([
+      { text: 'Terminaste ', kind: 'plain' },
+      { text: '12.º', kind: 'strong' },
+      { text: ' con ', kind: 'plain' },
+      { text: '14', kind: 'aura' },
+    ])
+    expect(v.hero).toBe(false)
+  })
+
+  it('mes: "Así terminó noviembre"', () => {
+    const v = olimpoClosedView('month', months, 'Todas las sedes', withMe(puesto(2, 100)), false)
+    expect(v.title).toBe('Así terminó noviembre')
+    expect(v.dates).toBe('1 al 30 de noviembre · Todas las sedes')
+  })
+
+  it('al llegar por el aviso dice lo mismo que el aviso: "Terminaste 3.º entre todas las sedes, con 29"', () => {
+    const v = olimpoClosedView('week', weeks, 'Todas las sedes', withMe(puesto(3, 29)), true)
+    expect(v.hero).toBe(true)
+    expect(v.me?.map((p) => p.text).join('')).toBe('Terminaste 3.º entre todas las sedes, con 29')
+    expect(v.me?.[0]).toEqual({ text: 'Terminaste 3.º', kind: 'strong' })
+  })
+
+  it('sin Aura ese período', () => {
+    const none: OlimpoMe = {
+      kind: 'sin_aura',
+      rank: null,
+      aura: 0,
+      tiedWith: 0,
+      above: null,
+      branchName: null,
+    }
+    expect(olimpoClosedView('week', weeks, 'x', withMe(none), false).me).toEqual([
+      { text: 'No sumaste Aura esa semana.', kind: 'plain' },
+    ])
+    expect(olimpoClosedView('month', months, 'x', withMe(none), false).me?.[0]?.text).toBe(
+      'No sumaste Aura ese mes.',
+    )
+  })
+
+  it('equipo (me nulo) y otra sede: sin renglón de resultado', () => {
+    expect(olimpoClosedView('week', weeks, 'x', withMe(null), false).me).toBeNull()
+    const other: OlimpoMe = {
+      kind: 'otra_sede',
+      rank: null,
+      aura: 0,
+      tiedWith: 0,
+      above: null,
+      branchName: 'Mario Bravo',
+    }
+    expect(olimpoClosedView('week', weeks, 'x', withMe(other), false).me).toBeNull()
+  })
+
+  it('sin fechas todavía: sin rango, solo la sede; el mes no inventa nombre', () => {
+    expect(olimpoClosedView('week', null, 'Mario Bravo', withMe(null), false).dates).toBe(
+      'Mario Bravo',
+    )
+    expect(olimpoClosedView('month', undefined, 'Mario Bravo', withMe(null), false).title).toBe(
+      'Así terminó el mes pasado',
+    )
+  })
+
+  it('una semana que cruza de mes: "30 de noviembre al 6 de diciembre"', () => {
+    const v = olimpoClosedView(
+      'week',
+      [{ key: 'pasada', start: '2026-11-30', end: '2026-12-06' }],
+      'x',
+      withMe(null),
+      false,
+    )
+    expect(v.dates).toBe('30 de noviembre al 6 de diciembre · x')
+  })
+
+  it('cada fila de los tres primeros trae su texto para el lector de pantalla', () => {
+    const v = olimpoClosedView('week', weeks, 'Mario Bravo', withMe(puesto(12, 14)), false)
+    expect(v.top[0]?.aria).toBe('Puesto 1: Martina, 33 de Aura')
+  })
+})
+
+describe('showClosedPiece (una sola regla)', () => {
+  it.each([
+    [false, 5, 3, false],
+    [true, 5, 3, true],
+    [false, 0, 3, true],
+    [true, 0, 3, true],
+  ])(
+    'closedFirst %s, ahora %i filas, cerrada %i filas: %s',
+    (closedFirst, currentRows, closedRows, expected) => {
+      expect(showClosedPiece({ closedFirst, currentRows, closedRows })).toBe(expected)
+    },
+  )
+
+  it('la cerrada vino vacía: nunca se muestra', () => {
+    expect(showClosedPiece({ closedFirst: true, currentRows: 0, closedRows: 0 })).toBe(false)
+  })
+
+  it('todavía no llegó una de las dos listas: no se muestra', () => {
+    expect(showClosedPiece({ closedFirst: true, currentRows: 3, closedRows: null })).toBe(false)
+    expect(showClosedPiece({ closedFirst: false, currentRows: null, closedRows: 3 })).toBe(false)
+  })
+})
+
+describe('olimpoClosedKey', () => {
+  it('es la clave de la misma tabla y sede en el período pasado', () => {
+    expect(olimpoClosedKey({ table: 'semana', scope: 'todas', period: 'esta' })).toBe(
+      'semana|todas|pasada',
+    )
+    expect(olimpoClosedKey({ table: 'mes', scope: '12', period: 'pasada' })).toBe(
+      olimpoComboKey({ table: 'mes', scope: '12', period: 'pasada' }),
+    )
   })
 })

@@ -177,10 +177,10 @@ describe('estado 3: día 2 del mes (empates y casi sin datos)', () => {
     expect(v.places[1]).toMatchObject({ rankText: '1.º', name: 'Joaquín G.', group: false })
   })
 
-  it('el 3.º lo comparten 21: dice "21 alumnos" con tres caras', () => {
+  it('el 3.º lo comparten 21: dice "21 comparten" con tres caras', () => {
     const v = boardView({ board: dia2 })
     const third = v.places[2]
-    expect(third).toMatchObject({ rankText: '3.º', name: '21 alumnos', group: true, auraText: '5' })
+    expect(third).toMatchObject({ rankText: '3.º', name: '21 comparten', group: true, auraText: '5' })
     expect(third.empty ? [] : third.faces).toHaveLength(3)
   })
 
@@ -188,7 +188,7 @@ describe('estado 3: día 2 del mes (empates y casi sin datos)', () => {
     // 2.º, 2.º y 2.º con 10 en total: dos con nombre, el tercer lugar cuenta a los 8 restantes más él.
     const b = board(rowsOf([9, 7, 7, 7, 7, 7, 7, 7, 7, 7]), ME_NONE)
     const v = boardView({ board: b })
-    expect(names(v)).toEqual(['Martina G.', 'Joaquín G.', '8 alumnos'])
+    expect(names(v)).toEqual(['Martina G.', 'Joaquín G.', '8 comparten'])
     expect(v.places[2]).toMatchObject({ rankText: '2.º', group: true })
   })
 

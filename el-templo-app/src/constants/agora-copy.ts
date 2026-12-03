@@ -1,5 +1,11 @@
 import { formatAura } from 'src/utils/aura-format'
-import type { OlimpoPeriodKey, OlimpoPeriodKind, PastCountKind } from 'src/types/agora'
+import type {
+  OlimpoMeasure,
+  OlimpoPeriodKey,
+  OlimpoPeriodKind,
+  OlimpoTextPart,
+  PastCountKind,
+} from 'src/types/agora'
 
 /**
  * Fase 221: los textos de Ágora (encuentros que vienen, Olimpo y encuentros que ya pasaron).
@@ -17,8 +23,9 @@ import type { OlimpoPeriodKey, OlimpoPeriodKind, PastCountKind } from 'src/types
  * - `rowAria` y `meAria` (textos para lector de pantalla)
  * - `meOtherBranch` ("Tu Aura suma en {sede}.")
  * - `meNoAura` en la semana pasada y en el mes ("sin Aura esa semana", "sin Aura ese mes")
- * - todo lo mensual de D-29: `periodTitle` / `periodGroupAria` / `periodPrevAria` / `periodNextAria` /
- *   `periodRuleReset` / `meNoRankAria` con `'month'`
+ * - todo lo mensual de D-29: `periodRuleReset` / `meNoRankAria` con `'month'`
+ * - sketch 051 (el detalle del Olimpo, dirección D): los selectores, el texto del tiempo, el podio, la pieza quieta
+ *   "Así terminó la semana pasada" y la hoja de sedes. Hasta que Franco los confirme son todos [BORRADOR].
  */
 
 /** Textos fijos de la fila propia y de la regla. */
@@ -41,8 +48,21 @@ export const AGORA_COPY = {
     'La tabla muestra 10: si un empate no entra completo, aparece primero quien llegó antes a esa Aura.', // [BORRADOR]
   /** Nombre accesible del control de tablas. */
   tablesAria: 'Tablas del Olimpo',
-  /** Nombre accesible de la fila de sedes. */
+  /** Nombre accesible de la lista de sedes de la hoja. */
   scopesAria: 'Sede',
+  /** Sketch 051: nombres accesibles de los dos selectores (qué × cuándo). */
+  axesWhatAria: 'Qué Aura', // [BORRADOR]
+  axesWhenAria: 'Cuándo', // [BORRADOR]
+  /** Sketch 051: el renglón del tiempo de una tabla vacía ("ESTA SEMANA · RECIÉN EMPIEZA"). */
+  whenJustStarted: 'recién empieza', // [BORRADOR]
+  /** Sketch 051: lugar del podio que nadie ocupa. */
+  podiumFree: 'Libre', // [BORRADOR]
+  /** Sketch 051: nombre accesible del podio. */
+  podiumAria: 'Los tres primeros', // [BORRADOR]
+  /** Sketch 051: título de la hoja de sedes y marca de la sede de quien mira. */
+  scopeSheetTitle: 'Sede', // [BORRADOR]
+  scopeMine: 'tu sede', // [BORRADOR]
+
   /** Nombre accesible del botón que abre la regla de la tabla. */
   ruleButtonAria: 'Cómo se arma esta tabla',
   /** Encabezado del globo de la regla. */
@@ -52,8 +72,6 @@ export const AGORA_COPY = {
   olimpoTitle: 'Olimpo',
   olimpoLoading: 'Cargando el Olimpo',
   olimpoLoadError: 'No pudimos cargar el Olimpo.',
-  /** Debajo del título de una lista vacía. */
-  emptyBody: 'Sumá Aura y subí al Olimpo.',
 } as const
 
 /** "1.º", "2.º": el puesto que manda el servidor. */
@@ -98,22 +116,22 @@ export function meAria(input: { rank: number; aura: number; tiedWith: number }):
 
 // ── Lo que depende del período de la tabla (D-29) ───────────────────────────
 
-/** Rótulo del centro de la barra: "Esta semana", "Semana pasada", "Este mes", "Mes pasado". */
-export function periodTitle(kind: OlimpoPeriodKind, key: OlimpoPeriodKey): string {
-  if (kind === 'month') return key === 'esta' ? 'Este mes' : 'Mes pasado' // [BORRADOR]
-  return key === 'esta' ? 'Esta semana' : 'Semana pasada'
+/** Sketch 051: la palabra de cada período en el selector. */
+export function periodShort(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Mes' : 'Semana' // [BORRADOR]
 }
 
-export function periodGroupAria(kind: OlimpoPeriodKind): string {
-  return kind === 'month' ? 'Mes del Olimpo' : 'Semana del Olimpo'
+/** Sketch 051: lo primero del renglón del tiempo. Semana: "Esta semana". Mes: el mes que manda el servidor. */
+export function whenNow(kind: OlimpoPeriodKind, monthName: string | null = null): string {
+  if (kind === 'week') return 'Esta semana' // [BORRADOR]
+  if (monthName) return monthName.charAt(0).toUpperCase() + monthName.slice(1)
+  return 'Este mes'
 }
 
-export function periodPrevAria(kind: OlimpoPeriodKind): string {
-  return kind === 'month' ? 'Mes anterior' : 'Semana anterior'
-}
-
-export function periodNextAria(kind: OlimpoPeriodKind): string {
-  return kind === 'month' ? 'Mes siguiente' : 'Semana siguiente'
+/** Sketch 051: lo segundo del renglón del tiempo: "cierra el domingo" / "cierra el 31". `null` sin la fecha. */
+export function whenCloses(kind: OlimpoPeriodKind, day: number | null = null): string | null {
+  if (kind === 'week') return 'cierra el domingo' // [BORRADOR]
+  return day === null ? null : `cierra el ${day}`
 }
 
 /** Última frase del tooltip: cuándo se reinicia la tabla. */
@@ -121,10 +139,19 @@ export function periodRuleReset(kind: OlimpoPeriodKind): string {
   return kind === 'month' ? 'Se reinicia el día 1 de cada mes.' : 'Se reinicia cada lunes.'
 }
 
-/** Fila propia sin Aura: "sin Aura todavía" (período en curso) o "sin Aura esa semana" / "ese mes". */
+/**
+ * Fila propia sin Aura: "sin Aura esta semana, todavía" / "sin Aura este mes, todavía" (período en curso; ya no
+ * hay un título que diga de qué período se habla, sketch 051) o "sin Aura esa semana" / "ese mes".
+ */
 export function meNoAura(kind: OlimpoPeriodKind, key: OlimpoPeriodKey): string {
-  if (key === 'esta') return 'sin Aura todavía'
+  if (key === 'esta')
+    return kind === 'month' ? 'sin Aura este mes, todavía' : 'sin Aura esta semana, todavía'
   return kind === 'month' ? 'sin Aura ese mes' : 'sin Aura esa semana'
+}
+
+/** Sketch 051: tu fila pegada abajo, la distancia al puesto de arriba. */
+export function meGap(n: number): string {
+  return `A ${formatAura(n)} de Aura del puesto de arriba` // [BORRADOR]
 }
 
 /** Fila propia sin puesto, para el lector de pantalla. */
@@ -139,25 +166,12 @@ export function emptyPeriodTitle(kind: OlimpoPeriodKind): string {
   return kind === 'month' ? 'Este mes todavía no hay nadie' : 'Esta semana todavía no hay nadie'
 }
 
-/** Enlace de la lista vacía que lleva al período anterior. */
-export function seeLastPeriod(kind: OlimpoPeriodKind): string {
-  return kind === 'month' ? 'Ver el mes pasado' : 'Ver la semana pasada'
+/** El período en curso en minúscula, para el anuncio del lector de pantalla. */
+export function periodAnnounce(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'este mes' : 'esta semana'
 }
 
-/** Lista vacía del período anterior (sin enlace). */
-export function emptyLastPeriod(kind: OlimpoPeriodKind): string {
-  return kind === 'month'
-    ? 'El mes pasado no hubo nadie en esta tabla.'
-    : 'La semana pasada no hubo nadie en esta tabla.'
-}
-
-/** El período en minúscula, para el anuncio del lector de pantalla. */
-export function periodAnnounce(kind: OlimpoPeriodKind, key: OlimpoPeriodKey): string {
-  if (kind === 'month') return key === 'esta' ? 'este mes' : 'mes pasado'
-  return key === 'esta' ? 'esta semana' : 'semana pasada'
-}
-
-/** Anuncio al llegar la lista: "Aura de la semana, Mario Bravo, esta semana". */
+/** Anuncio al llegar la lista: "Sumada · semana, Mario Bravo, esta semana". */
 export function boardAnnounce(table: string, scope: string, period: string): string {
   return `${table}, ${scope}, ${period}`
 }
@@ -171,9 +185,97 @@ export const OLIMPO_GATE_COPY = {
   ocultoCta: 'Ir a mi Perfil',
   menorTitle: 'El Olimpo es para mayores de 18', // [BORRADOR]
   menorBody: 'Tu Aura sigue sumando igual.', // [BORRADOR]
-  sinPlanTitle: 'El Olimpo es para alumnos con plan vigente', // [BORRADOR]
+  sinPlanTitle: 'Para ver el Olimpo necesitás un plan vigente', // [BORRADOR]
   sinPlanBody: 'Con un plan activo vas a poder verlo y ser parte.', // [BORRADOR]
 } as const
+
+// ── El detalle del Olimpo: podio, pieza quieta y hoja de sedes (sketch 051) ─────────────────────────────
+
+/** Podio: un puesto que no entra entero va como grupo: "Lucía y 13 más". */
+export function podiumGroup(name: string, n: number): string {
+  return `${name} y ${formatAura(n)} más`
+}
+
+/** Podio: todos empatan y no hay otro puesto: "35 comparten el 1.º". */
+export function podiumAllShare(n: number, rank: number): string {
+  return `${formatAura(n)} comparten el ${rankLabel(rank)}`
+}
+
+/** Podio con lugares libres: la frase invita a lo que hace subir esa tabla. */
+export function podiumRoom(measure: OlimpoMeasure): OlimpoTextPart[] {
+  const lead: OlimpoTextPart = { text: 'Hay lugar en el podio.', kind: 'strong' }
+  return measure === 'recibida'
+    ? [lead, { text: ' Regalá Aura: quien la recibe sube acá.', kind: 'plain' }]
+    : [lead, { text: ' Tu próxima clase te sube.', kind: 'plain' }]
+}
+
+/** Quien mira va primero (sin empate): "Vas primero. Le llevás 3 de Aura a quien te sigue." */
+export function podiumMeFirst(lead: number | null): OlimpoTextPart[] {
+  const first: OlimpoTextPart = { text: 'Vas primero.', kind: 'strong' } // [BORRADOR]
+  if (lead === null) return [first]
+  const [before, strong, after] = coverLeadParts(lead)
+  return [
+    first,
+    { text: ` ${before}`, kind: 'plain' },
+    { text: strong, kind: 'strong' },
+    { text: after, kind: 'plain' },
+  ]
+}
+
+/** Lista vacía de ahora: "Tu próxima clase te deja **1.º en Mario Bravo**." */
+export function emptyInviteParts(scope: string): OlimpoTextPart[] {
+  const [before, strong, after] = coverEmptyParts(scope)
+  return [
+    { text: before, kind: 'plain' },
+    { text: strong, kind: 'strong' },
+    { text: after, kind: 'plain' },
+  ]
+}
+
+/** El rótulo sobre la tabla en curso cuando arriba va la pieza quieta. */
+export function nowLabel(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'Este mes' : 'Esta semana' // [BORRADOR]
+}
+
+/** Título de la pieza quieta: "Así terminó la semana pasada" / "Así terminó noviembre". */
+export function closedTitle(kind: OlimpoPeriodKind, monthName: string | null = null): string {
+  if (kind === 'week') return 'Así terminó la semana pasada' // [BORRADOR]
+  return monthName ? `Así terminó ${monthName}` : 'Así terminó el mes pasado'
+}
+
+/** Fechas y sede de la pieza quieta: "23 al 29 de noviembre · Mario Bravo". */
+export function closedDates(dates: string, scope: string): string {
+  return dates ? `${dates} · ${scope}` : scope
+}
+
+/** Tu resultado: "Terminaste **12.º** con 14 ✦". */
+export function closedMe(rank: number, aura: number): OlimpoTextPart[] {
+  return [
+    { text: 'Terminaste ', kind: 'plain' },
+    { text: rankLabel(rank), kind: 'strong' },
+    { text: ' con ', kind: 'plain' },
+    { text: formatAura(aura), kind: 'aura' },
+  ]
+}
+
+/** Tu resultado al llegar por el aviso del lunes: "**Terminaste 3.º** entre todas las sedes, con 29 ✦". */
+export function closedMeNotice(rank: number, aura: number): OlimpoTextPart[] {
+  return [
+    { text: `Terminaste ${rankLabel(rank)}`, kind: 'strong' },
+    { text: ' entre todas las sedes, con ', kind: 'plain' },
+    { text: formatAura(aura), kind: 'aura' },
+  ]
+}
+
+/** Tu resultado sin Aura en ese período. */
+export function closedMeNone(kind: OlimpoPeriodKind): string {
+  return kind === 'month' ? 'No sumaste Aura ese mes.' : 'No sumaste Aura esa semana.' // [BORRADOR]
+}
+
+/** Nombre accesible del botón de sede. */
+export function scopeButtonAria(scope: string): string {
+  return `Sede: ${scope}. Cambiar` // [BORRADOR]
+}
 
 // ── Encuentros ──────────────────────────────────────────────────────────────
 
@@ -278,9 +380,9 @@ export function coverTopLabel(scope: string): string {
   return `Este mes en ${scope}`
 }
 
-/** Un puesto que comparten más alumnos de los que se ven: "21 alumnos". */
+/** Un puesto que comparten más personas de las que se ven: "21 comparten". */
 export function coverGroupName(n: number): string {
-  return `${formatAura(n)} alumnos`
+  return `${formatAura(n)} comparten`
 }
 
 /** Sketch 050: enlace del rótulo ENCUENTROS, corto porque el rótulo ya dice de qué: "Ver los 2". */

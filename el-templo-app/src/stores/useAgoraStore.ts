@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { api } from 'src/boot/axios'
 import { errorStatusOf } from 'src/stores/useEncuentrosStore'
 import { createLogger } from 'src/utils/logger'
-import { olimpoComboKey } from 'src/utils/olimpo-view'
+import { olimpoClosedKey, olimpoComboKey } from 'src/utils/olimpo-view'
 import type {
   OlimpoAccess,
   OlimpoBoardEntry,
@@ -62,6 +62,9 @@ function messageOf(err: unknown): string {
  *   `olimpoComboKey`) y la devuelve sin volver a pedirla; una que falló se vuelve a pedir. Las fechas de los
  *   períodos van aparte, por tabla (`olimpoPeriods`), porque cambian con la tabla elegida. Cada respuesta se
  *   guarda bajo su clave aunque llegue desordenada; `selection` es siempre la del último pedido.
+ * - Sketch 051: `loadClosedBoard()` pide la lista CERRADA (`periodo=pasada`) de la tabla y la sede elegidas para la
+ *   pieza quieta "Así terminó la semana pasada". La guarda en `boards` pero NO toca `selection` ni el número de
+ *   pedido del Olimpo, y un error suyo no pone en error la lista de ahora.
  * - Propuesta 23: `resetOlimpo()` vacía la selección y las tablas guardadas sin tocar los encuentros: el panel
  *   lo llama al montarse, así Ágora no recuerda lo elegido en la visita anterior.
  * - El store no decide cuándo marcar visto ni mira el consentimiento: eso lo hace la página (plan 19).
@@ -91,6 +94,7 @@ export const useAgoraStore = defineStore('agora', () => {
   let upcomingFlight: Promise<AgoraLoadResult> | null = null
   let pastFlight: Promise<AgoraLoadResult> | null = null
   const olimpoFlights = new Map<string, Promise<AgoraLoadResult>>()
+  const closedFlights = new Map<string, Promise<AgoraLoadResult>>()
 
   // ── Próximos ──────────────────────────────────────────────────────────────
 
@@ -303,10 +307,59 @@ export const useAgoraStore = defineStore('agora', () => {
     return request
   }
 
+  async function runClosed(
+    mine: number,
+    key: string,
+    params: OlimpoParams,
+  ): Promise<AgoraLoadResult> {
+    try {
+      const { data } = await api.get<OlimpoResponse>('/members/aura/olimpo', { params })
+      if (mine !== olimpoGeneration) return 'stale'
+      // Sin acceso o sin lista no hay pieza: la entrada queda como error y la pantalla no la dibuja.
+      if (!data.access.canSee || !data.board) {
+        boards.value = { ...boards.value, [key]: { status: 'error', data: null } }
+        return 'ok'
+      }
+      boards.value = { ...boards.value, [key]: { status: 'ok', data: data.board } }
+      return 'ok'
+    } catch (err: unknown) {
+      if (mine !== olimpoGeneration) return 'stale'
+      boards.value = { ...boards.value, [key]: { status: 'error', data: null } }
+      log.warn('Failed to load closed olimpo board', { error: messageOf(err) })
+      return 'error'
+    }
+  }
+
+  /**
+   * Sketch 051: la lista del período PASADO de la tabla y la sede elegidas, para la pieza quieta. Es un pedido
+   * aparte que no cambia la selección. Sin selección no hay nada que pedir; una ya cargada o en vuelo no se vuelve
+   * a pedir; una que falló sí.
+   */
+  function loadClosedBoard(): Promise<AgoraLoadResult> {
+    const current = selection.value
+    if (!current) return Promise.resolve('ok')
+    const key = olimpoClosedKey(current)
+    if (boards.value[key]?.status === 'ok') return Promise.resolve('ok')
+    const flying = closedFlights.get(key)
+    if (flying) return flying
+    boards.value = { ...boards.value, [key]: { status: 'loading', data: null } }
+    const request = runClosed(olimpoGeneration, key, {
+      tabla: current.table,
+      sede: current.scope,
+      periodo: 'pasada',
+    })
+    closedFlights.set(key, request)
+    void request.finally(() => {
+      if (closedFlights.get(key) === request) closedFlights.delete(key)
+    })
+    return request
+  }
+
   /** Propuesta 23 / DP-28: vacía lo del Olimpo (selección, tablas, fechas) sin tocar los encuentros. */
   function resetOlimpo(): void {
     olimpoGeneration++
     olimpoFlights.clear()
+    closedFlights.clear()
     olimpoMeta.value = null
     olimpoStatus.value = 'idle'
     olimpoPeriods.value = {}
@@ -348,6 +401,7 @@ export const useAgoraStore = defineStore('agora', () => {
     refreshUnseenCount,
     markSeen,
     loadOlimpo,
+    loadClosedBoard,
     resetOlimpo,
     reset,
     cleanup,

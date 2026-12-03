@@ -1,37 +1,38 @@
 <template>
-  <div
-    v-if="scopes.length > 1"
-    ref="rootRef"
-    class="olimpo-scopes"
-    role="radiogroup"
-    :aria-label="AGORA_COPY.scopesAria"
-  >
+  <!-- Sketch 051: la sede en un solo botón ("Mario Bravo ▾") que abre una hoja con la lista. Con una sola sede no
+       existe. Los nombres (cada calle, "Todas las sedes") llegan de la API, en su orden. -->
+  <div v-if="scopes.length > 1" class="olimpo-scopes">
     <button
-      v-for="scope in scopes"
-      :id="`olimpo-scope-${scope.key}`"
-      :key="scope.key"
       type="button"
-      role="radio"
-      class="olimpo-scopes__scope"
-      :class="{ 'olimpo-scopes__scope--on': scope.key === selected }"
-      :aria-checked="scope.key === selected"
-      :tabindex="scope.key === selected ? 0 : -1"
-      @click="onSelect(scope.key)"
-      @keydown="onKeydown($event, scope.key)"
+      class="olimpo-scopes__button"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      :aria-label="scopeButtonAria(currentName)"
+      @click="open = true"
     >
-      {{ scope.name }}
+      <span class="olimpo-scopes__pill">
+        <q-icon name="place" size="15px" class="olimpo-scopes__pin" aria-hidden="true" />
+        <span class="olimpo-scopes__name">{{ currentName }}</span>
+        <q-icon name="expand_more" size="18px" aria-hidden="true" />
+      </span>
     </button>
+    <OlimpoScopeSheet
+      v-model="open"
+      :scopes="scopes"
+      :selected="selected"
+      @select="(key) => emit('select', key)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
-import { AGORA_COPY } from 'src/constants/agora-copy'
-import { rovingIndex } from 'src/utils/olimpo-view'
+import { computed, ref } from 'vue'
+import { scopeButtonAria } from 'src/constants/agora-copy'
 import type { OlimpoScope } from 'src/types/agora'
+import OlimpoScopeSheet from './OlimpoScopeSheet.vue'
 
-// Fase 221 plan 17 (D-11, D-12): fila de sedes. Dibuja lo que manda el servidor, en su orden, y no existe con
-// una sola opción. Los nombres ("Todas las sedes", cada calle) llegan en `scopes`.
+// Fase 221 plan 17 (D-11, D-12) y sketch 051: el control de sedes. Dibuja lo que manda el servidor, en su orden, y
+// no existe con una sola opción.
 const props = defineProps<{
   scopes: OlimpoScope[]
   selected: string
@@ -41,35 +42,10 @@ const emit = defineEmits<{
   select: [key: string]
 }>()
 
-const rootRef = ref<HTMLElement | null>(null)
-
-function scopeElement(key: string): HTMLElement | null {
-  return rootRef.value?.querySelector<HTMLElement>(`[id="olimpo-scope-${key}"]`) ?? null
-}
-
-function onSelect(key: string): void {
-  if (key !== props.selected) emit('select', key)
-}
-
-function onKeydown(event: KeyboardEvent, key: string): void {
-  const current = props.scopes.findIndex((s) => s.key === key)
-  const target = rovingIndex(current, props.scopes.length, event.key)
-  if (target === null) return
-  event.preventDefault()
-  const next = props.scopes[target]
-  if (!next) return
-  onSelect(next.key)
-  void nextTick(() => {
-    const el = scopeElement(next.key)
-    el?.focus()
-    el?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-  })
-}
-
-// Con la fila deslizable, la sede elegida se trae a la vista al entrar.
-onMounted(() => {
-  scopeElement(props.selected)?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-})
+const open = ref(false)
+const currentName = computed(
+  () => props.scopes.find((s) => s.key === props.selected)?.name ?? props.scopes[0]?.name ?? '',
+)
 </script>
 
 <style scoped lang="scss">
@@ -77,42 +53,54 @@ onMounted(() => {
 
 .olimpo-scopes {
   display: flex;
-  gap: 8px;
-  margin: 8px -16px 0;
-  padding: 4px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  min-width: 0;
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  &__scope {
+  &__button {
     @include pd-hit-44;
 
-    flex: none;
-    height: 36px;
-    padding: 0 16px;
-    border: 1px solid $pd-light-edge;
-    border-radius: 999px;
-    background: #fff;
-    color: $pd-ink-2;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+    margin: 0 -6px 0 0;
+    padding: 0 6px 0 10px;
+    border: 0;
+    background: none;
+    color: $pd-terra-text-strong;
     font-family: 'Geologica', sans-serif;
     font-weight: 600;
     font-size: 13px;
-    white-space: nowrap;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
+      outline: 2px solid $pd-terra-text-strong;
       outline-offset: 2px;
     }
   }
 
-  &__scope--on {
-    border-color: $pd-surface;
-    background: $pd-surface;
-    color: $pd-cream;
+  // La pastilla de 32 de alto con borde claro sobre el terracota.
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    height: 32px;
+    padding: 0 6px 0 12px;
+    border: 1px solid rgba(246, 220, 192, 0.45);
+    border-radius: 999px;
+    background: rgba(60, 28, 12, 0.34);
+  }
+
+  &__pin {
+    opacity: 0.85;
+  }
+
+  &__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 </style>

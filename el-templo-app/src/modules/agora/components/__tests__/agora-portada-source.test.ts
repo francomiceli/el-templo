@@ -357,8 +357,10 @@ describe('AgoraDetailHeader: el botón que vuelve a la portada', () => {
 })
 
 describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
-  it('aloja OlimpoPanel debajo del botón de volver, sin rediseñarlo', () => {
-    expect(OLIMPO_PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" :initial="initial" />')
+  it('aloja OlimpoPanel debajo del botón de volver (con la sede a la derecha), sin rediseñarlo', () => {
+    expect(OLIMPO_PAGE.template).toContain(
+      '<OlimpoPanel ref="olimpoPanel" :initial="initial" :closed-first="closedFirst" />',
+    )
     expect(OLIMPO_PAGE.template.indexOf('<AgoraDetailHeader')).toBeLessThan(
       OLIMPO_PAGE.template.indexOf('<OlimpoPanel'),
     )
@@ -368,7 +370,7 @@ describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
   it('desde la portada abre con lo que ya guardó el store; sin nada guardado pide la tabla del mes', () => {
     expect(OLIMPO_PAGE.script).toContain('parseAgoraDeepLink(route.query)')
     expect(OLIMPO_PAGE.script).toMatch(
-      /const initial = deepLink\s*\?\s*\{ table: deepLink\.table, period: deepLink\.period, scope: deepLink\.scope \}\s*:\s*store\.selection\s*\?\s*null\s*:\s*COVER_REQUEST/,
+      /const initial = ref<Partial<OlimpoSelection> \| null>\(\s*deepLink\s*\?\s*\{ table: deepLink\.table, period: 'esta', scope: deepLink\.scope \}\s*:\s*store\.selection\s*\?\s*null\s*:\s*COVER_REQUEST,?\s*\)/,
     )
   })
 
@@ -379,7 +381,9 @@ describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
     expect(OLIMPO_PAGE.script).not.toContain('loadUpcoming(')
   })
 
-  it('el aviso del lunes (221 D-20): tabla semanal, semana pasada, todas las sedes, y lleva el foco al título', () => {
+  it('el aviso del lunes (221 D-20): tabla semanal y todas las sedes, esta semana, con la pieza quieta primero, y lleva el foco', () => {
+    // El aviso sigue llegando como `semana=pasada`: la app nueva pide la semana EN CURSO y muestra la pasada quieta.
+    expect(OLIMPO_PAGE.script).toContain("const closedFirst = ref(deepLink?.period === 'pasada')")
     const watchStart = OLIMPO_PAGE.script.indexOf('watch(\n  () => route.query')
     expect(watchStart).toBeGreaterThanOrEqual(0)
     const body = OLIMPO_PAGE.script.slice(
@@ -387,8 +391,10 @@ describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
       OLIMPO_PAGE.script.indexOf('\n)\n', watchStart),
     )
     expect(body).toContain('parseAgoraDeepLink(query)')
+    expect(body).toContain("initial.value = { table: link.table, period: 'esta', scope: link.scope }")
+    expect(body).toContain("closedFirst.value = link.period === 'pasada'")
     expect(body).toContain(
-      'store.loadOlimpo({ table: link.table, period: link.period, scope: link.scope })',
+      "store.loadOlimpo({ table: link.table, period: 'esta', scope: link.scope })",
     )
     expect(body).toContain('applyDeepLinkLanding()')
     const mounted = OLIMPO_PAGE.script.slice(OLIMPO_PAGE.script.indexOf('onMounted('))
@@ -397,6 +403,11 @@ describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
     expect(landing.indexOf('await olimpoSettled()')).toBeGreaterThanOrEqual(0)
     expect(landing.indexOf('await nextTick()')).toBeGreaterThan(landing.indexOf('await olimpoSettled()'))
     expect(landing).toContain('focusTitle()')
+  })
+
+  it('la sede es un botón del encabezado que pide solo la sede, en el período en curso', () => {
+    expect(OLIMPO_PAGE.script).toContain("store.loadOlimpo({ scope: key, period: 'esta' })")
+    expect(OLIMPO_PAGE.script).toContain('store.olimpoMeta?.scopes')
   })
 
   it('limpia la dirección con router.replace y query: {} solo si la query traía algo (T-221-78)', () => {

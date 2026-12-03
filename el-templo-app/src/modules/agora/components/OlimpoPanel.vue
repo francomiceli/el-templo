@@ -1,6 +1,7 @@
 <template>
   <section class="olimpo-panel" aria-labelledby="agora-olimpo">
-    <h2 id="agora-olimpo" ref="titleRef" tabindex="-1" class="olimpo-panel__title">
+    <!-- Sketch 051: el título "Olimpo" ya no se ve. Queda uno solo para el lector de pantalla, que nombra la sección. -->
+    <h2 id="agora-olimpo" ref="titleRef" tabindex="-1" class="olimpo-panel__sr">
       {{ AGORA_COPY.olimpoTitle }}
     </h2>
 
@@ -8,14 +9,17 @@
 
     <template v-else>
       <template v-if="table && selection">
-        <OlimpoPeriodBar
-          :kind="table.period"
-          :periods="periods"
-          :selected="selection.period"
-          @select="onPeriod"
-        />
-        <div class="olimpo-panel__tables">
+        <div class="olimpo-panel__controls">
+          <OlimpoAxes
+            v-if="axes && table.measure"
+            :axes="axes"
+            :selected-measure="table.measure"
+            :selected-kind="table.period"
+            @select-measure="onMeasure"
+            @select-kind="onKind"
+          />
           <OlimpoTables
+            v-else
             :tables="tables"
             :selected="selection.table"
             :panel-id="PANEL_ID"
@@ -24,33 +28,45 @@
         </div>
         <div
           :id="PANEL_ID"
-          role="tabpanel"
+          :role="axes ? 'region' : 'tabpanel'"
           class="olimpo-panel__body"
-          :aria-labelledby="`olimpo-tab-${table.key}`"
+          :aria-label="axes ? table.name : undefined"
+          :aria-labelledby="axes ? undefined : `olimpo-tab-${table.key}`"
         >
-          <OlimpoScopes :scopes="scopes" :selected="selection.scope" @select="onScope" />
           <OlimpoRuleTip
             :blurb="table.blurb"
             :rule="table.rule"
             :period-kind="table.period"
             :table-name="tables.length === 1 ? table.name : null"
             :close-key="comboKey"
+            :when-label="when.label"
+            :when-closes="when.closes"
           />
-          <div class="olimpo-panel__board">
-            <OlimpoBoard v-bind="boardProps" @retry="onRetry" @see-last-week="onSeeLast" />
+          <OlimpoClosed v-if="closedView" ref="closedRef" :view="closedView" />
+          <p v-if="closedView && podium" class="olimpo-panel__now">{{ nowText }}</p>
+          <div v-if="podium" class="olimpo-panel__podium">
+            <OlimpoPodium :podium="podium" />
           </div>
+          <p v-if="notes.first" class="olimpo-panel__note">
+            <OlimpoRichText :parts="notes.first" />
+          </p>
+          <p v-if="notes.room" class="olimpo-panel__note">
+            <OlimpoRichText :parts="notes.room" />
+          </p>
+          <OlimpoBoard v-bind="boardProps" @retry="onRetry" />
         </div>
       </template>
 
       <template v-else>
-        <div v-if="store.olimpoStatus !== 'error'" class="olimpo-panel__skeleton">
-          <q-skeleton type="rect" height="44px" animation="none" />
-          <q-skeleton type="rect" height="52px" animation="none" />
-          <q-skeleton type="rect" height="36px" animation="none" />
+        <div
+          v-if="store.olimpoStatus !== 'error'"
+          class="olimpo-panel__skeleton"
+          aria-hidden="true"
+        >
+          <span class="olimpo-panel__ghost olimpo-panel__ghost--controls" />
+          <span class="olimpo-panel__ghost olimpo-panel__ghost--caption" />
         </div>
-        <div class="olimpo-panel__board">
-          <OlimpoBoard v-bind="boardProps" @retry="onRetry" @see-last-week="onSeeLast" />
-        </div>
+        <OlimpoBoard v-bind="boardProps" @retry="onRetry" />
       </template>
     </template>
 
@@ -59,49 +75,64 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { AGORA_COPY } from 'src/constants/agora-copy'
+import { AGORA_COPY, AGORA_COVER_COPY, nowLabel } from 'src/constants/agora-copy'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { useUserStore } from 'src/stores/useUserStore'
 import { shownPhotoUrl } from 'src/utils/bar-profile-photo'
 import {
   boardAnnounceText,
+  olimpoAxes,
+  olimpoAxesTable,
   olimpoBoardState,
+  olimpoClosedKey,
+  olimpoClosedView,
   olimpoComboKey,
   olimpoCutLine,
   olimpoEmptyView,
   olimpoGateRoute,
   olimpoGateView,
   olimpoMeView,
+  olimpoNotes,
+  olimpoPodium,
   olimpoRowViews,
+  olimpoWhenView,
+  showClosedPiece,
+  showOwnRow,
   skeletonRowCount,
 } from 'src/utils/olimpo-view'
 import type { OlimpoGateAction } from 'src/utils/olimpo-view'
-import type { OlimpoPeriodKey, OlimpoSelection } from 'src/types/agora'
+import type { OlimpoMeasure, OlimpoPeriodKind, OlimpoSelection } from 'src/types/agora'
+import OlimpoAxes from './OlimpoAxes.vue'
 import OlimpoBoard from './OlimpoBoard.vue'
+import OlimpoClosed from './OlimpoClosed.vue'
 import OlimpoGate from './OlimpoGate.vue'
-import OlimpoPeriodBar from './OlimpoPeriodBar.vue'
+import OlimpoPodium from './OlimpoPodium.vue'
+import OlimpoRichText from './OlimpoRichText.vue'
 import OlimpoRuleTip from './OlimpoRuleTip.vue'
-import OlimpoScopes from './OlimpoScopes.vue'
 import OlimpoTables from './OlimpoTables.vue'
 
-// Fase 221 plan 18 (D-28, D-29): el Olimpo dentro de Ágora. El servidor decide todo: quién puede verlo, qué
-// tablas y sedes hay, qué períodos y fechas, los puestos y los empates. Esta pieza no decide nada: solo
-// elige qué pedir (la parte que cambió; el store conserva las otras dos) y pasa lo que llega a los
-// controles. El tipo de período sale de la tabla elegida y solo se le pasa a quien lo necesita.
+// Fase 221 plan 18 (D-28, D-29) y sketch 051: el Olimpo dentro de Ágora. El servidor decide todo: quién puede verlo,
+// qué tablas y sedes hay, qué períodos y fechas, los puestos y los empates. Esta pieza no decide nada: elige qué
+// pedir (la parte que cambió; el store conserva las otras) y pasa lo que llega a quien lo dibuja. La sede vive en el
+// botón de arriba (lo monta la página); acá van los dos selectores, el texto del tiempo, la pieza quieta, el podio y
+// la lista. El tipo de período y de medida salen de la tabla elegida.
 const PANEL_ID = 'agora-olimpo-panel'
 /** Filas de esqueleto al entrar, antes de tener una lista anterior. */
 const FIRST_LOAD_ROWS = 10
-/** Antes de tener tabla elegida no hay nada que decir en la lista vacía. */
-const NO_EMPTY_VIEW = { title: null, body: '', link: false, linkText: null }
 
 const props = withDefaults(
   defineProps<{
     /** Lo que deja elegido el aviso del lunes (plan 20). Sin esto, el servidor elige (Propuesta 23). */
     initial?: Partial<OlimpoSelection> | null
+    /**
+     * Sketch 051: se llegó por el aviso del lunes. La pieza quieta "Así terminó la semana pasada" va primero, con tu
+     * puesto, y abajo la tabla en curso. Vale solo en la combinación del aviso: al cambiar de tabla o de sede ya no.
+     */
+    closedFirst?: boolean
   }>(),
-  { initial: null },
+  { initial: null, closedFirst: false },
 )
 
 const store = useAgoraStore()
@@ -109,8 +140,11 @@ const userStore = useUserStore()
 const router = useRouter()
 
 const titleRef = ref<HTMLElement | null>(null)
+const closedRef = ref<InstanceType<typeof OlimpoClosed> | null>(null)
 /** Cantidad de filas de la última lista que llegó bien: el esqueleto de un cambio tiene tantas. */
 const lastRowCount = ref(FIRST_LOAD_ROWS)
+/** El foco del aviso llegó antes que la pieza quieta: se lleva ahí cuando aparezca. */
+let closedFocusPending = false
 
 const meta = computed(() => store.olimpoMeta)
 const tables = computed(() => meta.value?.tables ?? [])
@@ -121,6 +155,9 @@ const periods = computed(() =>
   table.value ? (store.olimpoPeriods[table.value.key] ?? null) : null,
 )
 const scope = computed(() => scopes.value.find((s) => s.key === selection.value?.scope) ?? null)
+const scopeName = computed(() => scope.value?.name ?? AGORA_COVER_COPY.scopeFallback)
+/** Los dos selectores, o `null` si las tablas no forman la grilla qué × cuándo (se usan las pestañas de siempre). */
+const axes = computed(() => olimpoAxes(tables.value))
 
 /** El cartel lo decide el servidor (`access`), no el perfil de la persona. */
 const gateView = computed(() => {
@@ -137,31 +174,105 @@ const boardState = computed(() => {
   return olimpoBoardState(entry.value)
 })
 
+const boardData = computed(() => entry.value?.data ?? null)
+/** Todas las filas de la lista, en el orden del servidor: el podio y la lista salen de acá. */
+const allRows = computed(() => (boardData.value ? olimpoRowViews(boardData.value) : []))
+const podium = computed(() =>
+  boardData.value && boardState.value === 'board' ? olimpoPodium(boardData.value) : null,
+)
+/** La lista arranca donde termina el podio. */
+const listRows = computed(() => (podium.value ? allRows.value.slice(podium.value.listFrom) : []))
+const notes = computed(() =>
+  boardData.value && podium.value
+    ? olimpoNotes(boardData.value, podium.value, table.value?.measure)
+    : { first: null, room: null },
+)
+const when = computed(() =>
+  table.value
+    ? olimpoWhenView(table.value.period, periods.value, boardState.value === 'empty')
+    : { label: '', closes: null },
+)
+const nowText = computed(() => (table.value ? nowLabel(table.value.period) : ''))
+
+// ── La pieza quieta ─────────────────────────────────────────────────────────
+
+/** Llegó por el aviso y sigue mirando la combinación que el aviso pidió. */
+const noticeActive = computed(() => {
+  const sel = selection.value
+  const initial = props.initial
+  if (!props.closedFirst || !sel || !initial) return false
+  return (
+    sel.period === 'esta' &&
+    (initial.table === undefined || initial.table === sel.table) &&
+    (initial.scope === undefined || initial.scope === sel.scope)
+  )
+})
+const closedEntry = computed(() =>
+  selection.value ? store.boards[olimpoClosedKey(selection.value)] : undefined,
+)
+const closedData = computed(() =>
+  closedEntry.value?.status === 'ok' ? closedEntry.value.data : null,
+)
+const closedView = computed(() => {
+  const current = table.value
+  const data = closedData.value
+  if (!current || !data) return null
+  const visible = showClosedPiece({
+    closedFirst: noticeActive.value,
+    currentRows: entry.value?.status === 'ok' ? (entry.value.data?.rows.length ?? null) : null,
+    closedRows: data.rows.length,
+  })
+  if (!visible) return null
+  return olimpoClosedView(current.period, periods.value, scopeName.value, data, noticeActive.value)
+})
+
+// La lista cerrada se pide solo cuando hace falta: llegó el aviso, o la de ahora vino vacía. Es un pedido aparte
+// que no cambia la selección.
+watch(
+  [
+    () =>
+      selection.value?.period === 'esta' && (noticeActive.value || boardState.value === 'empty'),
+    comboKey,
+  ],
+  ([wanted]) => {
+    if (wanted) void store.loadClosedBoard()
+  },
+  { immediate: true },
+)
+
+watch(closedView, (view) => {
+  if (!view || !closedFocusPending) return
+  closedFocusPending = false
+  void nextTick(() => closedRef.value?.focus())
+})
+
 const boardProps = computed(() => {
-  const data = entry.value?.data ?? null
+  const data = boardData.value
   const sel = selection.value
   const current = table.value
   const mePhotoUrl = shownPhotoUrl(userStore.profile?.photo ?? null)
+  const meView = data && sel && current ? olimpoMeView(data.me, current.period, sel.period) : null
   return {
     state: boardState.value,
-    rows: data ? olimpoRowViews(data) : [],
-    cutLine: data ? olimpoCutLine(data) : null,
-    me: data && sel && current ? olimpoMeView(data.me, current.period, sel.period) : null,
+    rows: listRows.value,
+    cutLine: data && podium.value ? olimpoCutLine(data) : null,
+    me: meView,
+    // Quien ya está en el podio o en la lista no repite su fila abajo.
+    showMe: showOwnRow(meView, allRows.value),
     mePhoto: {
       url: mePhotoUrl,
       firstName: userStore.profile?.firstName ?? '',
       lastInitial: userStore.profile?.lastName?.trim().charAt(0) ?? null,
     },
     listLabel:
-      current && sel && scope.value
+      current && scope.value
         ? boardAnnounceText({
             tableName: current.name,
             scopeName: scope.value.name,
             kind: current.period,
-            period: sel.period,
           })
         : '',
-    empty: sel && current ? olimpoEmptyView(current.period, sel.period) : NO_EMPTY_VIEW,
+    empty: current ? olimpoEmptyView(current.period, scopeName.value) : null,
     skeletonRows: skeletonRowCount(lastRowCount.value),
   }
 })
@@ -175,32 +286,33 @@ watch(
 
 /** Anuncio para el lector de pantalla cuando llega la lista de la combinación elegida. */
 const announce = computed(() => {
-  const sel = selection.value
   const current = table.value
-  if (!sel || !current || !scope.value) return ''
+  if (!selection.value || !current || !scope.value) return ''
   if (boardState.value !== 'board' && boardState.value !== 'empty') return ''
   return boardAnnounceText({
     tableName: current.name,
     scopeName: scope.value.name,
     kind: current.period,
-    period: sel.period,
   })
 })
 
-function onPeriod(period: OlimpoPeriodKey): void {
-  void store.loadOlimpo({ period })
+// Sin flechas de período: se mira siempre el período en curso. Cada selector pide la tabla del cruce nuevo.
+function onMeasure(measure: OlimpoMeasure): void {
+  pickCross(measure, table.value?.period)
+}
+
+function onKind(kind: OlimpoPeriodKind): void {
+  pickCross(table.value?.measure, kind)
+}
+
+function pickCross(measure: OlimpoMeasure | undefined, kind: OlimpoPeriodKind | undefined): void {
+  if (!axes.value || !measure || !kind) return
+  const target = olimpoAxesTable(axes.value, measure, kind)
+  if (target) void store.loadOlimpo({ table: target.key, period: 'esta' })
 }
 
 function onTable(key: string): void {
-  void store.loadOlimpo({ table: key })
-}
-
-function onScope(key: string): void {
-  void store.loadOlimpo({ scope: key })
-}
-
-function onSeeLast(): void {
-  void store.loadOlimpo({ period: 'pasada' })
+  void store.loadOlimpo({ table: key, period: 'esta' })
 }
 
 function onRetry(): void {
@@ -212,11 +324,17 @@ function onGate(action: OlimpoGateAction): void {
 }
 
 /**
- * El plan 20 lleva el foco al título cuando se entra desde el aviso del lunes. Sin desplazar: de bajar hasta acá
- * se encarga la página con `scrollIntoView`.
+ * El plan 20 lleva el foco al título cuando se entra desde el aviso del lunes. Sketch 051: el foco va al título de la
+ * pieza quieta; si todavía no llegó, se guarda y se lleva cuando aparece (mientras tanto queda en el título oculto
+ * del panel). Sin desplazar: de bajar hasta acá se encarga la página.
  */
 function focusTitle(): void {
+  if (closedRef.value) {
+    closedRef.value.focus()
+    return
+  }
   titleRef.value?.focus({ preventScroll: true })
+  if (noticeActive.value) closedFocusPending = true
 }
 
 onMounted(() => {
@@ -234,23 +352,12 @@ defineExpose({ focusTitle })
 .olimpo-panel {
   padding: 0 16px;
 
-  &__title {
-    margin: 0 0 8px;
-    color: $pd-ink;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-
-    &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
-      outline-offset: 2px;
-    }
+  @media (max-width: 389px) {
+    padding: 0 14px;
   }
 
-  &__tables {
-    margin-top: 8px;
+  &__controls {
+    margin: 2px 0 0;
   }
 
   &__skeleton {
@@ -259,8 +366,56 @@ defineExpose({ focusTitle })
     gap: 8px;
   }
 
-  &__board {
-    margin-top: 4px;
+  // Esqueleto del primer pedido, sobre el terracota (sin animación).
+  &__ghost {
+    display: block;
+    border-radius: 11px;
+    background: rgba(246, 220, 192, 0.14);
+
+    &--controls {
+      height: 44px;
+    }
+
+    &--caption {
+      height: 36px;
+    }
+  }
+
+  // "ESTA SEMANA ———": el rótulo de la tabla en curso cuando arriba va la pieza quieta.
+  &__now {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 0;
+    color: $pd-terra-text;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(246, 220, 192, 0.6), rgba(246, 220, 192, 0.08));
+    }
+  }
+
+  &__podium {
+    margin: 18px 0 0;
+  }
+
+  // Frases sueltas (vas primero, hay lugar en el podio).
+  &__note {
+    margin: 12px 0 0;
+    color: $pd-terra-text;
+    font-family: 'Geologica', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
   }
 
   // Solo para el lector de pantalla: el mismo bloque de reglas que `.novelty-dot__sr`.

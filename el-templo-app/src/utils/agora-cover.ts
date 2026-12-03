@@ -20,7 +20,7 @@ import type { AgoraListStatus } from 'src/stores/useAgoraStore'
 import type { OlimpoAccess, OlimpoBoardData, OlimpoBoardEntry, OlimpoRow } from 'src/types/agora'
 import { attendeeName } from 'src/utils/attendees-view'
 import { formatAura } from 'src/utils/aura-format'
-import { olimpoGateView } from 'src/utils/olimpo-view'
+import { monthNameFromStart, olimpoGateView } from 'src/utils/olimpo-view'
 import type { OlimpoGateAction } from 'src/utils/olimpo-view'
 
 /**
@@ -112,15 +112,8 @@ export interface AgoraCoverInput {
   firstVisit: boolean
 }
 
-const MONTH_FMT = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long' })
-
-/** "diciembre" a partir del primer día del mes que manda el servidor; `null` si la fecha no se entiende. */
-export function monthNameFromStart(start: string | null): string | null {
-  if (!start) return null
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(start)
-  if (!match) return null
-  return MONTH_FMT.format(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
-}
+// Sketch 051: el nombre del mes vive en `olimpo-view` (lo usan el detalle y la portada); se sigue exportando de acá.
+export { monthNameFromStart }
 
 function plain(text: string): CoverTextPart {
   return { text, strong: false }
@@ -324,8 +317,6 @@ export function coverCardState(input: {
   boardStatus: OlimpoBoardEntry['status'] | undefined
 }): CoverCardState {
   if (input.view) return 'ready'
-  const failed = input.metaLoaded
-    ? input.boardStatus === 'error'
-    : input.olimpoStatus === 'error'
+  const failed = input.metaLoaded ? input.boardStatus === 'error' : input.olimpoStatus === 'error'
   return failed ? 'error' : 'loading'
 }

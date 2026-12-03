@@ -60,8 +60,18 @@ export interface OlimpoAccess {
   reason: OlimpoAccessReason
 }
 
+/** Qué mide una tabla (sketch 051): todo el Aura sumada o solo la recibida (regalos). */
+export type OlimpoMeasure = 'sumada' | 'recibida'
+
 export interface OlimpoTable {
   key: string
+  /**
+   * Los dos ejes de la tabla (qué × cuándo): `measure` + `period`. Opcionales: con un servidor que no los manda
+   * (app nueva, API vieja) el panel vuelve a las pestañas de siempre.
+   */
+  measure?: OlimpoMeasure
+  /** La palabra del selector ("Sumada", "Recibida"). */
+  measureName?: string
   name: string
   blurb: string
   rule: string
@@ -131,6 +141,15 @@ export interface OlimpoResponse {
   periods: OlimpoPeriod[]
   selected: OlimpoSelection | null
   board: OlimpoBoardData | null
+}
+
+/**
+ * Un trozo de texto con énfasis: `strong` va en negrita y `aura` es un número de Aura (lleva la chispa). Los
+ * textos con partes fuertes (podio, pieza quieta, tu fila) los arman las funciones de `agora-copy.ts`.
+ */
+export interface OlimpoTextPart {
+  text: string
+  kind: 'plain' | 'strong' | 'aura'
 }
 
 /** Una combinación (tabla, sede, período) ya pedida: lo que guarda el store y lee el panel. */

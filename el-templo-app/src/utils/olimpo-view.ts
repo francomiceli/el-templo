@@ -2,42 +2,53 @@ import {
   AGORA_COPY,
   OLIMPO_GATE_COPY,
   boardAnnounce,
-  emptyLastPeriod,
+  closedDates,
+  closedMe,
+  closedMeNone,
+  closedMeNotice,
+  closedTitle,
+  coverPlaceAria,
+  emptyInviteParts,
   emptyPeriodTitle,
   meAria,
+  meGap,
   meNoAura,
   meNoRankAria,
   meOtherBranch,
   meTied,
   moreTied,
   periodAnnounce,
-  periodGroupAria,
-  periodNextAria,
-  periodPrevAria,
   periodRuleReset,
-  periodTitle,
+  periodShort,
+  podiumAllShare,
+  podiumGroup,
+  podiumMeFirst,
+  podiumRoom,
   rankLabel,
   rowAria,
-  seeLastPeriod,
+  whenCloses,
+  whenNow,
 } from 'src/constants/agora-copy'
 import { PLAN_CARD_COPY } from 'src/constants/oraculo-copy'
-import { weekRangeLabel } from 'src/modules/training/utils/weekLabels'
 import type {
   OlimpoBoardData,
   OlimpoAccessReason,
   OlimpoBoardEntry,
   OlimpoMe,
   OlimpoMeKind,
+  OlimpoMeasure,
   OlimpoPeriod,
   OlimpoPeriodKey,
   OlimpoPeriodKind,
   OlimpoSelection,
+  OlimpoTable,
+  OlimpoTextPart,
 } from 'src/types/agora'
 import { formatAura } from 'src/utils/aura-format'
 import { attendeeName } from 'src/utils/attendees-view'
 
 /**
- * Modelo de vista del Olimpo (fase 221, plan 14). Funciones puras: sin Vue, sin stores.
+ * Modelo de vista del Olimpo (fase 221, plan 14; el detalle de la dirección D, sketch 051). Funciones puras: sin Vue, sin stores.
  *
  * Regla de una sola regla (UI-SPEC): la pantalla dibuja lo que manda el servidor, en su orden. Acá NO se
  * calculan puestos, no se reordena, no se compara Aura entre filas ni se decide quién entra de un empate ni
@@ -102,6 +113,8 @@ export interface OlimpoMeView {
   name: string
   /** "con 1 más" o "sin Aura todavía"; `null` si no hay nada que agregar. */
   detail: string | null
+  /** Sketch 051: "A 1 de Aura del puesto de arriba" (solo con puesto y si el servidor manda `above`). */
+  gapText: string | null
   /** El número ya formateado; `null` si no hay Aura que mostrar. */
   auraText: string | null
   /** Solo mirando otra sede: "Tu Aura suma en Mario Bravo.". */
@@ -123,6 +136,7 @@ export function olimpoMeView(
       rankText: null,
       name: AGORA_COPY.me,
       detail: null,
+      gapText: null,
       auraText: null,
       branchText,
       aria: branchText,
@@ -134,6 +148,7 @@ export function olimpoMeView(
       rankText: rankLabel(me.rank),
       name: AGORA_COPY.me,
       detail: me.tiedWith > 0 ? meTied(me.tiedWith) : null,
+      gapText: me.above ? meGap(me.above.aura - me.aura) : null,
       auraText: formatAura(me.aura),
       branchText: null,
       aria: meAria({ rank: me.rank, aura: me.aura, tiedWith: me.tiedWith }),
@@ -144,6 +159,7 @@ export function olimpoMeView(
     rankText: '—',
     name: AGORA_COPY.me,
     detail: meNoAura(kind, period),
+    gapText: null,
     auraText: null,
     branchText: null,
     aria: meNoRankAria(kind),
@@ -154,7 +170,10 @@ export function olimpoMeView(
  * La fila propia fija de abajo solo hace falta si quien mira NO está ya en la lista (UAT 2026-12-02: con el
  * alumno primero y solo, se veía dos veces). Si está en la lista, su fila ya va resaltada ahí (D-15).
  */
-export function showOwnRow(me: OlimpoMeView | null, rows: readonly Pick<OlimpoRowView, 'isMe'>[]): boolean {
+export function showOwnRow(
+  me: OlimpoMeView | null,
+  rows: readonly Pick<OlimpoRowView, 'isMe'>[],
+): boolean {
   return me !== null && !rows.some((r) => r.isMe)
 }
 
@@ -184,6 +203,11 @@ export function olimpoComboKey(sel: OlimpoSelection): string {
   return `${sel.table}|${sel.scope}|${sel.period}`
 }
 
+/** La clave de la lista CERRADA (período pasado) de la tabla y la sede elegidas: la de la pieza quieta. */
+export function olimpoClosedKey(sel: OlimpoSelection): string {
+  return olimpoComboKey({ ...sel, period: 'pasada' })
+}
+
 /** Qué dibuja el contenedor de la lista según lo que hay guardado para la combinación elegida. */
 export function olimpoBoardState(
   entry: OlimpoBoardEntry | null | undefined,
@@ -203,55 +227,6 @@ export function skeletonRowCount(previousRows: number): number {
 /** La frase propia de la tabla (llega de la API) y las tres comunes; la última depende del período. */
 export function ruleSentences(rule: string, kind: OlimpoPeriodKind): string[] {
   return [rule, AGORA_COPY.ruleTie, AGORA_COPY.ruleCut, periodRuleReset(kind)]
-}
-
-// ── Barra del período (D-16, D-29) ──────────────────────────────────────────
-
-export interface OlimpoPeriodBarView {
-  /** "Esta semana", "Semana pasada", "Este mes", "Mes pasado". */
-  title: string
-  /** "30 de noviembre al 6 de diciembre" o "diciembre de 2026"; vacío si todavía no llegaron las fechas. */
-  dates: string
-  /** Período al que lleva la flecha izquierda, o `null` si no tiene destino. */
-  prev: OlimpoPeriodKey | null
-  /** Período al que lleva la flecha derecha, o `null` si no tiene destino. */
-  next: OlimpoPeriodKey | null
-  groupAria: string
-  prevAria: string
-  nextAria: string
-}
-
-const MONTH_YEAR_FMT = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'UTC',
-  month: 'long',
-  year: 'numeric',
-})
-
-/** "diciembre de 2026" a partir del primer día del mes que manda el servidor ("YYYY-MM-DD"). */
-function monthLabel(start: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(start)
-  if (!match) return ''
-  return MONTH_YEAR_FMT.format(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
-}
-
-/** Las fechas las escribe la app pero las manda el servidor: acá no se calcula ninguna. */
-export function periodBarView(
-  kind: OlimpoPeriodKind,
-  periods: readonly OlimpoPeriod[] | null | undefined,
-  selected: OlimpoPeriodKey,
-): OlimpoPeriodBarView {
-  const current = periods?.find((p) => p.key === selected)
-  let dates = ''
-  if (current) dates = kind === 'month' ? monthLabel(current.start) : weekRangeLabel(current.start)
-  return {
-    title: periodTitle(kind, selected),
-    dates,
-    prev: selected === 'esta' ? 'pasada' : null,
-    next: selected === 'pasada' ? 'esta' : null,
-    groupAria: periodGroupAria(kind),
-    prevAria: periodPrevAria(kind),
-    nextAria: periodNextAria(kind),
-  }
 }
 
 // ── Carteles y lista vacía (plan 18) ────────────────────────────────────────
@@ -306,33 +281,367 @@ export function olimpoGateRoute(
 }
 
 export interface OlimpoEmptyView {
-  /** `null` en el período pasado: solo va la frase. */
-  title: string | null
-  body: string
-  /** Hay enlace para ir al período pasado (solo desde el período en curso). */
-  link: boolean
-  linkText: string | null
+  title: string
+  /** "Tu próxima clase te deja **1.º en Mario Bravo**." */
+  body: OlimpoTextPart[]
 }
 
-/** Lista vacía (típico del lunes): con enlace al período pasado si es el que está en curso. */
-export function olimpoEmptyView(kind: OlimpoPeriodKind, period: OlimpoPeriodKey): OlimpoEmptyView {
-  if (period === 'esta') {
-    return {
-      title: emptyPeriodTitle(kind),
-      body: AGORA_COPY.emptyBody,
-      link: true,
-      linkText: seeLastPeriod(kind),
-    }
-  }
-  return { title: null, body: emptyLastPeriod(kind), link: false, linkText: null }
+/** Lista vacía de ahora (típico del lunes): el título del período y la invitación con el puesto que espera. */
+export function olimpoEmptyView(kind: OlimpoPeriodKind, scopeName: string): OlimpoEmptyView {
+  return { title: emptyPeriodTitle(kind), body: emptyInviteParts(scopeName) }
 }
 
-/** Anuncio para el lector de pantalla al llegar la lista: "Aura de la semana, Mario Bravo, esta semana". */
+/** Anuncio para el lector de pantalla al llegar la lista: "Sumada · semana, Mario Bravo, esta semana". */
 export function boardAnnounceText(input: {
   tableName: string
   scopeName: string
   kind: OlimpoPeriodKind
-  period: OlimpoPeriodKey
 }): string {
-  return boardAnnounce(input.tableName, input.scopeName, periodAnnounce(input.kind, input.period))
+  return boardAnnounce(input.tableName, input.scopeName, periodAnnounce(input.kind))
+}
+
+// ── Los dos selectores: qué × cuándo (sketch 051) ───────────────────────────
+
+export interface OlimpoAxes {
+  /** Las medidas en el orden en que el servidor las manda por primera vez (Sumada, Recibida). */
+  measures: Array<{ key: OlimpoMeasure; name: string }>
+  /** Los tamaños de período en el mismo orden (Semana, Mes). */
+  kinds: Array<{ kind: OlimpoPeriodKind; name: string }>
+  tables: readonly OlimpoTable[]
+}
+
+/**
+ * Las tablas como una grilla de dos ejes. Devuelve `null` si no hay grilla completa: falta `measure` o
+ * `measureName` en alguna tabla, un cruce se repite o falta uno. Con `null` el panel usa las pestañas de siempre.
+ * Los nombres de las tablas no se escriben acá: llegan del servidor (`measureName`) y el orden también.
+ */
+export function olimpoAxes(tables: readonly OlimpoTable[]): OlimpoAxes | null {
+  if (tables.length === 0) return null
+  const measures: OlimpoAxes['measures'] = []
+  const kinds: OlimpoAxes['kinds'] = []
+  const seen = new Set<string>()
+  for (const table of tables) {
+    if (!table.measure || !table.measureName) return null
+    const cross = `${table.measure}|${table.period}`
+    if (seen.has(cross)) return null
+    seen.add(cross)
+    if (!measures.some((m) => m.key === table.measure)) {
+      measures.push({ key: table.measure, name: table.measureName })
+    }
+    if (!kinds.some((k) => k.kind === table.period)) {
+      kinds.push({ kind: table.period, name: periodShort(table.period) })
+    }
+  }
+  if (measures.length * kinds.length !== tables.length) return null
+  return { measures, kinds, tables }
+}
+
+/** La tabla de un cruce (qué, cuándo), o `null` si no existe. */
+export function olimpoAxesTable(
+  axes: OlimpoAxes,
+  measure: OlimpoMeasure,
+  kind: OlimpoPeriodKind,
+): OlimpoTable | null {
+  return axes.tables.find((t) => t.measure === measure && t.period === kind) ?? null
+}
+
+// ── El texto del tiempo y las fechas (sin navegar) ──────────────────────────
+
+const MONTH_NAME_FMT = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long' })
+
+function parseYmd(date: string): { y: number; m: number; d: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date)
+  if (!match) return null
+  return { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) }
+}
+
+/** "diciembre" a partir del primer día del mes que manda el servidor; `null` si la fecha no se entiende. */
+export function monthNameFromStart(start: string | null | undefined): string | null {
+  const parsed = start ? parseYmd(start) : null
+  if (!parsed) return null
+  return MONTH_NAME_FMT.format(Date.UTC(parsed.y, parsed.m - 1, parsed.d))
+}
+
+/** "23 al 29 de noviembre" o "30 de noviembre al 6 de diciembre". Las dos fechas las manda el servidor. */
+function rangeLabel(start: string, end: string): string {
+  const from = parseYmd(start)
+  const to = parseYmd(end)
+  if (!from || !to) return ''
+  const fromMonth = monthNameFromStart(start) ?? ''
+  const toMonth = monthNameFromStart(end) ?? ''
+  if (from.y === to.y && from.m === to.m) return `${from.d} al ${to.d} de ${toMonth}`
+  return `${from.d} de ${fromMonth} al ${to.d} de ${toMonth}`
+}
+
+export interface OlimpoWhenView {
+  /** "Esta semana" o el nombre del mes ("Diciembre"). */
+  label: string
+  /** "cierra el domingo", "cierra el 31" o "recién empieza" con la lista vacía; `null` sin la fecha. */
+  closes: string | null
+}
+
+/** El renglón chico sobre la bajada. El día del cierre se lee de `periods[esta].end`: no se calcula ninguna fecha. */
+export function olimpoWhenView(
+  kind: OlimpoPeriodKind,
+  periods: readonly OlimpoPeriod[] | null | undefined,
+  isEmpty: boolean,
+): OlimpoWhenView {
+  const current = periods?.find((p) => p.key === 'esta') ?? null
+  const label = whenNow(kind, kind === 'month' ? monthNameFromStart(current?.start) : null)
+  if (isEmpty) return { label, closes: AGORA_COPY.whenJustStarted }
+  const endDay = current ? parseYmd(current.end)?.d : undefined
+  return { label, closes: whenCloses(kind, endDay ?? null) }
+}
+
+// ── El podio (sketch 051, dirección D) ──────────────────────────────────────
+
+/** Lugares del podio. */
+export const PODIUM_SEATS = 3
+
+export interface OlimpoPodiumGroup {
+  rank: number
+  rankLabel: string
+  aura: number
+  auraText: string
+  /** Cuántas personas comparten el puesto, con las que quedaron fuera de la lista por el corte. */
+  total: number
+  /** Hasta tres caras: las primeras del puesto, como llegan. */
+  faces: OlimpoRowView[]
+  hasMe: boolean
+}
+
+export interface OlimpoPodiumItem {
+  kind: 'seat' | 'group' | 'free'
+  /** El puesto que dice el rótulo (en un lugar libre, el que le toca). */
+  rank: number
+  rankLabel: string
+  /** Es del 1.º: más grande, con el laurel si son uno o dos. */
+  first: boolean
+  /** Tres o más en el 1.º: el medallón es más chico. */
+  many: boolean
+  /** Todos empatan en el 1.º y no hay otro puesto: una sola pieza que ocupa todo el podio. */
+  all: boolean
+  laurel: boolean
+  avatarSize: 64 | 56 | 52 | 40
+  /** Una cara por persona (un lugar), hasta tres en un grupo y ninguna en un lugar libre. */
+  faces: OlimpoRowView[]
+  name: string
+  /** `null` en un lugar libre. */
+  auraText: string | null
+  isMe: boolean
+  /** Lugar en la fila de pantalla (CSS `order`): con tres, 2.º a la izquierda, 1.º al medio, 3.º a la derecha. */
+  slot: number
+  aria: string
+}
+
+export interface OlimpoPodium {
+  /** Los que ocupan un lugar entero cada uno, en el orden del servidor. */
+  seats: OlimpoRowView[]
+  /** El puesto que no entró entero, si lo hay: el podio termina ahí. */
+  group: OlimpoPodiumGroup | null
+  emptySeats: number
+  /** Cuántas filas de `board.rows` ya están en el podio: la lista arranca en esa posición. */
+  listFrom: number
+  /** Lo que se dibuja, en el orden de lectura (los lectores de pantalla), cada uno con su lugar en pantalla. */
+  items: OlimpoPodiumItem[]
+}
+
+const SCREEN_SLOT_OF_THREE = [1, 0, 2] as const
+
+/**
+ * La regla del podio, una sola para todos los estados. Hay tres lugares y se recorre cada puesto en el orden que
+ * manda el servidor: si todos los de ese puesto entran en los lugares que quedan, van uno por uno; si no, ese
+ * puesto va como grupo, el podio termina ahí y la lista arranca en ese puesto. No ordena ni calcula puestos: lee
+ * `rank` y `cut`. Un corte solo se suma si es del Aura del último puesto (misma regla que la portada).
+ */
+export function olimpoPodium(board: OlimpoBoardData): OlimpoPodium {
+  const views = olimpoRowViews(board)
+  const rows = board.rows
+  const seats: OlimpoRowView[] = []
+  const seatRanks: number[] = []
+  let group: OlimpoPodiumGroup | null = null
+  let listFrom = 0
+
+  const ranks = [...new Set(rows.map((r) => r.rank))].filter((r) => r <= PODIUM_SEATS)
+  const last = rows[rows.length - 1]
+  for (const rank of ranks) {
+    const indexes = rows.flatMap((r, i) => (r.rank === rank ? [i] : []))
+    const first = rows[indexes[0] ?? 0]
+    if (!first) break
+    const cutMore =
+      last && last.rank === rank && board.cut && board.cut.aura === first.aura ? board.cut.more : 0
+    const total = indexes.length + cutMore
+    if (seats.length + total <= PODIUM_SEATS) {
+      for (const i of indexes) {
+        const view = views[i]
+        if (view) {
+          seats.push(view)
+          seatRanks.push(rank)
+        }
+      }
+      listFrom += indexes.length
+      continue
+    }
+    const faces = indexes.flatMap((i) => (views[i] ? [views[i] as OlimpoRowView] : [])).slice(0, 3)
+    group = {
+      rank,
+      rankLabel: rankLabel(rank),
+      aura: first.aura,
+      auraText: formatAura(first.aura),
+      total,
+      faces,
+      hasMe: indexes.some((i) => rows[i]?.isMe === true),
+    }
+    break
+  }
+
+  const emptySeats = group || listFrom < rows.length ? 0 : Math.max(0, PODIUM_SEATS - seats.length)
+  const firsts = seatRanks.filter((r) => r === 1).length
+  const many = firsts > 2
+
+  const items: OlimpoPodiumItem[] = seats.map((view, i) => {
+    const rank = seatRanks[i] ?? 0
+    const first = rank === 1
+    return {
+      kind: 'seat',
+      rank,
+      rankLabel: view.rankLabel,
+      first,
+      many: first && many,
+      all: false,
+      laurel: first && !many,
+      avatarSize: first ? (many ? 56 : 64) : 52,
+      faces: [view],
+      name: view.name,
+      auraText: view.auraText,
+      isMe: view.isMe,
+      slot: 0,
+      aria: view.aria,
+    }
+  })
+  if (group) {
+    const all = seats.length === 0
+    const lead = group.faces[0]
+    const leadName = lead ? (lead.isMe ? AGORA_COPY.me : lead.firstName) : ''
+    const name = all
+      ? podiumAllShare(group.total, group.rank)
+      : podiumGroup(leadName, group.total - 1)
+    items.push({
+      kind: 'group',
+      rank: group.rank,
+      rankLabel: group.rankLabel,
+      first: group.rank === 1,
+      many: false,
+      all,
+      laurel: false,
+      avatarSize: 40,
+      faces: group.faces,
+      name,
+      auraText: group.auraText,
+      isMe: false,
+      slot: 0,
+      aria: coverPlaceAria({ rank: group.rank, name, aura: group.aura, group: true }),
+    })
+  }
+  for (let i = 0; i < emptySeats; i++) {
+    const rank = seats.length + i + 1
+    items.push({
+      kind: 'free',
+      rank,
+      rankLabel: rankLabel(rank),
+      first: false,
+      many: false,
+      all: false,
+      laurel: false,
+      avatarSize: 52,
+      faces: [],
+      name: AGORA_COPY.podiumFree,
+      auraText: null,
+      isMe: false,
+      slot: 0,
+      aria: '',
+    })
+  }
+  items.forEach((item, i) => {
+    item.slot = items.length === PODIUM_SEATS ? (SCREEN_SLOT_OF_THREE[i] ?? i) : i
+  })
+
+  return { seats, group, emptySeats, listFrom, items }
+}
+
+export interface OlimpoNotes {
+  /** "Vas primero. Le llevás 3 de Aura a quien te sigue." */
+  first: OlimpoTextPart[] | null
+  /** "Hay lugar en el podio. ..." */
+  room: OlimpoTextPart[] | null
+}
+
+/**
+ * Las frases sueltas de debajo del podio. `first`: quien mira va primero y sin empate (se lleva la diferencia con
+ * la primera fila de otro puesto). `room`: el podio tiene lugares libres y se sabe qué mide la tabla.
+ */
+export function olimpoNotes(
+  board: OlimpoBoardData,
+  podium: OlimpoPodium,
+  measure: OlimpoMeasure | undefined,
+): OlimpoNotes {
+  const top = board.rows[0]
+  let first: OlimpoTextPart[] | null = null
+  if (top && top.isMe && !top.shared) {
+    const next = board.rows.find((r) => r.rank > top.rank)
+    first = podiumMeFirst(next ? top.aura - next.aura : null)
+  }
+  const room = podium.emptySeats > 0 && measure ? podiumRoom(measure) : null
+  return { first, room }
+}
+
+// ── La pieza quieta: "Así terminó la semana pasada" ─────────────────────────
+
+export interface OlimpoClosedView {
+  title: string
+  /** "23 al 29 de noviembre · Mario Bravo". */
+  dates: string
+  /** Los tres primeros de la lista cerrada, como llegan. */
+  top: OlimpoRowView[]
+  /** Tu resultado; `null` si quien mira es del equipo o la lista es de otra sede. */
+  me: OlimpoTextPart[] | null
+  /** Llegó por el aviso del lunes: tu puesto va en grande. */
+  hero: boolean
+}
+
+/** La lista de la semana (o el mes) pasada hecha pieza quieta. No es un control: sin botones ni enlaces. */
+export function olimpoClosedView(
+  kind: OlimpoPeriodKind,
+  periods: readonly OlimpoPeriod[] | null | undefined,
+  scopeName: string,
+  board: OlimpoBoardData,
+  fromNotice: boolean,
+): OlimpoClosedView {
+  const closed = periods?.find((p) => p.key === 'pasada') ?? null
+  const dates = closed ? rangeLabel(closed.start, closed.end) : ''
+  const title = closedTitle(kind, kind === 'month' ? monthNameFromStart(closed?.start) : null)
+  const top = olimpoRowViews(board).slice(0, 3)
+
+  const me = board.me
+  let meParts: OlimpoTextPart[] | null = null
+  if (me && me.kind === 'puesto' && me.rank !== null) {
+    meParts = fromNotice ? closedMeNotice(me.rank, me.aura) : closedMe(me.rank, me.aura)
+  } else if (me && me.kind === 'sin_aura') {
+    meParts = [{ text: closedMeNone(kind), kind: 'plain' }]
+  }
+
+  return { title, dates: closedDates(dates, scopeName), top, me: meParts, hero: fromNotice }
+}
+
+/**
+ * Cuándo existe la pieza quieta, una sola regla: la lista cerrada tiene al menos una persona y además se llegó por
+ * el aviso o la lista de ahora está vacía. `null` = todavía no llegó esa lista.
+ */
+export function showClosedPiece(input: {
+  closedFirst: boolean
+  currentRows: number | null
+  closedRows: number | null
+}): boolean {
+  if (input.closedRows === null || input.closedRows <= 0) return false
+  return input.closedFirst || input.currentRows === 0
 }

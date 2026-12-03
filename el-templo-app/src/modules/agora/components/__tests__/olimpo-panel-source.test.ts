@@ -53,6 +53,13 @@ function styleBlock(style: string, selector: string): string {
   return style.slice(at, style.indexOf('}', at)).replace(/\s+/g, ' ')
 }
 
+/** Cuerpo de una función del script, desde su firma hasta la llave que la cierra en la columna 0. */
+function fnBody(script: string, signature: string): string {
+  const at = script.indexOf(signature)
+  expect(at, `no se encontró ${signature}`).toBeGreaterThanOrEqual(0)
+  return script.slice(at, script.indexOf('\n}', at))
+}
+
 const MEASURING = ['getBoundingClientRect', 'offsetWidth', 'offsetHeight', 'ResizeObserver']
 
 function expectNoMeasuring(sfc: Sfc): void {
@@ -104,20 +111,26 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(tag).toContain('v-if="cutLine"')
   })
 
-  it('la fila propia es un <p> con su aria, fuera de la lista, solo con me y si no está ya en la lista', () => {
-    const tag = openingTag(BOARD.template, 'class="olimpo-me"')
-    expect(tag.startsWith('<p')).toBe(true)
-    expect(tag).toContain(
-      "v-if=\"me && showOwnRow(me, rows) && (state === 'board' || state === 'empty')\"",
-    )
-    expect(tag).toContain(':aria-label="me.aria"')
-    expect(BOARD.template.indexOf('</ul>')).toBeLessThan(
-      BOARD.template.indexOf('class="olimpo-me"'),
-    )
+  it('tu fila va pegada abajo con q-page-sticky (Quasar la ubica encima de la barra), fuera de la lista y solo con showMe', () => {
+    const sticky = openingTag(BOARD.template, '<q-page-sticky')
+    expect(sticky).toContain('v-if="ownRow"')
+    expect(sticky).toContain('position="bottom"')
+    expect(sticky).toContain('expand')
+    const card = openingTag(BOARD.template, 'class="olimpo-me__card"')
+    expect(card.startsWith('<p')).toBe(true)
+    expect(card).toContain(':aria-label="ownRow.aria"')
+    expect(BOARD.script).toContain("props.state === 'board' || props.state === 'empty'")
+    expect(BOARD.script).toContain('props.me && props.showMe')
+    expect(BOARD.template.indexOf('</ul>')).toBeLessThan(BOARD.template.indexOf('<q-page-sticky'))
   })
 
-  it('los cuatro estados están en la plantilla', () => {
-    expect(BOARD.template).toContain('animation="none"')
+  it('tu fila dice la distancia al puesto de arriba y deja lugar abajo para que no tape la última fila', () => {
+    expect(BOARD.template).toContain('ownRow.gapText')
+    expect(BOARD.template).toContain("'olimpo-board--with-me': ownRow")
+    expect(styleBlock(BOARD.style, '&--with-me')).toContain('padding-bottom: 88px')
+  })
+
+  it('los tres estados están en la plantilla y la lista vacía ya no tiene enlace al período pasado', () => {
     expect(BOARD.template).toContain('aria-busy="true"')
     expect(BOARD.template).toContain('{{ AGORA_COPY.olimpoLoading }}')
     const alert = openingTag(BOARD.template, 'role="alert"')
@@ -125,34 +138,36 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(BOARD.template).toContain('{{ AGORA_COPY.olimpoLoadError }}')
     expect(BOARD.template).toContain('{{ ENCUENTROS_COPY.retry }}')
     expect(BOARD.script).toContain('retry: []')
-    expect(BOARD.script).toContain("'see-last-week': []")
-    const link = openingTag(BOARD.template, '@click="emit(\'see-last-week\')"')
-    expect(link).toContain('type="button"')
-    expect(link).toContain('empty.link')
+    expect(BOARD.script).not.toContain('see-last-week')
+    expect(BOARD.template).not.toContain('see-last-week')
     expect(BOARD.template).toContain("state === 'empty'")
-    expect(BOARD.template).toContain("state === 'board'")
+    expect(BOARD.template).toContain('<OlimpoRichText :parts="empty.body" />')
   })
 
   it('con la lista vacía la fila propia se sigue dibujando', () => {
-    expect(BOARD.template).toContain("(state === 'board' || state === 'empty')")
+    expect(BOARD.script).toContain("props.state === 'board' || props.state === 'empty'")
   })
 
-  it('estilos: fila propia con arena y filete, atenuado, primero, chispa y alto de fila', () => {
-    const me = styleBlock(BOARD.style, '.olimpo-me')
-    expect(me).toContain('background: $pd-sand')
-    expect(me).toContain('box-shadow: inset 3px 0 0 $pd-terra-ink')
-    expect(BOARD.style).toContain('$info')
+  it('estilos: tu ficha crema con filete, la fila resaltada, atenuado, primero y alto de fila', () => {
+    const me = styleBlock(BOARD.style, '&__card')
+    expect(me).toContain('background: $pd-terra-btn-bg')
+    expect(me).toContain('inset 3px 0 0 $pd-kicker-ink')
+    const mine = styleBlock(BOARD.style, '&--me')
+    expect(mine).toContain('background: rgba(246, 236, 221, 0.12)')
+    expect(mine).toContain('box-shadow: inset 3px 0 0 $pd-terra-btn-bg')
     const first = styleBlock(BOARD.style, '&--first .olimpo-row__rank')
-    expect(first).toContain('color: $pd-terra-ink')
     expect(first).toContain('font-size: 18px')
+    expect(styleBlock(BOARD.style, '.olimpo-row')).toContain('min-height: 54px')
+    expect(styleBlock(BOARD.style, '&__surface')).toContain('background: rgba(48, 22, 9, 0.42)')
     expect(BOARD.style).toContain('$pd-aura-spark')
-    expect(styleBlock(BOARD.style, '.olimpo-row')).toContain('min-height: 56px')
   })
 
-  it('el dorado es solo la chispa, sin azul', () => {
-    expect(BOARD.style).not.toContain('$pd-gold')
-    expect(BOARD.style.replace('$pd-aura-spark', '')).not.toMatch(/gold/i)
-    for (const blue of ['#1976d2', 'blue', '$primary'])
+  it('el dorado es solo el Aura (la lista), el de tu ficha es el oscuro; sin azul', () => {
+    expect(styleBlock(BOARD.style, '&__aura')).toContain('color: $pd-gold-bright')
+    expect(BOARD.style.match(/\$pd-gold-bright/g)).toHaveLength(1)
+    expect(BOARD.style.replace(/\$pd-gold-bright/g, '')).not.toMatch(/gold/i)
+    expect(styleBlock(BOARD.style, '&__aura')).not.toContain('$pd-aura-deep')
+    for (const blue of ['#1976d2', 'blue', '$primary', '$info'])
       expect(BOARD.style, blue).not.toContain(blue)
   })
 
@@ -197,11 +212,16 @@ describe('OlimpoGate: los carteles (D-17)', () => {
 })
 
 describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
-  it('el título es un h2 con id y tabindex -1 para llevar el foco', () => {
+  it('el título es un h2 con id y tabindex -1 que existe solo para el lector de pantalla (sketch 051)', () => {
     const h2 = openingTag(PANEL.template, '<h2')
     expect(h2).toContain('id="agora-olimpo"')
     expect(h2).toContain('tabindex="-1"')
+    expect(h2).toContain('class="olimpo-panel__sr"')
     expect(PANEL.template).toContain('{{ AGORA_COPY.olimpoTitle }}')
+    expect(PANEL.template.match(/<h2/g)).toHaveLength(1)
+    const sr = styleBlock(PANEL.style, '&__sr')
+    expect(sr).toContain('position: absolute')
+    expect(sr).toContain('clip: rect(0, 0, 0, 0)')
     expect(PANEL.script).toContain('defineExpose({ focusTitle })')
   })
 
@@ -212,9 +232,10 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     expect(body).not.toContain('resetOlimpo(')
   })
 
-  it('declara la prop `initial` opcional, por defecto null (el aviso del lunes, plan 20)', () => {
+  it('declara la prop `initial` (por defecto null) y `closedFirst` (por defecto false), del aviso del lunes', () => {
     expect(PANEL.script).toContain('initial?: Partial<OlimpoSelection> | null')
-    expect(PANEL.script).toMatch(/withDefaults\([\s\S]*initial: null/)
+    expect(PANEL.script).toContain('closedFirst?: boolean')
+    expect(PANEL.script).toMatch(/withDefaults\([\s\S]*initial: null, closedFirst: false/)
   })
 
   it('hay UNA sola llamada de carga inicial al montar', () => {
@@ -223,18 +244,23 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     expect(body.match(/store\.loadOlimpo\(/g) ?? []).toHaveLength(1)
   })
 
-  it('el foco al título no desplaza la pantalla (el desplazamiento lo hace la página)', () => {
+  it('el foco no desplaza la pantalla (el desplazamiento lo hace la página) y va primero a la pieza quieta', () => {
     expect(PANEL.script).toContain('focus({ preventScroll: true })')
+    const focus = fnBody(PANEL.script, 'function focusTitle')
+    expect(focus.indexOf('closedRef.value.focus()')).toBeGreaterThanOrEqual(0)
+    expect(focus.indexOf('closedRef.value.focus()')).toBeLessThan(focus.indexOf('titleRef.value?.focus'))
   })
 
-  it('cada manejador pide solo la parte que cambió', () => {
-    expect(PANEL.script).toContain('store.loadOlimpo({ period })')
-    expect(PANEL.script).toContain('store.loadOlimpo({ table: key })')
-    expect(PANEL.script).toContain('store.loadOlimpo({ scope: key })')
-    expect(PANEL.script).toContain("store.loadOlimpo({ period: 'pasada' })")
-    expect(PANEL.template).toContain('@select="onPeriod"')
+  it('cada selector pide la tabla del cruce nuevo en el período en curso, sin flechas', () => {
+    expect(PANEL.script).toContain("store.loadOlimpo({ table: target.key, period: 'esta' })")
+    expect(PANEL.script).toContain("store.loadOlimpo({ table: key, period: 'esta' })")
+    expect(PANEL.script).toContain('olimpoAxesTable(axes.value, measure, kind)')
+    expect(PANEL.template).toContain('@select-measure="onMeasure"')
+    expect(PANEL.template).toContain('@select-kind="onKind"')
     expect(PANEL.template).toContain('@select="onTable"')
-    expect(PANEL.template).toContain('@select="onScope"')
+    // La sede la elige el botón de la página, no el panel.
+    expect(PANEL.script).not.toContain('onScope')
+    expect(PANEL.template).not.toContain('<OlimpoScopes')
   })
 
   it('el cartel y los controles están en ramas distintas del mismo v-if', () => {
@@ -245,10 +271,11 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     const elseAt = PANEL.template.indexOf('<template v-else>')
     expect(gateAt).toBeLessThan(elseAt)
     for (const control of [
-      '<OlimpoPeriodBar',
+      '<OlimpoAxes',
       '<OlimpoTables',
-      '<OlimpoScopes',
       '<OlimpoRuleTip',
+      '<OlimpoClosed',
+      '<OlimpoPodium',
       '<OlimpoBoard',
     ]) {
       expect(PANEL.template.indexOf(control), control).toBeGreaterThan(elseAt)
@@ -270,43 +297,77 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     expect(PANEL.script).toContain('router.push(olimpoGateRoute(action))')
   })
 
-  it('el bloque de abajo es un tabpanel nombrado por la tabla elegida', () => {
-    const panel = openingTag(PANEL.template, 'role="tabpanel"')
-    expect(panel).toContain(':id="PANEL_ID"')
-    expect(panel).toContain(':aria-labelledby="`olimpo-tab-${table.key}`"')
+  it('los selectores van antes de la bajada y estas antes que la pieza quieta, el podio y la lista', () => {
+    const order = ['<OlimpoAxes', '<OlimpoRuleTip', '<OlimpoClosed', '<OlimpoPodium', '<OlimpoBoard']
+    const at = order.map((tag) => PANEL.template.indexOf(tag))
+    expect(at.every((n) => n >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+  })
+
+  it('con grilla, el bloque de abajo es una región con el nombre de la tabla; con el respaldo, el tabpanel de siempre', () => {
+    const body = openingTag(PANEL.template, ':id="PANEL_ID"')
+    expect(body).toContain(":role=\"axes ? 'region' : 'tabpanel'\"")
+    expect(body).toContain(':aria-label="axes ? table.name : undefined"')
+    expect(body).toContain(':aria-labelledby="axes ? undefined : `olimpo-tab-${table.key}`"')
     expect(PANEL.template).toContain(':panel-id="PANEL_ID"')
   })
 
   it('anuncia la combinación con un status solo para lector de pantalla', () => {
-    const status = openingTag(PANEL.template, 'olimpo-panel__sr')
+    const status = openingTag(PANEL.template, 'role="status"')
     expect(status).toContain('role="status"')
     expect(PANEL.script).toContain('boardAnnounceText(')
     expect(PANEL.template).toContain('{{ announce }}')
   })
 
-  it('el globo de la regla se cierra con la combinación elegida', () => {
+  it('el globo de la regla se cierra con la combinación elegida y recibe el renglón del tiempo', () => {
     const tip = openingTag(PANEL.template, '<OlimpoRuleTip')
     expect(tip).toContain(':close-key="comboKey"')
     expect(PANEL.script).toContain('olimpoComboKey(')
     expect(tip).toContain(':period-kind="table.period"')
+    expect(tip).toContain(':when-label="when.label"')
+    expect(tip).toContain(':when-closes="when.closes"')
+    expect(PANEL.script).toContain('olimpoWhenView(')
   })
 
-  it('el enlace del vacío pide el período pasado y Reintentar vuelve a pedir la combinación actual', () => {
-    expect(PANEL.template).toContain('@see-last-week="onSeeLast"')
+  it('Reintentar vuelve a pedir la combinación actual y no hay enlace a la semana pasada', () => {
     expect(PANEL.template).toContain('@retry="onRetry"')
     expect(PANEL.script).toContain('store.loadOlimpo()')
+    expect(PANEL.template).not.toContain('see-last-week')
+    expect(PANEL.script).not.toContain("store.loadOlimpo({ period: 'pasada' })")
+  })
+
+  it('la lista cerrada se pide solo con el aviso o con la lista de ahora vacía, sin tocar la selección', () => {
+    expect(PANEL.script).toContain('store.loadClosedBoard()')
+    expect(PANEL.script).toContain("noticeActive.value || boardState.value === 'empty'")
+    expect(PANEL.script).toContain('showClosedPiece(')
+    expect(PANEL.script).toContain('olimpoClosedKey(selection.value)')
+    const piece = openingTag(PANEL.template, '<OlimpoClosed')
+    expect(piece).toContain('v-if="closedView"')
+  })
+
+  it('la pieza quieta del aviso vale solo en la combinación que pidió el aviso', () => {
+    const notice = PANEL.script.slice(PANEL.script.indexOf('const noticeActive'))
+    const body = notice.slice(0, notice.indexOf('\n})'))
+    expect(body).toContain('props.closedFirst')
+    expect(body).toContain('initial.table === sel.table')
+    expect(body).toContain('initial.scope === sel.scope')
   })
 
   it('D-29: el tipo de período sale de la tabla elegida y solo se pasa', () => {
     expect(PANEL.script).toContain('store.olimpoMeta')
-    expect(PANEL.template).toContain(':kind="table.period"')
+    expect(PANEL.template).toContain(':period-kind="table.period"')
     expect(PANEL.script).toContain('olimpoMeView(data.me, current.period, sel.period)')
-    expect(PANEL.template).toContain(':periods="periods"')
     expect(PANEL.script).toContain('store.olimpoPeriods[')
+    // El panel no escribe ningún nombre de tabla ni de período: llegan del servidor.
     for (const forbidden of ["'semana'", "'recibida'", "'mes'", "'week'", "'month'"]) {
       expect(PANEL.script, forbidden).not.toContain(forbidden)
       expect(PANEL.template, forbidden).not.toContain(forbidden)
     }
+  })
+
+  it('tu fila de abajo solo aparece si no estás ya en el podio ni en la lista (se mira la lista completa)', () => {
+    expect(PANEL.script).toContain('showMe: showOwnRow(meView, allRows.value)')
+    expect(PANEL.script).toContain('allRows.value.slice(podium.value.listFrom)')
   })
 
   it('no mide, no se mueve, no ordena ni compara Aura', () => {
@@ -318,8 +379,12 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     }
   })
 
-  it('la pantalla del Olimpo monta el panel debajo del botón que vuelve a la portada', () => {
-    expect(PAGE.template).toContain('<OlimpoPanel ref="olimpoPanel" :initial="initial" />')
+  it('la pantalla del Olimpo monta el panel debajo del botón que vuelve a la portada, con la sede a la derecha', () => {
+    expect(PAGE.template).toContain(
+      '<OlimpoPanel ref="olimpoPanel" :initial="initial" :closed-first="closedFirst" />',
+    )
+    expect(PAGE.template).toContain('<AgoraDetailHeader tone="terra">')
+    expect(PAGE.template).toContain('<OlimpoScopes :scopes="scopes" :selected="selectedScope" @select="onScope" />')
     const back = PAGE.template.indexOf('<AgoraDetailHeader')
     const panel = PAGE.template.indexOf('<OlimpoPanel')
     expect(back).toBeGreaterThanOrEqual(0)

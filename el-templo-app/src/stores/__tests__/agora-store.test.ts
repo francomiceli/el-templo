@@ -13,7 +13,7 @@ vi.mock('src/boot/axios', () => ({
 
 import { api } from 'src/boot/axios'
 import { useAgoraStore } from '../useAgoraStore'
-import { olimpoComboKey } from 'src/utils/olimpo-view'
+import { olimpoClosedKey, olimpoComboKey } from 'src/utils/olimpo-view'
 import type {
   OlimpoBoardData,
   OlimpoPeriod,
@@ -683,5 +683,103 @@ describe('useAgoraStore: Olimpo', () => {
     expect(await pending).toBe('stale')
     expect(store.boards).toEqual({})
     expect(store.selection).toBeNull()
+  })
+})
+
+describe('useAgoraStore: la lista cerrada para la pieza quieta (sketch 051)', () => {
+  const CLOSED_KEY = 'semana|12|pasada'
+
+  async function withSelection() {
+    get.mockResolvedValueOnce({ data: olimpoRes({}) })
+    const store = useAgoraStore()
+    await store.loadOlimpo()
+    return store
+  }
+
+  it('olimpoClosedKey es la clave de la misma tabla y sede en el período pasado', () => {
+    expect(olimpoClosedKey({ table: 'semana', scope: '12', period: 'esta' })).toBe(CLOSED_KEY)
+  })
+
+  it('pide periodo=pasada con la tabla y la sede elegidas y NO cambia la selección', async () => {
+    const store = await withSelection()
+    const before = { ...store.selection }
+    get.mockResolvedValueOnce({ data: olimpoRes({ period: 'pasada', names: ['Beto'] }) })
+    expect(await store.loadClosedBoard()).toBe('ok')
+    expect(olimpoParams(1)).toEqual({ tabla: 'semana', sede: '12', periodo: 'pasada' })
+    expect(store.selection).toEqual(before)
+    expect(store.boards[CLOSED_KEY]?.status).toBe('ok')
+    expect(store.boards[CLOSED_KEY]?.data?.rows[0]?.firstName).toBe('Beto')
+  })
+
+  it('no pide dos veces: ni con la lista ya cargada ni con la primera en vuelo', async () => {
+    const store = await withSelection()
+    const d = deferred<{ data: OlimpoResponse }>()
+    get.mockReturnValueOnce(d.promise)
+    const first = store.loadClosedBoard()
+    const second = store.loadClosedBoard()
+    expect(store.boards[CLOSED_KEY]?.status).toBe('loading')
+    d.resolve({ data: olimpoRes({ period: 'pasada' }) })
+    expect(await first).toBe('ok')
+    expect(await second).toBe('ok')
+    expect(await store.loadClosedBoard()).toBe('ok')
+    expect(olimpoCalls()).toBe(2)
+  })
+
+  it('un error de la cerrada no pone en error la lista de ahora ni el estado del Olimpo, y se puede reintentar', async () => {
+    const store = await withSelection()
+    const nowKey = olimpoComboKey({ table: 'semana', scope: '12', period: 'esta' })
+    get.mockRejectedValueOnce(axiosError(500))
+    expect(await store.loadClosedBoard()).toBe('error')
+    expect(store.boards[CLOSED_KEY]?.status).toBe('error')
+    expect(store.boards[nowKey]?.status).toBe('ok')
+    expect(store.olimpoStatus).toBe('ok')
+    expect(store.selection?.period).toBe('esta')
+    get.mockResolvedValueOnce({ data: olimpoRes({ period: 'pasada' }) })
+    expect(await store.loadClosedBoard()).toBe('ok')
+    expect(store.boards[CLOSED_KEY]?.status).toBe('ok')
+  })
+
+  it('al cambiar de tabla la lista cerrada de la tabla anterior no es la de la nueva', async () => {
+    const store = await withSelection()
+    get.mockResolvedValueOnce({ data: olimpoRes({ period: 'pasada', names: ['Beto'] }) })
+    await store.loadClosedBoard()
+    get.mockResolvedValueOnce({ data: olimpoRes({ table: 'mes' }) })
+    await store.loadOlimpo({ table: 'mes' })
+    expect(store.selection?.table).toBe('mes')
+    const sel = store.selection
+    expect(sel).not.toBeNull()
+    if (!sel) return
+    expect(store.boards[olimpoClosedKey(sel)]).toBeUndefined()
+    expect(store.boards[CLOSED_KEY]?.status).toBe('ok')
+  })
+
+  it('sin selección no pide nada', async () => {
+    const store = useAgoraStore()
+    expect(await store.loadClosedBoard()).toBe('ok')
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('una respuesta que llega después de resetOlimpo se descarta', async () => {
+    const store = await withSelection()
+    const d = deferred<{ data: OlimpoResponse }>()
+    get.mockReturnValueOnce(d.promise)
+    const pending = store.loadClosedBoard()
+    store.resetOlimpo()
+    d.resolve({ data: olimpoRes({ period: 'pasada' }) })
+    expect(await pending).toBe('stale')
+    expect(store.boards).toEqual({})
+  })
+
+  it('sin acceso a la lista cerrada la entrada queda en error, sin lista', async () => {
+    const store = await withSelection()
+    get.mockResolvedValueOnce({
+      data: {
+        ...olimpoRes({ period: 'pasada' }),
+        access: { canSee: false, reason: 'oculto' },
+        board: null,
+      },
+    })
+    expect(await store.loadClosedBoard()).toBe('ok')
+    expect(store.boards[CLOSED_KEY]).toEqual({ status: 'error', data: null })
   })
 })

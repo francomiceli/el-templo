@@ -584,6 +584,10 @@ $pd-terra-text: #f2ede5;
 $pd-terra-text-strong: #fff;
 $pd-terra-soft: #f3d9bd; // borde punteado de la próxima y relleno de la barra
 $pd-terra-btn-bg: #f6ecdd; // fondo del botón "Ver planes" y del marcador del plan actual
+// Sketch 051: el terracota como PÁGINA (detalle del Olimpo). Texto encima: $pd-terra-text 5,7:1 o más.
+$pd-terra-page-a: #78412a;
+$pd-terra-page-b: #6d3a21;
+$pd-terra-page-c: #54301c;
 
 @mixin pd-frame-terracota {
   background: linear-gradient(

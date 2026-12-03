@@ -1,9 +1,14 @@
 <template>
   <div ref="rootRef" class="olimpo-rule" @focusout="onFocusOut">
-    <p class="olimpo-rule__blurb">
-      <strong v-if="tableName" class="olimpo-rule__name">{{ tableName }}</strong>
-      {{ blurb }}
-    </p>
+    <div class="olimpo-rule__caption">
+      <p v-if="whenLabel" class="olimpo-rule__when">
+        {{ whenLabel }}<i v-if="whenCloses" class="olimpo-rule__closes"> · {{ whenCloses }}</i>
+      </p>
+      <p class="olimpo-rule__blurb">
+        <strong v-if="tableName" class="olimpo-rule__name">{{ tableName }}</strong>
+        {{ blurb }}
+      </p>
+    </div>
     <button
       ref="buttonRef"
       type="button"
@@ -35,7 +40,8 @@ import { AGORA_COPY } from 'src/constants/agora-copy'
 import { ruleSentences } from 'src/utils/olimpo-view'
 import type { OlimpoPeriodKind } from 'src/types/agora'
 
-// Fase 221 plan 17 (D-18, COM-04, D-29): la bajada de la tabla y el globo con la regla. No es el tooltip de
+// Fase 221 plan 17 (D-18, COM-04, D-29) y sketch 051: el texto del tiempo (no se navega), la bajada de la tabla y el
+// globo con la regla. No es el tooltip de
 // Quasar (ese abre con el mouse, no con un toque ni con el teclado): es un botón nativo con `aria-expanded` y un
 // globo `role="status"` que siempre está en la página y se llena al abrir, para que el lector de pantalla lo lea.
 // La posición del globo es fija por CSS (debajo de la línea, a la derecha): no se mide nada.
@@ -49,8 +55,11 @@ const props = withDefaults(
     tableName?: string | null
     /** Combinación de tabla, sede y período: cuando cambia, el globo se cierra. */
     closeKey: string
+    /** Sketch 051: el renglón del tiempo sobre la bajada ("Esta semana"), con su cierre ("cierra el domingo"). */
+    whenLabel?: string | null
+    whenCloses?: string | null
   }>(),
-  { tableName: null },
+  { tableName: null, whenLabel: null, whenCloses: null },
 )
 
 const tipId = useId()
@@ -118,13 +127,34 @@ onBeforeUnmount(detach)
 .olimpo-rule {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   min-height: 44px;
-  margin-top: 4px;
+  margin-top: 10px;
+
+  &__caption {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // El renglón del tiempo: los valores del rótulo de la portada (`agora-cover__lbl`).
+  &__when {
+    margin: 0;
+    color: $pd-terra-text;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  &__closes {
+    font-style: normal;
+    font-weight: 700;
+  }
 
   &__blurb {
-    margin: 0;
-    color: $pd-ink-2;
+    margin: 3px 0 0;
+    color: $pd-terra-text;
     font-family: 'Geologica', sans-serif;
     font-weight: 400;
     font-size: 13px;
@@ -132,7 +162,7 @@ onBeforeUnmount(detach)
   }
 
   &__name {
-    color: $pd-ink;
+    color: $pd-terra-text-strong;
     font-weight: 700;
   }
 
@@ -143,16 +173,15 @@ onBeforeUnmount(detach)
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin-right: -12px;
-    margin-left: auto;
+    margin: -8px -12px 0 auto;
     padding: 0;
     border: 0;
     background: none;
-    color: $pd-kicker-ink;
+    color: $pd-terra-text-strong;
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid $pd-terra-ink;
+      outline: 2px solid $pd-terra-text-strong;
       outline-offset: -4px;
       border-radius: 12px;
     }
