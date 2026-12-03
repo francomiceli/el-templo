@@ -29,10 +29,12 @@ import type {
 /**
  * Alto del esqueleto de la tarjeta del encuentro, medido de sus estilos para que al llegar el dato no salte
  * el layout (Mi Templo y la fila de Ágora lo comparten). EncuentroCard (sin aviso): borde 2 + encabezado 28
- * (padding 12 + línea de 16) + cuerpo 100 (8 + miniatura 80 + 12) + pie 64. Con aviso suma 36, que el
- * esqueleto no reserva. Si cambia el diseño de la tarjeta, se actualiza acá.
+ * (padding 12 + línea de 16) + cuerpo 106 (8 + datos 86 + 12) + pie 64. Los datos, con título de un renglón
+ * y lugar: título 22 + fecha 22 + lugar 20 + "Ver toda la información" 22 (pasan los 80 de la miniatura).
+ * Con aviso suma 36 y con el botón del enlace (ya anotado) 56, que el esqueleto no reserva. Si cambia el
+ * diseño de la tarjeta, se actualiza acá.
  */
-export const ENCUENTRO_CARD_SKELETON_PX = 194
+export const ENCUENTRO_CARD_SKELETON_PX = 200
 
 // ── Estado del botón (D-12) ─────────────────────────────────────────────────
 
@@ -453,6 +455,17 @@ export function linkButton(
     url: e.linkUrl.trim(),
     label: e.linkLabel?.trim() || ENCUENTROS_COPY.linkButtonDefault,
   }
+}
+
+/**
+ * Botón del enlace externo en la TARJETA: solo para quien ya está anotado ("Vas" o "Reservado"), así lo tiene
+ * a mano sin entrar a la página. En cualquier otro estado (incluido cancelado y lista de espera), null.
+ */
+export function cardLinkButton(
+  e: Pick<MemberEncuentro, 'linkUrl' | 'linkLabel'>,
+  state: EncuentroCtaState,
+): { url: string; label: string } | null {
+  return state === 'vas' || state === 'reservado' ? linkButton(e) : null
 }
 
 // ── Mapa (T-219-39) ─────────────────────────────────────────────────────────

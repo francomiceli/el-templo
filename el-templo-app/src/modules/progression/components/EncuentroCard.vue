@@ -6,8 +6,9 @@
      220.1): la tarjeta de Ágora (fase 221, D-11) lo hereda. Fase 221: dos props para Ágora (`context`,
      `isNew`; en el aspecto de Mi Templo el punto de novedad va al lado del título). La novedad es solo el
      punto (sketch 050, sin la palabra "Nuevo"). Con `kicker` en `null` (portada de Ágora) la fila del rótulo
-     y su flecha no se dibujan: la página pone el título de la sección. La etiqueta de Aura de la primera
-     línea no existe: el Aura va en la ficha del botón. -->
+     no se dibuja: la página pone el título de la sección. La etiqueta de Aura de la primera línea no
+     existe: el Aura va en la ficha del botón. 2026-12-03: la flecha del encabezado se fue; bajo los datos
+     va "Ver toda la información" (subrayado) y, ya anotado, el botón del enlace externo si hay uno. -->
 <template>
   <article
     class="enc-card"
@@ -38,8 +39,6 @@
           {{ datesCountLabel(encuentro.groupSize) }}
         </span>
       </template>
-      <!-- La tarjeta se abre para ver más: el chevron a la derecha (decorativo). UAT 2026-12-02: sin "En N días". -->
-      <q-icon name="chevron_right" size="18px" class="enc-card__chev" aria-hidden="true" />
     </div>
 
     <div class="enc-card__body">
@@ -66,6 +65,8 @@
           <span v-if="previousPlace" class="enc-card__place-old">{{ previousPlace }}</span>
           <span v-if="placeName" class="enc-card__place-name">{{ placeName }}</span>
         </p>
+        <!-- La tarjeta entera abre la página del encuentro: este texto lo dice (el toque sube a la tarjeta). -->
+        <p class="enc-card__more">{{ ENCUENTROS_COPY.seeAllInfo }}</p>
       </div>
     </div>
 
@@ -130,6 +131,19 @@
         {{ waitText }}
       </span>
     </div>
+
+    <!-- Ya anotado ("Vas" o "Reservado") y con enlace cargado en el admin: el botón queda a mano acá,
+         sin entrar a la página. Se abre en el navegador y no abre la tarjeta (`.stop`). -->
+    <div v-if="goingLink" class="enc-card__link">
+      <q-btn
+        unelevated
+        no-caps
+        class="enc-card__link-btn"
+        :label="goingLink.label"
+        icon-right="open_in_new"
+        @click.stop="openExternal(goingLink.url)"
+      />
+    </div>
   </article>
 </template>
 
@@ -150,12 +164,14 @@ import {
   asistoAuraBackdrop,
   cardDateLine,
   cardFaceCount,
+  cardLinkButton,
   changeNotice,
   dateBadge,
   encuentroCtaState,
   goingCounter,
   longDateEs,
 } from 'src/utils/encuentro-view'
+import { openExternal } from 'src/utils/open-external'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
 const props = withDefaults(
@@ -192,6 +208,8 @@ const ctaAriaLabel = computed(() => {
     : ENCUENTROS_COPY.attend
 })
 const notice = computed(() => changeNotice(props.encuentro))
+// El botón del enlace externo: solo para quien ya está anotado (null en cualquier otro estado).
+const goingLink = computed(() => cardLinkButton(props.encuentro, state.value))
 const counter = computed(() => goingCounter(props.encuentro))
 const faces = computed(() =>
   props.encuentro.faces.slice(0, cardFaceCount(props.encuentro, state.value)),
@@ -308,14 +326,6 @@ $notice-cancel-line: #ecc9c5;
     :deep(.novelty-dot) {
       margin-left: 0;
     }
-  }
-
-  // Chevron del encabezado: pegado a la derecha, tras la distancia (en Mi Templo) o solo (en Ágora).
-  &__chev {
-    flex: none;
-    // 18 px de ícono en una línea de 16: no hace más alto el encabezado.
-    margin: -1px 0 -1px -4px;
-    color: $pd-terra-ink;
   }
 
   &__when {
@@ -441,6 +451,15 @@ $notice-cancel-line: #ecc9c5;
     white-space: nowrap;
   }
 
+  // "Ver toda la información": texto subrayado bajo los datos (no es un botón: la tarjeta es el enlace).
+  &__more {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: $pd-terra-ink;
+    text-decoration: underline;
+  }
+
   // ── Pie: caras, contador y botón ──
   // Con wrap como red: con "Voy" (unos 118 px) el botón entra al lado de las caras y el contador a 360 px;
   // con letra grande del sistema baja a un renglón propio, a la derecha, en vez de apretar el contador
@@ -537,6 +556,16 @@ $notice-cancel-line: #ecc9c5;
         color: $pd-terra-ink;
       }
     }
+  }
+
+  // ── Botón del enlace externo (ya anotado): un renglón propio bajo el pie, a lo ancho ──
+  &__link {
+    padding: 0 16px 12px;
+  }
+
+  &__link-btn {
+    @include pd-cta(44px);
+    @include pd-cta-secondary-light;
   }
 
   // ── Cancelado: sin opacidad, todo en gris sólido ──

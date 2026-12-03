@@ -11,6 +11,9 @@ export const ENCUENTROS_COPY = {
   kicker: 'Próximo encuentro',
   loadingCard: 'Cargando el próximo encuentro',
 
+  // Texto subrayado de la tarjeta, bajo los datos: abre la página del encuentro
+  seeAllInfo: 'Ver toda la información',
+
   // Botones y estados
   attend: 'Voy',
   // Botón ya anotado (la cortina salvia): con Aura "Sumaste ✦N", sin Aura "Te sumaste"

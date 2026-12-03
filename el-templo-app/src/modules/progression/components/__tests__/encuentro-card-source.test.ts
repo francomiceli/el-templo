@@ -104,7 +104,8 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     const cta = openingTag(CARD.template, '<EncuentroCta')
     expect(cta).not.toContain('loading')
     const buttons = CARD.template.match(/<q-btn\b[^>]*>/g) ?? []
-    expect(buttons).toHaveLength(2)
+    // "Lista de espera", "Reservar" y el botón del enlace externo.
+    expect(buttons).toHaveLength(3)
     const loading = buttons.filter((tag) => tag.includes(':loading="busy"'))
     expect(loading).toHaveLength(1)
     expect(loading[0]).toContain('ENCUENTROS_COPY.waitlistCard')
@@ -230,18 +231,16 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(CARD.script).toMatch(/import NoveltyDot from 'src\/components\/NoveltyDot\.vue'/)
   })
 
-  it('Mi Templo sigue pasando su rótulo (la fila del rótulo y su flecha se quedan)', () => {
+  it('Mi Templo sigue pasando su rótulo (la fila del rótulo se queda)', () => {
     const miTemplo = split(read('../../pages/MiTemplo.vue'))
     expect(openingTag(miTemplo.template, '<EncuentroCard')).toContain(
       ':kicker="ENCUENTROS_COPY.kicker"',
     )
   })
 
-  it('sin rótulo (kicker null) no hay fila de encabezado ni flecha, y el cuerpo recupera el aire de arriba', () => {
+  it('sin rótulo (kicker null) no hay fila de encabezado, y el cuerpo recupera el aire de arriba', () => {
     const head = openingTag(CARD.template, 'class="enc-card__head"')
     expect(head).toContain('v-if="kicker !== null"')
-    // La flecha vive adentro de esa fila: se va con ella.
-    expect(headTemplate()).toContain('class="enc-card__chev"')
     expect(openingTag(CARD.template, '<article')).toContain("'enc-card--bare': kicker === null")
     const at = CARD.style.indexOf('&--bare &__body {')
     expect(at, 'no se encontró &--bare &__body').toBeGreaterThanOrEqual(0)
@@ -251,20 +250,10 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(bare.match(/:/g) ?? []).toHaveLength(1)
   })
 
-  it('el encabezado termina en un chevron decorativo a la derecha, en los dos contextos', () => {
-    const head = headTemplate()
-    const chev = openingTag(head, 'class="enc-card__chev"')
-    expect(chev).toContain('name="chevron_right"')
-    expect(chev).toContain('size="18px"')
-    expect(chev).toContain('aria-hidden="true"')
-    // Fuera de la condición del contexto (sale en Mi Templo y en Ágora), al final del encabezado.
-    expect(head.indexOf('class="enc-card__chev"')).toBeGreaterThan(head.indexOf('{{ kicker }}'))
-    expect(head.replace(templateBlock(head, `v-if="context === 'mi-templo'"`), '')).toContain(
-      'enc-card__chev',
-    )
-    const at = CARD.style.indexOf('&__chev {')
-    expect(at).toBeGreaterThanOrEqual(0)
-    expect(CARD.style.slice(at, CARD.style.indexOf('}', at))).toContain('color: $pd-terra-ink')
+  it('2026-12-03: el encabezado ya no lleva flecha (ni en la plantilla ni en los estilos)', () => {
+    expect(CARD.template).not.toContain('chevron_right')
+    expect(CARD.template).not.toContain('enc-card__chev')
+    expect(CARD.style).not.toContain('&__chev')
   })
 
   it('sketch 048 y 050: en el aspecto de Mi Templo el punto de novedad va al lado del título, no en la cabecera', () => {
@@ -312,6 +301,92 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
   })
 })
 
+// 2026-12-03 (pedido de Franco): la flecha del encabezado se reemplaza por un texto subrayado bajo los datos, y
+// quien ya está anotado tiene en la tarjeta el botón del enlace externo que cargó el admin.
+
+/** Bloque de estilos que empieza en `selector` (hasta su primera llave de cierre). */
+function styleBlock(selector: string): string {
+  const at = CARD.style.indexOf(selector)
+  expect(at, `no se encontró ${selector}`).toBeGreaterThanOrEqual(0)
+  return CARD.style.slice(at, CARD.style.indexOf('}', at))
+}
+
+describe('EncuentroCard: "Ver toda la información" (lectura del .vue)', () => {
+  it('va dentro de los datos, después de la fecha y el lugar, con el texto de ENCUENTROS_COPY', () => {
+    const from = CARD.template.indexOf('class="enc-card__info"')
+    const to = CARD.template.indexOf('class="enc-card__foot"')
+    expect(from).toBeGreaterThanOrEqual(0)
+    const info = CARD.template.slice(from, to)
+    expect(
+      inOrder(info, [
+        'class="enc-card__date"',
+        'class="enc-card__place"',
+        '<p class="enc-card__more">{{ ENCUENTROS_COPY.seeAllInfo }}</p>',
+      ]),
+    ).toBe(true)
+    expect(CARD.template.match(/enc-card__more/g) ?? []).toHaveLength(1)
+  })
+
+  it('sale siempre (sin condición) y no es un botón: el toque sube a la tarjeta, que emite `open`', () => {
+    const tag = openingTag(CARD.template, 'class="enc-card__more"')
+    expect(tag).toBe('<p class="enc-card__more">')
+    expect(openingTag(CARD.template, '<article')).toContain(`@click="emit('open')"`)
+  })
+
+  it('está subrayado, en terracota y con la letra de los datos', () => {
+    const block = styleBlock('&__more {')
+    expect(block).toContain('text-decoration: underline')
+    expect(block).toContain('color: $pd-terra-ink')
+    expect(block).toContain('font-size: 13px')
+    expect(block).toContain('line-height: 18px')
+    expect(block).not.toMatch(/blue|azul|gold|aura/i)
+  })
+})
+
+describe('EncuentroCard: botón del enlace externo para quien ya está anotado (lectura del .vue)', () => {
+  it('el botón sale solo con `goingLink`, que arma cardLinkButton con el estado del botón', () => {
+    expect(openingTag(CARD.template, 'class="enc-card__link"')).toContain('v-if="goingLink"')
+    expect(CARD.script).toContain('cardLinkButton(props.encuentro, state.value)')
+    expect(CARD.script).toMatch(
+      /import \{[^}]*\bcardLinkButton\b[^}]*\} from 'src\/utils\/encuentro-view'/,
+    )
+  })
+
+  it('lleva el texto del enlace, abre en el navegador con openExternal y no abre la tarjeta', () => {
+    const tag = openingTag(CARD.template, 'class="enc-card__link-btn"')
+    expect(tag.startsWith('<q-btn')).toBe(true)
+    expect(tag).toContain(':label="goingLink.label"')
+    expect(tag).toContain('icon-right="open_in_new"')
+    expect(tag).toContain('@click.stop="openExternal(goingLink.url)"')
+    expect(tag).not.toContain('loading')
+    expect(CARD.script).toMatch(/import \{ openExternal \} from 'src\/utils\/open-external'/)
+    // La URL nunca se arma ni se abre a mano en la tarjeta.
+    expect(CARD.script).not.toContain('window.open')
+    expect(CARD.template).not.toContain('window.open')
+  })
+
+  it('va en un renglón propio después del pie (no aprieta las caras ni el contador)', () => {
+    expect(inOrder(CARD.template, ['class="enc-card__foot"', 'class="enc-card__link"'])).toBe(true)
+    // El pie se cierra antes de que empiece el renglón del enlace: el botón no vive adentro del pie.
+    const from = CARD.template.indexOf('class="enc-card__foot"')
+    const row = CARD.template.indexOf('<div v-if="goingLink" class="enc-card__link">')
+    expect(row).toBeGreaterThan(from)
+    const foot = CARD.template.slice(from, row)
+    expect(foot.trimEnd().endsWith('</div>')).toBe(true)
+    expect(foot).not.toContain('goingLink')
+    expect(foot).not.toContain('open_in_new')
+  })
+
+  it('es un botón secundario claro de 44 px a lo ancho, sin dorado', () => {
+    const btn = styleBlock('&__link-btn {')
+    expect(btn).toContain('@include pd-cta(44px)')
+    expect(btn).toContain('@include pd-cta-secondary-light')
+    expect(btn).not.toContain('width')
+    expect(styleBlock('&__link {')).toContain('padding: 0 16px 12px')
+    expect(btn).not.toMatch(/blue|azul|gold|aura/i)
+  })
+})
+
 describe('EncuentroCard: estilos para una fila de tarjetas (lectura del .vue)', () => {
   it('la raíz es una columna flex y el cuerpo se estira (todas miden la más alta)', () => {
     const root = CARD.style.slice(
@@ -349,7 +424,7 @@ describe('EncuentroCard: estilos para una fila de tarjetas (lectura del .vue)', 
 
 describe('EncuentroCard: alto del esqueleto compartido con Mi Templo', () => {
   it('la constante vive en encuentro-view y Mi Templo la importa en vez de tener la suya', () => {
-    expect(ENCUENTRO_CARD_SKELETON_PX).toBe(194)
+    expect(ENCUENTRO_CARD_SKELETON_PX).toBe(200)
     const page = split(read('../../pages/MiTemplo.vue'))
     expect(page.script).toMatch(
       /import \{[^}]*\bENCUENTRO_CARD_SKELETON_PX\b[^}]*\} from 'src\/utils\/encuentro-view'/,

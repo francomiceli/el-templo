@@ -5,6 +5,7 @@ import {
   asistoAuraBackdrop,
   cardDateLine,
   cardFaceCount,
+  cardLinkButton,
   changeNotice,
   dateBadge,
   encuentroCtaState,
@@ -25,6 +26,7 @@ import {
   whoLabel,
   type CtaEvent,
   type CtaPhase,
+  type EncuentroCtaState,
 } from 'src/utils/encuentro-view'
 import {
   ENCUENTROS_COPY,
@@ -1246,5 +1248,45 @@ describe('enlace externo de la página', () => {
   it('linkButton: un enlace que no es https no dibuja el botón (segundo control)', () => {
     expect(linkButton(make({ linkUrl: 'http://venti.com.ar/x', linkLabel: 'Entradas' }))).toBeNull()
     expect(linkButton(make({ linkUrl: 'javascript:alert(1)' }))).toBeNull()
+  })
+
+  it('cardLinkButton: ya anotado ("Vas" o "Reservado") devuelve el botón del enlace', () => {
+    const e = make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' })
+    const button = { url: 'https://venti.com.ar/x', label: 'Entradas' }
+    expect(cardLinkButton(e, 'vas')).toEqual(button)
+    expect(cardLinkButton(e, 'reservado')).toEqual(button)
+  })
+
+  it('cardLinkButton: sin anotarse (o en espera, cancelado, empezado) no hay botón en la tarjeta', () => {
+    const e = make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' })
+    const states: EncuentroCtaState[] = [
+      'asisto',
+      'lleno',
+      'espera',
+      'reservar',
+      'cancelado',
+      'empezado',
+      'no_habilitado',
+    ]
+    for (const state of states) {
+      expect(cardLinkButton(e, state), state).toBeNull()
+    }
+  })
+
+  it('cardLinkButton: anotado pero sin enlace (o con uno que no es https) no hay botón', () => {
+    expect(cardLinkButton(make(), 'vas')).toBeNull()
+    expect(cardLinkButton(make({ linkUrl: 'http://venti.com.ar/x' }), 'vas')).toBeNull()
+    expect(cardLinkButton(make({ linkUrl: 'javascript:alert(1)' }), 'reservado')).toBeNull()
+  })
+
+  it('cardLinkButton: sale del estado real del encuentro (anotarse lo hace aparecer)', () => {
+    const base = { linkUrl: 'https://venti.com.ar/x', linkLabel: null }
+    const before = make(base)
+    expect(cardLinkButton(before, encuentroCtaState(before))).toBeNull()
+    const after = make(base, { state: 'asiste' })
+    expect(cardLinkButton(after, encuentroCtaState(after))).toEqual({
+      url: 'https://venti.com.ar/x',
+      label: 'Comprar entradas',
+    })
   })
 })
