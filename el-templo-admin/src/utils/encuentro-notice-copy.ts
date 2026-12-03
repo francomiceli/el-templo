@@ -145,6 +145,32 @@ export interface AvisoCard {
   autoNote: string | null;
 }
 
+/** Cuerpo automático del último llamado con anotados ("Ya van 12. ¿Te sumás?"): cambia con cada anotado. */
+const LAST_CALL_GOING_BODY = /^Ya van \d+\. ¿Te sumás\?$/;
+
+/**
+ * Antes de mandar: un texto "propio" igual al automático vuelve a null. Así, abrir "Cambiar texto" sin cambiar
+ * nada no congela el automático (el cuerpo del último llamado cambia con los anotados, y el de publicación
+ * con el nombre, la fecha o el lugar si se editan después). No muta el form.
+ */
+export function withoutAutoTexts(
+  form: WizardForm,
+  ctx: Pick<AvisoContext, 'placeLabel' | 'startTime'>
+): WizardForm {
+  const out: WizardForm = { ...form };
+  (Object.keys(AVISO_FIELDS) as AvisoKey[]).forEach((key) => {
+    const fields = AVISO_FIELDS[key];
+    const auto = autoNoticeFor(key, form, ctx);
+    const title = pushTextOrNull(form[fields.title]);
+    const body = pushTextOrNull(form[fields.body]);
+    if (title === auto.title) out[fields.title] = null;
+    if (body === auto.body || (key === 'lastCall' && body !== null && LAST_CALL_GOING_BODY.test(body))) {
+      out[fields.body] = null;
+    }
+  });
+  return out;
+}
+
 /** El texto propio recortado si hay; si no, el automático. Título y cuerpo van por separado, como en la API. */
 export function ownOrAuto(own: string | null, auto: string): string {
   return pushTextOrNull(own) ?? auto;

@@ -227,6 +227,7 @@ import {
   type WizardContext,
   type WizardForm,
 } from 'src/utils/encuentro-wizard';
+import { withoutAutoTexts } from 'src/utils/encuentro-notice-copy';
 import WizardStepAvisos from './wizard/WizardStepAvisos.vue';
 import WizardStepComo from './wizard/WizardStepComo.vue';
 import WizardStepCuando from './wizard/WizardStepCuando.vue';
@@ -405,7 +406,7 @@ function errorText(err: unknown): string {
 }
 
 async function publish(): Promise<void> {
-  const body = toCreateBody(form, ctx.value);
+  const body = toCreateBody(withoutAutoTexts(form, noticeContext.value), ctx.value);
   if (currentDraftId.value !== null) body.draftId = currentDraftId.value;
   const result = await create(body);
   $q.notify({ type: 'positive', message: COPY.publishedMessage(result.encuentroIds.length) });
@@ -418,7 +419,7 @@ async function publish(): Promise<void> {
 
 async function saveChanges(detail: AdminEncuentroDetail): Promise<void> {
   // Solo lo que cambió respecto de lo que se abrió; sin cambios no se llama al servidor (daría 400).
-  const body = toUpdateBody(formFromDetail(detail), form);
+  const body = toUpdateBody(formFromDetail(detail), withoutAutoTexts(form, noticeContext.value));
   if (Object.keys(body).length === 0) {
     emit('exit');
     return;

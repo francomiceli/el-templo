@@ -10,6 +10,7 @@ import {
   ownOrAuto,
   reminderSendDate,
   weekdayDayEs,
+  withoutAutoTexts,
   type AvisoContext,
 } from 'src/utils/encuentro-notice-copy';
 import { emptyWizardForm, type WizardForm } from 'src/utils/encuentro-wizard';
@@ -270,5 +271,42 @@ describe('avisoCards', () => {
     const long = 'a'.repeat(80);
     const card = avisoCards(filled({ title: long }), CTX).find((c) => c.key === 'publish');
     expect(Array.from(card?.autoTitle ?? '').length).toBe(97);
+  });
+});
+
+describe('withoutAutoTexts (abrir "Cambiar texto" sin cambiar nada no congela el automático)', () => {
+  it('un texto igual al automático (con espacios de más) vuelve a null', () => {
+    const auto = autoNoticeFor('publish', filled(), CTX);
+    const out = withoutAutoTexts(
+      filled({ publishPushTitle: `  ${auto.title} `, publishPushBody: auto.body }),
+      CTX
+    );
+    expect(out.publishPushTitle).toBeNull();
+    expect(out.publishPushBody).toBeNull();
+  });
+
+  it('el cuerpo del último llamado vuelve a null en sus dos formas automáticas', () => {
+    const auto = autoNoticeFor('lastCall', filled(), CTX);
+    expect(withoutAutoTexts(filled({ lastCallPushBody: auto.body }), CTX).lastCallPushBody).toBeNull();
+    expect(
+      withoutAutoTexts(filled({ lastCallPushBody: 'Ya van 12. ¿Te sumás?' }), CTX).lastCallPushBody
+    ).toBeNull();
+  });
+
+  it('un texto propio distinto se conserva, y título y cuerpo se resuelven por separado', () => {
+    const auto = autoNoticeFor('reminder', filled(), CTX);
+    const out = withoutAutoTexts(
+      filled({ reminderPushTitle: auto.title, reminderPushBody: 'Llevá ropa para bailar.' }),
+      CTX
+    );
+    expect(out.reminderPushTitle).toBeNull();
+    expect(out.reminderPushBody).toBe('Llevá ropa para bailar.');
+  });
+
+  it('no muta el form recibido', () => {
+    const auto = autoNoticeFor('publish', filled(), CTX);
+    const form = filled({ publishPushTitle: auto.title });
+    withoutAutoTexts(form, CTX);
+    expect(form.publishPushTitle).toBe(auto.title);
   });
 });
