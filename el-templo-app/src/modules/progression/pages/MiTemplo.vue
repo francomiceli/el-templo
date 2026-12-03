@@ -4,7 +4,7 @@
          de error. Cada card reserva su lugar (esqueleto) o degrada sola; un fallo de stats solo se
          avisa con el toast de `fetchStats`.
          Orden fijo de la pila (fase 199, D-02):
-         card de hoy → Novedades → Próximo encuentro (fase 219) → Registro del día → Patrocinadores →
+         card de hoy → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
          Tus sesiones (con la evaluación si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
     <div
       class="mi-templo__content"
@@ -22,18 +22,8 @@
         @open-gift="giftSheetOpen = true"
       />
 
-      <!-- Novedades (D-08): mismo diseño del sketch 004, debajo de la card de hoy.
-           Sin novedades no renderiza nada (L50) y es fail-open (D-12). Fase 203 (D-02): reserva el
-           lugar con esqueleto solo si la última vez tuvo novedades. -->
-      <CardSkeleton
-        v-if="slots.novedades === 'skeleton'"
-        :height="NOVEDADES_SKELETON_PX"
-        :radius="16"
-        label="Cargando novedades"
-      />
-      <NovedadesCard v-else-if="slots.novedades === 'content'" />
-
-      <!-- Próximo encuentro (fase 219, D-20): el más cercano que todavía no empezó, debajo de Novedades.
+      <!-- Próximo encuentro (fase 219, D-20): el más cercano que todavía no empezó, justo debajo de
+           la card de hoy y arriba de Novedades (2026-12-03, pedido de Franco).
            Sin encuentros o con la carga fallida no aparece nada. Reserva el lugar con esqueleto solo si
            la última vez hubo tarjeta. "Voy" anota de un toque; el resto de la tarjeta abre la página. -->
       <CardSkeleton
@@ -52,6 +42,17 @@
         @attend="onAttendEncuentro"
         @reserve="onReserveEncuentro"
       />
+
+      <!-- Novedades (D-08): mismo diseño del sketch 004, debajo del próximo encuentro.
+           Sin novedades no renderiza nada (L50) y es fail-open (D-12). Fase 203 (D-02): reserva el
+           lugar con esqueleto solo si la última vez tuvo novedades. -->
+      <CardSkeleton
+        v-if="slots.novedades === 'skeleton'"
+        :height="NOVEDADES_SKELETON_PX"
+        :radius="16"
+        label="Cargando novedades"
+      />
+      <NovedadesCard v-else-if="slots.novedades === 'content'" />
 
       <!-- Registro del día (D-07): una pregunta por vez, colapsa a una línea. Se oculta
            para quien nunca tuvo plan (sin-plan-nunca), como el sketch. -->
@@ -197,7 +198,7 @@
 /**
  * MiTemplo page — personalized daily briefing ("Tu Dia").
  *
- * Una sola pantalla con gates (fase 199): card de hoy, Novedades, Registro del día,
+ * Una sola pantalla con gates (fase 199): card de hoy, Próximo encuentro, Novedades, Registro del día,
  * Patrocinadores, Tus sesiones (con evaluación si aplica), Para vos y la frase del día.
  */
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
