@@ -295,7 +295,7 @@ export class AdminEditService {
           eq(schema.sessionBlocks.sessionId, sessionId),
         ),
       );
-    if (!block) throw new Error("Bloque no encontrado en esta sesion");
+    if (!block) throw new NotFoundError("Bloque no encontrado en esta sesion");
 
     const updateSet: Record<string, unknown> = {};
     if (fields.reps !== undefined) updateSet.reps = fields.reps;
@@ -311,7 +311,7 @@ export class AdminEditService {
     if (fields.weighted !== undefined) updateSet.weighted = fields.weighted;
 
     if (Object.keys(updateSet).length === 0) {
-      throw new Error("No hay campos para actualizar");
+      throw new BadRequestError("No hay campos para actualizar");
     }
 
     // When contraction changes, find or create the exercise variant in the exercises table

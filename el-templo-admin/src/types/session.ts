@@ -151,7 +151,7 @@ export interface PrescriptionUpdate {
   secondsMax?: number | null;
   increment?: number | null;
   rest?: number;
-  notes?: string;
+  notes?: string | null;
   contraction?: 'CON' | 'EXC' | 'ISO';
   weighted?: boolean;
 }

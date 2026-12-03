@@ -589,36 +589,23 @@ function emitUpdate() {
   localSecondsMax.value = secondsMax;
   localIncrement.value = increment;
 
+  // Nunca asignar `undefined`: JSON.stringify lo descarta y el PATCH llega
+  // vacío (Sentry 2026-12-03: borrar una nota mandaba `{}` y la API daba 500).
+  // reps/seconds son NOT NULL en la base: si quedaron vacíos no se mandan.
   const fields: PrescriptionUpdate = {};
-  let hasChanges = false;
 
-  if (reps !== props.exercise.reps) {
-    fields.reps = reps ?? undefined;
-    hasChanges = true;
-  }
-  if (repsMax !== props.exercise.repsMax) {
-    fields.repsMax = repsMax;
-    hasChanges = true;
-  }
-  if (seconds !== props.exercise.seconds) {
-    fields.seconds = seconds ?? undefined;
-    hasChanges = true;
-  }
-  if (secondsMax !== props.exercise.secondsMax) {
-    fields.secondsMax = secondsMax;
-    hasChanges = true;
-  }
-  if (increment !== props.exercise.increment) {
-    fields.increment = increment;
-    hasChanges = true;
-  }
+  if (reps !== null && reps !== props.exercise.reps) fields.reps = reps;
+  if (repsMax !== props.exercise.repsMax) fields.repsMax = repsMax;
+  if (seconds !== null && seconds !== props.exercise.seconds) fields.seconds = seconds;
+  if (secondsMax !== props.exercise.secondsMax) fields.secondsMax = secondsMax;
+  if (increment !== props.exercise.increment) fields.increment = increment;
   const currentNotes = props.exercise.notes || '';
   if (localNotes.value !== currentNotes) {
-    fields.notes = localNotes.value || undefined;
-    hasChanges = true;
+    // Nota vacía = borrarla (null), no "sin cambios".
+    fields.notes = localNotes.value || null;
   }
 
-  if (hasChanges) {
+  if (Object.keys(fields).length > 0) {
     emit('update', { prescriptionId: props.exercise.id, fields });
   }
 }

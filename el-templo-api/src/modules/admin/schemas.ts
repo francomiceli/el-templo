@@ -186,6 +186,8 @@ export const updatePrescriptionSchema = {
       weighted: { type: "boolean" },
     },
     additionalProperties: false,
+    // Un PATCH sin campos es un error del cliente (400), no del servidor.
+    minProperties: 1,
   },
 };
 
