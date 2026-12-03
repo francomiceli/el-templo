@@ -862,7 +862,7 @@ describe('textos con parámetros', () => {
 
   it('whoLabel', () => {
     expect(whoLabel(make({ whoCanJoin: 'todos' }))).toBe('Abierto a toda la comunidad')
-    expect(whoLabel(make({ whoCanJoin: 'activos' }))).toBe('Solo alumnos activos')
+    expect(whoLabel(make({ whoCanJoin: 'activos' }))).toBe('Solo con plan activo')
     expect(whoLabel(make({ mode: 'reservable', scheduleId: 7 }))).toBe('Con tu plan o con un pase')
   })
 
@@ -910,9 +910,7 @@ describe('textos con parámetros', () => {
     expect(hiddenSheetNotice(12)).toBe(
       'Estás oculto en las listas, por eso ves solo el número: van 12.',
     )
-    expect(noPlanNotice(12)).toBe(
-      'Van 12. La lista con nombres la ven los alumnos con plan vigente.',
-    )
+    expect(noPlanNotice(12)).toBe('Van 12. Para ver los nombres necesitás un plan vigente.')
   })
 })
 
@@ -1061,7 +1059,7 @@ describe('errorMessageForCode', () => {
 
   it('no habilitado', () => {
     expect(errorMessageForCode('ENCUENTRO_NO_HABILITADO', 'attend')).toBe(
-      'Este encuentro es solo para alumnos activos.',
+      'Este encuentro es solo con plan activo.',
     )
   })
 
@@ -1111,7 +1109,7 @@ describe('attendeesSubtitle (hoja "Quiénes van")', () => {
   })
 })
 
-describe('textos: D-15 (nunca "evento" ni "ranking")', () => {
+describe('textos: D-15 (nunca "evento" ni "ranking") y nunca "alumno" (sketch 051)', () => {
   function strings(value: unknown): string[] {
     if (typeof value === 'string') return [value]
     if (typeof value === 'function') return []
@@ -1125,6 +1123,7 @@ describe('textos: D-15 (nunca "evento" ni "ranking")', () => {
     for (const s of all) {
       expect(s.toLowerCase()).not.toContain('evento')
       expect(s.toLowerCase()).not.toContain('ranking')
+      expect(s).not.toMatch(/alumn/i)
     }
   })
 
@@ -1145,6 +1144,7 @@ describe('textos: D-15 (nunca "evento" ni "ranking")', () => {
     for (const s of samples) {
       expect(s.toLowerCase()).not.toContain('evento')
       expect(s.toLowerCase()).not.toContain('ranking')
+      expect(s).not.toMatch(/alumn/i)
     }
   })
 })

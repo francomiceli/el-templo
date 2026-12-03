@@ -359,7 +359,7 @@ function hiddenNotice(d: SlotAttendees): string {
   if (d.reason === 'oculto') {
     return `Estás oculto en las listas, por eso ves solo el número: hay ${d.total} anotados.`
   }
-  return `Hay ${d.total} anotados. La lista con nombres la ven los alumnos con plan vigente.`
+  return `Hay ${d.total} anotados. Para ver los nombres necesitás un plan vigente.`
 }
 
 function openPhoto(a: Attendee): void {

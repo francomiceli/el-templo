@@ -179,7 +179,7 @@ describe('sin número (el admin apagó "Mostrar cuántos van")', () => {
     const oculto = encuentroHiddenNotice({ reason: 'oculto', total: 12 }, false)
     const sinPlan = encuentroHiddenNotice({ reason: 'sin_plan', total: 12 }, false)
     expect(oculto).toBe('Estás oculto en las listas, por eso no ves quiénes van.')
-    expect(sinPlan).toBe('La lista con nombres la ven los alumnos con plan vigente.')
+    expect(sinPlan).toBe('Para ver los nombres necesitás un plan vigente.')
     expect(`${oculto} ${sinPlan}`).not.toMatch(/\d/)
   })
 })
@@ -193,7 +193,7 @@ describe('encuentroHiddenNotice', () => {
 
   it('sin plan vigente', () => {
     expect(encuentroHiddenNotice({ reason: 'sin_plan', total: 12 })).toBe(
-      'Van 12. La lista con nombres la ven los alumnos con plan vigente.',
+      'Van 12. Para ver los nombres necesitás un plan vigente.',
     )
   })
 })

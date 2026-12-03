@@ -1,5 +1,5 @@
 /**
- * D-25: los textos que ve el alumno de los encuentros van acá, en un solo lugar. Los marcados
+ * D-25: los textos que ve quien usa los encuentros van acá, en un solo lugar. Los marcados
  * [BORRADOR] son propuestas del UI-SPEC de la fase 219 que Franco todavía no confirmó.
  *
  * Vocabulario (D-15 del milestone): siempre "encuentro", sin las palabras prohibidas por el milestone.
@@ -31,7 +31,7 @@ export const ENCUENTROS_COPY = {
 
   // Estados sin botón
   startedNote: 'Este encuentro ya empezó.', // [BORRADOR]
-  notAllowedNote: 'Este encuentro es solo para alumnos activos.', // [BORRADOR]
+  notAllowedNote: 'Este encuentro es solo con plan activo.', // [BORRADOR]
   cancelledNote: 'Este encuentro se canceló.',
 
   // Datos de la página
@@ -45,7 +45,7 @@ export const ENCUENTROS_COPY = {
   goingNoCount: 'irán',
   namesAndOthers: 'y otros',
   hiddenNoteNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
-  noPlanNoticeNoCount: 'La lista con nombres la ven los alumnos con plan vigente.',
+  noPlanNoticeNoCount: 'Para ver los nombres necesitás un plan vigente.',
   hiddenSheetNoticeNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
   otherDates: 'Otras fechas',
   whoIsGoing: 'Quiénes van',
@@ -54,7 +54,7 @@ export const ENCUENTROS_COPY = {
 
   // A quién está abierto
   whoEveryone: 'Abierto a toda la comunidad',
-  whoActive: 'Solo alumnos activos',
+  whoActive: 'Solo con plan activo',
   whoReservable: 'Con tu plan o con un pase',
 
   // Chips de otras fechas
@@ -205,5 +205,5 @@ export function hiddenSheetNotice(count: number): string {
 
 /** Sin plan vigente en un encuentro abierto a toda la comunidad. */
 export function noPlanNotice(count: number): string {
-  return `Van ${count}. La lista con nombres la ven los alumnos con plan vigente.`
+  return `Van ${count}. Para ver los nombres necesitás un plan vigente.`
 }
