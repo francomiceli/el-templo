@@ -6,7 +6,13 @@
 // cuerpos llevan `additionalProperties: false` (y `createdBy` no existe: sale
 // siempre de `request.user.userId`).
 
-import type { ChangedField, EncuentroMode, WhoCanJoin } from "./rules";
+import {
+  PUSH_BODY_MAX,
+  PUSH_TITLE_MAX,
+  type ChangedField,
+  type EncuentroMode,
+  type WhoCanJoin,
+} from "./rules";
 
 const DATE_PATTERN = "^\\d{4}-\\d{2}-\\d{2}$";
 const TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
@@ -60,6 +66,18 @@ export interface CreateEncuentroBody {
   coverKey?: string | null;
   coverUrl?: string | null;
   notifyOnPublish: boolean;
+  /**
+   * Textos propios de los avisos (mig 0374). `null` o vacío = texto automático.
+   * Título y cuerpo se pisan por separado.
+   */
+  publishPushTitle?: string | null;
+  publishPushBody?: string | null;
+  lastCallPushTitle?: string | null;
+  lastCallPushBody?: string | null;
+  reminderPushTitle?: string | null;
+  reminderPushBody?: string | null;
+  /** Borrador desde el que se publica: se borra en la misma transacción del alta. */
+  draftId?: number;
 }
 
 /** Lo único que se edita de UNA fecha (DP-36): modo, horario, Aura y "quién puede anotarse" quedan fijos. */
@@ -83,6 +101,10 @@ export type UpdateEncuentroBody = Partial<
     | "coverKind"
     | "coverKey"
     | "coverUrl"
+    | "lastCallPushTitle"
+    | "lastCallPushBody"
+    | "reminderPushTitle"
+    | "reminderPushBody"
   >
 > & { date?: string };
 
@@ -134,6 +156,13 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   auraAmount: number;
   whoCanJoin: WhoCanJoin;
   notifyOnPublish: boolean;
+  /** Textos propios de los avisos del grupo; `null` = texto automático. */
+  publishPushTitle: string | null;
+  publishPushBody: string | null;
+  lastCallPushTitle: string | null;
+  lastCallPushBody: string | null;
+  reminderPushTitle: string | null;
+  reminderPushBody: string | null;
   timezone: string;
   groupDates: Array<{
     id: number;
@@ -160,6 +189,26 @@ export interface AdminListQuery {
 
 export interface AdminIdParams {
   id: number;
+}
+
+// ── Borradores del asistente (mig 0374) ──
+
+export interface DraftBody {
+  form: Record<string, unknown>;
+}
+
+export interface DraftListItem {
+  id: number;
+  title: string | null;
+  updatedAt: string;
+  updatedByName: string | null;
+}
+
+export interface DraftDetail {
+  id: number;
+  title: string | null;
+  form: Record<string, unknown>;
+  updatedAt: string;
 }
 
 export interface CoverUploadBody {
@@ -278,6 +327,15 @@ export interface EncuentroAttendeesView {
 const nullableInt = { type: ["integer", "null"] } as const;
 const nullableString = { type: ["string", "null"] } as const;
 
+const pushTitleProperty = {
+  type: ["string", "null"],
+  maxLength: PUSH_TITLE_MAX,
+} as const;
+const pushBodyProperty = {
+  type: ["string", "null"],
+  maxLength: PUSH_BODY_MAX,
+} as const;
+
 const summaryProperties = {
   id: { type: "integer" },
   groupId: { type: "integer" },
@@ -323,6 +381,12 @@ const detailProperties = {
   auraAmount: { type: "integer" },
   whoCanJoin: { type: "string", enum: ["activos", "todos"] },
   notifyOnPublish: { type: "boolean" },
+  publishPushTitle: nullableString,
+  publishPushBody: nullableString,
+  lastCallPushTitle: nullableString,
+  lastCallPushBody: nullableString,
+  reminderPushTitle: nullableString,
+  reminderPushBody: nullableString,
   timezone: { type: "string" },
   groupDates: {
     type: "array",
@@ -469,6 +533,13 @@ export const adminCreateSchema = {
       coverKey: { type: ["string", "null"], maxLength: 20 },
       coverUrl: { type: ["string", "null"], maxLength: 500 },
       notifyOnPublish: { type: "boolean" },
+      publishPushTitle: pushTitleProperty,
+      publishPushBody: pushBodyProperty,
+      lastCallPushTitle: pushTitleProperty,
+      lastCallPushBody: pushBodyProperty,
+      reminderPushTitle: pushTitleProperty,
+      reminderPushBody: pushBodyProperty,
+      draftId: { type: "integer", minimum: 1 },
     },
     additionalProperties: false,
   },
@@ -513,6 +584,12 @@ export const adminUpdateSchema = {
       coverKind: { type: "string", enum: ["dibujo", "foto"] },
       coverKey: { type: ["string", "null"], maxLength: 20 },
       coverUrl: { type: ["string", "null"], maxLength: 500 },
+      // Solo los textos del último llamado y del recordatorio: el aviso de
+      // publicación ya salió y Ajv rechaza sus campos (400).
+      lastCallPushTitle: pushTitleProperty,
+      lastCallPushBody: pushBodyProperty,
+      reminderPushTitle: pushTitleProperty,
+      reminderPushBody: pushBodyProperty,
     },
     // Modo, horario, Aura y "quién puede anotarse" no se editan (DP-36): Ajv los descarta.
     additionalProperties: false,
@@ -918,4 +995,64 @@ export const memberPastSchema = {
       },
     }),
   },
+};
+
+// ── Borradores del asistente (mig 0374) ──
+
+const draftBodySchema = {
+  type: "object",
+  required: ["form"],
+  properties: {
+    // Opaco para el servidor: lo arma y lo lee el admin. El tope de tamaño se
+    // valida a mano (largo del JSON), `maxProperties` solo corta lo absurdo.
+    form: { type: "object", additionalProperties: true, maxProperties: 200 },
+  },
+  additionalProperties: false,
+} as const;
+
+export const adminDraftListSchema = {
+  response: {
+    200: {
+      type: "array",
+      items: strictObject({
+        id: { type: "integer" },
+        title: nullableString,
+        updatedAt: { type: "string" },
+        updatedByName: nullableString,
+      }),
+    },
+  },
+};
+
+export const adminDraftDetailSchema = {
+  params: idParams,
+  response: {
+    200: strictObject({
+      id: { type: "integer" },
+      title: nullableString,
+      // La respuesta lleva el objeto tal cual (sin recorte de propiedades).
+      form: { type: "object", additionalProperties: true },
+      updatedAt: { type: "string" },
+    }),
+  },
+};
+
+export const adminDraftCreateSchema = {
+  body: draftBodySchema,
+  response: {
+    201: strictObject({ id: { type: "integer" } }),
+  },
+};
+
+export const adminDraftUpdateSchema = {
+  params: idParams,
+  body: draftBodySchema,
+  response: {
+    200: strictObject({ id: { type: "integer" } }),
+  },
+};
+
+export const adminDraftDeleteSchema = {
+  params: idParams,
+  response: { 204: { type: "null" } },
 };

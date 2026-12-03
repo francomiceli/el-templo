@@ -39,6 +39,16 @@
  * barrido `forEachActiveTenant`.
  *
  * Destino (Hallazgo 1 / DP-33): `mi_templo` más `route = /encuentros/<id>`.
+ *
+ * TEXTOS PROPIOS (mig 0374)
+ * -------------------------
+ * El grupo puede traer título y/o cuerpo propios para cada aviso (columnas
+ * `*_push_title` / `*_push_body` de `encuentro_grupos`). Si hay uno se usa ese;
+ * si es NULL se usa el automático de `ENCUENTRO_NOTICE_COPY`. Título y cuerpo se
+ * resuelven por separado. Un texto propio sale igual para todos, sin datos que
+ * cambien (el automático del último llamado cambia con los anotados). El destino
+ * no cambia. Último llamado y recordatorio ya traen el grupo en
+ * `loadCandidates` (mismo JOIN), así que no hay consultas de más.
  */
 import { and, between, eq, inArray, isNull } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -215,6 +225,17 @@ async function insertRows(
   }
 }
 
+/**
+ * Aplica los textos propios del grupo sobre el aviso automático (por separado:
+ * se puede personalizar solo el título o solo el cuerpo).
+ */
+function withOwnText(
+  notice: { title: string; body: string },
+  own: { title: string | null; body: string | null },
+): { title: string; body: string } {
+  return { title: own.title ?? notice.title, body: own.body ?? notice.body };
+}
+
 function branchNameOf(
   info: ReadonlyMap<number, BranchInfo>,
   branchId: number | null,
@@ -236,7 +257,11 @@ async function queuePublishPushes(
   result: EncuentroPushTickResult,
 ): Promise<void> {
   const groups = await db
-    .select({ id: schema.encuentroGrupos.id })
+    .select({
+      id: schema.encuentroGrupos.id,
+      title: schema.encuentroGrupos.publishPushTitle,
+      body: schema.encuentroGrupos.publishPushBody,
+    })
     .from(schema.encuentroGrupos)
     .where(
       and(
@@ -247,7 +272,7 @@ async function queuePublishPushes(
     )
     .orderBy(schema.encuentroGrupos.id);
 
-  for (const { id: groupId } of groups) {
+  for (const { id: groupId, title: ownTitle, body: ownBody } of groups) {
     try {
       const outcome = await db.transaction(async (tx) => {
         const [claim] = await tx
@@ -294,7 +319,7 @@ async function queuePublishPushes(
           branchName: branchNameOf(info, first.branchId),
           placeName: first.placeName,
         });
-        const notice =
+        const notice = withOwnText(
           dates.length === 1
             ? ENCUENTRO_NOTICE_COPY.published({
                 title: first.title,
@@ -307,7 +332,9 @@ async function queuePublishPushes(
                 count: dates.length,
                 firstDateLong: longDateEs(first.encuentroDate),
                 place,
-              });
+              }),
+          { title: ownTitle, body: ownBody },
+        );
 
         const members = await activeMembersInCountry(tx, ctx, first.country);
         const filters = await loadPushFilters(tx, ctx, CATEGORY_ANNOUNCEMENTS);
@@ -453,15 +480,18 @@ async function queueReminderPushes(
           ctx,
           e.branchId === null ? [] : [e.branchId],
         );
-        const notice = ENCUENTRO_NOTICE_COPY.reminder({
-          title: e.title,
-          time: displayTime(e.startTime),
-          place: placeLabel({
-            branchName: branchNameOf(info, e.branchId),
-            placeName: e.placeName,
+        const notice = withOwnText(
+          ENCUENTRO_NOTICE_COPY.reminder({
+            title: e.title,
+            time: displayTime(e.startTime),
+            place: placeLabel({
+              branchName: branchNameOf(info, e.branchId),
+              placeName: e.placeName,
+            }),
+            arrival: e.arrivalTime ? displayTime(e.arrivalTime) : null,
           }),
-          arrival: e.arrivalTime ? displayTime(e.arrivalTime) : null,
-        });
+          { title: group.reminderPushTitle, body: group.reminderPushBody },
+        );
         await insertRows(
           tx,
           ctx,
@@ -582,11 +612,14 @@ async function queueLastCallPushes(
         );
         if (recipients.length === 0) return { skipped: false, queued: 0 };
 
-        const notice = ENCUENTRO_NOTICE_COPY.lastCall({
-          title: e.title,
-          weekdayDay: weekdayDayEs(e.encuentroDate),
-          going,
-        });
+        const notice = withOwnText(
+          ENCUENTRO_NOTICE_COPY.lastCall({
+            title: e.title,
+            weekdayDay: weekdayDayEs(e.encuentroDate),
+            going,
+          }),
+          { title: group.lastCallPushTitle, body: group.lastCallPushBody },
+        );
         await insertRows(
           tx,
           ctx,

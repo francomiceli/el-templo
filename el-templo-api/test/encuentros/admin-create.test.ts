@@ -1768,3 +1768,281 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Textos propios de los avisos y publicar desde un borrador (migración 0374)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("alta de encuentros — textos de los avisos y borrador", () => {
+  async function createdGroup(payload: object) {
+    const res = await post(owner, payload);
+    expect(res.statusCode).toBe(201);
+    return JSON.parse(res.body) as { groupId: number; encuentroIds: number[] };
+  }
+
+  async function groupRow(groupId: number) {
+    const [row] = await app.db
+      .select()
+      .from(schema.encuentroGrupos)
+      .where(
+        and(
+          tenantWhere(schema.encuentroGrupos, ENC_CTX),
+          eq(schema.encuentroGrupos.id, groupId),
+        ),
+      );
+    return row;
+  }
+
+  async function seedDraft(title: string | null): Promise<number> {
+    const [row] = await app.db
+      .insert(schema.encuentroBorradores)
+      .values(tenantValues(ENC_CTX, { title, form: { title } }))
+      .$returningId();
+    return row.id;
+  }
+
+  async function draftExists(id: number): Promise<boolean> {
+    const rows = await app.db
+      .select({ id: schema.encuentroBorradores.id })
+      .from(schema.encuentroBorradores)
+      .where(
+        and(
+          tenantWhere(schema.encuentroBorradores, ENC_CTX),
+          eq(schema.encuentroBorradores.id, id),
+        ),
+      );
+    return rows.length > 0;
+  }
+
+  it("(t1) sin mandar nada, los seis textos quedan en NULL (automáticos)", async () => {
+    const { groupId } = await createdGroup(validCreateBody(branchA, {}, tz));
+
+    const group = await groupRow(groupId);
+    expect(group.publishPushTitle).toBeNull();
+    expect(group.publishPushBody).toBeNull();
+    expect(group.lastCallPushTitle).toBeNull();
+    expect(group.lastCallPushBody).toBeNull();
+    expect(group.reminderPushTitle).toBeNull();
+    expect(group.reminderPushBody).toBeNull();
+  });
+
+  it("(t2) guarda los seis textos recortados en el grupo y el detalle los devuelve", async () => {
+    const { groupId, encuentroIds } = await createdGroup(
+      validCreateBody(
+        branchA,
+        {
+          notifyOnPublish: true,
+          publishPushTitle: "  Nuevo encuentro  ",
+          publishPushBody: "  Mirá los detalles  ",
+          lastCallPushTitle: "Último llamado",
+          lastCallPushBody: "Quedan lugares",
+          reminderPushTitle: "Mañana",
+          reminderPushBody: "Te esperamos",
+        },
+        tz,
+      ),
+    );
+
+    const group = await groupRow(groupId);
+    expect(group.publishPushTitle).toBe("Nuevo encuentro");
+    expect(group.publishPushBody).toBe("Mirá los detalles");
+    expect(group.lastCallPushTitle).toBe("Último llamado");
+    expect(group.lastCallPushBody).toBe("Quedan lugares");
+    expect(group.reminderPushTitle).toBe("Mañana");
+    expect(group.reminderPushBody).toBe("Te esperamos");
+
+    const res = await get(owner, `${BASE}/${encuentroIds[0]}`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      publishPushTitle: "Nuevo encuentro",
+      publishPushBody: "Mirá los detalles",
+      lastCallPushTitle: "Último llamado",
+      lastCallPushBody: "Quedan lugares",
+      reminderPushTitle: "Mañana",
+      reminderPushBody: "Te esperamos",
+    });
+  });
+
+  it("(t3) un texto vacío o con solo espacios pasa a NULL", async () => {
+    const { groupId } = await createdGroup(
+      validCreateBody(
+        branchA,
+        {
+          notifyOnPublish: true,
+          publishPushTitle: "   ",
+          publishPushBody: "",
+          lastCallPushTitle: null,
+          reminderPushBody: "\n ",
+        },
+        tz,
+      ),
+    );
+
+    const group = await groupRow(groupId);
+    expect(group.publishPushTitle).toBeNull();
+    expect(group.publishPushBody).toBeNull();
+    expect(group.lastCallPushTitle).toBeNull();
+    expect(group.reminderPushBody).toBeNull();
+  });
+
+  it("(t4) 65 letras de título y 180 de cuerpo se aceptan, 66 y 181 dan 400 sin guardar nada", async () => {
+    const ok = await post(
+      owner,
+      validCreateBody(
+        branchA,
+        {
+          notifyOnPublish: true,
+          publishPushTitle: "t".repeat(65),
+          publishPushBody: "c".repeat(180),
+        },
+        tz,
+      ),
+    );
+    expect(ok.statusCode).toBe(201);
+    const before = (await allEncuentros()).length;
+
+    for (const overrides of [
+      { publishPushTitle: "t".repeat(66) },
+      { publishPushBody: "c".repeat(181) },
+      { lastCallPushTitle: "t".repeat(66) },
+      { lastCallPushBody: "c".repeat(181) },
+      { reminderPushTitle: "t".repeat(66) },
+      { reminderPushBody: "c".repeat(181) },
+    ]) {
+      const res = await post(
+        owner,
+        validCreateBody(branchA, { notifyOnPublish: true, ...overrides }, tz),
+      );
+      expect(res.statusCode).toBe(400);
+    }
+    expect((await allEncuentros()).length).toBe(before);
+  });
+
+  it("(t5) sin 'Avisar al publicar' el texto de publicación no se guarda", async () => {
+    const { groupId } = await createdGroup(
+      validCreateBody(
+        branchA,
+        {
+          notifyOnPublish: false,
+          publishPushTitle: "No sale",
+          publishPushBody: "No sale",
+          lastCallPushTitle: "Sí se guarda",
+        },
+        tz,
+      ),
+    );
+
+    const group = await groupRow(groupId);
+    expect(group.publishPushTitle).toBeNull();
+    expect(group.publishPushBody).toBeNull();
+    expect(group.lastCallPushTitle).toBe("Sí se guarda");
+  });
+
+  it("(t6) un reservable no guarda textos de último llamado ni recordatorio", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 2,
+    });
+    const { groupId } = await createdGroup(
+      validCreateBody(
+        branchA,
+        {
+          mode: "reservable",
+          scheduleId: schedule.scheduleId,
+          dates: [nextWeekday(2)],
+          notifyOnPublish: true,
+          publishPushTitle: "Publicación propia",
+          lastCallPushTitle: "No aplica",
+          lastCallPushBody: "No aplica",
+          reminderPushTitle: "No aplica",
+          reminderPushBody: "No aplica",
+        },
+        tz,
+      ),
+    );
+
+    const group = await groupRow(groupId);
+    expect(group.publishPushTitle).toBe("Publicación propia");
+    expect(group.lastCallPushTitle).toBeNull();
+    expect(group.lastCallPushBody).toBeNull();
+    expect(group.reminderPushTitle).toBeNull();
+    expect(group.reminderPushBody).toBeNull();
+  });
+
+  it("(t7) un texto que no es string (un objeto o una lista) es 400", async () => {
+    for (const publishPushTitle of [{ a: 1 }, ["x"]]) {
+      const res = await post(owner, {
+        ...validCreateBody(branchA, {}, tz),
+        publishPushTitle,
+      });
+
+      expect(res.statusCode).toBe(400);
+    }
+  });
+
+  it("(t8) con draftId el alta borra ese borrador", async () => {
+    const draftId = await seedDraft("En curso");
+    const otherDraftId = await seedDraft("Otro");
+
+    await createdGroup(validCreateBody(branchA, { draftId }, tz));
+
+    expect(await draftExists(draftId)).toBe(false);
+    expect(await draftExists(otherDraftId)).toBe(true);
+  });
+
+  it("(t9) un draftId que no existe no rompe el alta", async () => {
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { draftId: 987654321 }, tz),
+    );
+
+    expect(res.statusCode).toBe(201);
+  });
+
+  it("(t10) si el alta falla (400) el borrador sigue ahí", async () => {
+    const draftId = await seedDraft("Con error");
+
+    const res = await post(
+      owner,
+      validCreateBody(branchA, { draftId, auraAmount: 9 }, tz),
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(await draftExists(draftId)).toBe(true);
+  });
+
+  it("(t11) el alta no borra un borrador del otro gimnasio aunque mande su id", async () => {
+    const [foreign] = await app.db
+      .insert(schema.encuentroBorradores)
+      .values(
+        tenantValues(
+          { tenantId: TENANT_DOS },
+          { title: "Del otro gimnasio", form: { title: "Del otro gimnasio" } },
+        ),
+      )
+      .$returningId();
+
+    await createdGroup(validCreateBody(branchA, { draftId: foreign.id }, tz));
+
+    const rows = await app.db
+      .select({ id: schema.encuentroBorradores.id })
+      .from(schema.encuentroBorradores)
+      .where(
+        and(
+          tenantWhere(schema.encuentroBorradores, { tenantId: TENANT_DOS }),
+          eq(schema.encuentroBorradores.id, foreign.id),
+        ),
+      );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("(t12) draftId que no es un entero positivo es 400", async () => {
+    for (const draftId of [0, -1, 1.5, "abc"]) {
+      const res = await post(owner, {
+        ...validCreateBody(branchA, {}, tz),
+        draftId,
+      });
+      expect(res.statusCode).toBe(400);
+    }
+  });
+});

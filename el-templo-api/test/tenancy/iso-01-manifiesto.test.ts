@@ -544,7 +544,11 @@ import {
 // 2026-12-01: 628 -> 629 por la lista de próximos de Ágora (fase 221, plan 11):
 // GET /api/members/encuentros/upcoming, `tenant-scoped` (`assertTenant` +
 // `tenantWhere` en `member-read-service.ts`).
-const ENTRADAS_BASELINE = 629;
+// 2026-12-03: 629 -> 634 por los 5 endpoints de borradores del asistente de
+// encuentros (mig 0374): GET/POST /api/admin/encuentros/borradores y
+// GET/PUT/DELETE /api/admin/encuentros/borradores/:id, `tenant-scoped`
+// (`assertTenant` + `tenantWhere`/`tenantValues` en `drafts-service.ts`).
+const ENTRADAS_BASELINE = 634;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -687,7 +691,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 629 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 634 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

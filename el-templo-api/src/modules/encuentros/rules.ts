@@ -27,6 +27,12 @@ export const AURA_MIN = 0;
 export const AURA_MAX = 5;
 export const AURA_DEFAULT = 1;
 export const CAPACITY_MAX = 999;
+/** Largo máximo del título y del cuerpo propios de un aviso push (mig 0374). */
+export const PUSH_TITLE_MAX = 65;
+export const PUSH_BODY_MAX = 180;
+/** Tope del formulario de un borrador (largo del JSON) y del nombre que se lista. */
+export const DRAFT_FORM_MAX_CHARS = 20000;
+export const DRAFT_TITLE_MAX = 80;
 
 /** `reference_type` de los movimientos de Aura; `reference_id` = id de la inscripción. */
 export const ENCUENTRO_AURA_REFERENCE = {

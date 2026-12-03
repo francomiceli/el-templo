@@ -48,6 +48,14 @@ export const encuentroGrupos = mysqlTable(
       .notNull(),
     notifyOnPublish: boolean("notify_on_publish").default(true).notNull(),
     publishPushQueuedAt: timestamp("publish_push_queued_at"),
+    // Migración 0374: textos propios de los avisos. NULL = texto automático;
+    // título y cuerpo se pisan por separado. Valen para todas las fechas del grupo.
+    publishPushTitle: varchar("publish_push_title", { length: 65 }),
+    publishPushBody: varchar("publish_push_body", { length: 180 }),
+    lastCallPushTitle: varchar("last_call_push_title", { length: 65 }),
+    lastCallPushBody: varchar("last_call_push_body", { length: 180 }),
+    reminderPushTitle: varchar("reminder_push_title", { length: 65 }),
+    reminderPushBody: varchar("reminder_push_body", { length: 180 }),
     createdBy: int("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -178,7 +186,38 @@ export const encuentroInscripciones = mysqlTable(
   ],
 );
 
+/**
+ * `encuentro_borradores` — el asistente de alta guardado a medias en el
+ * servidor (migración 0374). `form` es opaco: lo arma y lo lee el admin.
+ * `title` es una copia de `form.title` para listar. Publicar el encuentro borra
+ * el borrador en la misma transacción del alta.
+ */
+export const encuentroBorradores = mysqlTable(
+  "encuentro_borradores",
+  {
+    id: int("id").primaryKey().autoincrement(),
+    tenantId: tenantIdColumn(),
+    title: varchar("title", { length: 80 }),
+    form: json("form").$type<Record<string, unknown>>().notNull(),
+    createdBy: int("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedBy: int("updated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => [
+    index("idx_encuentro_borradores_tenant_updated").on(
+      table.tenantId,
+      table.updatedAt,
+    ),
+  ],
+);
+
 export type EncuentroGrupoRow = typeof encuentroGrupos.$inferSelect;
 export type EncuentroRow = typeof encuentros.$inferSelect;
 export type EncuentroInscripcionRow =
   typeof encuentroInscripciones.$inferSelect;
+export type EncuentroBorradorRow = typeof encuentroBorradores.$inferSelect;

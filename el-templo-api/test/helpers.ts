@@ -258,6 +258,8 @@ const TABLES_TO_CLEAN = [
   schema.encuentroInscripciones,
   schema.encuentros,
   schema.encuentroGrupos,
+  // Borradores del asistente (0374): FK a users (SET NULL), basura de test genuina.
+  schema.encuentroBorradores,
   // Historial de consentimiento (0367, fase 219.1): FK a users, sale antes que users.
   schema.communityConsentLog,
   // Aperturas de la lista de anotados (0354): FK a users y schedules, sale antes que ellos.

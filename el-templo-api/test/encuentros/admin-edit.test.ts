@@ -1670,3 +1670,177 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect(copy.linkPremium).toBe(true);
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Textos propios de los avisos al editar (migración 0374)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("editar una fecha — textos del último llamado y del recordatorio", () => {
+  it("(p1) el PATCH guarda los cuatro textos en el GRUPO y el detalle los devuelve", async () => {
+    const { encuentroIds, groupId } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 12)],
+    });
+
+    const res = await patch(owner, encuentroIds[0], {
+      lastCallPushTitle: "  Último llamado propio  ",
+      lastCallPushBody: "Quedan lugares",
+      reminderPushTitle: "Mañana nos vemos",
+      reminderPushBody: "Llegá temprano",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      lastCallPushTitle: "Último llamado propio",
+      lastCallPushBody: "Quedan lugares",
+      reminderPushTitle: "Mañana nos vemos",
+      reminderPushBody: "Llegá temprano",
+      publishPushTitle: null,
+      publishPushBody: null,
+    });
+    const group = await groupRow(groupId);
+    expect(group.lastCallPushTitle).toBe("Último llamado propio");
+    expect(group.reminderPushBody).toBe("Llegá temprano");
+
+    // Vale para todas las fechas del grupo: la otra fecha lo ve igual.
+    const other = await app.inject({
+      method: "GET",
+      url: `${BASE}/${encuentroIds[1]}`,
+      headers: authed(owner),
+    });
+    expect(other.json()).toMatchObject({
+      lastCallPushTitle: "Último llamado propio",
+    });
+  });
+
+  it("(p2) un texto vacío o null vuelve al automático y lo que no viene no se toca", async () => {
+    const { encuentroIds, groupId } = await seedEncuentro(app, {
+      lastCallPushTitle: "Propio",
+      lastCallPushBody: "Propio cuerpo",
+      reminderPushTitle: "Recordatorio propio",
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, {
+      lastCallPushTitle: "   ",
+      reminderPushBody: null,
+    });
+
+    expect(res.statusCode).toBe(200);
+    const group = await groupRow(groupId);
+    expect(group.lastCallPushTitle).toBeNull();
+    expect(group.reminderPushBody).toBeNull();
+    // Lo que no vino queda como estaba.
+    expect(group.lastCallPushBody).toBe("Propio cuerpo");
+    expect(group.reminderPushTitle).toBe("Recordatorio propio");
+  });
+
+  it("(p3) un PATCH con solo textos no cambia los datos de la fecha ni marca cambio", async () => {
+    const { encuentroIds } = await seedEncuentro(app, { title: "Intacto" });
+    const id = encuentroIds[0];
+    const before = await encuentroRow(id);
+
+    const res = await patch(owner, id, { reminderPushTitle: "Solo texto" });
+
+    expect(res.statusCode).toBe(200);
+    const after = await encuentroRow(id);
+    expect(after.title).toBe("Intacto");
+    expect(after.changedFields).toBeNull();
+    expect(after.reminderQueuedAt).toBeNull();
+    expect(after.startTime).toBe(before.startTime);
+  });
+
+  it("(p4) los textos de publicación no se aceptan al editar: solos dan 400, con otro campo se descartan", async () => {
+    const { encuentroIds, groupId } = await seedEncuentro(app, {
+      notifyOnPublish: true,
+    });
+    const id = encuentroIds[0];
+
+    // Solos, Ajv los deja sin ningún campo válido: 400 ("No hay nada para cambiar").
+    const title = await patch(owner, id, { publishPushTitle: "Tarde" });
+    expect(title.statusCode).toBe(400);
+    const body = await patch(owner, id, { publishPushBody: "Tarde" });
+    expect(body.statusCode).toBe(400);
+
+    // Mezclados con un campo válido el servidor los descarta, igual que el modo,
+    // el Aura y "quién puede anotarse" (DP-36): el válido se guarda y el aviso
+    // de publicación (que ya salió) no cambia.
+    const mixed = await patch(owner, id, {
+      title: "Con extra",
+      publishPushTitle: "Tarde",
+      publishPushBody: "Tarde",
+    });
+    expect(mixed.statusCode).toBe(200);
+    expect(mixed.json()).toMatchObject({
+      title: "Con extra",
+      publishPushTitle: null,
+      publishPushBody: null,
+    });
+
+    const group = await groupRow(groupId);
+    expect(group.publishPushTitle).toBeNull();
+    expect(group.publishPushBody).toBeNull();
+    expect((await encuentroRow(id)).title).toBe("Con extra");
+  });
+
+  it("(p5) 66 letras de título o 181 de cuerpo dan 400", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+    const id = encuentroIds[0];
+
+    expect(
+      (await patch(owner, id, { lastCallPushTitle: "t".repeat(66) }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await patch(owner, id, { reminderPushBody: "c".repeat(181) }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await patch(owner, id, { reminderPushBody: "c".repeat(180) }))
+        .statusCode,
+    ).toBe(200);
+  });
+
+  it("(p6) en un reservable los textos de último llamado y recordatorio dan 400", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 2,
+    });
+    const { encuentroIds } = await seedEncuentro(app, {
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      dates: [nextWeekday(2)],
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, { lastCallPushTitle: "No aplica" });
+    expect(res.statusCode).toBe(400);
+
+    // Dejarlos en null (volver al automático) no es un error.
+    const ok = await patch(owner, id, { lastCallPushTitle: null });
+    expect(ok.statusCode).toBe(200);
+  });
+
+  it("(p7) una fecha ya empezada no acepta cambiar los textos", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [addDays(today(), -1)],
+    });
+
+    const res = await patch(owner, encuentroIds[0], {
+      reminderPushTitle: "Tarde",
+    });
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("(p8) un admin_sede no cambia los textos y un encuentro inexistente da 404", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+
+    const denied = await patch(adminSede, encuentroIds[0], {
+      reminderPushTitle: "No",
+    });
+    expect(denied.statusCode).toBe(403);
+
+    const missing = await patch(owner, 987654321, { reminderPushTitle: "No" });
+    expect(missing.statusCode).toBe(404);
+  });
+});

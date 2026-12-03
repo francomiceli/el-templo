@@ -10,6 +10,8 @@
 //   POST /:id/dates          suma fechas al grupo (plan 07)
 //   GET  /:id/attendees      anotados y lista de espera, para gerencia (plan 07)
 //   POST /cover-upload-url   URL prefirmada para la foto de portada
+//   GET/POST /borradores, GET/PUT/DELETE /borradores/:id   borradores del
+//                            asistente (mig 0374); solo owner y admin
 //
 // Roles (D-19, 221 DP-12): leen owner, admin y admin_sede (este último ve los
 // encuentros de su país y, sin sedes asignadas, ninguno); escriben solo owner y admin.
@@ -27,6 +29,7 @@ import {
 } from "../shared/permissions";
 import { assertTenant } from "../shared/tenant";
 import { EncuentrosAdminService } from "./admin-service";
+import { EncuentroDraftsService } from "./drafts-service";
 import { ENCUENTRO_COVER_PREFIX } from "./rules";
 import {
   adminAddDatesSchema,
@@ -34,6 +37,11 @@ import {
   adminCancelSchema,
   adminCreateSchema,
   adminDetailSchema,
+  adminDraftCreateSchema,
+  adminDraftDeleteSchema,
+  adminDraftDetailSchema,
+  adminDraftListSchema,
+  adminDraftUpdateSchema,
   adminListSchema,
   adminScheduleListSchema,
   adminUpdateSchema,
@@ -43,6 +51,7 @@ import {
   type AdminListQuery,
   type CoverUploadBody,
   type CreateEncuentroBody,
+  type DraftBody,
   type UpdateEncuentroBody,
 } from "./schemas";
 
@@ -77,6 +86,117 @@ export const encuentrosAdminRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   const service = new EncuentrosAdminService(fastify);
+  const drafts = new EncuentroDraftsService(fastify);
+
+  // ── Borradores del asistente (mig 0374) ──
+  // Rutas estáticas: `/borradores` gana sobre `/:id` (que además exige un entero).
+
+  fastify.get(
+    "/borradores",
+    { schema: adminDraftListSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.drafts.list");
+      try {
+        return await drafts.list(ctx);
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.drafts.list",
+        );
+      }
+    },
+  );
+
+  fastify.get<{ Params: AdminIdParams }>(
+    "/borradores/:id",
+    { schema: adminDraftDetailSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.drafts.detail");
+      try {
+        return await drafts.get(ctx, request.params.id);
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.drafts.detail",
+        );
+      }
+    },
+  );
+
+  fastify.post<{ Body: DraftBody }>(
+    "/borradores",
+    { schema: adminDraftCreateSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.drafts.create");
+      try {
+        const created = await drafts.create(
+          ctx,
+          request.user.userId,
+          request.body.form,
+        );
+        reply.code(201);
+        return created;
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.drafts.create",
+        );
+      }
+    },
+  );
+
+  fastify.put<{ Params: AdminIdParams; Body: DraftBody }>(
+    "/borradores/:id",
+    { schema: adminDraftUpdateSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.drafts.update");
+      try {
+        return await drafts.update(
+          ctx,
+          request.user.userId,
+          request.params.id,
+          request.body.form,
+        );
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.drafts.update",
+        );
+      }
+    },
+  );
+
+  fastify.delete<{ Params: AdminIdParams }>(
+    "/borradores/:id",
+    { schema: adminDraftDeleteSchema },
+    async (request, reply) => {
+      if (!WRITE_ROLES.includes(request.user.role)) return denyWrite(reply);
+      const ctx = assertTenant(request.scope, "encuentros.admin.drafts.delete");
+      try {
+        await drafts.remove(ctx, request.params.id);
+        return reply.code(204).send();
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "encuentros.admin.drafts.delete",
+        );
+      }
+    },
+  );
 
   fastify.get<{ Querystring: AdminListQuery }>(
     "/",

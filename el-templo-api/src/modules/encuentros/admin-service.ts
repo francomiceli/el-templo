@@ -77,6 +77,8 @@ import {
   CAPACITY_MAX,
   COVER_KEYS,
   MAX_DATES_PER_GROUP,
+  PUSH_BODY_MAX,
+  PUSH_TITLE_MAX,
   diffChangedFields,
   hasStarted,
   isOwnCoverUrl,
@@ -122,6 +124,33 @@ function cleanOptional(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
+}
+
+/**
+ * Texto propio de un aviso push (mig 0374): recortado, vacío pasa a `null` y
+ * `null` significa "texto automático". Única función de alta y edición.
+ */
+export function cleanPushText(
+  value: string | null | undefined,
+  max: number,
+): string | null {
+  const text = cleanOptional(value);
+  if (text !== null && text.length > max) {
+    throw new BadRequestError(
+      `El texto del aviso es demasiado largo (hasta ${max} letras).`,
+    );
+  }
+  return text;
+}
+
+/** Título propio de un aviso: hasta {@link PUSH_TITLE_MAX} letras, vacío = automático. */
+export function cleanPushTitle(value: string | null | undefined) {
+  return cleanPushText(value, PUSH_TITLE_MAX);
+}
+
+/** Cuerpo propio de un aviso: hasta {@link PUSH_BODY_MAX} letras, vacío = automático. */
+export function cleanPushBody(value: string | null | undefined) {
+  return cleanPushText(value, PUSH_BODY_MAX);
 }
 
 /** Título del encuentro: de 1 a 80 letras. */
@@ -415,6 +444,29 @@ export class EncuentrosAdminService {
       body.coverUrl,
     );
 
+    // Textos propios de los avisos (mig 0374). El de publicación solo cuenta si
+    // se avisa al publicar, y los de último llamado y recordatorio solo en
+    // "Asisto" (un reservable los recuerda Reservas): fuera de eso se guarda NULL.
+    const publishPushTitle = body.notifyOnPublish
+      ? cleanPushTitle(body.publishPushTitle)
+      : null;
+    const publishPushBody = body.notifyOnPublish
+      ? cleanPushBody(body.publishPushBody)
+      : null;
+    const isAsisto = mode === "asisto";
+    const lastCallPushTitle = isAsisto
+      ? cleanPushTitle(body.lastCallPushTitle)
+      : null;
+    const lastCallPushBody = isAsisto
+      ? cleanPushBody(body.lastCallPushBody)
+      : null;
+    const reminderPushTitle = isAsisto
+      ? cleanPushTitle(body.reminderPushTitle)
+      : null;
+    const reminderPushBody = isAsisto
+      ? cleanPushBody(body.reminderPushBody)
+      : null;
+
     return this.db.transaction(async (tx) => {
       const [groupResult] = await tx.insert(schema.encuentroGrupos).values(
         tenantValues(ctx, {
@@ -423,6 +475,12 @@ export class EncuentrosAdminService {
           auraAmount,
           whoCanJoin: body.whoCanJoin,
           notifyOnPublish: body.notifyOnPublish,
+          publishPushTitle,
+          publishPushBody,
+          lastCallPushTitle,
+          lastCallPushBody,
+          reminderPushTitle,
+          reminderPushBody,
           createdBy: userId,
         }),
       );
@@ -458,6 +516,18 @@ export class EncuentrosAdminService {
           }),
         );
         encuentroIds.push(result.insertId);
+      }
+      // Publicado desde un borrador: se borra en la misma transacción. Si ya no
+      // existe (otro admin lo borró) no pasa nada, el alta sigue.
+      if (body.draftId !== undefined) {
+        await tx
+          .delete(schema.encuentroBorradores)
+          .where(
+            and(
+              tenantWhere(schema.encuentroBorradores, ctx),
+              eq(schema.encuentroBorradores.id, body.draftId),
+            ),
+          );
       }
       return { groupId, encuentroIds };
     });
@@ -837,6 +907,42 @@ export class EncuentrosAdminService {
             lastCallQueuedAt: null,
           };
         }
+      }
+
+      // Textos propios del último llamado y del recordatorio: viven en el GRUPO y
+      // valen para todas sus fechas. Si el aviso ya salió, el cambio no lo alcanza.
+      const groupChanges: Partial<typeof schema.encuentroGrupos.$inferInsert> =
+        {};
+      if (body.lastCallPushTitle !== undefined) {
+        groupChanges.lastCallPushTitle = cleanPushTitle(body.lastCallPushTitle);
+      }
+      if (body.lastCallPushBody !== undefined) {
+        groupChanges.lastCallPushBody = cleanPushBody(body.lastCallPushBody);
+      }
+      if (body.reminderPushTitle !== undefined) {
+        groupChanges.reminderPushTitle = cleanPushTitle(body.reminderPushTitle);
+      }
+      if (body.reminderPushBody !== undefined) {
+        groupChanges.reminderPushBody = cleanPushBody(body.reminderPushBody);
+      }
+      if (
+        mode === "reservable" &&
+        Object.values(groupChanges).some((value) => value !== null)
+      ) {
+        throw new BadRequestError(
+          "En un reservable el último llamado y el recordatorio los maneja Reservas.",
+        );
+      }
+      if (Object.keys(groupChanges).length > 0) {
+        await tx
+          .update(schema.encuentroGrupos)
+          .set(groupChanges)
+          .where(
+            and(
+              tenantWhere(schema.encuentroGrupos, ctx),
+              eq(schema.encuentroGrupos.id, g.id),
+            ),
+          );
       }
 
       // Un cuerpo que repite lo que ya está (por ejemplo la misma fecha) no deja nada para escribir.
@@ -1275,6 +1381,12 @@ export class EncuentrosAdminService {
       auraAmount: g.auraAmount,
       whoCanJoin: g.whoCanJoin,
       notifyOnPublish: g.notifyOnPublish,
+      publishPushTitle: g.publishPushTitle,
+      publishPushBody: g.publishPushBody,
+      lastCallPushTitle: g.lastCallPushTitle,
+      lastCallPushBody: g.lastCallPushBody,
+      reminderPushTitle: g.reminderPushTitle,
+      reminderPushBody: g.reminderPushBody,
       timezone: e.timezone,
       groupDates,
       scheduleDayOfWeek,

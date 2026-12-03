@@ -241,6 +241,13 @@ export interface SeedEncuentroOpts {
   linkLabel?: string | null;
   /** Migración 0372: por defecto false (botón claro). */
   linkPremium?: boolean;
+  /** Migración 0374: textos propios de los avisos del grupo (NULL = automático). */
+  publishPushTitle?: string | null;
+  publishPushBody?: string | null;
+  lastCallPushTitle?: string | null;
+  lastCallPushBody?: string | null;
+  reminderPushTitle?: string | null;
+  reminderPushBody?: string | null;
 }
 
 /**
@@ -265,6 +272,12 @@ export async function seedEncuentro(
         auraAmount: opts.auraAmount ?? 1,
         whoCanJoin: opts.whoCanJoin ?? "activos",
         notifyOnPublish: opts.notifyOnPublish ?? false,
+        publishPushTitle: opts.publishPushTitle ?? null,
+        publishPushBody: opts.publishPushBody ?? null,
+        lastCallPushTitle: opts.lastCallPushTitle ?? null,
+        lastCallPushBody: opts.lastCallPushBody ?? null,
+        reminderPushTitle: opts.reminderPushTitle ?? null,
+        reminderPushBody: opts.reminderPushBody ?? null,
         ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
       }),
     )

@@ -796,3 +796,198 @@ describe("avisos de encuentros — segundo gimnasio", () => {
     expect(await pending(ENC_CTX)).toHaveLength(mineRows.length);
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (i) Textos propios de los avisos (mig 0374)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("avisos de encuentros — textos propios del grupo", () => {
+  it("(i1) al publicar: título y cuerpo propios reemplazan al texto automático", async () => {
+    const member = await reachableMember();
+    const { encuentroIds } = await seedEncuentro(app, {
+      notifyOnPublish: true,
+      title: "Asado de fin de año",
+      publishPushTitle: "¡Se viene el asado!",
+      publishPushBody: "Sábado en la terraza. Anotate antes de que se llene.",
+    });
+
+    await tick();
+
+    const rows = await pending(ENC_CTX, "encuentro_publicado");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].userId).toBe(member);
+    expect(rows[0].title).toBe("¡Se viene el asado!");
+    expect(rows[0].body).toBe(
+      "Sábado en la terraza. Anotate antes de que se llene.",
+    );
+    // El destino no cambia.
+    expect(rows[0].route).toBe(`/encuentros/${encuentroIds[0]}`);
+    expect(rows[0].destinationSection).toBe("mi_templo");
+  });
+
+  it("(i2) al publicar: solo título propio deja el cuerpo automático, y al revés", async () => {
+    await reachableMember();
+    await seedEncuentro(app, {
+      notifyOnPublish: true,
+      title: "Solo título",
+      publishPushTitle: "Título propio",
+    });
+    await seedEncuentro(app, {
+      notifyOnPublish: true,
+      title: "Solo cuerpo",
+      publishPushBody: "Cuerpo propio",
+    });
+
+    await tick();
+
+    const rows = await pending(ENC_CTX, "encuentro_publicado");
+    expect(rows).toHaveLength(2);
+    const soloTitulo = rows.find((r) => r.title === "Título propio");
+    expect(soloTitulo).toBeDefined();
+    expect(soloTitulo!.body).toContain("Mirá quiénes van.");
+    const soloCuerpo = rows.find((r) => r.body === "Cuerpo propio");
+    expect(soloCuerpo).toBeDefined();
+    expect(soloCuerpo!.title).toBe("Nuevo encuentro: Solo cuerpo");
+  });
+
+  it("(i3) al publicar un grupo de varias fechas también usa el texto propio", async () => {
+    await reachableMember();
+    await seedEncuentro(app, {
+      notifyOnPublish: true,
+      dates: [addDays(today, 10), addDays(today, 17)],
+      publishPushTitle: "Ciclo de encuentros",
+      publishPushBody: "Dos fechas, elegí las que puedas.",
+    });
+
+    await tick();
+
+    const rows = await pending(ENC_CTX, "encuentro_publicado");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].title).toBe("Ciclo de encuentros");
+    expect(rows[0].body).toBe("Dos fechas, elegí las que puedas.");
+  });
+
+  it("(i4) último llamado: el texto propio sale igual aunque haya anotados", async () => {
+    const date = addDays(today, 10);
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [date],
+      title: "Trekking",
+      lastCallPushTitle: "Últimos lugares para el trekking",
+      lastCallPushBody: "Quedan pocos cupos, sumate.",
+    });
+    const libre = await reachableMember();
+    const anotado = await reachableMember();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: anotado,
+      status: "asiste",
+    });
+
+    const result = await tick(at(addDays(date, -3), "10:05"));
+
+    expect(result).toMatchObject({ lastCalls: 1, failed: 0 });
+    const rows = await pending(ENC_CTX, "encuentro_ultimo_llamado");
+    expect(idsOf(rows)).toEqual([libre]);
+    expect(rows[0].title).toBe("Últimos lugares para el trekking");
+    expect(rows[0].body).toBe("Quedan pocos cupos, sumate.");
+    expect(rows[0].route).toBe(`/encuentros/${encuentroIds[0]}`);
+  });
+
+  it("(i5) último llamado: solo título propio deja el cuerpo automático con los anotados", async () => {
+    const date = addDays(today, 10);
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [date],
+      title: "Trekking",
+      lastCallPushTitle: "Trekking en 3 días",
+    });
+    await reachableMember();
+    const anotado = await reachableMember();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: anotado,
+      status: "asiste",
+    });
+
+    await tick(at(addDays(date, -3), "10:05"));
+
+    const rows = await pending(ENC_CTX, "encuentro_ultimo_llamado");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].title).toBe("Trekking en 3 días");
+    expect(rows[0].body).toBe("Ya van 1. ¿Te sumás?");
+  });
+
+  it("(i6) recordatorio: el texto propio reemplaza al automático", async () => {
+    const date = addDays(today, 10);
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [date],
+      title: "Salida al cerro",
+      createdAt: at(addDays(date, -2), "12:00"),
+      reminderPushTitle: "Mañana nos vemos",
+      reminderPushBody: "Traé agua y buena onda.",
+    });
+    const asiste = await reachableMember();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: asiste,
+      status: "asiste",
+    });
+
+    const result = await tick(at(addDays(date, -1), "10:05"));
+
+    expect(result).toMatchObject({ reminders: 1, failed: 0 });
+    const rows = await pending(ENC_CTX, "encuentro_recordatorio");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].title).toBe("Mañana nos vemos");
+    expect(rows[0].body).toBe("Traé agua y buena onda.");
+    expect(rows[0].route).toBe(`/encuentros/${encuentroIds[0]}`);
+  });
+
+  it("(i7) recordatorio: solo cuerpo propio deja el título automático", async () => {
+    const date = addDays(today, 10);
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [date],
+      title: "Salida al cerro",
+      createdAt: at(addDays(date, -2), "12:00"),
+      reminderPushBody: "Cuerpo propio del recordatorio",
+    });
+    const asiste = await reachableMember();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: asiste,
+      status: "asiste",
+    });
+
+    await tick(at(addDays(date, -1), "10:05"));
+
+    const rows = await pending(ENC_CTX, "encuentro_recordatorio");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].title).toBe("Mañana: Salida al cerro");
+    expect(rows[0].body).toBe("Cuerpo propio del recordatorio");
+  });
+
+  it("(i8) un grupo de varias fechas usa el mismo texto propio en cada fecha", async () => {
+    const d1 = addDays(today, 10);
+    const d2 = addDays(today, 11);
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [d1, d2],
+      title: "Ciclo",
+      createdAt: at(addDays(d1, -2), "12:00"),
+      reminderPushTitle: "Mañana es el encuentro",
+    });
+    const asiste = await reachableMember();
+    for (const id of encuentroIds) {
+      await seedInscripcion(app, {
+        encuentroId: id,
+        userId: asiste,
+        status: "asiste",
+      });
+    }
+
+    await tick(at(addDays(d1, -1), "10:05"));
+    await tick(at(addDays(d2, -1), "10:05"));
+
+    const rows = await pending(ENC_CTX, "encuentro_recordatorio");
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.title === "Mañana es el encuentro")).toBe(true);
+  });
+});

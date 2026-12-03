@@ -131,6 +131,7 @@ export const GYM_OWNED_TABLES = [
   "device_tokens",
   // Encuentros (fase 219, mig 0364): nacen con tenant_id y strict, ver
   // TENANT_STRICT_MODULES.encuentros.
+  "encuentro_borradores",
   "encuentro_grupos",
   "encuentro_inscripciones",
   "encuentros",
@@ -727,7 +728,13 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   "aura-gifts": ["aura_gifts"],
   // 2026-11-27 (mig 0364, fase 219): encuentros (grupo, fecha e inscripción).
   // Nacen strict, sin deuda previa.
-  encuentros: ["encuentro_grupos", "encuentros", "encuentro_inscripciones"],
+  // 2026-12-03 (mig 0374): borradores del asistente. Nace strict.
+  encuentros: [
+    "encuentro_grupos",
+    "encuentros",
+    "encuentro_inscripciones",
+    "encuentro_borradores",
+  ],
   // 2026-11-13 (mig 0334): histórico de recategorizaciones multisucursal. Nace
   // strict, no hay deuda previa que tolerar.
   "branch-reassignments": ["branch_reassignments"],

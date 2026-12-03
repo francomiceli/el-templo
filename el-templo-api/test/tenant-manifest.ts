@@ -1228,6 +1228,15 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/admin/encuentros/:id/cancel": { categoria: "tenant-scoped" },
   "POST /api/admin/encuentros/:id/dates": { categoria: "tenant-scoped" },
   "GET /api/admin/encuentros/:id/attendees": { categoria: "tenant-scoped" },
+  // Hotfix 2026-12-03 (mig 0374): borradores del asistente de alta. `assertTenant`
+  // + `tenantWhere`/`tenantValues` en `drafts-service.ts`; solo owner y admin.
+  "GET /api/admin/encuentros/borradores": { categoria: "tenant-scoped" },
+  "POST /api/admin/encuentros/borradores": { categoria: "tenant-scoped" },
+  "GET /api/admin/encuentros/borradores/:id": { categoria: "tenant-scoped" },
+  "PUT /api/admin/encuentros/borradores/:id": { categoria: "tenant-scoped" },
+  "DELETE /api/admin/encuentros/borradores/:id": {
+    categoria: "tenant-scoped",
+  },
 
   // ── encuentros del alumno ─────────────────────────────────────────────────
   // Fase 219 (plan 05, EVT-02/EVT-05): el alumno se anota ("Asisto", con lista

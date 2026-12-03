@@ -508,6 +508,10 @@ export async function limpiarSegundoGimnasio(
   await app.db.execute(
     sql`DELETE FROM encuentro_grupos WHERE tenant_id = ${TENANT_DOS}`,
   );
+  // Borradores del asistente de encuentros (0374): FK a users, salen antes que users.
+  await app.db.execute(
+    sql`DELETE FROM encuentro_borradores WHERE tenant_id = ${TENANT_DOS}`,
+  );
   // Historial de consentimiento (0367, fase 219.1): FK a users, sale antes que users.
   await app.db.execute(
     sql`DELETE FROM community_consent_log WHERE tenant_id = ${TENANT_DOS}`,
