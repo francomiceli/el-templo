@@ -614,13 +614,17 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         period: "esta",
       });
       expect(body.tables).toEqual(
-        OLIMPO_TABLES.map(({ key, name, blurb, rule, period }) => ({
-          key,
-          name,
-          blurb,
-          rule,
-          period,
-        })),
+        OLIMPO_TABLES.map(
+          ({ key, measure, measureName, name, blurb, rule, period }) => ({
+            key,
+            measure,
+            measureName,
+            name,
+            blurb,
+            rule,
+            period,
+          }),
+        ),
       );
       expect(body.periods).toEqual([
         { key: "esta", start: esta.monday, end: addDays(esta.monday, 6) },
