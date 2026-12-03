@@ -114,6 +114,7 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
   let semana: OlimpoTableDef;
   let recibida: OlimpoTableDef;
   let mes: OlimpoTableDef;
+  let recibidaMes: OlimpoTableDef;
   let mesEsta: OlimpoPeriodWindow;
   let mesPasada: OlimpoPeriodWindow;
   let secondTenantUsed = false;
@@ -131,10 +132,12 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
     const s = olimpoTable("semana");
     const r = olimpoTable("recibida");
     const m = olimpoTable("mes");
-    if (!s || !r || !m) throw new Error("Faltan las tablas del Olimpo");
+    const rm = olimpoTable("recibida_mes");
+    if (!s || !r || !m || !rm) throw new Error("Faltan las tablas del Olimpo");
     semana = s;
     recibida = r;
     mes = m;
+    recibidaMes = rm;
     mesEsta = olimpoMonthWindow(tz, now, "esta");
     mesPasada = olimpoMonthWindow(tz, now, "pasada");
   });
@@ -804,6 +807,83 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
     });
   });
 
+  // ── Tabla "Recibida · mes" (sketch 051) ────────────────────────────────────
+
+  describe('tabla "recibida_mes"', () => {
+    /** Mediodía local del día `dia` (YYYY-MM-DD). */
+    const enDia = (dia: string): Date => buildClassDateTime(dia, "12:00", tz);
+
+    it("un regalo de este mes cuenta y uno del mes pasado no", async () => {
+      const u = await alumno();
+      await fila(u, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: enDia(addDays(mesEsta.start, 3)),
+      });
+      await fila(u, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: enDia(addDays(mesPasada.start, 3)),
+      });
+      expect((await totales(recibidaMes, mesEsta)).get(u)?.aura).toBe(2);
+      expect((await totales(recibidaMes, mesPasada)).get(u)?.aura).toBe(2);
+    });
+
+    it("un regalo del mes pasado no figura en el mes de ahora", async () => {
+      const u = await alumno();
+      await fila(u, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: enDia(addDays(mesPasada.start, 3)),
+      });
+      expect((await totales(recibidaMes, mesEsta)).has(u)).toBe(false);
+    });
+
+    it("regalo más anulación dentro del mes dan cero (el servicio descarta a quien suma 0)", async () => {
+      const u = await alumno();
+      await fila(u, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: enDia(addDays(mesEsta.start, 1)),
+      });
+      await fila(u, {
+        sourceType: "social",
+        amount: -2,
+        referenceType: GIFT_REFERENCE.void,
+        createdAt: enDia(addDays(mesEsta.start, 2)),
+      });
+      const t = await totales(recibidaMes, mesEsta);
+      expect(t.get(u)?.aura).toBe(0);
+    });
+
+    it("el punto de quien regala no cuenta en recibida_mes y sí en mes", async () => {
+      const u = await alumno();
+      await fila(u, {
+        sourceType: "social",
+        amount: 1,
+        referenceType: GIFT_REFERENCE.giver,
+        createdAt: enDia(addDays(mesEsta.start, 2)),
+      });
+      expect((await totales(recibidaMes, mesEsta)).has(u)).toBe(false);
+      expect((await totales(mes, mesEsta)).get(u)?.aura).toBe(1);
+    });
+
+    it("una asistencia no cuenta", async () => {
+      const u = await alumno();
+      await fila(u, {
+        sourceType: "attendance",
+        amount: 5,
+        referenceType: "attendance",
+        createdAt: enDia(addDays(mesEsta.start, 2)),
+      });
+      expect((await totales(recibidaMes, mesEsta)).has(u)).toBe(false);
+    });
+  });
+
   // ── Plan de la consulta (DP-3) ─────────────────────────────────────────────
 
   it("EXPLAIN: la consulta real puede usar el índice de la migración 0368", async () => {
@@ -830,6 +910,25 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
       app.db,
       ENC_CTX,
       mes,
+      mesEsta,
+    ).toSQL();
+    const [rows] = (await app.dbPool.query(`EXPLAIN ${text}`, params)) as [
+      Array<RowDataPacket & { possible_keys: string | null }>,
+      unknown,
+    ];
+    expect(rows.length).toBeGreaterThan(0);
+    const possible = rows
+      .map((r) => r.possible_keys ?? "")
+      .join(",")
+      .split(",");
+    expect(possible).toContain("idx_aura_transactions_tenant_created");
+  });
+
+  it('EXPLAIN con la tabla "recibida_mes" y la ventana del mes: la consulta también puede usar el índice', async () => {
+    const { sql: text, params } = weeklyAuraTotalsQuery(
+      app.db,
+      ENC_CTX,
+      recibidaMes,
       mesEsta,
     ).toSQL();
     const [rows] = (await app.dbPool.query(`EXPLAIN ${text}`, params)) as [

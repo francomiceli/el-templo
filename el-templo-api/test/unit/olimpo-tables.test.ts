@@ -33,47 +33,81 @@ const OUT_OF_WEEK = [
 const FORBIDDEN_WORD = ["ran", "king"].join("");
 
 describe("OLIMPO_TABLES", () => {
-  it("tiene exactamente tres tablas, en el orden semana, recibida y mes", () => {
+  it("tiene exactamente cuatro tablas, en el orden semana, mes, recibida y recibida_mes", () => {
     expect(OLIMPO_TABLES.map((t) => t.key)).toEqual([
       "semana",
-      "recibida",
       "mes",
+      "recibida",
+      "recibida_mes",
     ]);
   });
 
-  it("cada tabla dice su período: semana y recibida de una semana, mes de un mes (D-29)", () => {
+  it("cada tabla dice su período: semana y recibida de una semana, mes y recibida_mes de un mes (D-29)", () => {
     expect(OLIMPO_TABLES.map((t) => [t.key, t.period])).toEqual([
       ["semana", "week"],
-      ["recibida", "week"],
       ["mes", "month"],
+      ["recibida", "week"],
+      ["recibida_mes", "month"],
+    ]);
+  });
+
+  it("cada tabla dice qué mide y la palabra del selector", () => {
+    expect(OLIMPO_TABLES.map((t) => [t.key, t.measure, t.measureName])).toEqual(
+      [
+        ["semana", "sumada", "Sumada"],
+        ["mes", "sumada", "Sumada"],
+        ["recibida", "recibida", "Recibida"],
+        ["recibida_mes", "recibida", "Recibida"],
+      ],
+    );
+  });
+
+  it("las cuatro forman la grilla completa: dos medidas por dos períodos, sin repetir", () => {
+    const cruces = OLIMPO_TABLES.map((t) => `${t.measure}/${t.period}`);
+    expect(new Set(cruces).size).toBe(4);
+    expect([...cruces].sort()).toEqual([
+      "recibida/month",
+      "recibida/week",
+      "sumada/month",
+      "sumada/week",
     ]);
   });
 
   it("los textos son los del contrato, letra por letra", () => {
-    const [semana, recibida, mes] = OLIMPO_TABLES;
+    const [semana, mes, recibida, recibidaMes] = OLIMPO_TABLES;
+    const sumadaBlurb =
+      "Toda el Aura: clases, entrenamientos, encuentros y la que te regalan";
+    const recibidaBlurb =
+      "Solo la que te regalaron tus profes y tus compañeros";
     expect(semana).toMatchObject({
       key: "semana",
-      name: "Aura de la semana",
-      blurb: "Clases, entrenamientos, encuentros y regalos",
+      name: "Sumada · semana",
+      blurb: sumadaBlurb,
       rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros, más la que te regalan. Los premios de una sola vez no cuentan.",
-    });
-    expect(recibida).toMatchObject({
-      key: "recibida",
-      name: "Aura recibida",
-      blurb: "La que te dieron profes y compañeros",
-      rule: "Suma el Aura que te regalaron tus profes y tus compañeros en la semana.",
     });
     expect(mes).toMatchObject({
       key: "mes",
-      name: "Aura del mes",
-      blurb: "Clases, entrenamientos, encuentros y regalos",
+      name: "Sumada · mes",
+      blurb: sumadaBlurb,
       rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros del mes, más la que te regalan. Los premios de una sola vez no cuentan.",
+    });
+    expect(recibida).toMatchObject({
+      key: "recibida",
+      name: "Recibida · semana",
+      blurb: recibidaBlurb,
+      rule: "Suma el Aura que te regalaron tus profes y tus compañeros en la semana.",
+    });
+    expect(recibidaMes).toMatchObject({
+      key: "recibida_mes",
+      name: "Recibida · mes",
+      blurb: recibidaBlurb,
+      rule: "Suma el Aura que te regalaron tus profes y tus compañeros en el mes.",
     });
   });
 
-  it("la regla de mes no habla de lunes ni de semana", () => {
-    const mes = olimpoTable("mes");
-    expect(mes?.rule).not.toMatch(/lunes|semana/i);
+  it("la regla de mes y la de recibida_mes no hablan de lunes ni de semana", () => {
+    expect(olimpoTable("mes")?.rule).not.toMatch(/lunes|semana/i);
+    expect(olimpoTable("recibida_mes")?.rule).not.toMatch(/lunes|semana/i);
   });
 
   it("cada nombre mide 18 caracteres o menos", () => {
@@ -86,7 +120,12 @@ describe("OLIMPO_TABLES", () => {
     const keys = OLIMPO_TABLES.map((t) => t.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(OLIMPO_TABLE_KEYS).toEqual(keys);
-    expect(OLIMPO_TABLE_KEYS).toEqual(["semana", "recibida", "mes"]);
+    expect(OLIMPO_TABLE_KEYS).toEqual([
+      "semana",
+      "mes",
+      "recibida",
+      "recibida_mes",
+    ]);
   });
 
   it("ningún nombre, bajada ni regla contiene la palabra prohibida", () => {
@@ -95,6 +134,14 @@ describe("OLIMPO_TABLES", () => {
       expect(t.name).not.toMatch(re);
       expect(t.blurb).not.toMatch(re);
       expect(t.rule).not.toMatch(re);
+    }
+  });
+
+  it("ningún texto de las tablas dice 'alumno' (Ágora no los llama así)", () => {
+    for (const t of OLIMPO_TABLES) {
+      for (const text of [t.name, t.measureName, t.blurb, t.rule]) {
+        expect(text).not.toMatch(/alumn/i);
+      }
     }
   });
 
@@ -132,6 +179,16 @@ describe("el SQL de cada filtro", () => {
     expect(mes.sql).not.toBe(render("recibida").sql);
   });
 
+  it("recibida_mes: el mismo SQL y los mismos parámetros que recibida, y no el de semana", () => {
+    const mes = render("recibida_mes");
+    const recibida = render("recibida");
+    expect(mes.sql).toBe(recibida.sql);
+    expect(mes.params).toEqual(recibida.params);
+    expect(mes.params).toEqual(["aura_gift", "aura_gift_void"]);
+    expect(mes.sql).not.toContain("<=>");
+    expect(mes.sql).not.toBe(render("semana").sql);
+  });
+
   it("recibida: solo tipo social con las referencias de lo recibido, sin el punto de quien regala", () => {
     const q = render("recibida");
     expect(q.params).toEqual(["aura_gift", "aura_gift_void"]);
@@ -143,8 +200,9 @@ describe("el SQL de cada filtro", () => {
 describe("olimpoTable", () => {
   it("devuelve la tabla por clave y null si no existe", () => {
     expect(olimpoTable("semana")).toBe(OLIMPO_TABLES[0]);
-    expect(olimpoTable("recibida")).toBe(OLIMPO_TABLES[1]);
-    expect(olimpoTable("mes")).toBe(OLIMPO_TABLES[2]);
+    expect(olimpoTable("mes")).toBe(OLIMPO_TABLES[1]);
+    expect(olimpoTable("recibida")).toBe(OLIMPO_TABLES[2]);
+    expect(olimpoTable("recibida_mes")).toBe(OLIMPO_TABLES[3]);
     expect(olimpoTable("otra")).toBeNull();
   });
 });

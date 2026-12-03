@@ -58,6 +58,7 @@ import {
 } from "../../src/modules/shared/date-utils";
 import { GIFT_REFERENCE } from "../../src/modules/aura/gift-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
+import { OLIMPO_NOTICE_ROUTE } from "../../src/modules/aura/olimpo-push";
 import { OLIMPO_TABLES } from "../../src/modules/aura/olimpo-tables";
 import {
   olimpoWeekWindow,
@@ -1147,14 +1148,15 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       mesEstaEs = olimpoMonthWindow(MADRID, now, "esta");
     });
 
-    it("las tres tablas y su período: la mensual elige el mes y sus fechas; la semanal y la recibida, la semana", async () => {
+    it("las cuatro tablas y su período: las mensuales eligen el mes y sus fechas; la semanal y la recibida, la semana", async () => {
       const yo = await alumno();
 
       const mes = (await ver(yo, MES)).body;
       expect(mes.tables.map((t) => [t.key, t.period])).toEqual([
         ["semana", "week"],
-        ["recibida", "week"],
         ["mes", "month"],
+        ["recibida", "week"],
+        ["recibida_mes", "month"],
       ]);
       expect(mes.selected).toEqual({
         table: "mes",
@@ -1462,6 +1464,115 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         expect(raw).not.toContain(socioRow.firstName as string);
         expect(nombres(body)).toEqual([delTemplo.nombre]);
       }
+    });
+  });
+
+  // ── Recibida · mes y las cuatro tablas (sketch 051) ────────────────────────
+
+  describe("las cuatro tablas (sketch 051)", () => {
+    const RECIBIDA_MES = { tabla: "recibida_mes" };
+
+    /** Un regalo recibido el día `dia` (YYYY-MM-DD) a mediodía de la zona. */
+    async function regalo(p: Persona, amount: number, dia: string) {
+      await fila(p.id, {
+        sourceType: "social",
+        amount,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: buildClassDateTime(dia, "12:00", tz),
+      });
+    }
+
+    it("recibida_mes responde 200 con los períodos del mes (día 1 y último día) y selected.table", async () => {
+      const yo = await alumno();
+      const mesEsta = olimpoMonthWindow(tz, new Date(), "esta");
+      const mesPasada = olimpoMonthWindow(tz, new Date(), "pasada");
+      const { body } = await ver(yo, RECIBIDA_MES);
+      expect(body.selected).toEqual({
+        table: "recibida_mes",
+        scope: String(branchAr),
+        period: "esta",
+      });
+      expect(body.periods).toEqual([
+        { key: "esta", start: mesEsta.start, end: mesEsta.end },
+        { key: "pasada", start: mesPasada.start, end: mesPasada.end },
+      ]);
+      expect(mesEsta.start.endsWith("-01")).toBe(true);
+    });
+
+    it("recibida_mes suma el regalo del mes y no el del mes pasado; periodo=pasada trae el mes anterior", async () => {
+      const yo = await alumno();
+      const esteMes = await alumno();
+      const mesAnterior = await alumno();
+      const mesEsta = olimpoMonthWindow(tz, new Date(), "esta");
+      const mesPasada = olimpoMonthWindow(tz, new Date(), "pasada");
+      await regalo(esteMes, 2, addDays(mesEsta.start, 1));
+      await regalo(mesAnterior, 3, addDays(mesPasada.start, 1));
+      await suma(yo, 40);
+
+      const actual = (await ver(yo, RECIBIDA_MES)).body;
+      expect(nombres(actual)).toEqual([esteMes.nombre]);
+      expect(actual.board?.rows[0].aura).toBe(2);
+
+      const pasado = (await ver(yo, { ...RECIBIDA_MES, periodo: "pasada" }))
+        .body;
+      expect(pasado.selected?.period).toBe("pasada");
+      expect(nombres(pasado)).toEqual([mesAnterior.nombre]);
+      expect(pasado.board?.rows[0].aura).toBe(3);
+    });
+
+    it("cada tabla de la respuesta trae measure y measureName", async () => {
+      const yo = await alumno();
+      const { body } = await ver(yo, {});
+      expect(
+        body.tables.map((t) => [t.key, t.measure, t.measureName, t.period]),
+      ).toEqual([
+        ["semana", "sumada", "Sumada", "week"],
+        ["mes", "sumada", "Sumada", "month"],
+        ["recibida", "recibida", "Recibida", "week"],
+        ["recibida_mes", "recibida", "Recibida", "month"],
+      ]);
+    });
+
+    it("quien no puede ver el Olimpo no recibe nada con recibida_mes", async () => {
+      const otro = await alumno();
+      await regalo(otro, 5, olimpoMonthWindow(tz, new Date(), "esta").start);
+      const oculto = await alumno({
+        perfil: {
+          communityGeneral: true,
+          communityVisible: true,
+          communityOlimpo: false,
+        },
+      });
+      for (const query of [
+        RECIBIDA_MES,
+        { ...RECIBIDA_MES, periodo: "pasada" },
+      ]) {
+        const { body, raw } = await ver(oculto, query);
+        esVacia(body, "oculto");
+        expect(raw).not.toContain(otro.nombre);
+      }
+    });
+
+    it("recibida_mes con una tabla desconocida o sin sesión sigue rechazada", async () => {
+      const yo = await alumno();
+      expect(
+        (await pedir(yo.token, { tabla: "recibida_anio" })).statusCode,
+      ).toBe(400);
+      expect((await pedir(undefined, RECIBIDA_MES)).statusCode).toBe(401);
+    });
+
+    it("COMPATIBILIDAD CON LA APP 1.9.9: periodo=pasada responde en las cuatro tablas y el aviso del lunes sigue siendo /agora?semana=pasada&sedes=todas", async () => {
+      // La app 1.9.9 de las tiendas usa periodo=pasada en sus flechas y valida el
+      // aviso con una expresión exacta. Si este test falla, NO se cambia el test:
+      // se vuelve atrás el cambio (rompería las apps que ya están instaladas).
+      const yo = await alumno();
+      for (const t of OLIMPO_TABLES) {
+        const { body } = await ver(yo, { tabla: t.key, periodo: "pasada" });
+        expect(body.selected?.table).toBe(t.key);
+        expect(body.selected?.period).toBe("pasada");
+        expect(body.periods.map((p) => p.key)).toEqual(["esta", "pasada"]);
+      }
+      expect(OLIMPO_NOTICE_ROUTE).toBe("/agora?semana=pasada&sedes=todas");
     });
   });
 

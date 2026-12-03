@@ -511,6 +511,9 @@ describe("inscripción — quién puede anotarse", () => {
     const denied = await attend(member.token, onlyActive.encuentroIds[0]);
     expect(denied.statusCode).toBe(403);
     expect(denied.json().code).toBe("ENCUENTRO_NO_HABILITADO");
+    expect(denied.json().message).toBe(
+      "Este encuentro es solo con plan activo.",
+    );
     expect(await inscripciones(onlyActive.encuentroIds[0])).toHaveLength(0);
 
     const allowed = await attend(member.token, everyone.encuentroIds[0]);

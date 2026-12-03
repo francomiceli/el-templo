@@ -48,6 +48,7 @@ import {
   OLIMPO_BOARD_SIZE,
   OLIMPO_TABLES,
   olimpoTable,
+  type OlimpoMeasure,
   type OlimpoTableDef,
 } from "./olimpo-tables";
 import { weeklyAuraTotals } from "./olimpo-totals";
@@ -105,6 +106,8 @@ export interface OlimpoResponse {
   access: { canSee: boolean; reason: OlimpoAccessReasonCode };
   tables: Array<{
     key: string;
+    measure: OlimpoMeasure;
+    measureName: string;
     name: string;
     blurb: string;
     rule: string;
@@ -447,13 +450,17 @@ export class OlimpoService {
 
     return {
       access: { canSee: true, reason: "ok" },
-      tables: OLIMPO_TABLES.map(({ key, name, blurb, rule, period }) => ({
-        key,
-        name,
-        blurb,
-        rule,
-        period,
-      })),
+      tables: OLIMPO_TABLES.map(
+        ({ key, measure, measureName, name, blurb, rule, period }) => ({
+          key,
+          measure,
+          measureName,
+          name,
+          blurb,
+          rule,
+          period,
+        }),
+      ),
       scopes,
       periods,
       selected: { table: table.key, scope, period },

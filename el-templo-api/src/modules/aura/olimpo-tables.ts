@@ -20,13 +20,15 @@
  * asistencia (`manual_adjustment` + `ATTENDANCE_REVERSAL_REFERENCE`): se agrega
  * al filtro como par explícito.
  *
- * D-29: "Aura del mes" suma lo mismo que "Aura de la semana" acumulado en el mes
+ * D-29: "Sumada · mes" suma lo mismo que "Sumada · semana" acumulado en el mes
  * calendario. Comparte A PROPÓSITO el filtro de la semanal (una sola definición de
- * qué cuenta: si cambia la lista cerrada, cambian las dos). Lo que las distingue
+ * qué cuenta: si cambia la lista cerrada, cambian las dos). Lo mismo "Recibida ·
+ * mes" con el filtro de "Recibida · semana" (sketch 051). Lo que las distingue
  * es `period`: cada tabla dice de qué tamaño es su período.
  *
- * Los textos son [BORRADOR] del UI-SPEC salvo los dos nombres (D-09, elegidos por
- * Franco el 2026-12-01).
+ * Sketch 051: las cuatro tablas forman la grilla medida (sumada / recibida) por
+ * período (semana / mes); los nombres dicen siempre los dos ejes. Los textos son
+ * [BORRADOR] hasta que Franco los confirme.
  *
  * Cada filtro se combina SIEMPRE con `tenantWhere(schema.auraTransactions, ctx)`.
  */
@@ -37,9 +39,16 @@ import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 import type { OlimpoPeriodKind } from "./olimpo-period";
 import type { AuraSourceType } from "./types";
 
+/** Qué mide la tabla: todo el Aura sumada o solo la recibida (regalos). */
+export type OlimpoMeasure = "sumada" | "recibida";
+
 export interface OlimpoTableDef {
   /** Clave estable: va en la URL y en el caché de la app. */
   key: string;
+  /** Qué mide: la app arma con esto el primer selector (qué × cuándo). */
+  measure: OlimpoMeasure;
+  /** La palabra del selector ("Sumada", "Recibida"). */
+  measureName: string;
   /** Hasta 18 caracteres. */
   name: string;
   /** La bajada. */
@@ -99,31 +108,57 @@ function receivedFilter(): SQL {
   ) as SQL;
 }
 
-/** El orden es el de la pantalla. */
+/** Bajada de las dos tablas de Aura sumada (sketch 051). */
+const SUMADA_BLURB =
+  "Toda el Aura: clases, entrenamientos, encuentros y la que te regalan";
+/** Bajada de las dos tablas de Aura recibida (sketch 051). */
+const RECIBIDA_BLURB = "Solo la que te regalaron tus profes y tus compañeros";
+
+/**
+ * El orden es el de la pantalla (sketch 051): semana, mes, recibida semana,
+ * recibida mes. Las claves que ya existían no cambian: van en la dirección del
+ * aviso, en el caché de la app y en la portada.
+ */
 export const OLIMPO_TABLES: readonly OlimpoTableDef[] = [
   {
     key: "semana",
-    name: "Aura de la semana",
-    blurb: "Clases, entrenamientos, encuentros y regalos",
+    measure: "sumada",
+    measureName: "Sumada",
+    name: "Sumada · semana",
+    blurb: SUMADA_BLURB,
     rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros, más la que te regalan. Los premios de una sola vez no cuentan.",
     period: "week",
     filter: weekFilter,
   },
   {
+    key: "mes",
+    measure: "sumada",
+    measureName: "Sumada",
+    name: "Sumada · mes",
+    blurb: SUMADA_BLURB,
+    rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros del mes, más la que te regalan. Los premios de una sola vez no cuentan.",
+    period: "month",
+    filter: weekFilter,
+  },
+  {
     key: "recibida",
-    name: "Aura recibida",
-    blurb: "La que te dieron profes y compañeros",
+    measure: "recibida",
+    measureName: "Recibida",
+    name: "Recibida · semana",
+    blurb: RECIBIDA_BLURB,
     rule: "Suma el Aura que te regalaron tus profes y tus compañeros en la semana.",
     period: "week",
     filter: receivedFilter,
   },
   {
-    key: "mes",
-    name: "Aura del mes",
-    blurb: "Clases, entrenamientos, encuentros y regalos",
-    rule: "Suma el Aura de tus clases, entrenamientos, estiramientos y encuentros del mes, más la que te regalan. Los premios de una sola vez no cuentan.",
+    key: "recibida_mes",
+    measure: "recibida",
+    measureName: "Recibida",
+    name: "Recibida · mes",
+    blurb: RECIBIDA_BLURB,
+    rule: "Suma el Aura que te regalaron tus profes y tus compañeros en el mes.",
     period: "month",
-    filter: weekFilter,
+    filter: receivedFilter,
   },
 ];
 

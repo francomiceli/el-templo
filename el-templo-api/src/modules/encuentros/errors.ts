@@ -38,7 +38,7 @@ const ENCUENTRO_ERROR_TABLE: Record<
   ENCUENTRO_NO_HABILITADO: {
     statusCode: 403,
     label: "Acceso denegado",
-    message: "Este encuentro es solo para alumnos activos.",
+    message: "Este encuentro es solo con plan activo.",
   },
   ENCUENTRO_EMPEZADO: {
     statusCode: 409,

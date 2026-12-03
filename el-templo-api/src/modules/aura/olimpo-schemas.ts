@@ -96,6 +96,8 @@ const olimpoResponseSchema = strictObject({
     type: "array",
     items: strictObject({
       key: { type: "string" },
+      measure: { type: "string", enum: ["sumada", "recibida"] },
+      measureName: { type: "string" },
       name: { type: "string" },
       blurb: { type: "string" },
       rule: { type: "string" },
