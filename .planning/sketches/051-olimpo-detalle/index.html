@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 051 · El detalle del Olimpo</title>
+<style>
+  /* Tipografías reales de la app (copiadas de @fontsource y @quasar/extras) */
+  @font-face { font-family: 'Montserrat'; font-weight: 600; src: url(assets/fonts/montserrat-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Material Icons'; font-weight: 400; src: url(assets/fonts/material-icons.woff2) format('woff2'); }
+
+  /* Tokens reales: _brand.scss y _premium-card.scss (mismos nombres, sin el prefijo $pd-) */
+  :root {
+    --terra: #96593a; --cream: #f2ede5; --surface: #2c2318;
+    --pd-cream: #f0e6d6; --cream-2: #e3c9a8; --cream-3: #c9bba6;
+    --btn-a: #a35f3c; --btn-b: #7e4529; --ink: #2c2318; --ink-2: #5f584d; --ink-3: #5a5347;
+    --light-surface: #fbf8f3; --line: #e5dbcd; --line-soft: #f0e8dc; --sand: #f3ede4; --seg: #e6dccb; --edge: #8c806f;
+    --gold: #d4b46a; --gold-tint: #f6efdc; --aura-deep: #6a5217; --gold-bright: #f0d58f; --ivory: #fffdf8; --spark: #c9a227;
+    --kicker: #7e4529; --terra-btn-bg: #f6ecdd; --terra-text: #f2ede5; --terra-soft: #f3d9bd;
+  }
+
+  /* ───────── Base del sketch (no es diseño de la app) ───────── */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-top: 128px; background: #e3ddd3; font-family: 'Geologica', system-ui, sans-serif; line-height: 1.5; color: var(--ink); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 10px 16px 8px; font: 12.5px system-ui, sans-serif; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .row + .row { margin-top: 8px; }
+  .vtab { border: 1px solid #d9cfc1; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 13px system-ui; color: #3d3732; }
+  .vtab.on { background: #96593a; border-color: #96593a; color: #fff; }
+  .ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: #6b6459; }
+  .ctl button { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; }
+  .ctl button.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  #stage { display: flex; flex-wrap: wrap; gap: 30px 34px; justify-content: center; align-items: flex-start; padding: 22px 14px 30px; }
+  .colx > h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; }
+  .colx > p.sub { margin: 0 auto 14px; font: 12px/1.4 system-ui; color: #5f584d; text-align: center; max-width: 380px; min-height: 34px; }
+  .colx > .cnt { margin: 16px auto 0; padding: 8px 10px; font: 12px/1.45 system-ui; color: #3d3732; background: #fff; border: 1px solid #d9cfc1; border-radius: 8px; max-width: 412px; }
+  .colx > .cnt b { color: #7e4529; }
+  body.cap { padding-top: 0; }
+  body.cap #nav { display: none; }
+  body.cap #stage { flex-wrap: nowrap; justify-content: flex-start; gap: 34px; padding: 18px 22px; }
+  body.cap *, body.cap *::before, body.cap *::after { animation: none !important; transition: none !important; }
+  body.notext .ol, body.notext .ol * { color: transparent !important; text-shadow: none !important; }
+  body.notext .av, body.notext .faces { visibility: hidden; }
+  #report { white-space: pre-wrap; font: 11px monospace; padding: 12px; }
+
+  /* ───────── Teléfono: tres anchos reales (los mismos de los sketches 048 y 050) ───────── */
+  .phone { --w: 390px; --h: 844px; --sb: 47px; --safe: 34px; position: relative; width: var(--w); height: var(--h); border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 10px #1d1a17, 0 20px 50px rgba(0,0,0,.25); background: var(--cream); display: flex; flex-direction: column; isolation: isolate; flex: none; }
+  .phone.w360 { --w: 360px; --h: 800px; --sb: 24px; --safe: 20px; }
+  .phone.w412 { --w: 412px; --h: 915px; --sb: 24px; --safe: 20px; }
+  .phone.full { height: auto; min-height: var(--h); }
+  .phone.full .pg { overflow: visible; }
+  .sb { flex: none; height: var(--sb); display: flex; align-items: flex-end; justify-content: space-between; padding: 0 22px 4px; background: #96593a; color: #fff; font: 600 13px system-ui, sans-serif; z-index: 21; }
+  .phone.w390 .sb { padding: 0 30px 9px; font-size: 15px; }
+  .sb .mi { font-size: 15px; margin-left: 4px; }
+  .appbar { flex: none; height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); box-shadow: 0 2px 6px rgba(0,0,0,.18); z-index: 20; color: #fff; }
+  .appbar img.lg { width: 32px; height: 32px; }
+  .appbar img.tt { height: 17px; }
+  .appbar .grow { flex: 1; }
+  .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; }
+  .pg { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; position: relative; display: flex; flex-direction: column; }
+  .pg::-webkit-scrollbar { display: none; }
+  .safe { flex: none; height: var(--safe); background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); display: grid; place-items: center; z-index: 30; }
+  .safe i { width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.75); }
+  .phone.w360 .safe i, .phone.w412 .safe i { width: 108px; height: 4px; }
+  .tb { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); box-shadow: 0 -2px 8px rgba(0,0,0,.2); z-index: 30; }
+  .tb span.t { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #f2ede5; font: 500 10px 'Geologica', sans-serif; letter-spacing: .02em; }
+  .tb .ic { position: relative; z-index: 0; width: 26px; height: 26px; display: grid; place-items: center; }
+  .tb .ic img { width: 26px; height: 26px; opacity: .9; }
+  .tb .t.on { color: #fff; font-weight: 600; }
+  .tb .t.on .ic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 58px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.2); transform: translate(-50%, -50%); }
+
+  /* ══════════════════════ EL DETALLE DEL OLIMPO ══════════════════════
+     Una sola estructura para las tres direcciones. Cada dirección define sus colores en variables y dibuja su podio. */
+  .ol { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; padding: 8px 16px 0; color: var(--t1); background: var(--bg); isolation: isolate; font-variant-numeric: tabular-nums; }
+  .ol__photo, .ol__veil { position: absolute; left: 0; right: 0; top: 0; height: var(--hero, 400px); z-index: -1; pointer-events: none; }
+  .ol__photo { background: url(assets/agora-olimpo.webp) 22% 38% / cover no-repeat; transform: scale(1.5); transform-origin: 22% 38%; }
+  .ol__clip { position: absolute; left: 0; right: 0; top: 0; height: var(--hero, 400px); overflow: hidden; z-index: -1; pointer-events: none; }
+  .ol__clip .ol__photo, .ol__clip .ol__veil { z-index: 0; }
+
+  /* Fila de arriba: volver + sede (un solo control que abre la hoja) */
+  .ol__top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 -6px; }
+  .ol__back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 2px; border: 0; background: none; color: var(--t-link); font: 600 14px 'Geologica', sans-serif; }
+  .ol__back .mi { font-size: 22px; }
+  .ol__sede { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 10px; border: 0; background: none; color: var(--t1); font: 600 13px 'Geologica', sans-serif; }
+  .ol__sede span { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--chip-line); background: var(--chip-bg); }
+  .ol__sede .mi { font-size: 18px; }
+  .ol__sede .pin { font-size: 15px; opacity: .85; }
+
+  /* Los dos selectores chicos: qué × cuándo */
+  .ol__sel { display: flex; gap: 8px; margin-top: 2px; }
+  .seg { flex: 1; display: flex; min-width: 0; padding: 3px; border-radius: 11px; background: var(--seg-track); border: 1px solid var(--seg-line); }
+  .seg.k { flex: 1.25; }
+  .seg button { flex: 1; min-width: 0; height: 38px; padding: 0 4px; border: 0; border-radius: 8px; background: none; color: var(--seg-ink); font: 600 13px 'Geologica', sans-serif; white-space: nowrap; }
+  .seg button.on { background: var(--seg-on-bg); color: var(--seg-on-ink); box-shadow: var(--seg-on-shadow); }
+
+  /* El texto chico del tiempo (no se navega) + la bajada que explica la tabla + la "i" */
+  .ol__cap { display: flex; align-items: flex-start; gap: 4px; margin-top: 10px; }
+  .ol__cap > div { flex: 1; min-width: 0; }
+  .ol__when { margin: 0; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--t-kick); }
+  .ol__when i { font-style: normal; font-weight: 700; }
+  .ol__blurb { margin: 3px 0 0; font: 400 13px/1.4 'Geologica', sans-serif; color: var(--t2); }
+  .ol__blurb b { font-weight: 600; color: var(--t1); }
+  .ol__i { flex: none; width: 44px; height: 44px; margin: -8px -12px 0 0; display: grid; place-items: center; border: 0; background: none; color: var(--t-link); }
+  .ol__i .mi { font-size: 20px; }
+
+  /* Avatares (MemberAvatar: foto, o iniciales en terracota / marfil) */
+  .av { flex: none; display: grid; place-items: center; width: var(--s, 40px); height: var(--s, 40px); border-radius: 50%; overflow: hidden; background: var(--av-bg); color: var(--av-ink); font: 700 calc(var(--s, 40px) * .36) 'Montserrat', sans-serif; letter-spacing: .01em; box-shadow: 0 0 0 2px var(--av-ring); }
+  .av img { width: 100%; height: 100%; display: block; }
+  .av.is-me { box-shadow: 0 0 0 2px var(--me-ring-a), 0 0 0 5px var(--me-ring-b); }
+  .av.void { background: none; box-shadow: none; border: 1.5px dashed var(--void); }
+  .faces { display: flex; align-items: center; justify-content: center; }
+  .faces .av + .av { margin-left: -10px; }
+  .spark { font-style: normal; color: var(--spark-c); margin-left: .18em; font-size: .78em; }
+  .rk { font-family: 'Cinzel', serif; font-weight: 700; }
+
+  /* La lista (del 4.º en adelante, o desde el puesto que no entra en el podio) */
+  .lst { margin: 14px 0 0; padding: 0; list-style: none; border-radius: 16px; overflow: hidden; background: var(--row-bg); border: 1px solid var(--row-edge); box-shadow: var(--row-shadow); }
+  .lst li { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 16px 0 8px; }
+  .lst li.sep { border-top: 1px solid var(--row-line); }
+  .lst li.mine { background: var(--me-bg); box-shadow: inset 3px 0 0 var(--me-bar); }
+  .lst .n { flex: none; width: 40px; text-align: center; font: 700 15px 'Geologica', sans-serif; color: var(--t1); }
+  .lst .dim .n { color: var(--t3); }
+  .lst .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 15px 'Geologica', sans-serif; color: var(--t1); }
+  .lst .mine .nm { font-weight: 700; }
+  .lst .a { flex: none; font: 700 15px 'Geologica', sans-serif; color: var(--aura); }
+  .lst li.cut { min-height: 40px; padding: 0 16px 0 56px; border-top: 1px solid var(--row-line); font: 400 13px 'Geologica', sans-serif; color: var(--t2); }
+
+  /* Tu fila: pegada abajo, siempre a la vista (sticky de CSS: no mide nada) */
+  .me { position: sticky; bottom: 0; z-index: 4; margin: 12px -16px 0; padding: 8px 16px 10px; background: var(--me-fade); }
+  .me__in { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px 0 8px; border-radius: 14px; background: var(--me-card); border: 1px solid var(--me-edge); box-shadow: inset 3px 0 0 var(--me-bar), 0 8px 20px rgba(30,16,8,.22); }
+  .me .n { flex: none; min-width: 40px; text-align: center; font: 700 15px 'Geologica', sans-serif; color: var(--me-rank); white-space: nowrap; }
+  .me .tx { flex: 1; min-width: 0; font: 400 12.5px/1.3 'Geologica', sans-serif; color: var(--me-t2); }
+  .me .tx b { display: block; font: 700 15px 'Geologica', sans-serif; color: var(--me-t1); }
+  .me .tx b small { font: 400 13px 'Geologica', sans-serif; color: var(--me-t2); }
+  .me .a { flex: none; font: 700 15px 'Geologica', sans-serif; color: var(--me-aura); }
+  .me.plain .me__in { padding: 0 16px; font: 400 13px 'Geologica', sans-serif; color: var(--me-t2); box-shadow: 0 8px 20px rgba(30,16,8,.22); }
+  .pad { flex: 1 0 16px; }
+
+  /* Frases sueltas (vas primero, hay lugar, vacía) */
+  .note { margin: 12px 0 0; text-align: center; font: 400 14px/1.45 'Geologica', sans-serif; color: var(--t2); }
+  .note b { font-weight: 600; color: var(--t1); }
+  .note.box { padding: 18px 16px; border: 1.5px dashed var(--void); border-radius: 16px; }
+  .note .h { display: block; margin-bottom: 2px; font: 700 15px 'Geologica', sans-serif; color: var(--t1); }
+
+  /* La pieza quieta: "Así terminó la semana pasada". No tiene flechas ni enlaces: no se navega. */
+  .closed { position: relative; margin: 12px 0 0; padding: 14px 14px 12px; border-radius: 16px; background: var(--cl-bg); border: 1px solid var(--cl-edge); overflow: hidden; }
+  .closed::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 1.5px; background: var(--cl-line); }
+  .closed__k { margin: 0; font: 700 11px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: var(--cl-kick); }
+  .closed__d { margin: 2px 0 10px; font: 400 12.5px 'Geologica', sans-serif; color: var(--cl-t2); }
+  .closed__three { display: flex; gap: 6px; }
+  .closed__one { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .closed__one .av { margin-bottom: 4px; }
+  .closed__one .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.2 'Geologica', sans-serif; color: var(--cl-t1); }
+  .closed__one .nm small { margin-right: 5px; font: 700 11px 'Cinzel', serif; color: var(--cl-t2); }
+  .closed__one .a { font: 800 15px/1.1 'Montserrat', sans-serif; color: var(--cl-aura); }
+  .closed__me { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--cl-edge); font: 400 14px/1.4 'Geologica', sans-serif; color: var(--cl-t2); }
+  .closed__me b { font-weight: 700; color: var(--cl-t1); }
+  .closed__me .a { font-weight: 700; color: var(--cl-aura); }
+  .closed.hero .closed__me { font-size: 16px; }
+  .sub-k { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--t-kick); white-space: nowrap; }
+  .sub-k::after { content: ''; flex: 1; height: 1px; background: var(--fil); }
+
+  /* El cartel (oculto / menor / sin plan) */
+  .gate { margin: 16px 0 0; padding: 20px 18px 18px; border-radius: 16px; background: var(--cl-bg); border: 1px solid var(--cl-edge); text-align: left; }
+  .gate h3 { margin: 0; font: 700 20px/1.2 'Montserrat', sans-serif; letter-spacing: -.01em; color: var(--cl-t1); }
+  .gate p { margin: 8px 0 0; font: 400 14.5px/1.45 'Geologica', sans-serif; color: var(--cl-t2); }
+  .gate button { margin-top: 14px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--cta-bg); color: var(--cta-ink); font: 600 15px 'Geologica', sans-serif; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(60,28,12,.3); }
+
+  /* La hoja de sedes (pd-sheet-light) */
+  .scrim { position: absolute; inset: 0; z-index: 40; background: rgba(20,12,6,.5); display: flex; align-items: flex-end; }
+  .sheet { width: 100%; padding: 0 16px 18px; background: var(--light-surface); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(44,35,24,.3); color: var(--ink); }
+  .sheet .grab { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: #d9cfc1; }
+  .sheet h4 { margin: 8px 0 6px; font: 700 18px 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .sheet button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 4px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: 400 15px 'Geologica', sans-serif; color: var(--ink); }
+  .sheet button small { color: var(--ink-2); font-size: 13px; }
+  .sheet button .mi { margin-left: auto; font-size: 22px; color: var(--edge); }
+  .sheet button.on { font-weight: 600; }
+  .sheet button.on .mi { color: var(--terra); }
+
+  /* ══════════ Dirección A · LA COLUMNATA: el terracota de la tarjeta de Sunión sigue en toda la pantalla ══════════ */
+  .ol[data-dir="A"] {
+    --bg: linear-gradient(180deg, #78412a 0, #6d3a21 420px, #54301c 100%); --hero: 430px;
+    --t1: #fff; --t2: #f2ede5; --t3: rgba(246,236,221,.72); --t-link: #fff; --t-kick: #f2ede5; --fil: linear-gradient(90deg, rgba(246,220,192,.6), rgba(246,220,192,.08));
+    --chip-bg: rgba(60,28,12,.34); --chip-line: rgba(246,220,192,.45);
+    --seg-track: rgba(60,28,12,.38); --seg-line: rgba(246,220,192,.22); --seg-ink: #f2ede5; --seg-on-bg: #f6ecdd; --seg-on-ink: #7e4529; --seg-on-shadow: 0 2px 8px rgba(40,18,6,.3);
+    --av-bg: #f6ecdd; --av-ink: #7e4529; --av-ring: rgba(255,255,255,.55); --me-ring-a: #fff; --me-ring-b: rgba(255,255,255,.35); --void: rgba(246,236,221,.6);
+    --spark-c: #f0d58f; --aura: #f0d58f;
+    --row-bg: rgba(48,22,9,.42); --row-edge: rgba(246,220,192,.2); --row-line: rgba(246,220,192,.14); --row-shadow: none;
+    --me-bg: rgba(246,236,221,.12); --me-bar: #f6ecdd;
+    --me-fade: linear-gradient(180deg, rgba(84,48,28,0), #54301c 38%); --me-card: #f6ecdd; --me-edge: #f6ecdd; --me-rank: #7e4529; --me-t1: #2c2318; --me-t2: #5f584d; --me-aura: #6a5217;
+    --cl-bg: rgba(40,18,7,.5); --cl-edge: rgba(246,220,192,.26); --cl-line: linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent); --cl-kick: #f6dcc0; --cl-t1: #fff; --cl-t2: #f2ede5; --cl-aura: #f0d58f;
+    --cta-bg: #f6ecdd; --cta-ink: #7e4529;
+  }
+  .ol[data-dir="A"] .ol__photo { filter: sepia(.55) saturate(.7) contrast(1.05); }
+  .ol[data-dir="A"] .ol__veil { background: linear-gradient(180deg, rgba(120,65,38,.93) 0%, rgba(112,60,34,.89) 45%, rgba(109,58,33,.96) 86%, #6d3a21 100%); }
+  .ol[data-dir="A"] .me .spark { color: #c9a227; }
+  /* El podio: tres columnas dóricas (capitel + fuste con estrías). La altura la da el puesto, no el lugar. */
+  .podA { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 10px; }
+  .podA .seat { flex: 1; min-width: 0; max-width: 132px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .podA .seat.g { flex: 2; max-width: none; }
+  .podA .seat.all { flex: 1; max-width: none; }
+  .podA .nm { max-width: 100%; margin: 7px 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.2 'Geologica', sans-serif; color: #fff; }
+  .podA .r1 .nm { font-size: 14.5px; }
+  .podA .col { position: relative; width: 100%; height: var(--ch); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 10px; gap: 1px;
+    background: repeating-linear-gradient(90deg, rgba(255,242,222,.15) 0 7px, rgba(255,242,222,.06) 7px 14px), linear-gradient(180deg, rgba(52,24,10,.74), rgba(52,24,10,.62)); border-radius: 2px 2px 0 0; }
+  .podA .col::before { content: ''; position: absolute; left: -5px; right: -5px; top: -7px; height: 8px; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, #f6dcc0, #c98a63); box-shadow: 0 2px 4px rgba(40,18,6,.35); }
+  .podA .r1 .col { --ch: 84px; } .podA .r2 .col { --ch: 62px; } .podA .r3 .col { --ch: 46px; padding-top: 6px; }
+  .podA .col .rk { font-size: 13px; line-height: 1; color: #f6dcc0; }
+  .podA .col .a { font: 800 19px/1.15 'Montserrat', sans-serif; color: #f0d58f; text-shadow: 0 2px 0 rgba(60,28,12,.35); }
+  .podA .r1 .col .a { font-size: 26px; } .podA .r1 .col .rk { font-size: 15px; margin-bottom: 2px; }
+  .podA .r3 .col .a { font-size: 17px; }
+  .podA .seat.e .nm { color: #f2ede5; font-weight: 400; }
+  .podA .seat.e .col { background: repeating-linear-gradient(90deg, rgba(255,242,222,.1) 0 7px, rgba(255,242,222,.04) 7px 14px), linear-gradient(180deg, rgba(60,28,12,.5), rgba(60,28,12,.4)); }
+  .podA .seat.e .col::before { background: linear-gradient(180deg, #d9b596, #a8704d); }
+  .podA .all .col { --ch: 74px; }
+  .podA + .lst, .podA + .note + .lst { margin-top: 0; border-radius: 0 0 16px 16px; border-top-color: rgba(246,220,192,.5); }
+  .ol[data-dir="A"] .floor { height: 4px; margin: 0 -4px; border-radius: 2px; background: linear-gradient(180deg, #f6dcc0, #c98a63); box-shadow: 0 2px 6px rgba(40,18,6,.4); }
+
+  /* ══════════ Dirección B · LA NOCHE DEL OLIMPO: la tarjeta oscura premium hecha pantalla, medallones y laurel ══════════ */
+  .ol[data-dir="B"] {
+    --bg: linear-gradient(180deg, #2c2318 0, #241c13 100%); --hero: 360px;
+    --t1: #f0e6d6; --t2: #c9bba6; --t3: #a89b88; --t-link: #e3c9a8; --t-kick: #e3c9a8; --fil: linear-gradient(90deg, rgba(227,201,168,.5), rgba(227,201,168,.06));
+    --chip-bg: rgba(240,230,214,.06); --chip-line: rgba(240,230,214,.5);
+    --seg-track: rgba(240,230,214,.06); --seg-line: rgba(240,230,214,.22); --seg-ink: #c9bba6; --seg-on-bg: linear-gradient(135deg, #a35f3c, #7e4529); --seg-on-ink: #fff; --seg-on-shadow: 0 2px 10px rgba(0,0,0,.4);
+    --av-bg: #96593a; --av-ink: #fff; --av-ring: rgba(240,230,214,.5); --me-ring-a: #f0e6d6; --me-ring-b: rgba(240,230,214,.3); --void: rgba(240,230,214,.5);
+    --spark-c: #f0d58f; --aura: #f0d58f;
+    --row-bg: rgba(240,230,214,.05); --row-edge: rgba(240,230,214,.16); --row-line: rgba(240,230,214,.1); --row-shadow: none;
+    --me-bg: rgba(163,95,60,.3); --me-bar: #c98a63;
+    --me-fade: linear-gradient(180deg, rgba(36,28,19,0), #241c13 38%); --me-card: linear-gradient(135deg, #a35f3c, #7e4529); --me-edge: #c98a63; --me-rank: #fff; --me-t1: #fff; --me-t2: #f2ede5; --me-aura: #f0d58f;
+    --cl-bg: rgba(30,23,15,.72); --cl-edge: rgba(240,230,214,.2); --cl-line: linear-gradient(90deg, transparent, #c98a63, #f6dcc0, #c98a63, transparent); --cl-kick: #e3c9a8; --cl-t1: #f0e6d6; --cl-t2: #c9bba6; --cl-aura: #f0d58f;
+    --cta-bg: linear-gradient(135deg, #a35f3c, #7e4529); --cta-ink: #fff;
+  }
+  .ol[data-dir="B"] .ol__photo { filter: sepia(.7) saturate(.5) contrast(1.1) brightness(.8); }
+  .ol[data-dir="B"] .ol__veil { background: linear-gradient(180deg, rgba(44,35,24,.9) 0%, rgba(44,35,24,.8) 40%, rgba(44,35,24,.96) 82%, #2c2318 100%); }
+  .ol[data-dir="B"] .me .n { color: #fff; }
+  .podB { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin-top: 18px; padding-bottom: 14px; }
+  .podB::before { content: ''; position: absolute; left: 50%; top: -10px; width: 240px; height: 200px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(255,242,222,.13), transparent); pointer-events: none; z-index: -1; }
+  .podB::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 1.5px; background: linear-gradient(90deg, transparent, #c98a63, #f6dcc0, #c98a63, transparent); }
+  .podB .seat { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .podB .seat.r2 { padding-top: 30px; } .podB .seat.r3 { padding-top: 42px; }
+  .podB .seat.r1 { flex: 1.35; } .podB .seat.g { flex: 1.5; } .podB .seat.all { padding-top: 6px; }
+  .podB .medal { position: relative; display: grid; place-items: center; }
+  .podB .r1 .medal { width: 116px; height: 96px; }
+  .podB .r1.many .medal, .podB .r1.all .medal, .podB .r1.g .medal { width: auto; height: auto; }
+  .podB .r1.many .tag { bottom: -9px; }
+  .podB .r1.many .nm { margin-top: 15px; font-size: 14px; }
+  .podB .r1.many .a { font-size: 24px; }
+  .podB .laurel { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .podB .tag { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); min-width: 34px; height: 20px; padding: 0 7px; display: grid; place-items: center; border-radius: 999px; background: #2c2318; border: 1px solid rgba(240,230,214,.5); font-size: 11px; line-height: 1; color: #f0e6d6; white-space: nowrap; }
+  .podB .r1 .tag { bottom: -3px; background: linear-gradient(135deg, #a35f3c, #7e4529); border-color: #f6dcc0; color: #fff; font-size: 12px; height: 22px; }
+  .podB .nm { max-width: 100%; margin-top: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.2 'Geologica', sans-serif; color: #f0e6d6; }
+  .podB .r1 .nm { margin-top: 10px; font-size: 16px; }
+  .podB .a { font: 800 18px/1.25 'Montserrat', sans-serif; color: #f0d58f; }
+  .podB .r1 .a { font-size: 30px; line-height: 1.1; letter-spacing: -.03em; }
+  .podB .seat.e .nm { color: #c9bba6; font-weight: 400; }
+  .podB .seat.g .tag, .podB .seat.all .tag { bottom: -14px; }
+  .podB .seat.g .nm, .podB .seat.all .nm { margin-top: 19px; }
+
+  /* ══════════ Dirección C · LA ESTELA: mármol claro, los nombres grabados en losas ══════════ */
+  .ol[data-dir="C"] {
+    --bg: linear-gradient(118deg, rgba(150,89,58,0) 0 38%, rgba(150,89,58,.05) 39%, rgba(150,89,58,0) 41% 63%, rgba(125,93,66,.06) 64%, rgba(125,93,66,0) 67%), linear-gradient(180deg, #fbf8f3 0, #f3ede4 100%); --hero: 250px;
+    --t1: #2c2318; --t2: #5f584d; --t3: #5f584d; --t-link: #7e4529; --t-kick: #7e4529; --fil: linear-gradient(90deg, rgba(126,69,41,.5), rgba(126,69,41,.06));
+    --chip-bg: #fff; --chip-line: #8c806f;
+    --seg-track: #e6dccb; --seg-line: #e5dbcd; --seg-ink: #5f584d; --seg-on-bg: #fff; --seg-on-ink: #7e4529; --seg-on-shadow: 0 0 0 1.5px #7e4529, 0 2px 6px rgba(44,35,24,.14);
+    --av-bg: #96593a; --av-ink: #fff; --av-ring: #fff; --me-ring-a: #fff; --me-ring-b: #96593a; --void: #8c806f;
+    --spark-c: #c9a227; --aura: #2c2318;
+    --row-bg: #fff; --row-edge: #e5dbcd; --row-line: #f0e8dc; --row-shadow: 0 6px 18px rgba(150,89,58,.06);
+    --me-bg: #f3ede4; --me-bar: #96593a;
+    --me-fade: linear-gradient(180deg, rgba(243,237,228,0), #f3ede4 38%); --me-card: #2c2318; --me-edge: #2c2318; --me-rank: #f0e6d6; --me-t1: #f0e6d6; --me-t2: #c9bba6; --me-aura: #f0d58f;
+    --cl-bg: #efe7da; --cl-edge: #d9cdbb; --cl-line: linear-gradient(90deg, transparent, #c98a63, #96593a, #c98a63, transparent); --cl-kick: #7e4529; --cl-t1: #2c2318; --cl-t2: #5f584d; --cl-aura: #6a5217;
+    --cta-bg: linear-gradient(135deg, #a35f3c, #7e4529); --cta-ink: #fff;
+  }
+  .ol[data-dir="C"] .ol__photo { filter: sepia(.6) saturate(.55); opacity: .2; }
+  .ol[data-dir="C"] .ol__veil { background: linear-gradient(180deg, rgba(251,248,243,.2) 0%, rgba(251,248,243,.55) 55%, #f9f5ef 100%); }
+  .ol[data-dir="C"] .me .spark { color: #f0d58f; }
+  .podC { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .podC .slab { position: relative; flex: 0 1 calc(50% - 4px); min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(160deg, #fff 0%, #f6f0e7 100%); border: 1px solid #e0d4c3; box-shadow: 0 1px 0 #fff inset, 0 6px 16px rgba(150,89,58,.08); }
+  .podC .slab.r1 { min-height: 92px; padding: 14px; border: 1.5px solid transparent; background: linear-gradient(160deg, #fff 0%, #f6f0e7 100%) padding-box, linear-gradient(115deg, #5e3620 0%, #c98a63 30%, #f6dcc0 45%, #c98a63 60%, #5e3620 100%) border-box; box-shadow: 0 10px 24px rgba(150,89,58,.16); }
+  .podC .slab.full { flex: 1 1 100%; }
+  .podC .slab.grp { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+  .podC .slab.grp .top { display: flex; align-items: center; gap: 8px; }
+  .podC .slab.grp .who { display: flex; align-items: baseline; gap: 8px; width: 100%; }
+  .podC .slab.grp .who .nm { flex: 1; }
+  .podC .slab.all .nm { white-space: normal; font-size: 17px; }
+  .podC .slab .rk { flex: none; font-size: 15px; line-height: 1; color: #7e4529; }
+  .podC .slab.r1 .rk { font-size: 30px; letter-spacing: -.02em; text-shadow: 0 1px 0 #fff; }
+  .podC .slab .who { flex: 1; min-width: 0; }
+  .podC .slab .nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.25 'Geologica', sans-serif; color: #2c2318; }
+  .podC .slab.r1 .nm { font: 700 19px/1.2 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .podC .slab .a { display: block; font: 800 16px/1.2 'Montserrat', sans-serif; color: #6a5217; }
+  .podC .slab.r1.full .a { font-size: 26px; letter-spacing: -.02em; }
+  .podC .slab.r1.full .who { display: flex; flex-direction: column; }
+  .podC .slab.e { background: none; border: 1.5px dashed #8c806f; box-shadow: none; }
+  .podC .slab.e .nm { font-weight: 400; color: #5f584d; }
+  .podC .slab .lft { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .podC .slab .lft .rk { font-size: 13px; }
+  .podC .slab.r1.co { min-height: 84px; }
+  .podC .slab.r1.co .rk { font-size: 15px; text-shadow: none; }
+  .podC .slab.r1.co .nm { font: 700 15px/1.2 'Montserrat', sans-serif; }
+  .podC .slab.r1.co .a { font-size: 19px; }
+
+  /* Ancho 360: se aprieta el aire, nada más */
+  .w360 .ol { padding: 6px 14px 0; }
+  .w360 .me { margin: 12px -14px 0; padding: 8px 14px 10px; }
+  .w360 .podA { gap: 6px; }
+  .w360 .podA .r1 .col { --ch: 80px; } .w360 .podA .r2 .col { --ch: 60px; } .w360 .podA .r3 .col { --ch: 46px; }
+  .w360 .podB .r1:not(.many):not(.g) .medal { width: 108px; height: 92px; }
+  .w360 .podC .slab { padding: 9px 10px; gap: 8px; }
+  .w360 .podC .slab.r1 { padding: 12px; }
+
+  /* Movimiento: el podio sube al entrar. Con "reducir movimiento" (o el botón del sketch) aparece quieto. */
+  @keyframes ol-rise { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .ol:not(.reduce) .seat, .ol:not(.reduce) .slab { animation: ol-rise .5s cubic-bezier(.2,.7,.2,1) both; }
+    .ol:not(.reduce) .seat.r1, .ol:not(.reduce) .slab.r1 { animation-delay: .08s; }
+    .ol:not(.reduce) .seat.r2 { animation-delay: .16s; } .ol:not(.reduce) .seat.r3 { animation-delay: .24s; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div id="stage"></div>
+<pre id="report"></pre>
+<script>
+/* ───────────────────────── Datos falsos ───────────────────────── */
+function svgFace(bg, fg) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><circle cx="32" cy="26" r="12" fill="${fg}"/><path d="M8 64c2-18 14-24 24-24s22 6 24 24z" fill="${fg}"/></svg>`
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+}
+const FACES = [svgFace('#e9d3b8', '#b07a52'), svgFace('#d8c7b0', '#8a5a3a'), null, svgFace('#efe1cf', '#c49467'), svgFace('#d9c2a3', '#6b4a33'), null, svgFace('#e6d5bf', '#9a6b47'), svgFace('#ddc9b0', '#7d5a40'), null, svgFace('#e3cfb6', '#a06f48')]
+const NAMES = [['Martina', 'G'], ['Joaquín', 'R'], ['Lucía', 'P'], ['Tomás', 'A'], ['Sofía', 'M'], ['Nicolás', 'F'], ['Camila', 'D'], ['Bruno', 'S'], ['Valentina', 'L'], ['Mateo', 'C']]
+
+/* Lo mismo que manda la API: rank, shared, repeat (los puestos y los empates los decide el servidor). */
+function rowsFrom(auras, meAt = null) {
+  return auras.map((aura, i) => ({
+    rank: 1 + auras.filter((a) => a > aura).length,
+    shared: auras.filter((a) => a === aura).length > 1,
+    repeat: i > 0 && auras[i - 1] === aura,
+    firstName: NAMES[i % 10][0], lastInitial: NAMES[i % 10][1], photoUrl: FACES[i % 10], aura, isMe: meAt === i,
+  }))
+}
+const SEM = [31, 28, 27, 24, 24, 22, 19, 19, 17, 16]
+const MES = [124, 118, 117, 115, 109, 104, 104, 98, 93, 91]
+const REC_S = [4, 3, 3, 2, 2, 1, 1, 1]
+const REC_M = [11, 9, 9, 7, 6, 5, 5, 4, 4, 3]
+const noAura = { kind: 'sin_aura' }
+const CLOSED = { rows: rowsFrom([33, 30, 29]), me: { kind: 'puesto', rank: 12, aura: 14, tiedWith: 0 } }
+
+/* Estados pedidos. what: sumada | recibida · when: week | month */
+const STATES = {
+  normal: { label: 'Tabla normal', what: 'sumada', when: 'week', board: { rows: rowsFrom(SEM, 5), cut: null, me: { kind: 'puesto', rank: 6, aura: 22, tiedWith: 0 } } },
+  empate1: { label: 'Empate en el 1.º', what: 'sumada', when: 'week', board: { rows: rowsFrom([28, 28, 27, 24, 24, 22, 19, 19, 17, 16]), cut: null, me: { kind: 'puesto', rank: 14, aura: 12, tiedWith: 0, above: { rank: 13, aura: 13 } } } },
+  empate3: { label: 'Empate de 3+ en el 3.º', what: 'sumada', when: 'week', board: { rows: rowsFrom([31, 28, 24, 24, 24, 24, 24, 24, 24, 24]), cut: { more: 6, aura: 24 }, me: { kind: 'puesto', rank: 17, aura: 20, tiedWith: 3, above: { rank: 3, aura: 24 } } } },
+  todos: { label: 'Todos empatan (lunes al mediodía)', what: 'sumada', when: 'week', board: { rows: rowsFrom([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]), cut: { more: 25, aura: 1 }, me: noAura } },
+  pocos: { label: 'Solo 2 personas', what: 'recibida', when: 'week', board: { rows: rowsFrom([3, 1]), cut: null, me: noAura } },
+  uno: { label: 'Solo 1 persona', what: 'recibida', when: 'week', board: { rows: rowsFrom([2]), cut: null, me: noAura } },
+  lunes: { label: 'Lunes (semana vacía)', what: 'sumada', when: 'week', board: { rows: [], cut: null, me: noAura }, closed: CLOSED },
+  aviso: { label: 'Llega por el aviso del lunes', what: 'sumada', when: 'week', scope: 'todas', notice: true, board: { rows: rowsFrom([2, 2, 2, 1, 1, 1, 1, 1, 1, 1]), cut: { more: 14, aura: 1 }, me: noAura }, closed: { rows: rowsFrom([33, 30, 29], 2), me: { kind: 'puesto', rank: 3, aura: 29, tiedWith: 0 } } },
+  sedevacia: { label: 'Sede vacía', what: 'sumada', when: 'week', scope: 'diagonal', board: { rows: [], cut: null, me: noAura } },
+  primero: { label: 'Vos, 1.º', what: 'sumada', when: 'week', board: { rows: rowsFrom(SEM, 0), cut: null, me: { kind: 'puesto', rank: 1, aura: 31, tiedWith: 0 } } },
+  fuera: { label: 'Fuera de los 10', what: 'sumada', when: 'week', board: { rows: rowsFrom(SEM), cut: null, me: { kind: 'puesto', rank: 34, aura: 9, tiedWith: 2, above: { rank: 33, aura: 10 } } } },
+  oculto: { label: 'Oculto (no participa)', gate: true },
+  reducido: { label: 'Movimiento reducido', what: 'sumada', when: 'week', reduce: true, board: { rows: rowsFrom(SEM, 5), cut: null, me: { kind: 'puesto', rank: 6, aura: 22, tiedWith: 0 } } },
+  sedes: { label: 'Hoja de sedes abierta', what: 'sumada', when: 'week', sheet: true, board: { rows: rowsFrom(SEM, 5), cut: null, me: { kind: 'puesto', rank: 6, aura: 22, tiedWith: 0 } } },
+}
+/* Tocar los selectores dentro del teléfono (solo en "normal") cambia entre estas cuatro. */
+const COMBOS = {
+  'sumada|week': { rows: rowsFrom(SEM, 5), cut: null, me: { kind: 'puesto', rank: 6, aura: 22, tiedWith: 0 } },
+  'sumada|month': { rows: rowsFrom(MES), cut: null, me: { kind: 'puesto', rank: 34, aura: 38, tiedWith: 2, above: { rank: 33, aura: 40 } } },
+  'recibida|week': { rows: rowsFrom(REC_S), cut: null, me: noAura },
+  'recibida|month': { rows: rowsFrom(REC_M, 7), cut: null, me: { kind: 'puesto', rank: 8, aura: 4, tiedWith: 1 } },
+}
+const SCOPES = { bravo: 'Mario Bravo', todas: 'Todas las sedes', diagonal: 'Av. Diagonal', moreno: 'Moreno' }
+
+/* ───────────────────────── Textos [BORRADOR] ───────────────────────── */
+/* Tres juegos de nombres: siempre qué × cuándo. El recomendado es el 1. */
+const NAMESETS = {
+  1: { title: 'Juego 1 · Los verbos de la app', what: { sumada: 'Sumada', recibida: 'Recibida' }, full: { sumada: 'Aura sumada', recibida: 'Aura recibida' } },
+  2: { title: 'Juego 2 · Lo que premia', what: { sumada: 'Constancia', recibida: 'Respeto' }, full: { sumada: 'Constancia', recibida: 'Respeto' } },
+  3: { title: 'Juego 3 · El monte', what: { sumada: 'Cumbre', recibida: 'Elegidos' }, full: { sumada: 'Cumbre', recibida: 'Elegidos' } },
+}
+const WHEN = { week: 'Semana', month: 'Mes' }
+const T = {
+  back: 'Ágora',
+  when: { week: ['Esta semana', 'cierra el domingo'], month: ['Diciembre', 'cierra el 31'] },
+  whenStart: { week: ['Esta semana', 'recién empieza'], month: ['Diciembre', 'recién empieza'] },
+  blurb: {
+    sumada: '<b>Toda el Aura</b>: clases, entrenamientos, encuentros y la que te regalan.',
+    recibida: '<b>Solo la que te regalaron</b> tus profes y tus compañeros.',
+  },
+  ord: (n) => `${n}.º`,
+  more: (n) => `y ${n} más`,
+  share: (n, r) => `${n} comparten el ${r}.º`,
+  each: 'cada uno',
+  free: 'Libre',
+  cut: (n, a) => `y ${n} más con ${a} de Aura`,
+  me: 'Vos',
+  meTied: (n) => `con ${n} más`,
+  meGap: (g) => `A ${g} de Aura del puesto de arriba`,
+  meNo: { week: 'sin Aura esta semana, todavía', month: 'sin Aura este mes, todavía' },
+  first: '<b>Vas primero.</b>',
+  lead: (n) => ` Le llevás <b>${n} de Aura</b> a quien te sigue.`,
+  room: { sumada: '<b>Hay lugar en el podio.</b> Tu próxima clase te sube.', recibida: '<b>Hay lugar en el podio.</b> Regalá Aura: quien la recibe sube acá.' },
+  emptyH: { week: 'Esta semana todavía no hay nadie', month: 'Este mes todavía no hay nadie' },
+  emptyB: (scope) => `Tu próxima clase te deja <b>1.º en ${scope}</b>.`,
+  closedK: { week: 'Así terminó la semana pasada', month: 'Así terminó noviembre' },
+  closedD: (scope) => `23 al 29 de noviembre · ${scope}`,
+  closedMe: (r, a) => `Terminaste <b>${r}.º</b> con <span class="a">${a}<i class="spark">✦</i></span>`,
+  closedMeNotice: (r, a) => `<b>Terminaste ${r}.º</b> entre todas las sedes, con <span class="a">${a}<i class="spark">✦</i></span>`,
+  now: { week: 'Esta semana', month: 'Este mes' },
+  gateH: 'El Olimpo de El Templo',
+  gateB: 'Para verlo y ser parte, participá de la comunidad de El Templo. Lo activás desde tu Perfil.',
+  gateCta: 'Ir a mi Perfil',
+  sheetH: 'Sede',
+}
+
+/* ───────────────────────── El podio (regla única para las tres direcciones) ─────────────────────────
+   Tres lugares. Se recorre cada puesto (1.º, 2.º, 3.º) en el orden que manda el servidor:
+   - si todos los de ese puesto entran en los lugares que quedan, van uno por uno;
+   - si no entran, ese puesto va como grupo (caras + "y N más"), el podio termina ahí y la lista empieza en ese puesto.
+   No se calcula ningún puesto: se leen rank y cut. */
+function buildPodium(board) {
+  const rows = board.rows
+  const seats = []
+  let group = null
+  let listFrom = 0
+  const ranks = [...new Set(rows.map((r) => r.rank))].filter((r) => r <= 3)
+  for (const rk of ranks) {
+    const members = rows.filter((r) => r.rank === rk)
+    const isLast = rows[rows.length - 1].rank === rk
+    const total = members.length + (isLast && board.cut ? board.cut.more : 0)
+    if (seats.length + total <= 3) { seats.push(...members); listFrom += members.length }
+    else { group = { rank: rk, aura: members[0].aura, total, faces: members.slice(0, 3), hasMe: members.some((m) => m.isMe) }; break }
+  }
+  if (!group && seats.length === 3) listFrom = 3
+  return { seats, group, list: rows.slice(listFrom), empties: group ? 0 : Math.max(0, 3 - seats.length) }
+}
+
+const nameOf = (r) => (r.isMe ? T.me : r.lastInitial ? `${r.firstName} ${r.lastInitial}.` : r.firstName)
+function av(r, size, cls = '') {
+  if (!r) return `<span class="av void ${cls}" style="--s:${size}px"></span>`
+  const inner = r.photoUrl ? `<img src="${r.photoUrl}" alt="" />` : r.firstName[0] + (r.lastInitial ?? '')
+  return `<span class="av${r.isMe ? ' is-me' : ''} ${cls}" style="--s:${size}px">${inner}</span>`
+}
+const faces = (rs, size) => `<span class="faces">${rs.map((r) => av(r, size)).join('')}</span>`
+const aura = (n) => `${n}<i class="spark">✦</i>`
+
+/* A · columnas */
+function podA(p) {
+  if (p.group && p.seats.length === 0) {
+    const g = p.group
+    return `<div class="podA"><div class="seat all g r1">${faces(g.faces, 40)}<span class="nm">${T.share(g.total, g.rank)}</span><div class="col"><span class="rk">${T.ord(g.rank)}</span><span class="a">${aura(g.aura)}</span></div></div></div>`
+  }
+  const one = (r) => `<div class="seat r${r.rank}">${av(r, r.rank === 1 ? 64 : 52)}<span class="nm">${nameOf(r)}</span><div class="col"><span class="rk">${T.ord(r.rank)}</span><span class="a">${aura(r.aura)}</span></div></div>`
+  const grp = (g) => `<div class="seat g r${g.rank}">${faces(g.faces, 40)}<span class="nm">${g.faces[0].firstName} ${T.more(g.total - 1)}</span><div class="col"><span class="rk">${T.ord(g.rank)}</span><span class="a">${aura(g.aura)}</span></div></div>`
+  const empty = (rk) => `<div class="seat e r${rk}">${av(null, 52)}<span class="nm">${FREE}</span><div class="col"><span class="rk">${T.ord(rk)}</span></div></div>`
+  const items = p.seats.map(one)
+  if (p.group) items.push(grp(p.group))
+  for (let i = 0; i < p.empties; i++) items.push(empty(p.seats.length + i + 1))
+  /* el primero al medio, como en un podio: 2.º lugar a la izquierda, 3.º a la derecha */
+  const order = items.length === 3 ? [items[1], items[0], items[2]] : items
+  return `<div class="podA">${order.join('')}</div>`
+}
+
+/* B · medallones con laurel */
+const LAUREL = (() => {
+  let leaves = ''
+  for (let i = 0; i < 8; i++) {
+    const deg = 248 - i * 15
+    const t = deg * Math.PI / 180
+    const x = 62 + 42 * Math.cos(t), y = 50 - 42 * Math.sin(t)
+    const rot = -(deg + 90) + 28
+    leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="8" ry="3.1" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`
+    leaves += `<ellipse cx="${(124 - x).toFixed(1)}" cy="${y.toFixed(1)}" rx="8" ry="3.1" transform="rotate(${-rot} ${(124 - x).toFixed(1)} ${y.toFixed(1)})"/>`
+  }
+  return `<svg class="laurel" viewBox="0 0 124 104" fill="none" aria-hidden="true"><g fill="#e3c9a8" opacity=".92">${leaves}</g></svg>`
+})()
+function podB(p) {
+  if (p.group && p.seats.length === 0) {
+    const g = p.group
+    return `<div class="podB"><div class="seat all"><span class="medal">${faces(g.faces, 40)}<span class="tag rk">${T.ord(g.rank)}</span></span><span class="nm">${T.share(g.total, g.rank)}</span><span class="a">${aura(g.aura)}</span></div></div>`
+  }
+  const firsts = p.seats.filter((r) => r.rank === 1).length
+  const one = (r) => `<div class="seat r${r.rank}${r.rank === 1 && firsts > 2 ? ' many' : ''}"><span class="medal">${r.rank === 1 && firsts <= 2 ? LAUREL : ''}${av(r, r.rank === 1 ? (firsts > 2 ? 56 : 64) : 52)}<span class="tag rk">${T.ord(r.rank)}</span></span><span class="nm">${nameOf(r)}</span><span class="a">${aura(r.aura)}</span></div>`
+  const grp = (g) => `<div class="seat g r${g.rank}"><span class="medal">${faces(g.faces, 40)}<span class="tag rk">${T.ord(g.rank)}</span></span><span class="nm">${g.faces[0].firstName} ${T.more(g.total - 1)}</span><span class="a">${aura(g.aura)}</span></div>`
+  const empty = (rk) => `<div class="seat e r${rk}"><span class="medal">${av(null, 52)}<span class="tag rk">${T.ord(rk)}</span></span><span class="nm">${FREE}</span></div>`
+  const items = p.seats.map(one)
+  if (p.group) items.push(grp(p.group))
+  for (let i = 0; i < p.empties; i++) items.push(empty(p.seats.length + i + 1))
+  const order = items.length === 3 ? [items[1], items[0], items[2]] : items
+  return `<div class="podB">${order.join('')}</div>`
+}
+
+/* C · losas grabadas */
+function podC(p) {
+  if (p.group && p.seats.length === 0) {
+    const g = p.group
+    return `<div class="podC"><div class="slab r1 full all"><span class="who"><span class="nm">${T.share(g.total, g.rank)}</span><span class="a">${aura(g.aura)}</span></span>${faces(g.faces, 40)}</div></div>`
+  }
+  const firsts = p.seats.filter((r) => r.rank === 1).length
+  const one = (r) => {
+    const big = r.rank === 1 && firsts === 1
+    if (!big) return `<div class="slab r${r.rank}${r.rank === 1 ? ' co' : ''}"><span class="lft"><span class="rk">${T.ord(r.rank)}</span>${av(r, 32)}</span><span class="who"><span class="nm">${nameOf(r)}</span><span class="a">${aura(r.aura)}</span></span></div>`
+    return `<div class="slab r${r.rank} full"><span class="rk">${T.ord(r.rank)}</span>${av(r, 64)}<span class="who"><span class="nm">${nameOf(r)}</span><span class="a">${aura(r.aura)}</span></span></div>`
+  }
+  const grp = (g) => `<div class="slab grp r${g.rank}x${p.seats.length === 1 ? ' full' : ''}"><span class="top"><span class="rk">${T.ord(g.rank)}</span>${faces(g.faces, 28)}</span><span class="who"><span class="nm">${g.faces[0].firstName} ${T.more(g.total - 1)}</span><span class="a">${aura(g.aura)}</span></span></div>`
+  const empty = (rk) => `<div class="slab e r${rk}x"><span class="lft"><span class="rk">${T.ord(rk)}</span>${av(null, 32)}</span><span class="who"><span class="nm">${FREE}</span></span></div>`
+  const items = p.seats.map(one)
+  if (p.group) items.push(grp(p.group))
+  for (let i = 0; i < p.empties; i++) items.push(empty(p.seats.length + i + 1))
+  return `<div class="podC">${items.join('')}</div>`
+}
+const PODS = { A: podA, B: podB, C: podC }
+let FREE = T.free
+
+/* ───────────────────────── La pantalla ───────────────────────── */
+function listHtml(list, cut) {
+  if (list.length === 0) return ''
+  const lis = list.map((r, i) => `<li class="${i > 0 && !r.repeat ? 'sep ' : ''}${r.repeat ? 'dim ' : ''}${r.isMe ? 'mine' : ''}"><span class="n">${T.ord(r.rank)}</span>${av(r, 40)}<span class="nm">${nameOf(r)}</span><span class="a">${aura(r.aura)}</span></li>`).join('')
+  return `<ul class="lst">${lis}${cut ? `<li class="cut">${T.cut(cut.more, cut.aura)}</li>` : ''}</ul>`
+}
+function meHtml(board, when) {
+  const me = board.me
+  if (!me || board.rows.some((r) => r.isMe)) return ''
+  const ME = { firstName: 'V', lastInitial: 'M', photoUrl: null }
+  if (me.kind === 'sin_aura') return `<div class="me"><div class="me__in"><span class="n">—</span>${av(ME, 40)}<span class="tx"><b>${T.me}</b>${T.meNo[when]}</span></div></div>`
+  const gap = me.above ? T.meGap(me.above.aura - me.aura) : ''
+  return `<div class="me"><div class="me__in"><span class="n">${T.ord(me.rank)}</span>${av(ME, 40)}<span class="tx"><b>${T.me}${me.tiedWith ? ` <small>· ${T.meTied(me.tiedWith)}</small>` : ''}</b>${gap}</span><span class="a">${aura(me.aura)}</span></div></div>`
+}
+function closedHtml(d, scopeName, hero) {
+  const c = d.closed
+  const three = c.rows.slice(0, 3).map((r) => `<span class="closed__one">${av(r, 32)}<span class="nm"><small>${T.ord(r.rank)}</small>${nameOf(r)}</span><span class="a">${aura(r.aura)}</span></span>`).join('')
+  const mine = d.notice ? T.closedMeNotice(c.me.rank, c.me.aura) : T.closedMe(c.me.rank, c.me.aura)
+  return `<section class="closed${hero ? ' hero' : ''}"><p class="closed__k">${T.closedK[d.when]}</p><p class="closed__d">${T.closedD(scopeName)}</p><div class="closed__three">${three}</div><p class="closed__me">${mine}</p></section>`
+}
+
+function page(dir, d, ui) {
+  const ns = NAMESETS[ui.names]
+  const scopeKey = d.scope ?? ui.scope ?? 'bravo'
+  const scopeName = SCOPES[scopeKey]
+  const top = `<div class="ol__top"><button class="ol__back" data-ctl="volver"><i class="mi">chevron_left</i>${T.back}</button>${d.gate ? '' : `<button class="ol__sede" data-ctl="sede" data-act="sheet" aria-label="Sede: ${scopeName}. Cambiar"><span><i class="mi pin">place</i>${scopeName}<i class="mi">expand_more</i></span></button>`}</div>`
+  const bgs = `<div class="ol__clip"><div class="ol__photo"></div><div class="ol__veil"></div></div>`
+  if (d.gate) {
+    FREE = ''
+    const ghost = PODS[dir]({ seats: [], group: null, list: [], empties: 3 })
+    FREE = T.free
+    return `<div class="ol" data-dir="${dir}">${bgs}${top}<div class="deco" aria-hidden="true" style="opacity:.55">${ghost}</div>${dir === 'A' ? '<div class="floor"></div>' : ''}<div class="gate"><h3>${T.gateH}</h3><p>${T.gateB}</p><button data-ctl="perfil">${T.gateCta}</button></div><div class="pad"></div></div>`
+  }
+  const what = ui.what ?? d.what, when = ui.when ?? d.when
+  const board = ui.what || ui.when ? COMBOS[`${what}|${when}`] : d.board
+  const seg = (group, opts, cur, cls) => `<div class="seg ${cls}" role="radiogroup">${Object.entries(opts).map(([k, v]) => `<button role="radio" data-ctl="${group}" data-act="${group}:${k}" class="${k === cur ? 'on' : ''}" aria-checked="${k === cur}">${v}</button>`).join('')}</div>`
+  const sel = `<div class="ol__sel">${seg('que', ns.what, what, 'k')}${seg('cuando', WHEN, when, '')}</div>`
+  const w = board.rows.length === 0 ? T.whenStart[when] : T.when[when]
+  const cap = `<div class="ol__cap"><div><p class="ol__when">${w[0]} <i>· ${w[1]}</i></p><p class="ol__blurb">${T.blurb[what]}</p></div><button class="ol__i" data-ctl="regla" aria-label="Cómo se arma esta tabla"><i class="mi">info</i></button></div>`
+  const p = buildPodium(board)
+  let body = ''
+  const floor = dir === 'A' ? '<div class="floor"></div>' : ''
+  if (board.rows.length === 0) {
+    /* Vacía: primero la pieza quieta (si hubo período anterior), después la invitación */
+    if (d.closed) body += closedHtml({ ...d, when }, scopeName, true)
+    body += `<p class="note box"><span class="h">${T.emptyH[when]}</span>${T.emptyB(scopeName)}</p>`
+  } else {
+    if (d.notice && d.closed) body += closedHtml({ ...d, when }, scopeName, true) + `<p class="sub-k">${T.now[when]}</p>`
+    body += PODS[dir](p) + floor
+    const meFirst = board.rows[0].isMe && !board.rows[0].shared
+    if (meFirst) body += `<p class="note">${T.first}${T.lead(board.rows[0].aura - board.rows[1].aura)}</p>`
+    if (p.empties > 0) body += `<p class="note">${T.room[what]}</p>`
+    body += listHtml(p.list, board.cut)
+  }
+  const sheet = d.sheet || ui.sheet ? `<div class="scrim" data-act="sheet"><div class="sheet"><div class="grab"></div><h4>${T.sheetH}</h4>${[['bravo', 'tu sede'], ['todas', ''], ['diagonal', ''], ['moreno', '']].map(([k, s]) => `<button data-act="scope:${k}" class="${k === scopeKey ? 'on' : ''}">${SCOPES[k]}${s ? ` <small>· ${s}</small>` : ''}<i class="mi">${k === scopeKey ? 'radio_button_checked' : 'radio_button_unchecked'}</i></button>`).join('')}</div></div>` : ''
+  return `<div class="ol${d.reduce || ui.reduce ? ' reduce' : ''}" data-dir="${dir}">${bgs}${top}${sel}${cap}${body}<div class="pad"></div>${meHtml(board, when)}</div>${sheet}`
+}
+
+const TABS = [['Mi Templo', 'account_balance'], ['Ágora', 'groups'], ['Entrenar', null], ['Reservas', 'event_available'], ['Oráculo', 'auto_stories']]
+function phone(dir, s, w, ui) {
+  return `<div class="phone w${w}${ui.full ? ' full' : ''}" data-dir="${dir}" data-s="${s}" data-w="${w}">
+    <div class="sb"><span>9:41</span><span><i class="mi">signal_cellular_alt</i><i class="mi">wifi</i><i class="mi">battery_full</i></span></div>
+    <div class="appbar"><img class="lg" src="assets/icon-48.webp" alt="" /><img class="tt" src="assets/el-templo-title.png" alt="El Templo" /><span class="grow"></span><span class="ib"><i class="mi">notifications_none</i></span><span class="ib"><i class="mi">person</i></span></div>
+    <div class="pg">${page(dir, STATES[s], ui)}</div>
+    <div class="tb">${TABS.map(([n, ic]) => `<span class="t${n === 'Ágora' ? ' on' : ''}"><span class="ic">${ic ? `<i class="mi">${ic}</i>` : `<img src="assets/entrenar.svg" alt="" />`}</span>${n}</span>`).join('')}</div>
+    <div class="safe"><i></i></div></div>`
+}
+
+/* ───────────────────────── Navegación del sketch ───────────────────────── */
+const DIRS = {
+  A: ['A · La columnata', 'El terracota de la tarjeta de Sunión sigue en toda la pantalla; el podio son tres columnas del templo.'],
+  B: ['B · La noche del Olimpo', 'La tarjeta oscura premium hecha pantalla: medallones, laurel para el primero y la línea luminosa.'],
+  C: ['C · La estela', 'Mármol claro con la foto como marca de agua; los tres primeros van grabados en losas.'],
+}
+const S = { dir: 'A', s: 'normal', w: 'all', names: 1, cap: false, full: false, report: false, notext: false, ui: {} }
+function readHash() {
+  const q = new URLSearchParams(location.hash.slice(1))
+  for (const k of ['dir', 's', 'w']) if (q.get(k)) S[k] = q.get(k)
+  if (q.get('names')) S.names = Number(q.get('names'))
+  S.cap = q.has('cap'); S.full = q.has('full'); S.report = q.has('report'); S.notext = q.has('notext')
+}
+function writeHash() { history.replaceState(null, '', `#dir=${S.dir}&s=${S.s}&w=${S.w}&names=${S.names}${S.full ? '&full' : ''}`) }
+
+function render() {
+  document.body.classList.toggle('cap', S.cap)
+  document.body.classList.toggle('notext', S.notext)
+  const nav = document.getElementById('nav')
+  nav.innerHTML = `<div class="row">${Object.entries(DIRS).map(([k, [n]]) => `<button class="vtab ${S.dir === k ? 'on' : ''}" data-nav="dir:${k}">${n}</button>`).join('')}<button class="vtab ${S.dir === 'ABC' ? 'on' : ''}" data-nav="dir:ABC">Las tres juntas</button>
+    <span class="ctl">Ancho ${['360', '390', '412', 'all'].map((w) => `<button class="${S.w === w ? 'on' : ''}" data-nav="w:${w}">${w === 'all' ? 'los 3' : w}</button>`).join('')}</span>
+    <span class="ctl">Nombres ${[1, 2, 3].map((n) => `<button class="${S.names === n ? 'on' : ''}" data-nav="names:${n}">${NAMESETS[n].title}</button>`).join('')}</span>
+    <span class="ctl"><button class="${S.full ? 'on' : ''}" data-nav="full:x">Página entera</button></span></div>
+    <div class="row"><span class="ctl">Estado ${Object.entries(STATES).map(([k, v]) => `<button class="${S.s === k ? 'on' : ''}" data-nav="s:${k}">${v.label}</button>`).join('')}</span></div>`
+  const stage = document.getElementById('stage')
+  const dirs = S.dir === 'ABC' ? ['A', 'B', 'C'] : S.dir.split(',')
+  const states = S.s.split(',')
+  const widths = S.w === 'all' ? (dirs.length > 1 || states.length > 1 ? ['390'] : ['360', '390', '412']) : S.w.split(',')
+  const ui = { ...S.ui, names: S.names, full: S.full }
+  let html = ''
+  for (const dir of dirs) for (const s of states) for (const w of widths) {
+    const d = STATES[s]
+    html += `<div class="colx" style="flex:none;width:${w}px"><h3>${DIRS[dir][0]} · ${d.label} · ${w}</h3><p class="sub">${dirs.length > 1 ? DIRS[dir][1] : ''}</p>${phone(dir, s, w, ui)}<div class="cnt"></div></div>`
+  }
+  stage.innerHTML = html
+  count()
+  /* Las medidas valen recién con las tipografías cargadas */
+  document.fonts.load("700 15px Geologica").then(() => document.fonts.ready).then(() => { count(); if (S.report) report() })
+}
+
+/* Cuenta los controles que se pueden tocar en cada teléfono (lo que se ve, sin la hoja). */
+function count() {
+  document.querySelectorAll('.colx').forEach((col) => {
+    const ph = col.querySelector('.phone')
+    const ctl = [...ph.querySelectorAll('.ol [data-ctl]')]
+    const groups = {}
+    ctl.forEach((c) => { groups[c.dataset.ctl] = (groups[c.dataset.ctl] ?? 0) + 1 })
+    const txt = Object.entries(groups).map(([k, n]) => `${k} ${n}`).join(' · ')
+    const pg = ph.querySelector('.pg')
+    const rows = [...ph.querySelectorAll('.lst li:not(.cut)')].filter((li) => li.getBoundingClientRect().bottom <= pg.getBoundingClientRect().bottom - (ph.querySelector('.me') ? 74 : 0)).length
+    const pod = ph.querySelectorAll('.seat:not(.e), .slab:not(.e)').length
+    col.querySelector('.cnt').innerHTML = `<b>${ctl.length} controles</b> (${txt || 'ninguno'}). ${ph.classList.contains('full') ? '' : `Sin desplazar se ven <b>${pod + rows}</b> puestos (${pod} en el podio y ${rows} filas).`}`
+  })
+}
+
+/* Informe para verificar con máquina: controles, desbordes y cajas de texto (para medir el contraste sobre la captura). */
+function report() {
+  const out = []
+  document.querySelectorAll('.phone').forEach((ph) => {
+    const pr = ph.getBoundingClientRect()
+    const ol = ph.querySelector('.ol')
+    const beyond = [...ol.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > pr.right + 0.5 || r.left < pr.left - 0.5) && !e.closest('.ol__clip') }).map((e) => e.className.toString().slice(0, 30))
+    const cut = [...ol.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible').map((e) => `${e.className}:${e.textContent.slice(0, 24)}`)
+    const texts = []
+    ol.querySelectorAll('*').forEach((e) => {
+      const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '')
+      if (!own || e.closest('.av') || e.closest('.deco') || e.classList.contains('mi') || e.classList.contains('spark')) return
+      const r = e.getBoundingClientRect(); if (r.width === 0) return
+      const cs = getComputedStyle(e)
+      /* la caja del contenido: sin el borde ni el relleno del propio elemento */
+      const px = (v) => parseFloat(cs[v]) || 0
+      const bx = { left: r.left + px('borderLeftWidth') + px('paddingLeft'), top: r.top + px('borderTopWidth') + px('paddingTop'), width: r.width - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight'), height: r.height - px('borderTopWidth') - px('borderBottomWidth') - px('paddingTop') - px('paddingBottom') }
+      texts.push({ c: (e.className.toString() || e.tagName) + '<' + (e.parentElement.className.toString().split(' ')[0]), t: e.textContent.trim().slice(0, 18), col: cs.color, fs: parseFloat(cs.fontSize), fw: cs.fontWeight, x: Math.ceil(bx.left) + 1, y: Math.ceil(bx.top) + 1, w: Math.floor(bx.width) - 2, h: Math.floor(bx.height) - 2 })
+    })
+    const seatAnim = ol.querySelector('.seat, .slab') ? getComputedStyle(ol.querySelector('.seat, .slab')).animationName : null
+    out.push({ dir: ph.dataset.dir, s: ph.dataset.s, w: ph.dataset.w, controls: ol.querySelectorAll('[data-ctl]').length, beyond, cut, seatAnim, reduceClass: ol.classList.contains('reduce'), pageH: Math.round(ph.querySelector('.pg').scrollHeight), viewH: Math.round(ph.querySelector('.pg').clientHeight), texts })
+  })
+  document.getElementById('report').textContent = JSON.stringify(out)
+}
+
+document.addEventListener('click', (ev) => {
+  const navBtn = ev.target.closest('[data-nav]')
+  if (navBtn) {
+    const [k, v] = navBtn.dataset.nav.split(':')
+    if (k === 'full') S.full = !S.full
+    else if (k === 'names') S.names = Number(v)
+    else { S[k] = v; S.ui = {} }
+    writeHash(); render(); return
+  }
+  const act = ev.target.closest('[data-act]')
+  if (!act) return
+  const [k, v] = act.dataset.act.split(':')
+  if (k === 'que') S.ui = { ...S.ui, what: v, when: S.ui.when ?? STATES[S.s.split(',')[0]].when }
+  else if (k === 'cuando') S.ui = { ...S.ui, when: v, what: S.ui.what ?? STATES[S.s.split(',')[0]].what }
+  else if (k === 'sheet') { if (ev.target.closest('.sheet') && !ev.target.closest('button')) return; S.ui = { ...S.ui, sheet: !S.ui.sheet } }
+  else if (k === 'scope') S.ui = { ...S.ui, scope: v, sheet: false }
+  render()
+})
+window.addEventListener('hashchange', () => { readHash(); render() })
+readHash(); render()
+</script>
+</body>
+</html>
