@@ -335,6 +335,33 @@ $pd-wa-b: #0f6b52;
   }
 }
 
+// Variante OSCURA del botón (2026-12-03, enlace externo de la tarjeta del encuentro): el look de la card de
+// hoy en chico. Superficie `$pd-surface`, texto crema (12.5:1) y el borde degradé del marco en 1.5px (el
+// degradé es el fondo del borde: un solo elemento, sin envoltorio). El `::after` del destello pasa a ser la
+// línea luminosa de abajo, quieta. Se incluye junto a `pd-cta`, en el selector del botón.
+@mixin pd-cta-dark {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient($pd-surface, $pd-surface) padding-box,
+    linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%)
+      border-box;
+  color: $pd-cream;
+  box-shadow: 0 6px 16px rgba(44, 35, 24, 0.22);
+
+  &::after {
+    top: auto;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    width: auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #a35f3c, #e9bf9b, #a35f3c, transparent);
+    opacity: 0.9;
+    transform: none;
+    animation: none;
+  }
+}
+
 // Variante destructiva del botón primario (cancelar reserva, eliminar cuenta): rojo y SIN destello.
 // Se incluye junto a `pd-cta`, en el selector del botón destructivo.
 @mixin pd-cta-negative {

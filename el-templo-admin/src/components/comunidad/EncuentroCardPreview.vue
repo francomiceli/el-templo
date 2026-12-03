@@ -7,7 +7,9 @@
      PROHIBIDA la directiva de HTML crudo de Vue (mismo criterio que NovedadPreview.vue). El botón "Voy"
      es dibujo: no es interactivo y queda fuera del árbol de accesibilidad (`aria-hidden`). Sketch 047:
      es el reposo del botón de la app (terracota con la ficha de Aura a la derecha), sin animaciones y sin
-     el "+N" de fondo de la 220.1.
+     el "+N" de fondo de la 220.1. 2026-12-03: bajo los datos va "Ver toda la información" y, si el
+     encuentro tiene un enlace, el botón oscuro que el alumno ve en la tarjeta cuando ya está anotado
+     (con una nota debajo que lo aclara, porque la tarjeta dibujada todavía muestra "Voy").
      Textos: `ENCUENTROS_ADMIN_COPY` (D-25). Dibujos: `encuentro-covers.ts`, espejo de los de la app. -->
 <template>
   <div class="enc-preview" :class="`enc-preview--${variant}`">
@@ -54,6 +56,7 @@
             <q-icon name="place" size="16px" aria-hidden="true" />
             <span class="enc-card__place-name">{{ placeLabel }}</span>
           </p>
+          <p class="enc-card__more">{{ COPY.preview.seeAllInfo }}</p>
         </div>
       </div>
 
@@ -74,7 +77,18 @@
           >
         </span>
       </div>
+
+      <!-- Botón del enlace externo: en la app sale cuando el alumno ya está anotado. Dibujo. -->
+      <div v-if="linkLabel" class="enc-card__link" aria-hidden="true">
+        <span class="enc-card__link-btn">
+          {{ linkLabel }}
+          <q-icon name="open_in_new" size="26px" />
+        </span>
+      </div>
     </article>
+    <p v-if="variant === 'card' && linkLabel" class="enc-preview__note">
+      {{ COPY.preview.linkNote }}
+    </p>
   </div>
 </template>
 
@@ -106,9 +120,11 @@ const props = withDefaults(
     datesCount: number;
     /** Aura que suma anotarse: el "+N ✦" de la ficha del botón (sketch 047), o null (botón sin ficha). */
     auraBackdrop?: number | null;
+    /** Texto del botón del enlace externo (el que el alumno ve en la tarjeta ya anotado), o null si no hay enlace. */
+    linkLabel?: string | null;
     variant?: 'card' | 'cover';
   }>(),
-  { variant: 'card', auraBackdrop: null }
+  { variant: 'card', auraBackdrop: null, linkLabel: null }
 );
 
 const photoFailed = ref(false);
@@ -148,6 +164,8 @@ const kicker = computed(() => (props.date ? pageKicker(props.date, props.startTi
 </script>
 
 <style lang="scss" scoped>
+@import 'src/css/encuentros';
+
 // Paleta de la app copiada de el-templo-app/src/css/_brand.scss y _premium-card.scss (el admin no
 // comparte esas variables). Sin azul y sin dorado: el dorado es solo de la Aura.
 $terracotta: #96593a;
@@ -167,6 +185,14 @@ $fillet: #d9bf74;
 .enc-preview {
   width: 358px;
   max-width: 100%;
+
+  // Aclaración del admin (no es parte de la tarjeta): escala del admin, no la de la app.
+  &__note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: $info;
+  }
 }
 
 // ── Tarjeta ──
@@ -313,6 +339,24 @@ $fillet: #d9bf74;
   }
 
   // Con wrap, como la tarjeta de la app: en una pantalla angosta el botón baja a su propio renglón.
+  // "Ver toda la información": texto subrayado bajo los datos (en la app abre la página del encuentro).
+  &__more {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: $terracotta;
+    text-decoration: underline;
+  }
+
+  // Botón del enlace externo: un renglón propio bajo el pie, a lo ancho.
+  &__link {
+    padding: 0 16px 12px;
+  }
+
+  &__link-btn {
+    @include enc-app-link-dark;
+  }
+
   &__foot {
     display: flex;
     flex-wrap: wrap;

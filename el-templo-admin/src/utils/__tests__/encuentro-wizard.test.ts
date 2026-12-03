@@ -25,6 +25,7 @@ import {
   pageKicker,
   placeLabelOf,
   previewInputs,
+  previewLinkLabel,
   hasLinkButton,
   linkButtonLabel,
   reconcileDatesWithSchedule,
@@ -943,6 +944,21 @@ describe('vista previa (pasos 6 y 7)', () => {
         CTX
       ).capacity
     ).toBeNull();
+  });
+
+  it('previewInputs: el botón del enlace de la tarjeta solo con un enlace https válido (2026-12-03)', () => {
+    expect(previewInputs(filled(), CTX).linkLabel).toBeNull();
+    expect(
+      previewInputs(filled({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' }), CTX).linkLabel
+    ).toBe('Entradas');
+    // Sin texto: el mismo texto por defecto que usa la app.
+    expect(previewInputs(filled({ linkUrl: ' https://venti.com.ar/x ' }), CTX).linkLabel).toBe(
+      'Comprar entradas'
+    );
+    // Texto escrito pero sin enlace, o con un enlace que no es https: la app no dibuja el botón.
+    expect(previewLinkLabel({ linkUrl: '', linkLabel: 'Entradas' })).toBeNull();
+    expect(previewLinkLabel({ linkUrl: 'http://venti.com.ar/x', linkLabel: 'Entradas' })).toBeNull();
+    expect(previewLinkLabel({ linkUrl: 'no es un enlace', linkLabel: '' })).toBeNull();
   });
 
   it('previewInputs: el número de la ficha del botón solo en Asisto con Aura mayor a 0 (220.1 y sketch 047)', () => {

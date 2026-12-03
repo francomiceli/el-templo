@@ -96,3 +96,46 @@ $enc-font-strong: 'Montserrat', 'Geologica', sans-serif;
     box-shadow: inset 0 0 0 1.5px $enc-terracotta;
   }
 }
+
+// Dibujo del botón OSCURO del enlace externo, como sale en la tarjeta del encuentro de la app cuando el
+// alumno ya está anotado (app: `pd-cta(44px)` + `pd-cta-dark`, el look de la card de hoy). Valores copiados:
+// el admin no comparte las variables de la app. Lo usan la vista previa de la tarjeta y el paso "Qué".
+@mixin enc-app-link-dark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background:
+    linear-gradient(#2c2318, #2c2318) padding-box,
+    linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%)
+      border-box;
+  box-shadow: 0 6px 16px rgba(44, 35, 24, 0.22);
+  color: #f0e6d6;
+  font-family: $enc-font-text;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+
+  .q-icon {
+    color: #e3c9a8;
+  }
+
+  // Línea luminosa de abajo.
+  &::after {
+    content: '';
+    position: absolute;
+    right: 16px;
+    bottom: 0;
+    left: 16px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #a35f3c, #e9bf9b, #a35f3c, transparent);
+    opacity: 0.9;
+  }
+}

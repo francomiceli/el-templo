@@ -563,9 +563,14 @@ $notice-cancel-line: #ecc9c5;
     padding: 0 16px 12px;
   }
 
+  // Oscuro, como la card de hoy de arriba de Mi Templo (superficie #2c2318 con el borde degradé).
   &__link-btn {
     @include pd-cta(44px);
-    @include pd-cta-secondary-light;
+    @include pd-cta-dark;
+
+    :deep(.q-icon) {
+      color: $pd-cream-2;
+    }
   }
 
   // ── Cancelado: sin opacidad, todo en gris sólido ──

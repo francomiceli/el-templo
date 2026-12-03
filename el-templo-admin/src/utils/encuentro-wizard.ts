@@ -804,6 +804,16 @@ export interface PreviewInputs {
    * de la app): solo en modo Asisto y con Aura mayor a 0; si no, null (botón sin ficha).
    */
   auraBackdrop: number | null;
+  /**
+   * Texto del botón del enlace externo que el alumno ve en la tarjeta cuando ya está anotado (espejo de
+   * `cardLinkButton` de la app), o null si el encuentro no tiene un enlace https válido.
+   */
+  linkLabel: string | null;
+}
+
+/** El botón del enlace solo se dibuja con un enlace cargado y válido (https), igual que en la app. */
+export function previewLinkLabel(form: Pick<WizardForm, 'linkUrl' | 'linkLabel'>): string | null {
+  return form.linkUrl.trim() !== '' && isValidLinkUrl(form.linkUrl) ? linkButtonLabel(form) : null;
 }
 
 /** Misma regla que `asistoAuraBackdrop` de la app, para un encuentro todavía sin anotados. */
@@ -824,6 +834,7 @@ export function previewInputs(form: WizardForm, ctx: WizardContext = {}): Previe
     capacity: effectiveCapacity(form),
     datesCount: dates.length,
     auraBackdrop: previewAuraBackdrop(form),
+    linkLabel: previewLinkLabel(form),
   };
 }
 

@@ -76,6 +76,14 @@
           <q-icon name="open_in_new" size="18px" />
         </span>
       </div>
+      <div>
+        <p class="enc-step__preview-label">{{ COPY.fields.linkCardPreviewLabel }}</p>
+        <!-- Copia del botón oscuro de la tarjeta de la app (EncuentroCard .enc-card__link-btn). Dibujo. -->
+        <span class="enc-link-card-preview" aria-hidden="true">
+          {{ linkButtonLabel(form) }}
+          <q-icon name="open_in_new" size="26px" />
+        </span>
+      </div>
     </template>
   </div>
 </template>
@@ -115,6 +123,8 @@ function onLinkToggle(on: boolean): void {
 </script>
 
 <style lang="scss" scoped>
+@import 'src/css/encuentros';
+
 .enc-step {
   display: flex;
   flex-direction: column;
@@ -151,5 +161,11 @@ function onLinkToggle(on: boolean): void {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.3px;
+}
+
+// Botón oscuro de la tarjeta (ancho de la tarjeta de la app menos sus 16 de aire a cada lado).
+.enc-link-card-preview {
+  @include enc-app-link-dark;
+  max-width: 326px;
 }
 </style>

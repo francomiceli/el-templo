@@ -377,13 +377,27 @@ describe('EncuentroCard: botón del enlace externo para quien ya está anotado (
     expect(foot).not.toContain('open_in_new')
   })
 
-  it('es un botón secundario claro de 44 px a lo ancho, sin dorado', () => {
+  it('es un botón oscuro de 44 px a lo ancho (el look de la card de hoy), sin dorado', () => {
     const btn = styleBlock('&__link-btn {')
     expect(btn).toContain('@include pd-cta(44px)')
-    expect(btn).toContain('@include pd-cta-secondary-light')
+    expect(btn).toContain('@include pd-cta-dark')
+    expect(btn).not.toContain('pd-cta-secondary-light')
     expect(btn).not.toContain('width')
     expect(styleBlock('&__link {')).toContain('padding: 0 16px 12px')
     expect(btn).not.toMatch(/blue|azul|gold|aura/i)
+  })
+
+  it('pd-cta-dark: superficie oscura, texto crema, borde degradé y la línea luminosa quieta (sin destello)', () => {
+    const css = read('../../../../css/_premium-card.scss')
+    const at = css.indexOf('@mixin pd-cta-dark {')
+    expect(at, 'no se encontró pd-cta-dark').toBeGreaterThanOrEqual(0)
+    const mixin = css.slice(at, css.indexOf('// Variante destructiva', at))
+    expect(mixin).toContain('linear-gradient($pd-surface, $pd-surface) padding-box')
+    expect(mixin).toContain('border-box')
+    expect(mixin).toContain('border: 1.5px solid transparent')
+    expect(mixin).toContain('color: $pd-cream')
+    expect(mixin).toContain('animation: none')
+    expect(mixin).not.toMatch(/blue|azul|gold|aura/i)
   })
 })
 

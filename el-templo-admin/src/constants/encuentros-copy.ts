@@ -115,8 +115,10 @@ export const ENCUENTROS_ADMIN_COPY = {
     whatToBring: 'Qué llevar (opcional)',
     whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
     linkToggle: 'Agregar un botón con un enlace',
-    linkToggleHelp: 'Por ejemplo, para comprar entradas. El alumno lo ve en la página del encuentro.',
-    linkPreviewLabel: 'Así ve el botón el alumno',
+    linkToggleHelp:
+      'Por ejemplo, para comprar entradas. El alumno lo ve en la página del encuentro y, cuando ya está anotado, también en la tarjeta.',
+    linkPreviewLabel: 'Así ve el botón el alumno en la página del encuentro',
+    linkCardPreviewLabel: 'Y así en la tarjeta, cuando ya está anotado',
     linkDefaultLabel: 'Comprar entradas',
     link: 'Enlace',
     linkPlaceholder: 'https://',
@@ -261,6 +263,8 @@ export const ENCUENTROS_ADMIN_COPY = {
     noTitle: 'Nombre del encuentro',
     noDate: 'Falta la fecha',
     attend: 'Voy',
+    seeAllInfo: 'Ver toda la información',
+    linkNote: 'El botón del enlace aparece en la tarjeta cuando el alumno ya está anotado.',
   },
 
   // Navegación
