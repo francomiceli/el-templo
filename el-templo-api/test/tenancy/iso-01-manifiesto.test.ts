@@ -548,7 +548,8 @@ import {
 // encuentros (mig 0374): GET/POST /api/admin/encuentros/borradores y
 // GET/PUT/DELETE /api/admin/encuentros/borradores/:id, `tenant-scoped`
 // (`assertTenant` + `tenantWhere`/`tenantValues` en `drafts-service.ts`).
-const ENTRADAS_BASELINE = 634;
+// 2026-12-03: 634 -> 637 por los textos de los accionables del profe (fase 222, plan 02): GET /texts, PUT y DELETE /texts/:groupKey de /api/admin/attendance/accionables, las 3 tenant-scoped (assertTenant + tenantWhere/tenantValues en accionables/settings.ts).
+const ENTRADAS_BASELINE = 637;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -691,7 +692,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 634 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 637 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

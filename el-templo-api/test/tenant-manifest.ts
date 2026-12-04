@@ -476,6 +476,16 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "tenant-scoped",
   },
   "POST /api/admin/attendance/force": { categoria: "tenant-scoped" },
+  // Fase 222 (plan 02): textos de los accionables del profe, por gimnasio (D-13).
+  "GET /api/admin/attendance/accionables/texts": {
+    categoria: "tenant-scoped",
+  },
+  "PUT /api/admin/attendance/accionables/texts/:groupKey": {
+    categoria: "tenant-scoped",
+  },
+  "DELETE /api/admin/attendance/accionables/texts/:groupKey": {
+    categoria: "tenant-scoped",
+  },
   "POST /api/admin/attendance/slot/:scheduleId/:date/check-in": {
     categoria: "tenant-scoped",
   },

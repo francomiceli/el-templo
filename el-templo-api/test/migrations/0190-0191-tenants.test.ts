@@ -283,6 +283,7 @@ describe("Migraciones 0190 + 0191 — tenants, tenant_settings y anclas", () => 
     //   - `whatsapp.sales_number.<pais>` → communications/sales-number.ts (fase 193)
     //   - `conquer.%`                    → conquer/settings.ts (fase 201, D-14)
     //   - `web.<clave>`                  → web-public/brand.ts (fase 195)
+    //   - `accionables.%`               → accionables/settings.ts (fase 222)
     // Al sumar un namespace nuevo, agregarlo acá con su referencia.
     const KNOWN_KEY_PATTERNS = [
       "module.%.enabled",
@@ -290,6 +291,7 @@ describe("Migraciones 0190 + 0191 — tenants, tenant_settings y anclas", () => 
       "whatsapp.sales_number.%",
       "conquer.%",
       "web.%",
+      "accionables.%",
     ];
     const notKnown = sql.join(
       KNOWN_KEY_PATTERNS.map((p) => sql`setting_key NOT LIKE ${p}`),
