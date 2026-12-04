@@ -10,13 +10,19 @@
      como en el sketch. Sin azul, sin medir el layout desde JS (WebKit) y sin animaciones propias. -->
 <template>
   <section class="comienzo-card" aria-labelledby="comienzo-card-title">
-    <span v-if="model.tag" class="comienzo-card__tag" role="img" :aria-label="model.tag.ariaLabel">
-      <q-icon v-if="model.tag.done" name="check" size="16px" aria-hidden="true" />
-      <span>{{ model.tag.text }}</span>
-      <small>{{ model.tag.word }}</small>
-    </span>
-
-    <h2 id="comienzo-card-title" class="comienzo-card__kick">{{ model.header }}</h2>
+    <div class="comienzo-card__top">
+      <h2 id="comienzo-card-title" class="comienzo-card__kick">{{ model.header }}</h2>
+      <span
+        v-if="model.tag"
+        class="comienzo-card__tag"
+        role="img"
+        :aria-label="model.tag.ariaLabel"
+      >
+        <q-icon v-if="model.tag.done" name="check" size="16px" aria-hidden="true" />
+        <span>{{ model.tag.text }}</span>
+        <span class="comienzo-card__spark" aria-hidden="true">{{ model.tag.spark }}</span>
+      </span>
+    </div>
     <p class="comienzo-card__subt">{{ model.subtitle }}</p>
 
     <div class="comienzo-card__arch" aria-hidden="true"></div>
@@ -142,17 +148,29 @@ $tag-ink: #5a4410;
     url('/bars-open.webp') center / cover;
   box-shadow: 0 8px 22px rgba(110, 60, 36, 0.28);
 
-  // ── Encabezado ──
-  // 222.1-11: "Tu camino empieza acá" a 16 px (era 13 px). No cabe en una línea al lado de la etiqueta del Aura
-  // (a 360 px quedan unos 200 px libres y el texto mide ~250), así que baja 20 px: arranca justo debajo del borde
-  // de la etiqueta (31 px con la tilde de "terminado") y ocupa todo el ancho. El esqueleto sumó 23 px a su alto.
+  // ── Encabezado y etiqueta del Aura, en la misma fila ──
+  // 222.1-12: "Tu camino empieza acá" a 16 px vuelve a la fila de la etiqueta (la etiqueta ahora es "+20 ✦", más
+  // angosta). La fila es un flex: la etiqueta ocupa su lugar en el flujo y el encabezado usa el resto, así que no
+  // se pisan nunca (en lugar de un padding-right fijo, que dejaría de valer con 3 cifras o con la tilde). Los
+  // márgenes negativos de la fila cancelan el relleno de la tarjeta para que la etiqueta siga colgada del borde
+  // superior derecho; el alto mínimo (27 px) es el que ocupaba el encabezado de 13 px, así que la tarjeta no crece.
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    min-height: 27px;
+    margin: -14px -16px 0 0;
+  }
+
   &__kick {
-    margin: 20px 0 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 7px 0 0;
+    padding-right: 6px;
     font-family: 'Cinzel', serif;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: $pd-cream;
   }
@@ -164,15 +182,13 @@ $tag-ink: #5a4410;
     color: $pd-cream;
   }
 
-  // ── Etiqueta del Aura, colgada del borde superior derecho ──
+  // Etiqueta del Aura, colgada del borde superior derecho: "+20 ✦" (el ✦ es el símbolo del Aura en toda la app).
   &__tag {
-    position: absolute;
-    top: 0;
-    right: 0;
     display: flex;
+    flex: none;
     align-items: center;
     gap: 3px;
-    padding: 7px 12px 8px 14px;
+    padding: 7px 10px 8px 10px;
     border-bottom-left-radius: 14px;
     background: linear-gradient(135deg, $tag-a, $tag-b);
     color: $tag-ink;
@@ -183,15 +199,10 @@ $tag-ink: #5a4410;
     box-shadow:
       inset 1px -1px 0 rgba(255, 255, 255, 0.6),
       -1px 1px 6px rgba(40, 20, 5, 0.35);
+  }
 
-    small {
-      margin-left: 3px;
-      font-weight: 700;
-      font-size: 9.5px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      opacity: 0.85;
-    }
+  &__spark {
+    font-size: 13px;
   }
 
   // ── La columnata ──

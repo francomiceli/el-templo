@@ -86,7 +86,7 @@ describe('ComienzoCard: todo el texto sale del modelo (D-01, DP-1)', () => {
       '{{ model.header }}',
       '{{ model.subtitle }}',
       '{{ model.tag.text }}',
-      '{{ model.tag.word }}',
+      '{{ model.tag.spark }}',
       '{{ model.panel.action }}',
       '{{ model.panel.step }}',
       '{{ model.panel.title }}',
@@ -100,9 +100,9 @@ describe('ComienzoCard: todo el texto sale del modelo (D-01, DP-1)', () => {
     }
   })
 
-  it('el alto del esqueleto (293) vive en el util, no escrito en el .vue', () => {
-    expect(COMIENZO_CARD_SKELETON_PX).toBe(293)
-    expect(SOURCE).not.toContain('293')
+  it('el alto del esqueleto (274) vive en el util, no escrito en el .vue', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(274)
+    expect(SOURCE).not.toContain('274')
     expect(CARD.script).not.toContain('COMIENZO_CARD_SKELETON_PX')
   })
 })
@@ -163,7 +163,7 @@ describe('ComienzoCard: accesibilidad (DP-9)', () => {
   })
 })
 
-// WR-05: contraste WCAG del texto chico (subtítulo 12,5 px y encabezado 13 px) sobre el terracota de arriba.
+// WR-05: contraste WCAG del texto chico (subtítulo 12,5 px y encabezado 15 px) sobre el terracota de arriba.
 function channel(c: number): number {
   const v = c / 255
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
@@ -192,10 +192,15 @@ describe('ComienzoCard: contraste del texto chico (WR-05)', () => {
   // Peor caso: la foto de fondo es blanca. El velo terracota se mezcla con ella por su opacidad.
   const worst = [1, 2, 3].map((i) => Number(top[i]) * alpha + 255 * (1 - alpha))
 
-  it('222.1-11: el encabezado mide 16 px y baja 20 px para quedar debajo de la etiqueta del Aura', () => {
+  it('222.1-12: el encabezado mide 15 px (a 16 no entra con la tilde a 360 px) y ya no baja 20 px', () => {
     const kick = styleBlock(CARD.style, '&__kick')
-    expect(kick).toMatch(/font-size:\s*16px;/)
-    expect(kick).toMatch(/margin:\s*20px 0 0;/)
+    expect(kick).toMatch(/font-size:\s*15px;/)
+    expect(kick).not.toMatch(/margin:\s*20px/)
+    expect(kick).not.toMatch(/font-size:\s*16px/)
+    // El tracking baja de 0,1em pero no por debajo de 0,04em (límite del pedido).
+    const tracking = Number(/letter-spacing:\s*([\d.]+)em;/.exec(kick)?.[1])
+    expect(tracking).toBeGreaterThanOrEqual(0.04)
+    expect(tracking).toBeLessThan(0.1)
     // El subtítulo no cambia de tamaño.
     expect(styleBlock(CARD.style, '&__subt')).toMatch(/font-size:\s*12\.5px;/)
   })
@@ -207,6 +212,63 @@ describe('ComienzoCard: contraste del texto chico (WR-05)', () => {
 
   it('la crema sobre el terracota llega a 4,5:1 incluso con la foto más clara', () => {
     expect(contrast(cream, worst)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('ComienzoCard: el encabezado y la etiqueta del Aura comparten fila (222.1-12)', () => {
+  const TOP_START = CARD.template.indexOf('class="comienzo-card__top"')
+  const TOP = CARD.template.slice(
+    TOP_START,
+    CARD.template.indexOf('<p class="comienzo-card__subt"'),
+  )
+
+  it('el encabezado y la etiqueta van DENTRO de la misma fila, el encabezado primero', () => {
+    expect(TOP_START).toBeGreaterThanOrEqual(0)
+    expect(TOP).toContain('class="comienzo-card__kick"')
+    expect(TOP).toContain('class="comienzo-card__tag"')
+    expect(TOP.indexOf('comienzo-card__kick')).toBeLessThan(TOP.indexOf('comienzo-card__tag'))
+    // La fila es lo primero de la tarjeta: la etiqueta ya no cuelga suelta antes del encabezado.
+    const root = CARD.template.indexOf('class="comienzo-card"')
+    expect(CARD.template.indexOf('comienzo-card__tag')).toBeGreaterThan(
+      CARD.template.indexOf('comienzo-card__top', root),
+    )
+  })
+
+  it('la fila es un flex y la etiqueta ocupa su lugar en el flujo (nunca se pisan): sin position absolute', () => {
+    const top = styleBlock(CARD.style, '&__top')
+    expect(top).toMatch(/display:\s*flex;/)
+    const kick = styleBlock(CARD.style, '&__kick')
+    expect(kick).toMatch(/flex:\s*1 1 auto;/)
+    expect(kick).toMatch(/min-width:\s*0;/)
+    expect(kick).toMatch(/padding-right:\s*\d+px;/)
+    const tag = styleBlock(CARD.style, '&__tag')
+    expect(tag).toMatch(/flex:\s*none;/)
+    expect(tag).not.toMatch(/position:\s*absolute/)
+  })
+
+  it('el alto de la fila (27 px) es el del encabezado de antes: la tarjeta no crece', () => {
+    expect(styleBlock(CARD.style, '&__top')).toMatch(/min-height:\s*27px;/)
+  })
+
+  it('la etiqueta muestra "+N" y el símbolo del Aura (✦) decorativo, sin la palabra "Aura"', () => {
+    const tag = CARD.template.slice(
+      CARD.template.indexOf('class="comienzo-card__tag"'),
+      CARD.template.indexOf('</span> </div>', CARD.template.indexOf('class="comienzo-card__tag"')),
+    )
+    expect(tag).toContain('{{ model.tag.text }}')
+    const spark = openingTag(CARD.template, 'comienzo-card__spark')
+    expect(spark).toContain('aria-hidden="true"')
+    expect(CARD.template).toContain('{{ model.tag.spark }}')
+    expect(CARD.template).not.toContain('model.tag.word')
+    expect(CARD.template).not.toContain('<small')
+    expect(SOURCE).not.toMatch(/\.comienzo-card__tag[^}]*small/)
+    expect(styleBlock(CARD.style, '&__spark')).toMatch(/font-size:\s*13px;/)
+  })
+
+  it('el lector de pantalla sigue leyendo la etiqueta entera por su aria-label', () => {
+    const tag = openingTag(CARD.template, 'class="comienzo-card__tag"')
+    expect(tag).toContain('role="img"')
+    expect(tag).toContain(':aria-label="model.tag.ariaLabel"')
   })
 })
 

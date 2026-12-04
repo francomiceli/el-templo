@@ -316,7 +316,8 @@ export const COMIENZO_CARD_COPY = {
   subtitle: 'Conceptos para entrenar en El Templo',
   read: 'Leer',
   waiting: 'Se abre después de tu próxima clase.',
-  auraWord: 'Aura',
+  /** El símbolo del Aura en toda la app (chip de Mi Templo, celebración del presente). */
+  auraSpark: '✦',
   loadingCard: 'Cargando tu guía',
   finaleKicker: 'EL TEMPLO ESTÁ EN PIE',
   finaleTitle: 'Ya sabés lo básico',

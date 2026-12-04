@@ -168,10 +168,10 @@ describe('buildComienzoCardView: terminado', () => {
 })
 
 describe('buildComienzoCardView: la etiqueta del Aura (D-10)', () => {
-  it('+20 con su palabra y su texto para el lector de pantalla', () => {
+  it('222.1-12: +20 con el símbolo del Aura (✦, no la palabra) y su texto para el lector de pantalla', () => {
     expect(buildComienzoCardView(RECIEN_PAGO)!.tag).toEqual({
       text: '+20',
-      word: 'Aura',
+      spark: '✦',
       done: false,
       ariaLabel: '+20 de Aura al terminar',
     })
@@ -234,7 +234,7 @@ describe('buildComienzoCardView: estados defensivos', () => {
 })
 
 describe('COMIENZO_CARD_SKELETON_PX', () => {
-  it('293 px: los 270 medidos en la captura del sketch a 390 px + 23 del encabezado nuevo (222.1-11)', () => {
-    expect(COMIENZO_CARD_SKELETON_PX).toBe(293)
+  it('274 px: lo medido en el sketch 054 a 390 px (273,5 con el paso listo, 274,5 con el cierre); el +23 de la 222.1-11 se deshizo (222.1-12)', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(274)
   })
 })

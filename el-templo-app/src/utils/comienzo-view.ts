@@ -21,12 +21,13 @@ import type { ComienzoSectionNumber, ComienzoState } from 'src/types/comienzo'
  */
 
 /**
- * Alto del esqueleto de la tarjeta, medido en `capturas/D-cuatro-estados-390.png` del sketch 052 a 390 px:
- * la tarjeta con dos líneas en el panel. Con una línea mide un poco menos, y el esqueleto reserva de más.
- * Si cambia el diseño de la tarjeta, se actualiza acá. 222.1-11: 270 + 23 px por el encabezado "Tu camino
- * empieza acá" (16 px de letra en lugar de 13, bajado 20 px para quedar debajo de la etiqueta del Aura).
+ * Alto del esqueleto de la tarjeta, medido en el sketch 054 (pantallas `comienzo-*`, `getBoundingClientRect` de la
+ * tarjeta, Chrome a 390 px): 273,5 px con el panel del paso listo (I a VII, dos líneas), 274,5 con el cierre y
+ * 256,6 esperando la próxima clase. El esqueleto reserva el más alto de los comunes (274), así que la tarjeta
+ * casi no se mueve al cargar. 222.1-12: el encabezado vuelve a la fila de la etiqueta del Aura (el +23 px de la
+ * 222.1-11 se deshizo). Si cambia el diseño de la tarjeta, se vuelve a medir y se actualiza acá.
  */
-export const COMIENZO_CARD_SKELETON_PX = 293
+export const COMIENZO_CARD_SKELETON_PX = 274
 
 export type ComienzoColumnState = 'leida' | 'hoy' | 'falta'
 
@@ -69,7 +70,7 @@ export interface ComienzoCardView {
   header: string
   subtitle: string
   /** null si el servidor no manda Aura. */
-  tag: { text: string; word: string; done: boolean; ariaLabel: string } | null
+  tag: { text: string; spark: string; done: boolean; ariaLabel: string } | null
   /** Siempre 7. */
   columns: ComienzoColumnView[]
   panel: ComienzoPanelView
@@ -147,7 +148,7 @@ export function buildComienzoCardView(state: ComienzoState | null): ComienzoCard
         ? null
         : {
             text: `+${state.auraAmount}`,
-            word: COMIENZO_CARD_COPY.auraWord,
+            spark: COMIENZO_CARD_COPY.auraSpark,
             done: state.completed,
             ariaLabel: COMIENZO_CARD_COPY.tagAria(state.auraAmount, state.completed),
           },
