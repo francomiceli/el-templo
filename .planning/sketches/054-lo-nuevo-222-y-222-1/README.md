@@ -74,14 +74,14 @@ Datos de ejemplo: viernes 4 de diciembre de 2026, clase de las 19:00 en Mario Br
 
 ## Medidas del encabezado de Mi Templo (222.1-12, `&med=1`, Chrome de Windows, fuentes reales)
 
-Texto del encabezado «TU CAMINO EMPIEZA ACÁ» (Cinzel 700, 15 px, tracking 0,04em) y etiqueta «+20 ✦», en px respecto de la tarjeta:
+Texto del encabezado «TU CAMINO EMPIEZA ACÁ» (Cinzel 700, 15 px, tracking 0,04em, a 14 px del borde de arriba y con 8 px hasta el subtítulo desde el UAT visual del 2026-12-04; antes estaba a 7 px y quedaba pegado) y etiqueta «+20 ✦», en px respecto de la tarjeta:
 
 | Teléfono | Estado | Tarjeta (ancho × alto) | Texto del encabezado (de–a, ancho) | Etiqueta (de–a, ancho × alto) | Libre entre texto y etiqueta | Líneas |
 |---|---|---|---|---|---|---|
-| 360 | listo / paso IV / espera | 328 × 273,5 / 290,4 / 256,6 | 16–233, 217 | 266–328, 61,7 × 30 | 33,3 (27,3 sin el relleno de 6) | 1 |
-| 360 | terminado (con tilde) | 328 × 274,5 | 16–233, 217 | 247–328, 80,7 × 31 | 14,3 (8,3 sin el relleno de 6) | 1 |
-| 390 | listo / paso IV | 358 × 273,5 | 16–233, 217 | 296–358, 61,7 × 30 | 63,3 | 1 |
-| 390 | espera | 358 × 256,6 | 16–233, 217 | 296–358, 61,7 × 30 | 63,3 | 1 |
-| 390 | terminado | 358 × 274,5 | 16–233, 217 | 277–358, 80,7 × 31 | 44,3 | 1 |
+| 360 | listo / paso IV / espera | 328 × 275,5 / 292,4 / 258,6 | 16–233, 217 | 266–328, 61,7 × 30 | 33,3 (27,3 sin el relleno de 6) | 1 |
+| 360 | terminado (con tilde) | 328 × 276,5 | 16–233, 217 | 247–328, 80,7 × 31 | 14,3 (8,3 sin el relleno de 6) | 1 |
+| 390 | listo / paso IV | 358 × 275,5 | 16–233, 217 | 296–358, 61,7 × 30 | 63,3 | 1 |
+| 390 | espera | 358 × 258,6 | 16–233, 217 | 296–358, 61,7 × 30 | 63,3 | 1 |
+| 390 | terminado | 358 × 276,5 | 16–233, 217 | 277–358, 80,7 × 31 | 44,3 | 1 |
 
 A 16 px el texto mide 231,4 px con tracking 0,04em: con la tilde a 360 px solo sobraba el ancho si la etiqueta bajaba a unos 74 px (relleno de 8 px, tilde de 14), sin margen. Probado: 16 px / 0,04em / relleno 14-12: 2 líneas; 16 px / 0,04em / relleno 10-8 y tilde de 14: 2 líneas (falta 0,4 px); 15 px / 0,04em con el relleno de antes (14-12): entra con 0,3 px de sobra; 15 px / 0,06em y relleno 12-10: 2 líneas. Se eligió 15 px / 0,04em con relleno 10-10 en la etiqueta: sobran 8,3 px con la tilde.
