@@ -24,6 +24,10 @@ import {
 import * as schema from "../../src/db/schema";
 import { addDays, todayInTz } from "../../src/modules/shared/date-utils";
 import { TENANT_TEMPLO } from "../fixtures/second-tenant";
+import {
+  readComienzoDesde,
+  setComienzoDesde,
+} from "../fixtures/comienzo-desde";
 import type {
   AccionableGroupKey,
   AccionableText,
@@ -207,6 +211,8 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     return new Map((group?.members ?? []).map((m) => [m.memberId, m.detail]));
   }
 
+  let comienzoDesdeOriginal: string | null;
+
   async function clearOwnKeys(): Promise<void> {
     // `tenant_settings` no se limpia con `cleanAllTestData`: se borra la propia clave.
     await app.db
@@ -216,6 +222,9 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
 
   beforeAll(async () => {
     app = await createTestApp();
+    // 222.1 DP-15: nadie elegible para El comienzo, así el texto de Nuevo es el de siempre.
+    comienzoDesdeOriginal = await readComienzoDesde(app);
+    await setComienzoDesde(app, "9999-12-31");
     await clearOwnKeys();
     await cleanAllTestData(app);
     HOY = todayInTz(SEDE_TZ);
@@ -327,6 +336,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
   });
 
   afterAll(async () => {
+    await setComienzoDesde(app, comienzoDesdeOriginal);
     await clearOwnKeys();
     await cleanAllTestData(app);
     await app.close();

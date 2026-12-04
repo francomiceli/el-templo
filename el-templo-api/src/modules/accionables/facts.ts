@@ -2,7 +2,7 @@
  * Accionables del profe (fase 222, plan 04): cargas en lote de los datos de cada alumno.
  *
  * Todo en lote, con `inArray` sobre los alumnos del roster y un número fijo de consultas por
- * clase (5 a 6) sin importar cuántos alumnos haya (sin N+1). Cada consulta lleva `tenantWhere`
+ * clase (5 a 8) sin importar cuántos alumnos haya (sin N+1). Cada consulta lleva `tenantWhere`
  * en el `where` y en el `ON` de cada join (T-222-12). Las cargas de inicio y de clases viven en
  * `member-start.ts` (222.1, DP-4): las usa también El comienzo.
  *
@@ -20,6 +20,8 @@
  * - D-07 / DP-3: el registro del día es la ventana de 7 días que termina en `referenceDate`.
  * - D-08: solo se leen tablas que ya existen; no se agrega ningún dato de lesión.
  * - D-09: la asistencia anterior es `MAX(session_date) < día de la clase`, en lote.
+ * - 222.1 D-13 / DP-10: el avance de El comienzo de los candidatos a "Nuevo" se carga en lote
+ *   (`loadComienzoReadCounts`); null = no tiene la tarjeta o ya la terminó.
  */
 import { and, eq, gte, inArray, lt, lte, max } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -29,6 +31,7 @@ import {
   DEFAULT_TENANT_TIMEZONE,
   todayInTz,
 } from "../shared/date-utils";
+import { loadComienzoReadCounts } from "../comienzo/progress";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { toUtcDateStr } from "../shared/tenure-milestones";
 import {
@@ -128,6 +131,8 @@ export async function loadPreviousAttendanceDates(
  *   4. reservas de prueba (`loadTrialBookingRows`, en `member-start.ts`)
  *   5. registro del día (solo si `includeCheckIns`)
  *   6. asistencias desde el inicio (`countClassesSinceStart`, solo si hay candidatos a "Nuevo")
+ *   7. fecha de corte de El comienzo y 8. avance (`loadComienzoReadCounts`, solo si hay candidatos
+ *      a "Nuevo"; 222.1 D-13)
  */
 export async function loadAccionableFacts(
   db: DbInstance,
@@ -200,13 +205,17 @@ export async function loadAccionableFacts(
     }
   }
 
-  // Clases desde el inicio: UNA consulta para todos los candidatos.
-  const classesSinceStart =
+  // Clases desde el inicio (UNA consulta para todos los candidatos) y avance de El comienzo
+  // (222.1 D-13, en lote): las dos solo si hay candidatos a "Nuevo", en paralelo.
+  const [classesSinceStart, comienzoReadCounts] =
     candidateStarts.size > 0
-      ? await countClassesSinceStart(db, ctx, candidateStarts, trialSlots, {
-          before: classDate,
-        })
-      : new Map<number, number>();
+      ? await Promise.all([
+          countClassesSinceStart(db, ctx, candidateStarts, trialSlots, {
+            before: classDate,
+          }),
+          loadComienzoReadCounts(db, ctx, candidateStarts),
+        ])
+      : [new Map<number, number>(), new Map<number, number>()];
 
   const checkInsByMember = new Map<number, AccionableCheckInRow[]>();
   if (checkInDbRows !== null) {
@@ -231,7 +240,7 @@ export async function loadAccionableFacts(
     priorTrialCount: priorTrials.get(entry.memberId) ?? 0,
     firstStartDate: firstStart.get(entry.memberId) ?? null,
     classesSinceStart: classesSinceStart.get(entry.memberId) ?? 0,
-    comienzoReadCount: null,
+    comienzoReadCount: comienzoReadCounts.get(entry.memberId) ?? null,
     previousAttendanceDate: previousAttendance.get(entry.memberId) ?? null,
     // D-04: null = el rol no ve el registro; [] = lo ve y no tiene respuestas.
     checkInRows:

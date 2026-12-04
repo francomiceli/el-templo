@@ -10,6 +10,11 @@
 //   I    "2.ª prueba" con una prueba anterior viva; con la anterior cancelada, no
 //   J    "vuelve" a los 20 días
 //   K    molestia moderada: con permiso sí, sin permiso no se lee el registro (D-04)
+//   222.1 D-13 / DP-10 (casos "El comienzo", con la fecha de corte puesta DENTRO de cada caso):
+//   CA   sin fila en member_profiles → "día 9 · 3.ª clase · El comienzo 0 de 7"
+//   CB   con 3 leídas → "... · El comienzo 3 de 7"
+//   CC   con las 7 leídas → sin sufijo
+//   CD   inicio anterior a la fecha de corte → sin sufijo
 //   aislamiento: datos del gimnasio 2 no entran en los grupos del gimnasio 1
 //   loadScheduleToday: hoy en la zona de la sede del horario
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
@@ -23,6 +28,10 @@ import {
   type TenantContext,
 } from "../../src/modules/shared/tenant";
 import { addDays, todayInTz } from "../../src/modules/shared/date-utils";
+import {
+  readComienzoDesde,
+  setComienzoDesde,
+} from "../fixtures/comienzo-desde";
 import {
   TENANT_DOS,
   TENANT_TEMPLO,
@@ -54,12 +63,17 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
   /** Día de la clase: hoy en la sede. Todo lo demás es relativo a este día. */
   let C: string;
   let seq = 0;
+  let comienzoDesdeOriginal: string | null;
 
   beforeAll(async () => {
     app = await createTestApp();
+    // 222.1 DP-15: nadie elegible para El comienzo, así el texto de Nuevo es el de siempre.
+    comienzoDesdeOriginal = await readComienzoDesde(app);
+    await setComienzoDesde(app, "9999-12-31");
   });
 
   afterAll(async () => {
+    await setComienzoDesde(app, comienzoDesdeOriginal);
     await cleanAllTestData(app);
     await limpiarSegundoGimnasio(app);
     await app.close();
@@ -339,6 +353,74 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
 
     const nuevo = membersOf(await build([entry(n)]), "nuevo");
     expect(nuevo.get(n)).toBe("día 1 · 1.ª clase");
+  });
+
+  // ─── "Nuevo" + El comienzo (222.1 D-13, DP-10) ────────────────────────────
+
+  async function setReadCount(userId: number, readCount: number) {
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(CTX, { userId, comienzoReadCount: readCount }));
+  }
+
+  it("CA (D-13): alumno nuevo elegible sin fila en member_profiles → 'El comienzo 0 de 7'", async () => {
+    const a = await insertMember();
+    await subscribe(a, addDays(C, -8));
+    await attend(a, addDays(C, -6));
+    await attend(a, addDays(C, -3));
+
+    await setComienzoDesde(app, addDays(C, -29));
+    try {
+      const nuevo = membersOf(await build([entry(a)]), "nuevo");
+      expect(nuevo.get(a)).toBe("día 9 · 3.ª clase · El comienzo 0 de 7");
+    } finally {
+      await setComienzoDesde(app, "9999-12-31");
+    }
+  });
+
+  it("CB (D-13): con 3 secciones leídas → 'El comienzo 3 de 7', y cada alumno el suyo", async () => {
+    const a = await insertMember();
+    const b = await insertMember();
+    await subscribe(a, addDays(C, -8));
+    await subscribe(b, addDays(C, -8));
+    await setReadCount(a, 3);
+    await setReadCount(b, 5);
+
+    await setComienzoDesde(app, addDays(C, -29));
+    try {
+      const nuevo = membersOf(await build([entry(a), entry(b)]), "nuevo");
+      expect(nuevo.get(a)).toBe("día 9 · 1.ª clase · El comienzo 3 de 7");
+      expect(nuevo.get(b)).toBe("día 9 · 1.ª clase · El comienzo 5 de 7");
+    } finally {
+      await setComienzoDesde(app, "9999-12-31");
+    }
+  });
+
+  it("CC (DP-10): con las 7 leídas no se agrega nada", async () => {
+    const a = await insertMember();
+    await subscribe(a, addDays(C, -8));
+    await setReadCount(a, 7);
+
+    await setComienzoDesde(app, addDays(C, -29));
+    try {
+      const nuevo = membersOf(await build([entry(a)]), "nuevo");
+      expect(nuevo.get(a)).toBe("día 9 · 1.ª clase");
+    } finally {
+      await setComienzoDesde(app, "9999-12-31");
+    }
+  });
+
+  it("CD (D-11): inicio anterior a la fecha de corte → sin sufijo", async () => {
+    const a = await insertMember();
+    await subscribe(a, addDays(C, -8));
+
+    await setComienzoDesde(app, addDays(C, -5));
+    try {
+      const nuevo = membersOf(await build([entry(a)]), "nuevo");
+      expect(nuevo.get(a)).toBe("día 9 · 1.ª clase");
+    } finally {
+      await setComienzoDesde(app, "9999-12-31");
+    }
   });
 
   // ─── "Sesión de prueba" (D-05, DP-7) ──────────────────────────────────────
