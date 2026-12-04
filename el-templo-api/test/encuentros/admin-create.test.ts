@@ -1566,6 +1566,7 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
     expect(rows[0].linkUrl).toBeNull();
     expect(rows[0].linkLabel).toBeNull();
     expect(rows[0].linkPremium).toBe(false);
+    expect(rows[0].linkReplacesGoing).toBe(false);
   });
 
   it("(m2) sin cupo, showGoingCount false se guarda en todas las fechas", async () => {
@@ -1734,6 +1735,7 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
       linkUrl: "https://venti.com.ar/evento",
       linkLabel: "Entradas",
       linkPremium: false,
+      linkReplacesGoing: false,
     });
   });
 
@@ -1753,6 +1755,38 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
     for (const row of rows) expect(row.linkPremium).toBe(true);
     const res = await get(owner, `${BASE}/${rows[0].id}`);
     expect(res.json()).toMatchObject({ linkPremium: true });
+  });
+
+  it("(m14) reemplazar «Voy» por el enlace se guarda en cada fecha y sale en el detalle del admin", async () => {
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          linkUrl: "https://venti.com.ar/evento",
+          linkLabel: "Comprar entrada",
+          linkReplacesGoing: true,
+          dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)],
+        },
+        tz,
+      ),
+    );
+
+    for (const row of rows) expect(row.linkReplacesGoing).toBe(true);
+    const res = await get(owner, `${BASE}/${rows[0].id}`);
+    expect(res.json()).toMatchObject({ linkReplacesGoing: true });
+  });
+
+  it("(m15) linkReplacesGoing que no es un booleano es 400", async () => {
+    const res = await post(owner, {
+      ...validCreateBody(
+        branchA,
+        { linkUrl: "https://venti.com.ar/evento" },
+        tz,
+      ),
+      linkReplacesGoing: "si",
+    });
+
+    expect(res.statusCode).toBe(400);
   });
 
   it("(m13) linkPremium que no es un booleano es 400", async () => {

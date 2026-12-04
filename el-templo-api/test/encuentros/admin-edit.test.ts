@@ -1557,6 +1557,54 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect((await encuentroRow(id)).linkPremium).toBe(false);
   });
 
+  it("(m2c) «Voy» reemplazado por el enlace se prende y se apaga en UNA fecha, sin tocar el enlace ni el botón destacado", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 11)],
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Entradas",
+      linkPremium: true,
+    });
+    const id = encuentroIds[0];
+
+    const on = await patch(owner, id, { linkReplacesGoing: true });
+
+    expect(on.statusCode).toBe(200);
+    expect(on.json()).toMatchObject({ linkReplacesGoing: true });
+    const edited = await encuentroRow(id);
+    expect(edited.linkReplacesGoing).toBe(true);
+    expect(edited.linkUrl).toBe("https://venti.com.ar/evento/9");
+    expect(edited.linkPremium).toBe(true);
+    expect((await encuentroRow(encuentroIds[1])).linkReplacesGoing).toBe(false);
+
+    const off = await patch(owner, id, { linkReplacesGoing: false });
+
+    expect(off.statusCode).toBe(200);
+    expect((await encuentroRow(id)).linkReplacesGoing).toBe(false);
+  });
+
+  it("(m2d) cambiar solo esa opción no marca el encuentro como cambiado ni avisa a los anotados", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      linkUrl: "https://venti.com.ar/evento/9",
+      linkLabel: "Entradas",
+    });
+    const id = encuentroIds[0];
+    const member = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: member.id,
+      status: "asiste",
+    });
+
+    const res = await patch(owner, id, { linkReplacesGoing: true });
+
+    expect(res.statusCode).toBe(200);
+    const row = await encuentroRow(id);
+    expect(row.linkReplacesGoing).toBe(true);
+    expect(row.changedFields).toBeNull();
+    expect(row.changedAt).toBeNull();
+    expect(await notices(member.id, "encuentro_cambio")).toHaveLength(0);
+  });
+
   it("(m3) http://, texto de 41 letras o URL inválida dan 400 y no cambian nada", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       linkUrl: "https://venti.com.ar/evento/9",
@@ -1649,12 +1697,13 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect((await encuentroRow(id)).showGoingCount).toBe(true);
   });
 
-  it("(m9) sumar fechas copia el número oculto, el enlace y el botón destacado", async () => {
+  it("(m9) sumar fechas copia el número oculto, el enlace, el botón destacado y el reemplazo de «Voy»", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       showGoingCount: false,
       linkUrl: "https://venti.com.ar/evento/9",
       linkLabel: "Entradas",
       linkPremium: true,
+      linkReplacesGoing: true,
     });
 
     const res = await addDatesReq(owner, encuentroIds[0], [
@@ -1668,6 +1717,7 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect(copy.linkUrl).toBe("https://venti.com.ar/evento/9");
     expect(copy.linkLabel).toBe("Entradas");
     expect(copy.linkPremium).toBe(true);
+    expect(copy.linkReplacesGoing).toBe(true);
   });
 });
 

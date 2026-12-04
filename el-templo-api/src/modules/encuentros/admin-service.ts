@@ -497,6 +497,7 @@ export class EncuentrosAdminService {
             linkUrl,
             linkLabel,
             linkPremium: body.linkPremium ?? false,
+            linkReplacesGoing: body.linkReplacesGoing ?? false,
             coverKind: body.coverKind,
             coverKey,
             coverUrl,
@@ -707,6 +708,9 @@ export class EncuentrosAdminService {
       }
       if (body.linkPremium !== undefined) {
         changes.linkPremium = body.linkPremium;
+      }
+      if (body.linkReplacesGoing !== undefined) {
+        changes.linkReplacesGoing = body.linkReplacesGoing;
       }
       if (
         body.coverKind !== undefined ||
@@ -1132,6 +1136,7 @@ export class EncuentrosAdminService {
             linkUrl: e.linkUrl,
             linkLabel: e.linkLabel,
             linkPremium: e.linkPremium,
+            linkReplacesGoing: e.linkReplacesGoing,
             coverKind: e.coverKind,
             coverKey: e.coverKey,
             coverUrl: e.coverUrl,
@@ -1368,6 +1373,7 @@ export class EncuentrosAdminService {
       linkUrl: e.linkUrl,
       linkLabel: e.linkLabel,
       linkPremium: e.linkPremium,
+      linkReplacesGoing: e.linkReplacesGoing,
       showGoingCount: e.showGoingCount,
       coverKind: e.coverKind,
       coverKey: e.coverKey,

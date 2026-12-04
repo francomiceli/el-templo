@@ -90,6 +90,8 @@ export const encuentros = mysqlTable(
     linkLabel: varchar("link_label", { length: 40 }),
     // Migración 0372: true = el botón del enlace se ve oscuro ("destacado").
     linkPremium: boolean("link_premium").default(false).notNull(),
+    // Migración 0378: true = el botón del enlace va en el lugar de "Voy" y anota.
+    linkReplacesGoing: boolean("link_replaces_going").default(false).notNull(),
     coverKind: mysqlEnum("cover_kind", ["dibujo", "foto"])
       .default("dibujo")
       .notNull(),

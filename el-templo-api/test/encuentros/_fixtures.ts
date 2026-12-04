@@ -241,6 +241,8 @@ export interface SeedEncuentroOpts {
   linkLabel?: string | null;
   /** Migración 0372: por defecto false (botón claro). */
   linkPremium?: boolean;
+  /** Migración 0378: por defecto false ("Voy" y el enlace separados). */
+  linkReplacesGoing?: boolean;
   /** Migración 0374: textos propios de los avisos del grupo (NULL = automático). */
   publishPushTitle?: string | null;
   publishPushBody?: string | null;
@@ -301,6 +303,7 @@ export async function seedEncuentro(
           linkUrl: opts.linkUrl ?? null,
           linkLabel: opts.linkLabel ?? null,
           linkPremium: opts.linkPremium ?? false,
+          linkReplacesGoing: opts.linkReplacesGoing ?? false,
           scopeBranchIds: opts.scopeBranchIds ?? [branch.id],
           country: opts.country ?? "AR",
           timezone,
