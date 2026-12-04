@@ -40,7 +40,13 @@ import {
   COMIENZO_NOT_ELIGIBLE,
   type ComienzoViewer,
 } from "../../src/modules/comienzo/types";
-import { getComienzoState } from "../../src/modules/comienzo/service";
+import { AuraService } from "../../src/modules/aura/service";
+import {
+  getComienzoState,
+  markComienzoClosed,
+  markComienzoSectionRead,
+} from "../../src/modules/comienzo/service";
+import { ConflictError, NotFoundError } from "../../src/modules/shared/errors";
 import {
   TENANT_DOS,
   TENANT_TEMPLO,
@@ -57,7 +63,11 @@ import {
   COMIENZO_CTX,
   addDays,
   localToday,
+  readAuraBalance,
+  readComienzoLedger,
+  readComienzoProfile,
   seedAttendance,
+  seedComienzoLedgerRow,
   seedComienzoProfile,
   seedPlan,
   seedSedeYHorario,
@@ -133,6 +143,34 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
 
   function state(userId: number) {
     return getComienzoState(app.db, COMIENZO_CTX, viewerOf(userId));
+  }
+
+  function read(
+    userId: number,
+    section: number,
+    skipMusculos = false,
+    now?: Date,
+  ) {
+    return markComienzoSectionRead(
+      app.db,
+      COMIENZO_CTX,
+      viewerOf(userId),
+      section,
+      { skipMusculos },
+      app.log,
+      now,
+    );
+  }
+
+  /** Un alumno de 10 días con `readCount` leídas, `classesAtLastRead` 0 y UNA clase de más. */
+  async function readyAt(readCount: number): Promise<number> {
+    const userId = await paidMember(10);
+    await seedComienzoProfile(app, userId, {
+      readCount,
+      classesAtLastRead: 0,
+    });
+    await attend(userId, 2);
+    return userId;
   }
 
   // ─── Estado ───────────────────────────────────────────────────────────────
@@ -335,5 +373,205 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
       viewerOf(socio.id),
     );
     expect(s).toEqual(COMIENZO_NOT_ELIGIBLE);
+  });
+
+  // ─── Leer una sección ─────────────────────────────────────────────────────
+
+  it("m: leer la I con 0 clases → 1 leída, classesAtLastRead 0 y la II cerrada", async () => {
+    const userId = await paidMember(0);
+    const s = await read(userId, 1);
+    expect(s.readCount).toBe(1);
+    expect(s.current).toBe(2);
+    expect(s.currentReady).toBe(false);
+    const row = await readComienzoProfile(app, userId);
+    expect(row?.readCount).toBe(1);
+    expect(row?.classesAtLastRead).toBe(0);
+    expect(row?.completedAt).toBeNull();
+  });
+
+  it("n: leer la II todavía cerrada → ConflictError y la fila igual", async () => {
+    const userId = await paidMember(0);
+    await read(userId, 1);
+    await expect(read(userId, 2)).rejects.toBeInstanceOf(ConflictError);
+    const row = await readComienzoProfile(app, userId);
+    expect(row?.readCount).toBe(1);
+    expect(row?.classesAtLastRead).toBe(0);
+  });
+
+  it("o: leer la IV con 1 leída → ConflictError y la fila igual", async () => {
+    const userId = await readyAt(1);
+    await expect(read(userId, 4)).rejects.toBeInstanceOf(ConflictError);
+    expect((await readComienzoProfile(app, userId))?.readCount).toBe(1);
+  });
+
+  it("p: leer la I otra vez → el estado no cambia", async () => {
+    const userId = await paidMember(0);
+    const primera = await read(userId, 1);
+    const segunda = await read(userId, 1);
+    expect(segunda).toEqual(primera);
+    expect((await readComienzoProfile(app, userId))?.readCount).toBe(1);
+  });
+
+  it("q: con 5 clases lee la I y la II sigue cerrada; con la 6.a se abre (DP-2)", async () => {
+    const userId = await paidMember(10);
+    for (const daysAgo of [9, 8, 7, 6, 5]) await attend(userId, daysAgo);
+    const leida = await read(userId, 1);
+    expect(leida.current).toBe(2);
+    expect(leida.currentReady).toBe(false);
+    await expect(read(userId, 2)).rejects.toBeInstanceOf(ConflictError);
+    expect((await readComienzoProfile(app, userId))?.classesAtLastRead).toBe(5);
+
+    await attend(userId, 2);
+    const abierta = await state(userId);
+    expect(abierta.current).toBe(2);
+    expect(abierta.currentReady).toBe(true);
+  });
+
+  it("r: sin fila en member_profiles, leer la I la crea con el gimnasio de El Templo", async () => {
+    const userId = await paidMember(0);
+    expect(await readComienzoProfile(app, userId)).toBeNull();
+    await read(userId, 1);
+    const row = await readComienzoProfile(app, userId);
+    expect(row?.tenantId).toBe(TENANT_TEMPLO);
+    expect(row?.readCount).toBe(1);
+  });
+
+  it("s: skipMusculos solo cambia la V (DP-6)", async () => {
+    const enLaV = await readyAt(4);
+    const trasLaV = await read(enLaV, 5, true);
+    expect(trasLaV.readCount).toBe(6);
+    expect(trasLaV.current).toBe(7);
+
+    const enLaIV = await readyAt(3);
+    const trasLaIV = await read(enLaIV, 4, true);
+    expect(trasLaIV.readCount).toBe(4);
+  });
+
+  it("t: la VII da +20 una sola vez y el saldo sube 20", async () => {
+    const userId = await readyAt(6);
+    const spy = vi.spyOn(AuraService.prototype, "awardInTransaction");
+    const s = await read(userId, 7);
+    expect(s.completed).toBe(true);
+    expect(s.current).toBeNull();
+    expect(
+      (await readComienzoProfile(app, userId))?.completedAt,
+    ).not.toBeNull();
+    expect(await readComienzoLedger(app, userId)).toEqual([
+      { amount: 20, referenceType: "comienzo", referenceId: userId },
+    ]);
+    expect(await readAuraBalance(app, userId)).toBe(20);
+
+    const otraVez = await read(userId, 7);
+    expect(otraVez).toEqual(s);
+    expect(await readComienzoLedger(app, userId)).toHaveLength(1);
+    expect(await readAuraBalance(app, userId)).toBe(20);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("u: dos lecturas de la VII a la vez → una sola fila, +20 y 7 leídas", async () => {
+    const userId = await readyAt(6);
+    const spy = vi.spyOn(AuraService.prototype, "awardInTransaction");
+    const results = await Promise.allSettled([
+      read(userId, 7),
+      read(userId, 7),
+    ]);
+    expect(results.some((r) => r.status === "fulfilled")).toBe(true);
+    expect(await readComienzoLedger(app, userId)).toHaveLength(1);
+    expect(await readAuraBalance(app, userId)).toBe(20);
+    expect((await readComienzoProfile(app, userId))?.readCount).toBe(7);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("v: sin templo-gamification la VII completa y no escribe en el ledger", async () => {
+    const userId = await readyAt(6);
+    await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", false);
+    const s = await read(userId, 7);
+    expect(s.completed).toBe(true);
+    expect(s.auraAmount).toBeNull();
+    expect(await readComienzoLedger(app, userId)).toHaveLength(0);
+    expect(await readAuraBalance(app, userId)).toBe(0);
+  });
+
+  it("w: si el Aura falla con otro error no se guarda nada y la VII se puede releer", async () => {
+    const userId = await readyAt(6);
+    vi.spyOn(AuraService.prototype, "awardInTransaction").mockRejectedValueOnce(
+      new Error("falla"),
+    );
+    await expect(read(userId, 7)).rejects.toThrow("falla");
+    const row = await readComienzoProfile(app, userId);
+    expect(row?.readCount).toBe(6);
+    expect(row?.completedAt).toBeNull();
+    expect(await readComienzoLedger(app, userId)).toHaveLength(0);
+
+    const s = await read(userId, 7);
+    expect(s.completed).toBe(true);
+    expect(await readComienzoLedger(app, userId)).toHaveLength(1);
+    expect(await readAuraBalance(app, userId)).toBe(20);
+  });
+
+  it("x: un rol que no es member → NotFoundError y sin fila nueva", async () => {
+    const userId = await seedUser(app, branchId, { role: "coach" });
+    await seedSubscription(app, {
+      userId,
+      planId,
+      branchId,
+      startDate: today,
+    });
+    await expect(
+      markComienzoSectionRead(
+        app.db,
+        COMIENZO_CTX,
+        viewerOf(userId, "coach"),
+        1,
+        { skipMusculos: false },
+      ),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(await readComienzoProfile(app, userId)).toBeNull();
+  });
+
+  it("y: el cierre falla antes de terminar y se marca una sola vez", async () => {
+    const enCurso = await readyAt(3);
+    await expect(
+      markComienzoClosed(app.db, COMIENZO_CTX, viewerOf(enCurso)),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect((await readComienzoProfile(app, enCurso))?.closedAt).toBeNull();
+
+    const terminado = await paidMember(20);
+    await seedComienzoProfile(app, terminado, {
+      readCount: 7,
+      classesAtLastRead: 6,
+      completedAt: new Date(),
+    });
+    const primero = new Date(Date.now() - 3_600_000);
+    const s = await markComienzoClosed(
+      app.db,
+      COMIENZO_CTX,
+      viewerOf(terminado),
+      primero,
+    );
+    expect(s.closed).toBe(true);
+    const marca = (await readComienzoProfile(app, terminado))?.closedAt;
+    expect(marca?.getTime()).toBe(Math.floor(primero.getTime() / 1000) * 1000);
+
+    await markComienzoClosed(
+      app.db,
+      COMIENZO_CTX,
+      viewerOf(terminado),
+      new Date(),
+    );
+    expect((await readComienzoProfile(app, terminado))?.closedAt).toEqual(
+      marca,
+    );
+  });
+
+  it("z: el candado del ledger solo: un premio anterior no rompe la VII", async () => {
+    const userId = await readyAt(6);
+    await seedComienzoLedgerRow(app, userId, 20);
+    const s = await read(userId, 7);
+    expect(s.completed).toBe(true);
+    const row = await readComienzoProfile(app, userId);
+    expect(row?.readCount).toBe(7);
+    expect(row?.completedAt).not.toBeNull();
+    expect(await readComienzoLedger(app, userId)).toHaveLength(1);
   });
 });

@@ -19,26 +19,35 @@
 // Privacidad: el alumno sale SIEMPRE del token (`ComienzoViewer`). Nunca se lee ni se escribe el
 // avance de otra persona. Todas las consultas llevan `tenantWhere` literal.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
 import { AURA_AMOUNTS } from "../aura/amounts";
+import { AuraService } from "../aura/service";
 import {
   countClassesSinceStart,
   loadFirstStartDates,
   loadTrialBookingRows,
   trialSlotKey,
 } from "../accionables/member-start";
+import { ConflictError, NotFoundError } from "../shared/errors";
 import { isModuleEnabled } from "../shared/module-flags";
-import { tenantWhere, type TenantContext } from "../shared/tenant";
+import { isDuplicateKeyError } from "../shared/sql-errors";
+import {
+  tenantValues,
+  tenantWhere,
+  type TenantContext,
+} from "../shared/tenant";
 import {
   COMIENZO_SECTION_COUNT,
+  decideComienzoRead,
   isComienzoEligible,
   resolveComienzoProgress,
 } from "./rules";
 import { loadComienzoDesde } from "./settings";
 import {
+  COMIENZO_AURA_REFERENCE,
   COMIENZO_NOT_ELIGIBLE,
   type ComienzoState,
   type ComienzoViewer,
@@ -160,4 +169,142 @@ export async function getComienzoState(
     closed: facts.closedAt !== null,
     auraAmount: facts.gamification ? AURA_AMOUNTS.comienzo : null,
   };
+}
+
+/**
+ * El alumno termina de leer la sección `section`. El servidor decide (T-222.1-07): una sección ya
+ * leída no escribe, una adelantada o todavía cerrada da `ConflictError` sin tocar nada, y la
+ * pendiente abierta avanza.
+ *
+ * Las clases se cuentan FUERA de la transacción (la consulta no necesita el candado). Adentro: se
+ * asegura la fila de `member_profiles`, se la relee con `FOR UPDATE` y se decide con lo leído, así
+ * dos lecturas a la vez de la misma sección se serializan y la segunda ve `already-read`.
+ *
+ * Al completar la VII y con `templo-gamification` prendido, el +20 nace en la MISMA transacción
+ * (DP-5). Tiene dos defensas independientes: la fila bloqueada (la segunda lectura no premia) y el
+ * UNIQUE del ledger (`reference_id` = alumno). Una clave duplicada se toma y se sigue (un premio
+ * anterior quedó en el libro); cualquier otro error se propaga y deshace todo.
+ *
+ * @throws NotFoundError si el alumno no tiene El comienzo; ConflictError si la sección no está abierta.
+ */
+export async function markComienzoSectionRead(
+  db: DbInstance,
+  ctx: TenantContext,
+  viewer: ComienzoViewer,
+  section: number,
+  opts: { skipMusculos: boolean },
+  log?: FastifyBaseLogger,
+  now: Date = new Date(),
+): Promise<ComienzoState> {
+  const facts = await loadComienzoFacts(db, ctx, viewer, log);
+  if (facts === null) {
+    throw new NotFoundError("El comienzo no está disponible para esta cuenta");
+  }
+  const { userId } = viewer;
+  const completedAt = toSecond(now);
+
+  await db.transaction(async (tx) => {
+    // Sin mirar `affectedRows` (mysql2 usa FOUND_ROWS). Toma el candado de la fila.
+    await tx
+      .insert(schema.memberProfiles)
+      .values(tenantValues(ctx, { userId }))
+      .onDuplicateKeyUpdate({ set: { userId } });
+
+    const [row] = await tx
+      .select({
+        readCount: schema.memberProfiles.comienzoReadCount,
+        classesAtLastRead: schema.memberProfiles.comienzoClassesAtLastRead,
+      })
+      .from(schema.memberProfiles)
+      .where(
+        and(
+          tenantWhere(schema.memberProfiles, ctx),
+          eq(schema.memberProfiles.userId, userId),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!row) {
+      throw new Error("No se pudo asegurar la fila de member_profiles");
+    }
+
+    const progress = resolveComienzoProgress({
+      readCount: row.readCount,
+      classesAtLastRead: row.classesAtLastRead,
+      classesNow: facts.classes,
+    });
+    const decision = decideComienzoRead(progress, section, opts.skipMusculos);
+    if (decision.kind === "already-read") return;
+    if (decision.kind === "ahead" || decision.kind === "locked") {
+      throw new ConflictError("Esa sección todavía no está habilitada");
+    }
+
+    await tx
+      .update(schema.memberProfiles)
+      .set({
+        comienzoReadCount: decision.newReadCount,
+        comienzoClassesAtLastRead: facts.classes,
+        ...(decision.completes ? { comienzoCompletedAt: completedAt } : {}),
+      })
+      .where(
+        and(
+          tenantWhere(schema.memberProfiles, ctx),
+          eq(schema.memberProfiles.userId, userId),
+        ),
+      );
+
+    if (decision.completes && facts.gamification) {
+      try {
+        await new AuraService(db).awardInTransaction(tx, ctx, {
+          userId,
+          sourceType: "comienzo",
+          referenceType: COMIENZO_AURA_REFERENCE,
+          referenceId: userId,
+          amount: AURA_AMOUNTS.comienzo,
+          description: "Terminaste El comienzo",
+        });
+      } catch (err: unknown) {
+        const { isDuplicate } = isDuplicateKeyError(err);
+        if (!isDuplicate) throw err;
+        log?.info(
+          { userId },
+          "El Aura de El comienzo ya estaba en el libro: se sigue sin acreditar de nuevo",
+        );
+      }
+    }
+  });
+
+  return getComienzoState(db, ctx, viewer, log);
+}
+
+/**
+ * El alumno vio el cierre: la tarjeta deja de dibujarse (D-07). Se estampa una sola vez; un
+ * segundo cierre no pisa la marca.
+ *
+ * @throws NotFoundError si no tiene El comienzo; ConflictError si todavía no terminó.
+ */
+export async function markComienzoClosed(
+  db: DbInstance,
+  ctx: TenantContext,
+  viewer: ComienzoViewer,
+  now: Date = new Date(),
+): Promise<ComienzoState> {
+  const facts = await loadComienzoFacts(db, ctx, viewer);
+  if (facts === null) {
+    throw new NotFoundError("El comienzo no está disponible para esta cuenta");
+  }
+  if (facts.readCount < COMIENZO_SECTION_COUNT) {
+    throw new ConflictError("El comienzo todavía no está terminado");
+  }
+  await db
+    .update(schema.memberProfiles)
+    .set({ comienzoClosedAt: toSecond(now) })
+    .where(
+      and(
+        tenantWhere(schema.memberProfiles, ctx),
+        eq(schema.memberProfiles.userId, viewer.userId),
+        isNull(schema.memberProfiles.comienzoClosedAt),
+      ),
+    );
+  return getComienzoState(db, ctx, viewer);
 }
