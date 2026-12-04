@@ -88,7 +88,8 @@
   .comienzo-card { position: relative; overflow: hidden; padding: 14px 16px 16px; border-radius: 20px; color: #f0e6d6;
     background: linear-gradient(180deg, rgba(140,80,50,.95), rgba(110,60,36,.96)), url(../../../el-templo-app/public/bars-open.webp) center / cover;
     box-shadow: 0 8px 22px rgba(110,60,36,.28); }
-  .comienzo-card h2.comienzo-card__kick { margin: 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 13px; line-height: 1; letter-spacing: .16em; text-transform: uppercase; color: #f0e6d6; }
+  /* 222.1-11: 16 px, bajado 20 px para quedar debajo de la etiqueta del Aura (no cabe al lado) */
+  .comienzo-card h2.comienzo-card__kick { margin: 20px 0 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 16px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: #f0e6d6; }
   .comienzo-card__subt { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; color: #f0e6d6; }
   .comienzo-card__tag { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 3px; padding: 7px 12px 8px 14px; border-bottom-left-radius: 14px; background: linear-gradient(135deg, #f6e5ad, #e3c063); color: #5a4410; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 15px; line-height: 1; box-shadow: inset 1px -1px 0 rgba(255,255,255,.6), -1px 1px 6px rgba(40,20,5,.35); }
   .comienzo-card__tag .mi { font-size: 16px; }
@@ -149,7 +150,8 @@
   .guia-page--noche .story-slide__paragraph { color: #f2ede5; } .guia-page--dia .story-slide__paragraph { color: #3d3732; }
   /* q-btn unelevated no-caps con la clase .story-cta */
   .story-cta { display: inline-flex; align-items: center; justify-content: center; border: 0; font-family: 'Nunito Sans', sans-serif; font-weight: 700; font-size: 19px; line-height: 1.715em; border-radius: 26px; padding: 12px 32px; min-height: 2.572em; background: #96593a; color: #f2ede5; text-transform: none; }
-  .guia-page__tap-hint { flex-direction: row; align-items: center; justify-content: center; gap: 2px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; width: fit-content; margin: 20px auto 14px; padding: 6px 12px; border-radius: 999px; background: #2c2318; color: #f0e6d6; }
+  .guia-page__tap-hint { flex-direction: row; align-items: center; justify-content: flex-end; gap: 2px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; width: fit-content; margin: 20px 0 14px auto; padding: 6px 12px; border-radius: 999px; background: #2c2318; color: #f0e6d6; }
+  .guia-page--dia .guia-page__tap-hint { justify-content: center; margin-left: auto; margin-right: auto; }
   .guia-page__tap-hint .mi { font-size: 20px; letter-spacing: normal; }
 
   /* ══════════ GuiaHomePage.vue (El Oráculo) ══════════ */
@@ -165,13 +167,16 @@
   .guia-home__txt { display: -webkit-box; margin: 8px 0 0; overflow: hidden; font-family: 'Geologica', sans-serif; font-size: 14.5px; line-height: 1.45; color: #5f584d; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .guia-home__txt--dark { color: #c9bba6; }
   .guia-home__grow { flex: 1; min-height: 8px; }
-  .guia-home__cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; align-self: flex-start; justify-content: center; flex: none; min-height: 46px; padding: 0 20px; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(126,69,41,.45), inset 0 1px 0 rgba(255,255,255,.18); }
-  .guia-home__card--comienzo { flex: 0 0 auto; }
-  .guia-home__in--comienzo { height: auto; }
+  .guia-home__cta { position: relative; overflow: hidden; border: 0; display: inline-flex; align-items: center; align-self: flex-start; justify-content: center; flex: none; min-height: 46px; padding: 0 20px; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(126,69,41,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+  /* 222.1-11: la tarjeta oscura «El método» crece con su índice y no es un botón entero (cursor: default) */
+  .guia-home__card--guia { flex: 0 0 auto; cursor: default; }
+  .guia-home__in--guia { height: auto; }
+  .guia-home__in--guia .guia-home__cta { margin-top: 16px; }
+  h2.guia-home__ttl, p.guia-home__txt { margin-bottom: 0; }
   .guia-home__list { display: flex; flex-direction: column; margin: 12px 0 0; padding: 0; list-style: none; }
-  .guia-home__li + .guia-home__li { border-top: 1px solid var(--line); }
-  .guia-home__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: transparent; color: var(--ink); font-family: 'Geologica', sans-serif; font-size: 15px; text-align: left; }
-  .guia-home__roman { flex: none; min-width: 34px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; letter-spacing: .04em; color: #96593a; }
+  .guia-home__li + .guia-home__li { border-top: 1px solid rgba(240,230,214,.18); }
+  .guia-home__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: transparent; color: #f0e6d6; font-family: 'Geologica', sans-serif; font-size: 15px; text-align: left; }
+  .guia-home__roman { flex: none; min-width: 34px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; letter-spacing: .04em; color: #e3c9a8; }
   .guia-home__row-ttl { flex: 1; min-width: 0; }
   .guia-home__fig { position: absolute; top: 14px; right: -30px; z-index: 1; pointer-events: none; }
   .guia-home__fig svg { display: block; overflow: visible; }
@@ -319,30 +324,37 @@ const STEPS = [
   ['Tu app', 'Reservar, dar el presente y el registro del día.'],
   ['Cómo es una clase', 'Una hora, cuatro bloques.'],
   ['Tu semana', 'Por qué cada día y cada semana entrenás algo distinto.'],
-  ['Las rutas', 'Siempre hay una versión del ejercicio que podés hacer.'],
+  ['Niveles y rutas', 'Cómo se sube de nivel y la versión de cada ejercicio para vos.'],
   ['Los formatos', 'AMRAP, EMOM, Tabata: cómo se trabaja cada bloque.'],
   ['Tus músculos', 'Qué trabaja cada ejercicio.'],
   ['El Aura y la comunidad', 'Cómo se suma, el Olimpo, los encuentros y regalar Aura.'],
 ]
 const COPY = {
-  header: 'El comienzo', subtitle: 'Conceptos para entrenar en El Templo', read: 'Leer', waiting: 'Se abre después de tu próxima clase.', auraWord: 'Aura',
+  header: 'Tu camino empieza acá', subtitle: 'Conceptos para entrenar en El Templo', read: 'Leer', waiting: 'Se abre después de tu próxima clase.', auraWord: 'Aura',
   finaleKicker: 'EL TEMPLO ESTÁ EN PIE', finaleTitle: 'Ya sabés lo básico', finaleTail: 'Todo queda en el Oráculo para volver a leer.',
   stepLabel: (r) => `PASO ${r} · DE VII`, finaleAura: (n) => `Sumaste +${n} de Aura.`,
 }
-const ORACULO_COPY = { kicker: 'El comienzo', title: 'Conceptos para entrenar en El Templo', txt: 'Siete pasos cortos. Volvé a leerlos cuando quieras.' }
+const METODO_COPY = { kicker: 'El método', title: 'Cómo es entrenar en El Templo', txt: 'Siete capítulos cortos.', cta: 'Ver la guía completa' }
 const VIEWER_BACK = 'Volver'
 const TAP_HINT = 'Tocá para seguir'
+/* Capítulo IV «Niveles y rutas» (clave las-rutas) = niveles + avanzar (de Empezá acá) + las 3 de rutas. Las dos primeras solo cuentan en la barra de progreso: no se dibujan en este sketch. */
 const RUTAS = [
+  { id: 'niveles', theme: 'dia', solo: true },
+  { id: 'avanzar', theme: 'dia', solo: true },
   { id: 'comienzo-rutas-familia', theme: 'dia', kicker: 'LAS RUTAS', title: 'Cada ejercicio es parte de una ruta', body: ['Una ruta es una familia de movimientos que va de lo más simple a lo más difícil. Por ejemplo, las dominadas, los fondos, el handstand o el pistol squat.', 'En Entrenar, cada bloque dice qué ruta trabajás ese día.'] },
   { id: 'comienzo-rutas-version', theme: 'dia', kicker: 'LAS RUTAS', title: 'Siempre hay una versión que podés hacer', body: ['Cada ruta tiene escalones. Si el ejercicio del día todavía no te sale, hay una versión más simple que trabaja lo mismo: se llama regresión.', 'Hacer bien la regresión es cumplir con la ruta. No es hacer menos: es el camino para llegar.'] },
   { id: 'comienzo-rutas-profe', theme: 'noche', kicker: 'LAS RUTAS', title: 'Tu profe te muestra cuál', body: ['En clase, tu profe te indica qué versión va para vos ese día. Con el tiempo vas subiendo de escalón.'] },
 ]
+/* La guía completa (GUIA_COMPLETA): 24 láminas. Acá solo se dibuja la 8.ª, «Cada bloque tiene su porqué» (claseCierre), una cta del medio. */
+const GUIA_TOTAL = 24
+const CLASE_PORQUE = { id: 'comienzo-clase-porque', type: 'cta', theme: 'noche', tapHint: TAP_HINT, kicker: 'CADA CLASE', title: 'Cada bloque tiene su porqué', body: ['En Entrenar, cada bloque tiene un ícono de ayuda que explica para qué sirve.'], cta: { label: 'Ir a Entrenar' } }
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 /* ═══════════════ Fase 222.1 · app del alumno ═══════════════ */
 const TABS = [['Mi Templo', 'account_balance'], ['Ágora', 'groups'], ['Entrenar', null], ['Reservas', 'event_available'], ['Oráculo', 'auto_stories']]
+let PHONE_W = 390 // &w=360 en el hash: el teléfono más angosto que se usa para mirar el encabezado de Mi Templo
 function phone(on, inner, opts = {}) {
-  return `<div class="phone${opts.tall ? ' tall' : ''}">
+  return `<div class="phone${opts.tall ? ' tall' : ''}" style="--w:${PHONE_W}px">
     <div class="sb"><span>9:41</span><span><i class="mi">signal_cellular_alt</i><i class="mi">wifi</i><i class="mi">battery_full</i></span></div>
     <div class="appbar"><img class="lg" src="../../../el-templo-app/public/icons/icon-48.webp" alt="" /><img class="tt" src="../../../el-templo-app/public/icons/el-templo-title.png" alt="El Templo" /><span class="grow"></span><span class="ib"><i class="mi">notifications_none</i></span><span class="ib"><i class="mi">person</i></span></div>
     <div class="pg${opts.bg === false ? '' : ' bg'}">${inner}</div>
@@ -386,22 +398,25 @@ const ST = {
   fin: { eligible: true, readCount: 7, current: null, currentReady: false, completed: true, closed: false, auraAmount: 20 },
 }
 
-/* Visor de la Guía en modo sección (?seccion=las-rutas) */
-function visor(index) {
-  const slides = RUTAS, s = slides[index], dia = s.theme === 'dia'
-  const last = index === slides.length - 1
-  const segs = slides.map((_, i) => `<div class="story-progress__segment${i < index ? ' story-progress__segment--done' : ''}${i === index ? ' story-progress__segment--active' : ''}"></div>`).join('')
+/* Visor de la Guía (GuiaPage.vue): `slides` = las del capítulo (modo `?seccion=`) o `total` láminas de la guía completa */
+function visor(s, index, total, sectionMode) {
+  const dia = s.theme === 'dia'
+  const last = index === total - 1
+  const isCta = s.type === 'cta'
+  const sectionEnd = sectionMode && last && !isCta // guia-tap.ts: isSectionEnd
+  const canTap = !sectionEnd && !(isCta && last) // guia-tap.ts: canTapAdvance
+  const segs = Array.from({ length: total }, (_, i) => `<div class="story-progress__segment${i < index ? ' story-progress__segment--done' : ''}${i === index ? ' story-progress__segment--active' : ''}"></div>`).join('')
   const veilDia = 'linear-gradient(180deg, rgba(242,236,226,0.25) 0%, rgba(242,236,226,0.45) 100%)'
   const veilNoche = 'linear-gradient(180deg, rgba(20,18,16,0.87) 0%, rgba(20,18,16,0.78) 42%, rgba(26,23,20,0.55) 68%, rgba(33,30,27,0.4) 100%)'
   const title = s.title.split(' ').map((w) => `<span class="story-slide__word">${w}&nbsp;</span>`).join('')
   const body = s.body.map((p) => `<p class="story-slide__paragraph">${esc(p)}</p>`).join('')
-  const bottom = last
-    ? `<div class="guia-page__bottom"><button class="story-cta">${VIEWER_BACK}</button></div>`
-    : `<div class="guia-page__bottom guia-page__tap-hint"><span>${TAP_HINT}</span><i class="mi">chevron_right</i></div>`
+  const hint = s.tapHint !== false && canTap ? `<div class="guia-page__bottom guia-page__tap-hint"><span>${TAP_HINT}</span><i class="mi">chevron_right</i></div>` : ''
+  const back = sectionEnd ? `<div class="guia-page__bottom"><button class="story-cta">${VIEWER_BACK}</button></div>` : ''
+  const cta = isCta ? `<div class="guia-page__bottom"><button class="story-cta">${s.cta.label}</button></div>` : ''
   return `<div class="guia-page guia-page--${s.theme}"><div class="guia-page__scene">
     <div class="guia-page__veil" style="background-image:${dia ? veilDia : veilNoche}"></div>
     <div class="guia-page__header"><div class="story-progress story-progress--${dia ? 'story-light' : 'story-dark'}">${segs}</div></div>
-    <div class="guia-page__content"><div class="guia-page__panel"><div class="guia-page__top"><p class="story-slide__kicker">${s.kicker}</p><h1 class="story-slide__title">${title}</h1></div><div class="guia-page__body">${body}</div></div>${bottom}</div>
+    <div class="guia-page__content"><div class="guia-page__panel"><div class="guia-page__top"><p class="story-slide__kicker">${s.kicker}</p><h1 class="story-slide__title">${title}</h1></div><div class="guia-page__body">${body}</div></div>${hint}${back}${cta}</div>
   </div></div>`
 }
 
@@ -413,9 +428,8 @@ function oraculo() {
       <p class="tp-kicker">Tu plan</p>
       <ol class="tp-tl"><li class="tp-node"><span class="tp-mk"><i class="mi">fiber_manual_record</i></span><div><div class="tp-now-name">Calistenia 3x</div><div class="tp-meta">3 clases por semana</div><div class="tp-meta">Del 12 nov al 12 dic · quedan 8 días</div><div class="tp-bar"><i style="width:27%"></i></div></div></li></ol>
       <div class="tp-actions"><button class="oraculo-plan__btn">Ver planes</button></div></div></div>
-    <button class="guia-home__card guia-home__card--guia"><span class="guia-home__in"><span class="guia-home__kicker guia-home__kicker--dark">Empezá acá</span><span class="guia-home__ttl">Cómo es entrenar en El Templo</span><span class="guia-home__txt guia-home__txt--dark">Tu semana, las clases, los niveles. 7 historias cortas.</span><span class="guia-home__grow"></span><span class="guia-home__cta">Ver la guía</span></span></button>
+    <section class="guia-home__card guia-home__card--guia"><div class="guia-home__in guia-home__in--guia"><span class="guia-home__kicker guia-home__kicker--dark">${METODO_COPY.kicker}</span><h2 class="guia-home__ttl">${METODO_COPY.title}</h2><p class="guia-home__txt guia-home__txt--dark">${METODO_COPY.txt}</p><ul class="guia-home__list">${sections}</ul><button class="guia-home__cta">${METODO_COPY.cta}</button></div></section>
     <button class="guia-home__card guia-home__card--cuerpo"><span class="guia-home__fig" id="fig-host"></span><span class="guia-home__in guia-home__in--cuerpo"><span class="guia-home__kicker">Tus músculos</span><span class="guia-home__ttl">Qué trabaja cada ejercicio</span><span class="guia-home__txt">Tocá un músculo: qué hace y en qué ejercicios lo usás.</span><span class="guia-home__grow"></span><span class="guia-home__cta">Explorar</span></span></button>
-    <section class="guia-home__card guia-home__card--comienzo"><div class="guia-home__in guia-home__in--comienzo"><span class="guia-home__kicker">${ORACULO_COPY.kicker}</span><h2 class="guia-home__ttl">${ORACULO_COPY.title}</h2><p class="guia-home__txt">${ORACULO_COPY.txt}</p><ul class="guia-home__list">${sections}</ul></div></section>
   </div></div>`
 }
 /* BodyFigure.vue (side="front", height 380, HUB_ROLES): geometría real de anatomia.json, relieves de _brand.scss */
@@ -473,7 +487,7 @@ const M = {
 const BLOCKS = [
   { key: 'prueba', rows: [['lucia', '27 años · nunca entrenó en serio · le falta tiempo · puede 3 días por semana']] },
   { key: 'celebrar', rows: [['martin', '🎂 cumple 34 hoy'], ['sofia', '🎉 6 meses en El Templo']] },
-  { key: 'nuevo', rows: [['juan', 'día 12 · 4.ª clase · El comienzo 3 de 7'], ['camila', 'día 5 · 2.ª clase']] },
+  { key: 'nuevo', rows: [['juan', 'día 12 · 4.ª clase · Guía 3 de 7'], ['camila', 'día 5 · 2.ª clase']] },
   { key: 'vuelve', rows: [['nicolas', 'volvió después de 18 días']] },
   { key: 'molestia', rows: [['juan', 'molestia moderada en hombros (hoy)'], ['valentina', 'poca energía (hoy) · durmió mal (hoy)']] },
   { key: 'resto', rows: [['federico', null], ['agustina', null], ['tomas', null], ['brenda', null]] },
@@ -563,20 +577,22 @@ const SCREENS = [
   { id: 'lista-grupos', grp: 'a', label: 'La lista de la clase por grupos', t: 'La lista de la clase, por grupos', f: 'SlotDetailDialog.vue · AccionableGroup.vue · MemberTags.vue · accionables-view.ts', sub: 'Hoy, viernes 4 de diciembre, 19:00. Juan está en «Nuevo» y en «Molestia o mal día» y sale en los dos. Lo que no es de la lista (editar actividad, buscar alumno, sesión de prueba) queda resumido.', w: 1280, view: (o) => claseDialog(false, o.real) },
   { id: 'lista-ocultas', grp: 'a', label: 'Con las viñetas ocultas', t: 'La misma lista con «Ocultar viñetas» apretado', f: 'SlotDetailDialog.vue · AccionableGroup.vue', sub: 'Queda el título, el contador y la línea de contexto de cada grupo. El botón pasa a «Mostrar viñetas».', w: 1280, view: (o) => claseDialog(true, o.real) },
   { id: 'config-textos', grp: 'a', label: 'Configuración → Accionables del profe', t: 'Configuración → Accionables del profe', f: 'AccionablesTextosPage.vue · AccionableTextEditor.vue', sub: 'Arriba, un grupo en edición («Editado», con cambios sin guardar). Abajo, uno con el texto original: los dos botones apagados.', w: 1280, view: () => configTextos() },
-  { id: 'comienzo-listo', grp: 'b', label: 'El comienzo · recién pagó (I)', t: 'Mi Templo · recién pagó: paso I listo', f: 'ComienzoCard.vue · MiTemplo.vue · comienzo-view.ts', sub: 'Pagó hace 9 días y todavía no leyó nada. La primera columna está dorada y «Leer» abre «Tu app».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo1, MT)) },
-  { id: 'comienzo-paso4', grp: 'b', label: 'El comienzo · paso IV listo', t: 'Mi Templo · paso IV listo', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó I, II y III. Hizo otra clase: la cuarta columna se enciende y «Leer» abre «Las rutas».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo4, MT)) },
-  { id: 'comienzo-espera', grp: 'b', label: 'El comienzo · esperando la próxima clase', t: 'Mi Templo · esperando la próxima clase', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó hasta la IV. La V sigue con candado hasta que dé el presente en otra clase: sin botón.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.espera, MT)) },
-  { id: 'comienzo-terminado', grp: 'b', label: 'El comienzo · terminado', t: 'Mi Templo · terminado: las siete leídas', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'El cierre que se ve una sola vez: la etiqueta del Aura con el tilde y «Sumaste +20 de Aura.». Al abrir otra vez Mi Templo la tarjeta ya no está.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.fin, MT)) },
-  { id: 'visor-lamina', grp: 'b', label: 'Visor · lámina de día (IV)', t: 'El visor de la Guía en modo sección · lámina de día', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Sección IV «Las rutas», lámina 2 de 3. Igual que Empezá acá: panel blanco, barra de progreso y «Tocá para seguir».', w: 390, view: () => phone('Oráculo', visor(1), { bg: false }) },
-  { id: 'visor-ultima', grp: 'b', label: 'Visor · última lámina (Volver)', t: 'El visor de la Guía en modo sección · última lámina', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Lámina 3 de 3, de noche. No hay «Tocá para seguir» ni «Siguiente»: el botón «Volver» devuelve a la pantalla desde la que se abrió.', w: 390, view: () => phone('Oráculo', visor(2), { bg: false }) },
-  { id: 'oraculo', grp: 'b', label: 'El Oráculo · tarjeta nueva', t: 'El Oráculo · la tarjeta «El comienzo»', f: 'GuiaHomePage.vue', sub: 'La tarjeta nueva va al final, debajo de «Tu plan», «Empezá acá» y «Tus músculos», con el índice de las siete secciones (cada fila abre la suya). La pantalla está estirada para verla entera: en el teléfono se desliza.', w: 390, view: () => phone('Oráculo', oraculo(), { tall: true }) },
+  { id: 'comienzo-listo', grp: 'b', label: 'Tu camino empieza acá · recién pagó (I)', t: 'Mi Templo · recién pagó: paso I listo', f: 'ComienzoCard.vue · MiTemplo.vue · comienzo-view.ts', sub: 'Pagó hace 9 días y todavía no leyó nada. El encabezado «Tu camino empieza acá» va debajo de la etiqueta del Aura. La primera columna está dorada y «Leer» abre «Tu app».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo1, MT)) },
+  { id: 'comienzo-paso4', grp: 'b', label: 'Tu camino empieza acá · paso IV listo', t: 'Mi Templo · paso IV listo', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó I, II y III. Hizo otra clase: la cuarta columna se enciende y «Leer» abre «Niveles y rutas».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo4, MT)) },
+  { id: 'comienzo-espera', grp: 'b', label: 'Tu camino empieza acá · esperando la próxima clase', t: 'Mi Templo · esperando la próxima clase', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó hasta la IV. La V sigue con candado hasta que dé el presente en otra clase: sin botón.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.espera, MT)) },
+  { id: 'comienzo-terminado', grp: 'b', label: 'Tu camino empieza acá · terminado', t: 'Mi Templo · terminado: las siete leídas', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'El cierre que se ve una sola vez: la etiqueta del Aura con el tilde y «Sumaste +20 de Aura.». Al abrir otra vez Mi Templo la tarjeta ya no está.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.fin, MT)) },
+  { id: 'visor-guia', grp: 'b', label: 'Visor · guía completa (cta del medio)', t: 'El visor de la guía completa · una cta del medio', f: 'GuiaPage.vue (ruta guia, sin ?seccion=) · guia-tap.ts', sub: 'Lámina 8 de 24: «Cada bloque tiene su porqué» no es la última, así que muestra «Tocá para seguir» además del botón «Ir a Entrenar» (el botón sigue andando, tocar la pantalla pasa a la siguiente).', w: 390, view: () => phone('Oráculo', visor(CLASE_PORQUE, 7, GUIA_TOTAL, false), { bg: false }) },
+  { id: 'visor-lamina', grp: 'b', label: 'Visor · lámina de día (IV)', t: 'El visor de la guía en modo capítulo · lámina de día', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Capítulo IV «Niveles y rutas», lámina 4 de 5 (niveles, avanzar y las 3 de rutas). Panel blanco, barra de progreso y «Tocá para seguir».', w: 390, view: () => phone('Oráculo', visor(RUTAS[3], 3, RUTAS.length, true), { bg: false }) },
+  { id: 'visor-ultima', grp: 'b', label: 'Visor · última lámina (Volver)', t: 'El visor de la guía en modo capítulo · última lámina', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Lámina 5 de 5, de noche. No hay «Tocá para seguir» ni «Siguiente»: el botón «Volver» devuelve a la pantalla desde la que se abrió.', w: 390, view: () => phone('Oráculo', visor(RUTAS[4], 4, RUTAS.length, true), { bg: false }) },
+  { id: 'oraculo', grp: 'b', label: 'El Oráculo · tarjeta «El método»', t: 'El Oráculo · la tarjeta «El método»', f: 'GuiaHomePage.vue', sub: 'La tarjeta oscura con la foto pasa a ser «El método»: el índice de los siete capítulos (cada fila abre el suyo) y «Ver la guía completa». Ya no hay cuarta tarjeta. «Tus músculos» sigue igual. La pantalla está estirada para verla entera: en el teléfono se desliza.', w: 390, view: () => phone('Oráculo', oraculo(), { tall: true }) },
 ]
 
 function render() {
   const h = new URLSearchParams(location.hash.slice(1))
   const cur = SCREENS.find((s) => s.id === h.get('p')) || SCREENS[0]
+  PHONE_W = h.get('w') === '360' ? 360 : 390
   document.body.classList.toggle('cap', h.get('cap') === '1')
-  const link = (s) => `<a href="#p=${s.id}${h.get('cap') === '1' ? '&cap=1' : ''}" class="${s.id === cur.id ? 'on' : ''}">${s.label}</a>`
+  const link = (s) => `<a href="#p=${s.id}${h.get('cap') === '1' ? '&cap=1' : ''}${h.get('w') ? `&w=${h.get('w')}` : ''}" class="${s.id === cur.id ? 'on' : ''}">${s.label}</a>`
   document.getElementById('nav').innerHTML =
     `<div class="row"><span class="lbl">Fase 222 · admin del profe</span>${SCREENS.filter((s) => s.grp === 'a').map(link).join('')}</div>` +
     `<div class="row"><span class="lbl">Fase 222.1 · app del alumno</span>${SCREENS.filter((s) => s.grp === 'b').map(link).join('')}</div>`
@@ -587,7 +603,7 @@ function render() {
 window.addEventListener('hashchange', render)
 const ready = () => document.fonts && document.fonts.ready ? document.fonts.ready.then(render) : render()
 render(); ready()
-document.getElementById('notes').innerHTML = '<p><b>Qué es:</b> una vista fiel de lo ya programado en las fases 222 y 222.1, sin propuestas nuevas. Cada pantalla copia la estructura, las clases y el CSS de su <code>.vue</code>; los textos salen de los archivos de datos reales. Lo que rodea a lo nuevo (la grilla de Horarios, la tarjeta de hoy, el encuentro, la barra de la app) está resumido.</p><p>Con <code>&amp;alto=real</code> en el hash, la lista de la clase muestra el alto real del diálogo (400 px con scroll interno).</p>'
+document.getElementById('notes').innerHTML = '<p><b>Qué es:</b> una vista fiel de lo ya programado en las fases 222 y 222.1, sin propuestas nuevas. Cada pantalla copia la estructura, las clases y el CSS de su <code>.vue</code>; los textos salen de los archivos de datos reales. Lo que rodea a lo nuevo (la grilla de Horarios, la tarjeta de hoy, el encuentro, la barra de la app) está resumido.</p><p>Con <code>&amp;alto=real</code> en el hash, la lista de la clase muestra el alto real del diálogo (400 px con scroll interno). Con <code>&amp;w=360</code> el teléfono mide 360 px en lugar de 390.</p>'
 </script>
 </body>
 </html>

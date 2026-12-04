@@ -50,7 +50,7 @@ window.ACCIONABLES = {
    },
    {
     "lead": "Al terminar",
-    "body": "recordale que en la app tiene \"El comienzo\" para seguir aprendiendo."
+    "body": "recordale que en la app tiene la guía \"Tu camino empieza acá\" para seguir aprendiendo."
    }
   ]
  },
