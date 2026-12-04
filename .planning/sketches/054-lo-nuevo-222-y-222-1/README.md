@@ -31,7 +31,7 @@ El estado se lee de `location.hash`: `#p=<pantalla>`. Con `&cap=1` se esconde el
 | `planes-vigente` | Lo mismo con un plan vigente y la próxima ya cargada (la línea de tiempo, sin botón de WhatsApp) | ídem |
 | `oraculo` | El Oráculo con la tarjeta oscura «El método» (índice I a VII y «Ver la guía completa»), sin cuarta tarjeta; el título va en dos renglones y la frase de apoyo es «Conceptos para entrenar en El Templo» | `el-templo-app/src/modules/anatomy/pages/GuiaHomePage.vue`, `COMIENZO_METODO_COPY` |
 
-Textos: admin desde `el-templo-api/src/modules/accionables/texts.ts` (por defecto) y `rules.ts` (el detalle de cada alumno: «día 12 · 4.ª clase · Guía 3 de 7», «volvió después de 18 días», etc.); app desde `comienzo-content.ts`, `comienzo-sections.ts` y `comienzo-view.ts`.
+Textos: admin desde `el-templo-api/src/modules/accionables/texts.ts` (por defecto) y `rules.ts` (el detalle de cada alumno: «día 12 · 4.ª clase · Tu camino 3/7 · último: Tu semana» (o «… · Tu camino completo ✓» y «… · Tu camino 0/7»), «volvió después de 18 días», etc.); app desde `comienzo-content.ts`, `comienzo-sections.ts` y `comienzo-view.ts`.
 
 Datos de ejemplo: viernes 4 de diciembre de 2026, clase de las 19:00 en Mario Bravo, alumnos con nombre de pila e inicial. Juan P. está en «Nuevo» y en «Molestia o mal día» y sale en los dos. «Molestia o mal día» se ve porque el que mira es profe o dueño.
 
@@ -85,3 +85,7 @@ Texto del encabezado «TU CAMINO EMPIEZA ACÁ» (Cinzel 700, 15 px, tracking 0,0
 | 390 | terminado | 358 × 276,5 | 16–233, 217 | 277–358, 80,7 × 31 | 44,3 | 1 |
 
 A 16 px el texto mide 231,4 px con tracking 0,04em: con la tilde a 360 px solo sobraba el ancho si la etiqueta bajaba a unos 74 px (relleno de 8 px, tilde de 14), sin margen. Probado: 16 px / 0,04em / relleno 14-12: 2 líneas; 16 px / 0,04em / relleno 10-8 y tilde de 14: 2 líneas (falta 0,4 px); 15 px / 0,04em con el relleno de antes (14-12): entra con 0,3 px de sobra; 15 px / 0,06em y relleno 12-10: 2 líneas. Se eligió 15 px / 0,04em con relleno 10-10 en la etiqueta: sobran 8,3 px con la tilde.
+
+## Detalle de «Nuevo» en la lista de la clase (222.1-13, Chrome de Windows, fuentes reales, `lista-grupos` / `lista-ocultas`)
+
+Juan P. lleva «día 12 · 4.ª clase · Tu camino 3/7 · último: Tu semana» y Camila D. «día 21 · 9.ª clase · Tu camino completo ✓». La columna de texto de la fila mide 311 px (diálogo de 468 px): el detalle de Juan mide 326,5 px en una línea, así que **se parte en dos renglones** (alto 31,3 px contra 15,6; sobran 15,5 px: baja «semana»); el de Camila mide 252 px y entra en uno. La fila crece y no se rompe, igual que el de «Sesión de prueba» de Lucía (479,5 px, dos renglones). Un detalle con «último: Cómo es una clase» tendría unos 360 px y también se parte en dos.
