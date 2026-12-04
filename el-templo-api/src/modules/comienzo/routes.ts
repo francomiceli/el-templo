@@ -118,7 +118,7 @@ export const comienzoMemberRoutes: FastifyPluginAsync = async (fastify) => {
           userId: request.user.userId,
           role: request.user.role,
         };
-        return await markComienzoClosed(fastify.db, ctx, viewer);
+        return await markComienzoClosed(fastify.db, ctx, viewer, request.log);
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "comienzo.member.close");
       }

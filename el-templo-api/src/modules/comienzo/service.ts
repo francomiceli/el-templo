@@ -292,9 +292,10 @@ export async function markComienzoClosed(
   db: DbInstance,
   ctx: TenantContext,
   viewer: ComienzoViewer,
+  log?: FastifyBaseLogger,
   now: Date = new Date(),
 ): Promise<ComienzoState> {
-  const facts = await loadComienzoFacts(db, ctx, viewer);
+  const facts = await loadComienzoFacts(db, ctx, viewer, log);
   if (facts === null) {
     throw new NotFoundError("El comienzo no está disponible para esta cuenta");
   }
@@ -311,5 +312,5 @@ export async function markComienzoClosed(
         isNull(schema.memberProfiles.comienzoClosedAt),
       ),
     );
-  return getComienzoState(db, ctx, viewer);
+  return getComienzoState(db, ctx, viewer, log);
 }

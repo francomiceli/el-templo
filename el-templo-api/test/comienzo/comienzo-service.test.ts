@@ -580,6 +580,7 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
       app.db,
       COMIENZO_CTX,
       viewerOf(terminado),
+      app.log,
       primero,
     );
     expect(s.closed).toBe(true);
@@ -590,6 +591,7 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
       app.db,
       COMIENZO_CTX,
       viewerOf(terminado),
+      app.log,
       new Date(),
     );
     expect((await readComienzoProfile(app, terminado))?.closedAt).toEqual(
