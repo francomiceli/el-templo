@@ -75,6 +75,9 @@ describe("auraMovementLabel (fase 214, D-13)", () => {
     expect(auraMovementLabel("profile_photo", null, null)).toBe(
       "Foto de perfil",
     );
+    expect(auraMovementLabel("comienzo", null, null)).toBe(
+      "Terminaste El comienzo",
+    );
   });
 
   it("ajuste manual con otro motivo y fuente desconocida", () => {

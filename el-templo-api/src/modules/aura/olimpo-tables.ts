@@ -12,7 +12,7 @@
  * Quedan AFUERA los premios de una sola vez y lo que no es actividad semanal:
  * `streak_bonus`, `referral`, `subscription_discount`, `manual_adjustment` (salvo
  * la reversa de asistencia), `challenge`, `onboarding_completion`,
- * `program_completion`, `tenure_milestone` y `profile_photo` (D-02).
+ * `program_completion`, `tenure_milestone`, `profile_photo` y `comienzo` (D-02, fase 222.1 DP-5).
  *
  * D-03b: los movimientos en contra restan en la semana en que ocurren. Casi todos
  * comparten tipo con su alta (baja de un encuentro, regalo anulado, punto de quien

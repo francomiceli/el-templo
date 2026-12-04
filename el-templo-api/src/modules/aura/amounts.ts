@@ -27,6 +27,8 @@ export const AURA_AMOUNTS = {
   extraBlock: 2,
   stretch: 1,
   profilePhoto: 5,
+  // Fase 222.1 D-10: terminar El comienzo, una sola vez
+  comienzo: 20,
   // Fase 215 D-10: regalo de un alumno. El del profe es editable (tenant_settings, plan 07).
   // Fase 220.1 D-01 (era 1, fase 215 D-10): lo que recibe el compañero.
   giftMember: 2,

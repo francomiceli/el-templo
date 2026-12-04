@@ -49,8 +49,14 @@ function mirroredValue(filePath: string, key: string): number {
 }
 
 describe("aura-amounts-sync", () => {
-  it("la app espeja profilePhoto, giftMember y giftGiver de AURA_AMOUNTS", () => {
-    for (const key of ["profilePhoto", "giftMember", "giftGiver"] as const) {
+  it("la app espeja profilePhoto, giftMember, giftGiver, attendance y training de AURA_AMOUNTS", () => {
+    for (const key of [
+      "profilePhoto",
+      "giftMember",
+      "giftGiver",
+      "attendance",
+      "training",
+    ] as const) {
       expect(mirroredValue(APP_PATH, key), `${APP_PATH} ${key}`).toBe(
         AURA_AMOUNTS[key],
       );
