@@ -91,3 +91,10 @@ Ninguno. T-222-04 a T-222-07 mitigados en código (rol por handler, schema con `
 
 - Archivos: `settings.ts`, `schemas.ts`, `routes.ts` y `accionables-texts.test.ts` existen.
 - Commits `98f0889eb` y `412a69604` presentes en `feat/222-accionables`.
+
+## Verificación del orquestador (después del ejecutor)
+
+- El worktree no tenía `el-templo-api/.env` (se enlazó al del checkout principal, como en `et-comunidad-2`) y los `node_modules` de la API apuntaban al checkout principal, al que le faltan `@fastify/rate-limit` y `sharp`. Se reapuntaron a `et-comunidad/el-templo-api/node_modules`, como el resto de los worktrees. Typecheck de la API: **0 errores**.
+- `test/accionables/accionables-texts.test.ts`: **8/8 verdes**.
+- Mutación 1 (`MANAGE_ROLES = ATTENDANCE_ROLES`): cae el caso (b). Mutación 2 (sin `resolveGymName`): caen (a), (f) y (g). Restauradas.
+- `test/tenancy/iso-01-manifiesto.test.ts`: 13/13 verdes.

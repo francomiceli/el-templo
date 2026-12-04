@@ -1600,7 +1600,7 @@ Plans:
 5. Los datos de salud que se muestran son los que cada rol ya puede ver hoy: "Molestia o mal día" solo lo ven profes y dueños
 6. Gerencia edita los textos desde el admin y puede volver al original. El profe oculta las viñetas y la preferencia se le guarda
 
-**Plans:** 1/8 plans executed
+**Plans:** 2/8 plans executed
 
 Plans:
 **Wave 1**
@@ -1609,7 +1609,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 222-02-PLAN.md — Textos por gimnasio en `tenant_settings` y rutas de gerencia (leer, guardar, volver al original)
+- [x] 222-02-PLAN.md — Textos por gimnasio en `tenant_settings` y rutas de gerencia (leer, guardar, volver al original)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
