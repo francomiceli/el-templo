@@ -335,79 +335,31 @@
               </q-item-section>
             </q-item>
 
-            <!-- Reservados (regular bookings) -->
-            <template v-if="activeTrialBookings.length > 0 && activeRegularBookings.length > 0">
-              <q-item-label header> Reservados ({{ activeRegularBookings.length }}) </q-item-label>
-            </template>
-            <q-item v-for="booking in activeRegularBookings" :key="booking.id">
-              <q-item-section>
-                <q-item-label
-                  :class="{ 'member-name-link': !isVisitorBooking(booking) }"
-                  @click="onMemberNameClick(booking)"
-                  >{{ booking.memberName }}</q-item-label
-                >
-                <q-item-label caption>
-                  <MemberTags
-                    :segment="booking.segment"
-                    :hide-segment="isInGroup(slotDetail?.accionables, 'nuevo', booking.memberId)"
-                    :end-date="booking.endDate"
-                    :timezone="branchTimezone"
-                  />
-                  <RosterAura :aura="booking.aura" class="q-ml-xs" />
-                  <q-badge
-                    v-if="isVisitorBooking(booking)"
-                    color="warning"
-                    :label="`Visita · ${booking.memberBranchName}`"
-                    class="q-ml-xs"
-                  />
-                  <q-badge
-                    v-if="isWellhubBooking(booking)"
-                    :color="WELLHUB_COLOR"
-                    :label="WELLHUB_LABEL"
-                    class="q-ml-xs"
-                  />
-                  <InvitationTag :invitation="booking.invitation" class="q-ml-xs" />
-                </q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <div class="row items-center q-gutter-xs">
-                  <q-badge
-                    :color="getBookingStatusColor(booking.status)"
-                    :label="getBookingStatusLabel(booking.status)"
-                  />
-                  <span>
-                    <q-btn
-                      flat
-                      dense
-                      round
-                      icon="delete"
-                      color="negative"
-                      size="sm"
-                      :disable="isWellhubBooking(booking)"
-                      @click="onRemoveBooking(booking.id)"
-                    >
-                      <q-tooltip v-if="!isWellhubBooking(booking)">Eliminar reserva</q-tooltip>
-                    </q-btn>
-                    <q-tooltip v-if="isWellhubBooking(booking)">{{
-                      WELLHUB_MANAGED_TOOLTIP
-                    }}</q-tooltip>
-                  </span>
-                </div>
-              </q-item-section>
-            </q-item>
-
-            <!-- Sesiones de Prueba (trial bookings) -->
-            <template v-if="activeTrialBookings.length > 0">
-              <q-item-label header>
-                Sesiones de Prueba ({{ activeTrialBookings.length }})
-              </q-item-label>
-              <q-item v-for="booking in activeTrialBookings" :key="booking.id">
+            <!-- Reservas activas por grupo de accionables (D-03); "El resto" al final. Una sola
+                 plantilla de fila para reservas comunes y de prueba. -->
+            <AccionableGroup
+              v-for="block in futureBlocks"
+              :key="block.key"
+              :block-key="block.key"
+              :title="block.title"
+              :count="block.rows.length"
+              :context="block.context"
+              :bullets="block.bullets"
+              :hide-bullets="hideBullets"
+            >
+              <q-item
+                v-for="{ row: booking, detail } in block.rows"
+                :key="rosterRowKey(block.key, booking.memberId, booking.id)"
+              >
                 <q-item-section>
                   <q-item-label
                     :class="{ 'member-name-link': !isVisitorBooking(booking) }"
                     @click="onMemberNameClick(booking)"
                     >{{ booking.memberName }}</q-item-label
                   >
+                  <q-item-label v-if="detail" caption class="accionable-detail">
+                    {{ detail }}
+                  </q-item-label>
                   <q-item-label caption>
                     <MemberTags
                       :segment="booking.segment"
@@ -437,7 +389,6 @@
                       :color="getBookingStatusColor(booking.status)"
                       :label="getBookingStatusLabel(booking.status)"
                     />
-                    <q-badge color="warning" label="PRUEBA" />
                     <span>
                       <q-btn
                         flat
@@ -458,7 +409,7 @@
                   </div>
                 </q-item-section>
               </q-item>
-            </template>
+            </AccionableGroup>
 
             <!-- Lista de Espera -->
             <template v-if="waitlistBookings.length > 0">
