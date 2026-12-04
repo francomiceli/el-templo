@@ -29,6 +29,7 @@ import {
   attendanceAdminRoutes,
   attendanceMemberRoutes,
 } from "./modules/attendance";
+import { accionablesAdminRoutes } from "./modules/accionables/routes";
 import { anniversaryAdminRoutes } from "./modules/anniversaries";
 import {
   schedulingAdminRoutes,
@@ -279,6 +280,11 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   await app.register(attendanceAdminRoutes, {
     prefix: "/api/admin/attendance",
+  });
+
+  // Accionables del profe (fase 222): textos por gimnasio y preferencia
+  await app.register(accionablesAdminRoutes, {
+    prefix: "/api/admin/attendance/accionables",
   });
 
   // Member-facing attendance routes (QR check-in, history)
