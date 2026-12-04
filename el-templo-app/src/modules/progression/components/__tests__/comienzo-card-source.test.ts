@@ -45,6 +45,13 @@ function openingTag(text: string, marker: string): string {
   return text.slice(text.lastIndexOf('<', at), text.indexOf('>', at) + 1)
 }
 
+/** El bloque `selector { ... }` (sin llaves anidadas) de los estilos. */
+function styleBlock(style: string, selector: string): string {
+  const at = style.indexOf(selector)
+  expect(at, `no se encontró ${selector}`).toBeGreaterThanOrEqual(0)
+  return style.slice(at, style.indexOf('}', at) + 1)
+}
+
 /** El texto de la plantilla sin las interpolaciones `{{ ... }}` ni las etiquetas. */
 function looseText(template: string): string {
   return template
@@ -144,6 +151,45 @@ describe('ComienzoCard: accesibilidad (DP-9)', () => {
     expect(root).toContain('aria-labelledby="comienzo-card-title"')
     expect(CARD.template).toContain('id="comienzo-card-title"')
     expect(SOURCE).not.toContain('role="link"')
+  })
+})
+
+// WR-05: contraste WCAG del texto chico (subtítulo 12,5 px y encabezado 13 px) sobre el terracota de arriba.
+function channel(c: number): number {
+  const v = c / 255
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
+
+function luminance([r, g, b]: number[]): number {
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+function contrast(a: number[], b: number[]): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+function hex(value: string): number[] {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value)
+  expect(m, `no es un #rrggbb: ${value}`).not.toBeNull()
+  return [parseInt(m![1], 16), parseInt(m![2], 16), parseInt(m![3], 16)]
+}
+
+describe('ComienzoCard: contraste del texto chico (WR-05)', () => {
+  const PREMIUM = read('../../../../css/_premium-card.scss')
+  const cream = hex(/\$pd-cream:\s*(#[0-9a-f]{6})/i.exec(PREMIUM)![1])
+  const top = /\$terra-top:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/.exec(CARD.style)!
+  const alpha = Number(top[4])
+  // Peor caso: la foto de fondo es blanca. El velo terracota se mezcla con ella por su opacidad.
+  const worst = [1, 2, 3].map((i) => Number(top[i]) * alpha + 255 * (1 - alpha))
+
+  it('el subtítulo y el encabezado van en la crema clara, no en la crema 2', () => {
+    expect(styleBlock(CARD.style, '&__subt')).toMatch(/color:\s*\$pd-cream;/)
+    expect(styleBlock(CARD.style, '&__kick')).toMatch(/color:\s*\$pd-cream;/)
+  })
+
+  it('la crema sobre el terracota llega a 4,5:1 incluso con la foto más clara', () => {
+    expect(contrast(cream, worst)).toBeGreaterThanOrEqual(4.5)
   })
 })
 

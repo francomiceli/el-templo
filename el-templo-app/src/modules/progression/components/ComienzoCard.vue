@@ -106,7 +106,7 @@ function onRead(): void {
 @import 'src/css/premium-card';
 
 // Valores del sketch 052 (variante D) sin variable propia en la app.
-$terra-top: rgba(150, 89, 58, 0.9);
+$terra-top: rgba(140, 80, 50, 0.95);
 $terra-bottom: rgba(110, 60, 36, 0.96);
 $stone: rgba(240, 230, 214, 0.45);
 $col-done: #f0e6d6;
@@ -158,7 +158,7 @@ $tag-ink: #5a4410;
     margin: 6px 0 0;
     font-size: 12.5px;
     line-height: 1.35;
-    color: $pd-cream-2;
+    color: $pd-cream;
   }
 
   // ── Etiqueta del Aura, colgada del borde superior derecho ──
