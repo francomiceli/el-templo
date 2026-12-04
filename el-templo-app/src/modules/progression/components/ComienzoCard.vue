@@ -5,7 +5,8 @@
      terminado) que arma `buildComienzoCardView` (`utils/comienzo-view.ts`).
      Presentacional: no habla con la API ni con stores; avisa con `read` y la página decide qué abrir. Todo
      texto sale del modelo (que lo toma de `COMIENZO_CARD_COPY`). Accesibilidad: cada columna se lee "Paso N de
-     7, estado" y el romano es decorativo. El dorado es solo del Aura (la etiqueta) y de la columna de hoy,
+     7, estado" y el paso del panel "Paso N de 7" con un texto solo para lector de pantalla (`sr-only`: un
+     `aria-label` en un <p> o en un <li> no interactivo se ignora), y el romano es decorativo. El dorado es solo del Aura (la etiqueta) y de la columna de hoy,
      como en el sketch. Sin azul, sin medir el layout desde JS (WebKit) y sin animaciones propias. -->
 <template>
   <section class="comienzo-card" aria-labelledby="comienzo-card-title">
@@ -25,8 +26,8 @@
         :key="col.number"
         class="comienzo-card__col"
         :class="`comienzo-card__col--${col.state}`"
-        :aria-label="col.ariaLabel"
       >
+        <span class="sr-only">{{ col.ariaLabel }}</span>
         <i class="comienzo-card__cap" aria-hidden="true"></i>
         <span class="comienzo-card__sh">
           <b aria-hidden="true">{{ col.roman }}</b>
@@ -38,7 +39,10 @@
 
     <div v-if="model.panel.kind === 'listo'" class="comienzo-card__panel" data-state="listo">
       <div class="comienzo-card__text">
-        <p class="comienzo-card__step" :aria-label="model.panel.stepAria">{{ model.panel.step }}</p>
+        <p class="comienzo-card__step">
+          <span class="sr-only">{{ model.panel.stepAria }}</span>
+          <span aria-hidden="true">{{ model.panel.step }}</span>
+        </p>
         <h3 id="comienzo-card-panel-title" class="comienzo-card__title">
           {{ model.panel.title }}
         </h3>
@@ -61,7 +65,10 @@
     >
       <q-icon name="lock" size="26px" aria-hidden="true" />
       <div class="comienzo-card__text">
-        <p class="comienzo-card__step" :aria-label="model.panel.stepAria">{{ model.panel.step }}</p>
+        <p class="comienzo-card__step">
+          <span class="sr-only">{{ model.panel.stepAria }}</span>
+          <span aria-hidden="true">{{ model.panel.step }}</span>
+        </p>
         <h3 class="comienzo-card__title">{{ model.panel.title }}</h3>
         <p class="comienzo-card__line">{{ model.panel.line }}</p>
       </div>
@@ -111,6 +118,18 @@ $col-next-ink: rgba(240, 230, 214, 0.5);
 $tag-a: #f6e5ad;
 $tag-b: #e3c063;
 $tag-ink: #5a4410;
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .comienzo-card {
   position: relative;

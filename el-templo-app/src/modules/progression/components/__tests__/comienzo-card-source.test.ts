@@ -96,7 +96,9 @@ describe('ComienzoCard: accesibilidad (DP-9)', () => {
     const li = openingTag(CARD.template, 'class="comienzo-card__col"')
     expect(li.startsWith('<li')).toBe(true)
     expect(li).toContain('v-for="col in model.columns"')
-    expect(li).toContain(':aria-label="col.ariaLabel"')
+    // WR-04: el `aria-label` de un <li> no interactivo se ignora: va como texto solo para lector de pantalla.
+    expect(li).not.toContain('aria-label')
+    expect(CARD.template).toMatch(/<span class="sr-only">\{\{ col\.ariaLabel \}\}<\/span>/)
   })
 
   it('el romano del fuste es decorativo', () => {
@@ -112,8 +114,19 @@ describe('ComienzoCard: accesibilidad (DP-9)', () => {
     expect(tag).toContain(':aria-label="model.tag.ariaLabel"')
   })
 
-  it('el paso se lee "Paso N de 7" y los adornos no se leen', () => {
-    expect(CARD.template).toContain(':aria-label="model.panel.stepAria"')
+  it('el paso se lee "Paso N de 7" con texto oculto, sin aria-label en <p>, y los adornos no se leen', () => {
+    const tpl = CARD.template.replace(/\s+/g, ' ')
+    // Un `aria-label` en un <p> (rol paragraph) lo ignoran VoiceOver y TalkBack: se lee el texto visible.
+    expect(CARD.template).not.toMatch(/<p[^>]*aria-label/)
+    expect(CARD.template).not.toContain('model.panel.stepAria"')
+    expect(
+      tpl.match(/<span class="sr-only">\{\{ model\.panel\.stepAria \}\}<\/span>/g),
+    ).toHaveLength(2)
+    // El paso visible (romano en Cinzel) no se lee: lo dice el texto oculto.
+    expect(
+      tpl.match(/<span aria-hidden="true">\{\{ model\.panel\.step \}\}<\/span>/g),
+    ).toHaveLength(2)
+    expect(SOURCE).toMatch(/\.sr-only \{[^}]*clip: rect\(0, 0, 0, 0\)/)
     for (const marker of [
       'class="comienzo-card__arch"',
       'class="comienzo-card__floor"',
