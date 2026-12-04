@@ -136,8 +136,23 @@
             </div>
           </template>
         </div>
-        <div class="text-caption text-grey-7 q-mt-xs">
-          {{ summaryText }}
+        <div class="row items-center no-wrap q-mt-xs">
+          <div class="text-caption text-grey-7">
+            {{ summaryText }}
+          </div>
+          <q-space />
+          <q-btn
+            v-if="showBulletsToggle"
+            flat
+            dense
+            no-caps
+            size="sm"
+            color="primary"
+            :icon="bulletsToggleIcon(hideBullets)"
+            :label="bulletsToggleLabel(hideBullets)"
+            :loading="savingBullets"
+            @click="onToggleBullets"
+          />
         </div>
         <!-- Profe propio del horario (yoga Moreno): pisa al profe del turno del
              roster solo para este horario. Edición solo owner (server-side 403). -->
@@ -334,7 +349,7 @@
                 <q-item-label caption>
                   <MemberTags
                     :segment="booking.segment"
-                    :seniority="booking.seniority"
+                    :hide-segment="isInGroup(slotDetail?.accionables, 'nuevo', booking.memberId)"
                     :end-date="booking.endDate"
                     :timezone="branchTimezone"
                   />
@@ -396,7 +411,7 @@
                   <q-item-label caption>
                     <MemberTags
                       :segment="booking.segment"
-                      :seniority="booking.seniority"
+                      :hide-segment="isInGroup(slotDetail?.accionables, 'nuevo', booking.memberId)"
                       :end-date="booking.endDate"
                       :timezone="branchTimezone"
                     />
@@ -461,7 +476,7 @@
                   <q-item-label caption>
                     <MemberTags
                       :segment="booking.segment"
-                      :seniority="booking.seniority"
+                      :hide-segment="isInGroup(slotDetail?.accionables, 'nuevo', booking.memberId)"
                       :end-date="booking.endDate"
                       :timezone="branchTimezone"
                     />
@@ -517,134 +532,141 @@
                 Sin registros para este horario
               </q-item-section>
             </q-item>
-            <q-item
-              v-for="member in attendanceRows"
-              :key="`${member.memberId}-${member.bookingId ?? 'walk'}`"
-              :class="member.attendanceId ? 'bg-green-1' : ''"
+            <AccionableGroup
+              v-for="block in todayDisplayBlocks"
+              :key="block.key"
+              :block-key="blockStyleKey(block.key)"
+              :title="block.title"
+              :count="block.rows.length"
+              :context="block.context"
+              :bullets="block.bullets"
+              :hide-bullets="hideBullets"
             >
-              <q-item-section avatar>
-                <q-icon
-                  :name="member.attendanceId ? 'check_circle' : 'radio_button_unchecked'"
-                  :color="member.attendanceId ? 'positive' : 'grey-4'"
-                  size="md"
-                />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>
-                  <span class="member-name-link" @click="goToMember(member.memberId)">{{
-                    member.memberName
-                  }}</span>
-                  <q-badge
-                    v-if="isTrialMember(member)"
-                    color="warning"
-                    label="PRUEBA"
-                    class="q-ml-xs"
+              <q-item
+                v-for="{ row: member, detail } in block.rows"
+                :key="
+                  rosterRowKey(
+                    blockStyleKey(block.key),
+                    member.memberId,
+                    member.bookingId ?? 'walk'
+                  )
+                "
+                :class="member.attendanceId ? 'bg-green-1' : ''"
+              >
+                <q-item-section avatar>
+                  <q-icon
+                    :name="member.attendanceId ? 'check_circle' : 'radio_button_unchecked'"
+                    :color="member.attendanceId ? 'positive' : 'grey-4'"
+                    size="md"
                   />
-                  <q-badge
-                    v-if="isWaitlistMember(member)"
-                    color="deep-purple-7"
-                    :label="waitlistBadgeLabel(waitlistPositionOf(member))"
-                    class="q-ml-xs"
-                  >
-                    <q-tooltip>Lista de espera: todavía no tiene lugar en la clase</q-tooltip>
-                  </q-badge>
-                  <q-badge
-                    v-if="member.isWellhub"
-                    :color="WELLHUB_COLOR"
-                    :label="WELLHUB_LABEL"
-                    class="q-ml-xs"
-                  />
-                  <InvitationTag :invitation="member.invitation" class="q-ml-xs" />
-                  <MemberTags
-                    :segment="member.segment"
-                    :seniority="member.seniority"
-                    :end-date="member.endDate"
-                    :timezone="branchTimezone"
-                    class="q-ml-xs"
-                  />
-                  <RosterAura :aura="member.aura" class="q-ml-xs" />
-                </q-item-label>
-                <q-item-label caption>
-                  <template v-if="member.attendanceId && member.checkedInAt">
-                    {{ formatTime(member.checkedInAt) }}
-                  </template>
-                  <template v-else-if="!member.bookingId">
-                    <span class="text-grey-5">(sin reserva)</span>
-                  </template>
-                  <template v-else-if="isWaitlistMember(member)">
-                    <span class="text-warning">{{ waitlistCaption(member) }}</span>
-                  </template>
-                  <template v-else>
-                    <span class="text-grey-5">Reservado</span>
-                  </template>
-                </q-item-label>
-                <q-item-label v-if="member.birthdayLabel" caption>
-                  <span class="anniversary-line"> 🎂 {{ member.birthdayLabel }} </span>
-                </q-item-label>
-                <q-item-label v-if="member.anniversaryLabel" caption>
-                  <span class="anniversary-line"> 🎉 {{ member.anniversaryLabel }} </span>
-                </q-item-label>
-                <q-item-label v-if="member.checkIn" caption class="q-mt-xs">
-                  <CheckInChips :check-in="member.checkIn" />
-                </q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <div class="row items-center q-gutter-xs">
-                  <q-btn
-                    v-if="!member.attendanceId"
-                    flat
-                    dense
-                    round
-                    icon="how_to_reg"
-                    color="primary"
-                    size="sm"
-                    @click="quickCheckIn(member)"
-                  >
-                    <q-tooltip>Marcar asistencia</q-tooltip>
-                  </q-btn>
-                  <span v-if="isToday && member.bookingId && !member.attendanceId">
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>
+                    <span class="member-name-link" @click="goToMember(member.memberId)">{{
+                      member.memberName
+                    }}</span>
+                    <q-badge
+                      v-if="isWaitlistMember(member)"
+                      color="deep-purple-7"
+                      :label="waitlistBadgeLabel(waitlistPositionOf(member))"
+                      class="q-ml-xs"
+                    >
+                      <q-tooltip>Lista de espera: todavía no tiene lugar en la clase</q-tooltip>
+                    </q-badge>
+                    <q-badge
+                      v-if="member.isWellhub"
+                      :color="WELLHUB_COLOR"
+                      :label="WELLHUB_LABEL"
+                      class="q-ml-xs"
+                    />
+                    <InvitationTag :invitation="member.invitation" class="q-ml-xs" />
+                    <MemberTags
+                      :segment="member.segment"
+                      :hide-segment="isInGroup(attendanceAccionables, 'nuevo', member.memberId)"
+                      :end-date="member.endDate"
+                      :timezone="branchTimezone"
+                      class="q-ml-xs"
+                    />
+                    <RosterAura :aura="member.aura" class="q-ml-xs" />
+                  </q-item-label>
+                  <q-item-label v-if="detail" caption class="accionable-detail">
+                    {{ detail }}
+                  </q-item-label>
+                  <q-item-label caption>
+                    <template v-if="member.attendanceId && member.checkedInAt">
+                      {{ formatTime(member.checkedInAt) }}
+                    </template>
+                    <template v-else-if="!member.bookingId">
+                      <span class="text-grey-5">(sin reserva)</span>
+                    </template>
+                    <template v-else-if="isWaitlistMember(member)">
+                      <span class="text-warning">{{ waitlistCaption(member) }}</span>
+                    </template>
+                    <template v-else>
+                      <span class="text-grey-5">Reservado</span>
+                    </template>
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <div class="row items-center q-gutter-xs">
                     <q-btn
+                      v-if="!member.attendanceId"
                       flat
                       dense
                       round
-                      icon="delete"
-                      color="negative"
+                      icon="how_to_reg"
+                      color="primary"
                       size="sm"
-                      :disable="member.isWellhub"
-                      @click="onRemoveBooking(member.bookingId)"
+                      @click="quickCheckIn(member)"
                     >
-                      <q-tooltip v-if="!member.isWellhub">Cancelar reserva</q-tooltip>
+                      <q-tooltip>Marcar asistencia</q-tooltip>
                     </q-btn>
-                    <q-tooltip v-if="member.isWellhub">{{ WELLHUB_MANAGED_TOOLTIP }}</q-tooltip>
-                  </span>
-                  <AttendanceGiftAction
-                    :enabled="giftUiEnabled"
-                    :attendance-id="member.attendanceId"
-                    :gift="member.gift"
-                    :member-name="member.memberName"
-                    :disabled-note="giftDisabledNote"
-                    @give="openGift(member)"
-                  />
-                  <span v-if="member.attendanceId">
-                    <q-btn
-                      flat
-                      dense
-                      round
-                      icon="close"
-                      color="negative"
-                      size="sm"
-                      :disable="member.source === 'wellhub'"
-                      @click="confirmRemoveCheckIn(member)"
-                    >
-                      <q-tooltip v-if="member.source !== 'wellhub'">Eliminar asistencia</q-tooltip>
-                    </q-btn>
-                    <q-tooltip v-if="member.source === 'wellhub'">{{
-                      WELLHUB_VALIDATED_TOOLTIP
-                    }}</q-tooltip>
-                  </span>
-                </div>
-              </q-item-section>
-            </q-item>
+                    <span v-if="isToday && member.bookingId && !member.attendanceId">
+                      <q-btn
+                        flat
+                        dense
+                        round
+                        icon="delete"
+                        color="negative"
+                        size="sm"
+                        :disable="member.isWellhub"
+                        @click="onRemoveBooking(member.bookingId)"
+                      >
+                        <q-tooltip v-if="!member.isWellhub">Cancelar reserva</q-tooltip>
+                      </q-btn>
+                      <q-tooltip v-if="member.isWellhub">{{ WELLHUB_MANAGED_TOOLTIP }}</q-tooltip>
+                    </span>
+                    <AttendanceGiftAction
+                      :enabled="giftUiEnabled"
+                      :attendance-id="member.attendanceId"
+                      :gift="member.gift"
+                      :member-name="member.memberName"
+                      :disabled-note="giftDisabledNote"
+                      @give="openGift(member)"
+                    />
+                    <span v-if="member.attendanceId">
+                      <q-btn
+                        flat
+                        dense
+                        round
+                        icon="close"
+                        color="negative"
+                        size="sm"
+                        :disable="member.source === 'wellhub'"
+                        @click="confirmRemoveCheckIn(member)"
+                      >
+                        <q-tooltip v-if="member.source !== 'wellhub'"
+                          >Eliminar asistencia</q-tooltip
+                        >
+                      </q-btn>
+                      <q-tooltip v-if="member.source === 'wellhub'">{{
+                        WELLHUB_VALIDATED_TOOLTIP
+                      }}</q-tooltip>
+                    </span>
+                  </div>
+                </q-item-section>
+              </q-item>
+            </AccionableGroup>
           </template>
         </q-list>
       </q-card-section>
@@ -952,12 +974,13 @@ import { useAttendanceApi } from 'src/composables/useAttendanceApi';
 import { useRatingsApi } from 'src/composables/useRatingsApi';
 import type { CoachOption } from 'src/composables/useRatingsApi';
 import { useMembersApi } from 'src/composables/useMembersApi';
+import { useAccionablesApi } from 'src/composables/useAccionablesApi';
 import { extractError, isExpectedClientError } from 'src/utils/extract-error';
 import TrialMemberFormDialog from 'src/components/TrialMemberFormDialog.vue';
 import MemberTags from 'src/components/scheduling/MemberTags.vue';
 import RosterAura from 'src/components/scheduling/RosterAura.vue';
 import InvitationTag from 'src/components/scheduling/InvitationTag.vue';
-import CheckInChips from 'src/components/scheduling/CheckInChips.vue';
+import AccionableGroup from 'src/components/scheduling/AccionableGroup.vue';
 import AttendanceGiftAction from 'src/components/scheduling/AttendanceGiftAction.vue';
 import CoachGiftDialog from 'src/components/CoachGiftDialog.vue';
 import type { GiftReasonCode } from 'src/config/gift-reasons';
@@ -972,6 +995,17 @@ import type {
 } from 'src/types/scheduling';
 import { DAY_LABELS, BOOKING_STATUS_LABELS, BOOKING_STATUS_COLORS } from 'src/types/scheduling';
 import type { SlotAttendanceItem } from 'src/types/attendance';
+import type { AccionablesView } from 'src/types/accionables';
+import {
+  buildRosterBlocks,
+  bulletsToggleIcon,
+  bulletsToggleLabel,
+  hasActionableGroups,
+  isInGroup,
+  rosterRowKey,
+  type RosterBlock,
+  type RosterBlockKey,
+} from 'src/utils/accionables-view';
 import { WELLHUB_COLOR, WELLHUB_LABEL } from 'src/utils/wellhub-label';
 import { todayInTz } from 'src/utils/tz';
 import { formatDate } from 'src/utils/format-date';
@@ -1018,6 +1052,8 @@ const emit = defineEmits<{
 
 const slotDetail = ref<SlotDetailView | null>(null);
 const attendanceList = ref<SlotAttendanceItem[]>([]);
+/** Grupos de accionables de la vista de hoy o pasada (los arma la API según el rol; fase 222). */
+const attendanceAccionables = ref<AccionablesView | null>(null);
 /** Valor del regalo del profe; `null` si quien mira no puede dar Aura en esta clase. */
 const coachGiftAmount = ref<number | null>(null);
 /** Umbral del aviso "Muchos regalos en esta sesión"; `null` = sin aviso (fase 218, D-12). */
@@ -1139,15 +1175,6 @@ const pendingRestorationBookings = computed(() => {
 const activeRegularBookings = computed(() => activeBookings.value.filter((b) => !b.isTrial));
 const activeTrialBookings = computed(() => activeBookings.value.filter((b) => b.isTrial));
 
-const trialBookingIds = computed(() => {
-  if (!slotDetail.value) return new Set<number>();
-  return new Set(slotDetail.value.bookings.filter((b) => b.isTrial).map((b) => b.id));
-});
-
-function isTrialMember(member: SlotAttendanceItem): boolean {
-  return member.bookingId !== null && trialBookingIds.value.has(member.bookingId);
-}
-
 const headerActivityName = computed(() => slotDetail.value?.schedule.activityName ?? '');
 
 const headerDayLabel = computed(() => {
@@ -1201,10 +1228,76 @@ function confirmWaitlistCheckIn(member: SlotAttendanceItem, onOk: () => void): v
   }).onOk(onOk);
 }
 
-const attendanceRows = computed(() => [
-  ...attendanceList.value.filter((m) => !isWaitlistMember(m)),
-  ...attendanceList.value.filter((m) => isWaitlistMember(m)),
-]);
+// ─── Lista por accionables (fase 222) ───────────────────────────────────────
+// La API arma los grupos (D-01 a D-04); acá solo se reparten las filas. La lista de espera
+// queda fuera de los grupos (DP-2) y se dibuja como un último bloque "espera" del MISMO
+// v-for, para que la fila (asistencia, regalo de Aura, baja) esté escrita una sola vez.
+
+type TodayBlockKey = RosterBlockKey | 'espera';
+type TodayBlock = Omit<RosterBlock<SlotAttendanceItem>, 'key'> & { key: TodayBlockKey };
+
+const todayBlocks = computed(() =>
+  buildRosterBlocks(
+    attendanceAccionables.value,
+    attendanceList.value.filter((m) => !isWaitlistMember(m))
+  )
+);
+
+const todayWaitlist = computed(() => attendanceList.value.filter((m) => isWaitlistMember(m)));
+
+const todayDisplayBlocks = computed<TodayBlock[]>(() => {
+  const blocks: TodayBlock[] = [...todayBlocks.value];
+  if (todayWaitlist.value.length > 0) {
+    blocks.push({
+      key: 'espera',
+      title: 'Lista de espera',
+      context: '',
+      bullets: [],
+      rows: todayWaitlist.value.map((row) => ({ row, detail: null })),
+    });
+  }
+  return blocks;
+});
+
+/** La lista de espera se dibuja gris y sin viñetas, como "El resto". */
+function blockStyleKey(key: TodayBlockKey): RosterBlockKey {
+  return key === 'espera' ? 'resto' : key;
+}
+
+// Vista futura: las reservas activas (comunes y de prueba) por grupo. "Se restaurarán al
+// reactivar" y la lista de espera quedan fuera (D-03).
+const futureBlocks = computed(() =>
+  buildRosterBlocks(slotDetail.value?.accionables ?? null, activeBookings.value)
+);
+
+// D-18: "Ocultar viñetas" es una preferencia por profe, guardada en el servidor.
+const accionablesApi = useAccionablesApi();
+const hideBullets = computed(() => authStore.user?.accionablesHideBullets === true);
+const savingBullets = ref(false);
+
+const showBulletsToggle = computed(() =>
+  isPastOrToday.value
+    ? hasActionableGroups(todayBlocks.value)
+    : hasActionableGroups(futureBlocks.value)
+);
+
+async function onToggleBullets() {
+  const previous = hideBullets.value;
+  const next = !previous;
+  savingBullets.value = true;
+  if (authStore.user) authStore.user.accionablesHideBullets = next;
+  try {
+    await accionablesApi.saveHideBullets(next);
+  } catch (err: unknown) {
+    if (authStore.user) authStore.user.accionablesHideBullets = previous;
+    log.error('No se pudo guardar la preferencia de viñetas', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    $q.notify({ type: 'negative', message: 'No se pudo guardar la preferencia' });
+  } finally {
+    savingBullets.value = false;
+  }
+}
 
 const capacityText = computed(() => {
   const max = slotDetail.value?.maxCapacity ?? 0;
@@ -1411,7 +1504,7 @@ const giftTarget = ref<GiftTarget | null>(null);
 
 // Quién regala lo decide la API (rol o permiso por persona, `canGiveCoachGift` de `/auth/me`).
 const giftDisabledNote = computed(() =>
-  coachGiftDisabledNote(authStore.user?.canGiveCoachGift === true),
+  coachGiftDisabledNote(authStore.user?.canGiveCoachGift === true)
 );
 
 function openGift(member: SlotAttendanceItem) {
@@ -1460,6 +1553,7 @@ async function loadAttendance(scheduleId: number, date: string) {
   try {
     const result = await attendanceApi.getSlotAttendance(scheduleId, date);
     attendanceList.value = result.members;
+    attendanceAccionables.value = result.accionables ?? null;
     coachGiftAmount.value = result.coachGiftAmount ?? null;
     coachGiftWarnAfter.value = result.coachGiftWarnAfter ?? null;
     coachGiftsInSession.value = result.coachGiftsInSession ?? null;
@@ -1478,6 +1572,7 @@ async function refreshAll() {
     await loadAttendance(props.scheduleId, props.date);
   } else {
     attendanceList.value = [];
+    attendanceAccionables.value = null;
   }
 }
 
@@ -2116,9 +2211,9 @@ watch(
   text-underline-offset: 2px;
 }
 
-/* Aniversario de permanencia: línea cálida y destacada bajo el nombre. */
-.anniversary-line {
-  color: #b26a00;
-  font-weight: 600;
+/* Dato del grupo bajo el nombre (D-19), como el "por qué" del sketch 053. */
+.accionable-detail {
+  font-size: 12.5px;
+  color: #4a443b;
 }
 </style>
