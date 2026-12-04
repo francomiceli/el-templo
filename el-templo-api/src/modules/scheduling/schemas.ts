@@ -3,6 +3,7 @@
  */
 import { DERIVED_LABEL_DESCRIPTION_KEYS } from "./label-descriptions";
 import { ACTIVITY_AURA_MAX } from "../aura/amounts";
+import { accionablesViewSchema } from "../accionables/schemas";
 
 /**
  * Fase 180 Plan 10 (RES-05, D-23, T-180-44): enum cerrado de modos
@@ -415,6 +416,8 @@ export const slotDetailSchema = {
         cancelledForDate: { type: "boolean" },
         exceptionReason: { type: ["string", "null"] },
         exceptionCreatedAt: { type: ["string", "null"] },
+        // Fase 222: grupos de accionables del profe. Sin declararlo Fastify lo descarta.
+        accionables: accionablesViewSchema,
       },
     },
     404: errorSchema,

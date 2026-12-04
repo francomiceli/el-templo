@@ -63,6 +63,8 @@ import {
 } from "../shared/errors";
 import { HolidayService } from "./holiday-service";
 import { loadInvitationRosterTags } from "../referrals/invitation-roster-tag";
+import { buildAccionables } from "../accionables/build";
+import type { AccionableRosterEntry } from "../accionables/facts";
 import { shownAuraByUsers } from "../aura/earned";
 import { dedupeRosterRows } from "./roster-dedupe";
 import {
@@ -74,6 +76,16 @@ import {
   getScheduleException,
   type ScheduleExceptionRow,
 } from "./schedule-exceptions";
+
+/**
+ * Fase 222 (DP-2): estados de reserva que entran en los grupos de accionables del
+ * profe. La lista de espera y las canceladas quedan afuera.
+ */
+const ACCIONABLE_ROSTER_STATUSES: readonly string[] = [
+  "reservado",
+  "qr_escaneado",
+  "confirmado",
+];
 
 /**
  * Fase 214 (D-59, D-68): condicion compartida de "reserva vigente" para los
@@ -627,11 +639,15 @@ export class SchedulingService {
    * `tenantWhere` inline en el `ON` (INNER y LEFT respectivamente), además de
    * la lectura de `subscriptions` que hace `memberCoveredUntilSql`.
    * Fase 174 (plan 174-04): `bookings` y `attendance` cierran su deuda cruda.
+   * Fase 222: suma `accionables`, los grupos del profe armados desde las reservas
+   * activas (sin lista de espera ni canceladas, DP-2). El registro del día solo
+   * entra con `opts.includeCheckIns` (D-04, DP-8).
    */
   async getSlotDetail(
     ctx: TenantContext,
     scheduleId: number,
     date: string,
+    opts: { includeCheckIns?: boolean } = {},
   ): Promise<SlotDetailView> {
     const slot = await this.getScheduleSlot(ctx, scheduleId);
     if (!slot) throw new NotFoundError("Horario no encontrado");
@@ -686,6 +702,12 @@ export class SchedulingService {
         source: schema.bookings.source,
         segment: schema.memberProfiles.segment,
         createdAt: schema.users.createdAt,
+        // Fase 222: solo para armar los accionables (no se suman a BookingRecord).
+        dateOfBirth: schema.users.dateOfBirth,
+        ageRange: schema.memberProfiles.ageRange,
+        trainingBackground: schema.memberProfiles.trainingBackground,
+        painPoint: schema.memberProfiles.painPoint,
+        trainingFrequency: schema.memberProfiles.trainingFrequency,
         endDate: endDateExpr,
         memberBranchId: schema.users.branchId,
         memberBranchName: memberBranch.name,
@@ -728,9 +750,45 @@ export class SchedulingService {
 
     // Etiqueta "invitado" y Aura para el profe: UNA consulta en lote por roster cada una.
     const rosterMemberIds = bookingRows.map((r) => r.memberId);
-    const [invitationTags, aura] = await Promise.all([
+
+    // Accionables del profe (fase 222): reservas activas, sin lista de espera ni
+    // canceladas (DP-2), en el orden de la lista.
+    const accionableRoster: AccionableRosterEntry[] = bookingRows
+      .filter((r) => ACCIONABLE_ROSTER_STATUSES.includes(r.status))
+      .map((r) => ({
+        memberId: r.memberId,
+        isTrial: r.isTrial,
+        dateOfBirth: r.dateOfBirth ?? null,
+        createdAt: r.createdAt,
+        questionnaire:
+          r.ageRange === null &&
+          r.trainingBackground === null &&
+          r.painPoint === null &&
+          r.trainingFrequency === null
+            ? null
+            : {
+                ageRange: r.ageRange,
+                trainingBackground: r.trainingBackground,
+                painPoint: r.painPoint,
+                trainingFrequency: r.trainingFrequency,
+              },
+      }));
+    const today = await this.todayForBranch(ctx, slot.branchId);
+
+    const [invitationTags, aura, accionables] = await Promise.all([
       loadInvitationRosterTags(this.db, ctx, rosterMemberIds),
       shownAuraByUsers(this.db, ctx, rosterMemberIds),
+      buildAccionables(
+        this.db,
+        ctx,
+        {
+          classDate: date,
+          today,
+          includeCheckIns: opts.includeCheckIns === true,
+          roster: accionableRoster,
+        },
+        this.log,
+      ),
     ]);
 
     const bookings: BookingRecord[] = bookingRows.map((r) => ({
@@ -855,6 +913,7 @@ export class SchedulingService {
       cancelledForDate: exception !== null,
       exceptionReason: exception?.reason ?? null,
       exceptionCreatedAt: exception?.createdAt.toISOString() ?? null,
+      accionables,
     };
   }
 

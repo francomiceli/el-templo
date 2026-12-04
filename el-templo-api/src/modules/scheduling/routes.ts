@@ -111,7 +111,7 @@ import {
   type ConsentAnswer,
 } from "./community-visibility";
 
-import { ALL_STAFF_ROLES } from "../shared/permissions";
+import { ALL_STAFF_ROLES, CHECKIN_ROSTER_ROLES } from "../shared/permissions";
 import {
   getDerivedLabelDescriptions,
   setDerivedLabelDescription,
@@ -556,10 +556,16 @@ export const schedulingAdminRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const ctx = assertTenant(request.scope, "scheduling.slotDetail");
+        // El registro del día es dato de salud: solo coach + admin/dueño lo ven
+        // (D-04, DP-8). Sin ese rol no se lee ni se arma el grupo "Molestia o mal día".
+        const includeCheckIns = (
+          CHECKIN_ROSTER_ROLES as readonly string[]
+        ).includes(request.user.role);
         const detail = await schedulingService.getSlotDetail(
           ctx,
           request.params.scheduleId,
           request.query.date,
+          { includeCheckIns },
         );
         return detail;
       } catch (err: unknown) {

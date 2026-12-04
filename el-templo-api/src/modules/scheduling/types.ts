@@ -4,6 +4,7 @@
 
 import type { MemberSeniority } from "../shared/date-utils";
 import type { InvitationRosterTag } from "../referrals/invitation-roster-tag";
+import type { AccionablesView } from "../accionables/types";
 
 // Re-exported so consumers of the slot endpoints can reference the tenure
 // union from the scheduling contract (Phase 136 D-06).
@@ -239,6 +240,8 @@ export interface SlotDetailView {
    * lists bookings with cancelledAt >= this value as "se restaurarán".
    */
   exceptionCreatedAt: string | null;
+  /** Fase 222: grupos de accionables del profe (siempre presente, grupos vacíos no). */
+  accionables: AccionablesView;
 }
 
 export type SlotMemberStatus = "reservado" | "qr_escaneado" | "confirmado";
