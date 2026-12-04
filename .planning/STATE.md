@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Fase 222 planes 8/8 ejecutados, falta verificación
+stopped_at: Fase 222 ejecutada 8/8 y verificada (human_needed), falta UAT de Franco en staging
 last_updated: "2026-12-04T00:09:51.517Z"
 last_activity: 2026-12-04
 progress:
