@@ -196,9 +196,10 @@
                       v-model="form.dateOfBirth"
                       label="Fecha de Nacimiento *"
                       type="date"
+                      :max="dobMax"
                       dense
                       outlined
-                      :rules="[requiredRule('Fecha de Nacimiento')]"
+                      :rules="[requiredRule('Fecha de Nacimiento'), dateOfBirthRule]"
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -448,9 +449,10 @@
                   v-model="form.dateOfBirth"
                   label="Fecha de Nacimiento *"
                   type="date"
+                  :max="dobMax"
                   dense
                   outlined
-                  :rules="[requiredRule('Fecha de Nacimiento')]"
+                  :rules="[requiredRule('Fecha de Nacimiento'), dateOfBirthRule]"
                 />
               </div>
               <div class="col-12 col-sm-6">
@@ -636,6 +638,7 @@ import ReferrerSelect from './ReferrerSelect.vue';
 import { isValidIban } from 'src/utils/iban';
 import { sepaStopFromOptions } from 'src/utils/sepa-stop-from';
 import { dniRule } from 'src/utils/dni';
+import { dateOfBirthRule, todayForDateOfBirth } from 'src/utils/date-of-birth';
 import type { MemberProfile, BranchOption, UpdateMemberInput } from 'src/types/member';
 
 const log = createLogger('MemberFormDialog');
@@ -663,6 +666,8 @@ const emit = defineEmits<{
 
 const membersApi = useMembersApi();
 const $q = useQuasar();
+// 2026-12-03: el selector de fecha no deja elegir un día posterior a hoy (ver utils/date-of-birth.ts).
+const dobMax = todayForDateOfBirth();
 const authStore = useAuthStore();
 const formRef = ref<InstanceType<typeof QForm> | null>(null);
 const submitting = ref(false);

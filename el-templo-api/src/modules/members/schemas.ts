@@ -669,7 +669,11 @@ export const updateMemberSchema = {
       },
       photoUrl: { type: ["string", "null"] },
       address: { type: ["string", "null"], maxLength: 500 },
-      dateOfBirth: { type: ["string", "null"] },
+      // 2026-12-03: mismo formato que el alta; el rango lo valida date-of-birth.ts.
+      dateOfBirth: {
+        type: ["string", "null"],
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+      },
       gender: {
         type: ["string", "null"],
         enum: ["male", "female", "other", "unspecified", null],

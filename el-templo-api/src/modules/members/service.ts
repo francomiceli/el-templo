@@ -85,6 +85,7 @@ import {
 } from "../shared/wellhub-sources";
 import { alias } from "drizzle-orm/mysql-core";
 import { todayInTz } from "../shared/date-utils";
+import { assertPlausibleDateOfBirth } from "./date-of-birth";
 import type { MemberSegment } from "../segmentation/types";
 
 /**
@@ -1113,6 +1114,8 @@ export class MemberService {
     ctx: TenantContext,
     input: CreateMemberServiceInput,
   ): Promise<{ member: MemberProfile; tempPassword: string }> {
+    // 2026-12-03: el año del selector de fecha quedaba en el actual (ver date-of-birth.ts).
+    assertPlausibleDateOfBirth(input.dateOfBirth);
     const tempPassword = MEMBER_TEMP_PASSWORD;
     const passwordHash = await argon2.hash(tempPassword);
 
@@ -1889,6 +1892,8 @@ export class MemberService {
     id: number,
     input: UpdateMemberInput,
   ): Promise<MemberProfile | null> {
+    // 2026-12-03: antes de tocar nada (ver date-of-birth.ts).
+    assertPlausibleDateOfBirth(input.dateOfBirth);
     // Fase 173 (D-06/T-173-18-05): `getMemberById` (fuera del alcance de este
     // plan — ver 173-19/20) TODAVÍA NO filtra por gimnasio, así que sin esta
     // guarda un `id` de otro gimnasio pasaría el check de "existe" de abajo y

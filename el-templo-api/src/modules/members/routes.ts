@@ -48,6 +48,7 @@ import { assignPartnerToMemberBodySchema } from "../referral-partners/schemas";
 import { BookingService } from "../scheduling/booking-service";
 import { NotificationService } from "../notifications/service";
 import {
+  AppError,
   BadRequestError,
   ConflictError,
   ForbiddenError,
@@ -982,6 +983,9 @@ export const memberRoutes: FastifyPluginAsync = async (fastify) => {
           (await memberService.getMemberById(ctx, member.id)) ?? member;
         return reply.code(201).send(freshMember);
       } catch (err: unknown) {
+        // 2026-12-03: un error de validación del servicio (p. ej. la fecha de
+        // nacimiento imposible) sale con su 400 y su mensaje, no como 500.
+        if (err instanceof AppError) throw err;
         const { isDuplicate, detail } = isDuplicateKeyError(err);
 
         if (isDuplicate) {

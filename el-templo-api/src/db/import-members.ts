@@ -88,6 +88,9 @@ function parseDateDMY(value: string | undefined): string | null {
   const year = parts[2];
 
   if (!year || !month || !day) return null;
+  // 2026-12-03: un año de 2 dígitos ("28/04/26") daba "26-04-28" y MySQL lo
+  // podía leer como 2026. Sin 4 dígitos no hay fecha.
+  if (!/^\d{4}$/.test(year)) return null;
   return `${year}-${month}-${day}`;
 }
 

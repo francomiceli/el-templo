@@ -773,6 +773,71 @@ describe("Members Management Routes", () => {
   // =========================================================================
   // PUT /api/admin/members/:userId -- Update Member
   // =========================================================================
+  // =========================================================================
+  // 2026-12-03: fecha de nacimiento plausible en el alta y la edición. El
+  // selector del admin abría en el año actual y quedaban "28/04/2026": la
+  // comunidad trataba a esos adultos como menores (date-of-birth.ts).
+  // =========================================================================
+  describe("fecha de nacimiento plausible (alta y edición)", () => {
+    beforeEach(async () => {
+      await cleanupTestMembers();
+      testPlanId = await createTestPlan();
+    });
+
+    async function put(id: number, payload: Record<string, unknown>) {
+      return app.inject({
+        method: "PUT",
+        url: `/api/admin/members/${id}`,
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload,
+      });
+    }
+
+    async function storedDob(id: number): Promise<string | null> {
+      const [row] = await app.db
+        .select({ dob: users.dateOfBirth })
+        .from(users)
+        .where(and(tenantWhere(users, TEMPLO_CTX), eq(users.id, id)));
+      return row?.dob ?? null;
+    }
+
+    const thisYear = new Date().getUTCFullYear();
+
+    it("el alta rechaza una fecha de este año con 400 y un mensaje para el staff", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/members",
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: { ...getBaseMember(), dateOfBirth: `${thisYear}-01-01` },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toContain("Revisá el año de nacimiento");
+    });
+
+    it("la edición rechaza una fecha imposible, una futura, una de más de 110 años y una que no existe, sin tocar la ficha", async () => {
+      const member = await createMember({ dateOfBirth: "1990-05-15" });
+      for (const dateOfBirth of [
+        `${thisYear}-04-28`,
+        `${thisYear + 1}-01-01`,
+        "1111-01-01",
+        "1990-02-31",
+        "15/05/1990",
+      ]) {
+        const res = await put(member.id, { firstName: "Otro", dateOfBirth });
+        expect(res.statusCode, dateOfBirth).toBe(400);
+      }
+      expect(await storedDob(member.id)).toBe("1990-05-15");
+    });
+
+    it("una fecha plausible y null se guardan", async () => {
+      const member = await createMember();
+      expect((await put(member.id, { dateOfBirth: "2012-03-04" })).statusCode).toBe(200);
+      expect(await storedDob(member.id)).toBe("2012-03-04");
+      expect((await put(member.id, { dateOfBirth: null })).statusCode).toBe(200);
+      expect(await storedDob(member.id)).toBeNull();
+    });
+  });
+
   describe("PUT /api/admin/members/:userId", () => {
     beforeEach(async () => {
       await cleanupTestMembers();
