@@ -80,6 +80,19 @@ describe('PlanesPage: enlace de vuelta a Oráculo (lectura del .vue)', () => {
     expect(TEMPLATE).not.toContain('Oráculo')
   })
 
+  it('222.1-12: "Tu plan" y su esqueleto van en terracota, como en Oráculo', () => {
+    const card = TEMPLATE.match(/<TuPlanCard\b[^>]*>/)?.[0] ?? ''
+    expect(card).toContain('tone="terracota"')
+    const skeleton = TEMPLATE.match(/<TuPlanCardSkeleton\b[^>]*>/)?.[0] ?? ''
+    expect(skeleton).toContain('tone="terracota"')
+    // Mismo tono que usa Oráculo para su tarjeta.
+    const oraculo = readFileSync(
+      fileURLToPath(new URL('../../components/OraculoPlanCard.vue', import.meta.url)),
+      'utf8',
+    )
+    expect(oraculo).toContain('tone="terracota"')
+  })
+
   it('el resto de Planes sigue igual', () => {
     expect(TEMPLATE).toContain('Planes por objetivos')
     expect(TEMPLATE).toContain('Planes regulares')

@@ -1,6 +1,7 @@
 <template>
-  <!-- Sketch 028 D: card OSCURA hermana de los pop-ups (marco degradé quieto + línea luminosa) con la
-       línea de tiempo adentro: actual -> hueco -> próxima. Sin "Cubierto hasta…" y sin montos. -->
+  <!-- Sketch 028 D: card hermana de los pop-ups (marco degradé quieto + línea luminosa) con la línea de tiempo
+       adentro: actual -> hueco -> próxima. Oscura por defecto; terracota en Oráculo y en Planes (222.1-12).
+       Sin "Cubierto hasta…" y sin montos. -->
   <section
     class="tp-frame"
     :class="{ 'tp-frame--terracota': tone === 'terracota' }"
@@ -108,7 +109,7 @@ import type { PlanTimelineModel } from '../utils/plan-timeline'
 withDefaults(
   defineProps<{
     model: PlanTimelineModel
-    /** `terracota`: la tarjeta de planes de Oráculo (D-21). Por defecto la oscura de Planes. */
+    /** `terracota`: la tarjeta de Oráculo (D-21) y, desde la 222.1-12, la de Planes. Por defecto la oscura. */
     tone?: 'dark' | 'terracota'
     /** `false`: sin el botón de WhatsApp de "sin plan" / "bienvenido" (Oráculo lleva el suyo). */
     showCta?: boolean
@@ -454,6 +455,28 @@ $tp-low-tint: #f7e6e2;
     > i {
       background: linear-gradient(90deg, $pd-terra-soft, #fff);
     }
+  }
+
+  // Botón de WhatsApp (solo con `showCta`, o sea en Planes; 222.1-12): sobre la terracota va el botón CLARO de
+  // "Ver planes" de Oráculo (fondo $pd-terra-btn-bg, texto $pd-btn-b, sin destello), no el terracota sobre
+  // oscuro de antes. El ícono conserva su verde (5:1 sobre el crema): sin el filtro que lo pasaba a blanco.
+  .tp-cta {
+    background: $pd-terra-btn-bg;
+    color: $pd-btn-b;
+    box-shadow: 0 4px 14px rgba(60, 28, 12, 0.3);
+
+    &::after {
+      content: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $pd-terra-text-strong;
+      outline-offset: 2px;
+    }
+  }
+
+  .tp-cta__icon {
+    filter: none;
   }
 }
 

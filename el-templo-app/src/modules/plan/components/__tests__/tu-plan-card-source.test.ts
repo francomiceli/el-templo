@@ -158,19 +158,85 @@ describe('TuPlanCardSkeleton: mismo tono (lectura del .vue)', () => {
   })
 })
 
-describe('PlanesPage: no cambia lo que muestra Planes (lectura del .vue)', () => {
-  it('usa la tarjeta sin tono y sin show-cta', () => {
+describe('PlanesPage: la tarjeta de Planes es terracota, como la de Oráculo (222.1-12)', () => {
+  it('usa la tarjeta con tone="terracota", con el botón de WhatsApp (sin show-cta)', () => {
     expect(PLANES_PAGE.template).toContain(
-      '<TuPlanCard :model="timeline" @cta="openPlanWhatsApp" />',
+      '<TuPlanCard :model="timeline" tone="terracota" @cta="openPlanWhatsApp" />',
     )
     const tags = PLANES_PAGE.template.match(/<TuPlanCard\b[^>]*>/g) ?? []
     expect(tags).toHaveLength(1)
-    expect(tags[0]).not.toContain('tone')
+    expect(tags[0]).toContain('tone="terracota"')
+    expect(tags[0]).not.toContain('tone="dark"')
     expect(tags[0]).not.toContain('show-cta')
     expect(tags[0]).not.toContain('showCta')
   })
 
-  it('usa el esqueleto sin tono', () => {
-    expect(PLANES_PAGE.template).toContain('<TuPlanCardSkeleton v-else />')
+  it('el esqueleto lleva el mismo tono: al cargar y al llegar el dato la tarjeta no cambia de color', () => {
+    expect(PLANES_PAGE.template).toContain('<TuPlanCardSkeleton v-else tone="terracota" />')
+    const tags = PLANES_PAGE.template.match(/<TuPlanCardSkeleton\b[^>]*>/g) ?? []
+    expect(tags).toHaveLength(1)
+    expect(tags[0]).not.toContain('dark')
+  })
+})
+
+function channel(c: number): number {
+  const v = c / 255
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
+
+function contrast(a: string, b: string): number {
+  const lum = (hex: string): number => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(bl)
+  }
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+describe('TuPlanCard: el botón de WhatsApp sobre la terracota (222.1-12)', () => {
+  const TERRA = bodyAfter(CARD.style, '.tp-frame--terracota {')
+  const CTA = bodyAfter(TERRA, '.tp-cta {')
+  const PREMIUM = read('../../../../css/_premium-card.scss')
+  const token = (name: string): string =>
+    new RegExp(`\\$${name}:\\s*(#[0-9a-fA-F]{6})`).exec(PREMIUM)?.[1] ?? ''
+
+  it('usa el estilo del botón claro "Ver planes" de Oráculo: $pd-terra-btn-bg con texto $pd-btn-b', () => {
+    expect(CTA).toMatch(/background:\s*\$pd-terra-btn-bg;/)
+    expect(CTA).toMatch(/color:\s*\$pd-btn-b;/)
+    // Mismos colores que el botón de Oráculo (no un valor propio).
+    const oraculo = read('../OraculoPlanCard.vue')
+    expect(oraculo).toMatch(/background:\s*\$pd-terra-btn-bg;/)
+    expect(oraculo).toMatch(/color:\s*\$pd-btn-b;/)
+  })
+
+  it('sin el destello del botón terracota de antes', () => {
+    expect(bodyAfter(CTA, '&::after {')).toMatch(/content:\s*none;/)
+  })
+
+  it('el ícono de WhatsApp conserva su verde (sin el filtro que lo pasaba a blanco)', () => {
+    expect(bodyAfter(TERRA, '.tp-cta__icon {')).toMatch(/filter:\s*none;/)
+    // El filtro blanco sigue en el tono oscuro (fuera del bloque terracota).
+    expect(CARD.style.replace(TERRA, '')).toContain('filter: brightness(0) invert(1);')
+  })
+
+  it('el foco se ve sobre el crema', () => {
+    expect(bodyAfter(CTA, '&:focus-visible {')).toMatch(
+      /outline:\s*2px solid \$pd-terra-text-strong;/,
+    )
+  })
+
+  it('contraste AA: el texto del botón (4,5:1) y el ícono de WhatsApp (3:1) sobre su fondo', () => {
+    const bg = token('pd-terra-btn-bg')
+    const ink = token('pd-btn-b')
+    expect(bg).not.toBe('')
+    expect(ink).not.toBe('')
+    expect(contrast(ink, bg)).toBeGreaterThanOrEqual(4.5)
+    const svg = readFileSync(
+      fileURLToPath(new URL('../../../../../public/icons/whatsapp.svg', import.meta.url)),
+      'utf8',
+    )
+    const fill = /fill="(#[0-9a-fA-F]{6})"/.exec(svg)?.[1] ?? ''
+    expect(fill).not.toBe('')
+    expect(contrast(fill, bg)).toBeGreaterThanOrEqual(3)
   })
 })

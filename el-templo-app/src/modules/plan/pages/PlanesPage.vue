@@ -1,7 +1,7 @@
 <template>
-  <!-- Sketch 028 D: arriba "Tu plan" (card oscura con la línea de tiempo), después los planes
-       anteriores (plegados) y el catálogo con el lenguaje del rework. Página transparente sobre
-       el fondo `.app-bg` del layout. -->
+  <!-- Sketch 028 D: arriba "Tu plan" (card con la línea de tiempo; desde la 222.1-12 en terracota, igual que
+       en Oráculo, y su botón de WhatsApp claro), después los planes anteriores (plegados) y el catálogo con
+       el lenguaje del rework. Página transparente sobre el fondo `.app-bg` del layout. -->
   <q-page class="planes-page">
     <div class="planes-wrap">
       <!-- Fase 220 (D-10): vuelta a la portada de Oráculo. Va siempre a la portada, venga de donde
@@ -17,7 +17,7 @@
 
       <!-- Tu plan: esqueleto / error con reintento / contenido -->
       <template v-if="view.tuPlan === 'show' && timeline && summary && today">
-        <TuPlanCard :model="timeline" @cta="openPlanWhatsApp" />
+        <TuPlanCard :model="timeline" tone="terracota" @cta="openPlanWhatsApp" />
         <PlanHistoryCard :items="summary.history" :today="today" />
       </template>
 
@@ -28,7 +28,7 @@
         </button>
       </div>
 
-      <TuPlanCardSkeleton v-else />
+      <TuPlanCardSkeleton v-else tone="terracota" />
 
       <!-- Planes por objetivos -->
       <section v-if="view.objetivos === 'show'" class="planes-section">
