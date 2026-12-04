@@ -21,7 +21,7 @@
  * - D-08: solo se leen tablas que ya existen; no se agrega ningún dato de lesión.
  * - D-09: la asistencia anterior es `MAX(session_date) < día de la clase`, en lote.
  * - 222.1 D-13 / DP-10: el avance de El comienzo de los candidatos a "Nuevo" se carga en lote
- *   (`loadComienzoReadCounts`); null = no tiene la tarjeta o ya la terminó.
+ *   (`loadComienzoReadCounts`); null = no es elegible a la tarjeta.
  */
 import { and, eq, gte, inArray, lt, lte, max } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";

@@ -93,7 +93,7 @@ export interface AccionableMemberFacts {
   firstStartDate: string | null;
   /** Asistencias en [firstStartDate, classDate) sin las de prueba (DP-5). */
   classesSinceStart: number;
-  /** 222.1 D-13: secciones de El comienzo leídas; null = no tiene la tarjeta o ya la terminó. */
+  /** 222.1 D-13: capítulos de Tu camino leídos (0 a 7, 7 = terminó); null = no es elegible a la tarjeta. */
   comienzoReadCount: number | null;
   /** MAX(session_date) < classDate. */
   previousAttendanceDate: string | null;

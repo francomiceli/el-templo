@@ -1,9 +1,9 @@
 // Module: comienzo — avance de El comienzo en lote para la lista del profe (fase 222.1, plan 05)
 //
-// - D-13: la fila del alumno nuevo en la lista del profe suma "· Guía N de 7". Este módulo
-//   da el N de cada alumno de una clase, en lote (sin N+1).
-// - DP-10: con 0 leídas se ve "Guía 0 de 7"; quien terminó o no es elegible no entra en el
-//   mapa y no se agrega nada.
+// - D-13: la fila del alumno nuevo en la lista del profe suma el avance de "Tu camino empieza acá"
+//   (`comienzoProfeLabel`). Este módulo da el N de cada alumno de una clase, en lote (sin N+1).
+// - DP-10 / 222.1-13: con 0 leídas se ve "Tu camino 0/7" y quien terminó (7) también entra en el
+//   mapa ("Tu camino completo ✓"); quien no es elegible no entra y no se agrega nada.
 // - Mismo criterio de elegibilidad que la tarjeta del alumno (`isComienzoEligible`: rol `member`,
 //   inicio desde la fecha de corte).
 //
@@ -15,15 +15,16 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
-import { COMIENZO_SECTION_COUNT, isComienzoEligible } from "./rules";
+import { isComienzoEligible } from "./rules";
 import { loadComienzoDesde } from "./settings";
 
 type DbInstance = MySql2Database<typeof schema>;
 
 /**
- * Secciones leídas de cada alumno elegible que todavía no terminó El comienzo.
+ * Secciones leídas (0 a 7) de cada alumno elegible, haya terminado o no.
  *
- * `firstStarts` trae el inicio de cada alumno candidato (alumno -> `YYYY-MM-DD`). Sin ids o sin
+ * `firstStarts` trae el inicio de cada alumno candidato (alumno -> `YYYY-MM-DD`). Quien terminó entra
+ * con 7; el límite de "Nuevo" lo pone `nuevoDetail`. Sin ids o sin
  * fecha de corte devuelve un mapa vacío; los ids sin fila de perfil cuentan 0 leídas.
  */
 export async function loadComienzoReadCounts(
@@ -60,10 +61,7 @@ export async function loadComienzoReadCounts(
       firstStartDate: firstStarts.get(row.userId) ?? null,
       desde,
     });
-    const readCount = row.readCount ?? 0;
-    if (eligible && readCount < COMIENZO_SECTION_COUNT) {
-      result.set(row.userId, readCount);
-    }
+    if (eligible) result.set(row.userId, row.readCount ?? 0);
   }
   return result;
 }

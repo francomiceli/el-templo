@@ -426,7 +426,7 @@ describe("nuevo (D-06, D-21)", () => {
     ).toBe("día 9 · 3.ª clase");
   });
 
-  it("222.1 DP-10: con 0 leídas se ve 'Guía 0 de 7'", () => {
+  it("222.1 DP-10: con 0 leídas se ve 'Tu camino 0/7'", () => {
     expect(
       nuevoDetail(
         facts({
@@ -436,20 +436,33 @@ describe("nuevo (D-06, D-21)", () => {
         }),
         CTX,
       ),
-    ).toBe("día 9 · 3.ª clase · Guía 0 de 7");
+    ).toBe("día 9 · 3.ª clase · Tu camino 0/7");
   });
 
-  it("222.1 D-13: con 4 leídas se ve 'Guía 4 de 7'", () => {
+  it("222.1 D-13: con 3 leídas se ve el avance y el último capítulo leído", () => {
     expect(
       nuevoDetail(
         facts({
           firstStartDate: "2026-06-07",
           classesSinceStart: 2,
-          comienzoReadCount: 4,
+          comienzoReadCount: 3,
         }),
         CTX,
       ),
-    ).toBe("día 9 · 3.ª clase · Guía 4 de 7");
+    ).toBe("día 9 · 3.ª clase · Tu camino 3/7 · último: Tu semana");
+  });
+
+  it("222.1-13: con las 7 leídas se ve 'Tu camino completo ✓'", () => {
+    expect(
+      nuevoDetail(
+        facts({
+          firstStartDate: "2026-06-07",
+          classesSinceStart: 2,
+          comienzoReadCount: 7,
+        }),
+        CTX,
+      ),
+    ).toBe("día 9 · 3.ª clase · Tu camino completo ✓");
   });
 
   it("222.1 D-13: el sufijo no hace entrar a nadie (día 31 con 2 leídas → null)", () => {
@@ -822,7 +835,10 @@ describe("classifyAccionables (D-01, D-02, D-19)", () => {
     const nuevo = view.groups.find((g) => g.key === "nuevo");
     const molestia = view.groups.find((g) => g.key === "molestia");
     expect(nuevo?.members).toEqual([
-      { memberId: 20, detail: "día 9 · 3.ª clase · Guía 3 de 7" },
+      {
+        memberId: 20,
+        detail: "día 9 · 3.ª clase · Tu camino 3/7 · último: Tu semana",
+      },
     ]);
     expect(molestia?.members).toEqual([
       { memberId: 20, detail: "durmió mal (hoy)" },

@@ -11,6 +11,7 @@ import {
   COMIENZO_MUSCULOS_SECTION,
   COMIENZO_SECTION_COUNT,
   COMIENZO_SKIP_FROM_SECTION,
+  COMIENZO_STEP_TITLES,
   comienzoProfeLabel,
   decideComienzoRead,
   isComienzoEligible,
@@ -280,12 +281,29 @@ describe("decideComienzoRead (D-04, DP-6, T-222.1-02)", () => {
   });
 });
 
-describe("comienzoProfeLabel (D-13, DP-10)", () => {
+describe("comienzoProfeLabel (D-13, DP-10, 222.1-13)", () => {
   it.each<[number, string]>([
-    [0, "Guía 0 de 7"],
-    [3, "Guía 3 de 7"],
-    [6, "Guía 6 de 7"],
+    [0, "Tu camino 0/7"],
+    [1, "Tu camino 1/7 · último: Tu app"],
+    [2, "Tu camino 2/7 · último: Cómo es una clase"],
+    [3, "Tu camino 3/7 · último: Tu semana"],
+    [4, "Tu camino 4/7 · último: Niveles y rutas"],
+    [5, "Tu camino 5/7 · último: Los formatos"],
+    // Con la anatomía apagada la app saltea la VI y el contador pasa de 5 a 6.
+    [6, "Tu camino 6/7 · último: Tus músculos"],
+    [7, "Tu camino completo ✓"],
   ])("%i → %j", (n, label) => {
     expect(comienzoProfeLabel(n)).toBe(label);
+  });
+
+  it("acota lo que no tiene sentido: negativo → 0, más de 7 → completo, decimal → piso, NaN → 0", () => {
+    expect(comienzoProfeLabel(-2)).toBe("Tu camino 0/7");
+    expect(comienzoProfeLabel(9)).toBe("Tu camino completo ✓");
+    expect(comienzoProfeLabel(3.9)).toBe("Tu camino 3/7 · último: Tu semana");
+    expect(comienzoProfeLabel(Number.NaN)).toBe("Tu camino 0/7");
+  });
+
+  it("hay un título por capítulo", () => {
+    expect(COMIENZO_STEP_TITLES).toHaveLength(COMIENZO_SECTION_COUNT);
   });
 });

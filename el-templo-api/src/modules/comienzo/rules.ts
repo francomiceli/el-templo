@@ -6,11 +6,12 @@
  * - D-04: las secciones van de a una y en orden; la siguiente se abre con una clase más.
  * - D-11: la ve quien tiene rol `member` y una fecha de inicio desde la fecha de corte.
  * - D-12: un rol distinto de `member` o un alumno sin fecha de inicio no la ve.
- * - D-13: el profe ve "Guía N de 7".
+ * - D-13: el profe ve el avance de "Tu camino empieza acá" ("Tu camino 3/7 · último: Tu semana").
  * - DP-2: la k+1 se abre con una clase más que cuando se leyó la k; la I está lista de entrada.
  * - DP-4: la fecha de corte sale de `tenant_settings` (`comienzo.desde`); sin ella nadie la ve.
  * - DP-6: leer la V con `skipMusculos` deja 6 leídas (la VI "Tus músculos" se saltea).
  * - DP-10: el número del profe es la cantidad de secciones leídas.
+ * - 222.1-13: el profe ve también el nombre del último capítulo leído y "Tu camino completo ✓".
  */
 
 export const COMIENZO_SECTION_COUNT = 7;
@@ -127,7 +128,32 @@ export function decideComienzoRead(
   };
 }
 
-/** D-13 / DP-10: lo que ve el profe junto al alumno nuevo. */
+/**
+ * Títulos de los 7 capítulos, en orden (el 1.º es el I). Copia de `COMIENZO_STEP_TEXTS[n].title`
+ * de `el-templo-app/src/modules/guia/comienzo-content.ts`: la API no puede importar de la app, y
+ * `test/unit/comienzo-titles-app.test.ts` comprueba que las dos listas coinciden.
+ */
+export const COMIENZO_STEP_TITLES: readonly string[] = [
+  "Tu app",
+  "Cómo es una clase",
+  "Tu semana",
+  "Niveles y rutas",
+  "Los formatos",
+  "Tus músculos",
+  "El Aura y la comunidad",
+];
+
+/**
+ * D-13 / DP-10 / 222.1-13: lo que ve el profe junto al alumno nuevo.
+ *   0 leídas → "Tu camino 0/7"; 1 a 6 → "Tu camino 3/7 · último: Tu semana"; 7 → "Tu camino completo ✓".
+ * El "último" es el capítulo número `readCount`: con la anatomía apagada la app saltea la VI y el
+ * contador pasa de 5 a 6, así que se ve "Tus músculos" aunque el alumno no la haya abierto (no hay
+ * dato para distinguirlo).
+ */
 export function comienzoProfeLabel(readCount: number): string {
-  return `Guía ${readCount} de ${COMIENZO_SECTION_COUNT}`;
+  const floored = Number.isFinite(readCount) ? Math.floor(readCount) : 0;
+  const n = Math.min(Math.max(floored, 0), COMIENZO_SECTION_COUNT);
+  if (n === COMIENZO_SECTION_COUNT) return "Tu camino completo ✓";
+  if (n === 0) return `Tu camino 0/${COMIENZO_SECTION_COUNT}`;
+  return `Tu camino ${n}/${COMIENZO_SECTION_COUNT} · último: ${COMIENZO_STEP_TITLES[n - 1]}`;
 }
