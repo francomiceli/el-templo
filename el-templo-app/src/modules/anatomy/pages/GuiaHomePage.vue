@@ -15,7 +15,12 @@
           <span class="guia-home__kicker guia-home__kicker--dark"
             >{{ COMIENZO_METODO_COPY.kicker }}<NoveltyDot v-if="notices.intro"
           /></span>
-          <h2 class="guia-home__ttl">{{ COMIENZO_METODO_COPY.title }}</h2>
+          <!-- 222.1-12: dos renglones fijos ("El Templo" solo en el segundo); el espacio antes del <br> es para el lector de pantalla. -->
+          <h2 class="guia-home__ttl">
+            {{ COMIENZO_METODO_COPY.titleLine1 }}{{ ' ' }}<br />{{
+              COMIENZO_METODO_COPY.titleLine2
+            }}
+          </h2>
           <p class="guia-home__txt guia-home__txt--dark">{{ COMIENZO_METODO_COPY.txt }}</p>
           <ul class="guia-home__list">
             <li v-for="section in comienzoSections" :key="section.key" class="guia-home__li">

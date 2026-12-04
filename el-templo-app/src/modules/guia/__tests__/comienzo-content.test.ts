@@ -361,11 +361,24 @@ describe('comienzo-content: textos de la tarjeta, del Oráculo y del visor', () 
   it('tarjeta "El método" del Oráculo y botón del visor', () => {
     expect(COMIENZO_METODO_COPY).toEqual({
       kicker: 'El método',
-      title: 'Cómo es entrenar en El Templo',
-      txt: 'Siete capítulos cortos.',
+      titleLine1: 'Cómo es entrenar en',
+      titleLine2: 'El Templo',
+      txt: 'Conceptos para entrenar en El Templo',
       cta: 'Ver la guía completa',
     })
     expect(COMIENZO_VIEWER_COPY).toEqual({ back: 'Volver' })
+  })
+
+  it('222.1-12: el título de "El método" son dos renglones y unidos dicen lo de siempre', () => {
+    expect(`${COMIENZO_METODO_COPY.titleLine1} ${COMIENZO_METODO_COPY.titleLine2}`).toBe(
+      'Cómo es entrenar en El Templo',
+    )
+    // El segundo renglón es solo "El Templo": el salto cae justo después de "en".
+    expect(COMIENZO_METODO_COPY.titleLine1.endsWith(' en')).toBe(true)
+    expect(COMIENZO_METODO_COPY.titleLine2).toBe('El Templo')
+    // La frase de apoyo ya no es "Siete capítulos cortos."
+    expect(COMIENZO_METODO_COPY.txt).not.toContain('Siete capítulos')
+    expect(COMIENZO_METODO_COPY.txt).toBe(COMIENZO_CARD_COPY.subtitle)
   })
 
   it('ningún texto de la tarjeta, del Oráculo ni de los pasos lleva la palabra vedada', () => {

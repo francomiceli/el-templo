@@ -344,8 +344,10 @@ export const COMIENZO_CARD_COPY = {
  */
 export const COMIENZO_METODO_COPY = {
   kicker: 'El método',
-  title: 'Cómo es entrenar en El Templo',
-  txt: 'Siete capítulos cortos.',
+  /** El título va en dos renglones (222.1-12): "El Templo" queda solo en el segundo. Se unen con un espacio al leerse. */
+  titleLine1: 'Cómo es entrenar en',
+  titleLine2: 'El Templo',
+  txt: 'Conceptos para entrenar en El Templo',
   cta: 'Ver la guía completa',
 } as const
 

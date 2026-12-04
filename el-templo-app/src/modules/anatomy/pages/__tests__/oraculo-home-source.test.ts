@@ -131,14 +131,15 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     expect(card).not.toContain('v-if')
     expect(card).not.toContain('@click')
     // Los textos salen de COMIENZO_METODO_COPY, no de la plantilla.
-    for (const key of ['kicker', 'title', 'txt', 'cta']) {
+    for (const key of ['kicker', 'titleLine1', 'titleLine2', 'txt', 'cta']) {
       expect(FLAT, key).toContain(`{{ COMIENZO_METODO_COPY.${key} }}`)
     }
     for (const literal of [
       'El método',
       'Siete capítulos cortos',
+      'Conceptos para entrenar',
       'Ver la guía completa',
-      'Cómo es entrenar en El Templo',
+      'Cómo es entrenar',
       'Empezá acá',
       'El comienzo',
     ]) {
@@ -148,6 +149,21 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
       /import \{ COMIENZO_METODO_COPY \} from 'src\/modules\/guia\/comienzo-content'/,
     )
     expect(SCRIPT).not.toContain('COMIENZO_ORACULO_COPY')
+  })
+
+  it('222.1-12: el título se parte en dos renglones con un <br> y "El Templo" queda solo en el segundo', () => {
+    const at = TEMPLATE.indexOf('<h2 class="guia-home__ttl">')
+    expect(at).toBeGreaterThanOrEqual(0)
+    const h2 = FLAT.slice(
+      FLAT.indexOf('<h2 class="guia-home__ttl">'),
+      FLAT.indexOf('</h2>', FLAT.indexOf('<h2 class="guia-home__ttl">')),
+    )
+    // Primer renglón, espacio para el lector de pantalla, salto de línea, segundo renglón.
+    expect(h2).toMatch(
+      /\{\{ COMIENZO_METODO_COPY\.titleLine1 \}\}\{\{ ' ' \}\}<br \/>\{\{ COMIENZO_METODO_COPY\.titleLine2 \}\}/,
+    )
+    expect(TEMPLATE).not.toContain('v-html')
+    expect(SCRIPT).not.toContain('v-html')
   })
 
   it('222.1-11: el índice vive DENTRO de la tarjeta oscura y sin botones anidados', () => {
