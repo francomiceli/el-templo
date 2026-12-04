@@ -122,6 +122,16 @@ export const memberProfiles = mysqlTable(
     // con la lista de encuentros cargada. Se pisa en cada entrada. NULL = nunca
     // entró (cuentan como nuevos todos los próximos).
     agoraSeenAt: timestamp("agora_seen_at"),
+    // Fase 222.1, migración 0377 (DP-3): avance de "El comienzo".
+    // Secciones leídas, de 0 a 7.
+    comienzoReadCount: int("comienzo_read_count").notNull().default(0),
+    // Clases que llevaba el alumno al leer la última sección. La siguiente se
+    // abre cuando suma una más. NULL = todavía no leyó ninguna.
+    comienzoClassesAtLastRead: int("comienzo_classes_at_last_read"),
+    // Cuándo leyó la séptima sección (el +20 de Aura sale en ese momento).
+    comienzoCompletedAt: timestamp("comienzo_completed_at"),
+    // Cuándo vio el cierre de El comienzo: la tarjeta deja de dibujarse.
+    comienzoClosedAt: timestamp("comienzo_closed_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
   },

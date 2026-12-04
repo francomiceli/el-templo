@@ -28,6 +28,7 @@ const OUT_OF_WEEK = [
   "program_completion",
   "tenure_milestone",
   "profile_photo",
+  "comienzo",
 ] as const;
 
 const FORBIDDEN_WORD = ["ran", "king"].join("");

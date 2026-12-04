@@ -94,6 +94,7 @@ const EXCLUDED_SOURCES: readonly SourceType[] = [
   "program_completion",
   "tenure_milestone",
   "profile_photo",
+  "comienzo",
   "manual_adjustment",
 ];
 

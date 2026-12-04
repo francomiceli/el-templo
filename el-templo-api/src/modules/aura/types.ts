@@ -21,7 +21,9 @@ export type AuraSourceType =
   // Fase 214 D-30: primera foto de perfil subida por el alumno y aprobada
   | "profile_photo"
   // Fase 219 D-16: tocar Asisto en un encuentro (se retira con un movimiento en contra al darse de baja, D-17)
-  | "encuentro";
+  | "encuentro"
+  // Fase 222.1 D-10: terminar "El comienzo" (+20 una sola vez)
+  | "comienzo";
 
 export interface AwardInput {
   userId: number;
