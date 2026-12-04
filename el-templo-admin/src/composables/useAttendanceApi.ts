@@ -7,6 +7,7 @@ import { ref } from 'vue';
 import { api } from 'src/boot/axios';
 import { extractError } from 'src/utils/extract-error';
 import type { AttendanceRecord, SlotAttendanceItem } from 'src/types/attendance';
+import type { AccionablesView } from 'src/types/accionables';
 
 export function useAttendanceApi() {
   const loading = ref(false);
@@ -46,6 +47,8 @@ export function useAttendanceApi() {
     coachGiftAmount?: number | null;
     coachGiftWarnAfter?: number | null;
     coachGiftsInSession?: number | null;
+    /** Fase 222 (D-03): grupos de accionables de la clase. */
+    accionables?: AccionablesView | null;
   }> {
     loading.value = true;
     error.value = null;
@@ -55,6 +58,7 @@ export function useAttendanceApi() {
         coachGiftAmount?: number | null;
         coachGiftWarnAfter?: number | null;
         coachGiftsInSession?: number | null;
+        accionables?: AccionablesView | null;
       }>(`/admin/attendance/slot/${scheduleId}/${date}`);
       return data;
     } catch (err: unknown) {

@@ -41,6 +41,11 @@ export interface AdminUser {
    * el permiso por persona. Solo decide el texto del aviso: la sede la controla la API en cada clase.
    */
   canGiveCoachGift?: boolean;
+  /**
+   * Preferencia "Ocultar viñetas" de los accionables del profe (fase 222, D-18). La devuelve
+   * `GET /auth/me`; se guarda con `PUT /admin/attendance/accionables/preference`.
+   */
+  accionablesHideBullets?: boolean;
 }
 
 export type SessionStatus = 'pending_review' | 'approved';

@@ -3,6 +3,7 @@
  * Mirrors the API types from el-templo-api/src/modules/scheduling/types.ts.
  */
 import type { RosterInvitation } from './attendance';
+import type { AccionablesView } from './accionables';
 
 export type BookingStatus =
   | 'reservado'
@@ -209,6 +210,8 @@ export interface SlotDetailView {
   exceptionReason: string | null;
   /** Restore cutoff: bookings with cancelledAt >= this will be restored. */
   exceptionCreatedAt: string | null;
+  /** Fase 222 (D-03): grupos de accionables de la clase, armados por la API. */
+  accionables?: AccionablesView | null;
 }
 
 export const DAY_LABELS: Record<DayOfWeek, string> = {
