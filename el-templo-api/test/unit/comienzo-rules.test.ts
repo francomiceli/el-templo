@@ -282,9 +282,9 @@ describe("decideComienzoRead (D-04, DP-6, T-222.1-02)", () => {
 
 describe("comienzoProfeLabel (D-13, DP-10)", () => {
   it.each<[number, string]>([
-    [0, "El comienzo 0 de 7"],
-    [3, "El comienzo 3 de 7"],
-    [6, "El comienzo 6 de 7"],
+    [0, "Guía 0 de 7"],
+    [3, "Guía 3 de 7"],
+    [6, "Guía 6 de 7"],
   ])("%i → %j", (n, label) => {
     expect(comienzoProfeLabel(n)).toBe(label);
   });

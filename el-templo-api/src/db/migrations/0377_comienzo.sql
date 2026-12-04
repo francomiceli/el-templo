@@ -102,7 +102,7 @@ ALTER TABLE `aura_config`
 -- ============================================================================
 
 INSERT IGNORE INTO `aura_config` (`aura_config_source_type`, `default_amount`, `description`, `is_active`)
-VALUES ('comienzo', 20, 'Terminar El comienzo', 1);
+VALUES ('comienzo', 20, 'Terminar Tu camino empieza acá', 1);
 --> statement-breakpoint
 
 -- ============================================================================

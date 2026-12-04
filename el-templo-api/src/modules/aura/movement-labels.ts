@@ -35,7 +35,7 @@ const FIXED_LABELS: ReadonlyMap<string, string> = new Map([
   ["program_completion", "Programa completo"],
   ["profile_photo", "Foto de perfil"],
   // Fase 222.1 D-10 [BORRADOR]
-  ["comienzo", "Terminaste El comienzo"],
+  ["comienzo", "Terminaste Tu camino empieza acá"],
 ]);
 
 function positiveRef(referenceId: number | null): number | null {

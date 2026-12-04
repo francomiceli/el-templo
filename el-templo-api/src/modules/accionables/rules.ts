@@ -17,7 +17,7 @@
  *   referencia; la molestia moderada sale solo con una "ninguna" posterior.
  * - D-09: "vuelve" con 14 días o más desde la asistencia anterior.
  * - D-10: "celebrar" usa `ageOnBirthday` y `milestoneInWindow` sin cambiar su regla.
- * - 222.1 D-13 / DP-10: el dato de "nuevo" suma " · El comienzo N de 7" cuando el alumno
+ * - 222.1 D-13 / DP-10: el dato de "nuevo" suma " · Guía N de 7" cuando el alumno
  *   tiene la tarjeta sin terminar (`comienzoReadCount !== null`); no cambia quién entra.
  */
 
@@ -216,7 +216,7 @@ export function celebrarDetail(
 
 // ─── Nuevo (D-06, DP-5) ──────────────────────────────────────────────────────
 
-/** "día 9 · 3.ª clase" (+ " · El comienzo 2 de 7", D-13); null = no entra. */
+/** "día 9 · 3.ª clase" (+ " · Guía 2 de 7", D-13); null = no entra. */
 export function nuevoDetail(
   f: AccionableMemberFacts,
   c: AccionablesContext,

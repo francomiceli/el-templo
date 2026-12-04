@@ -65,7 +65,7 @@ const D11: Record<AccionableGroupKey, AccionableText> = {
       },
       {
         lead: "Al terminar",
-        body: 'recordale que en la app tiene "El comienzo" para seguir aprendiendo.',
+        body: 'recordale que en la app tiene la guía "Tu camino empieza acá" para seguir aprendiendo.',
       },
     ],
   },
@@ -186,9 +186,9 @@ describe("textos por defecto (D-11, D-12)", () => {
     ]);
   });
 
-  it("D-12: la tercera viñeta de 'Nuevo' nombra \"El comienzo\" con comillas rectas", () => {
+  it("D-12: la tercera viñeta de 'Nuevo' nombra la guía \"Tu camino empieza acá\" con comillas rectas", () => {
     expect(DEFAULT_ACCIONABLE_TEXTS.nuevo.bullets[2].body).toBe(
-      'recordale que en la app tiene "El comienzo" para seguir aprendiendo.',
+      'recordale que en la app tiene la guía "Tu camino empieza acá" para seguir aprendiendo.',
     );
   });
 

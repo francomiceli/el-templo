@@ -266,7 +266,7 @@ export async function markComienzoSectionRead(
           referenceType: COMIENZO_AURA_REFERENCE,
           referenceId: userId,
           amount: AURA_AMOUNTS.comienzo,
-          description: "Terminaste El comienzo",
+          description: "Terminaste Tu camino empieza acá",
         });
       } catch (err: unknown) {
         const { isDuplicate } = isDuplicateKeyError(err);

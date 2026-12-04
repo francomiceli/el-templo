@@ -1,8 +1,8 @@
 // Module: comienzo — avance de El comienzo en lote para la lista del profe (fase 222.1, plan 05)
 //
-// - D-13: la fila del alumno nuevo en la lista del profe suma "· El comienzo N de 7". Este módulo
+// - D-13: la fila del alumno nuevo en la lista del profe suma "· Guía N de 7". Este módulo
 //   da el N de cada alumno de una clase, en lote (sin N+1).
-// - DP-10: con 0 leídas se ve "El comienzo 0 de 7"; quien terminó o no es elegible no entra en el
+// - DP-10: con 0 leídas se ve "Guía 0 de 7"; quien terminó o no es elegible no entra en el
 //   mapa y no se agrega nada.
 // - Mismo criterio de elegibilidad que la tarjeta del alumno (`isComienzoEligible`: rol `member`,
 //   inicio desde la fecha de corte).

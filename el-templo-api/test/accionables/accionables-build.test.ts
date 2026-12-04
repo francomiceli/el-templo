@@ -11,8 +11,8 @@
 //   J    "vuelve" a los 20 días
 //   K    molestia moderada: con permiso sí, sin permiso no se lee el registro (D-04)
 //   222.1 D-13 / DP-10 (casos "El comienzo", con la fecha de corte puesta DENTRO de cada caso):
-//   CA   sin fila en member_profiles → "día 9 · 3.ª clase · El comienzo 0 de 7"
-//   CB   con 3 leídas → "... · El comienzo 3 de 7"
+//   CA   sin fila en member_profiles → "día 9 · 3.ª clase · Guía 0 de 7"
+//   CB   con 3 leídas → "... · Guía 3 de 7"
 //   CC   con las 7 leídas → sin sufijo
 //   CD   inicio anterior a la fecha de corte → sin sufijo
 //   aislamiento: datos del gimnasio 2 no entran en los grupos del gimnasio 1
@@ -363,7 +363,7 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
       .values(tenantValues(CTX, { userId, comienzoReadCount: readCount }));
   }
 
-  it("CA (D-13): alumno nuevo elegible sin fila en member_profiles → 'El comienzo 0 de 7'", async () => {
+  it("CA (D-13): alumno nuevo elegible sin fila en member_profiles → 'Guía 0 de 7'", async () => {
     const a = await insertMember();
     await subscribe(a, addDays(C, -8));
     await attend(a, addDays(C, -6));
@@ -372,13 +372,13 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     await setComienzoDesde(app, addDays(C, -29));
     try {
       const nuevo = membersOf(await build([entry(a)]), "nuevo");
-      expect(nuevo.get(a)).toBe("día 9 · 3.ª clase · El comienzo 0 de 7");
+      expect(nuevo.get(a)).toBe("día 9 · 3.ª clase · Guía 0 de 7");
     } finally {
       await setComienzoDesde(app, "9999-12-31");
     }
   });
 
-  it("CB (D-13): con 3 secciones leídas → 'El comienzo 3 de 7', y cada alumno el suyo", async () => {
+  it("CB (D-13): con 3 secciones leídas → 'Guía 3 de 7', y cada alumno el suyo", async () => {
     const a = await insertMember();
     const b = await insertMember();
     await subscribe(a, addDays(C, -8));
@@ -389,8 +389,8 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     await setComienzoDesde(app, addDays(C, -29));
     try {
       const nuevo = membersOf(await build([entry(a), entry(b)]), "nuevo");
-      expect(nuevo.get(a)).toBe("día 9 · 1.ª clase · El comienzo 3 de 7");
-      expect(nuevo.get(b)).toBe("día 9 · 1.ª clase · El comienzo 5 de 7");
+      expect(nuevo.get(a)).toBe("día 9 · 1.ª clase · Guía 3 de 7");
+      expect(nuevo.get(b)).toBe("día 9 · 1.ª clase · Guía 5 de 7");
     } finally {
       await setComienzoDesde(app, "9999-12-31");
     }

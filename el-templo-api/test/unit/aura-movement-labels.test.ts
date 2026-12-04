@@ -76,7 +76,7 @@ describe("auraMovementLabel (fase 214, D-13)", () => {
       "Foto de perfil",
     );
     expect(auraMovementLabel("comienzo", null, null)).toBe(
-      "Terminaste El comienzo",
+      "Terminaste Tu camino empieza acá",
     );
   });
 

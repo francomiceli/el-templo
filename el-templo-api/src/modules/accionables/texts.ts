@@ -4,7 +4,7 @@
  * - D-11: los textos por defecto son los que aprobó Franco palabra por palabra. NO se
  *   reescriben ni se "mejoran": se copian tal cual. Formato fijo: una línea de contexto
  *   y tres viñetas, cada una con su comienzo en negrita (`lead`) y el resto (`body`).
- * - D-12: la viñeta de "Nuevo" nombra "El comienzo" (comillas rectas).
+ * - D-12: la viñeta de "Nuevo" nombra la guía "Tu camino empieza acá" (comillas rectas; 222.1-11 la renombró).
  * - D-13 / DP-10: "El Templo" se guarda como `{gimnasio}` en los tres lugares donde D-11
  *   lo nombra; `resolveGymName` lo reemplaza por el nombre del tenant al servir.
  * - DP-9: la edición por gimnasio vive en `settings.ts` (plan 02); allá se usa
@@ -85,7 +85,7 @@ export const DEFAULT_ACCIONABLE_TEXTS: Record<
       },
       {
         lead: "Al terminar",
-        body: 'recordale que en la app tiene "El comienzo" para seguir aprendiendo.',
+        body: 'recordale que en la app tiene la guía "Tu camino empieza acá" para seguir aprendiendo.',
       },
     ],
   },

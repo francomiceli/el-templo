@@ -307,7 +307,7 @@ export async function seedComienzoLedgerRow(
       amount,
       referenceType: COMIENZO_AURA_REFERENCE,
       referenceId: userId,
-      description: "Terminaste El comienzo",
+      description: "Terminaste Tu camino empieza acá",
     }),
   );
 }

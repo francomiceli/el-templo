@@ -6,7 +6,7 @@
  * - D-04: las secciones van de a una y en orden; la siguiente se abre con una clase más.
  * - D-11: la ve quien tiene rol `member` y una fecha de inicio desde la fecha de corte.
  * - D-12: un rol distinto de `member` o un alumno sin fecha de inicio no la ve.
- * - D-13: el profe ve "El comienzo N de 7".
+ * - D-13: el profe ve "Guía N de 7".
  * - DP-2: la k+1 se abre con una clase más que cuando se leyó la k; la I está lista de entrada.
  * - DP-4: la fecha de corte sale de `tenant_settings` (`comienzo.desde`); sin ella nadie la ve.
  * - DP-6: leer la V con `skipMusculos` deja 6 leídas (la VI "Tus músculos" se saltea).
@@ -129,5 +129,5 @@ export function decideComienzoRead(
 
 /** D-13 / DP-10: lo que ve el profe junto al alumno nuevo. */
 export function comienzoProfeLabel(readCount: number): string {
-  return `El comienzo ${readCount} de ${COMIENZO_SECTION_COUNT}`;
+  return `Guía ${readCount} de ${COMIENZO_SECTION_COUNT}`;
 }
