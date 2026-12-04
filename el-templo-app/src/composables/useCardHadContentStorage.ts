@@ -21,6 +21,7 @@ import { Preferences } from '@capacitor/preferences'
 import { createLogger } from 'src/utils/logger'
 
 export type CardKey =
+  | 'comienzo'
   | 'novedades'
   | 'encuentro'
   | 'sponsors'
@@ -31,6 +32,7 @@ export type CardHadContentMap = Partial<Record<CardKey, boolean>>
 
 const KEY_PREFIX = 'eltemplo.cardHadContent:'
 const CARD_KEYS: readonly CardKey[] = [
+  'comienzo',
   'novedades',
   'encuentro',
   'sponsors',

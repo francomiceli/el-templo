@@ -5,7 +5,7 @@
  * card de debajo de la card de hoy, si se dibuja un esqueleto, el contenido o nada, más los
  * flags "tuvo contenido" que la página tiene que registrar.
  *
- * - D-02: una card que puede terminar vacía (Novedades, Registro del día, Patrocinadores, Tus
+ * - D-02: una card que puede terminar vacía (El comienzo, Novedades, Registro del día, Patrocinadores, Tus
  *   sesiones, Evaluación) reserva su lugar con esqueleto SOLO si la última vez tuvo contenido;
  *   si no, no aparece hasta tener datos.
  * - D-03: solo se manejan booleanos y conteos. Nada del contenido (textos, ids) pasa por acá.
@@ -20,8 +20,9 @@ import { resolveSlot, type SlotState } from 'src/utils/load-slot'
 import type { CardKey } from 'src/composables/useCardHadContentStorage'
 import type { TodayCardKind } from './today-card'
 
-/** Las seis cards con flag, en el orden de la pila. */
+/** Las siete cards con flag, en el orden de la pila. */
 export const MI_TEMPLO_CARD_KEYS: readonly CardKey[] = [
+  'comienzo',
   'novedades',
   'encuentro',
   'checkIn',
@@ -37,6 +38,11 @@ export interface MiTemploSlotsInput {
   todayKind: TodayCardKind
   /** `loaded`: respondió al menos una vez. `ok`: la ÚLTIMA respuesta fue 2xx (null = nunca respondió). */
   novedades: { loaded: boolean; ok: boolean | null; count: number }
+  /**
+   * Fase 222.1: El comienzo. `count` = 1 si la tarjeta se dibuja (`comienzoCardVisible`), 0 si no
+   * (D-03: solo un conteo, nunca el estado).
+   */
+  comienzo: { loaded: boolean; ok: boolean | null; count: number }
   /** Fase 219: próximo encuentro. `count` = 1 si hay encuentro, 0 si no (nunca el contenido, D-03). */
   encuentro: { loaded: boolean; ok: boolean | null; count: number }
   sponsors: { loaded: boolean; ok: boolean | null; count: number }
@@ -56,6 +62,8 @@ export interface MiTemploSlotsInput {
 }
 
 export interface MiTemploSlots {
+  /** Fase 222.1: "El comienzo", justo debajo de la card de hoy. */
+  comienzo: SlotState
   novedades: SlotState
   /** Fase 219: "Próximo encuentro", justo debajo de Novedades. */
   encuentro: SlotState
@@ -78,6 +86,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const todayDefinitive = todayResolved && i.todayKind !== 'neutral'
 
   const novedadesHas = i.novedades.count > 0
+  const comienzoHas = i.comienzo.count > 0
   const encuentroHas = i.encuentro.count > 0
   const sponsorsHas = i.sponsors.count > 0
   const checkInHas = i.checkIn.questions > 0 && !neverHadPlan
@@ -89,6 +98,15 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
     settled: i.novedades.loaded,
     hasContent: novedadesHas,
     hadContentLastTime: i.hadContent.novedades === true,
+    deadlinePassed,
+  })
+  // Una falla de carga no es "no hay tarjeta": el store deja el estado en null y `ok` en false, la
+  // tarjeta no aparece y el flag no se pisa (Pitfall 6).
+  const comienzo = resolveSlot({
+    reserve: 'if-had-content',
+    settled: i.comienzo.loaded,
+    hasContent: comienzoHas,
+    hadContentLastTime: i.hadContent.comienzo === true,
     deadlinePassed,
   })
   // Una falla de carga no es "no hay encuentro": el store deja `next` en null y `ok` en false, la
@@ -143,6 +161,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const paraVos: SlotState = i.deadlinePassed ? 'content' : paraVosWaiting
 
   const records: Partial<Record<CardKey, boolean>> = {}
+  if (i.comienzo.loaded && i.comienzo.ok === true) records.comienzo = comienzoHas
   if (i.novedades.loaded && i.novedades.ok === true) records.novedades = novedadesHas
   if (i.encuentro.loaded && i.encuentro.ok === true) records.encuentro = encuentroHas
   if (i.sponsors.loaded && i.sponsors.ok === true) records.sponsors = sponsorsHas
@@ -150,5 +169,15 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   if (i.stats.loaded && i.stats.ok === true) records.evaluation = i.stats.evaluationVisible
   if (i.week.loaded && i.week.ok && todayDefinitive) records.weekStrip = weekHas
 
-  return { novedades, encuentro, checkIn, sponsors, weekStrip, evaluation, paraVos, records }
+  return {
+    comienzo,
+    novedades,
+    encuentro,
+    checkIn,
+    sponsors,
+    weekStrip,
+    evaluation,
+    paraVos,
+    records,
+  }
 }

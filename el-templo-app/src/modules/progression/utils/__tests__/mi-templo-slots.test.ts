@@ -483,16 +483,25 @@ describe('resolveMiTemploSlots', () => {
   describe('Flags (D-03)', () => {
     it('records solo contiene booleanos y claves conocidas', () => {
       const s = resolveMiTemploSlots(baseInput())
-      const known = ['novedades', 'encuentro', 'sponsors', 'checkIn', 'weekStrip', 'evaluation']
+      const known = [
+        'comienzo',
+        'novedades',
+        'encuentro',
+        'sponsors',
+        'checkIn',
+        'weekStrip',
+        'evaluation',
+      ]
       for (const [key, value] of Object.entries(s.records)) {
         expect(known).toContain(key)
         expect(typeof value).toBe('boolean')
       }
     })
 
-    it('todo resuelto y OK registra las seis cards', () => {
+    it('todo resuelto y OK registra las siete cards', () => {
       const s = resolveMiTemploSlots(baseInput())
       expect(s.records).toEqual({
+        comienzo: false,
         novedades: true,
         encuentro: true,
         sponsors: true,
