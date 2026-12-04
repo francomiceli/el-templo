@@ -164,7 +164,8 @@ $tag-ink: #5a4410;
   &__kick {
     flex: 1 1 auto;
     min-width: 0;
-    margin: 7px 0 0;
+    // 14 px desde el borde de arriba, el relleno de la tarjeta (UAT visual 2026-12-04: a 7 px quedaba pegado).
+    margin: 14px 0 0;
     padding-right: 6px;
     font-family: 'Cinzel', serif;
     font-weight: 700;
@@ -176,7 +177,7 @@ $tag-ink: #5a4410;
   }
 
   &__subt {
-    margin: 6px 0 0;
+    margin: 8px 0 0;
     font-size: 12.5px;
     line-height: 1.35;
     color: $pd-cream;

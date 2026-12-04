@@ -22,12 +22,13 @@ import type { ComienzoSectionNumber, ComienzoState } from 'src/types/comienzo'
 
 /**
  * Alto del esqueleto de la tarjeta, medido en el sketch 054 (pantallas `comienzo-*`, `getBoundingClientRect` de la
- * tarjeta, Chrome a 390 px): 273,5 px con el panel del paso listo (I a VII, dos líneas), 274,5 con el cierre y
- * 256,6 esperando la próxima clase. El esqueleto reserva el más alto de los comunes (274), así que la tarjeta
+ * tarjeta, Chrome a 390 px): 275,5 px con el panel del paso listo (I a VII, dos líneas), 276,5 con el cierre y
+ * 258,6 esperando la próxima clase. El esqueleto reserva 276, así que la tarjeta
  * casi no se mueve al cargar. 222.1-12: el encabezado vuelve a la fila de la etiqueta del Aura (el +23 px de la
- * 222.1-11 se deshizo). Si cambia el diseño de la tarjeta, se vuelve a medir y se actualiza acá.
+ * 222.1-11 se deshizo). UAT visual del 2026-12-04: el encabezado baja a 14 px del borde y el subtítulo a 8 px (+2 px).
+ * Si cambia el diseño de la tarjeta, se vuelve a medir y se actualiza acá.
  */
-export const COMIENZO_CARD_SKELETON_PX = 274
+export const COMIENZO_CARD_SKELETON_PX = 276
 
 export type ComienzoColumnState = 'leida' | 'hoy' | 'falta'
 

@@ -234,7 +234,7 @@ describe('buildComienzoCardView: estados defensivos', () => {
 })
 
 describe('COMIENZO_CARD_SKELETON_PX', () => {
-  it('274 px: lo medido en el sketch 054 a 390 px (273,5 con el paso listo, 274,5 con el cierre); el +23 de la 222.1-11 se deshizo (222.1-12)', () => {
-    expect(COMIENZO_CARD_SKELETON_PX).toBe(274)
+  it('276 px: lo medido en el sketch 054 a 390 px (275,5 con el paso listo, 276,5 con el cierre), con el encabezado a 14 px del borde', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(276)
   })
 })

@@ -100,9 +100,9 @@ describe('ComienzoCard: todo el texto sale del modelo (D-01, DP-1)', () => {
     }
   })
 
-  it('el alto del esqueleto (274) vive en el util, no escrito en el .vue', () => {
-    expect(COMIENZO_CARD_SKELETON_PX).toBe(274)
-    expect(SOURCE).not.toContain('274')
+  it('el alto del esqueleto (276) vive en el util, no escrito en el .vue', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(276)
+    expect(SOURCE).not.toContain('276')
     expect(CARD.script).not.toContain('COMIENZO_CARD_SKELETON_PX')
   })
 })
@@ -196,6 +196,8 @@ describe('ComienzoCard: contraste del texto chico (WR-05)', () => {
     const kick = styleBlock(CARD.style, '&__kick')
     expect(kick).toMatch(/font-size:\s*15px;/)
     expect(kick).not.toMatch(/margin:\s*20px/)
+    // UAT visual 2026-12-04: a 7 px del borde quedaba pegado; va a 14 px (el relleno de la tarjeta).
+    expect(kick).toMatch(/margin:\s*14px 0 0/)
     expect(kick).not.toMatch(/font-size:\s*16px/)
     // El tracking baja de 0,1em pero no por debajo de 0,04em (límite del pedido).
     const tracking = Number(/letter-spacing:\s*([\d.]+)em;/.exec(kick)?.[1])
