@@ -464,9 +464,12 @@ $ring-glow: rgba(212, 180, 106, 0.7);
     box-shadow: none;
   }
 
+  // El borde va en la capa de fondo, con su mismo radio: si no, el recorte redondeado del cuerpo se come las esquinas.
   &--link-light &__mat {
+    border: 1.5px solid $pd-terra-ink;
+    border-radius: 10px;
     background: #fff;
-    box-shadow: inset 0 0 0 1.5px $pd-terra-ink;
+    box-shadow: none;
   }
 
   // Destacado: oscuro con el borde degradé, igual que `pd-cta-dark` (la card de hoy de Mi Templo).
@@ -480,6 +483,7 @@ $ring-glow: rgba(212, 180, 106, 0.7);
 
   &--link-premium &__mat {
     border: 1.5px solid transparent;
+    border-radius: 10px;
     background:
       linear-gradient($pd-surface, $pd-surface) padding-box,
       $pd-dark-border-sheen border-box;

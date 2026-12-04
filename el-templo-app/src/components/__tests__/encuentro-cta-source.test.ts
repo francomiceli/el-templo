@@ -541,11 +541,14 @@ describe('EncuentroCta: el botón del enlace en el lugar de "Voy" (lectura del .
   it('claro: fondo blanco con borde terracota; oscuro: superficie oscura con el degradé del marco', () => {
     const light = CTA.style.slice(CTA.style.indexOf('&--link-light &__mat'))
     expect(braceBlock(light, 0)).toContain('background: #fff')
-    expect(braceBlock(light, 0)).toContain('$pd-terra-ink')
+    expect(braceBlock(light, 0)).toContain('border: 1.5px solid $pd-terra-ink')
+    // El borde lleva el radio del cuerpo: si no, el recorte redondeado se come las esquinas.
+    expect(braceBlock(light, 0)).toContain('border-radius: 10px')
     const premium = CTA.style.slice(CTA.style.indexOf('&--link-premium &__mat'))
     const body = braceBlock(premium, 0)
     expect(body).toContain('linear-gradient($pd-surface, $pd-surface) padding-box')
     expect(body).toContain('$pd-dark-border-sheen border-box')
+    expect(body).toContain('border-radius: 10px')
   })
 
   it('el texto largo se corta con puntos suspensivos y el botón no se pasa del lugar que le toca', () => {
