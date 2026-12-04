@@ -241,6 +241,7 @@ import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
+import { useComienzoStore } from 'src/stores/useComienzoStore'
 import { useSponsorsStore } from 'src/stores/useSponsorsStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import { useStretchStore } from 'src/stores/useStretchStore'
@@ -264,7 +265,11 @@ import HeaderLevelDropdown from 'src/modules/training/components/HeaderLevelDrop
 import { useTipsSeenStorage } from 'src/composables/useTipsSeenStorage'
 import { TIPS_CONTENT } from 'src/config/tips-content'
 import { isNewMember } from 'src/modules/guia/new-member'
-import { decideIntroAutoOpen, INTRO_AUTO_OPEN_ROUTE } from 'src/modules/guia/intro-auto-open'
+import {
+  comienzoAutoOpenStatus,
+  decideIntroAutoOpen,
+  INTRO_AUTO_OPEN_ROUTE,
+} from 'src/modules/guia/intro-auto-open'
 import { AGORA_PATH, buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
@@ -284,6 +289,7 @@ const avisosStore = useAvisosStore()
 const consentStore = useCommunityConsentStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
+const comienzoStore = useComienzoStore()
 const agoraStore = useAgoraStore()
 const sponsorsStore = useSponsorsStore()
 const todayBookingStore = useTodayBookingStore()
@@ -341,6 +347,8 @@ watch(
       novedadesStore.reset()
       // Encuentros (fase 219, T-219-37): el próximo encuentro y su estado no se arrastran al siguiente socio.
       encuentrosStore.reset()
+      // El comienzo (fase 222.1, T-222.1-29): el avance del socio anterior no se arrastra al siguiente.
+      comienzoStore.reset()
       // Ágora (fase 221, T-221-73): lo que tenía en memoria (conteo, encuentros, Olimpo) no se arrastra al siguiente socio.
       agoraStore.reset()
       // Resumen del plan (fase 220, T-220-01): el plan del alumno anterior no se arrastra al siguiente.
@@ -375,6 +383,9 @@ watch(
       void avisosStore.evaluate()
       // Fase 221 D-24: conteo del punto de Ágora. Acción automática: espera al consentimiento (220 D-04). No lanza.
       void agoraStore.refreshUnseenCount()
+      // Fase 222.1 (DP-8): la apertura de Empezá acá espera este dato. Fail-open: con falla, todo sigue como
+      // antes. Mi Templo comparte el pedido en vuelo.
+      void comienzoStore.load()
     }
   },
   { immediate: true },
@@ -483,8 +494,10 @@ let introStoriesChecked = false
 // (la Guía vuelve a abrirse sola en la próxima apertura); con 'unknown' o 'pending' espera.
 // Fase 220 (D-03, D-04): la decisión vive en `intro-auto-open.ts` con su tabla de verdad; navega a las
 // historias, no a la portada de Oráculo.
+// Fase 222.1 (DP-8): quien tiene la tarjeta no recibe la apertura; mientras no llega el dato, espera sin
+// marcar el intento.
 watch(
-  [() => userStore.profile, () => consentStore.gate],
+  [() => userStore.profile, () => consentStore.gate, () => comienzoStore.loaded],
   ([profile, gate]) => {
     const decision = decideIntroAutoOpen({
       profile,
@@ -492,6 +505,11 @@ watch(
       alreadyChecked: introStoriesChecked,
       routeName: route.name,
       now: new Date(),
+      comienzo: comienzoAutoOpenStatus({
+        loaded: comienzoStore.loaded,
+        ok: comienzoStore.lastLoadOk,
+        state: comienzoStore.state,
+      }),
     })
     if (decision === 'wait') return
     introStoriesChecked = true

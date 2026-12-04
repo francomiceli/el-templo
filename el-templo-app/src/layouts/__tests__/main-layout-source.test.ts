@@ -139,6 +139,24 @@ describe('MainLayout: apertura automática de "Empezá acá" (D-03, D-04)', () =
     const head = SCRIPT.slice(start, FROM)
     expect(head).toContain('() => userStore.profile')
     expect(head).toContain('() => consentStore.gate')
+    // Fase 222.1 (DP-8): también cuando llega el estado de El comienzo.
+    expect(head).toContain('() => comienzoStore.loaded')
+  })
+
+  it('pasa el estado de El comienzo a la función pura (222.1, DP-8)', () => {
+    const wait = SCRIPT.indexOf("if (decision === 'wait')", FROM)
+    expect(wait).toBeGreaterThan(FROM)
+    const call = SCRIPT.slice(FROM, wait)
+    expect(call).toContain('comienzo: comienzoAutoOpenStatus(')
+    expect(call).toContain('loaded: comienzoStore.loaded')
+    expect(call).toContain('ok: comienzoStore.lastLoadOk')
+    expect(call).toContain('state: comienzoStore.state')
+  })
+
+  it('la regla de quién tiene la tarjeta no se duplica en el layout (222.1, DP-8)', () => {
+    expect(SCRIPT).not.toContain('state.eligible')
+    expect(SCRIPT).not.toContain('comienzoStore.state?.eligible')
+    expect(SCRIPT).not.toContain('comienzoStore.state.eligible')
   })
 
   it('navega solo con INTRO_AUTO_OPEN_ROUTE: ni a mano a las historias ni a la portada', () => {
@@ -214,6 +232,18 @@ describe('MainLayout: cierre de sesión (T-220-01)', () => {
     expect(SCRIPT.slice(branch, plan)).toContain('avisosStore.reset()')
   })
 
+  it('limpia El comienzo en la rama de logout (222.1, T-222.1-29)', () => {
+    expect(SCRIPT.match(/comienzoStore\.reset\(\)/g) ?? []).toHaveLength(1)
+    const reset = SCRIPT.indexOf('comienzoStore.reset()')
+    expect(reset).toBeGreaterThanOrEqual(0)
+    // La rama de logout es la `else` del watch de isAuthenticated.
+    const branch = SCRIPT.lastIndexOf('} else {', reset)
+    expect(branch).toBeGreaterThanOrEqual(0)
+    expect(SCRIPT.slice(branch, reset)).toContain('avisosStore.reset()')
+    // Sin cerrar la rama entre el `else` y el reset.
+    expect(SCRIPT.slice(branch + 1, reset)).not.toContain('}')
+  })
+
   it('el layout no marca "visto" ni toca el pedido del resumen (D-13)', () => {
     expect(SCRIPT).not.toContain('markPlanSummarySeen')
     expect(SCRIPT).not.toContain('plan-summary')
@@ -279,5 +309,32 @@ describe('MainLayout: el conteo del punto de Ágora espera al consentimiento (22
     const branch = SCRIPT.lastIndexOf('} else {', reset)
     expect(branch).toBeGreaterThanOrEqual(0)
     expect(SCRIPT.slice(branch, reset)).toContain('avisosStore.reset()')
+  })
+})
+
+describe('MainLayout: El comienzo se carga después del consentimiento (222.1, DP-8, T-222.1-31)', () => {
+  it('el load() está dentro del if de la rama clear del watch de consentStore.gate', () => {
+    expect(SCRIPT.match(/void comienzoStore\.load\(\)/g) ?? []).toHaveLength(1)
+    const evaluate = SCRIPT.indexOf('avisosStore.evaluate()')
+    expect(evaluate).toBeGreaterThanOrEqual(0)
+    const start = SCRIPT.lastIndexOf('watch(', evaluate)
+    const end = SCRIPT.indexOf('{ immediate: true }', evaluate)
+    const block = SCRIPT.slice(start, end)
+    expect(block).toContain('() => consentStore.gate')
+    expect(block).toMatch(
+      /if \(gate === 'clear' && authStore\.isAuthenticated\) \{[^}]*void comienzoStore\.load\(\)/,
+    )
+  })
+
+  it('no se carga en el watch de isAuthenticated (ahí no se sabe si hay un pop-up pendiente)', () => {
+    const login = SCRIPT.indexOf('void inboxStore.refreshCount()')
+    expect(login).toBeGreaterThanOrEqual(0)
+    const start = SCRIPT.lastIndexOf('watch(', login)
+    const end = SCRIPT.indexOf('{ immediate: true }', login)
+    expect(SCRIPT.slice(start, end)).not.toContain('comienzoStore.load(')
+  })
+
+  it('el layout no lo pide en ningún otro lugar', () => {
+    expect(SCRIPT.match(/comienzoStore\.load\(/g) ?? []).toHaveLength(1)
   })
 })
