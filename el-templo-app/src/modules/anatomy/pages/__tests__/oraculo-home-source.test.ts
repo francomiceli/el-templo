@@ -45,16 +45,17 @@ function bodyAfter(text: string, head: string): string {
 }
 
 describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
-  it('D-08: tarjeta de planes, "Empezá acá", "Tus músculos", en ese orden (el h1 va primero, para lector de pantalla)', () => {
+  it('D-08 y DP-7: tarjeta de planes, "Empezá acá", "Tus músculos" y "El comienzo", en ese orden (el h1 va primero, para lector de pantalla)', () => {
     const pos = [
       TEMPLATE.indexOf('<h1'),
       TEMPLATE.indexOf('<OraculoPlanCard'),
       TEMPLATE.indexOf('guia-home__card--guia'),
       TEMPLATE.indexOf('guia-home__card--cuerpo'),
+      TEMPLATE.indexOf('guia-home__card--comienzo'),
     ]
     for (const p of pos) expect(p).toBeGreaterThanOrEqual(0)
     expect(pos).toEqual([...pos].sort((a, b) => a - b))
-    expect(new Set(pos).size).toBe(4)
+    expect(new Set(pos).size).toBe(5)
   })
 
   it('D-22: la pantalla no muestra título: un solo <h1>, solo para lector de pantalla, con la constante', () => {
@@ -122,6 +123,52 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     const cuerpoStart = TEMPLATE.indexOf('guia-home__card--cuerpo')
     const cuerpoEnd = TEMPLATE.indexOf('</button>', cuerpoStart)
     expect(TEMPLATE.slice(cuerpoStart, cuerpoEnd)).not.toContain('NoveltyDot')
+  })
+
+  it('DP-7: la tarjeta de El comienzo usa el archivo de datos y las secciones que corresponden al interruptor', () => {
+    const card = openingTag(TEMPLATE, 'guia-home__card--comienzo')
+    expect(card).toContain('<section')
+    expect(card).not.toContain('v-if')
+    // Los textos salen de COMIENZO_ORACULO_COPY, no de la plantilla.
+    for (const key of ['kicker', 'title', 'txt']) {
+      expect(FLAT, key).toContain(`{{ COMIENZO_ORACULO_COPY.${key} }}`)
+    }
+    expect(SCRIPT).toMatch(
+      /import \{ COMIENZO_ORACULO_COPY \} from 'src\/modules\/guia\/comienzo-content'/,
+    )
+    expect(SCRIPT).toMatch(
+      /const comienzoSections\s*=\s*comienzoOraculoSections\(ANATOMIA_ALUMNOS_ENABLED\)/,
+    )
+    // Una fila por sección, con el romano oculto al lector de pantalla y el título como etiqueta.
+    expect(FLAT).toContain('v-for="section in comienzoSections"')
+    const row = openingTag(TEMPLATE, 'guia-home__row"')
+    expect(row).toContain('type="button"')
+    expect(row).toContain(':aria-label="section.title"')
+    expect(row).toContain('@click="abrirSeccion(section)"')
+    expect(openingTag(TEMPLATE, 'guia-home__roman')).toContain('aria-hidden="true"')
+    expect(FLAT).toContain('{{ section.roman }}')
+    expect(FLAT).toContain('{{ section.title }}')
+  })
+
+  it('DP-7: cada fila abre su sección en el visor (seccion) y la VI abre Tus músculos', () => {
+    const body = bodyAfter(SCRIPT, 'function abrirSeccion').replace(/\s+/g, ' ')
+    expect(body).toContain("section.target.kind === 'slides'")
+    expect(body).toContain("router.push({ name: 'guia', query: { seccion: section.key } })")
+    expect(body).toContain('router.push({ name: section.target.name })')
+  })
+
+  it('DP-7: las filas miden al menos 44 px y el texto no lleva los títulos escritos a mano', () => {
+    const row = bodyAfter(STYLE, '.guia-home__row {')
+    expect(row).toMatch(/min-height:\s*(4[4-9]|[5-9]\d)px/)
+    for (const title of ['Tu app', 'Las rutas', 'Los formatos', 'El Aura']) {
+      expect(TEMPLATE, title).not.toContain(title)
+    }
+  })
+
+  it('DP-7: la portada sigue sin marcar nada: no conoce el store de El comienzo', () => {
+    expect(SCRIPT).not.toContain('useComienzoStore')
+    expect(SCRIPT).not.toContain('markReadIfCurrent')
+    expect(SCRIPT).not.toContain('markClosed')
   })
 
   it('D-13: la portada nunca marca el plan como visto ni manda nada al servidor', () => {

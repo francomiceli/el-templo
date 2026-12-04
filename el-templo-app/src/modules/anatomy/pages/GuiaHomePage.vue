@@ -47,6 +47,28 @@
           <span class="guia-home__cta">Explorar</span>
         </span>
       </button>
+
+      <!-- El comienzo (fase 222.1, DP-7): las siete secciones, para cualquier alumno. Sin la VI si Tus músculos está apagado. -->
+      <section class="guia-home__card guia-home__card--comienzo">
+        <div class="guia-home__in guia-home__in--comienzo">
+          <span class="guia-home__kicker">{{ COMIENZO_ORACULO_COPY.kicker }}</span>
+          <h2 class="guia-home__ttl">{{ COMIENZO_ORACULO_COPY.title }}</h2>
+          <p class="guia-home__txt">{{ COMIENZO_ORACULO_COPY.txt }}</p>
+          <ul class="guia-home__list">
+            <li v-for="section in comienzoSections" :key="section.key" class="guia-home__li">
+              <button
+                type="button"
+                class="guia-home__row"
+                :aria-label="section.title"
+                @click="abrirSeccion(section)"
+              >
+                <span class="guia-home__roman" aria-hidden="true">{{ section.roman }}</span>
+                <span class="guia-home__row-ttl">{{ section.title }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
     </div>
   </q-page>
 </template>
@@ -56,7 +78,7 @@
  * Fase 220: esta página es la portada de Oráculo (conserva el nombre de archivo y la ruta
  * `guia-inicio`, DP-2 y DP-21). Existe siempre, con o sin ANATOMIA_ALUMNOS_ENABLED (DP-6): apagado
  * solo se oculta la tarjeta "Tus músculos". Orden fijo para todos (D-08): tarjeta de planes,
- * "Empezá acá", "Tus músculos". Sin título visible (D-22): el `<h1>` queda solo para lector de pantalla.
+ * "Empezá acá", "Tus músculos" y, desde la fase 222.1 (DP-7), "El comienzo" (las siete secciones). Sin título visible (D-22): el `<h1>` queda solo para lector de pantalla.
  *
  * Fase 200 D12 (sketch 020 "Síntesis"): las dos tarjetas de hoy. D13: "Ver la guía" va a la ruta
  * `guia`, que sigue siendo las historias de siempre.
@@ -71,6 +93,8 @@ import NoveltyDot from 'src/components/NoveltyDot.vue'
 import OraculoPlanCard from 'src/modules/plan/components/OraculoPlanCard.vue'
 import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
 import { ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
+import { COMIENZO_ORACULO_COPY } from 'src/modules/guia/comienzo-content'
+import { comienzoOraculoSections, type ComienzoSection } from 'src/modules/guia/comienzo-sections'
 import { NOCHE_GRADIENT, sceneBackgroundStyle } from 'src/constants/sceneVeil'
 import { branchToday } from 'src/modules/plan/utils/branch-today'
 import { buildPlanCard } from 'src/modules/plan/utils/plan-card'
@@ -86,6 +110,10 @@ const planSummaryStore = usePlanSummaryStore()
 
 // Sin el interruptor, la ruta `tu-cuerpo` no existe: la tarjeta tampoco.
 const showTusMusculos = ANATOMIA_ALUMNOS_ENABLED
+
+// Fase 222.1 (DP-7): las secciones de El comienzo. La portada solo navega: nunca marca nada (eso lo hace
+// el visor al llegar a la última lámina, o la ficha de Tus músculos).
+const comienzoSections = comienzoOraculoSections(ANATOMIA_ALUMNOS_ENABLED)
 
 // Los avisos salen de la MISMA función y con las mismas entradas que el botón de la barra, así la
 // tarjeta y el botón nunca se contradicen.
@@ -156,6 +184,14 @@ function abrirHistorias(): void {
 
 function abrirTuCuerpo(): void {
   void router.push({ name: 'tu-cuerpo' })
+}
+
+function abrirSeccion(section: ComienzoSection): void {
+  if (section.target.kind === 'slides') {
+    void router.push({ name: 'guia', query: { seccion: section.key } })
+  } else {
+    void router.push({ name: section.target.name })
+  }
 }
 </script>
 
@@ -299,6 +335,71 @@ function abrirTuCuerpo(): void {
   justify-content: center;
   width: auto;
   flex: none;
+}
+
+// El comienzo (DP-7): tarjeta clara con la lista de las siete secciones. No es un botón entero: cada fila lo es.
+.guia-home__card--comienzo {
+  flex: 0 0 auto;
+  cursor: default;
+}
+
+.guia-home__in--comienzo {
+  height: auto;
+}
+
+// h2 y p sin los márgenes del navegador: el ritmo lo ponen `__ttl` y `__txt`.
+h2.guia-home__ttl,
+p.guia-home__txt {
+  margin-bottom: 0;
+}
+
+.guia-home__list {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guia-home__li + .guia-home__li {
+  border-top: 1px solid $pd-light-line;
+}
+
+.guia-home__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: $pd-ink;
+  font-family: 'Geologica', sans-serif;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid $pd-terra-ink;
+    outline-offset: 2px;
+  }
+}
+
+.guia-home__roman {
+  flex: none;
+  min-width: 34px;
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: $pd-terra-ink;
+}
+
+.guia-home__row-ttl {
+  flex: 1;
+  min-width: 0;
 }
 
 .guia-home__fig {

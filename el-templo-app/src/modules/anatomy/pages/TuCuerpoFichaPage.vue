@@ -94,13 +94,15 @@
  * ruta ni contenido de profe. Todo el texto va con interpolación. El `:slug` se resuelve contra el
  * store: si no existe, "No encontramos este ejercicio".
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TemploLoader from 'src/components/TemploLoader.vue'
 import BodyFigure from 'src/components/anatomy/BodyFigure.vue'
 import { useAnatomyStore } from '../stores/anatomyStore'
 import type { PatronRuta, RutaAlumno } from '../types'
 import { rolesDeRuta } from '../utils/rolesDeRuta'
+import { COMIENZO_MUSCULOS_SECTION } from 'src/modules/guia/comienzo-sections'
+import { useComienzoStore } from 'src/stores/useComienzoStore'
 
 // Patrón de movimiento en palabras de alumno (no el código del API).
 const PATRON_LEGIBLE: Readonly<Record<PatronRuta, string>> = {
@@ -115,6 +117,7 @@ const PATRON_LEGIBLE: Readonly<Record<PatronRuta, string>> = {
 const store = useAnatomyStore()
 const route = useRoute()
 const router = useRouter()
+const comienzoStore = useComienzoStore()
 
 const ruta = computed<RutaAlumno | null>(() => {
   const slug = route.params.slug
@@ -138,6 +141,15 @@ const errores = computed(() => ruta.value?.fichaCorta?.errores ?? [])
 // Sin ficha corta, o con la ficha vacía: "Pronto".
 const sinSecciones = computed(
   () => siente.value === null && tips.value.length === 0 && errores.value.length === 0,
+)
+
+// Fase 222.1 D-07: abrir una ficha cuenta como leer Tus músculos (solo si es la pendiente; el store decide).
+watch(
+  ruta,
+  (r) => {
+    if (r) void comienzoStore.markReadIfCurrent(COMIENZO_MUSCULOS_SECTION)
+  },
+  { immediate: true },
 )
 
 /** ¿Hay una pantalla anterior dentro de la app? (vue-router guarda `back` en history.state). */
