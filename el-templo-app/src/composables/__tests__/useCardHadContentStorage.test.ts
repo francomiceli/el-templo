@@ -61,6 +61,14 @@ describe('useCardHadContentStorage (D-02/D-03)', () => {
     expect(await read(1)).toEqual({ novedades: true, sponsors: false })
   })
 
+  it('conserva comienzo (fase 222.1) en la ida y vuelta, y descarta un valor no booleano', async () => {
+    const { read, write } = useCardHadContentStorage()
+    await write(1, { comienzo: true, encuentro: false })
+    expect(await read(1)).toEqual({ comienzo: true, encuentro: false })
+    store.set('eltemplo.cardHadContent:2', JSON.stringify({ comienzo: 'si', novedades: true }))
+    expect(await read(2)).toEqual({ novedades: true })
+  })
+
   it('la clave exacta es eltemplo.cardHadContent:<userId> con un JSON por socio', async () => {
     const { write } = useCardHadContentStorage()
     await write(7, { checkIn: true })

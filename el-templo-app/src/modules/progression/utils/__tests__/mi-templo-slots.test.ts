@@ -7,6 +7,7 @@ function baseInput(over: Partial<MiTemploSlotsInput> = {}): MiTemploSlotsInput {
     deadlinePassed: false,
     todayKind: 'presencial-turno',
     novedades: { loaded: true, ok: true, count: 2 },
+    comienzo: { loaded: true, ok: true, count: 0 },
     encuentro: { loaded: true, ok: true, count: 1 },
     sponsors: { loaded: true, ok: true, count: 3 },
     checkIn: { settled: true, ok: true, questions: 3 },
@@ -106,6 +107,87 @@ describe('resolveMiTemploSlots', () => {
         baseInput({ novedades: { loaded: false, ok: null, count: 0 } }),
       )
       expect(s.records.novedades).toBeUndefined()
+    })
+  })
+
+  describe('El comienzo (fase 222.1)', () => {
+    const pending = { loaded: false, ok: null, count: 0 }
+
+    it('sin respuesta y la última vez hubo tarjeta: esqueleto', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ comienzo: pending, hadContent: { comienzo: true } }),
+      )
+      expect(s.comienzo).toBe('skeleton')
+    })
+
+    it('sin respuesta y la última vez no hubo tarjeta (o sin flag): oculta, sin esqueleto', () => {
+      expect(
+        resolveMiTemploSlots(baseInput({ comienzo: pending, hadContent: { comienzo: false } }))
+          .comienzo,
+      ).toBe('hidden')
+      expect(resolveMiTemploSlots(baseInput({ comienzo: pending })).comienzo).toBe('hidden')
+    })
+
+    it('con tope vencido y sin respuesta: oculta aunque la última vez hubo tarjeta', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          deadlinePassed: true,
+          comienzo: pending,
+          hadContent: { comienzo: true },
+        }),
+      )
+      expect(s.comienzo).toBe('hidden')
+    })
+
+    it('respondió bien con tarjeta (count 1): contenido y registra true', () => {
+      const s = resolveMiTemploSlots(baseInput({ comienzo: { loaded: true, ok: true, count: 1 } }))
+      expect(s.comienzo).toBe('content')
+      expect(s.records.comienzo).toBe(true)
+    })
+
+    it('respondió bien sin tarjeta (no elegible o cerrada): oculta y registra false', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          comienzo: { loaded: true, ok: true, count: 0 },
+          hadContent: { comienzo: true },
+        }),
+      )
+      expect(s.comienzo).toBe('hidden')
+      expect(s.records.comienzo).toBe(false)
+    })
+
+    it('carga fallida: oculta, sin esqueleto colgado y sin tocar el flag (Pitfall 6)', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          comienzo: { loaded: true, ok: false, count: 0 },
+          hadContent: { comienzo: true },
+        }),
+      )
+      expect(s.comienzo).toBe('hidden')
+      expect('comienzo' in s.records).toBe(false)
+    })
+
+    it('la tarjeta no mueve el lugar ni el flag de las demás cards', () => {
+      const con = resolveMiTemploSlots(
+        baseInput({ comienzo: { loaded: true, ok: true, count: 1 } }),
+      )
+      const sin = resolveMiTemploSlots(baseInput({ comienzo: pending }))
+      for (const key of [
+        'novedades',
+        'encuentro',
+        'checkIn',
+        'sponsors',
+        'weekStrip',
+        'evaluation',
+        'paraVos',
+      ] as const) {
+        expect(con[key]).toBe(sin[key])
+      }
+      const recordsCon = { ...con.records }
+      const recordsSin = { ...sin.records }
+      delete recordsCon.comienzo
+      delete recordsSin.comienzo
+      expect(recordsCon).toEqual(recordsSin)
     })
   })
 
