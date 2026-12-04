@@ -523,6 +523,13 @@ export const NAV_MODEL: NavCategory[] = [
         roles: ['gestion', 'admin', 'owner'],
       },
       {
+        // Fase 222 (D-13, DP-11): textos de los grupos de la lista de la clase.
+        path: '/configuracion/accionables',
+        label: 'Accionables del profe',
+        icon: 'checklist',
+        roles: DUENO_ROLES,
+      },
+      {
         path: '/comunicaciones',
         label: 'Comunicaciones',
         icon: 'campaign',

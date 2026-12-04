@@ -399,6 +399,13 @@ const routes: RouteRecordRaw[] = [
         meta: { allowedRoles: ['gestion', 'admin', 'owner'] as AdminRole[] },
       },
       {
+        // Fase 222 (D-13): textos de los grupos de accionables del profe. Solo admin y dueño;
+        // la autoridad es la API (403 al resto).
+        path: 'configuracion/accionables',
+        component: () => import('pages/AccionablesTextosPage.vue'),
+        meta: { allowedRoles: ['admin', 'owner'] as AdminRole[] },
+      },
+      {
         // Comunicaciones (Fase 193, D-30/D-31): reemplaza a Notificaciones.
         // Push (este plan) + Avisos en la app / Tarjetas / Avisos en TV
         // (planes 11, 14, 16) como pestañas de la misma página.
