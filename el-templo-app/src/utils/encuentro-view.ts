@@ -1,8 +1,11 @@
 import {
   ENCUENTROS_COPY,
+  attendViaLinkLabel,
+  attendWithAura,
   capacityLabel,
   changeDetail,
   goingLabel,
+  goingWithAura,
   waitlistCountLabel,
 } from 'src/constants/encuentros-copy'
 import { displayTime } from 'src/utils/attendees-view'
@@ -466,6 +469,8 @@ export interface EncuentroLink {
 
 type LinkFields = Pick<MemberEncuentro, 'linkUrl' | 'linkLabel' | 'linkPremium'>
 
+type ReplacesFields = LinkFields & Pick<MemberEncuentro, 'linkReplacesGoing'>
+
 /** Botón del enlace externo, o null si no hay enlace o no es https. Texto vacío: "Comprar entradas". */
 export function linkButton(e: LinkFields): EncuentroLink | null {
   if (!isHttpsUrl(e.linkUrl)) return null
@@ -483,6 +488,35 @@ export function linkButton(e: LinkFields): EncuentroLink | null {
  */
 export function goingLinkButton(e: LinkFields, state: EncuentroCtaState): EncuentroLink | null {
   return state === 'vas' || state === 'reservado' ? linkButton(e) : null
+}
+
+/**
+ * Pedido de Franco (2026-12-04): el botón del enlace puede ocupar el lugar de "Voy" ANTES de anotarse (con
+ * la misma ficha de Aura), y al tocarlo abre el enlace y anota. Devuelve ese botón, o null si no aplica:
+ * hace falta que el admin haya activado la opción, un enlace válido (el mismo que dibuja `linkButton`) y que
+ * el botón de anotarse esté libre (`asisto`). En cualquier otro estado (lleno y lista de espera, no
+ * habilitado, cancelado, empezado, reservable, ya anotado) el botón se comporta como siempre. Una API vieja
+ * no manda el campo: cuenta como apagado.
+ */
+export function replacesGoingLinkButton(
+  e: ReplacesFields,
+  state: EncuentroCtaState,
+): EncuentroLink | null {
+  if (e.linkReplacesGoing !== true || state !== 'asisto') return null
+  return linkButton(e)
+}
+
+/**
+ * Nombre accesible del botón de anotarse (tarjeta y barra de la página). "Voy. Sumás 5 de Aura"; ya anotado,
+ * "Vas. Sumaste 5 de Aura"; con el enlace en el lugar de "Voy", "Comprar entrada: abre el enlace y te anota
+ * al encuentro. Sumás 5 de Aura". Las fichas "+N" son decorativas: el dato va acá.
+ */
+export function attendAriaLabel(e: MemberEncuentro, state: EncuentroCtaState): string {
+  if (state === 'vas') return goingWithAura(e.viewer.auraEarned)
+  const aura = asistoAuraBackdrop(e)
+  const link = replacesGoingLinkButton(e, state)
+  if (link !== null) return attendViaLinkLabel(link.label, aura)
+  return aura !== null ? attendWithAura(ENCUENTROS_COPY.attend, aura) : ENCUENTROS_COPY.attend
 }
 
 /**

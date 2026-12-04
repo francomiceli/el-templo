@@ -83,7 +83,8 @@ describe('EncuentroAttend: el botón del enlace en el lugar de "Voy" (lectura de
   it('el botón de anotarse recibe todo lo suyo, sin cambios, y avisa la fase', () => {
     const cta = tagOf(ATTEND.template, 'EncuentroCta')
     for (const attr of [
-      ':label="label"',
+      ':label="replacesLink?.label ?? label"',
+      ':link="replacesLink"',
       ':ariaLabel="ariaLabel"',
       ':aura="aura"',
       ':earned="earned"',
@@ -97,6 +98,17 @@ describe('EncuentroAttend: el botón del enlace en el lugar de "Voy" (lectura de
     ]) {
       expect(cta, attr).toContain(attr)
     }
+  })
+
+  it('`replacesLink` (null por defecto) viste al botón de anotarse con el texto del enlace; `link` sigue siendo el de ya anotado', () => {
+    expect(ATTEND.script).toContain('replacesLink?: EncuentroLink | null')
+    expect(ATTEND.script).toMatch(/withDefaults\([\s\S]*?replacesLink: null[\s\S]*?\)/)
+    const cta = tagOf(ATTEND.template, 'EncuentroCta')
+    expect(cta).toContain(':label="replacesLink?.label ?? label"')
+    expect(cta).toContain(':link="replacesLink"')
+    // El botón del enlace de ya anotado no cambia: sale de `link`, no de `replacesLink`.
+    expect(ATTEND.template).toContain('v-if="showLink && link"')
+    expect(ATTEND.script).toContain('showsLinkButton(props.link, props.going, celebrating.value)')
   })
 
   it('la regla sale de las funciones puras y la espera de LINK_REVEAL_HOLD_MS', () => {

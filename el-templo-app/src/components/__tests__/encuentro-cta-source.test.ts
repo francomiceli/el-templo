@@ -463,9 +463,97 @@ describe('EncuentroActionBar: el botón compartido entre asisto y vas (lectura d
     expect(BAR.template).toContain('ENCUENTROS_COPY.reserve')
   })
 
-  it('el número de la ficha sale de asistoAuraBackdrop y el nombre accesible de attendWithAura con la palabra', () => {
+  it('el número de la ficha sale de asistoAuraBackdrop y el nombre accesible de attendAriaLabel', () => {
     expect(BAR.script).toContain('asistoAuraBackdrop(props.encuentro)')
-    expect(BAR.script).toContain('attendWithAura(ENCUENTROS_COPY.attend, ctaAura.value)')
-    expect(BAR.script).toContain('goingWithAura(props.encuentro.viewer.auraEarned)')
+    expect(BAR.script).toContain('attendAriaLabel(props.encuentro, props.state)')
+  })
+
+  it('el botón del enlace en el lugar de "Voy" sale de replacesGoingLinkButton y se le pasa a EncuentroAttend', () => {
+    expect(BAR.script).toContain('replacesGoingLinkButton(props.encuentro, props.state)')
+    expect(BAR.template).toContain(':replaces-link="replacesLink"')
+  })
+})
+
+describe('EncuentroCta: el botón del enlace en el lugar de "Voy" (lectura del .vue)', () => {
+  const onClick = (): string => {
+    const at = CTA.script.indexOf('function onClick(')
+    expect(at, 'no se encontró onClick').toBeGreaterThanOrEqual(0)
+    return braceBlock(CTA.script, at)
+  }
+
+  it('recibe `link` (null por defecto) y no habla con la API', () => {
+    expect(CTA.script).toContain('link?: EncuentroLink | null')
+    expect(CTA.script).toMatch(/withDefaults\([\s\S]*?link: null[\s\S]*?\)/)
+    expect(CTA.script).not.toMatch(/\bapi\b|useEncuentros|fetch\(/)
+  })
+
+  it('al tocar abre el enlace en el MISMO gesto, antes de pedir la inscripción y sin esperar nada', () => {
+    const body = onClick()
+    expect(
+      inOrderText(body, [
+        'props.busy',
+        'openExternal(props.link.url)',
+        "dispatch('tap')",
+        "emit('attend')",
+      ]),
+    ).toBe(true)
+    // Sincrónico: ni `await` ni promesas ni temporizadores entre el toque y la apertura.
+    expect(CTA.script).not.toMatch(/\basync\b|\bawait\b|\.then\(/)
+    expect(body).not.toMatch(/setTimeout|nextTick/)
+    expect(CTA.script).toMatch(/import \{ openExternal \} from 'src\/utils\/open-external'/)
+    expect(CTA.script).not.toContain('window.open')
+  })
+
+  it('con el botón ocupado, ya anotado o fuera del reposo no abre nada (el guard va primero)', () => {
+    const body = onClick()
+    expect(body.indexOf("phase.value !== 'rest'")).toBeLessThan(body.indexOf('openExternal'))
+    expect(body.indexOf('props.going')).toBeLessThan(body.indexOf('openExternal'))
+    // Sin `link` no se abre nada: el botón "Voy" de siempre.
+    expect(body).toContain('if (props.link !== null) openExternal')
+  })
+
+  it('se viste de claro u oscuro según link.premium, y suma el ícono de enlace externo', () => {
+    expect(CTA.template).toContain("'enc-cta--link': shownLink !== null")
+    expect(CTA.template).toContain(
+      "'enc-cta--link-light': shownLink !== null && !shownLink.premium",
+    )
+    expect(CTA.template).toContain(
+      "'enc-cta--link-premium': shownLink !== null && shownLink.premium",
+    )
+    expect(CTA.template).toContain('v-if="shownLink"')
+    expect(CTA.template).toContain('name="open_in_new"')
+    expect(CTA.template).toContain('{{ label }}')
+  })
+
+  it('el aspecto se recuerda durante la confirmación y la baja, y se suelta en el reposo (como la ficha)', () => {
+    expect(CTA.script).toContain('const keptLink = ref<EncuentroLink | null>(props.link)')
+    expect(CTA.script).toContain(
+      "const shownLink = computed(() => props.link ?? (phase.value === 'rest' ? null : keptLink.value))",
+    )
+  })
+
+  it('la ficha de Aura y la cortina "Sumaste" son las mismas: no hay otra ficha para el enlace', () => {
+    expect(CTA.template.match(/enc-cta__tokpos/g)).toHaveLength(1)
+    expect(CTA.template.match(/enc-cta__curtain/g)).toHaveLength(1)
+    expect(CTA.template).toContain('+{{ shownAura }}')
+  })
+
+  it('claro: fondo blanco con borde terracota; oscuro: superficie oscura con el degradé del marco', () => {
+    const light = CTA.style.slice(CTA.style.indexOf('&--link-light &__mat'))
+    expect(braceBlock(light, 0)).toContain('background: #fff')
+    expect(braceBlock(light, 0)).toContain('$pd-terra-ink')
+    const premium = CTA.style.slice(CTA.style.indexOf('&--link-premium &__mat'))
+    const body = braceBlock(premium, 0)
+    expect(body).toContain('linear-gradient($pd-surface, $pd-surface) padding-box')
+    expect(body).toContain('$pd-dark-border-sheen border-box')
+  })
+
+  it('el texto largo se corta con puntos suspensivos y el botón no se pasa del lugar que le toca', () => {
+    expect(braceBlock(CTA.style, CTA.style.indexOf('&__lbl-text {'))).toContain(
+      'text-overflow: ellipsis',
+    )
+    const link = braceBlock(CTA.style, CTA.style.indexOf('&--link {'))
+    expect(link).toContain('max-width: 100%')
+    expect(link).toContain('min-width: 0')
   })
 })

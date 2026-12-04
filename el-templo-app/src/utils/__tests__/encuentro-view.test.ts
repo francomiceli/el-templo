@@ -3,6 +3,7 @@ import {
   allDateChips,
   attendeesSubtitle,
   asistoAuraBackdrop,
+  attendAriaLabel,
   cardDateLine,
   cardFaceCount,
   cardGoingCounter,
@@ -18,6 +19,7 @@ import {
   isHttpsUrl,
   LINK_REVEAL_HOLD_MS,
   linkButton,
+  replacesGoingLinkButton,
   longDateLine,
   mapsUrl,
   mapsUrlFor,
@@ -35,6 +37,7 @@ import {
 import {
   ENCUENTROS_COPY,
   attendSuccess,
+  attendViaLinkLabel,
   attendWithAura,
   capacityLabel,
   changeDetail,
@@ -73,6 +76,7 @@ function make(
     linkUrl: null,
     linkLabel: null,
     linkPremium: false,
+    linkReplacesGoing: false,
     showGoingCount: true,
     cover: { kind: 'dibujo', key: 'arena', url: null },
     date: '2026-12-19',
@@ -1304,6 +1308,130 @@ describe('enlace externo de la página', () => {
       label: 'Comprar entradas',
       premium: false,
     })
+  })
+})
+
+describe('el botón del enlace en el lugar de "Voy" (replacesGoingLinkButton)', () => {
+  const onLink = {
+    linkUrl: 'https://venti.com.ar/x',
+    linkLabel: 'Comprar entrada',
+    linkReplacesGoing: true,
+  }
+
+  it('opción activa + enlace válido + "Voy" libre: devuelve el botón del enlace, con su aspecto', () => {
+    expect(replacesGoingLinkButton(make(onLink), 'asisto')).toEqual({
+      url: 'https://venti.com.ar/x',
+      label: 'Comprar entrada',
+      premium: false,
+    })
+    expect(replacesGoingLinkButton(make({ ...onLink, linkPremium: true }), 'asisto')?.premium).toBe(
+      true,
+    )
+  })
+
+  it('texto vacío: el de siempre ("Comprar entradas")', () => {
+    expect(replacesGoingLinkButton(make({ ...onLink, linkLabel: '  ' }), 'asisto')?.label).toBe(
+      ENCUENTROS_COPY.linkButtonDefault,
+    )
+  })
+
+  it('opción apagada (o una API vieja que no manda el campo): "Voy" de siempre', () => {
+    expect(
+      replacesGoingLinkButton(make({ ...onLink, linkReplacesGoing: false }), 'asisto'),
+    ).toBeNull()
+    const old = { ...make(onLink), linkReplacesGoing: undefined } as unknown as MemberEncuentro
+    expect(replacesGoingLinkButton(old, 'asisto')).toBeNull()
+  })
+
+  it('sin enlace, o con uno que no es https: "Voy" de siempre, aunque la opción esté activa', () => {
+    expect(replacesGoingLinkButton(make({ ...onLink, linkUrl: null }), 'asisto')).toBeNull()
+    expect(
+      replacesGoingLinkButton(make({ ...onLink, linkUrl: 'http://venti.com.ar/x' }), 'asisto'),
+    ).toBeNull()
+    expect(
+      replacesGoingLinkButton(make({ ...onLink, linkUrl: 'javascript:alert(1)' }), 'asisto'),
+    ).toBeNull()
+  })
+
+  it('cualquier estado del botón que no sea "Voy" libre se comporta como hoy', () => {
+    const states: EncuentroCtaState[] = [
+      'lleno',
+      'vas',
+      'espera',
+      'reservar',
+      'reservado',
+      'cancelado',
+      'empezado',
+      'no_habilitado',
+    ]
+    for (const state of states) {
+      expect(replacesGoingLinkButton(make(onLink), state), state).toBeNull()
+    }
+  })
+
+  it('sale del estado real del encuentro: libre sí; lleno, empezado, no habilitado, cancelado y anotado no', () => {
+    const pick = (e: MemberEncuentro) => replacesGoingLinkButton(e, encuentroCtaState(e))
+    expect(pick(make(onLink))).not.toBeNull()
+    expect(pick(make({ ...onLink, capacity: 10, goingCount: 10 }))).toBeNull()
+    expect(pick(make({ ...onLink, started: true }))).toBeNull()
+    expect(pick(make(onLink, { eligible: false }))).toBeNull()
+    expect(pick(make({ ...onLink, status: 'cancelado' }))).toBeNull()
+    expect(pick(make(onLink, { state: 'asiste' }))).toBeNull()
+    expect(pick(make(onLink, { state: 'espera' }))).toBeNull()
+    expect(pick(make({ ...onLink, mode: 'reservable', scheduleId: 7 }))).toBeNull()
+  })
+
+  it('ya anotado, el botón del enlace de siempre (goingLinkButton) sigue saliendo', () => {
+    const e = make(onLink, { state: 'asiste' })
+    expect(goingLinkButton(e, encuentroCtaState(e))?.label).toBe('Comprar entrada')
+  })
+})
+
+describe('attendAriaLabel (nombre accesible del botón de anotarse, tarjeta y barra)', () => {
+  const onLink = {
+    linkUrl: 'https://venti.com.ar/x',
+    linkLabel: 'Comprar entrada',
+    linkReplacesGoing: true,
+  }
+
+  it('sin la opción: "Voy" con o sin Aura, y ya anotado "Vas"', () => {
+    expect(attendAriaLabel(make({ auraAmount: 5 }), 'asisto')).toBe('Voy. Sumás 5 de Aura')
+    expect(attendAriaLabel(make({ auraAmount: 0 }), 'asisto')).toBe('Voy')
+    expect(attendAriaLabel(make({}, { state: 'asiste', auraEarned: 5 }), 'vas')).toBe(
+      'Vas. Sumaste 5 de Aura',
+    )
+  })
+
+  it('con la opción: dice el texto del botón, que abre el enlace y que anota, y el Aura', () => {
+    expect(attendAriaLabel(make({ ...onLink, auraAmount: 5 }), 'asisto')).toBe(
+      'Comprar entrada: abre el enlace y te anota al encuentro. Sumás 5 de Aura',
+    )
+    expect(attendAriaLabel(make({ ...onLink, auraAmount: 0 }), 'asisto')).toBe(
+      'Comprar entrada: abre el enlace y te anota al encuentro',
+    )
+  })
+
+  it('con la opción pero en otro estado ("Vas", lleno) no habla del enlace', () => {
+    expect(attendAriaLabel(make(onLink, { state: 'asiste', auraEarned: 5 }), 'vas')).toBe(
+      'Vas. Sumaste 5 de Aura',
+    )
+    const full = make({ ...onLink, auraAmount: 5, capacity: 10, goingCount: 10 })
+    expect(encuentroCtaState(full)).toBe('lleno')
+    expect(attendAriaLabel(full, 'lleno')).toBe('Voy')
+  })
+
+  it('attendViaLinkLabel: sin Aura (o con un valor inválido) no dice "Sumás"', () => {
+    expect(attendViaLinkLabel('Entradas', null)).toBe(
+      'Entradas: abre el enlace y te anota al encuentro',
+    )
+    expect(attendViaLinkLabel('Entradas', 0)).not.toContain('Sumás')
+    expect(attendViaLinkLabel('Entradas', Number.NaN)).not.toContain('Sumás')
+  })
+
+  it('la ficha del botón con el enlace es la misma que la de "Voy" (asistoAuraBackdrop)', () => {
+    const e = make({ ...onLink, auraAmount: 5 })
+    expect(asistoAuraBackdrop(e)).toBe(5)
+    expect(replacesGoingLinkButton(e, encuentroCtaState(e))).not.toBeNull()
   })
 })
 

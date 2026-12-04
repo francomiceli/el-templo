@@ -96,10 +96,14 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     expect(tag).toContain(':encuentro-id="encuentro.id"')
   })
 
-  it('el nombre accesible dice la palabra y el Aura (attendWithAura con "Voy") y, anotado, goingWithAura', () => {
-    expect(CARD.script).toContain('attendWithAura(ENCUENTROS_COPY.attend, auraBackdrop.value)')
-    expect(CARD.script).toContain('goingWithAura(props.encuentro.viewer.auraEarned)')
+  it('el nombre accesible sale de attendAriaLabel (la palabra y el Aura, anotado, o el enlace que anota)', () => {
+    expect(CARD.script).toContain('attendAriaLabel(props.encuentro, state.value)')
     expect(openingTag(CARD.template, '<EncuentroAttend')).toContain(':ariaLabel="ctaAriaLabel"')
+  })
+
+  it('el botón del enlace en el lugar de "Voy" sale de replacesGoingLinkButton y se le pasa a EncuentroAttend', () => {
+    expect(CARD.script).toContain('replacesGoingLinkButton(props.encuentro, state.value)')
+    expect(openingTag(CARD.template, '<EncuentroAttend')).toContain(':replaces-link="replacesLink"')
   })
 
   it('no hay :loading en ese botón: solo "Lista de espera" lo conserva', () => {
@@ -393,7 +397,7 @@ describe('EncuentroCard: botón del enlace externo para quien ya está anotado (
 
   it('con enlace el pie es un solo renglón: se arma de derecha a izquierda y lo que no entra queda fuera de la vista', () => {
     expect(openingTag(CARD.template, 'class="enc-card__foot"')).toContain(
-      `:class="{ 'enc-card__foot--link': goingLink !== null }"`,
+      `:class="{ 'enc-card__foot--link': goingLink !== null || replacesLink !== null }"`,
     )
     const foot = styleBlock('&__foot--link {')
     expect(foot).toContain('flex-direction: row-reverse')

@@ -12,6 +12,7 @@
         <EncuentroAttend
           wide
           :link="goingLink"
+          :replaces-link="replacesLink"
           :label="ENCUENTROS_COPY.attend"
           :ariaLabel="ctaAriaLabel"
           :aura="ctaAura"
@@ -101,15 +102,12 @@
 import { computed } from 'vue'
 import EncuentroAttend from 'src/components/EncuentroAttend.vue'
 import EncuentroLinkButton from 'src/components/EncuentroLinkButton.vue'
-import {
-  ENCUENTROS_COPY,
-  attendWithAura,
-  goingWithAura,
-  pageWaitLabel,
-} from 'src/constants/encuentros-copy'
+import { ENCUENTROS_COPY, pageWaitLabel } from 'src/constants/encuentros-copy'
 import {
   asistoAuraBackdrop,
+  attendAriaLabel,
   goingLinkButton,
+  replacesGoingLinkButton,
   type EncuentroCtaState,
 } from 'src/utils/encuentro-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
@@ -141,13 +139,11 @@ const goingLink = computed(() => goingLinkButton(props.encuentro, props.state))
 /** El Aura de la ficha del botón (null: Aura 0, reservable o ya anotado). Es el mismo número de la nota de abajo. */
 const ctaAura = computed(() => asistoAuraBackdrop(props.encuentro))
 
-/** Nombre accesible: "Voy. Sumás 5 de Aura" (sin Aura, "Voy"); ya anotado, "Vas. Sumaste 5 de Aura". */
-const ctaAriaLabel = computed(() => {
-  if (props.state === 'vas') return goingWithAura(props.encuentro.viewer.auraEarned)
-  return ctaAura.value !== null
-    ? attendWithAura(ENCUENTROS_COPY.attend, ctaAura.value)
-    : ENCUENTROS_COPY.attend
-})
+/** El botón del enlace en el lugar de "Voy" (opción del admin; solo con "Voy" libre): abre el enlace y anota. */
+const replacesLink = computed(() => replacesGoingLinkButton(props.encuentro, props.state))
+
+/** Nombre accesible: "Voy. Sumás 5 de Aura"; ya anotado, "Vas. Sumaste 5 de Aura"; con el enlace en el lugar de "Voy", el texto del botón y que abre el enlace y anota. */
+const ctaAriaLabel = computed(() => attendAriaLabel(props.encuentro, props.state))
 
 const plainText = computed(() => {
   if (props.state === 'cancelado') return ENCUENTROS_COPY.cancelledNote

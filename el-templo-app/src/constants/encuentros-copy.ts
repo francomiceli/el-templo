@@ -145,6 +145,16 @@ export function attendWithAura(label: string, amount: number): string {
   return `${label}. Sumás ${amount} de Aura`
 }
 
+/**
+ * Nombre accesible del botón de anotarse cuando el del enlace ocupa su lugar: dice el texto del botón, que
+ * abre un enlace externo y que anota. "Comprar entrada: abre el enlace y te anota al encuentro. Sumás 5 de
+ * Aura" (sin Aura, se corta antes de "Sumás"). La ficha "+N" es decorativa (aria-hidden): el dato va acá.
+ */
+export function attendViaLinkLabel(label: string, amount: number | null): string {
+  const base = `${label}: abre el enlace y te anota al encuentro`
+  return amount !== null && amount > 0 ? `${base}. Sumás ${amount} de Aura` : base
+}
+
 /** Nombre accesible del botón ya anotado: "Vas. Sumaste 5 de Aura" (sin Aura, "Vas"). */
 export function goingWithAura(earned: number): string {
   return earned > 0 ? `${ENCUENTROS_COPY.going}. Sumaste ${earned} de Aura` : ENCUENTROS_COPY.going

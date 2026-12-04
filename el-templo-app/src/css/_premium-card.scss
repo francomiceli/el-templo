@@ -335,6 +335,17 @@ $pd-wa-b: #0f6b52;
   }
 }
 
+// El degradé del borde de la variante oscura (el marco de la card de hoy). Lo usan `pd-cta-dark` y el botón
+// de anotarse cuando el del enlace ocupa su lugar (EncuentroCta): un solo origen para el mismo borde.
+$pd-dark-border-sheen: linear-gradient(
+  115deg,
+  #4a3a2b 0%,
+  #a35f3c 30%,
+  #f0d2b4 45%,
+  #a35f3c 60%,
+  #4a3a2b 100%
+);
+
 // Variante OSCURA del botón (2026-12-03, enlace externo de la tarjeta del encuentro): el look de la card de
 // hoy en chico. Superficie `$pd-surface`, texto crema (12.5:1) y el borde degradé del marco en 1.5px (el
 // degradé es el fondo del borde: un solo elemento, sin envoltorio). El `::after` del destello pasa a ser la
@@ -343,8 +354,7 @@ $pd-wa-b: #0f6b52;
   border: 1.5px solid transparent;
   background:
     linear-gradient($pd-surface, $pd-surface) padding-box,
-    linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%)
-      border-box;
+    $pd-dark-border-sheen border-box;
   color: $pd-cream;
   box-shadow: 0 6px 16px rgba(44, 35, 24, 0.22);
 

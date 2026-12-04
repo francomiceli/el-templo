@@ -49,6 +49,11 @@ export interface MemberEncuentro {
   linkLabel: string | null
   /** true: el botón del enlace se dibuja oscuro ("destacado"). Lo elige el admin (migración 0372). */
   linkPremium: boolean
+  /**
+   * true: el botón del enlace ocupa el lugar de "Voy" y, al tocarlo, abre el enlace y anota (migración 0378).
+   * Una API vieja no lo manda: se trata como false.
+   */
+  linkReplacesGoing: boolean
   /** false: se ven las caras y "irán" sin el número. Con cupo el servidor manda siempre true. */
   showGoingCount: boolean
   cover: { kind: 'dibujo' | 'foto'; key: string | null; url: string | null }

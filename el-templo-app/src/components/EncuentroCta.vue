@@ -7,7 +7,10 @@
      Las fases salen de `nextCtaPhase` (función pura con su tabla de tests). Las animaciones usan solo
      `transform` y `opacity`, y viven dentro de `prefers-reduced-motion: no-preference`: sin movimiento
      quedan las poses (al tocar, el botón pasa directo a "Sumaste ✦N"). Todas las capas decorativas van
-     `aria-hidden`: el nombre accesible es `ariaLabel`. -->
+     `aria-hidden`: el nombre accesible es `ariaLabel`.
+     2026-12-04: con `link` (el admin eligió reemplazar "Voy" por el botón del enlace) el botón se viste como
+     el del enlace, claro u oscuro según `link.premium`, con su texto (`label`) y la MISMA ficha de Aura; al
+     tocarlo abre el enlace en ese mismo gesto y anota igual que "Voy". -->
 <template>
   <button
     ref="root"
@@ -20,6 +23,9 @@
         'enc-cta--aura': hasAura,
         'enc-cta--plain': !hasAura,
         'enc-cta--invite': phase === 'rest' && inviting,
+        'enc-cta--link': shownLink !== null,
+        'enc-cta--link-light': shownLink !== null && !shownLink.premium,
+        'enc-cta--link-premium': shownLink !== null && shownLink.premium,
       },
     ]"
     :style="auraVars"
@@ -33,7 +39,10 @@
       <span class="enc-cta__body">
         <span class="enc-cta__mat" aria-hidden="true"></span>
         <span class="enc-cta__face" aria-hidden="true">
-          <span class="enc-cta__lbl">{{ label }}</span>
+          <span class="enc-cta__lbl">
+            <span class="enc-cta__lbl-text">{{ label }}</span>
+            <q-icon v-if="shownLink" class="enc-cta__ext" name="open_in_new" aria-hidden="true" />
+          </span>
           <!-- Copia invisible de la ficha: reserva el lugar donde se posa la verdadera. -->
           <span v-if="hasAura" class="enc-cta__slot">
             <span class="enc-cta__tok enc-cta__tok--ghost"
@@ -79,7 +88,14 @@ const invitedEncuentros = new Set<number>()
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
-import { inviteTimes, nextCtaPhase, type CtaEvent, type CtaPhase } from 'src/utils/encuentro-view'
+import {
+  inviteTimes,
+  nextCtaPhase,
+  type CtaEvent,
+  type CtaPhase,
+  type EncuentroLink,
+} from 'src/utils/encuentro-view'
+import { openExternal } from 'src/utils/open-external'
 import { prefersReducedMotion } from 'src/utils/reduced-motion'
 
 const props = withDefaults(
@@ -97,12 +113,17 @@ const props = withDefaults(
     busy: boolean
     /** Barra de la página: ancho completo y 48 px de alto. */
     wide?: boolean
+    /**
+     * El botón del enlace que ocupa el lugar de "Voy" (`replacesGoingLinkButton`), o null: botón de siempre.
+     * `label` ya trae su texto. Al tocarlo se abre `link.url` y se anota.
+     */
+    link?: EncuentroLink | null
     /** Permite la invitación (la ficha da un saltito al entrar en pantalla). La barra de la página no la usa. */
     invite?: boolean
     /** Id del encuentro: la invitación se hace una sola vez por encuentro y por sesión. */
     encuentroId?: number | null
   }>(),
-  { wide: false, invite: false, encuentroId: null },
+  { wide: false, invite: false, encuentroId: null, link: null },
 )
 
 const emit = defineEmits<{
@@ -149,6 +170,19 @@ const auraVars = computed(() =>
     ? { '--n': Math.max(shownAura.value ?? 1, 1), '--inv': inviteTimes(shownAura.value ?? 0) }
     : undefined,
 )
+/**
+ * El aspecto de enlace, con la misma regla de la ficha: ya anotado el encuentro deja de traer `link` (el
+ * botón del enlace pasa a otro componente), pero mientras dura la confirmación y la baja el botón conserva su
+ * aspecto para no cambiar de color debajo de la cortina. Solo se suelta en el reposo.
+ */
+const keptLink = ref<EncuentroLink | null>(props.link)
+watch(
+  () => props.link,
+  (now) => {
+    if (now !== null) keptLink.value = now
+  },
+)
+const shownLink = computed(() => props.link ?? (phase.value === 'rest' ? null : keptLink.value))
 /**
  * El número de la marca. Mientras el servidor no respondió, `earned` todavía es 0: se usa el Aura del
  * botón.
@@ -203,6 +237,9 @@ function onAnimEnd(): void {
 
 function onClick(): void {
   if (phase.value !== 'rest' || props.busy || props.going) return
+  // Con el enlace en el lugar de "Voy": se abre en este mismo gesto, sin esperar al servidor (si no, el
+  // navegador lo toma por una ventana que no pidió el alumno y la bloquea). Si anotarse falla, ya se abrió.
+  if (props.link !== null) openExternal(props.link.url)
   dispatch('tap')
   emit('attend')
 }
@@ -378,7 +415,15 @@ $ring-glow: rgba(212, 180, 106, 0.7);
   &__lbl {
     flex: 1 1 auto;
     display: flex;
+    align-items: center;
     justify-content: center;
+    min-width: 0;
+  }
+
+  &__lbl-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &--plain &__lbl {
@@ -388,6 +433,61 @@ $ring-glow: rgba(212, 180, 106, 0.7);
   &__slot {
     flex: none;
     display: inline-grid;
+  }
+
+  // ── El botón del enlace en el lugar de "Voy": mismas capas y misma ficha, otra piel ──
+  // En la tarjeta mide lo que su texto y, si no entra, el texto se corta con puntos suspensivos (el
+  // ícono y la ficha no se achican).
+  &--link {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &--link &__sq,
+  &--link &__face {
+    min-width: 0;
+  }
+
+  &__ext {
+    flex: none;
+    margin-left: 6px;
+    font-size: 16px;
+  }
+
+  // Claro: igual que el botón secundario de las pantallas claras (EncuentroLinkButton).
+  &--link-light {
+    color: $pd-terra-ink;
+  }
+
+  &--link-light &__shadow {
+    box-shadow: none;
+  }
+
+  &--link-light &__mat {
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px $pd-terra-ink;
+  }
+
+  // Destacado: oscuro con el borde degradé, igual que `pd-cta-dark` (la card de hoy de Mi Templo).
+  &--link-premium {
+    color: $pd-cream;
+  }
+
+  &--link-premium &__shadow {
+    box-shadow: 0 6px 16px rgba(44, 35, 24, 0.22);
+  }
+
+  &--link-premium &__mat {
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient($pd-surface, $pd-surface) padding-box,
+      $pd-dark-border-sheen border-box;
+    box-shadow: none;
+  }
+
+  &--link-premium &__ext {
+    color: $pd-cream-2;
   }
 
   // ── La ficha: el material del contador de Aura (marfil con filete dorado) ──

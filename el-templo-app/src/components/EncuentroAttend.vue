@@ -7,7 +7,10 @@
      la pastilla "Sumaste" se va igual y aparece el botón. Sin enlace, todo queda como siempre.
      La regla sale de dos funciones puras (`celebratingAfterPhase`, `showsLinkButton`). El movimiento usa
      solo `transform` y `opacity` y vive dentro de `prefers-reduced-motion: no-preference`: sin movimiento
-     el cambio es directo. Presentacional: avisa `attend`, no habla con la API. -->
+     el cambio es directo. Presentacional: avisa `attend`, no habla con la API.
+     2026-12-04: con `replacesLink` (el admin eligió reemplazar "Voy" por el botón del enlace) el botón de
+     anotarse se dibuja como el del enlace, con su texto y la misma ficha de Aura, y al tocarlo abre el enlace
+     y anota (EncuentroCta). Ya anotado todo sigue igual: el botón del enlace de `link`. -->
 <template>
   <span class="enc-attend" :class="{ 'enc-attend--wide': wide }">
     <Transition name="enc-attend" mode="out-in">
@@ -22,7 +25,8 @@
       <EncuentroCta
         v-else
         key="cta"
-        :label="label"
+        :label="replacesLink?.label ?? label"
+        :link="replacesLink"
         :ariaLabel="ariaLabel"
         :aura="aura"
         :earned="earned"
@@ -54,6 +58,8 @@ const props = withDefaults(
   defineProps<{
     /** El botón del enlace para quien ya está anotado (`goingLinkButton`), o null si no hay. */
     link: EncuentroLink | null
+    /** El botón del enlace en el lugar de "Voy" (`replacesGoingLinkButton`), o null: botón de siempre. */
+    replacesLink?: EncuentroLink | null
     // Lo que sigue es lo que recibe EncuentroCta, sin cambios.
     label: string
     ariaLabel: string
@@ -65,7 +71,7 @@ const props = withDefaults(
     invite?: boolean
     encuentroId?: number | null
   }>(),
-  { wide: false, invite: false, encuentroId: null },
+  { wide: false, invite: false, encuentroId: null, replacesLink: null },
 )
 
 const emit = defineEmits<{ attend: [] }>()

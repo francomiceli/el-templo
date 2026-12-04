@@ -9,7 +9,9 @@
      no se dibuja: la página pone el título de la sección. La etiqueta de Aura de la primera línea no
      existe: el Aura va en la ficha del botón. 2026-12-03: la flecha del encabezado se fue; bajo los datos
      va "Ver toda la información" (subrayado). Ya anotado y con un enlace cargado, el botón del enlace
-     ocupa el lugar de "Voy" (EncuentroAttend lo revela después del festejo). -->
+     ocupa el lugar de "Voy" (EncuentroAttend lo revela después del festejo). 2026-12-04: si el admin eligió
+     reemplazar "Voy" por el botón del enlace, ese botón (con la ficha de Aura) ya está en su lugar antes de
+     anotarse: el pie es el mismo de después, sin saltos. -->
 <template>
   <article
     class="enc-card"
@@ -71,7 +73,7 @@
       </div>
     </div>
 
-    <div class="enc-card__foot" :class="{ 'enc-card__foot--link': goingLink !== null }">
+    <div class="enc-card__foot" :class="{ 'enc-card__foot--link': goingLink !== null || replacesLink !== null }">
       <span v-if="faces.length > 0" class="enc-card__faces" aria-hidden="true">
         <span v-for="(face, i) in faces" :key="i" class="enc-card__face">
           <MemberAvatar
@@ -100,6 +102,7 @@
           v-if="state === 'asisto' || state === 'vas'"
           class="enc-card__attend"
           :link="goingLink"
+          :replaces-link="replacesLink"
           :label="ENCUENTROS_COPY.attend"
           :ariaLabel="ctaAriaLabel"
           :aura="auraBackdrop"
@@ -156,15 +159,10 @@ import EncuentroAttend from 'src/components/EncuentroAttend.vue'
 import EncuentroLinkButton from 'src/components/EncuentroLinkButton.vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import NoveltyDot from 'src/components/NoveltyDot.vue'
-import {
-  ENCUENTROS_COPY,
-  attendWithAura,
-  datesCountLabel,
-  goingWithAura,
-  waitPositionLabel,
-} from 'src/constants/encuentros-copy'
+import { ENCUENTROS_COPY, datesCountLabel, waitPositionLabel } from 'src/constants/encuentros-copy'
 import {
   asistoAuraBackdrop,
+  attendAriaLabel,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -173,6 +171,7 @@ import {
   cardGoingCounter,
   goingLinkButton,
   longDateEs,
+  replacesGoingLinkButton,
 } from 'src/utils/encuentro-view'
 import type { MemberEncuentro } from 'src/types/encuentros'
 
@@ -203,15 +202,12 @@ const state = computed(() => encuentroCtaState(props.encuentro))
 // El Aura de la ficha del botón (null si no hay: Aura 0, reservable, lleno o ya anotado).
 const auraBackdrop = computed(() => asistoAuraBackdrop(props.encuentro))
 // Nombre accesible del botón de anotarse y de su pastilla ("Voy. Sumás 5 de Aura" / "Vas. Sumaste 5 de Aura").
-const ctaAriaLabel = computed(() => {
-  if (state.value === 'vas') return goingWithAura(props.encuentro.viewer.auraEarned)
-  return auraBackdrop.value !== null
-    ? attendWithAura(ENCUENTROS_COPY.attend, auraBackdrop.value)
-    : ENCUENTROS_COPY.attend
-})
+const ctaAriaLabel = computed(() => attendAriaLabel(props.encuentro, state.value))
 const notice = computed(() => changeNotice(props.encuentro))
 // El botón del enlace externo: solo para quien ya está anotado (null en cualquier otro estado).
 const goingLink = computed(() => goingLinkButton(props.encuentro, state.value))
+// El botón del enlace en el lugar de "Voy" (opción del admin; solo con "Voy" libre): abre el enlace y anota.
+const replacesLink = computed(() => replacesGoingLinkButton(props.encuentro, state.value))
 const faces = computed(() =>
   props.encuentro.faces.slice(0, cardFaceCount(props.encuentro, state.value)),
 )
