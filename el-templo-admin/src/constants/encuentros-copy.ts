@@ -120,7 +120,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
     linkToggle: 'Agregar un botón con un enlace',
     linkToggleHelp:
-      'Por ejemplo, para comprar entradas. El alumno lo ve recién cuando se anota: aparece en el lugar del botón "Voy", en la tarjeta y en la página del encuentro.',
+      'Por ejemplo, para comprar entradas. Aparece en el lugar del botón "Voy", en la tarjeta y en la página del encuentro, cuando el alumno ya se anotó (o desde el principio, con «Reemplazar «Voy» por este botón»).',
     linkPremiumToggle: 'Botón destacado',
     linkPremiumHelp:
       'Se ve oscuro, como la tarjeta de arriba de Mi Templo. Apagado se ve claro, con el borde terracota.',
