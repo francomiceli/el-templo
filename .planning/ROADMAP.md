@@ -1600,7 +1600,7 @@ Plans:
 5. Los datos de salud que se muestran son los que cada rol ya puede ver hoy: "Molestia o mal día" solo lo ven profes y dueños
 6. Gerencia edita los textos desde el admin y puede volver al original. El profe oculta las viñetas y la preferencia se le guarda
 
-**Plans:** 7/8 plans executed
+**Plans:** 8/8 plans complete
 
 Plans:
 **Wave 1**
@@ -1630,7 +1630,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 222-08-PLAN.md — Admin: pantalla "Accionables del profe" para gerencia y UAT de la fase
+- [x] 222-08-PLAN.md — Admin: pantalla "Accionables del profe" para gerencia y UAT de la fase
 
 ### Phase 222.1: El comienzo
 
