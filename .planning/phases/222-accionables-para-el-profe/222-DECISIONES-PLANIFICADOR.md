@@ -277,3 +277,4 @@ Un valor que no está en la tabla no se muestra.
    manifiesto (punto 6).
 
 - **Post-verificación (orquestador, 2026-12-03):** la rama se adelantó a `origin/master` `d5135e385` (trae la 0374 del hotfix de avisos). `ENTRADAS_BASELINE` de master es 634, así que los planes 02 y 03 pasan a 634 → 637 → 638 (antes 629 → 632 → 633). El plan 03 suma el mismo resguardo que el 02 (si el número cambió, sumar 1 al que haya). ROADMAP: la línea del plan 03 dice 0375.
+- **Durante la ejecución (2026-12-03):** entró a master la `0375_vaciar_fechas_nacimiento_imposibles`. La migración de la fase quedó como **0376** (plan 03). La rama se rebasó sobre `origin/master` `afbc48853`.

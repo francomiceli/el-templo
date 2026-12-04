@@ -31,7 +31,7 @@ reglas de las fases anteriores que siguen vigentes. No hace falta leer los `EJEC
 - No se instala ni se actualiza ninguna dependencia (`pnpm add`, `pnpm install`, `npm install`, `npx` de un
   paquete que no esté ya en `node_modules`). No se toca ningún `package.json` ni lockfile.
 - Sin push. Sin SSH. Sin tocar producción. Sin cambiar la versión de la app.
-- PROHIBIDO `pnpm db:migrate`, `pnpm db:push`, `pnpm db:generate` y cualquier `drizzle-kit`. La migración 0375 se
+- PROHIBIDO `pnpm db:migrate`, `pnpm db:push`, `pnpm db:generate` y cualquier `drizzle-kit`. La migración 0376 se
   escribe a mano; la base de los tests la aplica sola.
 - No se toca `el-templo-app/` (D-24) ni `el-templo-web/`. No se toca ningún archivo de
   `el-templo-api/src/modules/aura/` (D-23).
@@ -300,7 +300,7 @@ Las dos calculan `includeCheckIns` con `CHECKIN_ROSTER_ROLES` (D-04, DP-8).
 
 `GET /api/auth/me` (plan 03): suma `accionablesHideBullets: boolean`.
 
-Migración (plan 03): `el-templo-api/src/db/migrations/0375_users_accionables_hide_bullets.sql`, columna
+Migración (plan 03): `el-templo-api/src/db/migrations/0376_users_accionables_hide_bullets.sql`, columna
 `users.accionables_hide_bullets boolean NOT NULL DEFAULT false AFTER can_give_aura`. Schema:
 `accionablesHideBullets: boolean("accionables_hide_bullets").notNull().default(false)` en `db/schema/users.ts`.
 
