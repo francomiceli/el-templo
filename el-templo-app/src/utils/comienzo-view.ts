@@ -148,7 +148,7 @@ export function buildComienzoCardView(state: ComienzoState | null): ComienzoCard
             text: `+${state.auraAmount}`,
             word: COMIENZO_CARD_COPY.auraWord,
             done: state.completed,
-            ariaLabel: COMIENZO_CARD_COPY.tagAria(state.auraAmount),
+            ariaLabel: COMIENZO_CARD_COPY.tagAria(state.auraAmount, state.completed),
           },
     columns: buildColumns(state),
     panel,

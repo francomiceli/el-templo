@@ -177,6 +177,12 @@ describe('buildComienzoCardView: la etiqueta del Aura (D-10)', () => {
     })
   })
 
+  it('ya terminada, el lector de pantalla no dice "al terminar" (IN-01)', () => {
+    const tag = buildComienzoCardView(TERMINADO)!.tag
+    expect(tag?.ariaLabel).toBe('Sumaste +20 de Aura')
+    expect(tag?.ariaLabel).not.toContain('al terminar')
+  })
+
   it('el número sale del servidor: auraAmount 25 da +25 en la etiqueta y en el cierre', () => {
     const tag = buildComienzoCardView(state({ auraAmount: 25 }))!.tag
     expect(tag?.text).toBe('+25')

@@ -319,8 +319,9 @@ export const COMIENZO_CARD_COPY = {
   columnAria: (n: number, state: string): string => `Paso ${n} de 7, ${state}`,
   /** "Sumaste +20 de Aura." */
   finaleAura: (amount: number): string => `Sumaste +${amount} de Aura.`,
-  /** "+20 de Aura al terminar" */
-  tagAria: (amount: number): string => `+${amount} de Aura al terminar`,
+  /** "+20 de Aura al terminar", y ya terminada "Sumaste +20 de Aura" */
+  tagAria: (amount: number, done: boolean): string =>
+    done ? `Sumaste +${amount} de Aura` : `+${amount} de Aura al terminar`,
 } as const
 
 /** Tarjeta de El comienzo en la portada del Oráculo (plan 09). [BORRADOR]: el `txt` no está en el CONTENIDO. */

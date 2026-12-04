@@ -317,12 +317,14 @@ describe('comienzo-content: textos de la tarjeta, del Oráculo y del visor', () 
     expect(COMIENZO_CARD_COPY.stepAria(4)).toBe('Paso 4 de 7')
     expect(COMIENZO_CARD_COPY.columnAria(4, 'leído')).toBe('Paso 4 de 7, leído')
     expect(COMIENZO_CARD_COPY.finaleAura(20)).toBe('Sumaste +20 de Aura.')
-    expect(COMIENZO_CARD_COPY.tagAria(20)).toBe('+20 de Aura al terminar')
+    expect(COMIENZO_CARD_COPY.tagAria(20, false)).toBe('+20 de Aura al terminar')
+    expect(COMIENZO_CARD_COPY.tagAria(20, true)).toBe('Sumaste +20 de Aura')
   })
 
   it('el número de Aura sale del argumento, no está escrito en la función', () => {
     expect(COMIENZO_CARD_COPY.finaleAura(35)).toBe('Sumaste +35 de Aura.')
-    expect(COMIENZO_CARD_COPY.tagAria(35)).toBe('+35 de Aura al terminar')
+    expect(COMIENZO_CARD_COPY.tagAria(35, false)).toBe('+35 de Aura al terminar')
+    expect(COMIENZO_CARD_COPY.tagAria(35, true)).toBe('Sumaste +35 de Aura')
   })
 
   it('tarjeta del Oráculo y botón del visor', () => {
@@ -352,7 +354,8 @@ describe('comienzo-content: textos de la tarjeta, del Oráculo y del visor', () 
       COMIENZO_CARD_COPY.stepAria(4),
       COMIENZO_CARD_COPY.columnAria(4, 'leído'),
       COMIENZO_CARD_COPY.finaleAura(20),
-      COMIENZO_CARD_COPY.tagAria(20),
+      COMIENZO_CARD_COPY.tagAria(20, false),
+      COMIENZO_CARD_COPY.tagAria(20, true),
       ...Object.values(COMIENZO_ORACULO_COPY),
       ...Object.values(COMIENZO_VIEWER_COPY),
       ...Object.values(COMIENZO_STEP_TEXTS).flatMap((t) => [t.title, t.line]),
