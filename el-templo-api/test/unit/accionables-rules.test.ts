@@ -68,6 +68,7 @@ function facts(
     priorTrialCount: 0,
     firstStartDate: null,
     classesSinceStart: 0,
+    comienzoReadCount: null,
     previousAttendanceDate: null,
     checkInRows: [],
     ...overrides,
@@ -410,6 +411,54 @@ describe("nuevo (D-06, D-21)", () => {
         FUTURE_CTX,
       ),
     ).toBe("día 8 · 2.ª clase");
+  });
+
+  it("222.1 D-13: sin dato de El comienzo (null) el texto es el de siempre", () => {
+    expect(
+      nuevoDetail(
+        facts({
+          firstStartDate: "2026-06-07",
+          classesSinceStart: 2,
+          comienzoReadCount: null,
+        }),
+        CTX,
+      ),
+    ).toBe("día 9 · 3.ª clase");
+  });
+
+  it("222.1 DP-10: con 0 leídas se ve 'El comienzo 0 de 7'", () => {
+    expect(
+      nuevoDetail(
+        facts({
+          firstStartDate: "2026-06-07",
+          classesSinceStart: 2,
+          comienzoReadCount: 0,
+        }),
+        CTX,
+      ),
+    ).toBe("día 9 · 3.ª clase · El comienzo 0 de 7");
+  });
+
+  it("222.1 D-13: con 4 leídas se ve 'El comienzo 4 de 7'", () => {
+    expect(
+      nuevoDetail(
+        facts({
+          firstStartDate: "2026-06-07",
+          classesSinceStart: 2,
+          comienzoReadCount: 4,
+        }),
+        CTX,
+      ),
+    ).toBe("día 9 · 3.ª clase · El comienzo 4 de 7");
+  });
+
+  it("222.1 D-13: el sufijo no hace entrar a nadie (día 31 con 2 leídas → null)", () => {
+    expect(
+      nuevoDetail(
+        facts({ firstStartDate: "2026-05-16", comienzoReadCount: 2 }),
+        CTX,
+      ),
+    ).toBeNull();
   });
 });
 
@@ -765,6 +814,19 @@ describe("classifyAccionables (D-01, D-02, D-19)", () => {
     const g = view.groups[0];
     expect(g.members).toEqual([{ memberId: 10, detail: "34 años" }]);
     expect(g.bullets[1].body).toContain("no le exijas el bloque completo");
+  });
+
+  it("222.1 D-13: el grupo nuevo lleva el sufijo de El comienzo y los otros grupos del alumno no", () => {
+    const conComienzo = { ...nuevoConMolestia, comienzoReadCount: 3 };
+    const view = classifyAccionables([conComienzo], CTX, textsFor());
+    const nuevo = view.groups.find((g) => g.key === "nuevo");
+    const molestia = view.groups.find((g) => g.key === "molestia");
+    expect(nuevo?.members).toEqual([
+      { memberId: 20, detail: "día 9 · 3.ª clase · El comienzo 3 de 7" },
+    ]);
+    expect(molestia?.members).toEqual([
+      { memberId: 20, detail: "durmió mal (hoy)" },
+    ]);
   });
 
   it("el alumno sin nada no aparece en ningún grupo", () => {
