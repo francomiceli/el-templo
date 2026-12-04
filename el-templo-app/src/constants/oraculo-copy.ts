@@ -23,7 +23,7 @@ export const PLAN_CARD_COPY = {
 
 export const ORACULO_DOT_LABELS = {
   plan: 'Novedad: plan cargado',
-  intro: 'Novedad: Empezá acá',
-  both: 'Novedades: plan cargado y Empezá acá', // [BORRADOR]
+  intro: 'Novedad: El método',
+  both: 'Novedades: plan cargado y El método', // [BORRADOR]
   card: 'Novedad',
 } as const

@@ -47,7 +47,7 @@ describe('oraculo-copy', () => {
     const { plan, intro, both } = ORACULO_DOT_LABELS
     expect(new Set([plan, intro, both]).size).toBe(3)
     expect(both).toContain('plan cargado')
-    expect(both).toContain('Empezá acá')
+    expect(both).toContain('El método')
   })
 })
 
