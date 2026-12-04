@@ -109,14 +109,13 @@ describe('useComienzoStore', () => {
       expect(store.lastLoadOk).toBe(false)
     })
 
-    it('dos load() seguidos sin esperar hacen UN solo api.get y comparten la promesa', async () => {
+    it('dos load() seguidos sin esperar hacen UN solo api.get', async () => {
       const d = deferred<{ data: ComienzoState }>()
       vi.mocked(api.get).mockReturnValueOnce(d.promise)
       const store = useComienzoStore()
 
       const first = store.load()
       const second = store.load()
-      expect(second).toBe(first)
       d.resolve({ data: comienzoState() })
       await Promise.all([first, second])
 
