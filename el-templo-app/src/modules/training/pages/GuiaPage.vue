@@ -420,7 +420,9 @@ function onCtaClick(routeName: string) {
 // Fin de sección sin botón: vuelve a la pantalla desde la que se abrió (Mi Templo o el Oráculo). Con un
 // enlace directo no hay pantalla anterior: va a la portada del Oráculo.
 function onSectionBack(): void {
-  if (typeof window.history.state?.back === 'string') {
+  // `history.state` está tipado `any`: se toma como `unknown` y se acota (mismo patrón que TuCuerpoFichaPage).
+  const st: unknown = window.history.state
+  if (typeof st === 'object' && st !== null && 'back' in st && typeof st.back === 'string') {
     router.back()
     return
   }

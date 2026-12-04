@@ -152,7 +152,10 @@ describe('GuiaPage: modo sección de El comienzo (lectura del .vue)', () => {
   it('(j) onSectionBack vuelve con router.back() si hay pantalla anterior y si no va a guia-inicio', () => {
     const body = functionBody(PAGE.script, 'onSectionBack').replace(/\s+/g, ' ')
     expect(body).toContain('history.state')
-    expect(body).toContain("typeof window.history.state?.back === 'string'")
+    // IN-03: sin `any` implícito: `history.state` se toma como `unknown` y se acota.
+    expect(body).toContain('const st: unknown = window.history.state')
+    expect(body).toContain("'back' in st && typeof st.back === 'string'")
+    expect(body).not.toContain('history.state?.back')
     expect(body).toContain('router.back()')
     expect(body).toContain("name: 'guia-inicio'")
     expect(body.indexOf('router.back()')).toBeLessThan(body.indexOf("name: 'guia-inicio'"))
