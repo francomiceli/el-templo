@@ -132,9 +132,23 @@
 
           <!-- Pista "Tocá para seguir" (primer slide): no es un botón — el
                toque cae en la escena y avanza como cualquier otro. -->
-          <div v-if="currentSlide.tapHint" class="guia-page__bottom guia-page__tap-hint">
+          <div
+            v-if="currentSlide.tapHint && !sectionEnd"
+            class="guia-page__bottom guia-page__tap-hint"
+          >
             <span>{{ currentSlide.tapHint }}</span>
             <q-icon name="chevron_right" size="20px" />
+          </div>
+
+          <!-- Fase 222.1: fin de una sección sin botón propio. -->
+          <div v-if="sectionEnd" class="guia-page__bottom">
+            <q-btn
+              unelevated
+              no-caps
+              class="story-cta"
+              :label="COMIENZO_VIEWER_COPY.back"
+              @click="onSectionBack"
+            />
           </div>
 
           <!-- CTA: fuera de las zonas de tap (botón real, no compite con
@@ -171,7 +185,7 @@
         @click.stop="goPrev"
       />
       <button
-        v-if="currentSlide.type !== 'cta'"
+        v-if="currentSlide.type !== 'cta' && !sectionEnd"
         type="button"
         class="sr-only"
         aria-label="Siguiente"
@@ -218,20 +232,41 @@ import { useStoryNavigation } from '../composables/useStoryNavigation'
 import SegmentedProgressBar from '../components/player/SegmentedProgressBar.vue'
 import { LEVEL_GREEK_MAP, LEVEL_DISPLAY_MAP } from '../level-display'
 import { getBlockCSSColor } from '../utils/blockColors'
-import { EMPEZA_ACA_SLIDES } from '../../guia/empeza-aca-content'
+import { EMPEZA_ACA_SLIDES, type EmpezaAcaSlide } from '../../guia/empeza-aca-content'
 import { useIntroStoriesApi } from '../../guia/composables/useIntroStoriesApi'
+import { comienzoSectionFromQuery } from '../../guia/comienzo-sections'
+import { COMIENZO_VIEWER_COPY } from '../../guia/comienzo-content'
+import { useComienzoStore } from 'src/stores/useComienzoStore'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const introStoriesApi = useIntroStoriesApi()
+const comienzoStore = useComienzoStore()
 
-const slides = EMPEZA_ACA_SLIDES
-const totalSlides = computed(() => slides.length)
+// Fase 222.1 (D-07, DP-6): modo sección. `?seccion=<clave>` abre SOLO las láminas de esa sección de
+// "El comienzo" (la clave la valida `comienzoSectionFromQuery`: cualquier otra cosa cae en "Empezá acá").
+// Al llegar a la última lámina se marca la sección como leída (el store solo postea si es la pendiente y
+// está abierta; el servidor rechaza cualquier otra). En este modo no se toca "Empezá acá": ni vista ni
+// terminada. La última lámina sin botón de la sección no es un callejón: lleva un "Volver" (texto de
+// `COMIENZO_VIEWER_COPY`) a la pantalla desde la que se abrió.
+const comienzoSection = computed(() => comienzoSectionFromQuery(route.query.seccion))
+const sectionMode = computed(() => comienzoSection.value !== null)
+
+const slides = computed<readonly EmpezaAcaSlide[]>(() => {
+  const target = comienzoSection.value?.target
+  return target?.kind === 'slides' ? target.slides : EMPEZA_ACA_SLIDES
+})
+const totalSlides = computed(() => slides.value.length)
 const storyNav = useStoryNavigation(totalSlides)
 const currentIndex = computed(() => storyNav.currentIndex.value)
 const isFirst = computed(() => storyNav.isFirst.value)
-const currentSlide = computed(() => slides[storyNav.currentIndex.value]!)
+const currentSlide = computed(() => slides.value[storyNav.currentIndex.value]!)
+
+// Última lámina de una sección sin botón propio (las de III, IV y V): sin "Tocá para seguir" ni "Siguiente".
+const sectionEnd = computed(
+  () => sectionMode.value && storyNav.isLast.value && currentSlide.value.type !== 'cta',
+)
 
 // El título admite `\n` como salto de línea (p. ej. el cierre, en dos
 // líneas). Cada palabra lleva un índice global para que la animación
@@ -245,7 +280,7 @@ const titleLines = computed(() => {
 
 const ariaAnnouncement = computed(
   () =>
-    `Paso ${currentIndex.value + 1} de ${slides.length}: ${currentSlide.value.title.replace(/\n/g, ' ')}`,
+    `Paso ${currentIndex.value + 1} de ${slides.value.length}: ${currentSlide.value.title.replace(/\n/g, ' ')}`,
 )
 
 // Fondo: la MISMA foto que ya usa el resto de la app (`.app-bg`/login/
@@ -277,14 +312,34 @@ function itemDelay(index: number) {
 function resolveSlideIndexFromQuery(): number {
   const { slide } = route.query
   if (typeof slide === 'string') {
-    const idx = slides.findIndex((s) => s.id === slide)
+    const idx = slides.value.findIndex((s) => s.id === slide)
     if (idx >= 0) return idx
   }
   return 0
 }
 watch(
-  () => route.query.slide,
+  [() => route.query.slide, () => route.query.seccion],
   () => storyNav.goTo(resolveSlideIndexFromQuery()),
+  { immediate: true },
+)
+
+// Fase 222.1 (D-07): llegar a la última lámina de una sección la marca leída. Una sola vez por apertura:
+// `requestedSection` guarda el número ya pedido y se limpia cuando cambia la sección. El store decide si
+// corresponde (pendiente y abierta); acá nunca se adelanta nada.
+let requestedSection: number | null = null
+watch(
+  [() => storyNav.currentIndex.value, comienzoSection],
+  () => {
+    const section = comienzoSection.value
+    if (!section) {
+      requestedSection = null
+      return
+    }
+    if (storyNav.currentIndex.value !== slides.value.length - 1) return
+    if (requestedSection === section.number) return
+    requestedSection = section.number
+    void comienzoStore.markReadIfCurrent(section.number)
+  },
   { immediate: true },
 )
 
@@ -294,13 +349,16 @@ watch(
 // MainLayout no vuelva a abrir las historias solas en esta misma sesión y
 // para apagar el "1" rojo del nav.
 onMounted(() => {
-  void introStoriesApi.reportSeen(storyNav.currentIndex.value).then((progress) => {
-    if (progress) userStore.setIntroStoriesProgress(progress)
-  })
+  if (!sectionMode.value) {
+    void introStoriesApi.reportSeen(storyNav.currentIndex.value).then((progress) => {
+      if (progress) userStore.setIntroStoriesProgress(progress)
+    })
+  }
 })
 
 // ─── Navegación ─────────────────────────────────────────────────────────
 function reportCompletion() {
+  if (sectionMode.value) return
   void introStoriesApi.reportCompleted(storyNav.currentIndex.value).then((progress) => {
     if (progress) userStore.setIntroStoriesProgress(progress)
   })
@@ -334,7 +392,7 @@ function onSceneTap(e: MouseEvent) {
   const rect = scene.getBoundingClientRect()
   if (e.clientX - rect.left < rect.width * 0.3) {
     goPrev()
-  } else if (currentSlide.value.type !== 'cta') {
+  } else if (currentSlide.value.type !== 'cta' && !sectionEnd.value) {
     goNext()
   }
 }
@@ -354,11 +412,22 @@ function onCtaClick(routeName: string) {
   void router.push({ name: routeName })
 }
 
+// Fin de sección sin botón: vuelve a la pantalla desde la que se abrió (Mi Templo o el Oráculo). Con un
+// enlace directo no hay pantalla anterior: va a la portada del Oráculo.
+function onSectionBack(): void {
+  if (typeof window.history.state?.back === 'string') {
+    router.back()
+    return
+  }
+  void router.push({ name: 'guia-inicio' })
+}
+
 // ─── Teclado: ArrowLeft/ArrowRight navegan entre slides (sin Escape — no hay
 // overlay que cerrar, ver docblock de arriba). ──────────────────────────
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'ArrowRight') goNext()
-  else if (e.key === 'ArrowLeft') goPrev()
+  if (e.key === 'ArrowRight') {
+    if (!sectionEnd.value) goNext()
+  } else if (e.key === 'ArrowLeft') goPrev()
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => {
