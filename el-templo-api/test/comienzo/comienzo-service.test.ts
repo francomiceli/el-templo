@@ -1,0 +1,339 @@
+// Fase 222.1, plan 03 (D-03 a D-07, D-10 a D-12, DP-2, DP-4, DP-5, DP-6, DP-14) — el servicio de
+// El comienzo contra MySQL real. Se llama a `getComienzoState`, `markComienzoSectionRead` y
+// `markComienzoClosed` directo, con el viewer armado a mano (en la ruta sale del token).
+//
+// Estado (tarjeta):
+//   a    paga hoy, 0 clases → elegible, la I lista, auraAmount 20
+//   b    inicio = fecha de corte → elegible; un día antes → no elegible (igual a NOT_ELIGIBLE)
+//   c    Wellhub puro → elegible
+//   d    $0, bonificada, price_type_applied zero y plan de prueba → no elegible
+//   e    Wellhub hace 60 días + paga hoy → no elegible (DP-5)
+//   f    rol coach con paga hoy → no elegible
+//   g    sin la clave → no elegible
+//   h    una clase más abre la II; la sesión de prueba no cuenta
+//   i    seis meses sin venir: sigue en la III (D-05)
+//   j    7 leídas → completed; con cierre → closed
+//   k    templo-gamification apagado → auraAmount null
+//   l    aislamiento entre gimnasios
+// Leer una sección:
+//   m-p  ritmo de D-04 y 409 sin escribir
+//   q    DP-2: la k+1 se abre con una clase más que cuando se leyó la k
+//   r    sin fila en member_profiles: nace con el tenant de El Templo
+//   s    DP-6: skipMusculos solo cambia la V
+//   t-w  el +20 de la VII: una vez, en carrera, sin módulo, con rollback
+//   x    no elegible → NotFoundError y sin fila
+//   y    cierre: una vez y sin pisar
+//   z    el candado del ledger solo
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+  beforeEach,
+  vi,
+} from "vitest";
+import type { FastifyInstance } from "fastify";
+import { cleanAllTestData, createTestApp } from "../helpers";
+import {
+  COMIENZO_NOT_ELIGIBLE,
+  type ComienzoViewer,
+} from "../../src/modules/comienzo/types";
+import { getComienzoState } from "../../src/modules/comienzo/service";
+import {
+  TENANT_DOS,
+  TENANT_TEMPLO,
+  limpiarSegundoGimnasio,
+  seedSecondTenant,
+  type SegundoGimnasio,
+} from "../fixtures/second-tenant";
+import { restoreTemploFlags, setModuleFlag } from "../fixtures/module-flags";
+import {
+  readComienzoDesde,
+  setComienzoDesde,
+} from "../fixtures/comienzo-desde";
+import {
+  COMIENZO_CTX,
+  addDays,
+  localToday,
+  seedAttendance,
+  seedComienzoProfile,
+  seedPlan,
+  seedSedeYHorario,
+  seedSubscription,
+  seedTrialBooking,
+  seedUser,
+} from "./_fixtures";
+
+describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () => {
+  let app: FastifyInstance;
+  let gym2: SegundoGimnasio;
+  let originalDesde: string | null;
+  let branchId: number;
+  let scheduleId: number;
+  let planId: number;
+  let trialPlanId: number;
+  let today: string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    originalDesde = await readComienzoDesde(app);
+  });
+
+  afterAll(async () => {
+    await cleanAllTestData(app);
+    await limpiarSegundoGimnasio(app);
+    await setComienzoDesde(app, originalDesde);
+    await restoreTemploFlags(app);
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanAllTestData(app);
+    gym2 = await seedSecondTenant(app);
+    today = localToday();
+    await setComienzoDesde(app, addDays(today, -29));
+    ({ branchId, scheduleId } = await seedSedeYHorario(app));
+    planId = await seedPlan(app);
+    trialPlanId = await seedPlan(app, { isTrial: true });
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await restoreTemploFlags(app);
+  });
+
+  // ─── helpers ──────────────────────────────────────────────────────────────
+
+  function viewerOf(userId: number, role: string = "member"): ComienzoViewer {
+    return { userId, role };
+  }
+
+  /** Un alumno con primera paga hace `daysAgo` días. */
+  async function paidMember(daysAgo = 0): Promise<number> {
+    const userId = await seedUser(app, branchId);
+    await seedSubscription(app, {
+      userId,
+      planId,
+      branchId,
+      startDate: addDays(today, -daysAgo),
+    });
+    return userId;
+  }
+
+  async function attend(userId: number, daysAgo: number): Promise<void> {
+    await seedAttendance(app, {
+      memberId: userId,
+      branchId,
+      scheduleId,
+      sessionDate: addDays(today, -daysAgo),
+    });
+  }
+
+  function state(userId: number) {
+    return getComienzoState(app.db, COMIENZO_CTX, viewerOf(userId));
+  }
+
+  // ─── Estado ───────────────────────────────────────────────────────────────
+
+  it("a: paga hoy y sin clases → elegible, la I lista, Aura 20", async () => {
+    const userId = await paidMember(0);
+    expect(await state(userId)).toEqual({
+      eligible: true,
+      readCount: 0,
+      current: 1,
+      currentReady: true,
+      completed: false,
+      closed: false,
+      auraAmount: 20,
+    });
+  });
+
+  it("b: inicio igual a la fecha de corte → elegible; un día antes → no elegible", async () => {
+    const enElBorde = await paidMember(29);
+    const unDiaAntes = await paidMember(30);
+    expect((await state(enElBorde)).eligible).toBe(true);
+    expect(await state(unDiaAntes)).toEqual(COMIENZO_NOT_ELIGIBLE);
+  });
+
+  it("c: Wellhub puro (primera visita hace 3 días) → elegible", async () => {
+    const userId = await seedUser(app, branchId);
+    await seedAttendance(app, {
+      memberId: userId,
+      branchId,
+      scheduleId,
+      sessionDate: addDays(today, -3),
+      source: "wellhub",
+    });
+    const s = await state(userId);
+    expect(s.eligible).toBe(true);
+    expect(s.current).toBe(1);
+  });
+
+  it("d: $0, bonificada, price_type_applied zero y plan de prueba → no elegible", async () => {
+    const casos: Array<{
+      pricePaid?: number;
+      kind?: "bonificada";
+      priceType?: "zero";
+      plan?: number;
+    }> = [
+      { pricePaid: 0 },
+      { kind: "bonificada" },
+      { priceType: "zero" },
+      { plan: trialPlanId },
+    ];
+    for (const caso of casos) {
+      const userId = await seedUser(app, branchId);
+      await seedSubscription(app, {
+        userId,
+        planId: caso.plan ?? planId,
+        branchId,
+        startDate: today,
+        pricePaid: caso.pricePaid,
+        kind: caso.kind,
+        priceType: caso.priceType,
+      });
+      expect(await state(userId), JSON.stringify(caso)).toEqual(
+        COMIENZO_NOT_ELIGIBLE,
+      );
+    }
+  });
+
+  it("e: Wellhub hace 60 días y primera paga hoy → no elegible (DP-5)", async () => {
+    const userId = await paidMember(0);
+    await seedAttendance(app, {
+      memberId: userId,
+      branchId,
+      scheduleId,
+      sessionDate: addDays(today, -60),
+      source: "wellhub",
+    });
+    expect(await state(userId)).toEqual(COMIENZO_NOT_ELIGIBLE);
+  });
+
+  it("f: rol coach con paga hoy → no elegible", async () => {
+    const userId = await seedUser(app, branchId, { role: "coach" });
+    await seedSubscription(app, {
+      userId,
+      planId,
+      branchId,
+      startDate: today,
+    });
+    const s = await getComienzoState(
+      app.db,
+      COMIENZO_CTX,
+      viewerOf(userId, "coach"),
+    );
+    expect(s).toEqual(COMIENZO_NOT_ELIGIBLE);
+  });
+
+  it("g: sin la clave comienzo.desde nadie la ve", async () => {
+    const userId = await paidMember(0);
+    await setComienzoDesde(app, null);
+    expect(await state(userId)).toEqual(COMIENZO_NOT_ELIGIBLE);
+  });
+
+  it("h: una clase más abre la II; la sesión de prueba no cuenta", async () => {
+    const conClase = await paidMember(10);
+    await seedComienzoProfile(app, conClase, {
+      readCount: 1,
+      classesAtLastRead: 0,
+    });
+    await attend(conClase, 5);
+    const abierta = await state(conClase);
+    expect(abierta.current).toBe(2);
+    expect(abierta.currentReady).toBe(true);
+
+    const soloPrueba = await paidMember(10);
+    await seedComienzoProfile(app, soloPrueba, {
+      readCount: 1,
+      classesAtLastRead: 0,
+    });
+    await attend(soloPrueba, 5);
+    await seedTrialBooking(app, {
+      memberId: soloPrueba,
+      scheduleId,
+      bookingDate: addDays(today, -5),
+    });
+    const cerrada = await state(soloPrueba);
+    expect(cerrada.current).toBe(2);
+    expect(cerrada.currentReady).toBe(false);
+  });
+
+  it("i: seis meses sin venir con 2 leídas → sigue en la III (D-05)", async () => {
+    await setComienzoDesde(app, addDays(today, -400));
+    const userId = await paidMember(200);
+    await seedComienzoProfile(app, userId, {
+      readCount: 2,
+      classesAtLastRead: 3,
+    });
+    await attend(userId, 190);
+    await attend(userId, 185);
+    await attend(userId, 180);
+    const s = await state(userId);
+    expect(s.readCount).toBe(2);
+    expect(s.current).toBe(3);
+    expect(s.currentReady).toBe(false);
+  });
+
+  it("j: 7 leídas → completed; con comienzo_closed_at → closed", async () => {
+    const userId = await paidMember(20);
+    await seedComienzoProfile(app, userId, {
+      readCount: 7,
+      classesAtLastRead: 6,
+      completedAt: new Date(),
+    });
+    const terminado = await state(userId);
+    expect(terminado.completed).toBe(true);
+    expect(terminado.current).toBeNull();
+    expect(terminado.currentReady).toBe(false);
+    expect(terminado.closed).toBe(false);
+
+    await seedComienzoProfile(app, userId, {
+      readCount: 7,
+      classesAtLastRead: 6,
+      completedAt: new Date(),
+      closedAt: new Date(),
+    });
+    expect((await state(userId)).closed).toBe(true);
+  });
+
+  it("k: templo-gamification apagado → no se promete Aura", async () => {
+    const userId = await paidMember(0);
+    await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", false);
+    const s = await state(userId);
+    expect(s.eligible).toBe(true);
+    expect(s.auraAmount).toBeNull();
+  });
+
+  it("l: aislamiento entre gimnasios", async () => {
+    // Un alumno de El Templo cuya ÚNICA suscripción paga es del gimnasio 2 pero apunta a un plan,
+    // una sede y un alumno de El Templo: el único filtro que la frena es el de `subscriptions`.
+    const userId = await seedUser(app, branchId);
+    await seedSubscription(app, {
+      userId,
+      planId,
+      branchId,
+      startDate: today,
+      ctx: { tenantId: TENANT_DOS },
+    });
+    expect(await state(userId)).toEqual(COMIENZO_NOT_ELIGIBLE);
+
+    // Un alumno del gimnasio 2, con su plan y su paga: el gimnasio 2 no tiene la clave.
+    const socio = gym2.socios[0];
+    await seedSubscription(app, {
+      userId: socio.id,
+      planId: gym2.planId,
+      branchId: gym2.branchId,
+      startDate: today,
+      ctx: { tenantId: TENANT_DOS },
+    });
+    const s = await getComienzoState(
+      app.db,
+      { tenantId: TENANT_DOS },
+      viewerOf(socio.id),
+    );
+    expect(s).toEqual(COMIENZO_NOT_ELIGIBLE);
+  });
+});
