@@ -1600,7 +1600,7 @@ Plans:
 5. Los datos de salud que se muestran son los que cada rol ya puede ver hoy: "Molestia o mal día" solo lo ven profes y dueños
 6. Gerencia edita los textos desde el admin y puede volver al original. El profe oculta las viñetas y la preferencia se le guarda
 
-**Plans:** 3/8 plans executed
+**Plans:** 4/8 plans executed
 
 Plans:
 **Wave 1**
@@ -1614,7 +1614,7 @@ Plans:
 **Wave 3** *(blocked on Wave 2 completion)*
 
 - [x] 222-03-PLAN.md — Preferencia "Ocultar viñetas" por profe: migración 0376, `PUT /preference` y campo en `/auth/me`
-- [ ] 222-04-PLAN.md — Datos de cada alumno en lote (primera paga, Wellhub, pruebas, asistencia anterior, registro del día) y `buildAccionables`
+- [x] 222-04-PLAN.md — Datos de cada alumno en lote (primera paga, Wellhub, pruebas, asistencia anterior, registro del día) y `buildAccionables`
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
