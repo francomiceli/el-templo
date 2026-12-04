@@ -486,6 +486,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "DELETE /api/admin/attendance/accionables/texts/:groupKey": {
     categoria: "tenant-scoped",
   },
+  // Fase 222 (plan 03): preferencia "Ocultar viñetas" del profe (D-18).
+  "PUT /api/admin/attendance/accionables/preference": {
+    categoria: "tenant-scoped",
+  },
   "POST /api/admin/attendance/slot/:scheduleId/:date/check-in": {
     categoria: "tenant-scoped",
   },

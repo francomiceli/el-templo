@@ -90,3 +90,23 @@ export const deleteAccionableTextSchema = {
   params: groupKeyParamsSchema,
   response: { 200: accionableTextItemJsonSchema },
 } as const;
+
+/**
+ * Cuerpo del PUT /preference (D-18, DP-13): solo `hideBullets`. La identidad sale del
+ * token, nunca del cuerpo. Un campo de más no da 400: Fastify lo descarta.
+ */
+export const putAccionablesPreferenceSchema = {
+  body: {
+    type: "object",
+    required: ["hideBullets"],
+    additionalProperties: false,
+    properties: { hideBullets: { type: "boolean" } },
+  },
+  response: {
+    200: {
+      type: "object",
+      required: ["hideBullets"],
+      properties: { hideBullets: { type: "boolean" } },
+    },
+  },
+} as const;

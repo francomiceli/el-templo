@@ -5,19 +5,23 @@
  *   GET    /texts            los 5 textos con el original al lado (owner y admin)
  *   PUT    /texts/:groupKey  guarda el texto de un grupo (owner y admin)
  *   DELETE /texts/:groupKey  vuelve al texto original (owner y admin)
+ *   PUT    /preference       "Ocultar viñetas" del usuario del token (todo el staff)
  *
  * El hook deja pasar a todo el staff de asistencia (`ATTENDANCE_ROLES`); el chequeo de
  * rol de gerencia (D-13) va por handler. El gimnasio sale del token, nunca del cuerpo.
  */
 import type { FastifyPluginAsync, FastifyReply } from "fastify";
+import { and, eq } from "drizzle-orm";
+import { users } from "../../db/schema";
 import { attachCountryScope } from "../shared/country-scope";
 import { handleServiceError } from "../shared/error-handler";
 import { ADMIN_ROLES, ATTENDANCE_ROLES } from "../shared/permissions";
-import { assertTenant } from "../shared/tenant";
+import { assertTenant, tenantWhere } from "../shared/tenant";
 import {
   deleteAccionableTextSchema,
   getAccionableTextsSchema,
   putAccionableTextSchema,
+  putAccionablesPreferenceSchema,
 } from "./schemas";
 import {
   listAccionableTextItems,
@@ -111,6 +115,33 @@ export const accionablesAdminRoutes: FastifyPluginAsync = async (fastify) => {
         return items.find((item) => item.key === groupKey);
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "accionables.texts.delete");
+      }
+    },
+  );
+
+  // PUT /preference — "Ocultar viñetas" (D-18, DP-13). Cambia SOLO la preferencia del
+  // usuario del token: el id sale de `request.user`, nunca del cuerpo.
+  fastify.put<{ Body: { hideBullets: boolean } }>(
+    "/preference",
+    { schema: putAccionablesPreferenceSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "accionables.preference.put");
+        const { hideBullets } = request.body;
+        await fastify.db
+          .update(users)
+          .set({ accionablesHideBullets: hideBullets })
+          .where(
+            and(tenantWhere(users, ctx), eq(users.id, request.user.userId)),
+          );
+        return { hideBullets };
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "accionables.preference.put",
+        );
       }
     },
   );

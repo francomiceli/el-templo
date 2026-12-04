@@ -1038,6 +1038,8 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           // pop-up / Perfil (PUT /me/address) o recepción desde el admin.
           address: users.address,
           canGiveAura: users.canGiveAura,
+          // Fase 222 (D-18): preferencia "Ocultar viñetas" de los accionables.
+          accionablesHideBullets: users.accionablesHideBullets,
         })
         .from(users)
         .where(and(tenantWhere(users, ctx), eq(users.id, userId)))
@@ -1307,6 +1309,9 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         // permiso por persona). El admin lo usa para el aviso del panel de
         // asistencia. La sede la controla la API en cada clase.
         canGiveCoachGift: canGiveCoachGift(user.role, user.canGiveAura),
+        // Fase 222 (D-18): el admin la usa para "Ocultar viñetas" de los accionables,
+        // así la preferencia sigue entre el celular y la compu.
+        accionablesHideBullets: user.accionablesHideBullets,
         // Fase 214 (D-32, D-43): foto propia firmada y su estado.
         photoUrl: photo.url,
         photo,
