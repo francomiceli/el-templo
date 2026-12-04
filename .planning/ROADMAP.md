@@ -1600,12 +1600,12 @@ Plans:
 5. Los datos de salud que se muestran son los que cada rol ya puede ver hoy: "Molestia o mal día" solo lo ven profes y dueños
 6. Gerencia edita los textos desde el admin y puede volver al original. El profe oculta las viñetas y la preferencia se le guarda
 
-**Plans:** 8 planes, en secuencia (planificado el 2026-12-03; reglas en `222-EJECUTORES.md`, decisiones en `222-DECISIONES-PLANIFICADOR.md`)
+**Plans:** 1/8 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 222-01-PLAN.md — Contrato de tipos, textos por defecto (D-11) y reglas puras de los cinco grupos, con tests unit
+- [x] 222-01-PLAN.md — Contrato de tipos, textos por defecto (D-11) y reglas puras de los cinco grupos, con tests unit
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
