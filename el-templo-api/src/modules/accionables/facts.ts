@@ -3,7 +3,8 @@
  *
  * Todo en lote, con `inArray` sobre los alumnos del roster y un número fijo de consultas por
  * clase (5 a 6) sin importar cuántos alumnos haya (sin N+1). Cada consulta lleva `tenantWhere`
- * en el `where` y en el `ON` de cada join (T-222-12).
+ * en el `where` y en el `ON` de cada join (T-222-12). Las cargas de inicio y de clases viven en
+ * `member-start.ts` (222.1, DP-4): las usa también El comienzo.
  *
  * - D-04: sin permiso (`includeCheckIns: false`) NO se consulta `check_in_responses` y
  *   `checkInRows` queda en `null` (T-222-13).
@@ -20,7 +21,7 @@
  * - D-08: solo se leen tablas que ya existen; no se agrega ningún dato de lesión.
  * - D-09: la asistencia anterior es `MAX(session_date) < día de la clase`, en lote.
  */
-import { and, eq, gt, gte, inArray, lt, lte, max, min, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, max } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import {
@@ -30,13 +31,14 @@ import {
 } from "../shared/date-utils";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { toUtcDateStr } from "../shared/tenure-milestones";
-import { WELLHUB_ATTENDANCE_SOURCES } from "../shared/wellhub-sources";
 import {
-  CHECKIN_WINDOW_DAYS,
-  NUEVO_DAYS,
-  daysBetween,
-  firstStartDateOf,
-} from "./rules";
+  asDateStr,
+  countClassesSinceStart,
+  loadFirstStartDates,
+  loadTrialBookingRows,
+  trialSlotKey,
+} from "./member-start";
+import { CHECKIN_WINDOW_DAYS, NUEVO_DAYS, daysBetween } from "./rules";
 import type {
   AccionableCheckInRow,
   AccionableMemberFacts,
@@ -56,19 +58,6 @@ export interface AccionableRosterEntry {
   dateOfBirth: string | null;
   createdAt: Date | string | null;
   questionnaire: AccionableQuestionnaire | null;
-}
-
-/** Una fecha que viene de MySQL (string o Date) como `YYYY-MM-DD`; null si no sirve. */
-function asDateStr(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  if (value instanceof Date) return toUtcDateStr(value);
-  const s = String(value);
-  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
-}
-
-/** Clave para cruzar una asistencia con una reserva de prueba (alumno + horario + día). */
-function slotKey(memberId: number, scheduleId: number, date: string): string {
-  return `${memberId}|${scheduleId}|${date}`;
 }
 
 /**
@@ -135,11 +124,10 @@ export async function loadPreviousAttendanceDates(
  *
  * Consultas (número fijo, sin importar cuántos alumnos haya):
  *   1. asistencia anterior (se saltea si viene `previousAttendance`)
- *   2. primera paga
- *   3. primera asistencia Wellhub
- *   4. reservas de prueba
+ *   2. primera paga y 3. primera asistencia Wellhub (`loadFirstStartDates`, en `member-start.ts`)
+ *   4. reservas de prueba (`loadTrialBookingRows`, en `member-start.ts`)
  *   5. registro del día (solo si `includeCheckIns`)
- *   6. asistencias desde el inicio (solo si hay candidatos a "Nuevo")
+ *   6. asistencias desde el inicio (`countClassesSinceStart`, solo si hay candidatos a "Nuevo")
  */
 export async function loadAccionableFacts(
   db: DbInstance,
@@ -156,69 +144,15 @@ export async function loadAccionableFacts(
   const memberIds = roster.map((r) => r.memberId);
   if (memberIds.length === 0) return [];
 
-  const [previousAttendance, paidRows, wellhubRows, trialRows, checkInDbRows] =
+  const [previousAttendance, firstStart, trialRows, checkInDbRows] =
     await Promise.all([
       input.previousAttendance !== undefined
         ? Promise.resolve(input.previousAttendance)
         : loadPreviousAttendanceDates(db, ctx, memberIds, classDate),
-      // D-06: primera paga. membership_kind_override se ignora a propósito.
-      db
-        .select({
-          userId: schema.subscriptions.userId,
-          firstDate: min(schema.subscriptions.startDate),
-        })
-        .from(schema.subscriptions)
-        .innerJoin(
-          schema.subscriptionPlans,
-          and(
-            tenantWhere(schema.subscriptionPlans, ctx),
-            eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
-          ),
-        )
-        .where(
-          and(
-            tenantWhere(schema.subscriptions, ctx),
-            inArray(schema.subscriptions.userId, memberIds),
-            eq(schema.subscriptions.membershipKind, "paga"),
-            gt(schema.subscriptions.pricePaid, 0),
-            ne(schema.subscriptions.priceTypeApplied, "zero"),
-            eq(schema.subscriptionPlans.isTrial, false),
-          ),
-        )
-        .groupBy(schema.subscriptions.userId),
-      // DP-5: primera asistencia por Wellhub (validada o manual).
-      db
-        .select({
-          memberId: schema.attendance.memberId,
-          firstDate: min(schema.attendance.sessionDate),
-        })
-        .from(schema.attendance)
-        .where(
-          and(
-            tenantWhere(schema.attendance, ctx),
-            inArray(schema.attendance.memberId, memberIds),
-            inArray(schema.attendance.source, [...WELLHUB_ATTENDANCE_SOURCES]),
-            lte(schema.attendance.sessionDate, classDate),
-          ),
-        )
-        .groupBy(schema.attendance.memberId),
+      // D-06 / DP-5: fecha de inicio (primera paga o primera Wellhub, la menor).
+      loadFirstStartDates(db, ctx, memberIds, { wellhubThrough: classDate }),
       // D-05 / DP-7: reservas de prueba no canceladas, hasta el día de la clase.
-      db
-        .select({
-          memberId: schema.bookings.memberId,
-          bookingDate: schema.bookings.bookingDate,
-          scheduleId: schema.bookings.scheduleId,
-        })
-        .from(schema.bookings)
-        .where(
-          and(
-            tenantWhere(schema.bookings, ctx),
-            inArray(schema.bookings.memberId, memberIds),
-            eq(schema.bookings.isTrial, true),
-            ne(schema.bookings.status, "cancelado"),
-            lte(schema.bookings.bookingDate, classDate),
-          ),
-        ),
+      loadTrialBookingRows(db, ctx, memberIds, { through: classDate }),
       // D-07 / DP-3: registro del día de la ventana. D-04: sin permiso no se consulta.
       includeCheckIns
         ? db
@@ -244,39 +178,14 @@ export async function loadAccionableFacts(
         : Promise.resolve(null),
     ]);
 
-  const firstPaid = new Map<number, string>();
-  for (const row of paidRows) {
-    const date = asDateStr(row.firstDate);
-    if (date !== null) firstPaid.set(row.userId, date);
-  }
-  const firstWellhub = new Map<number, string>();
-  for (const row of wellhubRows) {
-    const date = asDateStr(row.firstDate);
-    if (date !== null) firstWellhub.set(row.memberId, date);
-  }
-
-  // DP-5: fecha de inicio de cada alumno (la regla vive en `rules.ts`).
-  const firstStart = new Map<number, string>();
-  for (const memberId of memberIds) {
-    const start = firstStartDateOf(
-      firstPaid.get(memberId) ?? null,
-      firstWellhub.get(memberId) ?? null,
-    );
-    if (start !== null) firstStart.set(memberId, start);
-  }
-
   // D-06: candidatos a "Nuevo" (inicio hasta el día de la clase, día 1 a 30).
-  const candidateIds: number[] = [];
-  let earliestCandidateStart: string | null = null;
+  const candidateStarts = new Map<number, string>();
   for (const [memberId, start] of firstStart) {
     if (
       start <= classDate &&
       daysBetween(start, classDate) <= NUEVO_MAX_DAYS_BETWEEN
     ) {
-      candidateIds.push(memberId);
-      if (earliestCandidateStart === null || start < earliestCandidateStart) {
-        earliestCandidateStart = start;
-      }
+      candidateStarts.set(memberId, start);
     }
   }
 
@@ -284,49 +193,20 @@ export async function loadAccionableFacts(
   const priorTrials = new Map<number, number>();
   const trialSlots = new Set<string>();
   for (const row of trialRows) {
-    const date = asDateStr(row.bookingDate);
-    if (date === null) continue;
-    trialSlots.add(slotKey(row.memberId, row.scheduleId, date));
+    const date = row.date;
+    trialSlots.add(trialSlotKey(row.memberId, row.scheduleId, date));
     if (date < classDate) {
       priorTrials.set(row.memberId, (priorTrials.get(row.memberId) ?? 0) + 1);
     }
   }
 
   // Clases desde el inicio: UNA consulta para todos los candidatos.
-  const classesSinceStart = new Map<number, number>();
-  if (candidateIds.length > 0 && earliestCandidateStart !== null) {
-    const attendedRows = await db
-      .select({
-        memberId: schema.attendance.memberId,
-        sessionDate: schema.attendance.sessionDate,
-        scheduleId: schema.attendance.scheduleId,
-      })
-      .from(schema.attendance)
-      .where(
-        and(
-          tenantWhere(schema.attendance, ctx),
-          inArray(schema.attendance.memberId, candidateIds),
-          gte(schema.attendance.sessionDate, earliestCandidateStart),
-          lt(schema.attendance.sessionDate, classDate),
-        ),
-      );
-    for (const row of attendedRows) {
-      const date = asDateStr(row.sessionDate);
-      const start = firstStart.get(row.memberId);
-      if (date === null || start === undefined || date < start) continue;
-      // DP-5: la sesión de prueba no cuenta como clase.
-      if (
-        row.scheduleId !== null &&
-        trialSlots.has(slotKey(row.memberId, row.scheduleId, date))
-      ) {
-        continue;
-      }
-      classesSinceStart.set(
-        row.memberId,
-        (classesSinceStart.get(row.memberId) ?? 0) + 1,
-      );
-    }
-  }
+  const classesSinceStart =
+    candidateStarts.size > 0
+      ? await countClassesSinceStart(db, ctx, candidateStarts, trialSlots, {
+          before: classDate,
+        })
+      : new Map<number, number>();
 
   const checkInsByMember = new Map<number, AccionableCheckInRow[]>();
   if (checkInDbRows !== null) {
