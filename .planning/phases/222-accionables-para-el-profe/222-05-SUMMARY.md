@@ -111,3 +111,7 @@ Ninguno. T-222-15 y T-222-16 mitigados (`includeCheckIns` por rol en las dos rut
 
 - Archivos: `accionables-slot.test.ts` existe; los 7 archivos de `src` modificados están en los commits.
 - Commits `e9d182b62`, `93b28672c` y `441e1b6e7` presentes en `feat/222-accionables`.
+
+## Verificación del orquestador
+
+Regresión de las rutas del diálogo, local y uno por vez: `check-ins-roster` 11/11, `roster-tag` 5/5, `horarios-roster-aura` 5/5, `wellhub/horarios-roster` 5/5, `attendance-cross-tenant` 11/11, `gifts-coach` 30/30, `manual-presence` 8/8. Typecheck de la API: 0.
