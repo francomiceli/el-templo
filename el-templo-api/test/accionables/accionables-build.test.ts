@@ -1,0 +1,516 @@
+// Fase 222, plan 04 (D-05, D-06, D-07, D-09, DP-3, DP-5, DP-7) — los datos de los accionables
+// contra MySQL real. Llama a `buildAccionables` con el roster armado a mano. Casos:
+//   A    paga desde C-8 y 2 asistencias → "nuevo": "día 9 · 3.ª clase"
+//   B/C2/D  bonificada, paga con $0 y plan de prueba → no son "nuevo"
+//   E    exalumno (paga vieja y otra reciente) → no es "nuevo"
+//   F    Wellhub puro, primera visita C-3 → "día 4 · 2.ª clase"
+//   G    DP-5: Wellhub hace un año + primera paga hoy → NO es "nuevo"
+//   G2   DP-5 al revés: paga C-5 y Wellhub C-3 → "día 6 · 2.ª clase"
+//   H    la sesión de prueba no cuenta como clase → "día 6 · 2.ª clase"
+//   I    "2.ª prueba" con una prueba anterior viva; con la anterior cancelada, no
+//   J    "vuelve" a los 20 días
+//   K    molestia moderada: con permiso sí, sin permiso no se lee el registro (D-04)
+//   aislamiento: datos del gimnasio 2 no entran en los grupos del gimnasio 1
+//   loadScheduleToday: hoy en la zona de la sede del horario
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { and, eq } from "drizzle-orm";
+import { cleanAllTestData, createTestApp } from "../helpers";
+import * as schema from "../../src/db/schema";
+import {
+  tenantValues,
+  tenantWhere,
+  type TenantContext,
+} from "../../src/modules/shared/tenant";
+import { addDays, todayInTz } from "../../src/modules/shared/date-utils";
+import {
+  TENANT_DOS,
+  TENANT_TEMPLO,
+  limpiarSegundoGimnasio,
+  seedSecondTenant,
+  type SegundoGimnasio,
+} from "../fixtures/second-tenant";
+import { buildAccionables } from "../../src/modules/accionables/build";
+import { loadScheduleToday } from "../../src/modules/accionables/facts";
+import type { AccionableRosterEntry } from "../../src/modules/accionables/facts";
+import type {
+  AccionableGroupKey,
+  AccionablesView,
+} from "../../src/modules/accionables/types";
+
+const CTX: TenantContext = { tenantId: TENANT_TEMPLO };
+const SEDE_TZ = "America/Argentina/Buenos_Aires";
+
+type PriceType = "regular" | "zero" | "credit_card";
+type MembershipKind = "paga" | "bonificada" | "staff";
+
+describe("Accionables: datos de cada alumno (facts + build)", () => {
+  let app: FastifyInstance;
+  let gym2: SegundoGimnasio;
+  let branchId: number;
+  let scheduleId: number;
+  let commonPlanId: number;
+  let trialPlanId: number;
+  /** Día de la clase: hoy en la sede. Todo lo demás es relativo a este día. */
+  let C: string;
+  let seq = 0;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await cleanAllTestData(app);
+    await limpiarSegundoGimnasio(app);
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await cleanAllTestData(app);
+    gym2 = await seedSecondTenant(app);
+    seq += 1;
+    C = todayInTz(SEDE_TZ);
+
+    const stamp = `${Date.now().toString(36)}${seq}`;
+    const [branch] = await app.db.insert(schema.branches).values({
+      name: `Sede ${stamp}`,
+      code: `AB${stamp}`.slice(0, 20),
+      country: "AR",
+      timezone: SEDE_TZ,
+    });
+    branchId = Number(branch.insertId);
+
+    const [activity] = await app.db.insert(schema.activities).values({
+      name: `Act-${stamp}`,
+    });
+    const [sched] = await app.db.insert(schema.schedules).values({
+      activityId: Number(activity.insertId),
+      branchId,
+      dayOfWeek: 1,
+      startTime: "10:00",
+      endTime: "11:00",
+      isActive: true,
+    });
+    scheduleId = Number(sched.insertId);
+
+    commonPlanId = await insertPlan(`Plan común ${stamp}`, false);
+    trialPlanId = await insertPlan(`Plan de prueba ${stamp}`, true);
+  });
+
+  // ─── seeds directos ───────────────────────────────────────────────────────
+
+  async function insertPlan(name: string, isTrial: boolean): Promise<number> {
+    const [res] = await app.db.insert(schema.subscriptionPlans).values({
+      name,
+      planTier: "flex",
+      bookingMode: "flexible",
+      planCategory: "presencial",
+      priceRegular: 15000,
+      priceZero: 10000,
+      durationDays: 30,
+      classesPerWeek: 3,
+      isTrial,
+    });
+    return Number(res.insertId);
+  }
+
+  async function insertMember(): Promise<number> {
+    seq += 1;
+    const [res] = await app.db.insert(schema.users).values({
+      email: `acc-build-${seq}-${Date.now()}@test.com`,
+      passwordHash: "x",
+      firstName: "Alumno",
+      lastName: `N${seq}`,
+      role: "member",
+      status: "activo",
+      branchId,
+    });
+    return Number(res.insertId);
+  }
+
+  async function subscribe(
+    userId: number,
+    startDate: string,
+    opts: {
+      planId?: number;
+      kind?: MembershipKind;
+      pricePaid?: number;
+      priceType?: PriceType;
+    } = {},
+  ): Promise<void> {
+    await app.db.insert(schema.subscriptions).values({
+      userId,
+      planId: opts.planId ?? commonPlanId,
+      branchId,
+      status: "active",
+      startDate,
+      endDate: addDays(startDate, 30),
+      pricePaid: opts.pricePaid ?? 15000,
+      priceTypeApplied: opts.priceType ?? "regular",
+      membershipKind: opts.kind ?? "paga",
+    });
+  }
+
+  async function attend(
+    memberId: number,
+    sessionDate: string,
+    opts: {
+      source?: "qr" | "manual" | "wellhub" | "wellhub_manual";
+      withSchedule?: boolean;
+    } = {},
+  ): Promise<void> {
+    await app.db.insert(schema.attendance).values({
+      memberId,
+      branchId,
+      scheduleId: opts.withSchedule === false ? null : scheduleId,
+      sessionDate,
+      checkedInAt: new Date(`${sessionDate}T13:05:00Z`),
+      source: opts.source ?? "qr",
+    });
+  }
+
+  async function bookTrial(
+    memberId: number,
+    bookingDate: string,
+    status: "reservado" | "cancelado" | "confirmado" = "reservado",
+  ): Promise<void> {
+    await app.db.insert(schema.bookings).values({
+      memberId,
+      scheduleId,
+      bookingDate,
+      status,
+      isTrial: true,
+    });
+  }
+
+  async function seedCheckIn(
+    userId: number,
+    questionType: "energy" | "soreness" | "sleep",
+    value: string,
+    date: string,
+    bodyArea?: string,
+  ): Promise<void> {
+    await app.db.insert(schema.checkInResponses).values({
+      userId,
+      questionType,
+      value,
+      bodyArea: bodyArea ?? null,
+      date,
+    });
+  }
+
+  function entry(
+    memberId: number,
+    overrides: Partial<AccionableRosterEntry> = {},
+  ): AccionableRosterEntry {
+    return {
+      memberId,
+      isTrial: false,
+      dateOfBirth: null,
+      createdAt: null,
+      questionnaire: null,
+      ...overrides,
+    };
+  }
+
+  async function build(
+    roster: AccionableRosterEntry[],
+    opts: { includeCheckIns?: boolean; today?: string } = {},
+  ): Promise<AccionablesView> {
+    return buildAccionables(
+      app.db,
+      CTX,
+      {
+        classDate: C,
+        today: opts.today ?? C,
+        includeCheckIns: opts.includeCheckIns ?? true,
+        roster,
+      },
+      app.log,
+    );
+  }
+
+  function membersOf(
+    view: AccionablesView,
+    key: AccionableGroupKey,
+  ): Map<number, string | null> {
+    const group = view.groups.find((g) => g.key === key);
+    return new Map((group?.members ?? []).map((m) => [m.memberId, m.detail]));
+  }
+
+  // ─── "Nuevo" (D-06, DP-5) ─────────────────────────────────────────────────
+
+  it("A: paga desde C-8 y dos asistencias → nuevo, día 9, 3.ª clase", async () => {
+    const a = await insertMember();
+    await subscribe(a, addDays(C, -8));
+    await attend(a, addDays(C, -6));
+    await attend(a, addDays(C, -3));
+
+    const nuevo = membersOf(await build([entry(a)]), "nuevo");
+    expect(nuevo.get(a)).toBe("día 9 · 3.ª clase");
+  });
+
+  it("B: solo membresía bonificada → no es nuevo", async () => {
+    const b = await insertMember();
+    await subscribe(b, addDays(C, -3), { kind: "bonificada" });
+
+    expect(membersOf(await build([entry(b)]), "nuevo").has(b)).toBe(false);
+  });
+
+  it("C2: membresía paga con price_paid = 0 → no es nuevo", async () => {
+    const c = await insertMember();
+    await subscribe(c, addDays(C, -3), { pricePaid: 0, priceType: "regular" });
+
+    expect(membersOf(await build([entry(c)]), "nuevo").has(c)).toBe(false);
+  });
+
+  it("C3: price_type_applied zero con monto > 0 tampoco cuenta", async () => {
+    const c = await insertMember();
+    await subscribe(c, addDays(C, -3), { pricePaid: 5000, priceType: "zero" });
+
+    expect(membersOf(await build([entry(c)]), "nuevo").has(c)).toBe(false);
+  });
+
+  it("D: paga de un plan de prueba → no es nuevo", async () => {
+    const d = await insertMember();
+    await subscribe(d, addDays(C, -3), { planId: trialPlanId });
+
+    expect(membersOf(await build([entry(d)]), "nuevo").has(d)).toBe(false);
+  });
+
+  it("E: exalumno que vuelve (paga vieja y otra reciente) → no es nuevo", async () => {
+    const e = await insertMember();
+    await subscribe(e, addDays(C, -400));
+    await subscribe(e, addDays(C, -5));
+
+    expect(membersOf(await build([entry(e)]), "nuevo").has(e)).toBe(false);
+  });
+
+  it("F: Wellhub puro, primera visita en C-3 → nuevo, día 4, 2.ª clase", async () => {
+    const f = await insertMember();
+    await attend(f, addDays(C, -3), { source: "wellhub" });
+
+    const nuevo = membersOf(await build([entry(f)]), "nuevo");
+    expect(nuevo.get(f)).toBe("día 4 · 2.ª clase");
+  });
+
+  it("G (DP-5): Wellhub hace un año y primera paga hoy → NO es nuevo", async () => {
+    const g = await insertMember();
+    await attend(g, addDays(C, -365), { source: "wellhub_manual" });
+    await subscribe(g, C);
+
+    expect(membersOf(await build([entry(g)]), "nuevo").has(g)).toBe(false);
+  });
+
+  it("G2 (DP-5): paga C-5 y primera visita Wellhub C-3 → nuevo, día 6, 2.ª clase", async () => {
+    const g2 = await insertMember();
+    await subscribe(g2, addDays(C, -5));
+    await attend(g2, addDays(C, -3), { source: "wellhub" });
+
+    const nuevo = membersOf(await build([entry(g2)]), "nuevo");
+    expect(nuevo.get(g2)).toBe("día 6 · 2.ª clase");
+  });
+
+  it("H (DP-5): la sesión de prueba del mismo día de la primera paga no cuenta como clase", async () => {
+    const h = await insertMember();
+    await subscribe(h, addDays(C, -5));
+    await bookTrial(h, addDays(C, -5), "confirmado");
+    await attend(h, addDays(C, -5));
+    await attend(h, addDays(C, -2));
+
+    const nuevo = membersOf(await build([entry(h)]), "nuevo");
+    expect(nuevo.get(h)).toBe("día 6 · 2.ª clase");
+  });
+
+  it("nuevo: el día 31 desde el inicio ya no entra y el 30 sí", async () => {
+    const dia30 = await insertMember();
+    const dia31 = await insertMember();
+    await subscribe(dia30, addDays(C, -29));
+    await subscribe(dia31, addDays(C, -30));
+
+    const nuevo = membersOf(await build([entry(dia30), entry(dia31)]), "nuevo");
+    expect(nuevo.get(dia30)).toBe("día 30 · 1.ª clase");
+    expect(nuevo.has(dia31)).toBe(false);
+  });
+
+  it("nuevo: sin asistencias previas la clase de hoy es la 1.ª", async () => {
+    const n = await insertMember();
+    await subscribe(n, C);
+
+    const nuevo = membersOf(await build([entry(n)]), "nuevo");
+    expect(nuevo.get(n)).toBe("día 1 · 1.ª clase");
+  });
+
+  // ─── "Sesión de prueba" (D-05, DP-7) ──────────────────────────────────────
+
+  it("I: reserva de prueba en esta clase y otra viva anterior → '2.ª prueba'", async () => {
+    const viva = await insertMember();
+    const cancelada = await insertMember();
+    await bookTrial(viva, C);
+    await bookTrial(viva, addDays(C, -30));
+    await bookTrial(cancelada, C);
+    await bookTrial(cancelada, addDays(C, -30), "cancelado");
+
+    const prueba = membersOf(
+      await build([
+        entry(viva, { isTrial: true }),
+        entry(cancelada, { isTrial: true }),
+      ]),
+      "prueba",
+    );
+    expect(prueba.get(viva)).toContain("2.ª prueba");
+    expect(prueba.has(cancelada)).toBe(true);
+    expect(prueba.get(cancelada) ?? "").not.toContain("prueba");
+  });
+
+  // ─── "Vuelve tras ausencia" (D-09) ────────────────────────────────────────
+
+  it("J: última asistencia en C-20 → vuelve, 'volvió después de 20 días'", async () => {
+    const j = await insertMember();
+    const reciente = await insertMember();
+    await attend(j, addDays(C, -20));
+    await attend(j, addDays(C, -60));
+    await attend(reciente, addDays(C, -3));
+
+    const vuelve = membersOf(
+      await build([entry(j), entry(reciente)]),
+      "vuelve",
+    );
+    expect(vuelve.get(j)).toBe("volvió después de 20 días");
+    expect(vuelve.has(reciente)).toBe(false);
+  });
+
+  // ─── "Molestia o mal día" (D-04, D-07, DP-3) ──────────────────────────────
+
+  it("K: molestia moderada en hombros hace 2 días → grupo molestia solo con permiso", async () => {
+    const k = await insertMember();
+    await seedCheckIn(k, "soreness", "moderada", addDays(C, -2), "hombros");
+
+    const con = membersOf(
+      await build([entry(k)], { includeCheckIns: true }),
+      "molestia",
+    );
+    expect(con.get(k)).toBe("molestia moderada en hombros (hace 2 días)");
+
+    const sin = await build([entry(k)], { includeCheckIns: false });
+    expect(sin.groups.some((g) => g.key === "molestia")).toBe(false);
+  });
+
+  it("K2: el registro de hace 8 días queda fuera de la ventana de 7", async () => {
+    const k = await insertMember();
+    await seedCheckIn(k, "soreness", "moderada", addDays(C, -8), "rodillas");
+
+    const view = await build([entry(k)], { includeCheckIns: true });
+    expect(view.groups.some((g) => g.key === "molestia")).toBe(false);
+  });
+
+  it("K3: energía baja hoy entra; en la vista futura no se lee el registro de hoy", async () => {
+    const k = await insertMember();
+    await seedCheckIn(k, "energy", "bajo", C);
+
+    const hoy = membersOf(await build([entry(k)]), "molestia");
+    expect(hoy.get(k)).toBe("poca energía (hoy)");
+
+    // Clase de mañana: la referencia es hoy y la energía de hoy no cuenta (DP-3).
+    const manana = await buildAccionables(
+      app.db,
+      CTX,
+      {
+        classDate: addDays(C, 1),
+        today: C,
+        includeCheckIns: true,
+        roster: [entry(k)],
+      },
+      app.log,
+    );
+    expect(manana.groups.some((g) => g.key === "molestia")).toBe(false);
+  });
+
+  // ─── roster vacío y orden ─────────────────────────────────────────────────
+
+  it("roster vacío → sin grupos", async () => {
+    expect(await build([])).toEqual({ groups: [] });
+  });
+
+  it("el resultado respeta el orden del roster dentro de cada grupo", async () => {
+    const primero = await insertMember();
+    const segundo = await insertMember();
+    await subscribe(primero, addDays(C, -2));
+    await subscribe(segundo, addDays(C, -2));
+
+    const view = await build([entry(segundo), entry(primero)]);
+    const group = view.groups.find((g) => g.key === "nuevo");
+    expect(group?.members.map((m) => m.memberId)).toEqual([segundo, primero]);
+  });
+
+  // ─── aislamiento entre gimnasios (T-222-12) ───────────────────────────────
+
+  it("aislamiento: lo que está en el gimnasio 2 no entra en los grupos del gimnasio 1", async () => {
+    const ctxDos: TenantContext = { tenantId: TENANT_DOS };
+    const [socioPaga, socioWellhub] = gym2.socios;
+
+    // Suscripción paga del gimnasio 2 (con el plan común del gimnasio 1: así se prueba
+    // el filtro de `subscriptions` solo, sin que el join del plan lo tape).
+    await app.db.insert(schema.subscriptions).values(
+      tenantValues(ctxDos, {
+        userId: socioPaga.id,
+        planId: commonPlanId,
+        branchId: gym2.branchId,
+        status: "active" as const,
+        startDate: addDays(C, -3),
+        endDate: addDays(C, 27),
+        pricePaid: 15000,
+        priceTypeApplied: "regular" as const,
+        membershipKind: "paga" as const,
+      }),
+    );
+    // Visita Wellhub y molestia del gimnasio 2 sobre el otro socio.
+    await app.db.insert(schema.attendance).values(
+      tenantValues(ctxDos, {
+        memberId: socioWellhub.id,
+        branchId: gym2.branchId,
+        sessionDate: addDays(C, -3),
+        checkedInAt: new Date(`${addDays(C, -3)}T13:05:00Z`),
+        source: "wellhub" as const,
+      }),
+    );
+    await app.db.insert(schema.checkInResponses).values(
+      tenantValues(ctxDos, {
+        userId: socioWellhub.id,
+        questionType: "soreness" as const,
+        value: "moderada",
+        bodyArea: "hombros",
+        date: addDays(C, -1),
+      }),
+    );
+
+    const view = await build([entry(socioPaga.id), entry(socioWellhub.id)]);
+    expect(view.groups).toEqual([]);
+
+    // Y la fila del gimnasio 2 sí existe: el filtro es lo que la deja afuera.
+    const rows = await app.db
+      .select({ id: schema.subscriptions.id })
+      .from(schema.subscriptions)
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, ctxDos),
+          eq(schema.subscriptions.userId, socioPaga.id),
+        ),
+      );
+    expect(rows).toHaveLength(1);
+  });
+
+  // ─── loadScheduleToday ────────────────────────────────────────────────────
+
+  it("loadScheduleToday: hoy en la zona de la sede del horario", async () => {
+    expect(await loadScheduleToday(app.db, CTX, scheduleId)).toBe(
+      todayInTz(SEDE_TZ),
+    );
+  });
+
+  it("loadScheduleToday: horario inexistente → hoy en la zona por defecto del gimnasio", async () => {
+    expect(await loadScheduleToday(app.db, CTX, 2147483000)).toBe(
+      todayInTz(SEDE_TZ),
+    );
+  });
+});
