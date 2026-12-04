@@ -176,9 +176,10 @@ export async function getComienzoState(
  * leída no escribe, una adelantada o todavía cerrada da `ConflictError` sin tocar nada, y la
  * pendiente abierta avanza.
  *
- * Las clases se cuentan FUERA de la transacción (la consulta no necesita el candado). Adentro: se
- * asegura la fila de `member_profiles`, se la relee con `FOR UPDATE` y se decide con lo leído, así
- * dos lecturas a la vez de la misma sección se serializan y la segunda ve `already-read`.
+ * Las clases se cuentan FUERA de la transacción (la consulta no necesita el candado), y la fila de
+ * `member_profiles` se asegura también afuera (WR-06: un INSERT de clave nueva dentro de la transacción
+ * daba deadlock entre dos primeras lecturas). Adentro: se relee la fila con `FOR UPDATE` y se decide con
+ * lo leído, así dos lecturas a la vez de la misma sección se serializan y la segunda ve `already-read`.
  *
  * Al completar la VII y con `templo-gamification` prendido, el +20 nace en la MISMA transacción
  * (DP-5). Tiene dos defensas independientes: la fila bloqueada (la segunda lectura no premia) y el
@@ -203,13 +204,17 @@ export async function markComienzoSectionRead(
   const { userId } = viewer;
   const completedAt = toSecond(now);
 
-  await db.transaction(async (tx) => {
-    // Sin mirar `affectedRows` (mysql2 usa FOUND_ROWS). Toma el candado de la fila.
-    await tx
-      .insert(schema.memberProfiles)
-      .values(tenantValues(ctx, { userId }))
-      .onDuplicateKeyUpdate({ set: { userId } });
+  // La fila se asegura ANTES de abrir la transacción, en su propio autocommit (WR-06). Dos primeras
+  // lecturas a la vez, con el INSERT adentro de la transacción, se cruzaban por los candados de la
+  // clave nueva y MySQL abortaba una con el error 1213 (deadlock). Así el INSERT dura una sentencia y no
+  // retiene nada: adentro la fila ya existe y el único candado es el del `FOR UPDATE`. Sin mirar
+  // `affectedRows` (mysql2 usa FOUND_ROWS).
+  await db
+    .insert(schema.memberProfiles)
+    .values(tenantValues(ctx, { userId }))
+    .onDuplicateKeyUpdate({ set: { userId } });
 
+  await db.transaction(async (tx) => {
     const [row] = await tx
       .select({
         readCount: schema.memberProfiles.comienzoReadCount,

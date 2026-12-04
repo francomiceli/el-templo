@@ -21,6 +21,7 @@
 //   r    sin fila en member_profiles: nace con el tenant de El Templo
 //   s    DP-6: skipMusculos solo cambia la V
 //   t-w  el +20 de la VII: una vez, en carrera, sin módulo, con rollback
+//   u2-3 primeras lecturas simultáneas sin fila (válidas y adelantadas): ninguna falla por deadlock (WR-06)
 //   x    no elegible → NotFoundError y sin fila
 //   y    cierre: una vez y sin pisar
 //   z    el candado del ledger solo
@@ -475,11 +476,43 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
       read(userId, 7),
       read(userId, 7),
     ]);
-    expect(results.some((r) => r.status === "fulfilled")).toBe(true);
+    // Las dos responden sin error: la segunda espera el candado y ve `already-read` (WR-06).
+    expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
     expect(await readComienzoLedger(app, userId)).toHaveLength(1);
     expect(await readAuraBalance(app, userId)).toBe(20);
     expect((await readComienzoProfile(app, userId))?.readCount).toBe(7);
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("u2: varias primeras lecturas a la vez de un alumno sin fila → todas responden sin error (WR-06)", async () => {
+    const userId = await paidMember(0);
+    expect(await readComienzoProfile(app, userId)).toBeNull();
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () => read(userId, 1)),
+    );
+    const failed = results.flatMap((r) =>
+      r.status === "rejected" ? [String(r.reason)] : [],
+    );
+    // Un deadlock de MySQL (1213) o un timeout de candado se ve acá con su texto.
+    expect(failed).toEqual([]);
+    for (const r of results) {
+      expect(r.status === "fulfilled" && r.value.readCount).toBe(1);
+    }
+    const row = await readComienzoProfile(app, userId);
+    expect(row?.readCount).toBe(1);
+    expect(row?.tenantId).toBe(TENANT_TEMPLO);
+  });
+
+  it("u3: varias lecturas adelantadas a la vez de un alumno sin fila → todas dan 409, ninguna deadlock (WR-06)", async () => {
+    const userId = await paidMember(0);
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () => read(userId, 2)),
+    );
+    for (const r of results) {
+      expect(r.status).toBe("rejected");
+      expect(r.status === "rejected" && r.reason).toBeInstanceOf(ConflictError);
+    }
+    expect((await readComienzoProfile(app, userId))?.readCount).toBe(0);
   });
 
   it("v: sin templo-gamification la VII completa y no escribe en el ledger", async () => {
