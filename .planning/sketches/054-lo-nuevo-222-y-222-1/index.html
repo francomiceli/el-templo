@@ -88,12 +88,13 @@
   .comienzo-card { position: relative; overflow: hidden; padding: 14px 16px 16px; border-radius: 20px; color: #f0e6d6;
     background: linear-gradient(180deg, rgba(140,80,50,.95), rgba(110,60,36,.96)), url(../../../el-templo-app/public/bars-open.webp) center / cover;
     box-shadow: 0 8px 22px rgba(110,60,36,.28); }
-  /* 222.1-11: 16 px, bajado 20 px para quedar debajo de la etiqueta del Aura (no cabe al lado) */
-  .comienzo-card h2.comienzo-card__kick { margin: 20px 0 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 16px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: #f0e6d6; }
+  /* 222.1-12: encabezado de 15 px (a 16 no entra con la tilde a 360 px) en la misma fila que la etiqueta "+20 ✦" (flex: nunca se pisan) */
+  .comienzo-card__top { display: flex; align-items: flex-start; min-height: 27px; margin: -14px -16px 0 0; }
+  .comienzo-card h2.comienzo-card__kick { flex: 1 1 auto; min-width: 0; margin: 7px 0 0; padding-right: 6px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: .04em; text-transform: uppercase; color: #f0e6d6; }
   .comienzo-card__subt { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; color: #f0e6d6; }
-  .comienzo-card__tag { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 3px; padding: 7px 12px 8px 14px; border-bottom-left-radius: 14px; background: linear-gradient(135deg, #f6e5ad, #e3c063); color: #5a4410; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 15px; line-height: 1; box-shadow: inset 1px -1px 0 rgba(255,255,255,.6), -1px 1px 6px rgba(40,20,5,.35); }
+  .comienzo-card__tag { display: flex; flex: none; align-items: center; gap: 3px; padding: 7px 10px 8px 10px; border-bottom-left-radius: 14px; background: linear-gradient(135deg, #f6e5ad, #e3c063); color: #5a4410; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 15px; line-height: 1; box-shadow: inset 1px -1px 0 rgba(255,255,255,.6), -1px 1px 6px rgba(40,20,5,.35); }
   .comienzo-card__tag .mi { font-size: 16px; }
-  .comienzo-card__tag small { margin-left: 3px; font-weight: 700; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+  .comienzo-card__spark { font-size: 13px; }
   .comienzo-card__arch { height: 2px; margin: 14px -2px 0; border-radius: 2px; background: rgba(240,230,214,.45); }
   .comienzo-card__cols { display: flex; justify-content: space-between; gap: 5px; height: 74px; margin: 0; padding: 0 2px; list-style: none; }
   .comienzo-card__col { display: flex; flex: 1; flex-direction: column; align-items: center; }
@@ -195,6 +196,42 @@
   .tp-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f3d9bd, #fff); }
   .tp-actions { position: relative; z-index: 2; display: flex; flex-direction: column; }
   .oraculo-plan__btn { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 46px; margin: 4px 18px 12px; padding: 0 20px; border: 0; border-radius: 10px; background: #f6ecdd; color: #7e4529; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(60,28,12,.3); }
+
+  /* ══════════ PlanesPage.vue · TuPlanCard.vue en terracota con el botón de WhatsApp (222.1-12) ══════════ */
+  .planes-wrap { display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 28px; }
+  .planes-back { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; padding: 0 8px 0 0; margin: -8px 0 -8px -8px; font: 600 14px/1.4 'Geologica', sans-serif; color: #7e4529; text-decoration: none; }
+  .planes-back .mi { font-size: 24px; }
+  .tp-top { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 20px; }
+  .tp-top .tp-meta { margin-top: 0; }
+  .tp-cta { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 20px; border: 0; border-radius: 10px; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; background: #f6ecdd; color: #7e4529; box-shadow: 0 4px 14px rgba(60,28,12,.3); }
+  .tp-cta img { width: 20px; height: 20px; }
+  .tp-k2 { font: 600 12px 'Montserrat', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #f2ede5; }
+  .tp-next-name { margin-top: 2px; font: 700 16px 'Montserrat', sans-serif; color: #fff; }
+  .tp-d2 { margin-top: 2px; font-size: 13.5px; line-height: 1.4; color: #f2ede5; }
+  .tp-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tp-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font: 600 12px 'Geologica', sans-serif; white-space: nowrap; background: #f0e6d6; color: #2c2318; }
+  .tp-pill .mi { font-size: 14px; }
+  .tp-pill--ok { background: #e9f0e6; color: #3f6a47; }
+  .tp-mk.tp-mk--next { box-sizing: border-box; background: #8a4f31; border: 2px dashed #f3d9bd; color: #f0e6d6; box-shadow: none; }
+  .tp-mk.tp-mk--ok { border-style: solid; background: #f0e6d6; color: #2c2318; }
+  .tp-top .tp-kicker { padding: 0; }
+  .tp-node::before { content: ''; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: rgba(255,244,228,.38); }
+  .tp-node:first-child::before { top: 22px; } .tp-node:last-child::before { bottom: calc(100% - 22px); } .tp-node:only-child::before { display: none; }
+  .ph-card { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.06); overflow: hidden; }
+  .ph-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 14px 16px; border: 0; background: none; text-align: left; font: 600 14px 'Geologica', sans-serif; color: #2c2318; }
+  .ph-head .mi:first-child { font-size: 20px; color: #96593a; } .ph-head .mi:last-child { font-size: 24px; color: #5f584d; } .ph-head span { flex: 1; }
+  .planes-section { display: flex; flex-direction: column; gap: 16px; }
+  .planes-title { margin: 0; font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2c2318; }
+  .pc { background: #fff; border: 1px solid #e5dbcd; border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.06); padding: 14px 16px; }
+  .pc__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .pc__name { font: 700 16px 'Montserrat', sans-serif; color: #2c2318; }
+  .pc__desc { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: #5f584d; }
+  .pc__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pc__foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .pc__cta { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; font: 600 14px 'Geologica', sans-serif; color: #96593a; }
+  .pc__cta img { width: 18px; height: 18px; }
+  .pc-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font: 600 12px 'Geologica', sans-serif; white-space: nowrap; background: #f3ede4; color: #5a5347; }
+  .pc-pill--ok { background: #e9f0e6; color: #3f6a47; } .pc-pill .mi { font-size: 14px; }
 
   /* ══════════ Admin (Quasar con la paleta del admin) ══════════ */
   .adm { width: 1280px; background: #f2ede5; font-family: 'Geologica', sans-serif; font-size: 14px; line-height: 1.5; color: #1d1d1d; position: relative; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.25); flex: none; }
@@ -330,11 +367,11 @@ const STEPS = [
   ['El Aura y la comunidad', 'Cómo se suma, el Olimpo, los encuentros y regalar Aura.'],
 ]
 const COPY = {
-  header: 'Tu camino empieza acá', subtitle: 'Conceptos para entrenar en El Templo', read: 'Leer', waiting: 'Se abre después de tu próxima clase.', auraWord: 'Aura',
+  header: 'Tu camino empieza acá', subtitle: 'Conceptos para entrenar en El Templo', read: 'Leer', waiting: 'Se abre después de tu próxima clase.', auraSpark: '✦',
   finaleKicker: 'EL TEMPLO ESTÁ EN PIE', finaleTitle: 'Ya sabés lo básico', finaleTail: 'Todo queda en el Oráculo para volver a leer.',
   stepLabel: (r) => `PASO ${r} · DE VII`, finaleAura: (n) => `Sumaste +${n} de Aura.`,
 }
-const METODO_COPY = { kicker: 'El método', title: 'Cómo es entrenar en El Templo', txt: 'Siete capítulos cortos.', cta: 'Ver la guía completa' }
+const METODO_COPY = { kicker: 'El método', titleLine1: 'Cómo es entrenar en', titleLine2: 'El Templo', txt: 'Conceptos para entrenar en El Templo', cta: 'Ver la guía completa' }
 const VIEWER_BACK = 'Volver'
 const TAP_HINT = 'Tocá para seguir'
 /* Capítulo IV «Niveles y rutas» (clave las-rutas) = niveles + avanzar (de Empezá acá) + las 3 de rutas. Las dos primeras solo cuentan en la barra de progreso: no se dibujan en este sketch. */
@@ -368,7 +405,7 @@ function comienzoCard(st) {
     const k = i < st.readCount ? 'leida' : (i === st.readCount && st.currentReady ? 'hoy' : 'falta')
     return `<li class="comienzo-card__col comienzo-card__col--${k}"><i class="comienzo-card__cap"></i><span class="comienzo-card__sh"><b>${r}</b></span><i class="comienzo-card__base"></i></li>`
   }).join('')
-  const tag = st.auraAmount === null ? '' : `<span class="comienzo-card__tag">${st.completed ? '<i class="mi">check</i>' : ''}<span>+${st.auraAmount}</span><small>${COPY.auraWord}</small></span>`
+  const tag = st.auraAmount === null ? '' : `<span class="comienzo-card__tag">${st.completed ? '<i class="mi">check</i>' : ''}<span>+${st.auraAmount}</span><span class="comienzo-card__spark">${COPY.auraSpark}</span></span>`
   let panel
   if (st.completed) {
     panel = `<div class="comienzo-card__panel"><div class="comienzo-card__text"><p class="comienzo-card__step">${COPY.finaleKicker}</p><h3 class="comienzo-card__title">${COPY.finaleTitle}</h3><p class="comienzo-card__line"><strong>${COPY.finaleAura(st.auraAmount)}</strong> ${COPY.finaleTail}</p></div></div>`
@@ -379,7 +416,7 @@ function comienzoCard(st) {
       ? `<div class="comienzo-card__panel"><div class="comienzo-card__text"><p class="comienzo-card__step">${step}</p><h3 class="comienzo-card__title">${title}</h3><p class="comienzo-card__line">${line}</p></div><button class="comienzo-card__cta">${COPY.read}</button></div>`
       : `<div class="comienzo-card__panel comienzo-card__panel--wait"><i class="mi">lock</i><div class="comienzo-card__text"><p class="comienzo-card__step">${step}</p><h3 class="comienzo-card__title">${title}</h3><p class="comienzo-card__line">${COPY.waiting}</p></div></div>`
   }
-  return `<section class="comienzo-card">${tag}<h2 class="comienzo-card__kick">${COPY.header}</h2><p class="comienzo-card__subt">${COPY.subtitle}</p><div class="comienzo-card__arch"></div><ol class="comienzo-card__cols">${cols}</ol><div class="comienzo-card__floor"></div>${panel}</section>`
+  return `<section class="comienzo-card"><div class="comienzo-card__top"><h2 class="comienzo-card__kick">${COPY.header}</h2>${tag}</div><p class="comienzo-card__subt">${COPY.subtitle}</p><div class="comienzo-card__arch"></div><ol class="comienzo-card__cols">${cols}</ol><div class="comienzo-card__floor"></div>${panel}</section>`
 }
 function miTemplo(st, who) {
   return `<div class="mth"><span class="ph">J</span><div><h1>Juan</h1><p class="hs">${who}</p></div><span class="chip"><i>✦</i>${st.completed ? 55 : 35}</span></div>
@@ -420,6 +457,24 @@ function visor(s, index, total, sectionMode) {
   </div></div>`
 }
 
+/* PlanesPage.vue: "Tu plan" en terracota (222.1-12). `sin` = Sin plan activo (con el botón de WhatsApp); `vigente` = plan en curso (línea de tiempo) */
+function planes(kind) {
+  const wa = '<img src="../../../el-templo-app/public/icons/whatsapp.svg" alt="" />'
+  const card = kind === 'sin'
+    ? `<div class="tp-frame"><div class="tp-card"><span class="tp-line"></span><div class="tp-top"><p class="tp-kicker">Tu plan</p><div class="tp-now-name">Sin plan activo</div><div class="tp-meta">Tu último plan, Calistenia 3x, venció el 12 nov.</div><button class="tp-cta">${wa}Renovar por WhatsApp</button></div></div></div>`
+    : `<div class="tp-frame"><div class="tp-card"><span class="tp-line"></span><p class="tp-kicker tp-kicker--head">Tu plan</p>
+        <ol class="tp-tl"><li class="tp-node"><span class="tp-mk"><i class="mi">fiber_manual_record</i></span><div><div class="tp-now-name">Calistenia 3x</div><div class="tp-meta">3 clases por semana</div><div class="tp-meta">Del 12 nov al 12 dic · quedan 8 días</div><div class="tp-bar"><i style="width:27%"></i></div></div></li>
+        <li class="tp-node"><span class="tp-mk tp-mk--next tp-mk--ok"><i class="mi">check</i></span><div><div class="tp-row"><span class="tp-k2">Después</span><span class="tp-pill tp-pill--ok"><i class="mi">check</i>Cargada</span></div><div class="tp-next-name">Calistenia 3x</div><div class="tp-d2">Del 13 dic al 13 ene</div></div></li></ol></div></div>`
+  const pc = (name, desc, days, tags, current) => `<article class="pc"><div class="pc__head"><span class="pc__name">${name}</span>${current ? '<span class="pc-pill pc-pill--ok"><i class="mi">check</i>Tu plan</span>' : `<span class="pc-pill">${days} días</span>`}</div><p class="pc__desc">${desc}</p><div class="pc__tags">${tags.map((t) => `<span class="pc-pill">${t}</span>`).join('')}</div>${current ? '' : `<div class="pc__foot"><button class="pc__cta">${wa}Consultar</button></div>`}</article>`
+  return `<div class="planes-wrap">
+    <a class="planes-back"><i class="mi">chevron_left</i>Oráculo</a>
+    ${card}
+    <section class="ph-card"><button class="ph-head"><i class="mi">history</i><span>Planes anteriores (2)</span><i class="mi">expand_more</i></button></section>
+    <section class="planes-section"><h3 class="planes-title">Planes regulares</h3>
+      ${pc('Calistenia 3x', 'Tres clases por semana, a tu ritmo.', 30, ['3 clases por semana'], kind === 'vigente')}
+      ${pc('Calistenia 5x', 'Cinco clases por semana para ir a fondo.', 30, ['5 clases por semana'], false)}
+    </section></div>`
+}
 /* El Oráculo */
 function oraculo() {
   const sections = ROM.map((r, i) => `<li class="guia-home__li"><button class="guia-home__row"><span class="guia-home__roman">${r}</span><span class="guia-home__row-ttl">${STEPS[i][0]}</span></button></li>`).join('')
@@ -428,7 +483,7 @@ function oraculo() {
       <p class="tp-kicker">Tu plan</p>
       <ol class="tp-tl"><li class="tp-node"><span class="tp-mk"><i class="mi">fiber_manual_record</i></span><div><div class="tp-now-name">Calistenia 3x</div><div class="tp-meta">3 clases por semana</div><div class="tp-meta">Del 12 nov al 12 dic · quedan 8 días</div><div class="tp-bar"><i style="width:27%"></i></div></div></li></ol>
       <div class="tp-actions"><button class="oraculo-plan__btn">Ver planes</button></div></div></div>
-    <section class="guia-home__card guia-home__card--guia"><div class="guia-home__in guia-home__in--guia"><span class="guia-home__kicker guia-home__kicker--dark">${METODO_COPY.kicker}</span><h2 class="guia-home__ttl">${METODO_COPY.title}</h2><p class="guia-home__txt guia-home__txt--dark">${METODO_COPY.txt}</p><ul class="guia-home__list">${sections}</ul><button class="guia-home__cta">${METODO_COPY.cta}</button></div></section>
+    <section class="guia-home__card guia-home__card--guia"><div class="guia-home__in guia-home__in--guia"><span class="guia-home__kicker guia-home__kicker--dark">${METODO_COPY.kicker}</span><h2 class="guia-home__ttl">${METODO_COPY.titleLine1} <br>${METODO_COPY.titleLine2}</h2><p class="guia-home__txt guia-home__txt--dark">${METODO_COPY.txt}</p><ul class="guia-home__list">${sections}</ul><button class="guia-home__cta">${METODO_COPY.cta}</button></div></section>
     <button class="guia-home__card guia-home__card--cuerpo"><span class="guia-home__fig" id="fig-host"></span><span class="guia-home__in guia-home__in--cuerpo"><span class="guia-home__kicker">Tus músculos</span><span class="guia-home__ttl">Qué trabaja cada ejercicio</span><span class="guia-home__txt">Tocá un músculo: qué hace y en qué ejercicios lo usás.</span><span class="guia-home__grow"></span><span class="guia-home__cta">Explorar</span></span></button>
   </div></div>`
 }
@@ -577,13 +632,15 @@ const SCREENS = [
   { id: 'lista-grupos', grp: 'a', label: 'La lista de la clase por grupos', t: 'La lista de la clase, por grupos', f: 'SlotDetailDialog.vue · AccionableGroup.vue · MemberTags.vue · accionables-view.ts', sub: 'Hoy, viernes 4 de diciembre, 19:00. Juan está en «Nuevo» y en «Molestia o mal día» y sale en los dos. Lo que no es de la lista (editar actividad, buscar alumno, sesión de prueba) queda resumido.', w: 1280, view: (o) => claseDialog(false, o.real) },
   { id: 'lista-ocultas', grp: 'a', label: 'Con las viñetas ocultas', t: 'La misma lista con «Ocultar viñetas» apretado', f: 'SlotDetailDialog.vue · AccionableGroup.vue', sub: 'Queda el título, el contador y la línea de contexto de cada grupo. El botón pasa a «Mostrar viñetas».', w: 1280, view: (o) => claseDialog(true, o.real) },
   { id: 'config-textos', grp: 'a', label: 'Configuración → Accionables del profe', t: 'Configuración → Accionables del profe', f: 'AccionablesTextosPage.vue · AccionableTextEditor.vue', sub: 'Arriba, un grupo en edición («Editado», con cambios sin guardar). Abajo, uno con el texto original: los dos botones apagados.', w: 1280, view: () => configTextos() },
-  { id: 'comienzo-listo', grp: 'b', label: 'Tu camino empieza acá · recién pagó (I)', t: 'Mi Templo · recién pagó: paso I listo', f: 'ComienzoCard.vue · MiTemplo.vue · comienzo-view.ts', sub: 'Pagó hace 9 días y todavía no leyó nada. El encabezado «Tu camino empieza acá» va debajo de la etiqueta del Aura. La primera columna está dorada y «Leer» abre «Tu app».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo1, MT)) },
+  { id: 'comienzo-listo', grp: 'b', label: 'Tu camino empieza acá · recién pagó (I)', t: 'Mi Templo · recién pagó: paso I listo', f: 'ComienzoCard.vue · MiTemplo.vue · comienzo-view.ts', sub: 'Pagó hace 9 días y todavía no leyó nada. El encabezado «Tu camino empieza acá» (15 px) va en la misma fila que la etiqueta «+20 ✦». La primera columna está dorada y «Leer» abre «Tu app».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo1, MT)) },
   { id: 'comienzo-paso4', grp: 'b', label: 'Tu camino empieza acá · paso IV listo', t: 'Mi Templo · paso IV listo', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó I, II y III. Hizo otra clase: la cuarta columna se enciende y «Leer» abre «Niveles y rutas».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo4, MT)) },
   { id: 'comienzo-espera', grp: 'b', label: 'Tu camino empieza acá · esperando la próxima clase', t: 'Mi Templo · esperando la próxima clase', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó hasta la IV. La V sigue con candado hasta que dé el presente en otra clase: sin botón.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.espera, MT)) },
   { id: 'comienzo-terminado', grp: 'b', label: 'Tu camino empieza acá · terminado', t: 'Mi Templo · terminado: las siete leídas', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'El cierre que se ve una sola vez: la etiqueta del Aura con el tilde y «Sumaste +20 de Aura.». Al abrir otra vez Mi Templo la tarjeta ya no está.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.fin, MT)) },
   { id: 'visor-guia', grp: 'b', label: 'Visor · guía completa (cta del medio)', t: 'El visor de la guía completa · una cta del medio', f: 'GuiaPage.vue (ruta guia, sin ?seccion=) · guia-tap.ts', sub: 'Lámina 8 de 24: «Cada bloque tiene su porqué» no es la última, así que muestra «Tocá para seguir» además del botón «Ir a Entrenar» (el botón sigue andando, tocar la pantalla pasa a la siguiente).', w: 390, view: () => phone('Oráculo', visor(CLASE_PORQUE, 7, GUIA_TOTAL, false), { bg: false }) },
   { id: 'visor-lamina', grp: 'b', label: 'Visor · lámina de día (IV)', t: 'El visor de la guía en modo capítulo · lámina de día', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Capítulo IV «Niveles y rutas», lámina 4 de 5 (niveles, avanzar y las 3 de rutas). Panel blanco, barra de progreso y «Tocá para seguir».', w: 390, view: () => phone('Oráculo', visor(RUTAS[3], 3, RUTAS.length, true), { bg: false }) },
   { id: 'visor-ultima', grp: 'b', label: 'Visor · última lámina (Volver)', t: 'El visor de la guía en modo capítulo · última lámina', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Lámina 5 de 5, de noche. No hay «Tocá para seguir» ni «Siguiente»: el botón «Volver» devuelve a la pantalla desde la que se abrió.', w: 390, view: () => phone('Oráculo', visor(RUTAS[4], 4, RUTAS.length, true), { bg: false }) },
+  { id: 'planes', grp: 'b', label: 'Planes · Tu plan en terracota (sin plan, con WhatsApp)', t: 'Planes · «Tu plan» en terracota, con el botón de WhatsApp', f: 'PlanesPage.vue · TuPlanCard.vue (tone="terracota") · PlanHistoryCard.vue', sub: 'La tarjeta pasa del oscuro al terracota de Oráculo. En «Sin plan activo» (y en «Bienvenido») lleva el botón de WhatsApp: ahora es el claro de «Ver planes» (fondo crema, texto terracota oscuro, ícono verde, sin destello). Debajo, la página como estaba. Los planes del ejemplo son inventados.', w: 390, view: () => phone('Oráculo', planes('sin'), { tall: true }) },
+  { id: 'planes-vigente', grp: 'b', label: 'Planes · Tu plan en terracota (plan vigente)', t: 'Planes · «Tu plan» en terracota, con un plan vigente', f: 'PlanesPage.vue · TuPlanCard.vue (tone="terracota")', sub: 'La línea de tiempo (plan actual y próxima ya cargada) en el mismo terracota. Sin botón de WhatsApp: ese solo aparece sin plan activo o en la bienvenida.', w: 390, view: () => phone('Oráculo', planes('vigente'), { tall: true }) },
   { id: 'oraculo', grp: 'b', label: 'El Oráculo · tarjeta «El método»', t: 'El Oráculo · la tarjeta «El método»', f: 'GuiaHomePage.vue', sub: 'La tarjeta oscura con la foto pasa a ser «El método»: el índice de los siete capítulos (cada fila abre el suyo) y «Ver la guía completa». Ya no hay cuarta tarjeta. «Tus músculos» sigue igual. La pantalla está estirada para verla entera: en el teléfono se desliza.', w: 390, view: () => phone('Oráculo', oraculo(), { tall: true }) },
 ]
 
@@ -599,6 +656,23 @@ function render() {
   document.getElementById('stage').innerHTML = `<div class="colx"><h3>${cur.t}</h3><p class="sub" style="max-width:${Math.min(cur.w + 30, 640)}px">${cur.sub}<br><code>${cur.f}</code></p>${cur.view({ real: h.get('alto') === 'real' })}</div>`
   document.title = `054 · ${cur.t}`
   if (cur.id === 'oraculo') drawFigure()
+  if (h.get('med') === '1') medir()
+}
+/* &med=1: escribe en <pre id="med"> las medidas de la tarjeta de Mi Templo (texto del encabezado y etiqueta, con getBoundingClientRect), para leerlas con --dump-dom */
+function medir() {
+  const card = document.querySelector('.comienzo-card')
+  if (!card) return
+  const kick = card.querySelector('.comienzo-card__kick')
+  const tag = card.querySelector('.comienzo-card__tag')
+  const r = document.createRange(); r.selectNodeContents(kick)
+  const t = r.getBoundingClientRect(), k = kick.getBoundingClientRect(), c = card.getBoundingClientRect(), g = tag ? tag.getBoundingClientRect() : null
+  const cl = document.createElement('span'); cl.textContent = kick.textContent; const cs = getComputedStyle(kick)
+  cl.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`
+  document.body.appendChild(cl); const nat = Math.round(cl.getBoundingClientRect().width * 10) / 10; cl.remove()
+  const lines = new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size
+  const out = { w: PHONE_W, card: [Math.round(c.width * 10) / 10, Math.round(c.height * 10) / 10], texto: [Math.round(t.left - c.left), Math.round(t.right - c.left), Math.round(t.width * 10) / 10, Math.round(t.top - c.top), Math.round(t.bottom - c.top)], kick: [Math.round(k.left - c.left), Math.round(k.right - c.left)], tag: g && [Math.round(g.left - c.left), Math.round(g.right - c.left), Math.round(g.width * 10) / 10, Math.round(g.top - c.top), Math.round(g.bottom - c.top)], natural: nat, lineas: lines, holgura: g ? Math.round((g.left - t.right) * 10) / 10 : null }
+  let pre = document.getElementById('med'); if (!pre) { pre = document.createElement('pre'); pre.id = 'med'; document.body.appendChild(pre) }
+  pre.textContent = 'MED ' + JSON.stringify(out)
 }
 window.addEventListener('hashchange', render)
 const ready = () => document.fonts && document.fonts.ready ? document.fonts.ready.then(render) : render()
