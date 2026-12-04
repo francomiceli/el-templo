@@ -1600,7 +1600,7 @@ Plans:
 5. Los datos de salud que se muestran son los que cada rol ya puede ver hoy: "Molestia o mal día" solo lo ven profes y dueños
 6. Gerencia edita los textos desde el admin y puede volver al original. El profe oculta las viñetas y la preferencia se le guarda
 
-**Plans:** 6/8 plans executed
+**Plans:** 7/8 plans executed
 
 Plans:
 **Wave 1**
@@ -1626,7 +1626,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 222-07-PLAN.md — Admin: `SlotDetailDialog` por grupos en las dos vistas, botón de viñetas y limpieza de etiquetas
+- [x] 222-07-PLAN.md — Admin: `SlotDetailDialog` por grupos en las dos vistas, botón de viñetas y limpieza de etiquetas
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
