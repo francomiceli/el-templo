@@ -81,4 +81,11 @@ export const RATE_LIMITS = {
    */
   encuentroAttend: { max: 30, timeWindow: "1 minute" },
   encuentroAttendPerUser: { max: 20, timeWindow: "1 minute" },
+  /**
+   * Fase 222.1: leer una sección de El comienzo y cerrarlo (las dos POST, mismo
+   * tope). Por IP en `config` (el Wi-Fi de la sede es compartido) y por usuario
+   * en el `preHandler`. En el uso normal el alumno lee una sección por clase.
+   */
+  comienzoWrite: { max: 30, timeWindow: "1 minute" },
+  comienzoWritePerUser: { max: 20, timeWindow: "1 minute" },
 } as const;

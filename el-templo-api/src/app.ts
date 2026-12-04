@@ -66,6 +66,7 @@ import { referralPartnersAdminRoutes } from "./modules/referral-partners";
 import { sponsorsAdminRoutes, sponsorsMemberRoutes } from "./modules/sponsors";
 import { encuentrosAdminRoutes } from "./modules/encuentros/admin-routes";
 import { encuentrosMemberRoutes } from "./modules/encuentros/member-routes";
+import { comienzoMemberRoutes } from "./modules/comienzo/routes";
 import { campaignRoutes } from "./modules/campaigns/routes";
 import { wellhubWebhookRoutes } from "./modules/wellhub/routes";
 import { wellhubOccupancyListener } from "./modules/wellhub/occupancy-listener";
@@ -328,6 +329,11 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   });
   await app.register(encuentrosMemberRoutes, {
     prefix: "/api/members/encuentros",
+  });
+
+  // El comienzo (fase 222.1): el alumno nuevo lee siete secciones y cierra.
+  await app.register(comienzoMemberRoutes, {
+    prefix: "/api/members/comienzo",
   });
 
   // Scheduling management routes (activities, schedules, bookings, holidays)

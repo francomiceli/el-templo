@@ -1281,6 +1281,13 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },
   "DELETE /api/members/encuentros/:id/attend": { categoria: "tenant-scoped" },
 
+  // Fase 222.1 (DP-13): El comienzo. assertTenant + tenantWhere en comienzo/service.ts.
+  "GET /api/members/comienzo/state": { categoria: "tenant-scoped" },
+  "POST /api/members/comienzo/sections/:section/read": {
+    categoria: "tenant-scoped",
+  },
+  "POST /api/members/comienzo/close": { categoria: "tenant-scoped" },
+
   // ── /api/communications/tv ────────────────────────────────────────────────
   // Fase 193 Plan 07 (COM-04, D-24/D-29): CRUD admin de avisos de TV + lectura
   // del activo por sede para el control del profe. Entidad APARTE de
