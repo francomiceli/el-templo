@@ -212,6 +212,12 @@ export const users = mysqlTable(
     // Solo cuenta para recepción y gestión; profes, admins de sede y admins ya
     // regalan por su rol. Ver `aura/coach-gift-givers.ts`.
     canGiveAura: boolean("can_give_aura").notNull().default(false),
+    // Fase 222 (D-18): el profe oculta las viñetas de los accionables del
+    // diálogo de la clase. Guardado por usuario para que lo siga entre el
+    // celular y la compu. Solo tiene sentido para staff.
+    accionablesHideBullets: boolean("accionables_hide_bullets")
+      .notNull()
+      .default(false),
     deletedAt: timestamp("deleted_at"),
     boardingPassUsed: boolean("boarding_pass_used").default(false).notNull(),
     // Phase 102-07: trial→alumno conversion timestamp. Set once, on first
