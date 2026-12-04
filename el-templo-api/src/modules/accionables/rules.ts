@@ -17,11 +17,14 @@
  *   referencia; la molestia moderada sale solo con una "ninguna" posterior.
  * - D-09: "vuelve" con 14 días o más desde la asistencia anterior.
  * - D-10: "celebrar" usa `ageOnBirthday` y `milestoneInWindow` sin cambiar su regla.
+ * - 222.1 D-13 / DP-10: el dato de "nuevo" suma " · El comienzo N de 7" cuando el alumno
+ *   tiene la tarjeta sin terminar (`comienzoReadCount !== null`); no cambia quién entra.
  */
 
 import { ageOnBirthday } from "../shared/birthdays";
 import { addDays } from "../shared/date-utils";
 import { milestoneInWindow } from "../shared/tenure-milestones";
+import { comienzoProfeLabel } from "../comienzo/rules";
 import { ACCIONABLE_GROUP_TITLES } from "./texts";
 import {
   ACCIONABLE_GROUP_KEYS,
@@ -213,7 +216,7 @@ export function celebrarDetail(
 
 // ─── Nuevo (D-06, DP-5) ──────────────────────────────────────────────────────
 
-/** "día 9 · 3.ª clase"; null = no entra. */
+/** "día 9 · 3.ª clase" (+ " · El comienzo 2 de 7", D-13); null = no entra. */
 export function nuevoDetail(
   f: AccionableMemberFacts,
   c: AccionablesContext,
@@ -222,7 +225,9 @@ export function nuevoDetail(
   if (f.firstStartDate > c.classDate) return null;
   const day = daysBetween(f.firstStartDate, c.classDate) + 1;
   if (day > NUEVO_DAYS) return null;
-  return `día ${day}${SEP}${ordinalFem(f.classesSinceStart + 1)} clase`;
+  const base = `día ${day}${SEP}${ordinalFem(f.classesSinceStart + 1)} clase`;
+  if (f.comienzoReadCount === null) return base;
+  return `${base}${SEP}${comienzoProfeLabel(f.comienzoReadCount)}`;
 }
 
 // ─── Vuelve tras ausencia (D-09) ─────────────────────────────────────────────

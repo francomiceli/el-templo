@@ -93,6 +93,8 @@ export interface AccionableMemberFacts {
   firstStartDate: string | null;
   /** Asistencias en [firstStartDate, classDate) sin las de prueba (DP-5). */
   classesSinceStart: number;
+  /** 222.1 D-13: secciones de El comienzo leídas; null = no tiene la tarjeta o ya la terminó. */
+  comienzoReadCount: number | null;
   /** MAX(session_date) < classDate. */
   previousAttendanceDate: string | null;
   /** null = el rol no ve el registro (D-04); ventana de DP-3. */

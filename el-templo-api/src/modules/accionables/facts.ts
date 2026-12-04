@@ -231,6 +231,7 @@ export async function loadAccionableFacts(
     priorTrialCount: priorTrials.get(entry.memberId) ?? 0,
     firstStartDate: firstStart.get(entry.memberId) ?? null,
     classesSinceStart: classesSinceStart.get(entry.memberId) ?? 0,
+    comienzoReadCount: null,
     previousAttendanceDate: previousAttendance.get(entry.memberId) ?? null,
     // D-04: null = el rol no ve el registro; [] = lo ve y no tiene respuestas.
     checkInRows:
