@@ -10,6 +10,8 @@
      el "+N" de fondo de la 220.1. 2026-12-03: bajo los datos va "Ver toda la información" y, si el
      encuentro tiene un enlace, el botón oscuro que el alumno ve en la tarjeta cuando ya está anotado
      (con una nota debajo que lo aclara, porque la tarjeta dibujada todavía muestra "Voy").
+     2026-12-04: con "Reemplazar «Voy» por este botón" (`linkReplacesGoing`) la tarjeta dibujada ya muestra
+     el botón del enlace, claro u oscuro, en el lugar de "Voy" y con la misma ficha de Aura.
      Textos: `ENCUENTROS_ADMIN_COPY` (D-25). Dibujos: `encuentro-covers.ts`, espejo de los de la app. -->
 <template>
   <div class="enc-preview" :class="`enc-preview--${variant}`">
@@ -66,12 +68,13 @@
             {{ COPY.capacityLine(capacity) }}
           </span>
         </div>
-        <span
-          class="enc-card__cta"
-          :class="{ 'enc-card__cta--aura': auraBackdrop !== null }"
-          aria-hidden="true"
-        >
-          <span class="enc-card__cta-label">{{ COPY.preview.attend }}</span>
+        <span class="enc-card__cta" :class="ctaClasses" aria-hidden="true">
+          <span class="enc-card__cta-label">
+            <span class="enc-card__cta-text">{{
+              replacesGoing ? linkLabel : COPY.preview.attend
+            }}</span>
+            <q-icon v-if="replacesGoing" name="open_in_new" size="16px" />
+          </span>
           <span v-if="auraBackdrop !== null" class="enc-card__tok"
             >+{{ auraBackdrop }}<span class="enc-card__tok-spark">✦</span></span
           >
@@ -125,9 +128,17 @@ const props = withDefaults(
     linkLabel?: string | null;
     /** Ese botón va destacado (oscuro) o claro. */
     linkPremium?: boolean;
+    /** El botón del enlace ya ocupa el lugar de "Voy" en la tarjeta dibujada (con la ficha de Aura). */
+    linkReplacesGoing?: boolean;
     variant?: 'card' | 'cover';
   }>(),
-  { variant: 'card', auraBackdrop: null, linkLabel: null, linkPremium: false }
+  {
+    variant: 'card',
+    auraBackdrop: null,
+    linkLabel: null,
+    linkPremium: false,
+    linkReplacesGoing: false,
+  }
 );
 
 const photoFailed = ref(false);
@@ -159,6 +170,14 @@ const coverSrc = computed(() =>
 function onCoverError(): void {
   if (props.coverKind === 'foto') photoFailed.value = true;
 }
+
+/** El botón de la tarjeta dibujada es el del enlace (solo con texto de botón: sin enlace no hay nada que dibujar). */
+const replacesGoing = computed(() => props.linkReplacesGoing && props.linkLabel !== null);
+const ctaClasses = computed(() => ({
+  'enc-card__cta--aura': props.auraBackdrop !== null,
+  'enc-card__cta--link-light': replacesGoing.value && !props.linkPremium,
+  'enc-card__cta--link-premium': replacesGoing.value && props.linkPremium,
+}));
 
 const badge = computed(() => (props.date ? dateBadge(props.date) : null));
 const dateAria = computed(() => (props.date ? longDateEs(props.date) : ''));
@@ -424,8 +443,51 @@ $fillet: #d9bf74;
   }
 
   &__cta-label {
+    display: flex;
     flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
     text-align: center;
+
+    .q-icon {
+      flex: none;
+    }
+  }
+
+  // El texto largo se corta con puntos suspensivos, como en la app (el ícono y la ficha no se achican).
+  &__cta-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // El botón del enlace en el lugar de "Voy" (opción del admin): mismas medidas y misma ficha, otra piel.
+  // Claro: blanco con borde terracota. Destacado: oscuro con el borde degradé (copiados de la app).
+  &__cta--link-light {
+    min-width: 0;
+    max-width: 100%;
+    background: #fff;
+    color: $terracotta;
+    box-shadow: inset 0 0 0 1.5px $terracotta;
+  }
+
+  &__cta--link-premium {
+    min-width: 0;
+    max-width: 100%;
+    background:
+      linear-gradient(#2c2318, #2c2318) padding-box,
+      linear-gradient(115deg, #4a3a2b 0%, #a35f3c 30%, #f0d2b4 45%, #a35f3c 60%, #4a3a2b 100%)
+        border-box;
+    border: 1.5px solid transparent;
+    box-shadow: 0 6px 16px rgba(44, 35, 24, 0.22);
+    color: #f0e6d6;
+
+    .q-icon {
+      color: #e3c9a8;
+    }
   }
 
   // La ficha: el material del contador de Aura (marfil con filete dorado fino y sombra suave).

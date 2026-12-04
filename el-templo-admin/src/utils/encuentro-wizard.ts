@@ -68,6 +68,11 @@ export interface WizardForm {
   linkLabel: string;
   /** Botón del enlace destacado (oscuro, como la card de arriba de Mi Templo). Apagado: claro. */
   linkPremium: boolean;
+  /**
+   * El botón del enlace ocupa el lugar de "Voy": el alumno lo toca, se abre el enlace y queda anotado (suma el
+   * Aura). Solo vale con enlace y texto cargados y en un encuentro Asisto (`replacesGoingBlock`).
+   */
+  linkReplacesGoing: boolean;
   mode: EncuentroMode;
   /** Horario de Reservas (solo reservable). */
   scheduleId: number | null;
@@ -141,6 +146,7 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     linkUrl: '',
     linkLabel: '',
     linkPremium: false,
+    linkReplacesGoing: false,
     mode: 'asisto',
     scheduleId: null,
     scheduleDayOfWeek: null,
@@ -188,6 +194,7 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     linkUrl: detail.linkUrl ?? '',
     linkLabel: detail.linkLabel ?? '',
     linkPremium: detail.linkPremium,
+    linkReplacesGoing: detail.linkReplacesGoing,
     mode: detail.mode,
     scheduleId: detail.scheduleId,
     scheduleDayOfWeek: detail.scheduleDayOfWeek,
@@ -543,6 +550,33 @@ export function effectiveLinkPremium(form: Pick<WizardForm, 'linkUrl' | 'linkPre
   return form.linkUrl.trim() !== '' && form.linkPremium;
 }
 
+/** Por qué no se puede reemplazar "Voy" por el botón del enlace: falta el enlace o el texto, o el encuentro es con reserva. */
+export type ReplacesGoingBlock = 'link' | 'reservable';
+
+/**
+ * El botón del enlace solo puede ir en el lugar de "Voy" con un enlace https válido y un texto cargados, y en
+ * un encuentro Asisto (el de reserva se anota desde Reservas y la app no lo reemplaza). null = se puede.
+ */
+export function replacesGoingBlock(
+  form: Pick<WizardForm, 'linkUrl' | 'linkLabel' | 'mode'>
+): ReplacesGoingBlock | null {
+  if (form.linkUrl.trim() === '' || !isValidLinkUrl(form.linkUrl) || form.linkLabel.trim() === '') {
+    return 'link';
+  }
+  return form.mode === 'reservable' ? 'reservable' : null;
+}
+
+/**
+ * Lo que se manda y se compara: la opción solo cuenta si se puede usar. El valor del formulario no se pierde
+ * mientras se edita (si se vuelve a cargar el enlace, la opción vuelve), pero lo guardado nunca queda prendido
+ * sin enlace, igual que `effectiveLinkPremium`.
+ */
+export function effectiveLinkReplacesGoing(
+  form: Pick<WizardForm, 'linkUrl' | 'linkLabel' | 'mode' | 'linkReplacesGoing'>
+): boolean {
+  return form.linkReplacesGoing && replacesGoingBlock(form) === null;
+}
+
 export function hasLinkButton(form: Pick<WizardForm, 'linkUrl' | 'linkLabel'>): boolean {
   return form.linkUrl.trim() !== '' || form.linkLabel.trim() !== '';
 }
@@ -744,6 +778,7 @@ export function toCreateBody(form: WizardForm, ctx: WizardContext = {}): CreateE
     linkUrl: textOrNull(form.linkUrl),
     linkLabel: textOrNull(form.linkLabel),
     linkPremium: effectiveLinkPremium(form),
+    linkReplacesGoing: effectiveLinkReplacesGoing(form),
     mode: form.mode,
     scheduleId: reservable ? form.scheduleId : null,
     capacity: effectiveCapacity(form),
@@ -809,6 +844,9 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
   }
   if (effectiveLinkPremium(form) !== effectiveLinkPremium(initial)) {
     body.linkPremium = effectiveLinkPremium(form);
+  }
+  if (effectiveLinkReplacesGoing(form) !== effectiveLinkReplacesGoing(initial)) {
+    body.linkReplacesGoing = effectiveLinkReplacesGoing(form);
   }
 
   const newDate = form.dates[0];
@@ -914,6 +952,7 @@ export function formFromDraft(raw: unknown, today?: string): WizardForm {
     linkUrl: asString(src.linkUrl, base.linkUrl),
     linkLabel: asString(src.linkLabel, base.linkLabel),
     linkPremium: asBoolean(src.linkPremium, base.linkPremium),
+    linkReplacesGoing: asBoolean(src.linkReplacesGoing, base.linkReplacesGoing),
     mode: oneOf<EncuentroMode>(['asisto', 'reservable'])(src.mode, base.mode),
     scheduleId: asIntOrNull(src.scheduleId, base.scheduleId),
     scheduleDayOfWeek: asIntOrNull(src.scheduleDayOfWeek, base.scheduleDayOfWeek),
@@ -1030,6 +1069,11 @@ export interface PreviewInputs {
   linkLabel: string | null;
   /** Ese botón va destacado (oscuro) o claro. */
   linkPremium: boolean;
+  /**
+   * El botón del enlace ya ocupa el lugar de "Voy" (con la ficha de Aura), antes de anotarse (espejo de
+   * `replacesGoingLinkButton` de la app). Solo con `linkLabel` no nulo.
+   */
+  linkReplacesGoing: boolean;
 }
 
 /** El botón del enlace solo se dibuja con un enlace cargado y válido (https), igual que en la app. */
@@ -1057,6 +1101,7 @@ export function previewInputs(form: WizardForm, ctx: WizardContext = {}): Previe
     auraBackdrop: previewAuraBackdrop(form),
     linkLabel: previewLinkLabel(form),
     linkPremium: effectiveLinkPremium(form),
+    linkReplacesGoing: effectiveLinkReplacesGoing(form),
   };
 }
 

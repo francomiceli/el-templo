@@ -17,6 +17,7 @@ import {
   emptyWizardForm,
   encuentroCountryOf,
   formFromDetail,
+  formFromDraft,
   isDateSelectable,
   isValidLinkUrl,
   longDateEs,
@@ -25,8 +26,10 @@ import {
   pageKicker,
   placeLabelOf,
   previewInputs,
+  replacesGoingBlock,
   previewLinkLabel,
   effectiveLinkPremium,
+  effectiveLinkReplacesGoing,
   hasLinkButton,
   linkButtonLabel,
   reconcileDatesWithSchedule,
@@ -113,6 +116,7 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     linkUrl: null,
     linkLabel: null,
     linkPremium: false,
+    linkReplacesGoing: false,
     showGoingCount: true,
     coverKind: 'dibujo',
     coverKey: 'luces',
@@ -749,6 +753,88 @@ describe('mostrar cuántos van y enlace externo', () => {
     });
   });
 
+  it('el formulario vacío no reemplaza "Voy" por el botón del enlace', () => {
+    expect(emptyWizardForm().linkReplacesGoing).toBe(false);
+    expect(toCreateBody(filled()).linkReplacesGoing).toBe(false);
+  });
+
+  it('replacesGoingBlock: hace falta un enlace https válido y un texto; con reserva tampoco', () => {
+    const ok = {
+      linkUrl: 'https://venti.com.ar/x',
+      linkLabel: 'Comprar entrada',
+      mode: 'asisto' as const,
+    };
+    expect(replacesGoingBlock(ok)).toBeNull();
+    expect(replacesGoingBlock({ ...ok, linkUrl: '' })).toBe('link');
+    expect(replacesGoingBlock({ ...ok, linkUrl: '  ' })).toBe('link');
+    expect(replacesGoingBlock({ ...ok, linkUrl: 'http://venti.com.ar/x' })).toBe('link');
+    expect(replacesGoingBlock({ ...ok, linkUrl: 'no es un enlace' })).toBe('link');
+    expect(replacesGoingBlock({ ...ok, linkLabel: '' })).toBe('link');
+    expect(replacesGoingBlock({ ...ok, linkLabel: '   ' })).toBe('link');
+    expect(replacesGoingBlock({ ...ok, mode: 'reservable' })).toBe('reservable');
+    // Sin enlace gana "falta el enlace": es lo primero que hay que cargar.
+    expect(replacesGoingBlock({ ...ok, linkUrl: '', mode: 'reservable' })).toBe('link');
+  });
+
+  it('el alta manda la opción prendida solo si se puede usar', () => {
+    const link = { linkUrl: 'https://venti.com.ar/evento/1', linkLabel: 'Comprar entrada' };
+    expect(toCreateBody(filled({ ...link, linkReplacesGoing: true })).linkReplacesGoing).toBe(true);
+    expect(toCreateBody(filled({ ...link, linkReplacesGoing: false })).linkReplacesGoing).toBe(
+      false
+    );
+    // Sin enlace, sin texto o con reserva el valor queda en el form pero no viaja prendido.
+    expect(
+      toCreateBody(filled({ ...link, linkUrl: '', linkReplacesGoing: true })).linkReplacesGoing
+    ).toBe(false);
+    expect(
+      toCreateBody(filled({ ...link, linkLabel: '', linkReplacesGoing: true })).linkReplacesGoing
+    ).toBe(false);
+    expect(
+      effectiveLinkReplacesGoing({ ...link, mode: 'reservable', linkReplacesGoing: true })
+    ).toBe(false);
+    expect(effectiveLinkReplacesGoing({ ...link, mode: 'asisto', linkReplacesGoing: true })).toBe(
+      true
+    );
+  });
+
+  it('formFromDetail trae la opción de reemplazar «Voy»', () => {
+    const on = formFromDetail(
+      detail({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas', linkReplacesGoing: true })
+    );
+    expect(on.linkReplacesGoing).toBe(true);
+    expect(formFromDetail(detail()).linkReplacesGoing).toBe(false);
+  });
+
+  it('toUpdateBody manda linkReplacesGoing solo si cambió (efectivo)', () => {
+    const initial = formFromDetail(
+      detail({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas' })
+    );
+    expect(toUpdateBody(initial, { ...initial, linkReplacesGoing: true })).toEqual({
+      linkReplacesGoing: true,
+    });
+    expect(toUpdateBody(initial, { ...initial })).toEqual({});
+    const on = formFromDetail(
+      detail({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas', linkReplacesGoing: true })
+    );
+    expect(toUpdateBody(on, { ...on, linkReplacesGoing: false })).toEqual({
+      linkReplacesGoing: false,
+    });
+    // Prendida en el form pero sin texto: lo guardado pasa a apagado.
+    expect(toUpdateBody(on, { ...on, linkLabel: '' })).toEqual({
+      linkLabel: null,
+      linkReplacesGoing: false,
+    });
+    // Sin cambios en lo efectivo no se manda nada: prender la opción sin enlace no cambia lo guardado.
+    const bare = formFromDetail(detail());
+    expect(toUpdateBody(bare, { ...bare, linkReplacesGoing: true })).toEqual({});
+  });
+
+  it('una fila anterior al campo (borrador viejo) vuelve apagada', () => {
+    expect(formFromDraft({ linkUrl: 'https://venti.com.ar/x' }).linkReplacesGoing).toBe(false);
+    expect(formFromDraft({ linkReplacesGoing: true }).linkReplacesGoing).toBe(true);
+    expect(formFromDraft({ linkReplacesGoing: 'si' }).linkReplacesGoing).toBe(false);
+  });
+
   it('el alta sin cupo y con el interruptor apagado manda showGoingCount false', () => {
     const body = toCreateBody(filled({ showGoingCount: false }));
     expect(body.capacity).toBeNull();
@@ -1017,6 +1103,22 @@ describe('vista previa (pasos 6 y 7)', () => {
     expect(previewInputs(filled({ linkPremium: true }), CTX).linkPremium).toBe(false);
   });
 
+  it('previewInputs: el botón del enlace ocupa el lugar de "Voy" solo con la opción, enlace, texto y Asisto', () => {
+    const link = { linkUrl: 'https://venti.com.ar/x', linkLabel: 'Comprar entrada' };
+    expect(previewInputs(filled({ ...link, linkReplacesGoing: true }), CTX).linkReplacesGoing).toBe(
+      true
+    );
+    expect(previewInputs(filled(link), CTX).linkReplacesGoing).toBe(false);
+    expect(
+      previewInputs(filled({ linkLabel: 'Comprar entrada', linkReplacesGoing: true }), CTX)
+        .linkReplacesGoing
+    ).toBe(false);
+    expect(
+      previewInputs(filled({ linkUrl: link.linkUrl, linkReplacesGoing: true }), CTX)
+        .linkReplacesGoing
+    ).toBe(false);
+  });
+
   it('previewInputs: el número de la ficha del botón solo en Asisto con Aura mayor a 0 (220.1 y sketch 047)', () => {
     expect(previewInputs(filled({ mode: 'asisto', auraAmount: 3 }), CTX).auraBackdrop).toBe(3);
     expect(previewInputs(filled({ mode: 'asisto', auraAmount: 0 }), CTX).auraBackdrop).toBeNull();
@@ -1052,12 +1154,32 @@ describe('EncuentroCardPreview: el botón con la ficha de Aura (lectura del .vue
   });
 
   it('el botón lleva la palabra y, con Aura, la ficha con el número (prop auraBackdrop)', () => {
-    expect(template).toContain("'enc-card__cta--aura': auraBackdrop !== null");
+    expect(source).toContain("'enc-card__cta--aura': props.auraBackdrop !== null");
     expect(template).toContain('v-if="auraBackdrop !== null" class="enc-card__tok"');
     expect(template).toContain('+{{ auraBackdrop }}');
-    expect(template).toContain('{{ COPY.preview.attend }}');
+    expect(template).toContain('COPY.preview.attend');
     // Sigue siendo un dibujo: fuera del árbol de accesibilidad.
     expect(template).toMatch(/class="enc-card__cta"[^>]*aria-hidden="true"/);
+  });
+
+  // 2026-12-04: con la opción "Reemplazar «Voy» por este botón" la tarjeta dibujada muestra el botón del
+  // enlace, claro u oscuro, en el lugar de "Voy" y con la MISMA ficha de Aura.
+  it('con la opción, el botón dibujado dice el texto del enlace, con ícono y la misma ficha; claro u oscuro según el destacado', () => {
+    expect(template).toContain('replacesGoing ? linkLabel : COPY.preview.attend');
+    expect(template).toContain('v-if="replacesGoing" name="open_in_new"');
+    expect(source).toContain(
+      'const replacesGoing = computed(() => props.linkReplacesGoing && props.linkLabel !== null)'
+    );
+    expect(source).toContain(
+      "'enc-card__cta--link-light': replacesGoing.value && !props.linkPremium"
+    );
+    expect(source).toContain(
+      "'enc-card__cta--link-premium': replacesGoing.value && props.linkPremium"
+    );
+    // La ficha es una sola y sigue saliendo de auraBackdrop: no hay otra para el enlace.
+    expect(template.match(/class="enc-card__tok"/g)).toHaveLength(1);
+    expect(style).toMatch(/&__cta--link-light \{[^}]*background: #fff/);
+    expect(style).toMatch(/&__cta--link-premium \{[^}]*#2c2318/);
   });
 
   it('el botón dice "Voy" (la palabra de la app) y los textos que lo citan también, sin "Asisto" ni "Yo también"', () => {
@@ -1103,5 +1225,54 @@ describe('botón con enlace (UAT 2026-12-02, H12)', () => {
     expect(hasLinkButton({ linkUrl: ' ', linkLabel: '' })).toBe(false);
     expect(hasLinkButton({ linkUrl: 'https://venti.com.ar/x', linkLabel: '' })).toBe(true);
     expect(hasLinkButton({ linkUrl: '', linkLabel: 'Entradas' })).toBe(true);
+  });
+});
+
+// 2026-12-04: la opción "Reemplazar «Voy» por este botón" del paso "Qué". No hay @vue/test-utils: se lee
+// el .vue como texto, igual que arriba.
+describe('WizardStepQue: reemplazar «Voy» por el botón del enlace (lectura del .vue)', () => {
+  const source = readFileSync(
+    fileURLToPath(new URL('../../components/comunidad/wizard/WizardStepQue.vue', import.meta.url)),
+    'utf8'
+  );
+  const template = source
+    .slice(0, source.indexOf('<script'))
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\s+/g, ' ');
+  const script = source.slice(source.indexOf('<script'), source.indexOf('<style'));
+
+  it('el interruptor sale de effectiveLinkReplacesGoing, está dentro del bloque del enlace y se deshabilita sin enlace o texto', () => {
+    const inside = template.slice(template.indexOf('<template v-if="linkOn">'));
+    expect(inside).toContain(':model-value="effectiveLinkReplacesGoing(form)"');
+    expect(inside).toContain(':label="COPY.fields.linkReplacesToggle"');
+    expect(inside).toContain(':disable="replacesBlock !== null"');
+    expect(inside).toContain("emit('patch', { linkReplacesGoing: v === true })");
+    expect(script).toContain('replacesGoingBlock(props.form)');
+  });
+
+  it('va junto a "Botón destacado", con su ayuda y la nota de lo que falta', () => {
+    const premium = template.indexOf('COPY.fields.linkPremiumHelp');
+    const replaces = template.indexOf('COPY.fields.linkReplacesToggle');
+    const preview = template.indexOf('COPY.fields.linkPreviewLabel');
+    expect(premium).toBeGreaterThan(0);
+    expect(replaces).toBeGreaterThan(premium);
+    expect(preview).toBeGreaterThan(replaces);
+    expect(template).toContain('COPY.fields.linkReplacesHelp');
+    expect(template).toContain('COPY.fields.linkReplacesNeedsLink');
+    expect(template).toContain('COPY.fields.linkReplacesReservable');
+  });
+
+  it('los textos son los pedidos por Franco', () => {
+    const f = ENCUENTROS_ADMIN_COPY.fields;
+    expect(f.linkReplacesToggle).toBe('Reemplazar «Voy» por este botón');
+    expect(f.linkReplacesHelp).toBe(
+      'El alumno lo toca para abrir el enlace y queda anotado: suma el Aura como con «Voy».'
+    );
+    expect(f.linkReplacesNeedsLink).toContain('Cargá el enlace y el texto del botón para usarla');
+  });
+
+  it('apagar el botón con enlace también apaga la opción', () => {
+    const off = script.slice(script.indexOf('function onLinkToggle'));
+    expect(off.slice(0, off.indexOf('\n}'))).toContain('linkReplacesGoing: false');
   });
 });

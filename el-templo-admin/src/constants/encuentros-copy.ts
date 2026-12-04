@@ -124,6 +124,12 @@ export const ENCUENTROS_ADMIN_COPY = {
     linkPremiumToggle: 'Botón destacado',
     linkPremiumHelp:
       'Se ve oscuro, como la tarjeta de arriba de Mi Templo. Apagado se ve claro, con el borde terracota.',
+    linkReplacesToggle: 'Reemplazar «Voy» por este botón',
+    linkReplacesHelp:
+      'El alumno lo toca para abrir el enlace y queda anotado: suma el Aura como con «Voy».',
+    linkReplacesNeedsLink: 'Cargá el enlace y el texto del botón para usarla.',
+    linkReplacesReservable:
+      'No se usa en los encuentros con reserva: ahí el alumno se anota desde Reservas.',
     linkPreviewLabel: 'Así ve el botón el alumno cuando ya está anotado',
     linkDefaultLabel: 'Comprar entradas',
     link: 'Enlace',

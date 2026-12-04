@@ -41,6 +41,8 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   linkLabel: string | null;
   /** true: el botón del enlace se ve oscuro ("destacado"). */
   linkPremium: boolean;
+  /** true: el botón del enlace va en el lugar de "Voy" y, al tocarlo, abre el enlace y anota. */
+  linkReplacesGoing: boolean;
   /** false: los alumnos ven las caras y "van" sin el número. Con cupo siempre true. */
   showGoingCount: boolean;
   coverKind: CoverKind;
@@ -83,6 +85,8 @@ export interface CreateEncuentroBody {
   linkLabel?: string | null;
   /** Botón del enlace destacado (oscuro). Por defecto false: claro. */
   linkPremium?: boolean;
+  /** El botón del enlace ocupa el lugar de "Voy" (abre el enlace y anota). Por defecto false. */
+  linkReplacesGoing?: boolean;
   /** Solo sin cupo: con cupo el servidor guarda true. */
   showGoingCount?: boolean;
   mode: EncuentroMode;
@@ -134,6 +138,7 @@ export type UpdateEncuentroBody = Partial<
     | 'linkUrl'
     | 'linkLabel'
     | 'linkPremium'
+    | 'linkReplacesGoing'
     | 'showGoingCount'
     | 'startTime'
     | 'arrivalTime'

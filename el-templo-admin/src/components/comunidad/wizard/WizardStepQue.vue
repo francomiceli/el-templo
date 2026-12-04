@@ -75,6 +75,21 @@
         @update:model-value="(v) => emit('patch', { linkPremium: v === true })"
       />
       <p class="enc-step__help">{{ COPY.fields.linkPremiumHelp }}</p>
+      <q-toggle
+        :model-value="effectiveLinkReplacesGoing(form)"
+        :label="COPY.fields.linkReplacesToggle"
+        :disable="replacesBlock !== null"
+        color="primary"
+        @update:model-value="(v) => emit('patch', { linkReplacesGoing: v === true })"
+      />
+      <p class="enc-step__help">{{ COPY.fields.linkReplacesHelp }}</p>
+      <p v-if="replacesBlock !== null" class="enc-step__help enc-step__help--note">
+        {{
+          replacesBlock === 'reservable'
+            ? COPY.fields.linkReplacesReservable
+            : COPY.fields.linkReplacesNeedsLink
+        }}
+      </p>
       <div>
         <p class="enc-step__preview-label">{{ COPY.fields.linkPreviewLabel }}</p>
         <!-- Copia del botón de la app (EncuentroLinkButton), claro o destacado según el interruptor. Dibujo. -->
@@ -93,13 +108,15 @@
 
 <script setup lang="ts">
 import { ENCUENTROS_ADMIN_COPY as COPY } from 'src/constants/encuentros-copy';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   LINK_LABEL_MAX,
   LINK_URL_MAX,
+  effectiveLinkReplacesGoing,
   hasLinkButton,
   isValidLinkUrl,
   linkButtonLabel,
+  replacesGoingBlock,
   type WizardForm,
 } from 'src/utils/encuentro-wizard';
 
@@ -121,8 +138,14 @@ const emit = defineEmits<{
 const linkOn = ref(hasLinkButton(props.form));
 function onLinkToggle(on: boolean): void {
   linkOn.value = on;
-  if (!on) emit('patch', { linkUrl: '', linkLabel: '', linkPremium: false });
+  if (!on) {
+    emit('patch', { linkUrl: '', linkLabel: '', linkPremium: false, linkReplacesGoing: false });
+  }
 }
+
+// Reemplazar «Voy» solo se puede con enlace y texto cargados (y en un encuentro Asisto): si no, el
+// interruptor se ve apagado y deshabilitado, con la nota de lo que falta. El valor del form no se pierde.
+const replacesBlock = computed(() => replacesGoingBlock(props.form));
 </script>
 
 <style lang="scss" scoped>
@@ -137,6 +160,13 @@ function onLinkToggle(on: boolean): void {
     margin: -14px 0 0;
     font-size: 12px;
     color: #6b6459;
+  }
+
+  // Lo que falta para poder usar una opción: se lee más que la ayuda de arriba, pegado a ella.
+  &__help--note {
+    margin-top: -14px;
+    color: $enc-ink-2;
+    font-weight: 600;
   }
 
   &__preview-label {
