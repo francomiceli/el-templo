@@ -23,9 +23,10 @@ import type { ComienzoSectionNumber, ComienzoState } from 'src/types/comienzo'
 /**
  * Alto del esqueleto de la tarjeta, medido en `capturas/D-cuatro-estados-390.png` del sketch 052 a 390 px:
  * la tarjeta con dos líneas en el panel. Con una línea mide un poco menos, y el esqueleto reserva de más.
- * Si cambia el diseño de la tarjeta, se actualiza acá.
+ * Si cambia el diseño de la tarjeta, se actualiza acá. 222.1-11: 270 + 23 px por el encabezado "Tu camino
+ * empieza acá" (16 px de letra en lugar de 13, bajado 20 px para quedar debajo de la etiqueta del Aura).
  */
-export const COMIENZO_CARD_SKELETON_PX = 270
+export const COMIENZO_CARD_SKELETON_PX = 293
 
 export type ComienzoColumnState = 'leida' | 'hoy' | 'falta'
 

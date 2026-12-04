@@ -7,25 +7,34 @@
       <!-- Tarjeta de planes: solo dibuja el modelo. Al tocarla va a Planes (D-10). -->
       <OraculoPlanCard :model="planCard" @open="abrirPlanes" />
 
-      <!-- Empezá acá: oscura con la foto de las barras. Abre las historias de siempre (ruta `guia`). -->
-      <button
-        type="button"
-        class="guia-home__card guia-home__card--guia"
-        :style="fotoStyle"
-        @click="abrirHistorias"
-      >
-        <span class="guia-home__in">
+      <!-- El método (fase 222.1-11): la guía única, oscura con la foto de las barras. No es un botón entero (no se anidan
+           botones): cada capítulo del índice abre SOLO ese capítulo y el botón de abajo abre la guía completa (ruta
+           `guia`, desde la portada). La VI solo aparece con el interruptor de anatomía. -->
+      <section class="guia-home__card guia-home__card--guia" :style="fotoStyle">
+        <div class="guia-home__in guia-home__in--guia">
           <span class="guia-home__kicker guia-home__kicker--dark"
-            >Empezá acá<NoveltyDot v-if="notices.intro"
+            >{{ COMIENZO_METODO_COPY.kicker }}<NoveltyDot v-if="notices.intro"
           /></span>
-          <span class="guia-home__ttl">Cómo es entrenar en El Templo</span>
-          <span class="guia-home__txt guia-home__txt--dark">
-            Tu semana, las clases, los niveles. 7 historias cortas.
-          </span>
-          <span class="guia-home__grow" />
-          <span class="guia-home__cta">Ver la guía</span>
-        </span>
-      </button>
+          <h2 class="guia-home__ttl">{{ COMIENZO_METODO_COPY.title }}</h2>
+          <p class="guia-home__txt guia-home__txt--dark">{{ COMIENZO_METODO_COPY.txt }}</p>
+          <ul class="guia-home__list">
+            <li v-for="section in comienzoSections" :key="section.key" class="guia-home__li">
+              <button
+                type="button"
+                class="guia-home__row"
+                :aria-label="section.title"
+                @click="abrirSeccion(section)"
+              >
+                <span class="guia-home__roman" aria-hidden="true">{{ section.roman }}</span>
+                <span class="guia-home__row-ttl">{{ section.title }}</span>
+              </button>
+            </li>
+          </ul>
+          <button type="button" class="guia-home__cta" @click="abrirHistorias">
+            {{ COMIENZO_METODO_COPY.cta }}
+          </button>
+        </div>
+      </section>
 
       <!-- Tus músculos: blanca con el cuerpo encendido asomando a la derecha. Con el interruptor de anatomía apagado la portada igual existe, y esta tarjeta no (la ruta `tu-cuerpo` no se registra). -->
       <button
@@ -47,28 +56,6 @@
           <span class="guia-home__cta">Explorar</span>
         </span>
       </button>
-
-      <!-- El comienzo (fase 222.1, DP-7): las siete secciones, para cualquier alumno. Sin la VI si Tus músculos está apagado. -->
-      <section class="guia-home__card guia-home__card--comienzo">
-        <div class="guia-home__in guia-home__in--comienzo">
-          <span class="guia-home__kicker">{{ COMIENZO_ORACULO_COPY.kicker }}</span>
-          <h2 class="guia-home__ttl">{{ COMIENZO_ORACULO_COPY.title }}</h2>
-          <p class="guia-home__txt">{{ COMIENZO_ORACULO_COPY.txt }}</p>
-          <ul class="guia-home__list">
-            <li v-for="section in comienzoSections" :key="section.key" class="guia-home__li">
-              <button
-                type="button"
-                class="guia-home__row"
-                :aria-label="section.title"
-                @click="abrirSeccion(section)"
-              >
-                <span class="guia-home__roman" aria-hidden="true">{{ section.roman }}</span>
-                <span class="guia-home__row-ttl">{{ section.title }}</span>
-              </button>
-            </li>
-          </ul>
-        </div>
-      </section>
     </div>
   </q-page>
 </template>
@@ -77,11 +64,14 @@
 /**
  * Fase 220: esta página es la portada de Oráculo (conserva el nombre de archivo y la ruta
  * `guia-inicio`, DP-2 y DP-21). Existe siempre, con o sin ANATOMIA_ALUMNOS_ENABLED (DP-6): apagado
- * solo se oculta la tarjeta "Tus músculos". Orden fijo para todos (D-08): tarjeta de planes,
- * "Empezá acá", "Tus músculos" y, desde la fase 222.1 (DP-7), "El comienzo" (las siete secciones). Sin título visible (D-22): el `<h1>` queda solo para lector de pantalla.
+ * solo se oculta la tarjeta "Tus músculos". Orden fijo para todos (D-08): tarjeta de planes, "El método" y
+ * "Tus músculos". Sin título visible (D-22): el `<h1>` queda solo para lector de pantalla.
  *
- * Fase 200 D12 (sketch 020 "Síntesis"): las dos tarjetas de hoy. D13: "Ver la guía" va a la ruta
- * `guia`, que sigue siendo las historias de siempre.
+ * Fase 222.1-11 (UAT del sketch 054): la guía es UNA sola. "El método" (antes "Empezá acá") lleva el índice de los
+ * siete capítulos (cada fila abre solo ese capítulo) y el botón "Ver la guía completa", que va a la ruta `guia`
+ * sin `?seccion=` y abre la guía entera desde la portada. Ya no hay una cuarta tarjeta suelta.
+ *
+ * Fase 200 D12 (sketch 020 "Síntesis"): las dos tarjetas de hoy. D13: el botón va a la ruta `guia`.
  *
  * Esta página carga el resumen del plan, arma el modelo y navega; la tarjeta solo dibuja. Nunca marca
  * el plan como "visto" (D-13): eso lo hace Planes al abrirse.
@@ -93,7 +83,7 @@ import NoveltyDot from 'src/components/NoveltyDot.vue'
 import OraculoPlanCard from 'src/modules/plan/components/OraculoPlanCard.vue'
 import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
 import { ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
-import { COMIENZO_ORACULO_COPY } from 'src/modules/guia/comienzo-content'
+import { COMIENZO_METODO_COPY } from 'src/modules/guia/comienzo-content'
 import { comienzoOraculoSections, type ComienzoSection } from 'src/modules/guia/comienzo-sections'
 import { NOCHE_GRADIENT, sceneBackgroundStyle } from 'src/constants/sceneVeil'
 import { branchToday } from 'src/modules/plan/utils/branch-today'
@@ -111,7 +101,7 @@ const planSummaryStore = usePlanSummaryStore()
 // Sin el interruptor, la ruta `tu-cuerpo` no existe: la tarjeta tampoco.
 const showTusMusculos = ANATOMIA_ALUMNOS_ENABLED
 
-// Fase 222.1 (DP-7): las secciones de El comienzo. La portada solo navega: nunca marca nada (eso lo hace
+// Fase 222.1 (DP-7): los capítulos del índice de "El método". La portada solo navega: nunca marca nada (eso lo hace
 // el visor al llegar a la última lámina, o la ficha de Tus músculos).
 const comienzoSections = comienzoOraculoSections(ANATOMIA_ALUMNOS_ENABLED)
 
@@ -220,16 +210,8 @@ function abrirSeccion(section: ComienzoSection): void {
 }
 
 // El hub crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su contenido:
-// con poco alto la página scrollea con el scroll normal de `q-page` (DP-11). Las dos tarjetas de hoy
-// se reparten lo que sobra por partes iguales (flex 1 con base 0) y miden al menos 248.
-.guia-home__hub {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
-}
-
+// con poco alto la página scrollea con el scroll normal de `q-page` (DP-11). "Tus músculos" se queda con lo que
+// sobra (flex 1 con base 0, al menos 248); la tarjeta "El método" mide lo que mide su índice.
 // `display: flex` en columna + `flex: 1 1 auto` en `__in` (DP-31): cuando el alto de la tarjeta sale del
 // mínimo (248) y no de un alto definido, `height: 100%` no se resuelve y el botón dejaría de quedar
 // pegado abajo. Sin cambio de aspecto buscado.
@@ -258,10 +240,13 @@ function abrirSeccion(section: ComienzoSection): void {
 }
 
 .guia-home__card--guia {
+  flex: 0 0 auto;
   border-color: $pd-surface;
   background-color: $pd-surface;
   color: $pd-cream;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  // No es un botón entero: cada fila y el botón de abajo lo son.
+  cursor: default;
 }
 
 .guia-home__in {
@@ -326,7 +311,7 @@ function abrirSeccion(section: ComienzoSection): void {
   min-height: 8px;
 }
 
-// Botón lleno del rework (el de la card de hoy): es un span porque toda la card es el botón.
+// Botón lleno del rework (el de la card de hoy): "Ver la guía completa", debajo del índice.
 .guia-home__cta {
   @include pd-cta(46px);
   display: inline-flex;
@@ -337,14 +322,13 @@ function abrirSeccion(section: ComienzoSection): void {
   flex: none;
 }
 
-// El comienzo (DP-7): tarjeta clara con la lista de las siete secciones. No es un botón entero: cada fila lo es.
-.guia-home__card--comienzo {
-  flex: 0 0 auto;
-  cursor: default;
-}
-
-.guia-home__in--comienzo {
+// La tarjeta "El método" crece con su índice: el alto no sale de la pantalla.
+.guia-home__in--guia {
   height: auto;
+
+  .guia-home__cta {
+    margin-top: 16px;
+  }
 }
 
 // h2 y p sin los márgenes del navegador: el ritmo lo ponen `__ttl` y `__txt`.
@@ -353,6 +337,7 @@ p.guia-home__txt {
   margin-bottom: 0;
 }
 
+// Índice I a VII sobre el fondo oscuro: filas en crema (contraste AA), separadas por una línea suave.
 .guia-home__list {
   display: flex;
   flex-direction: column;
@@ -362,7 +347,7 @@ p.guia-home__txt {
 }
 
 .guia-home__li + .guia-home__li {
-  border-top: 1px solid $pd-light-line;
+  border-top: 1px solid rgba($pd-cream, 0.18);
 }
 
 .guia-home__row {
@@ -374,7 +359,7 @@ p.guia-home__txt {
   padding: 6px 0;
   border: 0;
   background: transparent;
-  color: $pd-ink;
+  color: $pd-cream;
   font-family: 'Geologica', sans-serif;
   font-size: 15px;
   text-align: left;
@@ -382,7 +367,7 @@ p.guia-home__txt {
   -webkit-tap-highlight-color: transparent;
 
   &:focus-visible {
-    outline: 2px solid $pd-terra-ink;
+    outline: 2px solid $pd-cream-2;
     outline-offset: 2px;
   }
 }
@@ -394,7 +379,7 @@ p.guia-home__txt {
   font-weight: 700;
   font-size: 15px;
   letter-spacing: 0.04em;
-  color: $pd-terra-ink;
+  color: $pd-cream-2;
 }
 
 .guia-home__row-ttl {

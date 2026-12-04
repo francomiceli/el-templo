@@ -45,17 +45,20 @@ function bodyAfter(text: string, head: string): string {
 }
 
 describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
-  it('D-08 y DP-7: tarjeta de planes, "Empezá acá", "Tus músculos" y "El comienzo", en ese orden (el h1 va primero, para lector de pantalla)', () => {
+  it('D-08 y 222.1-11: tarjeta de planes, "El método" y "Tus músculos", en ese orden, y ninguna cuarta tarjeta (el h1 va primero, para lector de pantalla)', () => {
     const pos = [
       TEMPLATE.indexOf('<h1'),
       TEMPLATE.indexOf('<OraculoPlanCard'),
       TEMPLATE.indexOf('guia-home__card--guia'),
       TEMPLATE.indexOf('guia-home__card--cuerpo'),
-      TEMPLATE.indexOf('guia-home__card--comienzo'),
     ]
     for (const p of pos) expect(p).toBeGreaterThanOrEqual(0)
     expect(pos).toEqual([...pos].sort((a, b) => a - b))
-    expect(new Set(pos).size).toBe(5)
+    expect(new Set(pos).size).toBe(4)
+    // La tarjeta suelta de "El comienzo" se eliminó: la guía es una sola.
+    expect(TEMPLATE).not.toContain('guia-home__card--comienzo')
+    expect(STYLE).not.toContain('guia-home__card--comienzo')
+    expect(TEMPLATE.match(/guia-home__card /g) ?? []).toHaveLength(2)
   })
 
   it('D-22: la pantalla no muestra título: un solo <h1>, solo para lector de pantalla, con la constante', () => {
@@ -89,12 +92,8 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     expect(sr).not.toContain('visibility: hidden')
   })
 
-  it('D-07: las dos tarjetas de hoy conservan sus textos', () => {
+  it('D-07: "Tus músculos" conserva sus textos', () => {
     for (const text of [
-      'Empezá acá',
-      'Cómo es entrenar en El Templo',
-      'Tu semana, las clases, los niveles. 7 historias cortas.',
-      'Ver la guía',
       'Tus músculos',
       'Qué trabaja cada ejercicio',
       'Tocá un músculo: qué hace y en qué ejercicios lo usás.',
@@ -125,17 +124,56 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     expect(TEMPLATE.slice(cuerpoStart, cuerpoEnd)).not.toContain('NoveltyDot')
   })
 
-  it('DP-7: la tarjeta de El comienzo usa el archivo de datos y las secciones que corresponden al interruptor', () => {
-    const card = openingTag(TEMPLATE, 'guia-home__card--comienzo')
+  it('222.1-11: "El método" es una <section> (no un botón entero) y sus textos salen del archivo de datos', () => {
+    const card = openingTag(TEMPLATE, 'guia-home__card--guia')
     expect(card).toContain('<section')
+    expect(card).not.toContain('<button')
     expect(card).not.toContain('v-if')
-    // Los textos salen de COMIENZO_ORACULO_COPY, no de la plantilla.
-    for (const key of ['kicker', 'title', 'txt']) {
-      expect(FLAT, key).toContain(`{{ COMIENZO_ORACULO_COPY.${key} }}`)
+    expect(card).not.toContain('@click')
+    // Los textos salen de COMIENZO_METODO_COPY, no de la plantilla.
+    for (const key of ['kicker', 'title', 'txt', 'cta']) {
+      expect(FLAT, key).toContain(`{{ COMIENZO_METODO_COPY.${key} }}`)
+    }
+    for (const literal of [
+      'El método',
+      'Siete capítulos cortos',
+      'Ver la guía completa',
+      'Cómo es entrenar en El Templo',
+      'Empezá acá',
+      'El comienzo',
+    ]) {
+      expect(TEMPLATE, literal).not.toContain(literal)
     }
     expect(SCRIPT).toMatch(
-      /import \{ COMIENZO_ORACULO_COPY \} from 'src\/modules\/guia\/comienzo-content'/,
+      /import \{ COMIENZO_METODO_COPY \} from 'src\/modules\/guia\/comienzo-content'/,
     )
+    expect(SCRIPT).not.toContain('COMIENZO_ORACULO_COPY')
+  })
+
+  it('222.1-11: el índice vive DENTRO de la tarjeta oscura y sin botones anidados', () => {
+    const start = TEMPLATE.indexOf('<section')
+    const end = TEMPLATE.indexOf('</section>', start)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const card = TEMPLATE.slice(start, end)
+    expect(card).toContain('guia-home__card--guia')
+    expect(card).toContain('guia-home__list')
+    expect(card).toContain('v-for="section in comienzoSections"')
+    // El botón final abre la guía completa, y es el único que lo hace.
+    const cta = openingTag(card, 'guia-home__cta')
+    expect(cta).toContain('<button')
+    expect(cta).toContain('type="button"')
+    expect(cta).toContain('@click="abrirHistorias"')
+    // Ningún <button> contiene a otro: cada apertura se cierra antes de que abra la siguiente.
+    const tags = [...TEMPLATE.matchAll(/<(\/?)button\b/g)].map((m) => (m[1] ? -1 : 1))
+    let depth = 0
+    for (const t of tags) {
+      depth += t
+      expect(depth).toBeGreaterThanOrEqual(0)
+      expect(depth).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('222.1-11: las filas del índice abren su capítulo y la VI solo está con el interruptor de anatomía', () => {
     expect(SCRIPT).toMatch(
       /const comienzoSections\s*=\s*comienzoOraculoSections\(ANATOMIA_ALUMNOS_ENABLED\)/,
     )
@@ -160,7 +198,7 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
   it('DP-7: las filas miden al menos 44 px y el texto no lleva los títulos escritos a mano', () => {
     const row = bodyAfter(STYLE, '.guia-home__row {')
     expect(row).toMatch(/min-height:\s*(4[4-9]|[5-9]\d)px/)
-    for (const title of ['Tu app', 'Las rutas', 'Los formatos', 'El Aura']) {
+    for (const title of ['Tu app', 'Niveles y rutas', 'Los formatos', 'El Aura']) {
       expect(TEMPLATE, title).not.toContain(title)
     }
   })
@@ -202,8 +240,10 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     expect(mounted).toContain('ensureMemberState(')
 
     expect(bodyAfter(SCRIPT, 'function abrirPlanes')).toContain("router.push({ name: 'planes' })")
-    // D-03: "Ver la guía" abre las historias, no la portada.
-    expect(bodyAfter(SCRIPT, 'function abrirHistorias')).toContain("router.push({ name: 'guia' })")
+    // D-03 y 222.1-11: "Ver la guía completa" abre la guía entera desde la portada (sin `?seccion=` ni `?slide=`).
+    const historias = bodyAfter(SCRIPT, 'function abrirHistorias')
+    expect(historias).toContain("router.push({ name: 'guia' })")
+    expect(historias).not.toContain('query')
   })
 
   it('DP-7: la página no conoce el aspecto de la tarjeta de planes', () => {

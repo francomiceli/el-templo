@@ -27,6 +27,11 @@
  * Revisión de la fase 221 (2026-12-01): punto Ágora en "Todo en tu bolsillo", antes de Oráculo (Propuesta 21,
  * [BORRADOR]).
  *
+ * Revisión 222.1-11 (2026-12-04): estas siete láminas ya no son "la guía": son la materia prima de la guía
+ * única ("Tu camino empieza acá"), que `comienzo-sections.ts` arma en `GUIA_COMPLETA` mezclándolas con las
+ * de los siete capítulos. Los ids no cambian (`?slide=<id>` desde Entrenar sigue funcionando). Este archivo
+ * conserva las láminas; solo cambió la viñeta "Dar el presente" (el botón se llama Marcar asistencia).
+ *
  * Revisión 2026-10-23 (sketch 023): las slides de día llevan el texto en un panel blanco centrado
  * (lo resuelve `GuiaPage.vue` según `theme`) y todas muestran la pista "Tocá para seguir" abajo.
  */
@@ -61,6 +66,11 @@ interface SlideBase {
   footnote?: string
   /** Pista al pie para que se entienda que tocando se pasa a la siguiente. */
   tapHint?: string
+  /**
+   * Fase 222.1-11: la lámina solo se ve al abrir su capítulo suelto (`?seccion=`) y NO entra en la guía
+   * completa. Es el caso de la última lámina del capítulo I, que habla del ritmo de la tarjeta de Mi Templo.
+   */
+  soloCapitulo?: boolean
 }
 
 export interface TextSlide extends SlideBase {
@@ -208,7 +218,7 @@ export const EMPEZA_ACA_SLIDES: EmpezaAcaSlide[] = [
       },
       {
         bold: 'Dar el presente',
-        rest: ' — al llegar, escaneá el QR de la entrada de tu sede con el botón ▣ de Mi Templo.',
+        rest: ' — al llegar, escaneá el QR de la entrada de tu sede con el botón Marcar asistencia de Mi Templo.',
       },
       {
         bold: 'Entrenar',

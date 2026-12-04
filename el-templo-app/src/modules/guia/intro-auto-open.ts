@@ -1,5 +1,6 @@
 /**
  * Fase 220 (D-03, D-04): decisión pura de la apertura automática de las historias de "Empezá acá".
+ * Desde 222.1-11 la ruta `guia` es la guía completa ("Tu camino empieza acá"): la lógica no cambió.
  * Antes vivía dentro del `watch` de `MainLayout.vue`, que no se puede montar en un test.
  *
  * Qué significa cada resultado para quien la llama:

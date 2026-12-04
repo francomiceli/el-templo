@@ -5,6 +5,7 @@ import {
   COMIENZO_MUSCULOS_SECTION,
   COMIENZO_ROMANS,
   COMIENZO_SECTIONS,
+  GUIA_COMPLETA,
   comienzoOraculoSections,
   comienzoReadAction,
   comienzoSection,
@@ -40,13 +41,33 @@ describe('comienzo-sections: las siete secciones', () => {
       expect(s.line).toBe(COMIENZO_STEP_TEXTS[s.number].line)
     }
     const iv = COMIENZO_SECTIONS[3]
-    expect(iv?.title).toBe('Las rutas')
-    expect(iv?.line).toBe('Siempre hay una versión del ejercicio que podés hacer.')
+    expect(iv?.title).toBe('Niveles y rutas')
+    expect(iv?.line).toBe('Cómo se sube de nivel y la versión de cada ejercicio para vos.')
   })
 
-  it('I, IV, V y VII son sus láminas nuevas', () => {
-    expect(COMIENZO_SECTIONS[0]?.target).toEqual({ kind: 'slides', slides: COMIENZO_SLIDES.tuApp })
-    expect(COMIENZO_SECTIONS[3]?.target).toEqual({ kind: 'slides', slides: COMIENZO_SLIDES.rutas })
+  it('I es la lámina `app` de "Empezá acá" (el mismo objeto) y las cinco de Tu app', () => {
+    const target = COMIENZO_SECTIONS[0]?.target
+    if (target?.kind !== 'slides') throw new Error('la I tiene que ser de láminas')
+    expect(target.slides).toHaveLength(6)
+    expect(target.slides[0]).toBe(empezaSlide('app'))
+    expect(target.slides.slice(1)).toEqual(COMIENZO_SLIDES.tuApp)
+  })
+
+  it('IV, Niveles y rutas: `niveles` y `avanzar` de "Empezá acá" (los mismos objetos) y las tres rutas', () => {
+    const target = COMIENZO_SECTIONS[3]?.target
+    if (target?.kind !== 'slides') throw new Error('la IV tiene que ser de láminas')
+    expect(target.slides.map((s) => s.id)).toEqual([
+      'niveles',
+      'avanzar',
+      'comienzo-rutas-familia',
+      'comienzo-rutas-version',
+      'comienzo-rutas-profe',
+    ])
+    expect(target.slides[0]).toBe(empezaSlide('niveles'))
+    expect(target.slides[1]).toBe(empezaSlide('avanzar'))
+  })
+
+  it('V y VII son sus láminas nuevas', () => {
     expect(COMIENZO_SECTIONS[4]?.target).toEqual({
       kind: 'slides',
       slides: COMIENZO_SLIDES.formatos,
@@ -151,5 +172,89 @@ describe('comienzo-sections: comienzoOraculoSections', () => {
     expect(list).toHaveLength(6)
     expect(list.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 7])
     expect(list.some((s) => s.number === COMIENZO_MUSCULOS_SECTION)).toBe(false)
+  })
+})
+
+describe('comienzo-sections: GUIA_COMPLETA, la guía única (222.1-11)', () => {
+  const ids = GUIA_COMPLETA.map((s) => s.id)
+
+  it('el orden: portada, los capítulos I a VII y el cierre', () => {
+    expect(ids).toEqual([
+      'bienvenida',
+      // I. Tu app (sin la cta del ritmo de la tarjeta)
+      'app',
+      'comienzo-app-reservar',
+      'comienzo-app-avisos',
+      'comienzo-app-qr',
+      'comienzo-app-registro',
+      // II. Cómo es una clase
+      'clase',
+      'comienzo-clase-porque',
+      // III. Tu semana
+      'semana',
+      'comienzo-semana-distinta',
+      // IV. Niveles y rutas
+      'niveles',
+      'avanzar',
+      'comienzo-rutas-familia',
+      'comienzo-rutas-version',
+      'comienzo-rutas-profe',
+      // V. Los formatos
+      'comienzo-formatos-regla',
+      'comienzo-formatos-lista',
+      'comienzo-formatos-bien',
+      // VI. Tus músculos: sin láminas, se saltea
+      // VII. El Aura y la comunidad
+      'comienzo-aura-energia',
+      'comienzo-aura-olimpo',
+      'comienzo-aura-encuentros',
+      'comienzo-aura-regalar',
+      'comienzo-aura-comunidad',
+      'cierre',
+    ])
+  })
+
+  it('los ids son únicos (`?slide=<id>` tiene una sola lámina a la que ir)', () => {
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('la portada y el cierre son los de "Empezá acá" (los mismos objetos)', () => {
+    expect(GUIA_COMPLETA[0]).toBe(empezaSlide('bienvenida'))
+    expect(GUIA_COMPLETA[GUIA_COMPLETA.length - 1]).toBe(empezaSlide('cierre'))
+  })
+
+  it('no incluye la cta del capítulo I ("Nos vemos en clase"), que sí sigue en el capítulo suelto', () => {
+    expect(ids).not.toContain('comienzo-app-listo')
+    const target = COMIENZO_SECTIONS[0]?.target
+    if (target?.kind !== 'slides') throw new Error('la I tiene que ser de láminas')
+    expect(target.slides.map((s) => s.id)).toContain('comienzo-app-listo')
+    expect(target.slides[target.slides.length - 1]?.type).toBe('cta')
+  })
+
+  it('todos los ids que usa Entrenar con `?slide=` existen en la guía completa', () => {
+    for (const id of ['clase', 'semana', 'niveles', 'avanzar', 'app']) expect(ids).toContain(id)
+  })
+
+  it('las únicas cta son las del medio (II y VII) y la del cierre, la última', () => {
+    const ctas = GUIA_COMPLETA.filter((s) => s.type === 'cta').map((s) => s.id)
+    expect(ctas).toEqual(['comienzo-clase-porque', 'comienzo-aura-comunidad', 'cierre'])
+    expect(GUIA_COMPLETA[GUIA_COMPLETA.length - 1]?.type).toBe('cta')
+  })
+
+  it('las cta del medio llevan la pista "Tocá para seguir" para poder pasarse tocando', () => {
+    for (const id of ['comienzo-clase-porque', 'comienzo-aura-comunidad']) {
+      expect(GUIA_COMPLETA.find((s) => s.id === id)?.tapHint).toBe('Tocá para seguir')
+    }
+  })
+
+  it('cada capítulo con láminas aparece completo y en orden (menos lo `soloCapitulo`)', () => {
+    let cursor = 1 // la portada va primero
+    for (const section of COMIENZO_SECTIONS) {
+      if (section.target.kind !== 'slides') continue
+      const expected = section.target.slides.filter((s) => !s.soloCapitulo).map((s) => s.id)
+      expect(ids.slice(cursor, cursor + expected.length)).toEqual(expected)
+      cursor += expected.length
+    }
+    expect(cursor).toBe(ids.length - 1) // y después el cierre
   })
 })

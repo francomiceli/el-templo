@@ -1,6 +1,10 @@
 /**
- * "El comienzo" (fase 222.1) — contenido de las siete secciones, de la tarjeta de Mi Templo y de la tarjeta
- * del Oráculo.
+ * "Tu camino empieza acá" (fase 222.1; internamente `comienzo`) — contenido de los siete capítulos, de la
+ * tarjeta de Mi Templo y de la tarjeta "El método" del Oráculo.
+ *
+ * Desde 222.1-11 la guía es UNA sola: los siete capítulos de acá, mezclados con las láminas de "Empezá acá"
+ * (`comienzo-sections.ts` arma la guía completa). Para el alumno el nombre "El comienzo" ya no existe: la
+ * tarjeta de Mi Templo se titula "Tu camino empieza acá" y el Oráculo muestra "El método".
  *
  * ARCHIVO DE DATOS ÚNICO (DP-1): todo el texto de El comienzo que ve el alumno vive acá. Ningún componente ni
  * util escribe un texto suelto. Corregir el texto después del UAT es editar SOLO este archivo (y el caso de
@@ -12,9 +16,9 @@
  *  - las fuentes entre corchetes del borrador no son texto de la lámina y no se copian;
  *  - los montos de Aura de la sección VII salen del espejo `AURA_AMOUNTS_UI`, atado a la API por un test.
  *
- * Las láminas de "Empezá acá" (`EMPEZA_ACA_SLIDES`) NO se tocan: las secciones II y III reusan `clase` y `semana`
- * por referencia (ver `comienzo-sections.ts`) y les suman las suyas. Los tipos de lámina son los de
- * `empeza-aca-content.ts`.
+ * Las láminas de "Empezá acá" (`EMPEZA_ACA_SLIDES`) no se copian: los capítulos las reusan por referencia
+ * (`app`, `clase`, `semana`, `niveles`, `avanzar`, ver `comienzo-sections.ts`) y les suman las suyas. Los tipos
+ * de lámina son los de `empeza-aca-content.ts`.
  */
 import type { ComienzoSectionNumber } from 'src/types/comienzo'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
@@ -30,7 +34,10 @@ export const COMIENZO_STEP_TEXTS: Readonly<
   1: { title: 'Tu app', line: 'Reservar, dar el presente y el registro del día.' },
   2: { title: 'Cómo es una clase', line: 'Una hora, cuatro bloques.' },
   3: { title: 'Tu semana', line: 'Por qué cada día y cada semana entrenás algo distinto.' },
-  4: { title: 'Las rutas', line: 'Siempre hay una versión del ejercicio que podés hacer.' },
+  4: {
+    title: 'Niveles y rutas',
+    line: 'Cómo se sube de nivel y la versión de cada ejercicio para vos.',
+  },
   5: { title: 'Los formatos', line: 'AMRAP, EMOM, Tabata: cómo se trabaja cada bloque.' },
   6: { title: 'Tus músculos', line: 'Qué trabaja cada ejercicio.' },
   7: {
@@ -40,13 +47,13 @@ export const COMIENZO_STEP_TEXTS: Readonly<
 }
 
 export const COMIENZO_SLIDES: {
-  /** I: Tu app (5 láminas). */
+  /** I: Tu app (5 láminas, a continuación de la lámina `app` de "Empezá acá"). La última es solo del capítulo suelto. */
   tuApp: readonly EmpezaAcaSlide[]
   /** II: la que sigue a la lámina `clase` de "Empezá acá". */
   claseCierre: EmpezaAcaSlide
   /** III: la que sigue a la lámina `semana` de "Empezá acá". */
   semanaDistinta: EmpezaAcaSlide
-  /** IV: Las rutas (3). */
+  /** IV: las rutas (3), a continuación de `niveles` y `avanzar` de "Empezá acá". */
   rutas: readonly EmpezaAcaSlide[]
   /** V: Los formatos (3). */
   formatos: readonly EmpezaAcaSlide[]
@@ -109,7 +116,9 @@ export const COMIENZO_SLIDES: {
       theme: 'noche',
       kicker: 'LISTO',
       title: 'Nos vemos en clase',
-      body: ['Con tu primera clase se abre el paso siguiente de El comienzo.'],
+      body: ['Con tu primera clase se abre el paso siguiente.'],
+      // Habla del ritmo de la tarjeta de Mi Templo: en la guía completa no va.
+      soloCapitulo: true,
       cta: { label: 'Reservá tu clase', routeName: 'reservas' },
     },
   ],
@@ -118,6 +127,8 @@ export const COMIENZO_SLIDES: {
     id: 'comienzo-clase-porque',
     type: 'cta',
     theme: 'noche',
+    // En la guía completa no es la última: se puede pasar tocando.
+    tapHint: TAP_HINT,
     kicker: 'CADA CLASE',
     title: 'Cada bloque tiene su porqué',
     body: ['En Entrenar, cada bloque tiene un ícono de ayuda que explica para qué sirve.'],
@@ -290,6 +301,8 @@ export const COMIENZO_SLIDES: {
       id: 'comienzo-aura-comunidad',
       type: 'cta',
       theme: 'noche',
+      // En la guía completa no es la última: se puede pasar tocando.
+      tapHint: TAP_HINT,
       kicker: 'LA COMUNIDAD',
       title: 'Entrenar juntos suma',
       cta: { label: 'Ir al Ágora', routeName: AGORA_ROUTE_NAME },
@@ -299,12 +312,12 @@ export const COMIENZO_SLIDES: {
 
 /** Textos de la tarjeta de Mi Templo (plan 08). El número de Aura llega por argumento: sale del servidor. */
 export const COMIENZO_CARD_COPY = {
-  header: 'El comienzo',
+  header: 'Tu camino empieza acá',
   subtitle: 'Conceptos para entrenar en El Templo',
   read: 'Leer',
   waiting: 'Se abre después de tu próxima clase.',
   auraWord: 'Aura',
-  loadingCard: 'Cargando El comienzo',
+  loadingCard: 'Cargando tu guía',
   finaleKicker: 'EL TEMPLO ESTÁ EN PIE',
   finaleTitle: 'Ya sabés lo básico',
   finaleTail: 'Todo queda en el Oráculo para volver a leer.',
@@ -324,11 +337,15 @@ export const COMIENZO_CARD_COPY = {
     done ? `Sumaste +${amount} de Aura` : `+${amount} de Aura al terminar`,
 } as const
 
-/** Tarjeta de El comienzo en la portada del Oráculo (plan 09). [BORRADOR]: el `txt` no está en el CONTENIDO. */
-export const COMIENZO_ORACULO_COPY = {
-  kicker: 'El comienzo',
-  title: 'Conceptos para entrenar en El Templo',
-  txt: 'Siete pasos cortos. Volvé a leerlos cuando quieras.',
+/**
+ * Tarjeta oscura "El método" de la portada del Oráculo (222.1-11): la guía única con su índice I a VII y el
+ * botón que abre la guía completa. [BORRADOR]: no está en el CONTENIDO.
+ */
+export const COMIENZO_METODO_COPY = {
+  kicker: 'El método',
+  title: 'Cómo es entrenar en El Templo',
+  txt: 'Siete capítulos cortos.',
+  cta: 'Ver la guía completa',
 } as const
 
 /** [BORRADOR] Botón del final de una sección sin botón propio en el visor (plan 07). No es del CONTENIDO. */

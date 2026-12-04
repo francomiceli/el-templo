@@ -111,27 +111,45 @@ describe('GuiaPage: modo sección de El comienzo (lectura del .vue)', () => {
     expect(block).toContain('route.query.seccion')
   })
 
-  it('(f) las láminas ya no son la constante de Empezá acá, pero Empezá acá sigue siendo el modo de siempre', () => {
+  it('(f) sin `?seccion=` se muestra la guía completa (GUIA_COMPLETA), ya no la lista de Empezá acá (222.1-11)', () => {
     expect(PAGE.script).not.toContain('const slides = EMPEZA_ACA_SLIDES')
     expect(PAGE.script).toMatch(/const slides = computed</)
-    expect(PAGE.script).toContain(': EMPEZA_ACA_SLIDES')
+    expect(PAGE.script).not.toContain('EMPEZA_ACA_SLIDES')
+    expect(PAGE.script).toMatch(
+      /import \{[^}]*GUIA_COMPLETA[^}]*\} from '..\/..\/guia\/comienzo-sections'/,
+    )
+    expect(PAGE.script).toContain(': GUIA_COMPLETA')
     expect(PAGE.script).toContain("target?.kind === 'slides' ? target.slides")
   })
 
-  it('(g) sectionEnd mira el modo sección, la última lámina y que no sea cta; la pista lo respeta', () => {
-    const def = PAGE.script
-      .slice(PAGE.script.indexOf('const sectionEnd = computed('))
-      .split('\n)')[0]
-    expect(def.replace(/\s+/g, ' ')).toContain(
-      "sectionMode.value && storyNav.isLast.value && currentSlide.value.type !== 'cta'",
+  it('(g) sectionEnd y canTapAdvance salen de las reglas puras de guia-tap; la pista las respeta', () => {
+    expect(PAGE.script).toMatch(/import \{[^}]*isSectionEnd[^}]*\} from '..\/..\/guia\/guia-tap'/)
+    const input = PAGE.script
+      .slice(PAGE.script.indexOf('const tapInput = computed('))
+      .split('\n}))')[0]
+      .replace(/\s+/g, ' ')
+    expect(input).toContain('sectionMode: sectionMode.value')
+    expect(input).toContain('isLast: storyNav.isLast.value')
+    expect(input).toContain('type: currentSlide.value.type')
+    expect(PAGE.script).toContain('const sectionEnd = computed(() => isSectionEnd(tapInput.value))')
+    expect(PAGE.script).toContain(
+      'const canTapAdvance = computed(() => canTapAdvanceRule(tapInput.value))',
     )
     const hint = openingTag(PAGE.template, 'guia-page__tap-hint')
-    expect(hint).toContain('v-if="currentSlide.tapHint && !sectionEnd"')
+    expect(hint).toContain('v-if="currentSlide.tapHint && canTapAdvance"')
   })
 
-  it('(h) el botón sr-only "Siguiente" no se dibuja al final de una sección', () => {
+  it('(h) el botón sr-only "Siguiente" se dibuja cuando se puede pasar tocando (una cta del medio incluida)', () => {
     const next = openingTag(PAGE.template, 'aria-label="Siguiente"')
-    expect(next).toContain('v-if="currentSlide.type !== \'cta\' && !sectionEnd"')
+    expect(next).toContain('v-if="canTapAdvance"')
+  })
+
+  it('(h2) los botones de una cta se dibujan siempre, también cuando la cta no es la última', () => {
+    const at = PAGE.template.indexOf(':label="currentSlide.cta.label"')
+    const wrapper = PAGE.template.slice(PAGE.template.lastIndexOf('<div ', at), at)
+    expect(wrapper).toContain(
+      '<div v-if="currentSlide.type === \'cta\'" class="guia-page__bottom">',
+    )
   })
 
   it('(i) el "Volver" sale de COMIENZO_VIEWER_COPY y solo se dibuja al final de una sección', () => {
@@ -161,9 +179,10 @@ describe('GuiaPage: modo sección de El comienzo (lectura del .vue)', () => {
     expect(body.indexOf('router.back()')).toBeLessThan(body.indexOf("name: 'guia-inicio'"))
   })
 
-  it('(k) tocar la escena y ArrowRight no avanzan al final de una sección; ArrowLeft sí retrocede', () => {
+  it('(k) tocar la escena avanza salvo en el fin de capítulo y en una cta última; ArrowRight no avanza al final de una sección; ArrowLeft sí retrocede', () => {
     const tap = functionBody(PAGE.script, 'onSceneTap').replace(/\s+/g, ' ')
-    expect(tap).toMatch(/currentSlide\.value\.type !== 'cta' && !sectionEnd\.value\) \{ goNext\(\)/)
+    expect(tap).toMatch(/else if \(canTapAdvance\.value\) \{ goNext\(\)/)
+    expect(tap).not.toContain("type !== 'cta'")
     expect(tap).toContain('goPrev()')
     const keys = functionBody(PAGE.script, 'onKeydown').replace(/\s+/g, ' ')
     expect(keys).toMatch(/'ArrowRight'\) \{ if \(!sectionEnd\.value\) goNext\(\)/)

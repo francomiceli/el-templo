@@ -87,7 +87,7 @@ describe('buildComienzoCardView: recién pagó (paso I listo)', () => {
   })
 
   it('encabezado y subtítulo (D-01)', () => {
-    expect(view.header).toBe('El comienzo')
+    expect(view.header).toBe('Tu camino empieza acá')
     expect(view.subtitle).toBe('Conceptos para entrenar en El Templo')
   })
 })
@@ -105,13 +105,13 @@ describe('buildComienzoCardView: paso IV listo', () => {
     ])
   })
 
-  it('el panel dice PASO IV y Las rutas', () => {
+  it('el panel dice PASO IV y Niveles y rutas', () => {
     const panel = buildComienzoCardView(PASO_IV)!.panel
     expect(panel.kind).toBe('listo')
     if (panel.kind !== 'listo') return
     expect(panel.step).toBe('PASO IV · DE VII')
     expect(panel.stepAria).toBe('Paso 4 de 7')
-    expect(panel.title).toBe('Las rutas')
+    expect(panel.title).toBe('Niveles y rutas')
     expect(panel.line).toBe(COMIENZO_STEP_TEXTS[4].line)
   })
 })
@@ -234,7 +234,7 @@ describe('buildComienzoCardView: estados defensivos', () => {
 })
 
 describe('COMIENZO_CARD_SKELETON_PX', () => {
-  it('270 px, medidos en la captura del sketch a 390 px', () => {
-    expect(COMIENZO_CARD_SKELETON_PX).toBe(270)
+  it('293 px: los 270 medidos en la captura del sketch a 390 px + 23 del encabezado nuevo (222.1-11)', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(293)
   })
 })

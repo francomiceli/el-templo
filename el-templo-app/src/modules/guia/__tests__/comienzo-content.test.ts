@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { EMPEZA_ACA_SLIDES, type EmpezaAcaSlide } from '../empeza-aca-content'
 import {
   COMIENZO_CARD_COPY,
-  COMIENZO_ORACULO_COPY,
+  COMIENZO_METODO_COPY,
   COMIENZO_SLIDES,
   COMIENZO_STEP_TEXTS,
   COMIENZO_VIEWER_COPY,
@@ -13,6 +13,9 @@ import {
 // se edita el archivo de datos y el caso correspondiente de acá.
 
 const FORBIDDEN = ['ran', 'king'].join('')
+
+// Las cta que en la guía completa quedan en el medio: se pasan tocando y por eso llevan la pista.
+const INTERMEDIATE_CTAS = new Set(['comienzo-clase-porque', 'comienzo-aura-comunidad'])
 
 const NEW_SLIDES: EmpezaAcaSlide[] = [
   ...COMIENZO_SLIDES.tuApp,
@@ -55,8 +58,8 @@ describe('comienzo-content: tabla "En la tarjeta"', () => {
         line: 'Por qué cada día y cada semana entrenás algo distinto.',
       },
       4: {
-        title: 'Las rutas',
-        line: 'Siempre hay una versión del ejercicio que podés hacer.',
+        title: 'Niveles y rutas',
+        line: 'Cómo se sube de nivel y la versión de cada ejercicio para vos.',
       },
       5: {
         title: 'Los formatos',
@@ -139,11 +142,18 @@ describe('comienzo-content: estructura de las láminas', () => {
     expect(slide.title).toBe(title)
   })
 
-  it('las láminas de texto llevan "Tocá para seguir" y las de cierre no llevan pista', () => {
+  it('las láminas de texto llevan "Tocá para seguir"; de las cta, solo las que no son la última de la guía completa', () => {
     for (const slide of NEW_SLIDES) {
       if (slide.type === 'text') expect(slide.tapHint).toBe('Tocá para seguir')
+      else if (INTERMEDIATE_CTAS.has(slide.id)) expect(slide.tapHint).toBe('Tocá para seguir')
       else expect(slide.tapHint).toBeUndefined()
     }
+  })
+
+  it('solo la última lámina del capítulo I (el ritmo de la tarjeta) es `soloCapitulo`', () => {
+    expect(NEW_SLIDES.filter((s) => s.soloCapitulo).map((s) => s.id)).toEqual([
+      'comienzo-app-listo',
+    ])
   })
 
   it('ninguna lámina lleva negritas de markdown, fuentes entre corchetes ni la palabra vedada', () => {
@@ -176,7 +186,7 @@ describe('comienzo-content: texto de las láminas, letra por letra', () => {
       'En Mi Templo vas a ver tres preguntas rápidas: cómo te sentís, si tenés alguna molestia y cómo dormiste.',
       'Respondelas antes de entrenar. Tus profes las ven en la lista de la clase y, si hace falta, te adaptan el trabajo.',
     ],
-    'comienzo-app-listo': ['Con tu primera clase se abre el paso siguiente de El comienzo.'],
+    'comienzo-app-listo': ['Con tu primera clase se abre el paso siguiente.'],
     'comienzo-clase-porque': [
       'En Entrenar, cada bloque tiene un ícono de ayuda que explica para qué sirve.',
     ],
@@ -275,6 +285,27 @@ describe('comienzo-content: texto de las láminas, letra por letra', () => {
   })
 })
 
+describe('comienzo-content: el nombre viejo ya no se ve (222.1-11)', () => {
+  it('ninguna lámina ni texto de la tarjeta o del Oráculo dice "El comienzo"', () => {
+    const copy = [
+      ...Object.values(COMIENZO_METODO_COPY),
+      COMIENZO_CARD_COPY.header,
+      COMIENZO_CARD_COPY.subtitle,
+      COMIENZO_CARD_COPY.loadingCard,
+      COMIENZO_CARD_COPY.finaleTail,
+      ...Object.values(COMIENZO_STEP_TEXTS).flatMap((t) => [t.title, t.line]),
+    ]
+    const slides = [...NEW_SLIDES, ...EMPEZA_ACA_SLIDES].flatMap((s) =>
+      s.type === 'blocks' || s.type === 'levels' ? [s.kicker, s.title] : allTexts(s),
+    )
+    for (const text of [...copy, ...slides]) expect(text).not.toMatch(/El comienzo/i)
+  })
+
+  it('la tarjeta de Mi Templo se titula "Tu camino empieza acá"', () => {
+    expect(COMIENZO_CARD_COPY.header).toBe('Tu camino empieza acá')
+  })
+})
+
 describe('comienzo-content: botones de las láminas de cierre', () => {
   it.each([
     ['comienzo-app-listo', 'Reservá tu clase', 'reservas'],
@@ -297,12 +328,12 @@ describe('comienzo-content: botones de las láminas de cierre', () => {
 describe('comienzo-content: textos de la tarjeta, del Oráculo y del visor', () => {
   it('textos fijos de la tarjeta', () => {
     expect(COMIENZO_CARD_COPY).toMatchObject({
-      header: 'El comienzo',
+      header: 'Tu camino empieza acá',
       subtitle: 'Conceptos para entrenar en El Templo',
       read: 'Leer',
       waiting: 'Se abre después de tu próxima clase.',
       auraWord: 'Aura',
-      loadingCard: 'Cargando El comienzo',
+      loadingCard: 'Cargando tu guía',
       finaleKicker: 'EL TEMPLO ESTÁ EN PIE',
       finaleTitle: 'Ya sabés lo básico',
       finaleTail: 'Todo queda en el Oráculo para volver a leer.',
@@ -327,11 +358,12 @@ describe('comienzo-content: textos de la tarjeta, del Oráculo y del visor', () 
     expect(COMIENZO_CARD_COPY.tagAria(35, true)).toBe('Sumaste +35 de Aura')
   })
 
-  it('tarjeta del Oráculo y botón del visor', () => {
-    expect(COMIENZO_ORACULO_COPY).toEqual({
-      kicker: 'El comienzo',
-      title: 'Conceptos para entrenar en El Templo',
-      txt: 'Siete pasos cortos. Volvé a leerlos cuando quieras.',
+  it('tarjeta "El método" del Oráculo y botón del visor', () => {
+    expect(COMIENZO_METODO_COPY).toEqual({
+      kicker: 'El método',
+      title: 'Cómo es entrenar en El Templo',
+      txt: 'Siete capítulos cortos.',
+      cta: 'Ver la guía completa',
     })
     expect(COMIENZO_VIEWER_COPY).toEqual({ back: 'Volver' })
   })
@@ -356,7 +388,7 @@ describe('comienzo-content: textos de la tarjeta, del Oráculo y del visor', () 
       COMIENZO_CARD_COPY.finaleAura(20),
       COMIENZO_CARD_COPY.tagAria(20, false),
       COMIENZO_CARD_COPY.tagAria(20, true),
-      ...Object.values(COMIENZO_ORACULO_COPY),
+      ...Object.values(COMIENZO_METODO_COPY),
       ...Object.values(COMIENZO_VIEWER_COPY),
       ...Object.values(COMIENZO_STEP_TEXTS).flatMap((t) => [t.title, t.line]),
     ]

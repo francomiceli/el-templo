@@ -133,7 +133,7 @@
           <!-- Pista "Tocá para seguir" (primer slide): no es un botón — el
                toque cae en la escena y avanza como cualquier otro. -->
           <div
-            v-if="currentSlide.tapHint && !sectionEnd"
+            v-if="currentSlide.tapHint && canTapAdvance"
             class="guia-page__bottom guia-page__tap-hint"
           >
             <span>{{ currentSlide.tapHint }}</span>
@@ -185,7 +185,7 @@
         @click.stop="goPrev"
       />
       <button
-        v-if="currentSlide.type !== 'cta' && !sectionEnd"
+        v-if="canTapAdvance"
         type="button"
         class="sr-only"
         aria-label="Siguiente"
@@ -197,7 +197,11 @@
 
 <script setup lang="ts">
 /**
- * Guía — historias de bienvenida ("Empezá acá")
+ * Guía — historias de bienvenida ("Empezá acá") y capítulos de "Tu camino empieza acá"
+ *
+ * Fase 222.1-11: la guía es UNA sola. Sin `?seccion=` se muestra la guía completa (`GUIA_COMPLETA` de
+ * `modules/guia/comienzo-sections.ts`: portada, los siete capítulos en orden y cierre); con `?seccion=` solo
+ * un capítulo. Las 7 láminas originales de "Empezá acá" siguen en `empeza-aca-content.ts` como materia prima.
  *
  * SPEC "La Guía pasa a ser las historias" (2026-09-24): entrar a la Guía
  * (tab del nav, `/training/guia`) muestra DIRECTAMENTE las historias — ya no
@@ -232,9 +236,10 @@ import { useStoryNavigation } from '../composables/useStoryNavigation'
 import SegmentedProgressBar from '../components/player/SegmentedProgressBar.vue'
 import { LEVEL_GREEK_MAP, LEVEL_DISPLAY_MAP } from '../level-display'
 import { getBlockCSSColor } from '../utils/blockColors'
-import { EMPEZA_ACA_SLIDES, type EmpezaAcaSlide } from '../../guia/empeza-aca-content'
+import type { EmpezaAcaSlide } from '../../guia/empeza-aca-content'
 import { useIntroStoriesApi } from '../../guia/composables/useIntroStoriesApi'
-import { comienzoSectionFromQuery } from '../../guia/comienzo-sections'
+import { GUIA_COMPLETA, comienzoSectionFromQuery } from '../../guia/comienzo-sections'
+import { canTapAdvance as canTapAdvanceRule, isSectionEnd } from '../../guia/guia-tap'
 import { COMIENZO_VIEWER_COPY } from '../../guia/comienzo-content'
 import { useComienzoStore } from 'src/stores/useComienzoStore'
 
@@ -244,18 +249,19 @@ const userStore = useUserStore()
 const introStoriesApi = useIntroStoriesApi()
 const comienzoStore = useComienzoStore()
 
-// Fase 222.1 (D-07, DP-6): modo sección. `?seccion=<clave>` abre SOLO las láminas de esa sección de
-// "El comienzo" (la clave la valida `comienzoSectionFromQuery`: cualquier otra cosa cae en "Empezá acá").
+// Fase 222.1 (D-07, DP-6): modo capítulo. `?seccion=<clave>` abre SOLO las láminas de ese capítulo de la guía
+// (la clave la valida `comienzoSectionFromQuery`: cualquier otra cosa cae en la guía completa). Sin `?seccion=`
+// se abre la guía completa (`GUIA_COMPLETA`: portada, los siete capítulos y el cierre, 222.1-11).
 // Al llegar a la última lámina se marca la sección como leída (el store solo postea si es la pendiente y
-// está abierta; el servidor rechaza cualquier otra). En este modo no se toca "Empezá acá": ni vista ni
-// terminada. La última lámina sin botón de la sección no es un callejón: lleva un "Volver" (texto de
+// está abierta; el servidor rechaza cualquier otra). En este modo no se toca la apertura de la guía completa:
+// ni vista ni terminada. La última lámina sin botón de la sección no es un callejón: lleva un "Volver" (texto de
 // `COMIENZO_VIEWER_COPY`) a la pantalla desde la que se abrió.
 const comienzoSection = computed(() => comienzoSectionFromQuery(route.query.seccion))
 const sectionMode = computed(() => comienzoSection.value !== null)
 
 const slides = computed<readonly EmpezaAcaSlide[]>(() => {
   const target = comienzoSection.value?.target
-  return target?.kind === 'slides' ? target.slides : EMPEZA_ACA_SLIDES
+  return target?.kind === 'slides' ? target.slides : GUIA_COMPLETA
 })
 const totalSlides = computed(() => slides.value.length)
 const storyNav = useStoryNavigation(totalSlides)
@@ -264,9 +270,17 @@ const isFirst = computed(() => storyNav.isFirst.value)
 const currentSlide = computed(() => slides.value[storyNav.currentIndex.value]!)
 
 // Última lámina de una sección sin botón propio (las de III, IV y V): sin "Tocá para seguir" ni "Siguiente".
-const sectionEnd = computed(
-  () => sectionMode.value && storyNav.isLast.value && currentSlide.value.type !== 'cta',
-)
+const tapInput = computed(() => ({
+  sectionMode: sectionMode.value,
+  isLast: storyNav.isLast.value,
+  type: currentSlide.value.type,
+}))
+const sectionEnd = computed(() => isSectionEnd(tapInput.value))
+
+// Si se puede pasar a la siguiente tocando (y mostrar "Tocá para seguir"). Una cta bloquea el avance SOLO si
+// es la última de lo que se está viendo (222.1-11): una cta del medio de la guía completa ("Ir a Entrenar", "Ir
+// al Ágora") se pasa tocando y sus botones siguen funcionando.
+const canTapAdvance = computed(() => canTapAdvanceRule(tapInput.value))
 
 // El título admite `\n` como salto de línea (p. ej. el cierre, en dos
 // líneas). Cada palabra lleva un índice global para que la animación
@@ -397,7 +411,7 @@ function onSceneTap(e: MouseEvent) {
   const rect = scene.getBoundingClientRect()
   if (e.clientX - rect.left < rect.width * 0.3) {
     goPrev()
-  } else if (currentSlide.value.type !== 'cta' && !sectionEnd.value) {
+  } else if (canTapAdvance.value) {
     goNext()
   }
 }

@@ -67,7 +67,16 @@ describe('ComienzoCard: todo el texto sale del modelo (D-01, DP-1)', () => {
   })
 
   it('no escribe a mano ninguna de las palabras de la tarjeta', () => {
-    for (const word of ['Leer', 'El comienzo', 'PASO', '+20', 'Aura', 'Sumaste', 'Paso ']) {
+    for (const word of [
+      'Leer',
+      'El comienzo',
+      'Tu camino empieza',
+      'PASO',
+      '+20',
+      'Aura',
+      'Sumaste',
+      'Paso ',
+    ]) {
       expect(CARD.template, word).not.toContain(word)
     }
   })
@@ -91,9 +100,9 @@ describe('ComienzoCard: todo el texto sale del modelo (D-01, DP-1)', () => {
     }
   })
 
-  it('el alto del esqueleto (270) vive en el util, no escrito en el .vue', () => {
-    expect(COMIENZO_CARD_SKELETON_PX).toBe(270)
-    expect(SOURCE).not.toContain('270')
+  it('el alto del esqueleto (293) vive en el util, no escrito en el .vue', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(293)
+    expect(SOURCE).not.toContain('293')
     expect(CARD.script).not.toContain('COMIENZO_CARD_SKELETON_PX')
   })
 })
@@ -182,6 +191,14 @@ describe('ComienzoCard: contraste del texto chico (WR-05)', () => {
   const alpha = Number(top[4])
   // Peor caso: la foto de fondo es blanca. El velo terracota se mezcla con ella por su opacidad.
   const worst = [1, 2, 3].map((i) => Number(top[i]) * alpha + 255 * (1 - alpha))
+
+  it('222.1-11: el encabezado mide 16 px y baja 20 px para quedar debajo de la etiqueta del Aura', () => {
+    const kick = styleBlock(CARD.style, '&__kick')
+    expect(kick).toMatch(/font-size:\s*16px;/)
+    expect(kick).toMatch(/margin:\s*20px 0 0;/)
+    // El subtítulo no cambia de tamaño.
+    expect(styleBlock(CARD.style, '&__subt')).toMatch(/font-size:\s*12\.5px;/)
+  })
 
   it('el subtítulo y el encabezado van en la crema clara, no en la crema 2', () => {
     expect(styleBlock(CARD.style, '&__subt')).toMatch(/color:\s*\$pd-cream;/)

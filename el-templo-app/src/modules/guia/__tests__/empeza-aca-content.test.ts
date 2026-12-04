@@ -59,6 +59,13 @@ describe('empeza-aca-content: historia "Todo en tu bolsillo" (propuesta 10)', ()
     ])
   })
 
+  it('"Dar el presente" nombra el botón Marcar asistencia, no el símbolo ▣ (222.1-11)', () => {
+    expect(bullets[1]?.rest).toBe(
+      ' — al llegar, escaneá el QR de la entrada de tu sede con el botón Marcar asistencia de Mi Templo.',
+    )
+    expect(bullets[1]?.rest).not.toContain('▣')
+  })
+
   it('son cinco puntos y ningún rótulo es "Planes" ni "Guía"', () => {
     expect(bullets).toHaveLength(5)
     for (const b of bullets) {

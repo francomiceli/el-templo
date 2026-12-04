@@ -143,13 +143,16 @@ $tag-ink: #5a4410;
   box-shadow: 0 8px 22px rgba(110, 60, 36, 0.28);
 
   // ── Encabezado ──
+  // 222.1-11: "Tu camino empieza acá" a 16 px (era 13 px). No cabe en una línea al lado de la etiqueta del Aura
+  // (a 360 px quedan unos 200 px libres y el texto mide ~250), así que baja 20 px: arranca justo debajo del borde
+  // de la etiqueta (31 px con la tilde de "terminado") y ocupa todo el ancho. El esqueleto sumó 23 px a su alto.
   &__kick {
-    margin: 0;
+    margin: 20px 0 0;
     font-family: 'Cinzel', serif;
     font-weight: 700;
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: $pd-cream;
   }
