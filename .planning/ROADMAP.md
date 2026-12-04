@@ -1646,4 +1646,45 @@ Plans:
 4. Las secciones nuevas (Tu app, Tu semana, Las rutas, Los formatos, El Aura y la comunidad) están en la Guía para cualquier alumno
 5. El día del lanzamiento la ven los nuevos y los que estén en sus primeros 30 días de paga
 
-**Plans:** sin planificar
+**Plans:** 10 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 222.1-01-PLAN.md — Datos de inicio del alumno extraídos de `facts.ts` a `member-start.ts` y reglas puras de El comienzo
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 222.1-02-PLAN.md — Migración 0377 (columnas en `member_profiles`, motivo `comienzo` del Aura, fecha de corte) y montos
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 222.1-03-PLAN.md — Servicio de El comienzo: estado, lectura con +20 en una transacción y cierre, con tests de integración
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 222.1-04-PLAN.md — Rutas `/members/comienzo/*`, límites, manifiesto de tenancy y tests HTTP
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 222.1-05-PLAN.md — Línea del profe "El comienzo N de 7" en los accionables de la 222
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 222.1-06-PLAN.md — Contenido de las secciones (archivo de datos único), secciones y store de la app
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 222.1-07-PLAN.md — Visor de la Guía por sección, la VI desde Tus músculos y la tarjeta del Oráculo
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 222.1-08-PLAN.md — Modelo de vista y tarjeta El comienzo (variante D del sketch 052) e ícono del +20
+
+**Wave 9** *(blocked on Wave 8 completion)*
+
+- [ ] 222.1-09-PLAN.md — La tarjeta en Mi Templo: slot con esqueleto, Leer y cierre del terminado
+
+**Wave 10** *(blocked on Wave 9 completion)*
+
+- [ ] 222.1-10-PLAN.md — Convivencia con Empezá acá en el layout, verificación final y `222.1-UAT.md`
