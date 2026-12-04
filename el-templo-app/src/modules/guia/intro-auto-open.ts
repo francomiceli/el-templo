@@ -10,11 +10,23 @@
  * - `'open'`: marcar el intento y navegar a {@link INTRO_AUTO_OPEN_ROUTE}.
  *
  * D-03: se abren las historias (`guia`), no la portada de Oráculo.
+ *
+ * Fase 222.1 (DP-8): quien tiene la tarjeta de El comienzo no recibe la apertura (el paso I la
+ * reemplaza); mientras no se sabe, espera; si la carga falló, todo sigue como antes.
  */
 import type { ConsentGate } from 'src/utils/community-consent-view'
+import type { ComienzoState } from 'src/types/comienzo'
 import { isIntroPending } from './new-member'
 
 export type IntroAutoOpenDecision = 'wait' | 'skip' | 'open'
+
+/**
+ * Qué se sabe de la tarjeta de El comienzo a la hora de decidir (fase 222.1, DP-8):
+ * - `'unknown'`: el estado todavía no llegó.
+ * - `'card'`: el alumno tiene la tarjeta.
+ * - `'none'`: no la tiene, o no se pudo saber (falla de carga: fail-open).
+ */
+export type ComienzoAutoOpenStatus = 'unknown' | 'card' | 'none'
 
 export interface IntroAutoOpenInput {
   profile: {
@@ -27,6 +39,22 @@ export interface IntroAutoOpenInput {
   alreadyChecked: boolean
   routeName: string | symbol | null | undefined
   now: Date
+  /** Fase 222.1 (DP-8): con `'card'` no se abre; con `'unknown'` se espera donde hoy se abriría. */
+  comienzo: ComienzoAutoOpenStatus
+}
+
+/**
+ * Traduce el estado del store de El comienzo al dato que necesita la decisión. No cargó → `'unknown'`;
+ * cargó con falla → `'none'` (fail-open); cargó y es elegible → `'card'`; si no → `'none'`.
+ */
+export function comienzoAutoOpenStatus(i: {
+  loaded: boolean
+  ok: boolean | null
+  state: ComienzoState | null
+}): ComienzoAutoOpenStatus {
+  if (!i.loaded) return 'unknown'
+  if (i.ok === false) return 'none'
+  return i.state?.eligible ? 'card' : 'none'
 }
 
 export const INTRO_AUTO_OPEN_ROUTE = { name: 'guia' } as const
@@ -41,6 +69,9 @@ export function decideIntroAutoOpen(input: IntroAutoOpenInput): IntroAutoOpenDec
     profile.onboardingCompleted &&
     input.routeName !== INTRO_AUTO_OPEN_ROUTE.name
   ) {
+    // Fase 222.1 (DP-8): solo acá, donde hoy se abriría, importa la tarjeta.
+    if (input.comienzo === 'unknown') return 'wait'
+    if (input.comienzo === 'card') return 'skip'
     return 'open'
   }
   return 'skip'
