@@ -4,7 +4,7 @@
          de error. Cada card reserva su lugar (esqueleto) o degrada sola; un fallo de stats solo se
          avisa con el toast de `fetchStats`.
          Orden fijo de la pila (fase 199, D-02):
-         card de hoy → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
+         card de hoy → El comienzo (fase 222.1) → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
          Tus sesiones (con la evaluación si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
     <div
       class="mi-templo__content"
@@ -20,6 +20,21 @@
         :gift="todayGift"
         @open-program="programSheetOpen = true"
         @open-gift="giftSheetOpen = true"
+      />
+
+      <!-- El comienzo (fase 222.1, D-01, DP-9): entre la card de hoy y el próximo encuentro. Reserva el lugar
+           con esqueleto solo si la última vez hubo tarjeta. Quien no es elegible o ya la cerró no ve nada,
+           ni esqueleto. "Leer" abre la sección que le toca (visor de la Guía, ficha de Tus músculos o marca). -->
+      <CardSkeleton
+        v-if="slots.comienzo === 'skeleton'"
+        :height="COMIENZO_CARD_SKELETON_PX"
+        :radius="20"
+        :label="COMIENZO_CARD_COPY.loadingCard"
+      />
+      <ComienzoCard
+        v-else-if="slots.comienzo === 'content' && comienzoView"
+        :model="comienzoView"
+        @read="onReadComienzo"
       />
 
       <!-- Próximo encuentro (fase 219, D-20): el más cercano que todavía no empezó, justo debajo de
@@ -198,7 +213,7 @@
 /**
  * MiTemplo page — personalized daily briefing ("Tu Dia").
  *
- * Una sola pantalla con gates (fase 199): card de hoy, Próximo encuentro, Novedades, Registro del día,
+ * Una sola pantalla con gates (fase 199): card de hoy, El comienzo (fase 222.1), Próximo encuentro, Novedades, Registro del día,
  * Patrocinadores, Tus sesiones (con evaluación si aplica), Para vos y la frase del día.
  */
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
@@ -211,7 +226,11 @@ import CheckInPanel from '../components/CheckInPanel.vue'
 import WeekStrip from '../components/WeekStrip.vue'
 import { CHECK_IN_QUESTIONS, type CheckInQuestionConfig, type CheckInQuestionType } from '../types'
 import { useUserStore, MEMBER_STATE_MAX_AGE_MS } from 'src/stores/useUserStore'
-import { FREE_BLOCKS_ENABLED, MEMBER_TREE_ENABLED } from 'src/config/featureFlags'
+import {
+  ANATOMIA_ALUMNOS_ENABLED,
+  FREE_BLOCKS_ENABLED,
+  MEMBER_TREE_ENABLED,
+} from 'src/config/featureFlags'
 import { useWeekData } from 'src/modules/training/composables/useWeekData'
 import { getRouteName } from 'src/modules/training/utils/routeNames'
 import { mainBlock } from 'src/modules/training/utils/blockMeta'
@@ -228,6 +247,7 @@ import ProgramCtaCard from 'src/modules/programs/components/ProgramCtaCard.vue'
 import PermissionBanner from '../components/PermissionBanner.vue'
 import NovedadesCard from '../components/NovedadesCard.vue'
 import EncuentroCard from '../components/EncuentroCard.vue'
+import ComienzoCard from '../components/ComienzoCard.vue'
 import SponsorsCarousel from '../components/SponsorsCarousel.vue'
 import SponsorSheet from '../components/SponsorSheet.vue'
 import MemberCard from '../components/MemberCard.vue'
@@ -238,9 +258,17 @@ import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useCardHadContentStore } from 'src/stores/useCardHadContentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
+import { useComienzoStore } from 'src/stores/useComienzoStore'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
+import {
+  COMIENZO_CARD_SKELETON_PX,
+  buildComienzoCardView,
+  comienzoCardVisible,
+} from 'src/utils/comienzo-view'
+import { COMIENZO_CARD_COPY } from 'src/modules/guia/comienzo-content'
+import { comienzoReadAction, comienzoSection } from 'src/modules/guia/comienzo-sections'
 import { useSponsorsStore, type Sponsor } from 'src/stores/useSponsorsStore'
 import { useNotificationStore } from 'src/stores/useNotificationStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
@@ -280,6 +308,7 @@ const userStore = useUserStore()
 const avisosStore = useAvisosStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
+const comienzoStore = useComienzoStore()
 const encuentroActions = useEncuentroActions()
 const sponsorsStore = useSponsorsStore()
 const cardFlags = useCardHadContentStore()
@@ -628,6 +657,12 @@ const slots = computed(() => {
       ok: novedadesStore.lastLoadOk,
       count: novedadesStore.novedades.length,
     },
+    // Fase 222.1: la tarjeta de El comienzo. Solo booleanos y un conteo (D-03).
+    comienzo: {
+      loaded: comienzoStore.loaded,
+      ok: comienzoStore.lastLoadOk,
+      count: comienzoCardVisible(comienzoStore.state) ? 1 : 0,
+    },
     // Fase 219: la tarjeta del próximo encuentro. Solo booleanos y un conteo (D-03).
     encuentro: {
       loaded: encuentrosStore.loaded,
@@ -658,6 +693,40 @@ const slots = computed(() => {
     hadContent: cardFlags.map,
   })
 })
+
+// Fase 222.1: lo que se dibuja sale de lo que manda el servidor (la app no decide qué sección está abierta).
+const comienzoView = computed(() => buildComienzoCardView(comienzoStore.state))
+
+/**
+ * "Leer" de la tarjeta de El comienzo (D-04, D-05, DP-6). Lee el estado al momento del toque y abre la sección
+ * pendiente: el visor de la Guía (`?seccion=<clave>`), la ficha de Tus músculos (la VI se marca al abrir una
+ * ficha) o, con la anatomía apagada, la marca de leída directa. Terminado (sin sección pendiente): no hace nada.
+ */
+function onReadComienzo(): void {
+  const state = comienzoStore.state
+  if (!state || !state.eligible || state.current === null) return
+  const section = comienzoSection(state.current)
+  if (!section) return
+  const action = comienzoReadAction(section.number, ANATOMIA_ALUMNOS_ENABLED)
+  if (action.kind === 'viewer') {
+    void router.push({ name: 'guia', query: { seccion: action.key } })
+  } else if (action.kind === 'route') {
+    void router.push({ name: 'tu-cuerpo' })
+  } else {
+    void comienzoStore.markReadIfCurrent(section.number)
+  }
+}
+
+// Fase 222.1 (DP-9): el estado terminado se ve una vez. Este flag se prende cuando la tarjeta terminada se
+// dibujó y nunca vuelve a false; al salir de Mi Templo se marca cerrado.
+let comienzoFinaleShown = false
+watch(
+  [() => slots.value.comienzo, () => comienzoView.value?.panel.kind],
+  ([slot, panel]) => {
+    if (slot === 'content' && panel === 'terminado') comienzoFinaleShown = true
+  },
+  { immediate: true },
+)
 
 // Fase 219: acciones de la tarjeta del próximo encuentro. Leen `encuentrosStore.next` al momento del
 // toque (no se capturan en la plantilla) para no actuar sobre un encuentro que cambió mientras tanto.
@@ -719,6 +788,9 @@ onMounted(() => {
   // Próximo encuentro (fase 219): fail-open y sin `await`. Sin encuentros o con la carga fallida la
   // tarjeta no aparece (el store deja `next` en null y se loguea).
   void encuentrosStore.load()
+  // Fase 222.1: fail-open. Con falla la tarjeta no aparece y la marca "tuvo contenido" no se pisa. El store
+  // comparte el pedido en vuelo, así que no choca con la carga del layout.
+  void comienzoStore.load()
   // Patrocinadores (D-20): fail-open; el feed ya viene filtrado por país y vigencia.
   void sponsorsStore.load()
   // Estiramiento post-clase (fase 213): fail-open y sin `await`. La card arranca en `none` (= como
@@ -747,6 +819,9 @@ onUnmounted(() => {
   disposed = true
   deadline.cleanup()
   encuentroActions.cleanup()
+  // Se ve una vez: al salir de Mi Templo después de verlo se marca cerrado. Si la app se cierra estando acá,
+  // se vuelve a ver la próxima vez (DP-9).
+  if (comienzoFinaleShown) void comienzoStore.markClosed()
 })
 </script>
 
