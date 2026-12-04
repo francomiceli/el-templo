@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 054 · Lo nuevo de la 222 y la 222.1, como quedó programado</title>
+<style>
+  /* Fuentes: las mismas de @fontsource y de Quasar (copias ya versionadas en el sketch 052) y las TTF de la Guía */
+  @font-face { font-family: 'Montserrat'; font-weight: 600; src: url(../052-el-comienzo/assets/fonts/montserrat-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(../052-el-comienzo/assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(../052-el-comienzo/assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(../052-el-comienzo/assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(../052-el-comienzo/assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(../052-el-comienzo/assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(../052-el-comienzo/assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Material Icons'; font-weight: 400; src: url(../052-el-comienzo/assets/fonts/material-icons.woff2) format('woff2'); }
+  @font-face { font-family: 'Nunito Sans'; font-weight: 400; src: url(../../../el-templo-app/src/assets/fonts/NunitoSans-Regular.ttf) format('truetype'); }
+  @font-face { font-family: 'Nunito Sans'; font-weight: 700; src: url(../../../el-templo-app/src/assets/fonts/NunitoSans-Bold.ttf) format('truetype'); }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-top: 112px; background: #d9d2c6; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; display: inline-block; white-space: nowrap; text-transform: none; letter-spacing: normal; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; vertical-align: middle; }
+
+  /* ───────── Índice y marco del sketch (no es diseño de la app) ───────── */
+  #nav { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #fff; border-bottom: 1px solid #d9cfc1; padding: 8px 16px; font: 12.5px system-ui, sans-serif; }
+  #nav .row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; }
+  #nav .row + .row { margin-top: 6px; }
+  #nav .lbl { font-weight: 700; color: #6b6459; min-width: 210px; }
+  #nav a { border: 1px solid #d9cfc1; background: #faf7f2; border-radius: 6px; padding: 4px 9px; font: 12px system-ui; color: #3d3732; text-decoration: none; }
+  #nav a.on { background: #3d3732; border-color: #3d3732; color: #fff; }
+  #stage { display: flex; justify-content: center; padding: 22px 14px 40px; }
+  .colx { display: flex; flex-direction: column; align-items: center; }
+  .colx > h3 { margin: 0 0 3px; font: 700 14px system-ui; text-align: center; color: #2c2318; }
+  .colx > p.sub { margin: 0 auto 14px; font: 12px/1.4 system-ui; color: #5f584d; text-align: center; max-width: 560px; }
+  .colx > p.sub code { font-size: 11px; background: rgba(0,0,0,.06); padding: 1px 4px; border-radius: 3px; }
+  body.cap { padding-top: 0; }
+  body.cap #nav { display: none; }
+  body.cap #stage { padding: 14px 14px 18px; justify-content: flex-start; }
+  body.cap *, body.cap *::before, body.cap *::after { animation: none !important; transition: none !important; }
+  .notes { max-width: 760px; margin: 0 auto 50px; padding: 0 16px; font: 13px/1.55 system-ui; color: #4a443b; }
+  body.cap .notes { display: none; }
+
+  /* Tokens reales de la app (_brand.scss y _premium-card.scss) */
+  :root {
+    --terra: #96593a; --cream: #f2ede5; --pd-cream: #f0e6d6; --cream-2: #e3c9a8; --cream-3: #c9bba6;
+    --btn-a: #a35f3c; --btn-b: #7e4529; --ink: #2c2318; --ink-2: #5f584d; --line: #e5dbcd; --surface: #2c2318;
+  }
+
+  /* ───────── Teléfono (390 px) ───────── */
+  .phone { --w: 390px; --h: 844px; --sb: 47px; --safe: 34px; position: relative; width: var(--w); height: var(--h); border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 10px #1d1a17, 0 20px 50px rgba(0,0,0,.25); background: var(--cream); display: flex; flex-direction: column; isolation: isolate; flex: none; font-size: 14px; line-height: 1.5; }
+  .phone.tall { height: auto; }
+  .sb { flex: none; height: var(--sb); display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 9px; background: #96593a; color: #fff; font: 600 15px system-ui, sans-serif; }
+  .sb .mi { font-size: 15px; margin-left: 4px; }
+  .appbar { flex: none; height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); color: #fff; z-index: 20; }
+  .appbar img.lg { width: 32px; height: 32px; } .appbar img.tt { height: 17px; } .appbar .grow { flex: 1; } .appbar .ib { width: 44px; height: 44px; display: grid; place-items: center; }
+  .pg { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .phone.tall .pg { overflow: visible; }
+  /* .app-bg de MainLayout.vue: la foto detrás de todo, casi velada */
+  .pg.bg::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(../../../el-templo-app/public/bars-open.webp) left center / cover no-repeat; filter: saturate(.3) sepia(.4) contrast(1.05); opacity: .08; }
+  .tb { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); box-shadow: 0 -2px 8px rgba(0,0,0,.2); z-index: 30; }
+  .tb span.t { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #f2ede5; font: 500 10px 'Geologica', sans-serif; }
+  .tb .ic { position: relative; z-index: 0; width: 26px; height: 26px; display: grid; place-items: center; }
+  .tb .ic img { width: 26px; height: 26px; opacity: .9; }
+  .tb .t.on { color: #fff; font-weight: 600; }
+  .tb .t.on .ic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 58px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.2); transform: translate(-50%, -50%); }
+  .safe { flex: none; height: var(--safe); background: linear-gradient(135deg, #7d5d42 0%, #96593a 100%); display: grid; place-items: center; }
+  .safe i { width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.75); }
+
+  /* ───────── Mi Templo: el resumen de lo que rodea a la tarjeta ───────── */
+  .mth { display: flex; align-items: center; gap: 12px; padding: 12px 16px 14px; background: linear-gradient(135deg, #96593a 0%, #b89b5e 100%); color: #fff; }
+  .mth .ph { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #a35f3c, #7e4529); box-shadow: 0 0 0 2px #f0d58f; font: 700 19px 'Montserrat', sans-serif; }
+  .mth h1 { margin: 0; font: 600 21px/1.2 'Montserrat', sans-serif; }
+  .mth .hs { margin: 1px 0 0; font-size: 12.5px; opacity: .92; }
+  .mth .chip { margin-left: auto; display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 10px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1px #d4b46a; color: #6a5217; font: 800 15px 'Montserrat', sans-serif; }
+  .mth .chip i { font-style: normal; color: #c9a227; }
+  .mt-content { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .dcard { position: relative; overflow: hidden; border-radius: 20px; background: linear-gradient(180deg, rgba(44,35,24,.72), rgba(44,35,24,.9)), url(../../../el-templo-app/public/bars-open.webp) center / cover; color: var(--pd-cream); padding: 16px 18px 14px; }
+  .dcard .tk { margin: 0; font: 700 12px/16px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #e3c9a8; }
+  .dcard h2 { margin: 4px 0 2px; font: 700 23px/1.15 'Montserrat', sans-serif; color: #f0e6d6; }
+  .dcard p { margin: 0; font-size: 13px; color: #e3c9a8; }
+  .enc { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 18px rgba(150,89,58,.1); padding: 12px 16px; }
+  .enc .t { font: 800 13px 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #96593a; }
+  .enc h3 { margin: 6px 0 0; font: 700 17px 'Montserrat', sans-serif; }
+  .enc p { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+
+  /* ══════════ ComienzoCard.vue (scoped SCSS pasado a CSS plano) ══════════ */
+  .comienzo-card { position: relative; overflow: hidden; padding: 14px 16px 16px; border-radius: 20px; color: #f0e6d6;
+    background: linear-gradient(180deg, rgba(140,80,50,.95), rgba(110,60,36,.96)), url(../../../el-templo-app/public/bars-open.webp) center / cover;
+    box-shadow: 0 8px 22px rgba(110,60,36,.28); }
+  .comienzo-card h2.comienzo-card__kick { margin: 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 13px; line-height: 1; letter-spacing: .16em; text-transform: uppercase; color: #f0e6d6; }
+  .comienzo-card__subt { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; color: #f0e6d6; }
+  .comienzo-card__tag { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 3px; padding: 7px 12px 8px 14px; border-bottom-left-radius: 14px; background: linear-gradient(135deg, #f6e5ad, #e3c063); color: #5a4410; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 15px; line-height: 1; box-shadow: inset 1px -1px 0 rgba(255,255,255,.6), -1px 1px 6px rgba(40,20,5,.35); }
+  .comienzo-card__tag .mi { font-size: 16px; }
+  .comienzo-card__tag small { margin-left: 3px; font-weight: 700; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+  .comienzo-card__arch { height: 2px; margin: 14px -2px 0; border-radius: 2px; background: rgba(240,230,214,.45); }
+  .comienzo-card__cols { display: flex; justify-content: space-between; gap: 5px; height: 74px; margin: 0; padding: 0 2px; list-style: none; }
+  .comienzo-card__col { display: flex; flex: 1; flex-direction: column; align-items: center; }
+  .comienzo-card__cap, .comienzo-card__base { display: block; width: 100%; height: 6px; border-radius: 1px; }
+  .comienzo-card__sh { position: relative; display: grid; flex: 1; place-items: center; width: 70%; background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgba(0,0,0,.1) 3px 4px); }
+  .comienzo-card__sh b { position: relative; z-index: 1; padding: 2px 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 10.5px; line-height: 1; letter-spacing: .02em; }
+  .comienzo-card__col--leida .comienzo-card__cap, .comienzo-card__col--leida .comienzo-card__base, .comienzo-card__col--leida .comienzo-card__sh { background-color: #f0e6d6; }
+  .comienzo-card__col--leida .comienzo-card__sh b { background: #f0e6d6; color: #7e4529; }
+  .comienzo-card__col--hoy .comienzo-card__cap, .comienzo-card__col--hoy .comienzo-card__base, .comienzo-card__col--hoy .comienzo-card__sh { background-color: #e9c96e; box-shadow: 0 0 10px rgba(240,213,143,.8); }
+  .comienzo-card__col--hoy .comienzo-card__sh b { background: #e9c96e; color: #4f3b06; font-size: 11.5px; }
+  .comienzo-card__col--falta .comienzo-card__cap, .comienzo-card__col--falta .comienzo-card__base, .comienzo-card__col--falta .comienzo-card__sh { background-color: transparent; background-image: none; outline: 1px dashed rgba(240,230,214,.4); outline-offset: -1px; }
+  .comienzo-card__col--falta .comienzo-card__sh b { color: rgba(240,230,214,.5); }
+  .comienzo-card__floor { height: 3px; margin: 0 -2px 14px; border-radius: 2px; background: rgba(240,230,214,.45); }
+  .comienzo-card__panel { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 14px; background: rgba(255,253,248,.96); color: #2c2318; }
+  .comienzo-card__panel--wait { background: rgba(255,253,248,.12); color: #f0e6d6; box-shadow: inset 0 0 0 1px rgba(240,230,214,.3); }
+  .comienzo-card__panel--wait .comienzo-card__step, .comienzo-card__panel--wait .comienzo-card__line { color: #e3c9a8; }
+  .comienzo-card__panel--wait .mi { flex: none; color: #e3c9a8; font-size: 26px; }
+  .comienzo-card__text { flex: 1 1 auto; min-width: 0; }
+  .comienzo-card__step { margin: 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 11px; letter-spacing: .12em; color: #96593a; }
+  .comienzo-card h3.comienzo-card__title { margin: 1px 0 0; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.2; }
+  .comienzo-card__line { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: #5f584d; }
+  .comienzo-card__line strong { font-weight: 700; }
+  /* pd-cta(44px): el destello reposa fuera del botón, así que no se dibuja */
+  .comienzo-card__cta { position: relative; overflow: hidden; flex: none; width: auto; min-height: 44px; margin-left: auto; padding: 0 14px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(126,69,41,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+
+  /* ══════════ GuiaPage.vue en modo sección (scoped SCSS pasado a CSS plano) ══════════ */
+  .guia-page { position: relative; display: flex; flex-direction: column; overflow: hidden; height: 100%; }
+  .guia-page--dia { color: #3d3732; } .guia-page--noche { color: #f2ede5; }
+  .guia-page__scene { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; background: url(../../../el-templo-app/public/bars-open.webp) center / cover no-repeat; }
+  .guia-page__veil { position: absolute; inset: 0; pointer-events: none; }
+  .guia-page__header { position: relative; padding-top: 8px; }
+  .story-progress { display: flex; gap: 3px; padding: 8px 12px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .story-progress__segment { flex: 1; height: 4px; border-radius: 2px; }
+  .story-progress--story-dark .story-progress__segment { background: rgba(242,237,229,.3); }
+  .story-progress--story-dark .story-progress__segment--done { background: rgba(242,237,229,.85); }
+  .story-progress--story-dark .story-progress__segment--active { background: #d4b896; box-shadow: 0 0 6px rgba(212,184,150,.7); }
+  .story-progress--story-light .story-progress__segment { background: rgba(61,55,50,.18); }
+  .story-progress--story-light .story-progress__segment--done { background: rgba(61,55,50,.5); }
+  .story-progress--story-light .story-progress__segment--active { background: #96593a; box-shadow: 0 0 6px rgba(150,89,58,.5); }
+  .guia-page__content { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 24px 20px; max-width: 480px; width: 100%; margin: 0 auto; overflow-y: auto; }
+  .guia-page__panel { display: contents; }
+  .guia-page--dia .guia-page__panel { display: flex; flex-direction: column; width: 100%; max-width: 340px; margin: auto; padding: 22px 20px 16px; border-radius: 20px; background: #fff; box-shadow: 0 12px 30px rgba(44,35,24,.18); }
+  .guia-page--dia .guia-page__body { flex: none; justify-content: flex-start; }
+  .guia-page--dia .story-slide__title { font-size: clamp(24px, 7vw, 28px); margin-bottom: 16px; text-shadow: none; }
+  .guia-page__top { flex-shrink: 0; text-align: left; }
+  .guia-page__body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; gap: 4px; }
+  .guia-page__bottom { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; }
+  .story-slide__kicker { font-family: 'Nunito Sans', sans-serif; font-size: clamp(11px, 2.6vw, 13px); font-weight: 700; letter-spacing: .28em; text-transform: uppercase; margin: 0 0 10px; }
+  .guia-page--noche .story-slide__kicker { color: #d4b896; } .guia-page--dia .story-slide__kicker { color: #6f3f25; }
+  .story-slide__title { font-family: 'Cinzel', serif; font-size: clamp(26px, 7.5vw, 38px); font-weight: 700; letter-spacing: .02em; line-height: 1.2; margin: 0 0 18px; }
+  .guia-page--noche .story-slide__title { text-shadow: 0 0 .6rem rgba(20,18,16,.7), 0 0 1.4rem rgba(20,18,16,.5); }
+  .story-slide__word { display: inline-block; }
+  .story-slide__paragraph { font-family: 'Nunito Sans', sans-serif; font-size: clamp(16px, 4vw, 18px); line-height: 1.5; margin: 0 0 14px; }
+  .guia-page--noche .story-slide__paragraph { color: #f2ede5; } .guia-page--dia .story-slide__paragraph { color: #3d3732; }
+  /* q-btn unelevated no-caps con la clase .story-cta */
+  .story-cta { display: inline-flex; align-items: center; justify-content: center; border: 0; font-family: 'Nunito Sans', sans-serif; font-weight: 700; font-size: 19px; line-height: 1.715em; border-radius: 26px; padding: 12px 32px; min-height: 2.572em; background: #96593a; color: #f2ede5; text-transform: none; }
+  .guia-page__tap-hint { flex-direction: row; align-items: center; justify-content: center; gap: 2px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; width: fit-content; margin: 20px auto 14px; padding: 6px 12px; border-radius: 999px; background: #2c2318; color: #f0e6d6; }
+  .guia-page__tap-hint .mi { font-size: 20px; letter-spacing: normal; }
+
+  /* ══════════ GuiaHomePage.vue (El Oráculo) ══════════ */
+  .guia-home { display: flex; flex-direction: column; }
+  .guia-home__hub { display: flex; flex: 1 0 auto; flex-direction: column; gap: 12px; padding: 14px; }
+  .guia-home__card { position: relative; display: flex; flex: 1 1 0; flex-direction: column; width: 100%; min-height: 248px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #fff; color: var(--ink); text-align: left; box-shadow: 0 6px 18px rgba(150,89,58,.08); }
+  .guia-home__card--guia { border-color: #2c2318; background-color: #2c2318; background-image: linear-gradient(180deg, rgba(20,18,16,.87) 0%, rgba(20,18,16,.78) 42%, rgba(26,23,20,.55) 68%, rgba(33,30,27,.4) 100%), url(../../../el-templo-app/public/bars-open.webp); background-size: cover; background-position: center; background-repeat: no-repeat; color: #f0e6d6; box-shadow: 0 10px 26px rgba(0,0,0,.22); }
+  .guia-home__in { position: relative; z-index: 2; display: flex; flex: 1 1 auto; flex-direction: column; height: 100%; padding: 20px 18px 18px; }
+  .guia-home__in--cuerpo { max-width: 58%; }
+  .guia-home__kicker { display: block; margin: 0; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #96593a; }
+  .guia-home__kicker--dark { color: #e3c9a8; }
+  .guia-home__ttl { display: -webkit-box; margin: 6px 0 0; overflow: hidden; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2; letter-spacing: -.01em; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .guia-home__txt { display: -webkit-box; margin: 8px 0 0; overflow: hidden; font-family: 'Geologica', sans-serif; font-size: 14.5px; line-height: 1.45; color: #5f584d; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .guia-home__txt--dark { color: #c9bba6; }
+  .guia-home__grow { flex: 1; min-height: 8px; }
+  .guia-home__cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; align-self: flex-start; justify-content: center; flex: none; min-height: 46px; padding: 0 20px; border-radius: 10px; background: linear-gradient(135deg, #a35f3c, #7e4529); color: #fff; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(126,69,41,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+  .guia-home__card--comienzo { flex: 0 0 auto; }
+  .guia-home__in--comienzo { height: auto; }
+  .guia-home__list { display: flex; flex-direction: column; margin: 12px 0 0; padding: 0; list-style: none; }
+  .guia-home__li + .guia-home__li { border-top: 1px solid var(--line); }
+  .guia-home__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: transparent; color: var(--ink); font-family: 'Geologica', sans-serif; font-size: 15px; text-align: left; }
+  .guia-home__roman { flex: none; min-width: 34px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; letter-spacing: .04em; color: #96593a; }
+  .guia-home__row-ttl { flex: 1; min-width: 0; }
+  .guia-home__fig { position: absolute; top: 14px; right: -30px; z-index: 1; pointer-events: none; }
+  .guia-home__fig svg { display: block; overflow: visible; }
+  /* TuPlanCard.vue en tono terracota, dentro de OraculoPlanCard.vue */
+  .tp-frame { position: relative; box-sizing: border-box; width: 100%; border-radius: 21px; padding: 1.5px; background: linear-gradient(115deg, #5e3620 0%, #c98a63 30%, #f6dcc0 45%, #c98a63 60%, #5e3620 100%); background-size: 250% 250%; background-position: 0% 50%; box-shadow: 0 10px 24px rgba(44,35,24,.2); flex: none; }
+  .tp-card { position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; border-radius: 20px; background: linear-gradient(135deg, #96593a 0%, #7e4529 100%); color: #fff; padding-bottom: 8px; display: block; }
+  .tp-line { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #e9bf9b, #fff2de, #e9bf9b, transparent); opacity: .9; }
+  .tp-kicker { margin: 0; padding: 18px 18px 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #f2ede5; }
+  .tp-tl { position: relative; z-index: 2; margin: 0; padding: 8px 18px 4px; list-style: none; }
+  .tp-node { position: relative; display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 10px 0 14px; }
+  .tp-mk { position: relative; z-index: 1; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; background: #f6ecdd; color: #7e4529; box-shadow: 0 0 0 4px rgba(255,244,228,.26); }
+  .tp-mk .mi { font-size: 10px; }
+  .tp-now-name { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.25; color: #fff; }
+  .tp-meta { margin-top: 4px; font-size: 14px; line-height: 1.4; color: #f2ede5; }
+  .tp-bar { height: 6px; margin-top: 10px; border-radius: 999px; overflow: hidden; background: rgba(255,244,228,.26); }
+  .tp-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f3d9bd, #fff); }
+  .tp-actions { position: relative; z-index: 2; display: flex; flex-direction: column; }
+  .oraculo-plan__btn { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 46px; margin: 4px 18px 12px; padding: 0 20px; border: 0; border-radius: 10px; background: #f6ecdd; color: #7e4529; font-family: 'Geologica', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(60,28,12,.3); }
+
+  /* ══════════ Admin (Quasar con la paleta del admin) ══════════ */
+  .adm { width: 1280px; background: #f2ede5; font-family: 'Geologica', sans-serif; font-size: 14px; line-height: 1.5; color: #1d1d1d; position: relative; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.25); flex: none; }
+  .adm .qh { height: 50px; background: #96593a; color: #fff; display: flex; align-items: center; padding: 0 12px; gap: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.2), 0 2px 2px rgba(0,0,0,.14), 0 3px 1px -2px rgba(0,0,0,.12); position: relative; z-index: 3; }
+  .adm .qh .ttl { flex: 1; padding: 0 12px; font-size: 21px; font-weight: 400; letter-spacing: .01em; line-height: 1.2; }
+  .adm .qh .ib { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
+  .adm .body { display: flex; min-height: 0; }
+  .adm .drawer { flex: none; width: 220px; background: #fff; border-right: 1px solid rgba(0,0,0,.12); }
+  .adm .drawer .hd { padding: 16px; font-size: 14px; font-weight: 500; line-height: 1.25; letter-spacing: .01786em; color: rgba(0,0,0,.54); }
+  .adm .drawer .sep { height: 1px; background: rgba(0,0,0,.12); }
+  .adm .drawer .it { display: flex; align-items: center; min-height: 48px; padding: 8px 16px; }
+  .adm .drawer .it .av { min-width: 56px; padding-right: 16px; color: inherit; }
+  .adm .drawer .it.act { color: #96593a; }
+  .adm .main { flex: 1; min-width: 0; }
+  .adm .q-pa-md { padding: 16px; }
+  .adm .h5 { font-size: 24px; font-weight: 400; line-height: 2rem; margin-bottom: 16px; }
+  .adm .banner { display: flex; align-items: center; max-width: 640px; padding: 8px 16px; margin-bottom: 16px; border-radius: 4px; background: #eee; color: #212121; }
+  .adm .banner .mi { color: #96593a; margin-right: 16px; }
+  .adm .stack > * + * { margin-top: 16px; }
+  .adm .note-sk { max-width: 640px; padding: 10px 14px; border: 1px dashed #b9b0a4; border-radius: 4px; font: 12.5px/1.45 system-ui, sans-serif; color: #5f584d; }
+
+  .qcard { background: #f2ede5; border-radius: 4px; }
+  .qcard.flat-b { max-width: 640px; border: 1px solid rgba(0,0,0,.12); border-left: 4px solid var(--g); }
+  .qcard .sec { padding: 16px; }
+  .acc-t { display: flex; align-items: center; margin-bottom: 8px; }
+  .acc-t .mi { margin-right: 8px; font-size: 22px; }
+  .acc-t .nm { font-size: 16px; font-weight: 500; line-height: 1.75rem; letter-spacing: .00937em; }
+  .qbadge { display: inline-block; padding: 2px 6px; min-height: 12px; border-radius: 3px; font-size: 12px; font-weight: 400; line-height: 12px; color: #fff; vertical-align: baseline; }
+  .qbadge.outline { background: transparent; border: 1px solid currentColor; color: #96593a; margin-left: 8px; padding: 1px 5px; }
+  .qf { position: relative; border: 1px solid rgba(0,0,0,.24); border-radius: 4px; padding: 17px 12px 3px; min-height: 40px; }
+  .qf.focus { border: 2px solid #96593a; padding: 16px 11px 2px; }
+  .qf .lb { position: absolute; top: 3px; left: 12px; font-size: 10.5px; line-height: 12px; color: rgba(0,0,0,.6); letter-spacing: .00937em; }
+  .qf.focus .lb { color: #96593a; left: 11px; }
+  .qf .tx { font-size: 14px; line-height: 20px; color: #1d1d1d; letter-spacing: .00937em; }
+  .qf .caret { display: inline-block; width: 1px; height: 15px; background: #1d1d1d; vertical-align: -3px; margin-left: 0; }
+  .qbot { display: flex; justify-content: space-between; gap: 12px; min-height: 20px; padding: 4px 12px 0; font-size: 12px; line-height: 1; color: rgba(0,0,0,.54); letter-spacing: .03333em; }
+  .qbot .hint { padding-top: 0; }
+  .vin { margin-bottom: 16px; }
+  .vin .cap { font-size: 12px; line-height: 1.25rem; letter-spacing: .03333em; color: #757575; margin-bottom: 4px; }
+  .vin .qf + .qbot + .qf, .vin .qbot + .qf { margin-top: 8px; }
+  .preview { border-radius: 4px; padding: 8px; margin-bottom: 16px; background: var(--gt); }
+  .preview .cap { font-size: 12px; line-height: 1.25rem; letter-spacing: .03333em; color: #424242; margin-bottom: 4px; }
+  .preview .b2 { font-size: 14px; line-height: 1.25rem; letter-spacing: .01786em; }
+  .preview ul { margin: 4px 0; padding-left: 16px; font-size: 14px; line-height: 1.25rem; letter-spacing: .01786em; }
+  .accbtns { display: flex; align-items: center; justify-content: space-between; }
+  .qbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 16px; border: 0; border-radius: 4px; font: 500 14px/1.715em 'Geologica', sans-serif; text-transform: none; letter-spacing: .0892857em; }
+  .qbtn.flat { background: transparent; color: #96593a; }
+  .qbtn.raised { background: #96593a; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.2), 0 2px 2px rgba(0,0,0,.14), 0 3px 1px -2px rgba(0,0,0,.12); }
+  .qbtn.dis { opacity: .6; cursor: not-allowed; }
+  .qbtn.raised.dis { box-shadow: none; }
+
+  /* Diálogo de la clase: SlotDetailDialog.vue */
+  .adm.dlgscreen { height: auto; background: #f2ede5; }
+  .adm.dlgscreen .ghost { position: absolute; top: 0; left: 0; padding: 24px; font: 13px system-ui, sans-serif; color: #9a9185; }
+  .ov { position: relative; background: rgba(0,0,0,.4); display: flex; justify-content: center; align-items: flex-start; padding: 24px 0; }
+  .dlg { position: relative; width: 500px; background: #f2ede5; border-radius: 4px; box-shadow: 0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12); overflow: hidden; }
+  .dlg .x { position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; display: grid; place-items: center; color: #616161; border-radius: 50%; }
+  .dlg .x .mi { font-size: 24px; }
+  .dlg .hdr { padding: 16px 48px 16px 16px; }
+  .dlg .t1 { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .dlg .h6 { font-size: 20px; font-weight: 500; line-height: 2rem; letter-spacing: .0125em; }
+  .dlg .sub2 { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; line-height: 1.375rem; letter-spacing: .00714em; color: #757575; }
+  .dlg .ico { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #96593a; }
+  .dlg .ico .mi { font-size: 17px; }
+  .dlg .ico.xs { width: 20px; height: 20px; } .dlg .ico.xs .mi { font-size: 14px; }
+  .dlg .cap12 { font-size: 12px; line-height: 1.25rem; letter-spacing: .03333em; color: #757575; }
+  .dlg .sumrow { display: flex; align-items: center; margin-top: 4px; }
+  .dlg .sumrow .sp { flex: 1; }
+  .dlg .tgl { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; padding: 2px 6px; border: 0; background: transparent; border-radius: 4px; color: #96593a; font: 500 10px/1.715em 'Geologica', sans-serif; text-transform: none; letter-spacing: .0892857em; cursor: pointer; }
+  .dlg .tgl .mi { font-size: 17px; }
+  .dlg .sepline { height: 1px; background: rgba(0,0,0,.12); }
+  .dlg .scroll { padding: 8px 0; }
+  .dlg.real .scroll { max-height: 400px; overflow-y: auto; }
+  .dlg .addsec { padding: 16px; }
+  .dlg .addsec .sw { display: flex; border: 1px solid rgba(0,0,0,.12); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+  .dlg .addsec .sw span { flex: 1; text-align: center; padding: 8px; font-weight: 500; font-size: 14px; }
+  .dlg .addsec .sw span.on { background: #96593a; color: #fff; }
+  .dlg .addsec .st2 { font-size: 14px; font-weight: 500; line-height: 1.375rem; letter-spacing: .00714em; margin-bottom: 8px; }
+  .dlg .acts { display: flex; justify-content: flex-end; gap: 8px; padding: 8px; }
+  .dlg .acts .qbtn { min-height: 36px; }
+  .dlg .acts .neg { color: #b34a4a; } .dlg .acts .gr { color: #616161; }
+
+  /* AccionableGroup.vue (scoped) */
+  .accionable-group { margin: 10px 12px; border: 1px solid #ece6dd; border-left: 4px solid var(--g); border-radius: 6px; overflow: hidden; }
+  .accionable-group__head { background: var(--gt); padding: 9px 12px 10px; }
+  .accionable-group__title { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--g); }
+  .accionable-group__icon { font-size: 18px; text-transform: none; }
+  .accionable-group__count { margin-left: auto; min-width: 22px; height: 22px; border-radius: 11px; background: var(--g); color: #fff; font-size: 12px; display: grid; place-items: center; }
+  .accionable-group__context { margin: 3px 0 4px; font-size: 13px; color: #3d3732; }
+  .accionable-group__context--alone { margin-bottom: 0; }
+  .accionable-group__bullets { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.45; color: #3d3732; }
+  .accionable-group__bullets li { margin: 2px 0; }
+  .accionable-group__bullets strong { color: #1d1d1d; }
+  .accionable-group .q-item { border-top: 1px solid #f1ece4; }
+  /* q-item de la lista */
+  .q-item { display: flex; align-items: center; min-height: 48px; padding: 8px 16px; color: inherit; }
+  .q-item.ok { background: #e8f5e9; }
+  .q-item .av { min-width: 56px; padding-right: 16px; display: flex; align-items: center; }
+  .q-item .av .mi { font-size: 24px; }
+  .q-item .main { flex: 1; min-width: 0; }
+  .q-item .lbl { font-size: 14px; line-height: 1.2; letter-spacing: .00937em; }
+  .q-item .lbl .nm { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .q-item .lbl .q-ml { margin-left: 4px; }
+  .q-item .capt { display: block; font-size: 12px; line-height: 1.25; letter-spacing: .03333em; color: rgba(0,0,0,.54); margin-top: 1px; }
+  .q-item .capt.accionable-detail { font-size: 12.5px; color: #4a443b; }
+  .q-item .capt .g5 { color: #9e9e9e; }
+  .q-item .side { display: flex; align-items: center; gap: 4px; padding-left: 16px; color: #757575; }
+  .q-item .side .rb { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+  .q-item .side .rb .mi { font-size: 17px; }
+  .text-aura { color: #7d6520; font-weight: 600; white-space: nowrap; }
+  .chip-aura { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; background: #f6efdc; color: #7d6520; font-size: 12px; font-weight: 400; }
+  .g-prueba { --g: #c98a1b; --gt: #fbf1dd; } .g-celebrar { --g: #b8901f; --gt: #faf4df; } .g-nuevo { --g: #96593a; --gt: #f6ece4; }
+  .g-vuelve { --g: #6b7f5a; --gt: #eef2ea; } .g-molestia { --g: #b34a4a; --gt: #fbeceb; } .g-resto { --g: #9e9e9e; --gt: #f5f5f5; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div id="stage"></div>
+<div class="notes" id="notes"></div>
+
+<script src="datos-accionables.js"></script>
+<script src="figura-frente.js"></script>
+<script>
+/* ═══════════════ Textos reales de la app (comienzo-content.ts, comienzo-sections.ts, comienzo-view.ts) ═══════════════ */
+const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
+const STEPS = [
+  ['Tu app', 'Reservar, dar el presente y el registro del día.'],
+  ['Cómo es una clase', 'Una hora, cuatro bloques.'],
+  ['Tu semana', 'Por qué cada día y cada semana entrenás algo distinto.'],
+  ['Las rutas', 'Siempre hay una versión del ejercicio que podés hacer.'],
+  ['Los formatos', 'AMRAP, EMOM, Tabata: cómo se trabaja cada bloque.'],
+  ['Tus músculos', 'Qué trabaja cada ejercicio.'],
+  ['El Aura y la comunidad', 'Cómo se suma, el Olimpo, los encuentros y regalar Aura.'],
+]
+const COPY = {
+  header: 'El comienzo', subtitle: 'Conceptos para entrenar en El Templo', read: 'Leer', waiting: 'Se abre después de tu próxima clase.', auraWord: 'Aura',
+  finaleKicker: 'EL TEMPLO ESTÁ EN PIE', finaleTitle: 'Ya sabés lo básico', finaleTail: 'Todo queda en el Oráculo para volver a leer.',
+  stepLabel: (r) => `PASO ${r} · DE VII`, finaleAura: (n) => `Sumaste +${n} de Aura.`,
+}
+const ORACULO_COPY = { kicker: 'El comienzo', title: 'Conceptos para entrenar en El Templo', txt: 'Siete pasos cortos. Volvé a leerlos cuando quieras.' }
+const VIEWER_BACK = 'Volver'
+const TAP_HINT = 'Tocá para seguir'
+const RUTAS = [
+  { id: 'comienzo-rutas-familia', theme: 'dia', kicker: 'LAS RUTAS', title: 'Cada ejercicio es parte de una ruta', body: ['Una ruta es una familia de movimientos que va de lo más simple a lo más difícil. Por ejemplo, las dominadas, los fondos, el handstand o el pistol squat.', 'En Entrenar, cada bloque dice qué ruta trabajás ese día.'] },
+  { id: 'comienzo-rutas-version', theme: 'dia', kicker: 'LAS RUTAS', title: 'Siempre hay una versión que podés hacer', body: ['Cada ruta tiene escalones. Si el ejercicio del día todavía no te sale, hay una versión más simple que trabaja lo mismo: se llama regresión.', 'Hacer bien la regresión es cumplir con la ruta. No es hacer menos: es el camino para llegar.'] },
+  { id: 'comienzo-rutas-profe', theme: 'noche', kicker: 'LAS RUTAS', title: 'Tu profe te muestra cuál', body: ['En clase, tu profe te indica qué versión va para vos ese día. Con el tiempo vas subiendo de escalón.'] },
+]
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+/* ═══════════════ Fase 222.1 · app del alumno ═══════════════ */
+const TABS = [['Mi Templo', 'account_balance'], ['Ágora', 'groups'], ['Entrenar', null], ['Reservas', 'event_available'], ['Oráculo', 'auto_stories']]
+function phone(on, inner, opts = {}) {
+  return `<div class="phone${opts.tall ? ' tall' : ''}">
+    <div class="sb"><span>9:41</span><span><i class="mi">signal_cellular_alt</i><i class="mi">wifi</i><i class="mi">battery_full</i></span></div>
+    <div class="appbar"><img class="lg" src="../../../el-templo-app/public/icons/icon-48.webp" alt="" /><img class="tt" src="../../../el-templo-app/public/icons/el-templo-title.png" alt="El Templo" /><span class="grow"></span><span class="ib"><i class="mi">notifications_none</i></span><span class="ib"><i class="mi">person</i></span></div>
+    <div class="pg${opts.bg === false ? '' : ' bg'}">${inner}</div>
+    <div class="tb">${TABS.map(([n, ic]) => `<span class="t${n === on ? ' on' : ''}"><span class="ic">${ic ? `<i class="mi">${ic}</i>` : '<img src="../../../el-templo-app/public/icons/entrenar.svg" alt="" />'}</span>${n}</span>`).join('')}</div>
+    <div class="safe"><i></i></div></div>`
+}
+
+/* ComienzoState → ComienzoCardView, igual que buildComienzoCardView (utils/comienzo-view.ts) */
+function comienzoCard(st) {
+  const cols = ROM.map((r, i) => {
+    const k = i < st.readCount ? 'leida' : (i === st.readCount && st.currentReady ? 'hoy' : 'falta')
+    return `<li class="comienzo-card__col comienzo-card__col--${k}"><i class="comienzo-card__cap"></i><span class="comienzo-card__sh"><b>${r}</b></span><i class="comienzo-card__base"></i></li>`
+  }).join('')
+  const tag = st.auraAmount === null ? '' : `<span class="comienzo-card__tag">${st.completed ? '<i class="mi">check</i>' : ''}<span>+${st.auraAmount}</span><small>${COPY.auraWord}</small></span>`
+  let panel
+  if (st.completed) {
+    panel = `<div class="comienzo-card__panel"><div class="comienzo-card__text"><p class="comienzo-card__step">${COPY.finaleKicker}</p><h3 class="comienzo-card__title">${COPY.finaleTitle}</h3><p class="comienzo-card__line"><strong>${COPY.finaleAura(st.auraAmount)}</strong> ${COPY.finaleTail}</p></div></div>`
+  } else {
+    const [title, line] = STEPS[st.current - 1]
+    const step = COPY.stepLabel(ROM[st.current - 1])
+    panel = st.currentReady
+      ? `<div class="comienzo-card__panel"><div class="comienzo-card__text"><p class="comienzo-card__step">${step}</p><h3 class="comienzo-card__title">${title}</h3><p class="comienzo-card__line">${line}</p></div><button class="comienzo-card__cta">${COPY.read}</button></div>`
+      : `<div class="comienzo-card__panel comienzo-card__panel--wait"><i class="mi">lock</i><div class="comienzo-card__text"><p class="comienzo-card__step">${step}</p><h3 class="comienzo-card__title">${title}</h3><p class="comienzo-card__line">${COPY.waiting}</p></div></div>`
+  }
+  return `<section class="comienzo-card">${tag}<h2 class="comienzo-card__kick">${COPY.header}</h2><p class="comienzo-card__subt">${COPY.subtitle}</p><div class="comienzo-card__arch"></div><ol class="comienzo-card__cols">${cols}</ol><div class="comienzo-card__floor"></div>${panel}</section>`
+}
+function miTemplo(st, who) {
+  return `<div class="mth"><span class="ph">J</span><div><h1>Juan</h1><p class="hs">${who}</p></div><span class="chip"><i>✦</i>${st.completed ? 55 : 35}</span></div>
+    <div class="mt-content">
+      <div class="dcard"><p class="tk">Hoy · viernes 4</p><h2>Tu clase de las 19:00</h2><p>Mario Bravo · Profe Nacho</p></div>
+      ${comienzoCard(st)}
+      <div class="enc"><span class="t">Próximo encuentro</span><h3>Caminata a la costanera</h3><p>Sábado 12 · 9:00</p></div>
+    </div>`
+}
+
+/* Estados del servidor (types/comienzo.ts) */
+const ST = {
+  listo1: { eligible: true, readCount: 0, current: 1, currentReady: true, completed: false, closed: false, auraAmount: 20 },
+  listo4: { eligible: true, readCount: 3, current: 4, currentReady: true, completed: false, closed: false, auraAmount: 20 },
+  espera: { eligible: true, readCount: 4, current: 5, currentReady: false, completed: false, closed: false, auraAmount: 20 },
+  fin: { eligible: true, readCount: 7, current: null, currentReady: false, completed: true, closed: false, auraAmount: 20 },
+}
+
+/* Visor de la Guía en modo sección (?seccion=las-rutas) */
+function visor(index) {
+  const slides = RUTAS, s = slides[index], dia = s.theme === 'dia'
+  const last = index === slides.length - 1
+  const segs = slides.map((_, i) => `<div class="story-progress__segment${i < index ? ' story-progress__segment--done' : ''}${i === index ? ' story-progress__segment--active' : ''}"></div>`).join('')
+  const veilDia = 'linear-gradient(180deg, rgba(242,236,226,0.25) 0%, rgba(242,236,226,0.45) 100%)'
+  const veilNoche = 'linear-gradient(180deg, rgba(20,18,16,0.87) 0%, rgba(20,18,16,0.78) 42%, rgba(26,23,20,0.55) 68%, rgba(33,30,27,0.4) 100%)'
+  const title = s.title.split(' ').map((w) => `<span class="story-slide__word">${w}&nbsp;</span>`).join('')
+  const body = s.body.map((p) => `<p class="story-slide__paragraph">${esc(p)}</p>`).join('')
+  const bottom = last
+    ? `<div class="guia-page__bottom"><button class="story-cta">${VIEWER_BACK}</button></div>`
+    : `<div class="guia-page__bottom guia-page__tap-hint"><span>${TAP_HINT}</span><i class="mi">chevron_right</i></div>`
+  return `<div class="guia-page guia-page--${s.theme}"><div class="guia-page__scene">
+    <div class="guia-page__veil" style="background-image:${dia ? veilDia : veilNoche}"></div>
+    <div class="guia-page__header"><div class="story-progress story-progress--${dia ? 'story-light' : 'story-dark'}">${segs}</div></div>
+    <div class="guia-page__content"><div class="guia-page__panel"><div class="guia-page__top"><p class="story-slide__kicker">${s.kicker}</p><h1 class="story-slide__title">${title}</h1></div><div class="guia-page__body">${body}</div></div>${bottom}</div>
+  </div></div>`
+}
+
+/* El Oráculo */
+function oraculo() {
+  const sections = ROM.map((r, i) => `<li class="guia-home__li"><button class="guia-home__row"><span class="guia-home__roman">${r}</span><span class="guia-home__row-ttl">${STEPS[i][0]}</span></button></li>`).join('')
+  return `<div class="guia-home"><div class="guia-home__hub">
+    <div class="tp-frame"><div class="tp-card"><span class="tp-line"></span>
+      <p class="tp-kicker">Tu plan</p>
+      <ol class="tp-tl"><li class="tp-node"><span class="tp-mk"><i class="mi">fiber_manual_record</i></span><div><div class="tp-now-name">Calistenia 3x</div><div class="tp-meta">3 clases por semana</div><div class="tp-meta">Del 12 nov al 12 dic · quedan 8 días</div><div class="tp-bar"><i style="width:27%"></i></div></div></li></ol>
+      <div class="tp-actions"><button class="oraculo-plan__btn">Ver planes</button></div></div></div>
+    <button class="guia-home__card guia-home__card--guia"><span class="guia-home__in"><span class="guia-home__kicker guia-home__kicker--dark">Empezá acá</span><span class="guia-home__ttl">Cómo es entrenar en El Templo</span><span class="guia-home__txt guia-home__txt--dark">Tu semana, las clases, los niveles. 7 historias cortas.</span><span class="guia-home__grow"></span><span class="guia-home__cta">Ver la guía</span></span></button>
+    <button class="guia-home__card guia-home__card--cuerpo"><span class="guia-home__fig" id="fig-host"></span><span class="guia-home__in guia-home__in--cuerpo"><span class="guia-home__kicker">Tus músculos</span><span class="guia-home__ttl">Qué trabaja cada ejercicio</span><span class="guia-home__txt">Tocá un músculo: qué hace y en qué ejercicios lo usás.</span><span class="guia-home__grow"></span><span class="guia-home__cta">Explorar</span></span></button>
+    <section class="guia-home__card guia-home__card--comienzo"><div class="guia-home__in guia-home__in--comienzo"><span class="guia-home__kicker">${ORACULO_COPY.kicker}</span><h2 class="guia-home__ttl">${ORACULO_COPY.title}</h2><p class="guia-home__txt">${ORACULO_COPY.txt}</p><ul class="guia-home__list">${sections}</ul></div></section>
+  </div></div>`
+}
+/* BodyFigure.vue (side="front", height 380, HUB_ROLES): geometría real de anatomia.json, relieves de _brand.scss */
+const NON_MUSCLE = new Set(['hair', 'head', 'neck', 'hands', 'feet', 'ankles', 'knees'])
+const HUB_ROLES = { chest: 'fuerte', abs: 'fuerte', quadriceps: 'fuerte', 'upper-back': 'fuerte', gluteal: 'fuerte', deltoids: 'fuerte', hamstring: 'sostiene', obliques: 'sostiene', calves: 'sostiene' }
+function drawFigure() {
+  const host = document.getElementById('fig-host')
+  if (!host || !window.FIGURA_FRENTE) return
+  const F = window.FIGURA_FRENTE
+  const groups = F.groups.map((g) => {
+    const x = NON_MUSCLE.has(g.slug), role = x ? null : HUB_ROLES[g.slug]
+    let fill, stroke = 'none'
+    if (x) { fill = '#f3eee6'; stroke = '#b1a38e' } else if (role === 'fuerte') fill = 'url(#fg-lit)'; else if (role === 'sostiene') { fill = '#d0bba8'; stroke = '#8d7158' } else fill = 'url(#fg-mu)'
+    return `<g>${g.p.map((d) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="0.8"/>`).join('')}</g>`
+  }).join('')
+  host.innerHTML = `<svg height="380" style="overflow:visible" aria-hidden="true"><defs>
+    <radialGradient id="fg-lit" cx=".42" cy=".36" r=".74" fx=".34" fy=".26"><stop offset="0" stop-color="#aa9482" stop-opacity="1"/><stop offset=".5" stop-color="#8d7158" stop-opacity="1"/><stop offset="1" stop-color="#574637" stop-opacity=".35"/></radialGradient>
+    <radialGradient id="fg-mu" cx=".42" cy=".36" r=".74" fx=".34" fy=".26"><stop offset="0" stop-color="#fdfbf7" stop-opacity="1"/><stop offset=".55" stop-color="#ece5d9" stop-opacity=".85"/><stop offset="1" stop-color="#e6ddd0" stop-opacity="0"/></radialGradient></defs>
+    <g><path d="${F.outline}" fill="#f3eee6" stroke="#b1a38e" stroke-width="1.2"/>${groups}</g></svg>`
+  const svg = host.firstElementChild
+  const bb = svg.querySelector(':scope > g').getBBox()
+  svg.setAttribute('viewBox', `${bb.x - 2} ${bb.y - 2} ${bb.width + 4} ${bb.height + 4}`)
+  svg.style.width = 'auto'
+  svg.setAttribute('width', Math.round(380 * (bb.width + 4) / (bb.height + 4)))
+}
+
+/* ═══════════════ Fase 222 · admin del profe ═══════════════ */
+const GROUP_STYLE = {
+  prueba: { icon: 'waving_hand', color: '#c98a1b', tint: '#fbf1dd' },
+  celebrar: { icon: 'celebration', color: '#b8901f', tint: '#faf4df' },
+  nuevo: { icon: 'person_add', color: '#96593a', tint: '#f6ece4' },
+  vuelve: { icon: 'replay', color: '#6b7f5a', tint: '#eef2ea' },
+  molestia: { icon: 'healing', color: '#b34a4a', tint: '#fbeceb' },
+  resto: { icon: 'group', color: '#9e9e9e', tint: '#f5f5f5' },
+}
+/* Colores de Quasar de los q-badge de MemberTags (SEGMENT_COLORS y expiryBadge) */
+const QCOL = { green: '#4caf50', amber: '#ffc107', orange: '#ff9800', red: '#f44336', 'deep-orange': '#ff5722', 'deep-purple-7': '#512da8' }
+const SEG = { optima: ['Óptima', 'green'], regular: ['Regular', 'amber'], alerta: ['Alerta', 'orange'], ausente: ['Ausente', 'red'] }
+const badge = (label, col) => `<span class="qbadge q-ml" style="background:${QCOL[col]}">${label}</span>`
+
+/* Los alumnos de la clase: viernes 4 de diciembre, 19:00, Mario Bravo. `at` = hora del presente (null = reservado) */
+const M = {
+  lucia: { name: 'Lucía M.', at: null, seg: null, aura: null },
+  martin: { name: 'Martín R.', at: '18:58', seg: 'optima', aura: '340' },
+  sofia: { name: 'Sofía T.', at: '19:01', seg: 'regular', aura: '1.280', exp: ['7 Venc', 'deep-orange'] },
+  juan: { name: 'Juan P.', at: '19:02', seg: 'regular', aura: '35', nuevo: true },
+  camila: { name: 'Camila D.', at: null, seg: null, aura: null, nuevo: true },
+  nicolas: { name: 'Nicolás B.', at: '19:00', seg: 'alerta', aura: '210' },
+  valentina: { name: 'Valentina S.', at: null, seg: 'optima', aura: '655' },
+  federico: { name: 'Federico L.', at: '18:55', seg: 'optima', aura: '1.905' },
+  agustina: { name: 'Agustina C.', at: '19:03', seg: 'regular', aura: '480', exp: ['3 Venc', 'red'] },
+  tomas: { name: 'Tomás G.', at: null, seg: 'optima', aura: '90' },
+  brenda: { name: 'Brenda O.', at: null, seg: 'alerta', aura: '15' },
+}
+const BLOCKS = [
+  { key: 'prueba', rows: [['lucia', '27 años · nunca entrenó en serio · le falta tiempo · puede 3 días por semana']] },
+  { key: 'celebrar', rows: [['martin', '🎂 cumple 34 hoy'], ['sofia', '🎉 6 meses en El Templo']] },
+  { key: 'nuevo', rows: [['juan', 'día 12 · 4.ª clase · El comienzo 3 de 7'], ['camila', 'día 5 · 2.ª clase']] },
+  { key: 'vuelve', rows: [['nicolas', 'volvió después de 18 días']] },
+  { key: 'molestia', rows: [['juan', 'molestia moderada en hombros (hoy)'], ['valentina', 'poca energía (hoy) · durmió mal (hoy)']] },
+  { key: 'resto', rows: [['federico', null], ['agustina', null], ['tomas', null], ['brenda', null]] },
+]
+const GIFT_GIVEN = { martin: 5 }
+
+function rosterRow(id, detail, blockKey) {
+  const m = M[id], here = m.at !== null
+  const hideSegHere = m.nuevo === true // D-15: quien está en "Nuevo" no muestra la asistencia
+  const tags = [(!hideSegHere && m.seg) ? badge(...SEG[m.seg]) : '', m.exp ? badge(...m.exp) : ''].join('')
+  const aura = m.aura ? `<span class="text-aura q-ml">✦ ${m.aura}</span>` : ''
+  const cap = here ? m.at : '<span class="g5">Reservado</span>'
+  const side = here
+    ? `${GIFT_GIVEN[id] ? `<span class="chip-aura">✦ +${GIFT_GIVEN[id]}</span>` : '<span class="rb text-aura"><i class="mi">volunteer_activism</i></span>'}<span class="rb" style="color:#b34a4a"><i class="mi">close</i></span>`
+    : '<span class="rb" style="color:#96593a"><i class="mi">how_to_reg</i></span><span class="rb" style="color:#b34a4a"><i class="mi">delete</i></span>'
+  return `<div class="q-item${here ? ' ok' : ''}"><div class="av"><i class="mi" style="color:${here ? '#3b7249' : '#bdbdbd'}">${here ? 'check_circle' : 'radio_button_unchecked'}</i></div>
+    <div class="main"><div class="lbl"><span class="nm">${m.name}</span>${tags ? `<span style="display:inline-flex;gap:0">${tags}</span>` : ''}${aura}</div>${detail ? `<span class="capt accionable-detail">${detail}</span>` : ''}<span class="capt">${cap}</span></div>
+    <div class="side">${side}</div></div>`
+}
+function group(block, hideBullets) {
+  const st = GROUP_STYLE[block.key], d = window.ACCIONABLES[block.key]
+  const title = block.key === 'resto' ? 'El resto' : d.title
+  const showBullets = block.key !== 'resto' && !hideBullets
+  const ctx = block.key === 'resto' ? '' : d.context
+  return `<section class="accionable-group g-${block.key}"><header class="accionable-group__head">
+    <div class="accionable-group__title"><i class="mi accionable-group__icon">${st.icon}</i><span>${title}</span><span class="accionable-group__count">${block.rows.length}</span></div>
+    ${ctx ? `<p class="accionable-group__context${showBullets ? '' : ' accionable-group__context--alone'}">${ctx}</p>` : ''}
+    ${showBullets ? `<ul class="accionable-group__bullets">${d.bullets.map((b) => `<li><strong>${b.lead}</strong>, ${b.body}</li>`).join('')}</ul>` : ''}
+  </header>${block.rows.map(([id, detail]) => rosterRow(id, detail, block.key)).join('')}</section>`
+}
+function claseDialog(hideBullets, real) {
+  const all = new Map(); BLOCKS.forEach((b) => b.rows.forEach(([id]) => all.set(id, M[id])))
+  const attended = [...all.values()].filter((m) => m.at !== null).length
+  const summary = `${attended}/${all.size} presentes · Cupo ${all.size - 1}/14 + 1 SP`
+  return `<div class="adm dlgscreen"><div class="ghost">Horarios · viernes 4 de diciembre (la grilla queda detrás del diálogo)</div>
+   <div class="ov"><div class="dlg${real ? ' real' : ''}">
+    <div class="x"><i class="mi">close</i></div>
+    <div class="hdr"><div class="t1"><span class="h6">Calistenia</span><span class="ico"><i class="mi">edit</i></span></div>
+      <div class="sub2"><span>Viernes 4 dic · 19:00</span><span class="ico xs"><i class="mi">edit</i></span></div>
+      <div class="sumrow"><span class="cap12">${summary}</span><span class="sp"></span><button class="tgl"><i class="mi">${hideBullets ? 'visibility' : 'visibility_off'}</i>${hideBullets ? 'Mostrar viñetas' : 'Ocultar viñetas'}</button></div>
+      <div class="cap12" style="margin-top:4px;display:flex;align-items:center">Profe del horario: Profe del turno</div></div>
+    <div class="sepline"></div>
+    <div class="scroll">${BLOCKS.map((b) => group(b, hideBullets)).join('')}</div>
+    <div class="sepline"></div>
+    <div class="addsec"><div class="sw"><span class="on">Marcar asistencia</span><span>Reservar turno</span></div><div class="st2">Marcar asistencia</div>
+      <div class="qf" style="padding:12px"><span style="color:rgba(0,0,0,.6)">Buscar alumno (nombre o DNI)</span></div></div>
+    <div class="acts"><button class="qbtn flat neg"><i class="mi" style="font-size:20px">block</i>Cancelar clase</button><button class="qbtn flat gr">Cerrar</button></div>
+   </div></div></div>`
+}
+
+/* Configuración → Accionables del profe */
+function editor(key, draft, opts) {
+  const st = GROUP_STYLE[key], d = draft
+  const lim = { context: 160, lead: 40, body: 280 }
+  const bot = (len, max, hint) => `<div class="qbot"><span class="hint">${hint || ''}</span><span>${len} / ${max}</span></div>`
+  const vin = d.bullets.map((b, i) => `<div class="vin"><div class="cap">Viñeta ${i + 1}</div>
+    <div class="qf${opts.focus === `lead${i}` ? ' focus' : ''}"><span class="lb">Comienzo</span><div class="tx">${esc(b.lead)}${opts.focus === `lead${i}` ? '<span class="caret"></span>' : ''}</div></div>${bot(b.lead.length, lim.lead, 'Va en negrita')}
+    <div class="qf${opts.focus === `body${i}` ? ' focus' : ''}" style="margin-top:8px"><span class="lb">Resto</span><div class="tx">${esc(b.body)}${opts.focus === `body${i}` ? '<span class="caret"></span>' : ''}</div></div>${bot(b.body.length, lim.body)}</div>`).join('')
+  return `<div class="qcard flat-b g-${key}" style="--g:${st.color};--gt:${st.tint}"><div class="sec">
+    <div class="acc-t"><i class="mi" style="color:${st.color}">${st.icon}</i><span class="nm">${window.ACCIONABLES[key].title}</span>${opts.custom ? '<span class="qbadge outline">Editado</span>' : ''}</div>
+    <div class="qf${opts.focus === 'ctx' ? ' focus' : ''}"><span class="lb">Línea de contexto</span><div class="tx">${esc(d.context)}${opts.focus === 'ctx' ? '<span class="caret"></span>' : ''}</div></div>${bot(d.context.length, lim.context)}
+    <div style="height:16px"></div>${vin}
+    <div class="preview"><div class="cap">Así lo ve el profe</div><div class="b2">${esc(d.context)}</div><ul>${d.bullets.map((b) => `<li><strong>${esc(b.lead)}</strong>, ${esc(b.body)}</li>`).join('')}</ul></div>
+    <div class="accbtns"><button class="qbtn flat${opts.custom ? '' : ' dis'}">Volver al texto original</button><button class="qbtn raised${opts.dirty ? '' : ' dis'}">Guardar</button></div>
+  </div></div>`
+}
+function configTextos() {
+  const A = JSON.parse(JSON.stringify(window.ACCIONABLES))
+  // Un grupo en edición: el profe cambió el contexto y la primera viñeta (todavía sin guardar), y ya tenía una edición guardada.
+  const edit = A.prueba
+  edit.context = 'Es su primera vez en El Templo: que se sienta bienvenido desde que entra.'
+  edit.bullets[0] = { lead: 'Al llegar', body: 'preguntale qué lo trae, si tiene alguna lesión o dolor y si entrenó antes. Presentalo al grupo.' }
+  const items = [['Configuración', [['manage_accounts', 'Usuarios'], ['sell', 'Reglas de precio'], ['checklist', 'Accionables del profe', true], ['campaign', 'Comunicaciones']]]]
+  const drawer = items.map(([h, its]) => `<div class="hd">${h}</div>${its.map(([ic, l, act]) => `<div class="it${act ? ' act' : ''}"><div class="av"><i class="mi">${ic}</i></div><div>${l}</div></div>`).join('')}`).join('')
+  return `<div class="adm"><div class="qh"><span class="ib"><i class="mi">menu</i></span><span class="ttl">El Templo Admin</span><span class="ib"><i class="mi">logout</i></span></div>
+   <div class="body"><div class="drawer">${drawer}</div>
+    <div class="main"><div class="q-pa-md"><div class="h5">Accionables del profe</div>
+     <div class="banner"><i class="mi">info</i><span>Estos textos se ven en el detalle de cada clase, arriba de cada grupo de alumnos. Los cambios se ven la próxima vez que el profe abre la clase. El grupo "El resto" no lleva texto.</span></div>
+     <div class="stack">${editor('prueba', edit, { custom: true, dirty: true, focus: 'ctx' })}${editor('celebrar', A.celebrar, { custom: false, dirty: false })}
+      <div class="note-sk">Sketch: la pantalla real sigue con los otros tres grupos (Nuevo, Vuelve tras ausencia, Molestia o mal día), cada uno con su editor igual a estos.</div></div>
+    </div></div></div></div>`
+}
+
+/* ═══════════════ Pantallas ═══════════════ */
+const MT = 'Nuevo en El Templo'
+const SCREENS = [
+  { id: 'lista-grupos', grp: 'a', label: 'La lista de la clase por grupos', t: 'La lista de la clase, por grupos', f: 'SlotDetailDialog.vue · AccionableGroup.vue · MemberTags.vue · accionables-view.ts', sub: 'Hoy, viernes 4 de diciembre, 19:00. Juan está en «Nuevo» y en «Molestia o mal día» y sale en los dos. Lo que no es de la lista (editar actividad, buscar alumno, sesión de prueba) queda resumido.', w: 1280, view: (o) => claseDialog(false, o.real) },
+  { id: 'lista-ocultas', grp: 'a', label: 'Con las viñetas ocultas', t: 'La misma lista con «Ocultar viñetas» apretado', f: 'SlotDetailDialog.vue · AccionableGroup.vue', sub: 'Queda el título, el contador y la línea de contexto de cada grupo. El botón pasa a «Mostrar viñetas».', w: 1280, view: (o) => claseDialog(true, o.real) },
+  { id: 'config-textos', grp: 'a', label: 'Configuración → Accionables del profe', t: 'Configuración → Accionables del profe', f: 'AccionablesTextosPage.vue · AccionableTextEditor.vue', sub: 'Arriba, un grupo en edición («Editado», con cambios sin guardar). Abajo, uno con el texto original: los dos botones apagados.', w: 1280, view: () => configTextos() },
+  { id: 'comienzo-listo', grp: 'b', label: 'El comienzo · recién pagó (I)', t: 'Mi Templo · recién pagó: paso I listo', f: 'ComienzoCard.vue · MiTemplo.vue · comienzo-view.ts', sub: 'Pagó hace 9 días y todavía no leyó nada. La primera columna está dorada y «Leer» abre «Tu app».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo1, MT)) },
+  { id: 'comienzo-paso4', grp: 'b', label: 'El comienzo · paso IV listo', t: 'Mi Templo · paso IV listo', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó I, II y III. Hizo otra clase: la cuarta columna se enciende y «Leer» abre «Las rutas».', w: 390, view: () => phone('Mi Templo', miTemplo(ST.listo4, MT)) },
+  { id: 'comienzo-espera', grp: 'b', label: 'El comienzo · esperando la próxima clase', t: 'Mi Templo · esperando la próxima clase', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'Leyó hasta la IV. La V sigue con candado hasta que dé el presente en otra clase: sin botón.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.espera, MT)) },
+  { id: 'comienzo-terminado', grp: 'b', label: 'El comienzo · terminado', t: 'Mi Templo · terminado: las siete leídas', f: 'ComienzoCard.vue · comienzo-view.ts', sub: 'El cierre que se ve una sola vez: la etiqueta del Aura con el tilde y «Sumaste +20 de Aura.». Al abrir otra vez Mi Templo la tarjeta ya no está.', w: 390, view: () => phone('Mi Templo', miTemplo(ST.fin, MT)) },
+  { id: 'visor-lamina', grp: 'b', label: 'Visor · lámina de día (IV)', t: 'El visor de la Guía en modo sección · lámina de día', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Sección IV «Las rutas», lámina 2 de 3. Igual que Empezá acá: panel blanco, barra de progreso y «Tocá para seguir».', w: 390, view: () => phone('Oráculo', visor(1), { bg: false }) },
+  { id: 'visor-ultima', grp: 'b', label: 'Visor · última lámina (Volver)', t: 'El visor de la Guía en modo sección · última lámina', f: 'GuiaPage.vue (?seccion=las-rutas)', sub: 'Lámina 3 de 3, de noche. No hay «Tocá para seguir» ni «Siguiente»: el botón «Volver» devuelve a la pantalla desde la que se abrió.', w: 390, view: () => phone('Oráculo', visor(2), { bg: false }) },
+  { id: 'oraculo', grp: 'b', label: 'El Oráculo · tarjeta nueva', t: 'El Oráculo · la tarjeta «El comienzo»', f: 'GuiaHomePage.vue', sub: 'La tarjeta nueva va al final, debajo de «Tu plan», «Empezá acá» y «Tus músculos», con el índice de las siete secciones (cada fila abre la suya). La pantalla está estirada para verla entera: en el teléfono se desliza.', w: 390, view: () => phone('Oráculo', oraculo(), { tall: true }) },
+]
+
+function render() {
+  const h = new URLSearchParams(location.hash.slice(1))
+  const cur = SCREENS.find((s) => s.id === h.get('p')) || SCREENS[0]
+  document.body.classList.toggle('cap', h.get('cap') === '1')
+  const link = (s) => `<a href="#p=${s.id}${h.get('cap') === '1' ? '&cap=1' : ''}" class="${s.id === cur.id ? 'on' : ''}">${s.label}</a>`
+  document.getElementById('nav').innerHTML =
+    `<div class="row"><span class="lbl">Fase 222 · admin del profe</span>${SCREENS.filter((s) => s.grp === 'a').map(link).join('')}</div>` +
+    `<div class="row"><span class="lbl">Fase 222.1 · app del alumno</span>${SCREENS.filter((s) => s.grp === 'b').map(link).join('')}</div>`
+  document.getElementById('stage').innerHTML = `<div class="colx"><h3>${cur.t}</h3><p class="sub" style="max-width:${Math.min(cur.w + 30, 640)}px">${cur.sub}<br><code>${cur.f}</code></p>${cur.view({ real: h.get('alto') === 'real' })}</div>`
+  document.title = `054 · ${cur.t}`
+  if (cur.id === 'oraculo') drawFigure()
+}
+window.addEventListener('hashchange', render)
+const ready = () => document.fonts && document.fonts.ready ? document.fonts.ready.then(render) : render()
+render(); ready()
+document.getElementById('notes').innerHTML = '<p><b>Qué es:</b> una vista fiel de lo ya programado en las fases 222 y 222.1, sin propuestas nuevas. Cada pantalla copia la estructura, las clases y el CSS de su <code>.vue</code>; los textos salen de los archivos de datos reales. Lo que rodea a lo nuevo (la grilla de Horarios, la tarjeta de hoy, el encuentro, la barra de la app) está resumido.</p><p>Con <code>&amp;alto=real</code> en el hash, la lista de la clase muestra el alto real del diálogo (400 px con scroll interno).</p>'
+</script>
+</body>
+</html>
