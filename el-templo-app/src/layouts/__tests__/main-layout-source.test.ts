@@ -314,7 +314,8 @@ describe('MainLayout: el conteo del punto de Ágora espera al consentimiento (22
 
 describe('MainLayout: El comienzo se carga después del consentimiento (222.1, DP-8, T-222.1-31)', () => {
   it('el load() está dentro del if de la rama clear del watch de consentStore.gate', () => {
-    expect(SCRIPT.match(/void comienzoStore\.load\(\)/g) ?? []).toHaveLength(1)
+    // Dos lugares: este watch y el regreso a primer plano (onVisibilityChange, más abajo).
+    expect(SCRIPT.match(/void comienzoStore\.load\(\)/g) ?? []).toHaveLength(2)
     const evaluate = SCRIPT.indexOf('avisosStore.evaluate()')
     expect(evaluate).toBeGreaterThanOrEqual(0)
     const start = SCRIPT.lastIndexOf('watch(', evaluate)
@@ -334,7 +335,21 @@ describe('MainLayout: El comienzo se carga después del consentimiento (222.1, D
     expect(SCRIPT.slice(start, end)).not.toContain('comienzoStore.load(')
   })
 
-  it('el layout no lo pide en ningún otro lugar', () => {
-    expect(SCRIPT.match(/comienzoStore\.load\(/g) ?? []).toHaveLength(1)
+  it('el layout no lo pide en ningún otro lugar (solo el watch del gate y el regreso a primer plano)', () => {
+    expect(SCRIPT.match(/comienzoStore\.load\(/g) ?? []).toHaveLength(2)
+  })
+
+  it('onVisibilityChange lo vuelve a pedir al volver a primer plano, solo con consentStore.gate en clear', () => {
+    const start = SCRIPT.indexOf('function onVisibilityChange(): void {')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const body = SCRIPT.slice(start, SCRIPT.indexOf('\n}\n', start))
+    expect(body).toMatch(
+      /if \(consentStore\.gate === 'clear'\)\s*\{?\s*void comienzoStore\.load\(\)/,
+    )
+    // Y solo cuando la app está visible con sesión: es el cuerpo del `if` de visibilidad.
+    expect(body).toContain("document.visibilityState === 'visible' && authStore.isAuthenticated")
+    expect(body.indexOf('comienzoStore.load(')).toBeGreaterThan(
+      body.indexOf("document.visibilityState === 'visible'"),
+    )
   })
 })

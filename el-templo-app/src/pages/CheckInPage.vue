@@ -70,6 +70,7 @@ import { extractError } from 'src/utils/extract-error'
 import TemploLoader from 'src/components/TemploLoader.vue'
 import CheckInCelebration from 'src/components/CheckInCelebration.vue'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
+import { useComienzoStore } from 'src/stores/useComienzoStore'
 import { useUserStore } from 'src/stores/useUserStore'
 import { DEFAULT_BRANCH_TZ } from 'src/utils/tz'
 
@@ -79,6 +80,7 @@ const router = useRouter()
 const { checkIn, cleanup } = useAttendanceApi()
 const log = createLogger('CheckIn')
 const todayBookingStore = useTodayBookingStore()
+const comienzoStore = useComienzoStore()
 const userStore = useUserStore()
 
 const state = ref<PageState>('scanning')
@@ -160,6 +162,8 @@ async function onScanSuccess(decodedText: string) {
     // al escanear) y recién después refrescar la card.
     todayBookingStore.markAttendanceDone()
     void todayBookingStore.load()
+    // Fase 222.1: una clase más puede abrir la siguiente sección de El comienzo. Fail-open y sin esperar.
+    void comienzoStore.load()
   } catch (err: unknown) {
     errorMessage.value = extractError(err, 'Error al registrar asistencia')
     // El server ya tiene asistencia de hoy para esa categoría: el FAB no debe reaparecer.

@@ -457,6 +457,10 @@ function onVisibilityChange(): void {
     // Fase 221 D-24: un encuentro publicado con la app abierta prende el punto al volver a primer plano, sin
     // reiniciar. Mismo control de consentimiento que el watch de arriba (220 D-04).
     if (consentStore.gate === 'clear') void agoraStore.refreshUnseenCount()
+    // Fase 222.1: una clase marcada por el staff, por Wellhub o desde otro teléfono abre la siguiente sección
+    // de El comienzo sin pasar por un cambio de ruta (Mi Templo no tiene pull-to-refresh). Mismo control de
+    // consentimiento: es una acción automática del layout.
+    if (consentStore.gate === 'clear') void comienzoStore.load()
   }
 }
 
