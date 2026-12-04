@@ -158,6 +158,14 @@ describe('celebrationFace e iniciales', () => {
       kind: 'icon',
       name: 'workspace_premium',
     })
+    expect(celebrationFace(movement({ source: 'comienzo' }))).toEqual({
+      kind: 'icon',
+      name: 'school',
+    })
+    expect(celebrationFace(movement({ source: 'profile_photo' }))).toEqual({
+      kind: 'icon',
+      name: 'photo_camera',
+    })
     expect(celebrationFace(movement({ source: 'algo_nuevo' }))).toEqual({ kind: 'spark' })
   })
 

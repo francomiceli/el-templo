@@ -38,6 +38,7 @@ export interface CelebrationCardView {
 const ICON_BY_SOURCE: Readonly<Record<string, string>> = {
   streak_bonus: 'local_fire_department',
   profile_photo: 'photo_camera',
+  comienzo: 'school',
   tenure_milestone: 'workspace_premium',
   program_completion: 'emoji_events',
   program_week_completion: 'emoji_events',

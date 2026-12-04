@@ -1,0 +1,219 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { COMIENZO_CARD_SKELETON_PX } from 'src/utils/comienzo-view'
+
+// Fase 222.1 (plan 08, D-01, D-02, DP-9): la tarjeta "El comienzo" es presentacional y todo su texto sale del
+// modelo. No hay @vue/test-utils (y no se instala), así que se lee el .vue como texto (mismo método que
+// encuentro-card-source). La plantilla se compara con los espacios colapsados y sin comentarios.
+
+function read(relative: string): string {
+  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
+}
+
+function stripHtmlComments(text: string): string {
+  return text.replace(/<!--[\s\S]*?-->/g, '')
+}
+
+function stripCodeComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+}
+
+interface Sfc {
+  template: string
+  script: string
+  style: string
+}
+
+function split(source: string): Sfc {
+  const scriptStart = source.indexOf('<script')
+  const styleStart = source.indexOf('\n<style')
+  return {
+    template: stripHtmlComments(source.slice(0, scriptStart)).replace(/\s+/g, ' '),
+    script: stripCodeComments(source.slice(scriptStart, styleStart)),
+    style: stripCodeComments(source.slice(styleStart)),
+  }
+}
+
+const SOURCE = read('../ComienzoCard.vue')
+const CARD = split(SOURCE)
+
+/** Etiqueta de apertura (hasta su `>`) que contiene `marker`. */
+function openingTag(text: string, marker: string): string {
+  const at = text.indexOf(marker)
+  expect(at, `no se encontró ${marker}`).toBeGreaterThanOrEqual(0)
+  return text.slice(text.lastIndexOf('<', at), text.indexOf('>', at) + 1)
+}
+
+/** El texto de la plantilla sin las interpolaciones `{{ ... }}` ni las etiquetas. */
+function looseText(template: string): string {
+  return template
+    .replace(/\{\{[\s\S]*?\}\}/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+describe('ComienzoCard: todo el texto sale del modelo (D-01, DP-1)', () => {
+  it('la plantilla no tiene ningún texto suelto: solo interpolaciones', () => {
+    expect(looseText(CARD.template)).toBe('')
+  })
+
+  it('no escribe a mano ninguna de las palabras de la tarjeta', () => {
+    for (const word of ['Leer', 'El comienzo', 'PASO', '+20', 'Aura', 'Sumaste', 'Paso ']) {
+      expect(CARD.template, word).not.toContain(word)
+    }
+  })
+
+  it('el título, el subtítulo, la etiqueta y el panel vienen del modelo', () => {
+    for (const expr of [
+      '{{ model.header }}',
+      '{{ model.subtitle }}',
+      '{{ model.tag.text }}',
+      '{{ model.tag.word }}',
+      '{{ model.panel.action }}',
+      '{{ model.panel.step }}',
+      '{{ model.panel.title }}',
+      '{{ model.panel.line }}',
+      '{{ model.panel.kicker }}',
+      '{{ model.panel.aura }}',
+      '{{ model.panel.tail }}',
+      '{{ col.roman }}',
+    ]) {
+      expect(CARD.template, expr).toContain(expr)
+    }
+  })
+
+  it('el alto del esqueleto (270) vive en el util, no escrito en el .vue', () => {
+    expect(COMIENZO_CARD_SKELETON_PX).toBe(270)
+    expect(SOURCE).not.toContain('270')
+    expect(CARD.script).not.toContain('COMIENZO_CARD_SKELETON_PX')
+  })
+})
+
+describe('ComienzoCard: accesibilidad (DP-9)', () => {
+  it('cada columna es un <li> con su "Paso N de 7, estado"', () => {
+    const li = openingTag(CARD.template, 'class="comienzo-card__col"')
+    expect(li.startsWith('<li')).toBe(true)
+    expect(li).toContain('v-for="col in model.columns"')
+    expect(li).toContain(':aria-label="col.ariaLabel"')
+  })
+
+  it('el romano del fuste es decorativo', () => {
+    const roman = openingTag(CARD.template, '{{ col.roman }}')
+    // `openingTag` busca el `<` anterior al marcador: la etiqueta que abre el romano.
+    expect(roman).toContain('aria-hidden="true"')
+    expect(CARD.template).toMatch(/<b aria-hidden="true">\s*\{\{ col\.roman \}\}\s*<\/b>/)
+  })
+
+  it('la etiqueta del Aura se lee entera (role img y "+20 de Aura al terminar" del modelo)', () => {
+    const tag = openingTag(CARD.template, 'class="comienzo-card__tag"')
+    expect(tag).toContain('role="img"')
+    expect(tag).toContain(':aria-label="model.tag.ariaLabel"')
+  })
+
+  it('el paso se lee "Paso N de 7" y los adornos no se leen', () => {
+    expect(CARD.template).toContain(':aria-label="model.panel.stepAria"')
+    for (const marker of [
+      'class="comienzo-card__arch"',
+      'class="comienzo-card__floor"',
+      'class="comienzo-card__cap"',
+      'class="comienzo-card__base"',
+    ]) {
+      expect(openingTag(CARD.template, marker), marker).toContain('aria-hidden="true"')
+    }
+    expect(openingTag(CARD.template, 'name="lock"')).toContain('aria-hidden="true"')
+  })
+
+  it('la sección se nombra con su título y no es un enlace', () => {
+    const root = openingTag(CARD.template, 'class="comienzo-card"')
+    expect(root.startsWith('<section')).toBe(true)
+    expect(root).toContain('aria-labelledby="comienzo-card-title"')
+    expect(CARD.template).toContain('id="comienzo-card-title"')
+    expect(SOURCE).not.toContain('role="link"')
+  })
+})
+
+describe('ComienzoCard: el botón "Leer"', () => {
+  it('emite `read` por un handler del script (sin flechas en la plantilla)', () => {
+    const button = openingTag(CARD.template, 'class="comienzo-card__cta"')
+    expect(button).toContain('type="button"')
+    expect(button).toContain('@click="onRead"')
+    expect(button).not.toContain('=>')
+    expect(CARD.script).toContain('defineEmits<{ read: [] }>()')
+    expect(CARD.script).toMatch(/function onRead\(\): void \{\s*emit\('read'\)\s*\}/)
+  })
+
+  it('solo el estado "listo" lo dibuja', () => {
+    const at = CARD.template.indexOf('class="comienzo-card__cta"')
+    const ready = CARD.template.indexOf("model.panel.kind === 'listo'")
+    const waiting = CARD.template.indexOf("model.panel.kind === 'esperando'")
+    expect(ready).toBeGreaterThanOrEqual(0)
+    expect(at).toBeGreaterThan(ready)
+    expect(at).toBeLessThan(waiting)
+  })
+})
+
+describe('ComienzoCard: presentacional', () => {
+  it('el script no importa stores, axios ni el router', () => {
+    expect(CARD.script).not.toMatch(/from 'pinia'/)
+    expect(CARD.script).not.toMatch(/stores\//)
+    expect(CARD.script).not.toMatch(/boot\/axios/)
+    expect(CARD.script).not.toMatch(/vue-router/)
+    expect(CARD.script).not.toMatch(/\buse[A-Z]\w+Store\b/)
+  })
+
+  it('no mide el layout desde JavaScript (WebKit)', () => {
+    expect(SOURCE).not.toMatch(
+      /getBoundingClientRect|offsetWidth|offsetHeight|clientWidth|clientHeight|ResizeObserver/,
+    )
+  })
+
+  it('su única prop es el modelo', () => {
+    expect(CARD.script).toContain('defineProps<{ model: ComienzoCardView }>()')
+  })
+})
+
+describe('ComienzoCard: estilos', () => {
+  it('importa los tokens de la tarjeta premium', () => {
+    expect(CARD.style).toContain("@import 'src/css/premium-card'")
+  })
+
+  it('usa Cinzel para el título, el paso y los romanos', () => {
+    expect(CARD.style.match(/'Cinzel'/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+  })
+
+  it('sin animaciones ni transiciones propias', () => {
+    expect(CARD.style).not.toMatch(/\btransition\s*:|\banimation\s*:|@keyframes/)
+  })
+
+  it('sin azul: ni la palabra ni un hex de azul dominante', () => {
+    expect(CARD.style).not.toMatch(/#00f\b|\bblue\b|\bnavy\b|\bcyan\b/i)
+    const hexes = new Set(CARD.style.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) ?? [])
+    expect(hexes.size).toBeGreaterThan(0)
+    for (const hex of hexes) {
+      const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex
+      const r = parseInt(full.slice(1, 3), 16)
+      const g = parseInt(full.slice(3, 5), 16)
+      const b = parseInt(full.slice(5, 7), 16)
+      expect(b > r && b > g, `${hex} tiene azul dominante`).toBe(false)
+    }
+    for (const match of CARD.style.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)) {
+      const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])]
+      expect(b > r && b > g, `${match[0]} tiene azul dominante`).toBe(false)
+    }
+  })
+
+  it('el fondo usa la foto local, sin CDN', () => {
+    expect(CARD.style).toContain("url('/bars-open.webp')")
+    expect(SOURCE).not.toMatch(/https?:\/\//)
+  })
+
+  it('el botón mide 44 px de alto', () => {
+    expect(CARD.style).toContain('@include pd-cta(44px)')
+  })
+
+  it('nunca la palabra "ranking"', () => {
+    expect(SOURCE.toLowerCase()).not.toContain(['ran', 'king'].join(''))
+  })
+})
