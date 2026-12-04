@@ -95,6 +95,10 @@ describe('GuiaPage: modo sección de El comienzo (lectura del .vue)', () => {
     expect(block).toContain('immediate: true')
     // Una sola vez por apertura: recuerda el número ya pedido.
     expect(block).toContain('requestedSection')
+    // WR-02: si el store no pudo marcarla, el pedido se libera para reintentar.
+    expect(block.replace(/\s+/g, ' ')).toContain(
+      'if (!ok && requestedSection === requested) requestedSection = null',
+    )
     // Y nada de eso vive en un onMounted.
     const mounted = PAGE.script.slice(PAGE.script.indexOf('onMounted(() => {'))
     const firstMountedEnd = mounted.indexOf('\n})')

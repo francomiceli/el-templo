@@ -64,12 +64,16 @@ export const useComienzoStore = defineStore('comienzo', () => {
   }
 
   /**
-   * Marca leída la sección `n` si el servidor la tiene como pendiente y abierta. Sin estado cargado, carga
-   * primero. true solo si el POST salió bien y el estado sigue siendo de esta cuenta; falla → `log.warn`,
-   * false y el estado queda como estaba.
+   * Marca leída la sección `n` si el servidor la tiene como pendiente y abierta. Si el estado en memoria no
+   * dice que `n` está abierta y pendiente (no hay estado, o está viejo: la clase se marcó después de la
+   * última carga), vuelve a pedirlo al servidor y recién ahí decide. Así nunca se postea una sección que el
+   * servidor no tiene como pendiente, y una lectura no se pierde por un estado viejo. true solo si el POST
+   * salió bien y el estado sigue siendo de esta cuenta; falla → `log.warn`, false y el estado queda como
+   * estaba.
    */
   async function markReadIfCurrent(n: number): Promise<boolean> {
-    if (state.value === null) await load()
+    const known = state.value
+    if (!known || !known.eligible || known.current !== n || !known.currentReady) await load()
     const current = state.value
     if (!current || !current.eligible || current.current !== n || !current.currentReady) {
       return false

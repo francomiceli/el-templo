@@ -337,8 +337,13 @@ watch(
     }
     if (storyNav.currentIndex.value !== slides.value.length - 1) return
     if (requestedSection === section.number) return
-    requestedSection = section.number
-    void comienzoStore.markReadIfCurrent(section.number)
+    const requested = section.number
+    requestedSection = requested
+    // Si no se pudo marcar (el servidor todavía no la abre, o falló), se vuelve a intentar la próxima vez
+    // que llegue a la última lámina.
+    void comienzoStore.markReadIfCurrent(requested).then((ok) => {
+      if (!ok && requestedSection === requested) requestedSection = null
+    })
   },
   { immediate: true },
 )

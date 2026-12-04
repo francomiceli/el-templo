@@ -198,8 +198,10 @@ describe('useComienzoStore', () => {
       expect(store.state).toEqual(after)
     })
 
-    it('una sección distinta de la pendiente no postea', async () => {
-      const store = await loadedStore(comienzoState({ current: 1, currentReady: true }))
+    it('una sección distinta de la pendiente no postea (el servidor confirma que sigue así)', async () => {
+      const state = comienzoState({ current: 1, currentReady: true })
+      const store = await loadedStore(state)
+      vi.mocked(api.get).mockResolvedValue({ data: state })
 
       expect(await store.markReadIfCurrent(2)).toBe(false)
       expect(await store.markReadIfCurrent(7)).toBe(false)
@@ -208,19 +210,19 @@ describe('useComienzoStore', () => {
     })
 
     it('una sección ya leída no postea', async () => {
-      const store = await loadedStore(
-        comienzoState({ readCount: 3, current: 4, currentReady: true }),
-      )
+      const state = comienzoState({ readCount: 3, current: 4, currentReady: true })
+      const store = await loadedStore(state)
+      vi.mocked(api.get).mockResolvedValue({ data: state })
 
       expect(await store.markReadIfCurrent(2)).toBe(false)
 
       expect(api.post).not.toHaveBeenCalled()
     })
 
-    it('la pendiente todavía no abierta no postea', async () => {
-      const store = await loadedStore(
-        comienzoState({ readCount: 1, current: 2, currentReady: false }),
-      )
+    it('la pendiente todavía no abierta no postea si el servidor sigue sin abrirla', async () => {
+      const state = comienzoState({ readCount: 1, current: 2, currentReady: false })
+      const store = await loadedStore(state)
+      vi.mocked(api.get).mockResolvedValueOnce({ data: state })
 
       expect(await store.markReadIfCurrent(2)).toBe(false)
 
@@ -228,9 +230,14 @@ describe('useComienzoStore', () => {
     })
 
     it('un alumno no elegible no postea', async () => {
-      const store = await loadedStore(
-        comienzoState({ eligible: false, current: null, currentReady: false, auraAmount: null }),
-      )
+      const state = comienzoState({
+        eligible: false,
+        current: null,
+        currentReady: false,
+        auraAmount: null,
+      })
+      const store = await loadedStore(state)
+      vi.mocked(api.get).mockResolvedValueOnce({ data: state })
 
       expect(await store.markReadIfCurrent(1)).toBe(false)
 
@@ -238,13 +245,66 @@ describe('useComienzoStore', () => {
     })
 
     it('quien terminó (current null) no postea', async () => {
-      const store = await loadedStore(
-        comienzoState({ readCount: 7, current: null, currentReady: false, completed: true }),
-      )
+      const state = comienzoState({
+        readCount: 7,
+        current: null,
+        currentReady: false,
+        completed: true,
+      })
+      const store = await loadedStore(state)
+      vi.mocked(api.get).mockResolvedValueOnce({ data: state })
 
       expect(await store.markReadIfCurrent(7)).toBe(false)
 
       expect(api.post).not.toHaveBeenCalled()
+    })
+
+    it('estado viejo: la pendiente figura cerrada pero el servidor ya la abrió, vuelve a pedir y postea (WR-02)', async () => {
+      const store = await loadedStore(
+        comienzoState({ readCount: 1, current: 2, currentReady: false }),
+      )
+      vi.mocked(api.get).mockResolvedValueOnce({
+        data: comienzoState({ readCount: 1, current: 2, currentReady: true }),
+      })
+      const after = comienzoState({ readCount: 2, current: 3, currentReady: false })
+      vi.mocked(api.post).mockResolvedValueOnce({ data: after })
+
+      const ok = await store.markReadIfCurrent(2)
+
+      expect(ok).toBe(true)
+      expect(api.get).toHaveBeenCalledTimes(2)
+      expect(api.post).toHaveBeenCalledTimes(1)
+      expect(api.post).toHaveBeenCalledWith('/members/comienzo/sections/2/read', {
+        skipMusculos: false,
+      })
+      expect(store.state).toEqual(after)
+    })
+
+    it('estado abierto y pendiente en memoria: postea sin volver a pedir el estado', async () => {
+      const store = await loadedStore(
+        comienzoState({ readCount: 1, current: 2, currentReady: true }),
+      )
+      vi.mocked(api.post).mockResolvedValueOnce({
+        data: comienzoState({ readCount: 2, current: 3, currentReady: false }),
+      })
+
+      await store.markReadIfCurrent(2)
+
+      expect(api.get).toHaveBeenCalledTimes(1)
+    })
+
+    it('estado viejo: el servidor dice que la sección ya no es la pendiente, no postea (WR-02)', async () => {
+      const store = await loadedStore(
+        comienzoState({ readCount: 1, current: 2, currentReady: false }),
+      )
+      vi.mocked(api.get).mockResolvedValueOnce({
+        data: comienzoState({ readCount: 2, current: 3, currentReady: true }),
+      })
+
+      expect(await store.markReadIfCurrent(2)).toBe(false)
+
+      expect(api.post).not.toHaveBeenCalled()
+      expect(store.state?.readCount).toBe(2)
     })
 
     it('sin estado cargado, hace load() primero y decide con lo cargado', async () => {
