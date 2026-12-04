@@ -392,6 +392,91 @@ describe('useComienzoStore', () => {
     })
   })
 
+  describe('orden entre pedidos (WR-03)', () => {
+    it('un load() que salió antes del POST de lectura y resuelve después no pisa el estado del POST', async () => {
+      const store = await loadedStore(comienzoState({ current: 1, currentReady: true }))
+      const slowGet = deferred<{ data: ComienzoState }>()
+      vi.mocked(api.get).mockReturnValueOnce(slowGet.promise)
+      const refresh = store.load()
+      const after = comienzoState({ readCount: 1, current: 2, currentReady: false })
+      vi.mocked(api.post).mockResolvedValueOnce({ data: after })
+
+      await store.markReadIfCurrent(1)
+      // El GET se leyó antes del commit del POST y llega último, con el estado viejo.
+      slowGet.resolve({ data: comienzoState({ current: 1, currentReady: true }) })
+      await refresh
+
+      expect(store.state).toEqual(after)
+      expect(store.loading).toBe(false)
+    })
+
+    it('un load() viejo que FALLA después del POST tampoco borra el estado', async () => {
+      const store = await loadedStore(comienzoState({ current: 1, currentReady: true }))
+      const slowGet = deferred<{ data: ComienzoState }>()
+      vi.mocked(api.get).mockReturnValueOnce(slowGet.promise)
+      const refresh = store.load()
+      const after = comienzoState({ readCount: 1, current: 2, currentReady: false })
+      vi.mocked(api.post).mockResolvedValueOnce({ data: after })
+
+      await store.markReadIfCurrent(1)
+      slowGet.reject(new Error('sin red'))
+      await refresh
+
+      expect(store.state).toEqual(after)
+      expect(store.lastLoadOk).toBe(true)
+    })
+
+    it('un load() que sale después de la respuesta del POST sí se aplica', async () => {
+      const store = await loadedStore(comienzoState({ current: 1, currentReady: true }))
+      vi.mocked(api.post).mockResolvedValueOnce({
+        data: comienzoState({ readCount: 1, current: 2, currentReady: false }),
+      })
+      await store.markReadIfCurrent(1)
+      const newer = comienzoState({ readCount: 1, current: 2, currentReady: true })
+      vi.mocked(api.get).mockResolvedValueOnce({ data: newer })
+
+      await store.load()
+
+      expect(store.state).toEqual(newer)
+    })
+
+    it('un load() en vuelo durante markClosed tampoco pisa el cierre', async () => {
+      const done = comienzoState({
+        readCount: 7,
+        current: null,
+        currentReady: false,
+        completed: true,
+      })
+      const store = await loadedStore(done)
+      const slowGet = deferred<{ data: ComienzoState }>()
+      vi.mocked(api.get).mockReturnValueOnce(slowGet.promise)
+      const refresh = store.load()
+      const closed = { ...done, closed: true }
+      vi.mocked(api.post).mockResolvedValueOnce({ data: closed })
+
+      await store.markClosed()
+      slowGet.resolve({ data: done })
+      await refresh
+
+      expect(store.state).toEqual(closed)
+    })
+
+    it('un POST fallido no invalida el load() en vuelo', async () => {
+      const store = await loadedStore(comienzoState({ current: 1, currentReady: true }))
+      const slowGet = deferred<{ data: ComienzoState }>()
+      vi.mocked(api.get).mockReturnValueOnce(slowGet.promise)
+      const refresh = store.load()
+      vi.mocked(api.post).mockRejectedValueOnce(new Error('409'))
+      await store.markReadIfCurrent(1)
+      const fresh = comienzoState({ readCount: 1, current: 2, currentReady: false })
+
+      slowGet.resolve({ data: fresh })
+      await refresh
+
+      expect(store.state).toEqual(fresh)
+    })
+  })
+
   describe('markClosed', () => {
     it('con las siete leídas y sin cierre, postea el cierre y guarda la respuesta', async () => {
       const store = await loadedStore(

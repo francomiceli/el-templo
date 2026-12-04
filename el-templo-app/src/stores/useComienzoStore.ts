@@ -17,6 +17,8 @@ const log = createLogger('useComienzoStore')
  * - Fail-open (DP-8): una falla de carga no rompe nada. `state` queda en null, `loaded` en true y
  *   `lastLoadOk` en false (nunca null). Con eso `comienzoAutoOpenStatus` da `'none'` y "Empezá acá" se abre
  *   como siempre, y el slot de Mi Templo queda oculto.
+ * - Las respuestas de `markReadIfCurrent` y `markClosed` invalidan cualquier `load()` en vuelo
+ *   (`mutationEpoch`): un GET que salió antes de la escritura no pisa el estado que ella dejó.
  * - `load()` comparte el pedido en vuelo: dos llamadas seguidas hacen un solo `GET`.
  * - `generation` sube en `reset()`: una respuesta que llega tarde (el logout a mitad de pedido) se descarta y
  *   nunca repuebla con el avance del alumno anterior (T-222.1-21).
@@ -28,17 +30,21 @@ export const useComienzoStore = defineStore('comienzo', () => {
   const lastLoadOk = ref<boolean | null>(null)
   const loading = ref(false)
   let generation = 0
+  // Sube con cada respuesta de una mutación (read/close). Un `load()` que se inició antes de esa respuesta
+  // trae un estado anterior a la escritura: se descarta, no pisa lo que la mutación dejó (WR-03).
+  let mutationEpoch = 0
   let inFlight: Promise<void> | null = null
 
   async function fetchState(mine: number): Promise<void> {
+    const epoch = mutationEpoch
     try {
       const { data } = await api.get<ComienzoState>('/members/comienzo/state')
-      if (mine !== generation) return
+      if (mine !== generation || epoch !== mutationEpoch) return
       state.value = data ?? null
       loaded.value = true
       lastLoadOk.value = true
     } catch (err: unknown) {
-      if (mine !== generation) return
+      if (mine !== generation || epoch !== mutationEpoch) return
       state.value = null
       loaded.value = true
       lastLoadOk.value = false
@@ -63,6 +69,12 @@ export const useComienzoStore = defineStore('comienzo', () => {
     return pending
   }
 
+  /** El estado que devuelve una mutación es el más nuevo: invalida cualquier `load()` que ya estaba en vuelo. */
+  function applyMutation(data: ComienzoState): void {
+    mutationEpoch++
+    state.value = data
+  }
+
   /**
    * Marca leída la sección `n` si el servidor la tiene como pendiente y abierta. Si el estado en memoria no
    * dice que `n` está abierta y pendiente (no hay estado, o está viejo: la clase se marcó después de la
@@ -84,7 +96,7 @@ export const useComienzoStore = defineStore('comienzo', () => {
         skipMusculos: comienzoSkipMusculos(n, ANATOMIA_ALUMNOS_ENABLED),
       })
       if (mine !== generation) return false
-      if (data) state.value = data
+      if (data) applyMutation(data)
       return true
     } catch (err: unknown) {
       log.warn('Failed to mark El comienzo section as read', {
@@ -103,7 +115,7 @@ export const useComienzoStore = defineStore('comienzo', () => {
     try {
       const { data } = await api.post<ComienzoState>('/members/comienzo/close', {})
       if (mine !== generation) return
-      if (data) state.value = data
+      if (data) applyMutation(data)
     } catch (err: unknown) {
       log.warn('Failed to close El comienzo', {
         error: err instanceof Error ? err.message : String(err),
