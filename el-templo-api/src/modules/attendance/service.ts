@@ -7,7 +7,7 @@
  */
 
 import { MySql2Database } from "drizzle-orm/mysql2";
-import { eq, and, sql, desc, inArray, lt, isNotNull } from "drizzle-orm";
+import { eq, and, sql, desc, isNotNull } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
 import {
@@ -53,6 +53,16 @@ import { localDateForBranch } from "../aura/daily-award";
 import { voidGiftsForAttendance } from "../aura/gift-void";
 import { AuraService, InsufficientBalanceError } from "../aura/service";
 import { CheckInService } from "../check-ins/service";
+import { buildAccionables } from "../accionables/build";
+import {
+  loadPreviousAttendanceDates,
+  loadScheduleToday,
+  type AccionableRosterEntry,
+} from "../accionables/facts";
+import type {
+  AccionableQuestionnaire,
+  AccionablesView,
+} from "../accionables/types";
 import {
   loadInvitationRosterTags,
   type InvitationRosterTag,
@@ -659,10 +669,14 @@ export class AttendanceService {
    * Returns members with booking + attendance status, including walk-in QR scans.
    *
    * Fase 173 (D-02): `ctx` es el PRIMER parámetro y llega desde
-   * `assertTenant(request.scope, "attendance.slotAttendance")`. Solo scopea
-   * la lectura de `subscriptions` que hace `memberCoveredUntilSql` — el resto
-   * de las tablas de este método (`bookings`, `attendance`, `users`,
-   * `member_profiles`, …) se migra en su propia fase (D-02, plan 173-14).
+   * `assertTenant(request.scope, "attendance.slotAttendance")`. Scopea la
+   * lectura de `subscriptions` que hace `memberCoveredUntilSql` y, desde la
+   * fase 222 (DP-16), también las consultas principales de `bookings` y
+   * `attendance` (antes dependían solo del join a `users`).
+   *
+   * Fase 222: devuelve además `accionables`, los grupos del profe armados por
+   * `buildAccionables` con los anotados (sin la lista de espera, DP-2). El
+   * registro del día solo entra con `opts.includeCheckIns` (D-04).
    */
   async getSlotAttendance(
     ctx: TenantContext,
@@ -710,6 +724,7 @@ export class AttendanceService {
       // o si el gimnasio no tiene `templo-gamification` (ver shownAuraByUsers).
       aura: number | null;
     }>;
+    accionables: AccionablesView;
   }> {
     // Fecha de cobertura para el pill "Venc" (bug Joaquim Mas 2026-07-07).
     // Implementación única compartida — ver shared/covered-until.ts.
@@ -725,9 +740,14 @@ export class AttendanceService {
         bookingStatus: schema.bookings.status,
         // Fase 204 D-10: origen de la reserva ('wellhub' o NULL = propia).
         bookingSource: schema.bookings.source,
+        isTrial: schema.bookings.isTrial,
         segment: schema.memberProfiles.segment,
         createdAt: schema.users.createdAt,
         dateOfBirth: schema.users.dateOfBirth,
+        ageRange: schema.memberProfiles.ageRange,
+        trainingBackground: schema.memberProfiles.trainingBackground,
+        painPoint: schema.memberProfiles.painPoint,
+        trainingFrequency: schema.memberProfiles.trainingFrequency,
         endDate: endDateExpr,
       })
       .from(schema.bookings)
@@ -747,6 +767,7 @@ export class AttendanceService {
       )
       .where(
         and(
+          tenantWhere(schema.bookings, ctx),
           eq(schema.bookings.scheduleId, scheduleId),
           eq(schema.bookings.bookingDate, date),
           sql`${schema.bookings.status} IN ('reservado', 'qr_escaneado', 'confirmado', 'lista_espera')`,
@@ -765,6 +786,10 @@ export class AttendanceService {
         segment: schema.memberProfiles.segment,
         createdAt: schema.users.createdAt,
         dateOfBirth: schema.users.dateOfBirth,
+        ageRange: schema.memberProfiles.ageRange,
+        trainingBackground: schema.memberProfiles.trainingBackground,
+        painPoint: schema.memberProfiles.painPoint,
+        trainingFrequency: schema.memberProfiles.trainingFrequency,
         endDate: endDateExpr,
       })
       .from(schema.attendance)
@@ -784,6 +809,7 @@ export class AttendanceService {
       )
       .where(
         and(
+          tenantWhere(schema.attendance, ctx),
           eq(schema.attendance.scheduleId, scheduleId),
           eq(schema.attendance.sessionDate, date),
         ),
@@ -815,6 +841,32 @@ export class AttendanceService {
     // createdAt por miembro, para calcular el aniversario luego de conocer su
     // asistencia previa (no se expone en el resultado).
     const createdAtByMember = new Map<number, Date | string | null>();
+    // Datos para los accionables del profe (fase 222): no se exponen por alumno.
+    const accionableByMember = new Map<
+      number,
+      {
+        isTrial: boolean;
+        dateOfBirth: string | null;
+        questionnaire: AccionableQuestionnaire | null;
+      }
+    >();
+    const questionnaireOf = (r: {
+      ageRange: string | null;
+      trainingBackground: string | null;
+      painPoint: string | null;
+      trainingFrequency: string | null;
+    }): AccionableQuestionnaire | null =>
+      r.ageRange === null &&
+      r.trainingBackground === null &&
+      r.painPoint === null &&
+      r.trainingFrequency === null
+        ? null
+        : {
+            ageRange: r.ageRange,
+            trainingBackground: r.trainingBackground,
+            painPoint: r.painPoint,
+            trainingFrequency: r.trainingFrequency,
+          };
 
     for (const b of bookingRows) {
       memberMap.set(b.memberId, {
@@ -838,6 +890,11 @@ export class AttendanceService {
         aura: null,
       });
       createdAtByMember.set(b.memberId, b.createdAt);
+      accionableByMember.set(b.memberId, {
+        isTrial: b.isTrial === true,
+        dateOfBirth: b.dateOfBirth ?? null,
+        questionnaire: questionnaireOf(b),
+      });
     }
 
     for (const a of attendanceRows) {
@@ -878,6 +935,14 @@ export class AttendanceService {
         });
       }
       createdAtByMember.set(a.memberId, a.createdAt);
+      if (!accionableByMember.has(a.memberId)) {
+        // Vino sin reserva (walk-in): no es de prueba (DP-2).
+        accionableByMember.set(a.memberId, {
+          isTrial: false,
+          dateOfBirth: a.dateOfBirth ?? null,
+          questionnaire: questionnaireOf(a),
+        });
+      }
     }
 
     // ─── Aniversario de permanencia (Fase aniversarios) ─────────────────────
@@ -887,25 +952,14 @@ export class AttendanceService {
     // falta, y exactamente una vez. La ventana arranca en createdAt cuando no
     // hay asistencia previa registrada.
     const memberIds = Array.from(memberMap.keys());
+    // Asistencia anterior en lote (D-09): sirve al aniversario y a los accionables.
+    const prevByMember = await loadPreviousAttendanceDates(
+      this.db,
+      ctx,
+      memberIds,
+      date,
+    );
     if (memberIds.length > 0) {
-      const prevRows = await this.db
-        .select({
-          memberId: schema.attendance.memberId,
-          lastDate: sql<string>`MAX(${schema.attendance.sessionDate})`,
-        })
-        .from(schema.attendance)
-        .where(
-          and(
-            tenantWhere(schema.attendance, ctx),
-            inArray(schema.attendance.memberId, memberIds),
-            lt(schema.attendance.sessionDate, date),
-          ),
-        )
-        .groupBy(schema.attendance.memberId);
-      const prevByMember = new Map(
-        prevRows.map((r) => [r.memberId, r.lastDate]),
-      );
-
       for (const [memberId, entry] of memberMap) {
         const createdAt = createdAtByMember.get(memberId);
         const createdStr = toUtcDateStr(createdAt);
@@ -949,7 +1003,35 @@ export class AttendanceService {
       }
     }
 
-    return { members: Array.from(memberMap.values()) };
+    // ─── Accionables del profe (fase 222) ───────────────────────────────────
+    // La lista de espera queda afuera (D-03, DP-2); quien vino sin reserva entra.
+    const roster: AccionableRosterEntry[] = [];
+    for (const [memberId, entry] of memberMap) {
+      if (entry.bookingStatus === "lista_espera") continue;
+      const extra = accionableByMember.get(memberId);
+      roster.push({
+        memberId,
+        isTrial: extra?.isTrial ?? false,
+        dateOfBirth: extra?.dateOfBirth ?? null,
+        createdAt: createdAtByMember.get(memberId) ?? null,
+        questionnaire: extra?.questionnaire ?? null,
+      });
+    }
+    const today = await loadScheduleToday(this.db, ctx, scheduleId);
+    const accionables = await buildAccionables(
+      this.db,
+      ctx,
+      {
+        classDate: date,
+        today,
+        includeCheckIns: opts.includeCheckIns === true,
+        roster,
+        previousAttendance: prevByMember,
+      },
+      this.log,
+    );
+
+    return { members: Array.from(memberMap.values()), accionables };
   }
 
   /**

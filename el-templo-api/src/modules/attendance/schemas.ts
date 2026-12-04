@@ -2,6 +2,8 @@
  * Fastify JSON schemas for Attendance API request/response validation.
  */
 
+import { accionablesViewSchema } from "../accionables/schemas";
+
 // =============================================================================
 // Shared response fragments
 // =============================================================================
@@ -214,6 +216,8 @@ export const slotAttendanceSchema = {
         // Null para quien no regala como profe. Sin declararlos Fastify los pierde.
         coachGiftWarnAfter: { type: ["integer", "null"] },
         coachGiftsInSession: { type: ["integer", "null"] },
+        // Fase 222: grupos de accionables del profe. Sin declararlo Fastify lo descarta.
+        accionables: accionablesViewSchema,
       },
     },
   },

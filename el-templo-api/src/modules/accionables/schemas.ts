@@ -110,3 +110,49 @@ export const putAccionablesPreferenceSchema = {
     },
   },
 } as const;
+
+/**
+ * Vista de accionables de una clase (fase 222, DP-1): se declara como `accionables` en la
+ * respuesta de las dos rutas del diálogo (asistencia y detalle). Sin declararlo, Fastify lo
+ * descarta. Los grupos vacíos no se mandan.
+ */
+export const accionablesViewSchema = {
+  type: "object",
+  required: ["groups"],
+  properties: {
+    groups: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["key", "title", "context", "bullets", "members"],
+        properties: {
+          key: { type: "string", enum: [...ACCIONABLE_GROUP_KEYS] },
+          title: { type: "string" },
+          context: { type: "string" },
+          bullets: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["lead", "body"],
+              properties: {
+                lead: { type: "string" },
+                body: { type: "string" },
+              },
+            },
+          },
+          members: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["memberId", "detail"],
+              properties: {
+                memberId: { type: "integer" },
+                detail: { type: ["string", "null"] },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
