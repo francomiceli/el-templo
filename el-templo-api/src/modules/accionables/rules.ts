@@ -38,11 +38,11 @@ import {
 const MS_PER_DAY = 86_400_000;
 
 /** Días de "Nuevo" (D-06): del día 1 al 30. */
-const NUEVO_DAYS = 30;
+export const NUEVO_DAYS = 30;
 /** Días sin venir para "Vuelve tras ausencia" (D-09). */
 const VUELVE_MIN_DAYS = 14;
 /** Largo de la ventana del registro del día, en días (DP-3). */
-const CHECKIN_WINDOW_DAYS = 7;
+export const CHECKIN_WINDOW_DAYS = 7;
 
 const SEP = " · ";
 

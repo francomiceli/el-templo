@@ -14,7 +14,7 @@
         {{ context }}
       </p>
       <ul v-if="showBullets" class="accionable-group__bullets">
-        <li v-for="bullet in bullets" :key="bullet.lead">
+        <li v-for="(bullet, index) in bullets" :key="index">
           <strong>{{ bullet.lead }}</strong
           >, {{ bullet.body }}
         </li>

@@ -31,7 +31,12 @@ import {
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { toUtcDateStr } from "../shared/tenure-milestones";
 import { WELLHUB_ATTENDANCE_SOURCES } from "../shared/wellhub-sources";
-import { daysBetween, firstStartDateOf } from "./rules";
+import {
+  CHECKIN_WINDOW_DAYS,
+  NUEVO_DAYS,
+  daysBetween,
+  firstStartDateOf,
+} from "./rules";
 import type {
   AccionableCheckInRow,
   AccionableMemberFacts,
@@ -41,9 +46,7 @@ import type {
 type DbInstance = MySql2Database<typeof schema>;
 
 /** "Nuevo" dura 30 días (día 1 a 30): candidatos = hasta 29 días de diferencia (D-06). */
-const NUEVO_MAX_DAYS_BETWEEN = 29;
-/** Largo de la ventana del registro del día, en días (DP-3). */
-const CHECKIN_WINDOW_DAYS = 7;
+const NUEVO_MAX_DAYS_BETWEEN = NUEVO_DAYS - 1;
 
 /** Un alumno del roster, tal como lo arman las rutas del diálogo. */
 export interface AccionableRosterEntry {
