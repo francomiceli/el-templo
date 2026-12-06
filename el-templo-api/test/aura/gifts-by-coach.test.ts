@@ -325,7 +325,9 @@ describe("Fase 215 ajustes (plan C): regalos por profe y por semana", () => {
       await regaloDeProfe(propio, semana);
       const otra = await otraClase({ tz: "Pacific/Auckland" });
       const ajeno = await staff("coach", otra.branchId);
-      await regaloDeProfe(ajeno, semana, otra);
+      // La semana de Auckland va con SU día: el domingo a la tarde de Buenos
+      // Aires, Auckland ya está en el lunes de la semana siguiente.
+      await regaloDeProfe(ajeno, giftWeekRange(otra.today).start, otra);
 
       const sinSede = await porProfe(adminSede.token);
       const conSuSede = await porProfe(adminSede.token, {
