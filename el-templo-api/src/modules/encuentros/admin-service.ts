@@ -206,8 +206,11 @@ export function cleanLinkUrl(value: string | null | undefined): string | null {
   return url;
 }
 
-/** Texto del botón del enlace: opcional, hasta 40 letras. */
-export function cleanLinkLabel(
+/**
+ * Texto de un botón (el del enlace o el de anotarse): opcional, hasta 40 letras.
+ * Vacío o solo espacios queda en `null` (el texto por defecto).
+ */
+export function cleanButtonLabel(
   value: string | null | undefined,
 ): string | null {
   const label = cleanOptional(value);
@@ -330,7 +333,8 @@ export class EncuentrosAdminService {
     const description = cleanDescription(body.description);
     const whatToBring = cleanWhatToBring(body.whatToBring);
     const linkUrl = cleanLinkUrl(body.linkUrl);
-    const linkLabel = cleanLinkLabel(body.linkLabel);
+    const linkLabel = cleanButtonLabel(body.linkLabel);
+    const goingLabel = cleanButtonLabel(body.goingLabel);
     if (
       !Number.isInteger(body.auraAmount) ||
       body.auraAmount < AURA_MIN ||
@@ -498,6 +502,7 @@ export class EncuentrosAdminService {
             linkLabel,
             linkPremium: body.linkPremium ?? false,
             linkReplacesGoing: body.linkReplacesGoing ?? false,
+            goingLabel,
             coverKind: body.coverKind,
             coverKey,
             coverUrl,
@@ -704,13 +709,16 @@ export class EncuentrosAdminService {
         changes.linkUrl = cleanLinkUrl(body.linkUrl);
       }
       if (body.linkLabel !== undefined) {
-        changes.linkLabel = cleanLinkLabel(body.linkLabel);
+        changes.linkLabel = cleanButtonLabel(body.linkLabel);
       }
       if (body.linkPremium !== undefined) {
         changes.linkPremium = body.linkPremium;
       }
       if (body.linkReplacesGoing !== undefined) {
         changes.linkReplacesGoing = body.linkReplacesGoing;
+      }
+      if (body.goingLabel !== undefined) {
+        changes.goingLabel = cleanButtonLabel(body.goingLabel);
       }
       if (
         body.coverKind !== undefined ||
@@ -1137,6 +1145,7 @@ export class EncuentrosAdminService {
             linkLabel: e.linkLabel,
             linkPremium: e.linkPremium,
             linkReplacesGoing: e.linkReplacesGoing,
+            goingLabel: e.goingLabel,
             coverKind: e.coverKind,
             coverKey: e.coverKey,
             coverUrl: e.coverUrl,
@@ -1374,6 +1383,7 @@ export class EncuentrosAdminService {
       linkLabel: e.linkLabel,
       linkPremium: e.linkPremium,
       linkReplacesGoing: e.linkReplacesGoing,
+      goingLabel: e.goingLabel,
       showGoingCount: e.showGoingCount,
       coverKind: e.coverKind,
       coverKey: e.coverKey,

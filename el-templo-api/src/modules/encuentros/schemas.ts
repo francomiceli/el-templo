@@ -50,6 +50,8 @@ export interface CreateEncuentroBody {
    * (suma el Aura). Solo aplica con enlace y texto cargados. Por defecto false.
    */
   linkReplacesGoing?: boolean;
+  /** Texto del botón de anotarse, hasta 40. Vacío: la app muestra "Quiero ir". */
+  goingLabel?: string | null;
   /** Solo sin cupo: false oculta el número a los alumnos. Con cupo se guarda true. */
   showGoingCount?: boolean;
   mode: EncuentroMode;
@@ -96,6 +98,7 @@ export type UpdateEncuentroBody = Partial<
     | "linkLabel"
     | "linkPremium"
     | "linkReplacesGoing"
+    | "goingLabel"
     | "showGoingCount"
     | "startTime"
     | "arrivalTime"
@@ -149,6 +152,7 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   linkLabel: string | null;
   linkPremium: boolean;
   linkReplacesGoing: boolean;
+  goingLabel: string | null;
   showGoingCount: boolean;
   coverKind: "dibujo" | "foto";
   coverKey: string | null;
@@ -267,7 +271,9 @@ export interface MemberEncuentro {
   linkPremium: boolean;
   /** true: el botón del enlace va en el lugar de "Voy" y anota al tocarlo. */
   linkReplacesGoing: boolean;
-  /** false: el alumno ve las caras y "van" sin el número. Con cupo siempre true. */
+  /** Texto del botón de anotarse. null: la app muestra "Quiero ir". */
+  goingLabel: string | null;
+  /** false: el alumno ve las caras y "en lista" sin el número. Con cupo siempre true. */
   showGoingCount: boolean;
   cover: { kind: "dibujo" | "foto"; key: string | null; url: string | null };
   date: string;
@@ -378,6 +384,7 @@ const detailProperties = {
   linkLabel: nullableString,
   linkPremium: { type: "boolean" },
   linkReplacesGoing: { type: "boolean" },
+  goingLabel: nullableString,
   showGoingCount: { type: "boolean" },
   coverKind: { type: "string", enum: ["dibujo", "foto"] },
   coverKey: nullableString,
@@ -516,6 +523,7 @@ export const adminCreateSchema = {
       linkLabel: { type: ["string", "null"], maxLength: 40 },
       linkPremium: { type: "boolean" },
       linkReplacesGoing: { type: "boolean" },
+      goingLabel: { type: ["string", "null"], maxLength: 40 },
       showGoingCount: { type: "boolean" },
       mode: { type: "string", enum: ["asisto", "reservable"] },
       scheduleId: nullableInt,
@@ -579,6 +587,7 @@ export const adminUpdateSchema = {
       linkLabel: { type: ["string", "null"], maxLength: 40 },
       linkPremium: { type: "boolean" },
       linkReplacesGoing: { type: "boolean" },
+      goingLabel: { type: ["string", "null"], maxLength: 40 },
       showGoingCount: { type: "boolean" },
       date: { type: "string", pattern: DATE_PATTERN },
       startTime: { type: "string", pattern: TIME_PATTERN },
@@ -821,6 +830,7 @@ const memberEncuentroProperties = {
   linkLabel: nullableString,
   linkPremium: { type: "boolean" },
   linkReplacesGoing: { type: "boolean" },
+  goingLabel: nullableString,
   showGoingCount: { type: "boolean" },
   cover: strictObject({
     kind: { type: "string", enum: ["dibujo", "foto"] },

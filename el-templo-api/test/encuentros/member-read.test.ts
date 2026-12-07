@@ -679,6 +679,7 @@ describe("lecturas del alumno — mostrar cuántos van y enlace externo", () => 
     expect(view.linkLabel).toBeNull();
     expect(view.linkPremium).toBe(false);
     expect(view.linkReplacesGoing).toBe(false);
+    expect(view.goingLabel).toBeNull();
   });
 
   it("(m2) sin cupo y con el número oculto lo devuelve false, en el detalle y en /next, sin esconder los datos", async () => {
@@ -764,7 +765,7 @@ describe("lecturas del alumno — mostrar cuántos van y enlace externo", () => 
     expect(card?.linkPremium).toBe(true);
   });
 
-  it("(m5c) el reemplazo de «Voy» por el enlace sale en el detalle y en /next", async () => {
+  it("(m5c) el reemplazo de «Quiero ir» por el enlace sale en el detalle y en /next", async () => {
     const seed = await seedEncuentro(app, {
       linkUrl: "https://venti.com.ar/evento/9",
       linkLabel: "Comprar entrada",
@@ -777,6 +778,17 @@ describe("lecturas del alumno — mostrar cuántos van y enlace externo", () => 
 
     expect(view.linkReplacesGoing).toBe(true);
     expect(card?.linkReplacesGoing).toBe(true);
+  });
+
+  it("(m5d) el texto propio del botón de anotarse sale en el detalle y en /next", async () => {
+    const seed = await seedEncuentro(app, { goingLabel: "Sumame a la lista" });
+    const viewer = await newMember();
+
+    const view = await detail(viewer.token, seed.encuentroIds[0]);
+    const card = await next(viewer.token);
+
+    expect(view.goingLabel).toBe("Sumame a la lista");
+    expect(card?.goingLabel).toBe("Sumame a la lista");
   });
 
   it("(m6) un enlace que no es https (fila vieja o escrita a mano) no sale al alumno", async () => {

@@ -732,6 +732,7 @@ export class EncuentrosMemberReadService {
       linkLabel: encuentro.linkLabel,
       linkPremium: encuentro.linkPremium,
       linkReplacesGoing: encuentro.linkReplacesGoing,
+      goingLabel: encuentro.goingLabel,
       // Con cupo (el del encuentro o el del horario) el número se ve siempre.
       showGoingCount:
         encuentro.showGoingCount || (here?.capacity ?? null) !== null,

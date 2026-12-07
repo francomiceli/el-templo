@@ -1567,6 +1567,7 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
     expect(rows[0].linkLabel).toBeNull();
     expect(rows[0].linkPremium).toBe(false);
     expect(rows[0].linkReplacesGoing).toBe(false);
+    expect(rows[0].goingLabel).toBeNull();
   });
 
   it("(m2) sin cupo, showGoingCount false se guarda en todas las fechas", async () => {
@@ -1736,6 +1737,7 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
       linkLabel: "Entradas",
       linkPremium: false,
       linkReplacesGoing: false,
+      goingLabel: null,
     });
   });
 
@@ -1787,6 +1789,55 @@ describe("alta de encuentros — mostrar cuántos van y enlace externo", () => {
     });
 
     expect(res.statusCode).toBe(400);
+  });
+
+  it("(m16) el texto del botón de anotarse se guarda recortado en cada fecha y sale en el detalle del admin", async () => {
+    const rows = await created(
+      validCreateBody(
+        branchA,
+        {
+          goingLabel: "  Sumame a la lista  ",
+          dates: [addDays(localToday(tz), 10), addDays(localToday(tz), 11)],
+        },
+        tz,
+      ),
+    );
+
+    for (const row of rows) expect(row.goingLabel).toBe("Sumame a la lista");
+    const res = await get(owner, `${BASE}/${rows[0].id}`);
+    expect(res.json()).toMatchObject({ goingLabel: "Sumame a la lista" });
+  });
+
+  it("(m17) el texto del botón de anotarse vacío, con espacios o null pasa a null", async () => {
+    for (const goingLabel of ["", "   ", null]) {
+      const rows = await created(validCreateBody(branchA, { goingLabel }, tz));
+      expect(rows[0].goingLabel, JSON.stringify(goingLabel)).toBeNull();
+    }
+  });
+
+  it("(m18) el texto del botón de anotarse de 41 letras da 400 y el de 40 se acepta", async () => {
+    const ok = await post(
+      owner,
+      validCreateBody(branchA, { goingLabel: "a".repeat(40) }, tz),
+    );
+    expect(ok.statusCode).toBe(201);
+
+    const tooLong = await post(
+      owner,
+      validCreateBody(branchA, { goingLabel: "a".repeat(41) }, tz),
+    );
+    expect(tooLong.statusCode).toBe(400);
+  });
+
+  it("(m19) goingLabel que no es un texto (un objeto) es 400", async () => {
+    // Fastify convierte números y booleanos a texto: el objeto no se convierte.
+    for (const goingLabel of [{ texto: "Quiero ir" }, {}]) {
+      const res = await post(owner, {
+        ...validCreateBody(branchA, {}, tz),
+        goingLabel,
+      });
+      expect(res.statusCode, JSON.stringify(goingLabel)).toBe(400);
+    }
   });
 
   it("(m13) linkPremium que no es un booleano es 400", async () => {

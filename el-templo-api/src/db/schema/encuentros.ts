@@ -92,6 +92,8 @@ export const encuentros = mysqlTable(
     linkPremium: boolean("link_premium").default(false).notNull(),
     // Migración 0378: true = el botón del enlace va en el lugar de "Voy" y anota.
     linkReplacesGoing: boolean("link_replaces_going").default(false).notNull(),
+    // Migración 0379: texto del botón de anotarse. NULL = el de siempre ("Quiero ir").
+    goingLabel: varchar("going_label", { length: 40 }),
     coverKind: mysqlEnum("cover_kind", ["dibujo", "foto"])
       .default("dibujo")
       .notNull(),

@@ -56,7 +56,7 @@ function positiveRef(referenceId: number | null): number | null {
  * retiro "Regalo anulado" (sin la causa: a quien regaló no se le explica), sin
  * usar los datos del regalo, que son de quien recibió.
  *
- * Fase 219 D-17: la fuente `encuentro` es el Aura de tocar "Voy" (+n) y su
+ * Fase 219 D-17: la fuente `encuentro` es el Aura de anotarse con "Quiero ir" (+n) y su
  * retiro al darse de baja (−n). El quinto parámetro es el título del encuentro
  * (UNA consulta por página, `encuentroLabelTitles`); sin título, "Encuentro".
  * Textos tomados del UI-SPEC.
@@ -72,7 +72,7 @@ export function auraMovementLabel(
     const title = encuentroTitle?.trim() || ENCUENTRO_FALLBACK_TITLE;
     return referenceType === ENCUENTRO_AURA_REFERENCE.baja
       ? `Te diste de baja: ${title}`
-      : `Pusiste "Voy": ${title}`;
+      : `En lista: ${title}`;
   }
 
   if (sourceType === "social") {

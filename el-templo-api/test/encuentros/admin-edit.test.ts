@@ -1605,6 +1605,64 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect(await notices(member.id, "encuentro_cambio")).toHaveLength(0);
   });
 
+  it("(m2e) el texto del botón de anotarse se cambia en UNA fecha y vuelve al de siempre con null o vacío", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 11)],
+      goingLabel: "Anotame",
+    });
+    const id = encuentroIds[0];
+
+    const set = await patch(owner, id, { goingLabel: "  Sumame a la lista " });
+
+    expect(set.statusCode).toBe(200);
+    expect(set.json()).toMatchObject({ goingLabel: "Sumame a la lista" });
+    expect((await encuentroRow(id)).goingLabel).toBe("Sumame a la lista");
+    expect((await encuentroRow(encuentroIds[1])).goingLabel).toBe("Anotame");
+
+    for (const goingLabel of [null, "  ", ""]) {
+      await patch(owner, id, { goingLabel: "Otro texto" });
+      const res = await patch(owner, id, { goingLabel });
+      expect(res.statusCode, JSON.stringify(goingLabel)).toBe(200);
+      expect((await encuentroRow(id)).goingLabel).toBeNull();
+    }
+  });
+
+  it("(m2f) cambiar solo el texto del botón de anotarse no marca el encuentro como cambiado ni avisa a los anotados", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {});
+    const id = encuentroIds[0];
+    const member = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: member.id,
+      status: "asiste",
+    });
+
+    const res = await patch(owner, id, { goingLabel: "Sumame a la lista" });
+
+    expect(res.statusCode).toBe(200);
+    const row = await encuentroRow(id);
+    expect(row.goingLabel).toBe("Sumame a la lista");
+    expect(row.changedFields).toBeNull();
+    expect(row.changedAt).toBeNull();
+    expect(await notices(member.id, "encuentro_cambio")).toHaveLength(0);
+  });
+
+  it("(m2g) un texto de botón de 41 letras o que no es texto (un objeto) da 400 y no cambia nada", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      goingLabel: "Anotame",
+    });
+    const id = encuentroIds[0];
+
+    for (const payload of [
+      { goingLabel: "a".repeat(41) },
+      { goingLabel: { texto: "Anotame" } },
+    ]) {
+      const res = await patch(owner, id, payload);
+      expect(res.statusCode, JSON.stringify(payload)).toBe(400);
+    }
+    expect((await encuentroRow(id)).goingLabel).toBe("Anotame");
+  });
+
   it("(m3) http://, texto de 41 letras o URL inválida dan 400 y no cambian nada", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       linkUrl: "https://venti.com.ar/evento/9",
@@ -1697,13 +1755,14 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect((await encuentroRow(id)).showGoingCount).toBe(true);
   });
 
-  it("(m9) sumar fechas copia el número oculto, el enlace, el botón destacado y el reemplazo de «Voy»", async () => {
+  it("(m9) sumar fechas copia el número oculto, el enlace, el botón destacado, el reemplazo de «Quiero ir» y su texto", async () => {
     const { encuentroIds } = await seedEncuentro(app, {
       showGoingCount: false,
       linkUrl: "https://venti.com.ar/evento/9",
       linkLabel: "Entradas",
       linkPremium: true,
       linkReplacesGoing: true,
+      goingLabel: "Sumame a la lista",
     });
 
     const res = await addDatesReq(owner, encuentroIds[0], [
@@ -1718,6 +1777,7 @@ describe("editar una fecha — mostrar cuántos van y enlace externo", () => {
     expect(copy.linkLabel).toBe("Entradas");
     expect(copy.linkPremium).toBe(true);
     expect(copy.linkReplacesGoing).toBe(true);
+    expect(copy.goingLabel).toBe("Sumame a la lista");
   });
 });
 
