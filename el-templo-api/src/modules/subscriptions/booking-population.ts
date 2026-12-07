@@ -385,6 +385,7 @@ export async function cancelBookingsInRange(
   subId: number,
   fromDate: string,
   toDate: string,
+  opts: { excludeScheduleIds?: number[] } = {},
 ): Promise<number> {
   const [sub] = await db
     .select({ userId: schema.subscriptions.userId })
@@ -406,7 +407,14 @@ export async function cancelBookingsInRange(
         eq(schema.subscriptionSchedules.subscriptionId, subId),
       ),
     );
-  if (scheduleRows.length === 0) return 0;
+  // `excludeScheduleIds`: horarios que otra suscripción vigente sigue
+  // cubriendo en esa franja (p. ej. los de la vigente cuando la renovación se
+  // corrió): sus reservas no se cancelan.
+  const excluded = new Set(opts.excludeScheduleIds ?? []);
+  const targetScheduleIds = scheduleRows
+    .map((r) => r.scheduleId)
+    .filter((id) => !excluded.has(id));
+  if (targetScheduleIds.length === 0) return 0;
 
   const result = await db
     .update(schema.bookings)
@@ -419,10 +427,7 @@ export async function cancelBookingsInRange(
       and(
         tenantWhere(schema.bookings, ctx),
         eq(schema.bookings.memberId, sub.userId),
-        inArray(
-          schema.bookings.scheduleId,
-          scheduleRows.map((r) => r.scheduleId),
-        ),
+        inArray(schema.bookings.scheduleId, targetScheduleIds),
         gte(schema.bookings.bookingDate, fromDate),
         sql`${schema.bookings.bookingDate} <= ${toDate}`,
         sql`${schema.bookings.status} IN ('reservado', 'lista_espera')`,

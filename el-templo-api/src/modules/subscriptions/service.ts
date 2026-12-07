@@ -14,6 +14,7 @@ import {
   ne,
   gt,
   desc,
+  asc,
   sql,
   inArray,
   isNotNull,
@@ -34,6 +35,7 @@ import type {
   CreatePlanInput,
   UpdatePlanInput,
   SubscriptionDetail,
+  ScheduledRenewalShift,
   AssignPlanInput,
   RenewSubscriptionInput,
   RenewalBaseSource,
@@ -187,6 +189,13 @@ export const START_DATE_FUTURE_LIMIT_DAYS = 90;
 
 function todayDateString(): string {
   return new Date().toISOString().split("T")[0];
+}
+
+/** Suma `days` (puede ser negativo) a un "YYYY-MM-DD" en UTC. */
+function addDaysToDateString(yyyymmdd: string, days: number): string {
+  const d = new Date(`${yyyymmdd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
 /** "YYYY-MM-DD" → "DD/MM/YYYY" para notas legibles en la ficha. */
@@ -3728,6 +3737,13 @@ export class SubscriptionService {
     // (subscription_schedules) stay intact so resume can auto-regenerate.
     if (this.bookingService) {
       await this.bookingService.cancelFutureBookings(ctx, sub.id);
+      // La renovación programada del mismo grupo queda en espera mientras la
+      // vigente está pausada: sus turnos fijos futuros también se liberan
+      // (cancelFutureBookings(sub) ya se llevó los que comparten horario) y se
+      // regeneran al reanudar, con las fechas corridas.
+      for (const successor of await this.listScheduledInGroup(ctx, sub)) {
+        await this.bookingService.cancelFutureBookings(ctx, successor.id);
+      }
     }
 
     const updated = await this.getSubscriptionById(ctx, sub.id);
@@ -3788,6 +3804,7 @@ export class SubscriptionService {
     // ── Atomic resume (Phase 103 D-16, defensive) ──
     // paused→active doesn't change user.status (already 'activo'), but the
     // recomputeUserStatus call inside the tx keeps the invariant explicit.
+    let renewalShifts: ScheduledRenewalShift[] = [];
     await this.db.transaction(async (tx) => {
       await tx
         .update(schema.subscriptions)
@@ -3798,6 +3815,17 @@ export class SubscriptionService {
             eq(schema.subscriptions.id, sub.id),
           ),
         );
+
+      // La vigente extendió su vencimiento: la renovación programada del
+      // mismo grupo corre con ella (misma tx, nunca quedan solapadas).
+      if (newEndDate) {
+        renewalShifts = await this.shiftScheduledSuccessors(
+          ctx,
+          tx,
+          sub,
+          newEndDate,
+        );
+      }
 
       // Phase 112 D-17: un-pause enrollments that were paused by this sub.
       // Cancelled / completed / expired rows are NOT resurrected — only the
@@ -3818,11 +3846,30 @@ export class SubscriptionService {
     // (External helper, not transaction-aware — kept on this.db.)
     await populateBookings(ctx, this.db, this.log, sub.id);
 
+    // Renovación(es) programada(s): las corridas ya se resembraron; las que no
+    // se movieron (hueco suficiente) también perdieron sus turnos en la pausa.
+    await this.syncBookingsAfterShift(ctx, sub.id, renewalShifts);
+    const movedIds = new Set(renewalShifts.map((r) => r.subscriptionId));
+    const todayStr = todayDateString();
+    for (const successor of await this.listScheduledInGroup(ctx, sub)) {
+      if (movedIds.has(successor.id)) continue;
+      await populateBookings(ctx, this.db, this.log, successor.id, {
+        fromDate:
+          successor.startDate > todayStr ? successor.startDate : todayStr,
+      });
+    }
+
     const updated = await this.getSubscriptionById(ctx, sub.id);
     if (!updated) throw new Error("Failed to retrieve updated subscription");
 
     this.log.info(
-      { userId, subscriptionId: sub.id, pausedDays, newEndDate },
+      {
+        userId,
+        subscriptionId: sub.id,
+        pausedDays,
+        newEndDate,
+        renewalShifts,
+      },
       "Subscription resumed",
     );
     return updated;
@@ -3873,6 +3920,173 @@ export class SubscriptionService {
     return resumed;
   }
 
+  /** Renovaciones programadas del mismo socio y grupo de planes que `parent`. */
+  private async listScheduledInGroup(
+    ctx: TenantContext,
+    parent: Pick<
+      SubscriptionDetail,
+      "id" | "userId" | "planCategory" | "specialLine"
+    >,
+  ): Promise<Array<{ id: number; startDate: string }>> {
+    return this.db
+      .select({
+        id: schema.subscriptions.id,
+        startDate: schema.subscriptions.startDate,
+      })
+      .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        and(
+          tenantWhere(schema.subscriptionPlans, ctx),
+          eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, ctx),
+          eq(schema.subscriptions.userId, parent.userId),
+          eq(schema.subscriptions.status, "scheduled"),
+          ne(schema.subscriptions.id, parent.id),
+          samePlanGroupCondition(parent),
+        ),
+      )
+      .orderBy(
+        asc(schema.subscriptions.startDate),
+        asc(schema.subscriptions.id),
+      );
+  }
+
+  /**
+   * Invariante "la renovación nunca empieza antes de que termine la vigente":
+   * cuando el `endDate` de la vigente P se corre (compensar días o reanudar
+   * una pausa), cada renovación programada del mismo socio y mismo grupo de
+   * planes pasa a empezar en `max(startDate, nuevoEndDate de P)`.
+   *
+   * Corrimiento RÍGIDO: si hay que moverla, `startDate` y `endDate` corren la
+   * misma cantidad de días y la duración NO cambia (aunque la renovación haya
+   * sido prorrateada a fin de mes: se conserva lo que el alumno pagó). Una
+   * renovación con hueco suficiente no se mueve. Si hubiera varias del grupo
+   * se encadenan en orden de inicio. Solo fechas: precio, cobros, saldos y
+   * comisiones no se tocan. Corre en el `tx` del llamador.
+   */
+  private async shiftScheduledSuccessors(
+    ctx: TenantContext,
+    tx: TxHandle,
+    parent: Pick<
+      SubscriptionDetail,
+      "id" | "userId" | "planCategory" | "specialLine"
+    >,
+    parentNewEndDate: string,
+  ): Promise<ScheduledRenewalShift[]> {
+    const successors = await tx
+      .select({
+        id: schema.subscriptions.id,
+        startDate: schema.subscriptions.startDate,
+        endDate: schema.subscriptions.endDate,
+      })
+      .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        and(
+          tenantWhere(schema.subscriptionPlans, ctx),
+          eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, ctx),
+          eq(schema.subscriptions.userId, parent.userId),
+          eq(schema.subscriptions.status, "scheduled"),
+          ne(schema.subscriptions.id, parent.id),
+          samePlanGroupCondition(parent),
+        ),
+      )
+      .orderBy(
+        asc(schema.subscriptions.startDate),
+        asc(schema.subscriptions.id),
+      );
+
+    const shifts: ScheduledRenewalShift[] = [];
+    let floor = parentNewEndDate;
+    for (const succ of successors) {
+      if (succ.startDate >= floor) {
+        floor = succ.endDate ?? floor;
+        continue;
+      }
+      const shiftedDays = daysBetween(succ.startDate, floor);
+      const newEnd = succ.endDate
+        ? addDaysToDateString(succ.endDate, shiftedDays)
+        : null;
+      await tx
+        .update(schema.subscriptions)
+        .set({ startDate: floor, endDate: newEnd })
+        .where(
+          and(
+            tenantWhere(schema.subscriptions, ctx),
+            eq(schema.subscriptions.id, succ.id),
+          ),
+        );
+      shifts.push({
+        subscriptionId: succ.id,
+        prevStartDate: succ.startDate,
+        prevEndDate: succ.endDate,
+        newStartDate: floor,
+        newEndDate: newEnd,
+        shiftedDays,
+      });
+      floor = newEnd ?? floor;
+    }
+    return shifts;
+  }
+
+  /**
+   * Turnos fijos después de correr renovaciones programadas. Las reservas se
+   * atan por socio + horario + fecha (`bookings` NO tiene subscription_id), así
+   * que: (1) en la franja que la renovación liberó solo se cancelan las
+   * reservas de horarios que NO son de la vigente (los de la vigente quedan
+   * vivos y ya los cubre `populateBookings` de P), y (2) se siembran las
+   * reservas del nuevo período de la renovación (idempotente, INSERT IGNORE).
+   * Fuera del tx del llamador: `populateBookings` usa `this.db`.
+   */
+  private async syncBookingsAfterShift(
+    ctx: TenantContext,
+    parentSubId: number,
+    shifts: ScheduledRenewalShift[],
+  ): Promise<void> {
+    if (shifts.length === 0) return;
+    const today = todayDateString();
+    const parentSchedules = await this.db
+      .select({ scheduleId: schema.subscriptionSchedules.scheduleId })
+      .from(schema.subscriptionSchedules)
+      .where(
+        and(
+          tenantWhere(schema.subscriptionSchedules, ctx),
+          eq(schema.subscriptionSchedules.subscriptionId, parentSubId),
+        ),
+      );
+    const excludeScheduleIds = parentSchedules.map((r) => r.scheduleId);
+
+    for (const shift of shifts) {
+      const vacatedFrom =
+        shift.prevStartDate > today ? shift.prevStartDate : today;
+      const vacatedTo = addDaysToDateString(shift.newStartDate, -1);
+      if (vacatedFrom <= vacatedTo) {
+        await cancelBookingsInRange(
+          ctx,
+          this.db,
+          this.log,
+          shift.subscriptionId,
+          vacatedFrom,
+          vacatedTo,
+          { excludeScheduleIds },
+        );
+      }
+      await populateBookings(ctx, this.db, this.log, shift.subscriptionId, {
+        fromDate: shift.newStartDate > today ? shift.newStartDate : today,
+      });
+    }
+  }
+
   /**
    * Compensate untrained days (pausa retroactiva o congelamiento futuro).
    *
@@ -3899,9 +4113,9 @@ export class SubscriptionService {
    * - Reason is mandatory (audit trail).
    * - Attendance inside the range blocks (the member DID train those days
    *   — same pattern as editSubscriptionStartDate).
-   * - A scheduled renewal blocks: it chains from the current endDate, so
-   *   extending underneath it would overlap both subs. Admin must cancel
-   *   the renewal first or compensate before renewing.
+   * - A scheduled renewal does NOT block (cambio 2026-12): it chains from
+   *   the current endDate, so it is shifted rigidly by the same days inside
+   *   the same transaction (`shiftScheduledSuccessors`). Money untouched.
    *
    * Writes one audit_log row (action='days_compensated') inside the same
    * transaction as the endDate update.
@@ -3911,7 +4125,9 @@ export class SubscriptionService {
     subscriptionId: number,
     input: { fromDate: string; toDate: string; reason: string },
     actorId: number,
-  ): Promise<SubscriptionDetail> {
+  ): Promise<
+    SubscriptionDetail & { scheduledRenewalShifts?: ScheduledRenewalShift[] }
+  > {
     const sub = await this.getSubscriptionById(ctx, subscriptionId);
     if (!sub) {
       throw new NotFoundError("Suscripcion no encontrada");
@@ -3969,42 +4185,13 @@ export class SubscriptionService {
       );
     }
 
-    // A scheduled renewal chains from the current endDate — extending it
-    // underneath would make both subs overlap. Same-category only: an
-    // online programa queued for the member doesn't block compensating
-    // the presencial sub.
-    const scheduledRenewal = await this.db
-      .select({ id: schema.subscriptions.id })
-      .from(schema.subscriptions)
-      .innerJoin(
-        schema.subscriptionPlans,
-        and(
-          tenantWhere(schema.subscriptionPlans, ctx),
-          eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
-        ),
-      )
-      .where(
-        and(
-          tenantWhere(schema.subscriptions, ctx),
-          eq(schema.subscriptions.userId, sub.userId),
-          eq(schema.subscriptions.status, "scheduled"),
-          eq(schema.subscriptionPlans.planCategory, sub.planCategory),
-        ),
-      )
-      .limit(1);
-
-    if (scheduledRenewal.length > 0) {
-      throw new BadRequestError(
-        "El alumno tiene una renovación programada. Cancelala primero o compensá los días antes de renovar",
-      );
-    }
-
     const daysCredited = daysBetween(fromDate, toDate) + 1;
     const newEndDateObj = new Date(sub.endDate);
     newEndDateObj.setDate(newEndDateObj.getDate() + daysCredited);
     const newEndDate = newEndDateObj.toISOString().split("T")[0];
     const prevEndDate = sub.endDate;
 
+    let renewalShifts: ScheduledRenewalShift[] = [];
     await this.db.transaction(async (tx) => {
       await tx
         .update(schema.subscriptions)
@@ -4015,6 +4202,16 @@ export class SubscriptionService {
             eq(schema.subscriptions.id, subscriptionId),
           ),
         );
+
+      // Invariante: la renovación programada nunca empieza antes de que
+      // termine la vigente. Mismo tx que el endDate para que nunca queden
+      // solapadas.
+      renewalShifts = await this.shiftScheduledSuccessors(
+        ctx,
+        tx,
+        sub,
+        newEndDate,
+      );
 
       await auditLog.write(ctx, tx, {
         actorId,
@@ -4028,6 +4225,7 @@ export class SubscriptionService {
           daysCredited,
           prevEndDate,
           newEndDate,
+          ...(renewalShifts.length > 0 ? { renewalShifts } : {}),
         },
         reason,
       });
@@ -4037,6 +4235,7 @@ export class SubscriptionService {
     // already-materialized future bookings stay put. (External helper, not
     // transaction-aware — kept on this.db, same as resumeSubscription.)
     await populateBookings(ctx, this.db, this.log, subscriptionId);
+    await this.syncBookingsAfterShift(ctx, subscriptionId, renewalShifts);
 
     // Frozen future days: the member announced they won't attend, so their
     // fixed-slot reservations inside the range must release capacity. Runs
@@ -4066,10 +4265,13 @@ export class SubscriptionService {
         daysCredited,
         prevEndDate,
         newEndDate,
+        renewalShifts,
       },
       "Subscription days compensated",
     );
-    return updated;
+    return renewalShifts.length > 0
+      ? { ...updated, scheduledRenewalShifts: renewalShifts }
+      : updated;
   }
 
   /**
@@ -7242,6 +7444,51 @@ export class SubscriptionService {
    *      `autoExpireDueSubscriptions` (excepción `tenant-safe` formalizada,
    *      no deuda silenciosa — ver su propio comentario).
    */
+  private async hasPausedSubInGroup(
+    ctx: TenantContext | null,
+    scheduledId: number,
+    userId: number,
+  ): Promise<boolean> {
+    const [plan] = await this.db
+      .select({
+        planCategory: schema.subscriptionPlans.planCategory,
+        specialLine: schema.subscriptionPlans.specialLine,
+      })
+      .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+      )
+      .where(
+        and(
+          ctx
+            ? tenantWhere(schema.subscriptions, ctx)
+            : isNotNull(schema.subscriptions.tenantId),
+          eq(schema.subscriptions.id, scheduledId),
+        ),
+      );
+    if (!plan) return false;
+    const [paused] = await this.db
+      .select({ id: schema.subscriptions.id })
+      .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+      )
+      .where(
+        and(
+          ctx
+            ? tenantWhere(schema.subscriptions, ctx)
+            : isNotNull(schema.subscriptions.tenantId),
+          eq(schema.subscriptions.userId, userId),
+          eq(schema.subscriptions.status, "paused"),
+          samePlanGroupCondition(plan),
+        ),
+      )
+      .limit(1);
+    return paused !== undefined;
+  }
+
   private async activateScheduledSub(
     ctx: TenantContext | null,
     scheduledId: number,
@@ -7265,6 +7512,13 @@ export class SubscriptionService {
       );
 
     if (!scheduled) return;
+
+    // Mientras la vigente del mismo grupo esté pausada, la renovación NO
+    // arranca: queda `scheduled` y se corre cuando la pausa se reanude
+    // (shiftScheduledSuccessors). Sin esto quedaban dos vivas del grupo.
+    if (await this.hasPausedSubInGroup(ctx, scheduled.id, scheduled.userId)) {
+      return;
+    }
 
     await this.db
       .update(schema.subscriptions)
@@ -7474,18 +7728,34 @@ export class SubscriptionService {
     userId: number,
   ): Promise<{
     id: number;
+    userId: number;
     status: string;
     pausedAt: Date | null;
     endDate: string | null;
+    planCategory: PlanCategory;
+    specialLine: string | null;
   } | null> {
+    // Determinista: la pausada primero (con una renovación programada activa
+    // al lado o varias vivas, "reanudar" apunta siempre a la pausada), después
+    // la más nueva.
     const [row] = await this.db
       .select({
         id: schema.subscriptions.id,
+        userId: schema.subscriptions.userId,
         status: schema.subscriptions.status,
         pausedAt: schema.subscriptions.pausedAt,
         endDate: schema.subscriptions.endDate,
+        planCategory: schema.subscriptionPlans.planCategory,
+        specialLine: schema.subscriptionPlans.specialLine,
       })
       .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        and(
+          tenantWhere(schema.subscriptionPlans, ctx),
+          eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+        ),
+      )
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
@@ -7495,6 +7765,10 @@ export class SubscriptionService {
             eq(schema.subscriptions.status, "paused"),
           ),
         ),
+      )
+      .orderBy(
+        sql`CASE WHEN ${schema.subscriptions.status} = 'paused' THEN 0 ELSE 1 END`,
+        desc(schema.subscriptions.id),
       )
       .limit(1);
 

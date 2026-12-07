@@ -1233,7 +1233,28 @@ export const compensateDaysSchema = {
     },
   },
   response: {
-    200: subscriptionDetailSchema,
+    // Fastify descarta lo no declarado: el corrimiento de la renovación
+    // programada (si hubo) se declara acá.
+    200: {
+      ...subscriptionDetailSchema,
+      properties: {
+        ...subscriptionDetailSchema.properties,
+        scheduledRenewalShifts: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              subscriptionId: { type: "integer" },
+              prevStartDate: { type: "string" },
+              prevEndDate: { type: ["string", "null"] },
+              newStartDate: { type: "string" },
+              newEndDate: { type: ["string", "null"] },
+              shiftedDays: { type: "integer" },
+            },
+          },
+        },
+      },
+    },
     400: errorSchema,
     404: errorSchema,
   },

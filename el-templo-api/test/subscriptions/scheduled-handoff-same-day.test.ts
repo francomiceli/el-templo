@@ -170,7 +170,13 @@ describe("activateScheduledSub — traspaso completo el día del cambio", () => 
     expect(await statusOf(prevId)).toBe("active");
   });
 
-  it("predecesora pausada: no se toca (solo se cierra una active)", async () => {
+  // CAMBIÓ (2026-12, pausa con renovación programada): antes este test
+  // afirmaba que la renovación se activaba con la predecesora pausada, lo que
+  // dejaba DOS suscripciones vivas del mismo grupo (una paused + una active).
+  // Ahora la renovación espera: queda `scheduled` mientras la vigente esté
+  // pausada y se corre al nuevo vencimiento cuando la pausa se reanude (ver
+  // pause-with-scheduled-renewal.test.ts).
+  it("predecesora pausada: la renovación NO se activa y queda scheduled (una sola viva del grupo)", async () => {
     const { prevId, nextId } = await setupRenewal({
       prevStatus: "paused",
       prevEnd: todayStr(),
@@ -178,7 +184,7 @@ describe("activateScheduledSub — traspaso completo el día del cambio", () => 
 
     await svc.activateDueScheduledSubs(ctx.tenant);
 
-    expect(await statusOf(nextId)).toBe("active");
+    expect(await statusOf(nextId)).toBe("scheduled");
     expect(await statusOf(prevId)).toBe("paused");
   });
 

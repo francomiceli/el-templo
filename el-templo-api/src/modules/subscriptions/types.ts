@@ -397,6 +397,20 @@ export interface TrialBookingChange {
   reason: string | null;
 }
 
+/**
+ * Corrimiento de una renovación programada cuando la suscripción vigente
+ * (predecesora) extiende su vencimiento por compensar días o por reanudar una
+ * pausa. Rígido: conserva la duración de la renovación.
+ */
+export interface ScheduledRenewalShift {
+  subscriptionId: number;
+  prevStartDate: string;
+  prevEndDate: string | null;
+  newStartDate: string;
+  newEndDate: string | null;
+  shiftedDays: number;
+}
+
 export interface SubscriptionDetail {
   id: number;
   userId: number;

@@ -150,7 +150,12 @@ describe("Subscriptions API — POST /:id/compensate-days (pausa retroactiva)", 
     expect(sub.endDate).toBe(endDate);
   });
 
-  it("400 cuando existe una renovación programada", async () => {
+  // CAMBIÓ (2026-12, pausa con renovación programada): antes compensar días
+  // con una renovación programada devolvía 400 porque extender la vigente la
+  // solapaba con la renovación. Ahora se permite: la renovación se corre
+  // rígidamente al nuevo vencimiento (misma duración, sin tocar plata). El
+  // detalle de los corrimientos está en pause-with-scheduled-renewal.test.ts.
+  it("200 cuando existe una renovación programada: la renovación se corre al nuevo vencimiento", async () => {
     const { subId, memberId } = await setupActiveSub();
 
     const renewRes = await app.inject({
@@ -160,7 +165,8 @@ describe("Subscriptions API — POST /:id/compensate-days (pausa retroactiva)", 
       payload: { paymentMethod: "cash" },
     });
     expect(renewRes.statusCode).toBe(201);
-    expect(JSON.parse(renewRes.body).status).toBe("scheduled");
+    const renewal = JSON.parse(renewRes.body);
+    expect(renewal.status).toBe("scheduled");
 
     const { statusCode, body } = await compensate(subId, {
       fromDate: dateOffsetStr(-10),
@@ -168,8 +174,11 @@ describe("Subscriptions API — POST /:id/compensate-days (pausa retroactiva)", 
       reason: "Vacaciones",
     });
 
-    expect(statusCode).toBe(400);
-    expect(body.message).toContain("renovación programada");
+    expect(statusCode).toBe(200);
+    expect(body.endDate).toBe(dateOffsetStr(15));
+    expect(body.scheduledRenewalShifts).toHaveLength(1);
+    expect(body.scheduledRenewalShifts[0].subscriptionId).toBe(renewal.id);
+    expect(body.scheduledRenewalShifts[0].newStartDate).toBe(dateOffsetStr(15));
   });
 
   it("400 cuando el rango cae fuera del período de la sub", async () => {
