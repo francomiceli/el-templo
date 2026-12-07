@@ -219,7 +219,7 @@ describe('comienzo-content: texto de las láminas, letra por letra', () => {
       'Para ser parte, activá la comunidad desde tu Perfil. Si no participás, tampoco ves a los demás.',
     ],
     'comienzo-aura-encuentros': [
-      'En el Ágora también están los encuentros de la comunidad. Tocá Voy para sumarte, y si está lleno, anotate en la lista de espera.',
+      'En el Ágora también están los encuentros de la comunidad. Tocá Quiero ir para sumarte, y si está lleno, anotate en la lista de espera.',
       'El próximo encuentro también aparece en Mi Templo.',
     ],
     'comienzo-aura-regalar': [

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-// 2026-12-03: el botón del enlace externo ocupa el lugar de "Voy" cuando el alumno ya está anotado, igual
+// 2026-12-03: el botón del enlace externo ocupa el lugar de "Quiero ir" cuando el alumno ya está anotado, igual
 // en la tarjeta y en la página (`EncuentroAttend.vue` + `EncuentroLinkButton.vue`). No hay @vue/test-utils
 // (y no se instala): se lee el .vue como texto, igual que `encuentro-cta-source.test.ts`. La regla de
 // cuándo se muestra tiene su tabla en `encuentro-view.test.ts`.
@@ -57,7 +57,7 @@ const LINK = split(read('../EncuentroLinkButton.vue'))
 const BAR = split(read('../EncuentroActionBar.vue'))
 const PAGE = split(read('../../pages/EncuentroPage.vue'))
 
-describe('EncuentroAttend: el botón del enlace en el lugar de "Voy" (lectura del .vue)', () => {
+describe('EncuentroAttend: el botón del enlace en el lugar de "Quiero ir" (lectura del .vue)', () => {
   it('un solo lugar: o el botón del enlace o el de anotarse, dentro de una transición "out-in"', () => {
     expect(tagOf(ATTEND.template, 'Transition')).toBe(
       '<Transition name="enc-attend" mode="out-in">',

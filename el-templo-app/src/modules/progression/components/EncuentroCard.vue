@@ -9,8 +9,8 @@
      no se dibuja: la página pone el título de la sección. La etiqueta de Aura de la primera línea no
      existe: el Aura va en la ficha del botón. 2026-12-03: la flecha del encabezado se fue; bajo los datos
      va "Ver toda la información" (subrayado). Ya anotado y con un enlace cargado, el botón del enlace
-     ocupa el lugar de "Voy" (EncuentroAttend lo revela después del festejo). 2026-12-04: si el admin eligió
-     reemplazar "Voy" por el botón del enlace, ese botón (con la ficha de Aura) ya está en su lugar antes de
+     ocupa el lugar de "Quiero ir" (EncuentroAttend lo revela después del festejo). 2026-12-04: si el admin eligió
+     reemplazar "Quiero ir" por el botón del enlace, ese botón (con la ficha de Aura) ya está en su lugar antes de
      anotarse: el pie es el mismo de después, sin saltos. -->
 <template>
   <article
@@ -73,7 +73,10 @@
       </div>
     </div>
 
-    <div class="enc-card__foot" :class="{ 'enc-card__foot--link': goingLink !== null || replacesLink !== null }">
+    <div
+      class="enc-card__foot"
+      :class="{ 'enc-card__foot--link': goingLink !== null || replacesLink !== null }"
+    >
       <span v-if="faces.length > 0" class="enc-card__faces" aria-hidden="true">
         <span v-for="(face, i) in faces" :key="i" class="enc-card__face">
           <MemberAvatar
@@ -96,14 +99,14 @@
           <span v-if="counter.waitLine" class="enc-card__counter-wait">{{ counter.waitLine }}</span>
         </div>
 
-        <!-- "Voy" y "Vas" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar.
+        <!-- "Quiero ir" y "En lista" son el mismo elemento (el botón y su pastilla): no cambia de ancho al confirmar.
              Con un enlace cargado, ya anotado, en este mismo lugar queda el botón del enlace. -->
         <EncuentroAttend
           v-if="state === 'asisto' || state === 'vas'"
           class="enc-card__attend"
           :link="goingLink"
           :replaces-link="replacesLink"
-          :label="ENCUENTROS_COPY.attend"
+          :label="goingWord"
           :ariaLabel="ctaAriaLabel"
           :aura="auraBackdrop"
           :earned="encuentro.viewer.auraEarned"
@@ -163,6 +166,7 @@ import { ENCUENTROS_COPY, datesCountLabel, waitPositionLabel } from 'src/constan
 import {
   asistoAuraBackdrop,
   attendAriaLabel,
+  attendButtonLabel,
   cardDateLine,
   cardFaceCount,
   changeNotice,
@@ -182,7 +186,7 @@ const props = withDefaults(
     kicker: string | null
     /** Reloj de la página (para "en 23 días"). */
     now: Date
-    /** Hay un pedido en curso. "Voy" no usa `:loading` (la ficha ya salió); "Lista de espera" sí. */
+    /** Hay un pedido en curso. "Quiero ir" no usa `:loading` (la ficha ya salió); "Lista de espera" sí. */
     busy: boolean
     /** Dónde se dibuja: en Ágora la distancia es el rótulo y a la derecha no va ni distancia ni "N fechas". */
     context?: 'mi-templo' | 'agora'
@@ -201,12 +205,14 @@ const emit = defineEmits<{
 const state = computed(() => encuentroCtaState(props.encuentro))
 // El Aura de la ficha del botón (null si no hay: Aura 0, reservable, lleno o ya anotado).
 const auraBackdrop = computed(() => asistoAuraBackdrop(props.encuentro))
-// Nombre accesible del botón de anotarse y de su pastilla ("Voy. Sumás 5 de Aura" / "Vas. Sumaste 5 de Aura").
+// Nombre accesible del botón de anotarse y de su pastilla ("Quiero ir. Sumás 5 de Aura" / "En lista. Sumaste 5 de Aura").
+// La palabra del botón: la del admin o "Quiero ir".
+const goingWord = computed(() => attendButtonLabel(props.encuentro))
 const ctaAriaLabel = computed(() => attendAriaLabel(props.encuentro, state.value))
 const notice = computed(() => changeNotice(props.encuentro))
 // El botón del enlace externo: solo para quien ya está anotado (null en cualquier otro estado).
 const goingLink = computed(() => goingLinkButton(props.encuentro, state.value))
-// El botón del enlace en el lugar de "Voy" (opción del admin; solo con "Voy" libre): abre el enlace y anota.
+// El botón del enlace en el lugar de "Quiero ir" (opción del admin; solo con el botón libre): abre el enlace y anota.
 const replacesLink = computed(() => replacesGoingLinkButton(props.encuentro, state.value))
 const faces = computed(() =>
   props.encuentro.faces.slice(0, cardFaceCount(props.encuentro, state.value)),
@@ -256,7 +262,7 @@ $notice-cancel-line: #ecc9c5;
     outline-offset: 2px;
   }
 
-  // ── Aviso de cambio o cancelación (solo para quien puso "Voy") ──
+  // ── Aviso de cambio o cancelación (solo para quien está en lista) ──
   &__notice {
     display: flex;
     align-items: center;
@@ -459,9 +465,10 @@ $notice-cancel-line: #ecc9c5;
   }
 
   // ── Pie: caras, contador y botón ──
-  // Con wrap como red: con "Voy" (unos 118 px) el botón entra al lado de las caras y el contador a 360 px;
-  // con letra grande del sistema baja a un renglón propio, a la derecha, en vez de apretar el contador
-  // (que no baja de 4,6 em).
+  // Con wrap como red: con "Quiero ir" y la ficha (unos 160 px) el botón entra al lado de las dos caras y el
+  // contador "12 en lista" a 360 px (verificado con capturas, 2026-12-07); con un texto propio más largo o con
+  // letra grande del sistema baja a un renglón propio, a la derecha, en vez de apretar el contador (que no
+  // baja de 4,6 em). Si el texto es más ancho que la tarjeta se corta con puntos suspensivos.
   &__foot {
     display: flex;
     flex-wrap: wrap;
@@ -504,7 +511,7 @@ $notice-cancel-line: #ecc9c5;
     color: $pd-ink;
   }
 
-  // El espacio solo cuando hay número delante: con la cantidad oculta "irán" va pegado a las caras.
+  // El espacio solo cuando hay número delante: con la cantidad oculta "en lista" va pegado a las caras.
   &__counter-main + &__counter-suffix {
     margin-left: 4px;
   }
@@ -524,7 +531,7 @@ $notice-cancel-line: #ecc9c5;
     display: contents;
   }
 
-  // Con el botón del enlace el pie es UN renglón: el botón queda donde estaba "Voy" y no baja. Se ven las
+  // Con el botón del enlace el pie es UN renglón: el botón queda donde estaba "Quiero ir" y no baja. Se ven las
   // caras que entran ENTERAS, sin medir nada desde JavaScript: el pie se arma de derecha a izquierda (primero
   // el grupo contador + botón, después las caras) y lo que no entra pasa a un segundo renglón que queda
   // fuera de la vista (alto fijo). Las caras van últimas: son las únicas que pueden irse. Si ni el grupo

@@ -27,6 +27,7 @@ function encuentro(id: number, goingCount = 5): MemberEncuentro {
     linkLabel: null,
     linkPremium: false,
     linkReplacesGoing: false,
+    goingLabel: null,
     showGoingCount: true,
     cover: { kind: 'dibujo', key: null, url: null },
     date: '2026-12-19',

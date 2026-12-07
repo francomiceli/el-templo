@@ -4,6 +4,7 @@ import {
   attendeesSubtitle,
   asistoAuraBackdrop,
   attendAriaLabel,
+  attendButtonLabel,
   cardDateLine,
   cardFaceCount,
   cardGoingCounter,
@@ -42,7 +43,6 @@ import {
   capacityLabel,
   changeDetail,
   datesCountLabel,
-  goingLabel,
   goingWithAura,
   hiddenSheetNotice,
   leaveConfirm,
@@ -77,6 +77,7 @@ function make(
     linkLabel: null,
     linkPremium: false,
     linkReplacesGoing: false,
+    goingLabel: null,
     showGoingCount: true,
     cover: { kind: 'dibujo', key: 'arena', url: null },
     date: '2026-12-19',
@@ -167,7 +168,7 @@ describe('encuentroCtaState (D-12)', () => {
     ).toBe('cancelado')
   })
 
-  it('vas gana sobre empezado: el que se anotó sigue viendo "Vas"', () => {
+  it('vas gana sobre empezado: el que se anotó sigue viendo "En lista"', () => {
     expect(encuentroCtaState(make({ started: true }, { state: 'asiste' }))).toBe('vas')
   })
 
@@ -196,8 +197,8 @@ describe('encuentroCtaState (D-12)', () => {
 })
 
 describe('goingCounter (D-20)', () => {
-  it('sin cupo: "132 irán"', () => {
-    expect(goingCounter(make())).toEqual({ main: '132', suffix: 'irán', waitLine: null })
+  it('sin cupo: "132 en lista"', () => {
+    expect(goingCounter(make())).toEqual({ main: '132', suffix: 'en lista', waitLine: null })
   })
 
   it('con cupo: "14 de 20 lugares"', () => {
@@ -229,8 +230,12 @@ describe('goingCounter (D-20)', () => {
     })
   })
 
-  it('un solo anotado: concordancia en singular', () => {
-    expect(goingCounter(make({ goingCount: 1 })).suffix).toBe('irá')
+  it('un solo anotado: "1 en lista" (sin singular aparte)', () => {
+    expect(goingCounter(make({ goingCount: 1 }))).toEqual({
+      main: '1',
+      suffix: 'en lista',
+      waitLine: null,
+    })
     expect(goingCounter(make({ goingCount: 1, capacity: 1 })).suffix).toBe('de 1 lugar')
   })
 })
@@ -274,13 +279,13 @@ describe('cardFaceCount', () => {
       expected: number
     }> = [
       {
-        name: 'sin cupo, Aura 1, botón Voy: 2 (antes 3)',
+        name: 'sin cupo, Aura 1, botón Quiero ir: 2 (antes 3)',
         e: make(),
         state: 'asisto',
         expected: 2,
       },
       {
-        name: 'sin cupo, Aura 3, botón Voy: 2',
+        name: 'sin cupo, Aura 3, botón Quiero ir: 2',
         e: make({ auraAmount: 3 }),
         state: 'asisto',
         expected: 2,
@@ -298,7 +303,7 @@ describe('cardFaceCount', () => {
         expected: 3,
       },
       {
-        name: 'anotado (botón Vas) con Aura 3: 3 (no hay fondo, no se achica)',
+        name: 'anotado (botón En lista) con Aura 3: 3 (no hay fondo, no se achica)',
         e: make({ auraAmount: 3 }, { state: 'asiste' }),
         state: 'vas',
         expected: 3,
@@ -517,7 +522,7 @@ describe('changeNotice', () => {
       kind: 'cancelado',
       icon: 'event_busy',
       title: 'Se canceló este encuentro',
-      detail: 'Te avisamos porque habías puesto "Voy".',
+      detail: 'Te avisamos porque estabas en lista.',
     })
   })
 
@@ -550,9 +555,9 @@ describe('changeNotice', () => {
 
 describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
   const rows: Array<{ name: string; e: MemberEncuentro; expected: number | null }> = [
-    { name: 'Aura 1, botón Voy: 1', e: make({ auraAmount: 1 }), expected: 1 },
-    { name: 'Aura 3, botón Voy: 3 (el Aura real)', e: make({ auraAmount: 3 }), expected: 3 },
-    { name: 'Aura 5, botón Voy: 5', e: make({ auraAmount: 5 }), expected: 5 },
+    { name: 'Aura 1, botón Quiero ir: 1', e: make({ auraAmount: 1 }), expected: 1 },
+    { name: 'Aura 3, botón Quiero ir: 3 (el Aura real)', e: make({ auraAmount: 3 }), expected: 3 },
+    { name: 'Aura 5, botón Quiero ir: 5', e: make({ auraAmount: 5 }), expected: 5 },
     {
       name: 'con cupo y lugar libre: se muestra',
       e: make({ capacity: 20, goingCount: 14, auraAmount: 2 }),
@@ -603,7 +608,7 @@ describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
     expect(asistoAuraBackdrop(e)).toBe(expected)
   })
 
-  it('coherencia con el botón: si hay fondo, el botón que se ve es Voy', () => {
+  it('coherencia con el botón: si hay fondo, el botón que se ve es el de anotarse', () => {
     for (const row of rows) {
       if (asistoAuraBackdrop(row.e) !== null) {
         expect(encuentroCtaState(row.e)).toBe('asisto')
@@ -613,14 +618,14 @@ describe('asistoAuraBackdrop (fase 220.1, D-09 y D-10)', () => {
 })
 
 describe('attendWithAura (nombre accesible del botón de anotarse)', () => {
-  it('el botón dice "Voy" siempre (reemplaza a "Yo también" y a "Asisto")', () => {
-    expect(ENCUENTROS_COPY.attend).toBe('Voy')
+  it('el botón dice "Quiero ir" por defecto (reemplaza a "Voy", a "Yo también" y a "Asisto")', () => {
+    expect(ENCUENTROS_COPY.attend).toBe('Quiero ir')
     expect(Object.keys(ENCUENTROS_COPY)).not.toContain('attendToo')
   })
 
-  it('con "Voy" dice cuánta Aura suma', () => {
-    expect(attendWithAura(ENCUENTROS_COPY.attend, 3)).toBe('Voy. Sumás 3 de Aura')
-    expect(attendWithAura(ENCUENTROS_COPY.attend, 1)).toBe('Voy. Sumás 1 de Aura')
+  it('con "Quiero ir" dice cuánta Aura suma', () => {
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 3)).toBe('Quiero ir. Sumás 3 de Aura')
+    expect(attendWithAura(ENCUENTROS_COPY.attend, 1)).toBe('Quiero ir. Sumás 1 de Aura')
   })
 
   it('arranca con lo que se ve escrito en el botón', () => {
@@ -629,9 +634,9 @@ describe('attendWithAura (nombre accesible del botón de anotarse)', () => {
 })
 
 describe('goingWithAura (nombre accesible del botón ya anotado)', () => {
-  it('con Aura ganada la dice; sin Aura queda "Vas"', () => {
-    expect(goingWithAura(5)).toBe('Vas. Sumaste 5 de Aura')
-    expect(goingWithAura(0)).toBe('Vas')
+  it('con Aura ganada la dice; sin Aura queda "En lista"', () => {
+    expect(goingWithAura(5)).toBe('En lista. Sumaste 5 de Aura')
+    expect(goingWithAura(0)).toBe('En lista')
   })
 })
 
@@ -859,9 +864,8 @@ describe('textos con parámetros', () => {
     expect(pageWaitLabel(5)).toBe('En lista de espera · sos el 5.º')
   })
 
-  it('goingLabel, capacityLabel y waitlistCountLabel', () => {
-    expect(goingLabel(132)).toBe('irán')
-    expect(goingLabel(1)).toBe('irá')
+  it('"en lista" acompaña al número, capacityLabel y waitlistCountLabel', () => {
+    expect(ENCUENTROS_COPY.goingNoCount).toBe('en lista')
     expect(capacityLabel(20)).toBe('de 20 lugares')
     expect(capacityLabel(1)).toBe('de 1 lugar')
     expect(waitlistCountLabel(4)).toBe('4 en lista de espera')
@@ -884,7 +888,7 @@ describe('textos con parámetros', () => {
       'Tu lugar queda libre y se retira el punto de Aura que sumaste por anotarte. Si volvés a anotarte, lo recuperás.',
     )
     expect(one.ok).toBe('Darme de baja')
-    expect(one.cancel).toBe('Sigo yendo')
+    expect(one.cancel).toBe('Sigo en lista')
     expect(leaveConfirm(3).message).toBe(
       'Tu lugar queda libre y se retiran los 3 puntos de Aura que sumaste por anotarte. Si volvés a anotarte, los recuperás.',
     )
@@ -901,8 +905,8 @@ describe('textos con parámetros', () => {
   })
 
   it('attendSuccess con y sin Aura', () => {
-    expect(attendSuccess('Fiesta', 1)).toBe('Vas a Fiesta. Sumaste 1 de Aura.')
-    expect(attendSuccess('Fiesta', 0)).toBe('Vas a Fiesta.')
+    expect(attendSuccess('Fiesta', 1)).toBe('Estás en lista: Fiesta. Sumaste 1 de Aura.')
+    expect(attendSuccess('Fiesta', 0)).toBe('Estás en lista: Fiesta.')
   })
 
   it('leaveSuccess con y sin Aura', () => {
@@ -919,9 +923,9 @@ describe('textos con parámetros', () => {
 
   it('hiddenSheetNotice y noPlanNotice', () => {
     expect(hiddenSheetNotice(12)).toBe(
-      'Estás oculto en las listas, por eso ves solo el número: van 12.',
+      'Estás oculto en las listas, por eso ves solo el número: 12 en lista.',
     )
-    expect(noPlanNotice(12)).toBe('Van 12. Para ver los nombres necesitás un plan vigente.')
+    expect(noPlanNotice(12)).toBe('12 en lista. Para ver los nombres necesitás un plan vigente.')
   })
 })
 
@@ -944,9 +948,9 @@ describe('otherDateChip', () => {
     })
   })
 
-  it('anotado: "Vas"', () => {
+  it('anotado: "En lista"', () => {
     expect(otherDateChip({ ...base, viewerState: 'asiste' }, 10)).toMatchObject({
-      label: 'Vas',
+      label: 'En lista',
       current: false,
     })
   })
@@ -971,7 +975,7 @@ describe('otherDateChip', () => {
   })
 
   it('anotado gana sobre lleno', () => {
-    expect(otherDateChip({ ...base, viewerState: 'asiste', full: true }, 10).label).toBe('Vas')
+    expect(otherDateChip({ ...base, viewerState: 'asiste', full: true }, 10).label).toBe('En lista')
   })
 })
 
@@ -1001,7 +1005,7 @@ describe('allDateChips', () => {
     })
     const chips = allDateChips(e)
     expect(chips.map((c) => c.id)).toEqual([11, 10, 12])
-    expect(chips.map((c) => c.label)).toEqual(['Vas', 'Esta', 'Sin anotarte'])
+    expect(chips.map((c) => c.label)).toEqual(['En lista', 'Esta', 'Sin anotarte'])
   })
 
   it('sin otras fechas: lista vacía (no hay grupo)', () => {
@@ -1088,7 +1092,25 @@ describe('errorMessageForCode', () => {
   })
 })
 
-describe('attendeesSubtitle (hoja "Quiénes van")', () => {
+describe('attendButtonLabel (la palabra del botón de anotarse)', () => {
+  it('sin texto propio dice "Quiero ir"', () => {
+    expect(attendButtonLabel(make())).toBe('Quiero ir')
+  })
+
+  it('con un texto propio dice ese texto, sin espacios de más', () => {
+    expect(attendButtonLabel(make({ goingLabel: 'Sumame a la lista' }))).toBe('Sumame a la lista')
+    expect(attendButtonLabel(make({ goingLabel: '  Anotame ' }))).toBe('Anotame')
+  })
+
+  it('vacío, solo espacios, null o sin el campo (API vieja): "Quiero ir"', () => {
+    expect(attendButtonLabel(make({ goingLabel: '' }))).toBe('Quiero ir')
+    expect(attendButtonLabel(make({ goingLabel: '   ' }))).toBe('Quiero ir')
+    expect(attendButtonLabel(make({ goingLabel: null }))).toBe('Quiero ir')
+    expect(attendButtonLabel({} as Pick<MemberEncuentro, 'goingLabel'>)).toBe('Quiero ir')
+  })
+})
+
+describe('attendeesSubtitle (hoja de la lista)', () => {
   function view(overrides: Partial<EncuentroAttendeesView>): EncuentroAttendeesView {
     return {
       total: 132,
@@ -1106,7 +1128,7 @@ describe('attendeesSubtitle (hoja "Quiénes van")', () => {
   }
 
   it('sin cupo: cantidad y fecha', () => {
-    expect(attendeesSubtitle(view({}))).toBe('132 irán · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view({}))).toBe('132 en lista · sábado 19 de diciembre')
   })
 
   it('con cupo y espera', () => {
@@ -1140,7 +1162,6 @@ describe('textos: D-15 (nunca "evento" ni "ranking") y nunca "alumno" (sketch 05
 
   it('tampoco las funciones de texto con valores de ejemplo', () => {
     const samples = [
-      goingLabel(3),
       capacityLabel(20),
       waitlistCountLabel(2),
       waitPositionLabel(2),
@@ -1170,14 +1191,14 @@ describe('"Mostrar cuántos van" apagado (sin número)', () => {
     expect(isGoingCountHidden({ showGoingCount: false, capacity: 20 })).toBe(false)
   })
 
-  it('goingCounter: solo "irán", sin número', () => {
-    expect(goingCounter(make(hidden))).toEqual({ main: '', suffix: 'irán', waitLine: null })
+  it('goingCounter: solo "en lista", sin número', () => {
+    expect(goingCounter(make(hidden))).toEqual({ main: '', suffix: 'en lista', waitLine: null })
   })
 
-  it('goingCounter: sin número también con un solo anotado ("irán")', () => {
+  it('goingCounter: sin número también con un solo anotado ("en lista")', () => {
     expect(goingCounter(make({ ...hidden, goingCount: 1 }))).toEqual({
       main: '',
-      suffix: 'irán',
+      suffix: 'en lista',
       waitLine: null,
     })
   })
@@ -1213,10 +1234,10 @@ describe('"Mostrar cuántos van" apagado (sin número)', () => {
     expect(namesLine([face('Martina'), face('Lucas')], 132)).toBe('Martina, Lucas y 130 más')
   })
 
-  it('attendeesSubtitle: "irán · fecha" sin número, y con cupo el número siempre', () => {
+  it('attendeesSubtitle: "en lista · fecha" sin número, y con cupo el número siempre', () => {
     const view = { capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' }
-    expect(attendeesSubtitle(view, false)).toBe('irán · sábado 19 de diciembre')
-    expect(attendeesSubtitle(view, true)).toBe('132 irán · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view, false)).toBe('en lista · sábado 19 de diciembre')
+    expect(attendeesSubtitle(view, true)).toBe('132 en lista · sábado 19 de diciembre')
     expect(attendeesSubtitle({ ...view, capacity: 20, total: 14 }, false)).toBe('14 de 20 lugares')
   })
 })
@@ -1269,7 +1290,7 @@ describe('enlace externo de la página', () => {
     expect(linkButton(make({ linkUrl: 'javascript:alert(1)' }))).toBeNull()
   })
 
-  it('goingLinkButton: ya anotado ("Vas" o "Reservado") devuelve el botón del enlace, con su aspecto', () => {
+  it('goingLinkButton: ya anotado ("En lista" o "Reservado") devuelve el botón del enlace, con su aspecto', () => {
     const e = make({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas', linkPremium: true })
     const button = { url: 'https://venti.com.ar/x', label: 'Entradas', premium: true }
     expect(goingLinkButton(e, 'vas')).toEqual(button)
@@ -1311,14 +1332,14 @@ describe('enlace externo de la página', () => {
   })
 })
 
-describe('el botón del enlace en el lugar de "Voy" (replacesGoingLinkButton)', () => {
+describe('el botón del enlace en el lugar de "Quiero ir" (replacesGoingLinkButton)', () => {
   const onLink = {
     linkUrl: 'https://venti.com.ar/x',
     linkLabel: 'Comprar entrada',
     linkReplacesGoing: true,
   }
 
-  it('opción activa + enlace válido + "Voy" libre: devuelve el botón del enlace, con su aspecto', () => {
+  it('opción activa + enlace válido + "Quiero ir" libre: devuelve el botón del enlace, con su aspecto', () => {
     expect(replacesGoingLinkButton(make(onLink), 'asisto')).toEqual({
       url: 'https://venti.com.ar/x',
       label: 'Comprar entrada',
@@ -1335,7 +1356,7 @@ describe('el botón del enlace en el lugar de "Voy" (replacesGoingLinkButton)', 
     )
   })
 
-  it('opción apagada (o una API vieja que no manda el campo): "Voy" de siempre', () => {
+  it('opción apagada (o una API vieja que no manda el campo): "Quiero ir" de siempre', () => {
     expect(
       replacesGoingLinkButton(make({ ...onLink, linkReplacesGoing: false }), 'asisto'),
     ).toBeNull()
@@ -1343,7 +1364,7 @@ describe('el botón del enlace en el lugar de "Voy" (replacesGoingLinkButton)', 
     expect(replacesGoingLinkButton(old, 'asisto')).toBeNull()
   })
 
-  it('sin enlace, o con uno que no es https: "Voy" de siempre, aunque la opción esté activa', () => {
+  it('sin enlace, o con uno que no es https: "Quiero ir" de siempre, aunque la opción esté activa', () => {
     expect(replacesGoingLinkButton(make({ ...onLink, linkUrl: null }), 'asisto')).toBeNull()
     expect(
       replacesGoingLinkButton(make({ ...onLink, linkUrl: 'http://venti.com.ar/x' }), 'asisto'),
@@ -1353,7 +1374,7 @@ describe('el botón del enlace en el lugar de "Voy" (replacesGoingLinkButton)', 
     ).toBeNull()
   })
 
-  it('cualquier estado del botón que no sea "Voy" libre se comporta como hoy', () => {
+  it('cualquier estado del botón que no sea "Quiero ir" libre se comporta como hoy', () => {
     const states: EncuentroCtaState[] = [
       'lleno',
       'vas',
@@ -1394,11 +1415,41 @@ describe('attendAriaLabel (nombre accesible del botón de anotarse, tarjeta y ba
     linkReplacesGoing: true,
   }
 
-  it('sin la opción: "Voy" con o sin Aura, y ya anotado "Vas"', () => {
-    expect(attendAriaLabel(make({ auraAmount: 5 }), 'asisto')).toBe('Voy. Sumás 5 de Aura')
-    expect(attendAriaLabel(make({ auraAmount: 0 }), 'asisto')).toBe('Voy')
+  it('sin la opción: "Quiero ir" con o sin Aura, y ya anotado "En lista"', () => {
+    expect(attendAriaLabel(make({ auraAmount: 5 }), 'asisto')).toBe('Quiero ir. Sumás 5 de Aura')
+    expect(attendAriaLabel(make({ auraAmount: 0 }), 'asisto')).toBe('Quiero ir')
     expect(attendAriaLabel(make({}, { state: 'asiste', auraEarned: 5 }), 'vas')).toBe(
-      'Vas. Sumaste 5 de Aura',
+      'En lista. Sumaste 5 de Aura',
+    )
+  })
+
+  it('con un texto propio del admin: el botón y su nombre accesible usan ese texto', () => {
+    const own = { goingLabel: 'Sumame a la lista' }
+    expect(attendAriaLabel(make({ ...own, auraAmount: 5 }), 'asisto')).toBe(
+      'Sumame a la lista. Sumás 5 de Aura',
+    )
+    expect(attendAriaLabel(make({ ...own, auraAmount: 0 }), 'asisto')).toBe('Sumame a la lista')
+  })
+
+  it('con un texto propio vacío, solo espacios o null (o una API vieja): "Quiero ir"', () => {
+    for (const goingLabel of [null, '', '   ']) {
+      expect(attendAriaLabel(make({ goingLabel, auraAmount: 5 }), 'asisto')).toBe(
+        'Quiero ir. Sumás 5 de Aura',
+      )
+    }
+    const old = { ...make({ auraAmount: 0 }), goingLabel: undefined } as unknown as MemberEncuentro
+    expect(attendAriaLabel(old, 'asisto')).toBe('Quiero ir')
+  })
+
+  it('ya anotado: "En lista" aunque el admin haya escrito un texto propio', () => {
+    const e = make({ goingLabel: 'Sumame a la lista' }, { state: 'asiste', auraEarned: 5 })
+    expect(attendAriaLabel(e, 'vas')).toBe('En lista. Sumaste 5 de Aura')
+  })
+
+  it('con la opción del enlace, manda el texto del enlace y no el texto propio', () => {
+    const e = make({ ...onLink, goingLabel: 'Sumame a la lista', auraAmount: 0 })
+    expect(attendAriaLabel(e, 'asisto')).toBe(
+      'Comprar entrada: abre el enlace y te anota al encuentro',
     )
   })
 
@@ -1411,13 +1462,13 @@ describe('attendAriaLabel (nombre accesible del botón de anotarse, tarjeta y ba
     )
   })
 
-  it('con la opción pero en otro estado ("Vas", lleno) no habla del enlace', () => {
+  it('con la opción pero en otro estado ("En lista", lleno) no habla del enlace', () => {
     expect(attendAriaLabel(make(onLink, { state: 'asiste', auraEarned: 5 }), 'vas')).toBe(
-      'Vas. Sumaste 5 de Aura',
+      'En lista. Sumaste 5 de Aura',
     )
     const full = make({ ...onLink, auraAmount: 5, capacity: 10, goingCount: 10 })
     expect(encuentroCtaState(full)).toBe('lleno')
-    expect(attendAriaLabel(full, 'lleno')).toBe('Voy')
+    expect(attendAriaLabel(full, 'lleno')).toBe('Quiero ir')
   })
 
   it('attendViaLinkLabel: sin Aura (o con un valor inválido) no dice "Sumás"', () => {
@@ -1428,14 +1479,14 @@ describe('attendAriaLabel (nombre accesible del botón de anotarse, tarjeta y ba
     expect(attendViaLinkLabel('Entradas', Number.NaN)).not.toContain('Sumás')
   })
 
-  it('la ficha del botón con el enlace es la misma que la de "Voy" (asistoAuraBackdrop)', () => {
+  it('la ficha del botón con el enlace es la misma que la de "Quiero ir" (asistoAuraBackdrop)', () => {
     const e = make({ ...onLink, auraAmount: 5 })
     expect(asistoAuraBackdrop(e)).toBe(5)
     expect(replacesGoingLinkButton(e, encuentroCtaState(e))).not.toBeNull()
   })
 })
 
-describe('el botón del enlace ocupa el lugar de "Voy" después del festejo', () => {
+describe('el botón del enlace ocupa el lugar de "Quiero ir" después del festejo', () => {
   const link = { url: 'https://venti.com.ar/x', label: 'Entradas', premium: false }
 
   it('celebratingAfterPhase: el toque ("reward") empieza el festejo', () => {
@@ -1489,19 +1540,19 @@ describe('el botón del enlace ocupa el lugar de "Voy" después del festejo', ()
   })
 })
 
-describe('cardGoingCounter: sin número, "irán" solo va pegado a las caras (2026-12-03)', () => {
+describe('cardGoingCounter: sin número, "en lista" solo va pegado a las caras (2026-12-03)', () => {
   const hidden = { showGoingCount: false, capacity: null, goingCount: 40 }
 
-  it('quien está oculto no ve caras: no queda un "irán" suelto', () => {
+  it('quien está oculto no ve caras: no queda un "en lista" suelto', () => {
     const e = make(hidden, { canSeeList: false, listReason: 'oculto' })
     const faces = cardFaceCount(e, encuentroCtaState(e))
     expect(faces).toBe(0)
     expect(cardGoingCounter(e, faces)).toEqual({ main: '', suffix: '', waitLine: null })
   })
 
-  it('con caras a la vista sigue diciendo "irán"', () => {
+  it('con caras a la vista sigue diciendo "en lista"', () => {
     const e = make(hidden)
-    expect(cardGoingCounter(e, 3).suffix).toBe('irán')
+    expect(cardGoingCounter(e, 3).suffix).toBe('en lista')
   })
 
   it('con el número a la vista no cambia nada aunque no haya caras', () => {

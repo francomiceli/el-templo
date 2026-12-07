@@ -478,6 +478,7 @@ const sheetSource = computed<AttendeesSheetSource | null>(() => {
       capacity: e.capacity,
       showGoingCount: !isGoingCountHidden(e),
       ctaState: ctaState.value,
+      goingLabel: e.goingLabel,
     }
   }
   if (e.scheduleId === null) return null

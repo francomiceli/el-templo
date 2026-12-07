@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
 
 // Fase 220.1 (plan 04, D-09 a D-11, UI-SPEC §1, DP-11): el pie de la tarjeta del encuentro muestra de fondo
-// el Aura real que suma "Voy". No hay @vue/test-utils (y no se instala), así que se lee el .vue como
+// el Aura real que suma "Quiero ir". No hay @vue/test-utils (y no se instala), así que se lee el .vue como
 // texto (mismo método que oraculo-plan-card-source). La plantilla se compara con los espacios colapsados y
 // sin comentarios.
 
@@ -74,12 +74,12 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     expect(CARD.script).toMatch(
       /import EncuentroAttend from 'src\/components\/EncuentroAttend\.vue'/,
     )
-    // La pastilla vieja de "Vas" ya no existe.
+    // La pastilla vieja de "En lista" ya no existe.
     expect(CARD.template).not.toContain('ENCUENTROS_COPY.going')
     expect(CARD.template).not.toContain(`state === 'vas'" class="enc-card__pill`)
   })
 
-  it('la palabra es siempre ENCUENTROS_COPY.attend ("Voy") y el número de la ficha sale de asistoAuraBackdrop', () => {
+  it('la palabra sale de attendButtonLabel (el texto del admin o "Quiero ir") y el número de la ficha sale de asistoAuraBackdrop', () => {
     expect(CARD.script).not.toContain('attendLabel')
     expect(CARD.script).not.toContain('attendToo')
     expect(CARD.script).toContain('asistoAuraBackdrop(props.encuentro)')
@@ -87,7 +87,12 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
       /import \{[^}]*\basistoAuraBackdrop\b[^}]*\} from 'src\/utils\/encuentro-view'/,
     )
     const tag = openingTag(CARD.template, '<EncuentroAttend')
-    expect(tag).toContain(':label="ENCUENTROS_COPY.attend"')
+    expect(tag).toContain(':label="goingWord"')
+    expect(CARD.script).toContain('attendButtonLabel(props.encuentro)')
+    expect(CARD.script).toMatch(
+      /import \{[^}]*\battendButtonLabel\b[^}]*\} from 'src\/utils\/encuentro-view'/,
+    )
+    expect(CARD.template).not.toContain(':label="ENCUENTROS_COPY.attend"')
     expect(tag).toContain(':aura="auraBackdrop"')
     expect(tag).toContain(':earned="encuentro.viewer.auraEarned"')
     expect(tag).toContain(`:going="state === 'vas'"`)
@@ -101,7 +106,7 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
     expect(openingTag(CARD.template, '<EncuentroAttend')).toContain(':ariaLabel="ctaAriaLabel"')
   })
 
-  it('el botón del enlace en el lugar de "Voy" sale de replacesGoingLinkButton y se le pasa a EncuentroAttend', () => {
+  it('el botón del enlace en el lugar de "Quiero ir" sale de replacesGoingLinkButton y se le pasa a EncuentroAttend', () => {
     expect(CARD.script).toContain('replacesGoingLinkButton(props.encuentro, state.value)')
     expect(openingTag(CARD.template, '<EncuentroAttend')).toContain(':replaces-link="replacesLink"')
   })
@@ -149,7 +154,7 @@ describe('EncuentroCard: el botón de anotarse con ficha de Aura (sketch 047, le
 describe('EncuentroCard: el pie con el botón nuevo (lectura del .vue)', () => {
   const foot = CARD.style.slice(CARD.style.indexOf('&__foot {'), CARD.style.indexOf('&__faces'))
 
-  it('el pie conserva el wrap como red (con "Voy" el botón entra en un renglón a 360): alto de siempre', () => {
+  it('el pie conserva el wrap como red (con "Quiero ir" el botón entra en un renglón a 360): alto de siempre', () => {
     expect(foot).toContain('flex-wrap: wrap')
     expect(foot).toContain('min-height: 64px')
     expect(foot).toContain('padding: 8px 12px 12px 16px')
@@ -276,7 +281,7 @@ describe('EncuentroCard: contexto Ágora (lectura del .vue)', () => {
     expect(CARD.template.match(/<NoveltyDot\b/g) ?? []).toHaveLength(2)
   })
 
-  it('la primera línea no lleva Aura (Ajuste 1 del orquestador: el Aura va en la ficha de "Voy")', () => {
+  it('la primera línea no lleva Aura (Ajuste 1 del orquestador: el Aura va en la ficha de "Quiero ir")', () => {
     const head = headTemplate()
     expect(head).not.toMatch(/\+\s*\{\{/)
     expect(head).not.toContain('auraBackdrop')
@@ -357,7 +362,7 @@ describe('EncuentroCard: botón del enlace externo para quien ya está anotado (
     )
   })
 
-  it('en "Voy" / "Vas" el enlace va al MISMO lugar del botón: se lo pasa a EncuentroAttend', () => {
+  it('en "Quiero ir" / "En lista" el enlace va al MISMO lugar del botón: se lo pasa a EncuentroAttend', () => {
     const tag = openingTag(CARD.template, '<EncuentroAttend')
     expect(tag).toContain(':link="goingLink"')
     expect(tag).toContain('class="enc-card__attend"')

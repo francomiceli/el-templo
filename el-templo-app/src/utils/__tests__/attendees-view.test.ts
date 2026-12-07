@@ -116,10 +116,10 @@ describe('sheetFooterAction', () => {
 })
 
 describe('encuentroSheetSubtitle', () => {
-  it('sin cupo: cuántos van y la fecha larga', () => {
+  it('sin cupo: cuántos están en lista y la fecha larga', () => {
     expect(
       encuentroSheetSubtitle({ capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' }),
-    ).toBe('132 irán · sábado 19 de diciembre')
+    ).toBe('132 en lista · sábado 19 de diciembre')
   })
 
   it('con cupo y lista de espera', () => {
@@ -137,13 +137,30 @@ describe('encuentroSheetSubtitle', () => {
   it('un solo anotado sin cupo dice "irá"', () => {
     expect(
       encuentroSheetSubtitle({ capacity: null, total: 1, waitlistCount: 0, date: '2026-12-19' }),
-    ).toBe('1 irá · sábado 19 de diciembre')
+    ).toBe('1 en lista · sábado 19 de diciembre')
   })
 })
 
 describe('encuentroSheetFooter', () => {
   it('asisto: anotarse', () => {
-    expect(encuentroSheetFooter('asisto')).toEqual({ kind: 'attend', label: 'Voy' })
+    expect(encuentroSheetFooter('asisto')).toEqual({ kind: 'attend', label: 'Quiero ir' })
+  })
+
+  it('asisto con texto propio del admin: ese texto; vacío, espacios o null: "Quiero ir"', () => {
+    expect(encuentroSheetFooter('asisto', 'Sumame a la lista')).toEqual({
+      kind: 'attend',
+      label: 'Sumame a la lista',
+    })
+    for (const empty of [null, '', '   ', undefined]) {
+      expect(encuentroSheetFooter('asisto', empty)).toEqual({ kind: 'attend', label: 'Quiero ir' })
+    }
+  })
+
+  it('el texto propio no cambia los otros pies (lleno, reservar)', () => {
+    expect(encuentroSheetFooter('lleno', 'Sumame a la lista').label).toBe(
+      'Anotarme en la lista de espera',
+    )
+    expect(encuentroSheetFooter('reservar', 'Sumame a la lista').label).toBe('Reservar →')
   })
 
   it('lleno: lista de espera', () => {
@@ -166,19 +183,19 @@ describe('encuentroSheetFooter', () => {
 })
 
 describe('sin número (el admin apagó "Mostrar cuántos van")', () => {
-  it('encuentroSheetSubtitle: "irán · fecha"', () => {
+  it('encuentroSheetSubtitle: "en lista · fecha"', () => {
     expect(
       encuentroSheetSubtitle(
         { capacity: null, total: 132, waitlistCount: 0, date: '2026-12-19' },
         false,
       ),
-    ).toBe('irán · sábado 19 de diciembre')
+    ).toBe('en lista · sábado 19 de diciembre')
   })
 
   it('encuentroHiddenNotice: ninguna nota dice el número', () => {
     const oculto = encuentroHiddenNotice({ reason: 'oculto', total: 12 }, false)
     const sinPlan = encuentroHiddenNotice({ reason: 'sin_plan', total: 12 }, false)
-    expect(oculto).toBe('Estás oculto en las listas, por eso no ves quiénes van.')
+    expect(oculto).toBe('Estás oculto en las listas, por eso no ves quiénes están en lista.')
     expect(sinPlan).toBe('Para ver los nombres necesitás un plan vigente.')
     expect(`${oculto} ${sinPlan}`).not.toMatch(/\d/)
   })
@@ -187,13 +204,13 @@ describe('sin número (el admin apagó "Mostrar cuántos van")', () => {
 describe('encuentroHiddenNotice', () => {
   it('oculto: solo el número', () => {
     expect(encuentroHiddenNotice({ reason: 'oculto', total: 12 })).toBe(
-      'Estás oculto en las listas, por eso ves solo el número: van 12.',
+      'Estás oculto en las listas, por eso ves solo el número: 12 en lista.',
     )
   })
 
   it('sin plan vigente', () => {
     expect(encuentroHiddenNotice({ reason: 'sin_plan', total: 12 })).toBe(
-      'Van 12. Para ver los nombres necesitás un plan vigente.',
+      '12 en lista. Para ver los nombres necesitás un plan vigente.',
     )
   })
 })

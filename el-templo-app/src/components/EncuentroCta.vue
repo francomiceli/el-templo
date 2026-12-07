@@ -310,7 +310,10 @@ $ring-glow: rgba(212, 180, 106, 0.7);
   --ro: calc(0.2 + 0.15 * var(--n));
 
   position: relative;
-  flex: none;
+  // Mide lo que su texto y no se pasa del lugar que le toca: un texto propio largo ("Quiero ir" lo escribe el
+  // admin, hasta 40 letras) se corta con puntos suspensivos en vez de salirse de la tarjeta o taparse con la ficha.
+  flex: 0 1 auto;
+  max-width: 100%;
   display: inline-grid;
   min-width: 96px;
   min-height: 44px;
@@ -350,6 +353,7 @@ $ring-glow: rgba(212, 180, 106, 0.7);
 
   // ── Capas ──
   &__sq {
+    min-width: 0;
     position: relative;
     display: grid;
 
@@ -392,6 +396,7 @@ $ring-glow: rgba(212, 180, 106, 0.7);
   }
 
   &__face {
+    min-width: 0;
     z-index: 1;
     display: flex;
     align-items: center;

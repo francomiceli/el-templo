@@ -15,13 +15,14 @@ export const ENCUENTROS_COPY = {
   seeAllInfo: 'Ver toda la información',
 
   // Botones y estados
-  attend: 'Voy',
+  // Palabra del botón de anotarse por defecto: el admin puede escribir otra por encuentro (`goingLabel`).
+  attend: 'Quiero ir',
   // Botón ya anotado (la cortina salvia): con Aura "Sumaste ✦N", sin Aura "Te sumaste"
   joinedWithAura: 'Sumaste',
   joined: 'Te sumaste',
   waitlistCard: 'Lista de espera',
   waitlistPage: 'Anotarme en la lista de espera',
-  going: 'Vas',
+  going: 'En lista',
   reserve: 'Reservar',
   reserved: 'Reservado',
   seeInReservas: 'Ver en Reservas',
@@ -44,14 +45,14 @@ export const ENCUENTROS_COPY = {
   whatToBring: 'Qué llevar',
   // Enlace externo de la página del encuentro (texto del botón si el admin no escribió uno)
   linkButtonDefault: 'Comprar entradas',
-  // Sin el número de anotados (el admin apagó "Mostrar cuántos van"): "irán" solo, como "23 irán" sin el número
-  goingNoCount: 'irán',
+  // Lo que acompaña al número de anotados ("23 en lista") o va solo si el admin apagó "Mostrar cuántos van"
+  goingNoCount: 'en lista',
   namesAndOthers: 'y otros',
-  hiddenNoteNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
+  hiddenNoteNoCount: 'Estás oculto en las listas, por eso no ves quiénes están en lista.',
   noPlanNoticeNoCount: 'Para ver los nombres necesitás un plan vigente.',
-  hiddenSheetNoticeNoCount: 'Estás oculto en las listas, por eso no ves quiénes van.',
+  hiddenSheetNoticeNoCount: 'Estás oculto en las listas, por eso no ves quiénes están en lista.',
   otherDates: 'Otras fechas',
-  whoIsGoing: 'Quiénes van',
+  whoIsGoing: 'En lista',
   seeAll: 'Ver todos',
   fullCapacity: 'Cupo completo',
 
@@ -62,7 +63,7 @@ export const ENCUENTROS_COPY = {
 
   // Chips de otras fechas
   chipCurrent: 'Esta',
-  chipGoing: 'Vas',
+  chipGoing: 'En lista',
   chipWaiting: 'En espera', // [BORRADOR]
   chipFull: 'Lleno', // [BORRADOR]
   chipCancelled: 'Se canceló', // [BORRADOR]
@@ -70,7 +71,7 @@ export const ENCUENTROS_COPY = {
 
   // Estados vacíos y avisos de lista
   emptyHeading: 'Todavía no se anotó nadie', // [BORRADOR]
-  emptySheet: 'Tocá "Voy" y sé el primero.', // [BORRADOR]
+  emptySheet: 'Sé el primero en lista.', // [BORRADOR]
   hiddenNote: 'Estás oculto en las listas, por eso ves solo el número.',
   changeInProfile: 'Cambialo en Perfil',
 
@@ -82,7 +83,7 @@ export const ENCUENTROS_COPY = {
   // Errores de carga
   loadError: 'No pudimos cargar el encuentro.', // [BORRADOR]
   unavailable: 'Este encuentro ya no está disponible.', // [BORRADOR]
-  sheetLoadError: 'No pudimos cargar quiénes van.',
+  sheetLoadError: 'No pudimos cargar la lista.',
 
   // Errores de acciones
   attendError: 'No pudimos anotarte. Probá de nuevo.', // [BORRADOR]
@@ -101,7 +102,7 @@ export const ENCUENTROS_COPY = {
   noticeChangedDate: 'Cambió la fecha', // [BORRADOR]
   noticeChangedMany: 'Cambiaron los datos', // [BORRADOR]
   noticeCancelledCard: 'Se canceló este encuentro',
-  noticeCancelledDetail: 'Te avisamos porque habías puesto "Voy".',
+  noticeCancelledDetail: 'Te avisamos porque estabas en lista.',
 
   // Diálogos de confirmación (D-17)
   leaveWaitlistConfirm: {
@@ -111,11 +112,6 @@ export const ENCUENTROS_COPY = {
     cancel: 'Me quedo',
   },
 } as const
-
-/** "irán" / "irá" (un solo anotado). */
-export function goingLabel(count: number): string {
-  return count === 1 ? 'irá' : 'irán'
-}
 
 /** "de 20 lugares" / "de 1 lugar". */
 export function capacityLabel(capacity: number): string {
@@ -139,7 +135,7 @@ export function pageWaitLabel(position: number): string {
 
 /**
  * Nombre accesible del botón de anotarse con Aura (sketch 047): la palabra que se ve y el dato de la ficha,
- * "Voy. Sumás 5 de Aura". El "+N" de la ficha es decorativo (aria-hidden): el dato va acá.
+ * "Quiero ir. Sumás 5 de Aura". El "+N" de la ficha es decorativo (aria-hidden): el dato va acá.
  */
 export function attendWithAura(label: string, amount: number): string {
   return `${label}. Sumás ${amount} de Aura`
@@ -155,7 +151,7 @@ export function attendViaLinkLabel(label: string, amount: number | null): string
   return amount !== null && amount > 0 ? `${base}. Sumás ${amount} de Aura` : base
 }
 
-/** Nombre accesible del botón ya anotado: "Vas. Sumaste 5 de Aura" (sin Aura, "Vas"). */
+/** Nombre accesible del botón ya anotado: "En lista. Sumaste 5 de Aura" (sin Aura, "En lista"). */
 export function goingWithAura(earned: number): string {
   return earned > 0 ? `${ENCUENTROS_COPY.going}. Sumaste ${earned} de Aura` : ENCUENTROS_COPY.going
 }
@@ -168,8 +164,8 @@ export function datesCountLabel(count: number): string {
 /** Notificación al anotarse: con Aura la suma. */
 export function attendSuccess(title: string, auraAwarded: number): string {
   return auraAwarded > 0
-    ? `Vas a ${title}. Sumaste ${auraAwarded} de Aura.` // [BORRADOR]
-    : `Vas a ${title}.`
+    ? `Estás en lista: ${title}. Sumaste ${auraAwarded} de Aura.` // [BORRADOR]
+    : `Estás en lista: ${title}.`
 }
 
 /** Notificación al darse de baja. */
@@ -188,7 +184,7 @@ export interface ConfirmCopy {
 
 /** Confirmación de la baja, según el Aura que se retira (la plural es [BORRADOR]). */
 export function leaveConfirm(auraEarned: number): ConfirmCopy {
-  const base = { title: '¿Te das de baja?', ok: 'Darme de baja', cancel: 'Sigo yendo' }
+  const base = { title: '¿Te das de baja?', ok: 'Darme de baja', cancel: 'Sigo en lista' }
   if (auraEarned <= 0) return { ...base, message: 'Tu lugar queda libre.' }
   if (auraEarned === 1) {
     return {
@@ -211,12 +207,12 @@ export const changeDetail = {
   varios: 'Revisá la fecha, la hora y el lugar.',
 }
 
-/** Oculto en la hoja: "Estás oculto en las listas, por eso ves solo el número: van 12." */
+/** Oculto en la hoja: "Estás oculto en las listas, por eso ves solo el número: 12 en lista." */
 export function hiddenSheetNotice(count: number): string {
-  return `Estás oculto en las listas, por eso ves solo el número: van ${count}.`
+  return `Estás oculto en las listas, por eso ves solo el número: ${count} en lista.`
 }
 
 /** Sin plan vigente en un encuentro abierto a toda la comunidad. */
 export function noPlanNotice(count: number): string {
-  return `Van ${count}. Para ver los nombres necesitás un plan vigente.`
+  return `${count} en lista. Para ver los nombres necesitás un plan vigente.`
 }

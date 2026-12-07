@@ -101,13 +101,15 @@ export type AttendeesSheetSource =
       /** YYYY-MM-DD, en la zona de la sede. */
       date: string
       capacity: number | null
-      /** false: el encabezado y las notas no dicen cuántos van (solo sin cupo). */
+      /** false: el encabezado y las notas no dicen cuántos están en lista (solo sin cupo). */
       showGoingCount: boolean
       /** Estado del botón de la página (D-12): decide el pie de la hoja. */
       ctaState: EncuentroCtaState
+      /** Texto propio del botón de anotarse (`goingLabel`); null o sin él, "Quiero ir". */
+      goingLabel?: string | null
     }
 
-/** Subtítulo de la hoja de un encuentro: "132 irán · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
+/** Subtítulo de la hoja de un encuentro: "132 en lista · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista de espera". */
 export function encuentroSheetSubtitle(
   input: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
   showCount: boolean = true,
@@ -122,10 +124,13 @@ export type EncuentroSheetFooter =
   | { kind: 'close'; label: string }
 
 /** Pie de la hoja de un encuentro (D-12 / DP-13): las mismas acciones que la barra de la página. */
-export function encuentroSheetFooter(state: EncuentroCtaState): EncuentroSheetFooter {
+export function encuentroSheetFooter(
+  state: EncuentroCtaState,
+  goingLabel?: string | null,
+): EncuentroSheetFooter {
   switch (state) {
     case 'asisto':
-      return { kind: 'attend', label: ENCUENTROS_COPY.attend }
+      return { kind: 'attend', label: goingLabel?.trim() || ENCUENTROS_COPY.attend }
     case 'lleno':
       return { kind: 'waitlist', label: ENCUENTROS_COPY.waitlistPage }
     case 'reservar':

@@ -5,7 +5,7 @@
 <template>
   <div class="enc-bar" aria-live="polite">
     <div class="enc-bar__inner">
-      <!-- "Voy" y "Vas": el MISMO elemento (el botón ancho y su pastilla "Sumaste"), así no se desmonta al
+      <!-- "Quiero ir" y "En lista": el MISMO elemento (el botón ancho y su pastilla "Sumaste"), así no se desmonta al
            confirmar y la animación sigue donde estaba. Con un enlace cargado, ya anotado, en ese mismo lugar
            queda el botón del enlace (EncuentroAttend). Debajo, el enlace de baja (vas). -->
       <template v-if="state === 'asisto' || state === 'vas'">
@@ -13,7 +13,7 @@
           wide
           :link="goingLink"
           :replaces-link="replacesLink"
-          :label="ENCUENTROS_COPY.attend"
+          :label="goingWord"
           :ariaLabel="ctaAriaLabel"
           :aura="ctaAura"
           :earned="encuentro.viewer.auraEarned"
@@ -106,6 +106,7 @@ import { ENCUENTROS_COPY, pageWaitLabel } from 'src/constants/encuentros-copy'
 import {
   asistoAuraBackdrop,
   attendAriaLabel,
+  attendButtonLabel,
   goingLinkButton,
   replacesGoingLinkButton,
   type EncuentroCtaState,
@@ -115,7 +116,7 @@ import type { MemberEncuentro } from 'src/types/encuentros'
 const props = defineProps<{
   encuentro: MemberEncuentro
   state: EncuentroCtaState
-  /** Hay un pedido en curso: los botones quedan en `:loading` o apagados ("Voy" no usa `:loading`). */
+  /** Hay un pedido en curso: los botones quedan en `:loading` o apagados ("Quiero ir" no usa `:loading`). */
   busy: boolean
 }>()
 
@@ -139,10 +140,12 @@ const goingLink = computed(() => goingLinkButton(props.encuentro, props.state))
 /** El Aura de la ficha del botón (null: Aura 0, reservable o ya anotado). Es el mismo número de la nota de abajo. */
 const ctaAura = computed(() => asistoAuraBackdrop(props.encuentro))
 
-/** El botón del enlace en el lugar de "Voy" (opción del admin; solo con "Voy" libre): abre el enlace y anota. */
+/** El botón del enlace en el lugar de "Quiero ir" (opción del admin; solo con el botón libre): abre el enlace y anota. */
 const replacesLink = computed(() => replacesGoingLinkButton(props.encuentro, props.state))
 
-/** Nombre accesible: "Voy. Sumás 5 de Aura"; ya anotado, "Vas. Sumaste 5 de Aura"; con el enlace en el lugar de "Voy", el texto del botón y que abre el enlace y anota. */
+/** Nombre accesible: "Quiero ir. Sumás 5 de Aura"; ya anotado, "En lista. Sumaste 5 de Aura"; con el enlace en el lugar de "Quiero ir", el texto del botón y que abre el enlace y anota. */
+// La palabra del botón: la del admin o "Quiero ir".
+const goingWord = computed(() => attendButtonLabel(props.encuentro))
 const ctaAriaLabel = computed(() => attendAriaLabel(props.encuentro, props.state))
 
 const plainText = computed(() => {

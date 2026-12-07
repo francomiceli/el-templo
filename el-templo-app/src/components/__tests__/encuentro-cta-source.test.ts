@@ -223,7 +223,7 @@ describe('EncuentroCta: estructura (lectura del .vue)', () => {
     expect(CTA.script).toMatch(
       /const shownAura = computed\(\s*\(\) =>\s*props\.aura \?\?\s*\(phase\.value === 'rest' \? null : \(keptAura\.value \?\? \(props\.earned > 0 \? props\.earned : null\)\)\),\s*\)/,
     )
-    // Con una sola palabra ("Voy") no hay nada que congelar: el rótulo es la prop tal cual.
+    // Con una sola palabra ("Quiero ir") no hay nada que congelar: el rótulo es la prop tal cual.
     expect(CTA.script).not.toContain('lockedLabel')
     expect(CTA.script).not.toContain('shownLabel')
     expect(CTA.template).toContain('{{ label }}')
@@ -441,7 +441,7 @@ describe('EncuentroActionBar: el botón compartido entre asisto y vas (lectura d
       `v-if="state === 'asisto' || state === 'vas'"`,
     )
     expect(tag).toMatch(/\bwide\b/)
-    expect(tag).toContain(':label="ENCUENTROS_COPY.attend"')
+    expect(tag).toContain(':label="goingWord"')
     expect(tag).toContain(':going="state === \'vas\'"')
     expect(tag).not.toMatch(/\binvite\b/)
     expect(tag).not.toContain('loading')
@@ -456,7 +456,7 @@ describe('EncuentroActionBar: el botón compartido entre asisto y vas (lectura d
     expect(leave.slice(0, leave.indexOf('}'))).toContain('justify-content: center')
   })
 
-  it('la pastilla vieja de "Vas" ya no existe; "Lista de espera" y "Reservar" siguen con su q-btn', () => {
+  it('la pastilla vieja de "En lista" ya no existe; "Lista de espera" y "Reservar" siguen con su q-btn', () => {
     expect(BAR.template).not.toContain('ENCUENTROS_COPY.going')
     expect(BAR.template).toContain('ENCUENTROS_COPY.waitlistPage')
     expect(BAR.template).toContain(':loading="busy"')
@@ -468,13 +468,21 @@ describe('EncuentroActionBar: el botón compartido entre asisto y vas (lectura d
     expect(BAR.script).toContain('attendAriaLabel(props.encuentro, props.state)')
   })
 
-  it('el botón del enlace en el lugar de "Voy" sale de replacesGoingLinkButton y se le pasa a EncuentroAttend', () => {
+  it('la palabra del botón sale de attendButtonLabel (el texto del admin o "Quiero ir"), no de un texto fijo', () => {
+    expect(BAR.script).toContain('attendButtonLabel(props.encuentro)')
+    expect(BAR.script).toMatch(
+      /import \{[^}]*\battendButtonLabel\b[^}]*\} from 'src\/utils\/encuentro-view'/,
+    )
+    expect(BAR.template).not.toContain(':label="ENCUENTROS_COPY.attend"')
+  })
+
+  it('el botón del enlace en el lugar de "Quiero ir" sale de replacesGoingLinkButton y se le pasa a EncuentroAttend', () => {
     expect(BAR.script).toContain('replacesGoingLinkButton(props.encuentro, props.state)')
     expect(BAR.template).toContain(':replaces-link="replacesLink"')
   })
 })
 
-describe('EncuentroCta: el botón del enlace en el lugar de "Voy" (lectura del .vue)', () => {
+describe('EncuentroCta: el botón del enlace en el lugar de "Quiero ir" (lectura del .vue)', () => {
   const onClick = (): string => {
     const at = CTA.script.indexOf('function onClick(')
     expect(at, 'no se encontró onClick').toBeGreaterThanOrEqual(0)
@@ -508,7 +516,7 @@ describe('EncuentroCta: el botón del enlace en el lugar de "Voy" (lectura del .
     const body = onClick()
     expect(body.indexOf("phase.value !== 'rest'")).toBeLessThan(body.indexOf('openExternal'))
     expect(body.indexOf('props.going')).toBeLessThan(body.indexOf('openExternal'))
-    // Sin `link` no se abre nada: el botón "Voy" de siempre.
+    // Sin `link` no se abre nada: el botón "Quiero ir" de siempre.
     expect(body).toContain('if (props.link !== null) openExternal')
   })
 
@@ -558,5 +566,14 @@ describe('EncuentroCta: el botón del enlace en el lugar de "Voy" (lectura del .
     const link = braceBlock(CTA.style, CTA.style.indexOf('&--link {'))
     expect(link).toContain('max-width: 100%')
     expect(link).toContain('min-width: 0')
+  })
+
+  it('también el botón de anotarse con un texto propio largo se achica y corta con puntos suspensivos', () => {
+    const whole = braceBlock(CTA.style, CTA.style.indexOf('.enc-cta {'))
+    const base = whole.slice(0, whole.indexOf('&:focus-visible'))
+    expect(base).toContain('flex: 0 1 auto')
+    expect(base).toContain('max-width: 100%')
+    expect(braceBlock(CTA.style, CTA.style.indexOf('&__sq {'))).toContain('min-width: 0')
+    expect(braceBlock(CTA.style, CTA.style.indexOf('&__face {'))).toContain('min-width: 0')
   })
 })

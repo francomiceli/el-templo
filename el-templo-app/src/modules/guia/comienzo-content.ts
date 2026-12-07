@@ -279,7 +279,7 @@ export const COMIENZO_SLIDES: {
       kicker: 'LOS ENCUENTROS',
       title: 'Más allá de la clase',
       body: [
-        'En el Ágora también están los encuentros de la comunidad. Tocá Voy para sumarte, y si está lleno, anotate en la lista de espera.',
+        'En el Ágora también están los encuentros de la comunidad. Tocá Quiero ir para sumarte, y si está lleno, anotate en la lista de espera.',
         'El próximo encuentro también aparece en Mi Templo.',
       ],
     },

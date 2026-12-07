@@ -4,7 +4,6 @@ import {
   attendWithAura,
   capacityLabel,
   changeDetail,
-  goingLabel,
   goingWithAura,
   waitlistCountLabel,
 } from 'src/constants/encuentros-copy'
@@ -58,7 +57,7 @@ function isFull(e: MemberEncuentro): boolean {
 
 /**
  * Orden de precedencia: cancelado, vas / espera / reservado, empezado, no_habilitado, reservar,
- * lleno, asisto. Quien ya está anotado sigue viendo "Vas" aunque el encuentro haya empezado.
+ * lleno, asisto. Quien ya está anotado sigue viendo "En lista" aunque el encuentro haya empezado.
  */
 export function encuentroCtaState(e: MemberEncuentro): EncuentroCtaState {
   if (e.status === 'cancelado') return 'cancelado'
@@ -77,7 +76,7 @@ export function encuentroCtaState(e: MemberEncuentro): EncuentroCtaState {
 export interface GoingCounter {
   /** Lo que va en negrita: "132" o "14"; vacío si no hay nadie anotado. */
   main: string
-  /** Lo que acompaña: "irán" o "de 20 lugares"; vacío si no hay nadie anotado. */
+  /** Lo que acompaña: "en lista" o "de 20 lugares"; vacío si no hay nadie anotado. */
   suffix: string
   /** Segundo renglón ("4 en lista de espera") si hay gente esperando. */
   waitLine: string | null
@@ -98,18 +97,18 @@ export function goingCounter(e: MemberEncuentro): GoingCounter {
   const waitLine = e.waitlistCount > 0 ? waitlistCountLabel(e.waitlistCount) : null
   // UAT 2026-12-02: con 0 anotados no se muestra nada ("Sé el primero" desalentaba).
   if (e.goingCount <= 0) return { main: '', suffix: '', waitLine }
-  // Sin número: solo "irán" al lado de las caras.
+  // Sin número: solo "en lista" al lado de las caras.
   if (isGoingCountHidden(e)) return { main: '', suffix: ENCUENTROS_COPY.goingNoCount, waitLine }
   return {
     main: String(e.goingCount),
-    suffix: e.capacity === null ? goingLabel(e.goingCount) : capacityLabel(e.capacity),
+    suffix: e.capacity === null ? ENCUENTROS_COPY.goingNoCount : capacityLabel(e.capacity),
     waitLine,
   }
 }
 
 /**
- * Contador del pie de la tarjeta. Sin número, "irán" solo tiene sentido pegado a las caras: si quien mira
- * no ve ninguna (está oculto, sin plan o la lista todavía no existe) no queda un "irán" suelto, va vacío
+ * Contador del pie de la tarjeta. Sin número, "en lista" solo tiene sentido pegado a las caras: si quien mira
+ * no ve ninguna (está oculto, sin plan o la lista todavía no existe) no queda un "en lista" suelto, va vacío
  * (2026-12-03, reporte de un alumno oculto). Con número se muestra igual que siempre.
  */
 export function cardGoingCounter(e: MemberEncuentro, faceCount: number): GoingCounter {
@@ -322,7 +321,7 @@ export function changeNotice(e: MemberEncuentro): ChangeNotice | null {
 
 /**
  * Fase 220.1 (D-09, D-10), sketch 047: el Aura que lleva la ficha del botón de anotarse, o null si no
- * corresponde mostrar ninguna. Solo cuando el botón que se ve es "Voy" (reusa `encuentroCtaState` a
+ * corresponde mostrar ninguna. Solo cuando el botón que se ve es el de anotarse (reusa `encuentroCtaState` a
  * propósito: no puede haber ficha con otro botón a la vista), el encuentro no es reservable y da más de 0.
  * Se escribe `!(auraAmount > 0)` para que `NaN` también dé null. El número es el Aura real del encuentro
  * (`auraAmount`), nunca uno escrito a mano. La tarjeta de Ágora (fase 221) lo hereda (D-11). `auraPill` es
@@ -388,7 +387,7 @@ export interface EncuentroDateChip {
   id: number
   date: string
   startTime: string
-  /** "Esta", "Vas", "En espera", "Lleno", "Se canceló" o "Sin anotarte". */
+  /** "Esta", "En lista", "En espera", "Lleno", "Se canceló" o "Sin anotarte". */
   label: string
   current: boolean
   /** Fecha cancelada: va tachada. */
@@ -438,8 +437,8 @@ export function allDateChips(e: MemberEncuentro): EncuentroDateChip[] {
 }
 
 /**
- * Subtítulo de la hoja "Quiénes van": "132 irán · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista
- * de espera". Sin número (`showCount` falso y sin cupo): "irán · sábado 19 de diciembre".
+ * Subtítulo de la hoja de la lista: "132 en lista · sábado 19 de diciembre" o "30 de 30 lugares · 4 en lista
+ * de espera". Sin número (`showCount` falso y sin cupo): "en lista · sábado 19 de diciembre".
  */
 export function attendeesSubtitle(
   view: Pick<EncuentroAttendeesView, 'capacity' | 'total' | 'waitlistCount' | 'date'>,
@@ -447,7 +446,7 @@ export function attendeesSubtitle(
 ): string {
   if (view.capacity === null) {
     if (!showCount) return `${ENCUENTROS_COPY.goingNoCount} · ${longDateEs(view.date)}`
-    return `${view.total} ${goingLabel(view.total)} · ${longDateEs(view.date)}`
+    return `${view.total} ${ENCUENTROS_COPY.goingNoCount} · ${longDateEs(view.date)}`
   }
   const base = `${view.total} ${capacityLabel(view.capacity)}`
   return view.waitlistCount > 0 ? `${base} · ${waitlistCountLabel(view.waitlistCount)}` : base
@@ -482,7 +481,7 @@ export function linkButton(e: LinkFields): EncuentroLink | null {
 }
 
 /**
- * El botón del enlace que ve el alumno, en la tarjeta y en la página: solo quien ya está anotado ("Vas" o
+ * El botón del enlace que ve el alumno, en la tarjeta y en la página: solo quien ya está anotado ("En lista" o
  * "Reservado"), y ocupa el lugar del botón de anotarse. En cualquier otro estado (incluido cancelado y
  * lista de espera), null: el enlace se revela al anotarse.
  */
@@ -491,7 +490,7 @@ export function goingLinkButton(e: LinkFields, state: EncuentroCtaState): Encuen
 }
 
 /**
- * Pedido de Franco (2026-12-04): el botón del enlace puede ocupar el lugar de "Voy" ANTES de anotarse (con
+ * Pedido de Franco (2026-12-04): el botón del enlace puede ocupar el lugar de "Quiero ir" ANTES de anotarse (con
  * la misma ficha de Aura), y al tocarlo abre el enlace y anota. Devuelve ese botón, o null si no aplica:
  * hace falta que el admin haya activado la opción, un enlace válido (el mismo que dibuja `linkButton`) y que
  * el botón de anotarse esté libre (`asisto`). En cualquier otro estado (lleno y lista de espera, no
@@ -507,16 +506,25 @@ export function replacesGoingLinkButton(
 }
 
 /**
- * Nombre accesible del botón de anotarse (tarjeta y barra de la página). "Voy. Sumás 5 de Aura"; ya anotado,
- * "Vas. Sumaste 5 de Aura"; con el enlace en el lugar de "Voy", "Comprar entrada: abre el enlace y te anota
- * al encuentro. Sumás 5 de Aura". Las fichas "+N" son decorativas: el dato va acá.
+ * La palabra del botón de anotarse: la que escribió el admin para este encuentro o, sin ella (null, vacía
+ * o solo espacios, o una API vieja que no manda el campo), "Quiero ir".
+ */
+export function attendButtonLabel(e: Pick<MemberEncuentro, 'goingLabel'>): string {
+  return e.goingLabel?.trim() || ENCUENTROS_COPY.attend
+}
+
+/**
+ * Nombre accesible del botón de anotarse (tarjeta y barra de la página). "Quiero ir. Sumás 5 de Aura"; ya
+ * anotado, "En lista. Sumaste 5 de Aura"; con el enlace en el lugar de "Quiero ir", "Comprar entrada: abre el
+ * enlace y te anota al encuentro. Sumás 5 de Aura". Las fichas "+N" son decorativas: el dato va acá.
  */
 export function attendAriaLabel(e: MemberEncuentro, state: EncuentroCtaState): string {
   if (state === 'vas') return goingWithAura(e.viewer.auraEarned)
   const aura = asistoAuraBackdrop(e)
   const link = replacesGoingLinkButton(e, state)
   if (link !== null) return attendViaLinkLabel(link.label, aura)
-  return aura !== null ? attendWithAura(ENCUENTROS_COPY.attend, aura) : ENCUENTROS_COPY.attend
+  const label = attendButtonLabel(e)
+  return aura !== null ? attendWithAura(label, aura) : label
 }
 
 /**

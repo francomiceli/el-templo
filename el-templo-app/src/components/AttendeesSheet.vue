@@ -290,7 +290,9 @@ const footer = computed<SheetFooter>(() => {
   // Sin horario o encuentro (404) no hay nada que reservar ni a qué anotarse.
   if (status.value === 'notfound') return close
   if (slotSource.value) return sheetFooterAction(slotSource.value.footer)
-  if (encuentroSource.value) return encuentroSheetFooter(encuentroSource.value.ctaState)
+  if (encuentroSource.value) {
+    return encuentroSheetFooter(encuentroSource.value.ctaState, encuentroSource.value.goingLabel)
+  }
   return close
 })
 
@@ -301,7 +303,7 @@ const subtitleLoading = computed(() => {
   const enc = encuentroSource.value
   if (!enc) return ''
   return enc.capacity === null
-    ? `van · ${longDateEs(enc.date)}`
+    ? `${ENCUENTROS_COPY.goingNoCount} · ${longDateEs(enc.date)}`
     : `de ${enc.capacity} ${enc.capacity === 1 ? 'lugar' : 'lugares'}`
 })
 

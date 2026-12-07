@@ -50,11 +50,16 @@ export interface MemberEncuentro {
   /** true: el botón del enlace se dibuja oscuro ("destacado"). Lo elige el admin (migración 0372). */
   linkPremium: boolean
   /**
-   * true: el botón del enlace ocupa el lugar de "Voy" y, al tocarlo, abre el enlace y anota (migración 0378).
+   * true: el botón del enlace ocupa el lugar de "Quiero ir" y, al tocarlo, abre el enlace y anota (migración 0378).
    * Una API vieja no lo manda: se trata como false.
    */
   linkReplacesGoing: boolean
-  /** false: se ven las caras y "irán" sin el número. Con cupo el servidor manda siempre true. */
+  /**
+   * Texto propio del botón de anotarse (migración 0379). null: "Quiero ir". Una API vieja no lo manda: se
+   * trata como null.
+   */
+  goingLabel: string | null
+  /** false: se ven las caras y "en lista" sin el número. Con cupo el servidor manda siempre true. */
   showGoingCount: boolean
   cover: { kind: 'dibujo' | 'foto'; key: string | null; url: string | null }
   /** "YYYY-MM-DD" en la zona de la sede. */
@@ -87,7 +92,7 @@ export interface MemberEncuentro {
     eligible: boolean
     /** Aura vigente de su inscripción viva. */
     auraEarned: number
-    /** Aparece en "quiénes van". */
+    /** Aparece en la lista de anotados. */
     visible: boolean
     canSeeList: boolean
     listReason: ListReason
