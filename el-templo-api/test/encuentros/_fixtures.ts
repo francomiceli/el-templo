@@ -252,6 +252,13 @@ export interface SeedEncuentroOpts {
   lastCallPushBody?: string | null;
   reminderPushTitle?: string | null;
   reminderPushBody?: string | null;
+  /** Migración 0380: cambio, cancelación y "conseguiste lugar" (NULL = automático). */
+  changePushTitle?: string | null;
+  changePushBody?: string | null;
+  cancelPushTitle?: string | null;
+  cancelPushBody?: string | null;
+  promotedPushTitle?: string | null;
+  promotedPushBody?: string | null;
 }
 
 /**
@@ -282,6 +289,12 @@ export async function seedEncuentro(
         lastCallPushBody: opts.lastCallPushBody ?? null,
         reminderPushTitle: opts.reminderPushTitle ?? null,
         reminderPushBody: opts.reminderPushBody ?? null,
+        changePushTitle: opts.changePushTitle ?? null,
+        changePushBody: opts.changePushBody ?? null,
+        cancelPushTitle: opts.cancelPushTitle ?? null,
+        cancelPushBody: opts.cancelPushBody ?? null,
+        promotedPushTitle: opts.promotedPushTitle ?? null,
+        promotedPushBody: opts.promotedPushBody ?? null,
         ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
       }),
     )

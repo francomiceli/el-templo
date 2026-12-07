@@ -56,6 +56,13 @@ export const encuentroGrupos = mysqlTable(
     lastCallPushBody: varchar("last_call_push_body", { length: 180 }),
     reminderPushTitle: varchar("reminder_push_title", { length: 65 }),
     reminderPushBody: varchar("reminder_push_body", { length: 180 }),
+    // Migración 0380: los otros tres avisos (cambio, cancelación, "conseguiste lugar").
+    changePushTitle: varchar("change_push_title", { length: 65 }),
+    changePushBody: varchar("change_push_body", { length: 180 }),
+    cancelPushTitle: varchar("cancel_push_title", { length: 65 }),
+    cancelPushBody: varchar("cancel_push_body", { length: 180 }),
+    promotedPushTitle: varchar("promoted_push_title", { length: 65 }),
+    promotedPushBody: varchar("promoted_push_body", { length: 180 }),
     createdBy: int("created_by").references(() => users.id, {
       onDelete: "set null",
     }),

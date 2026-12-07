@@ -481,6 +481,7 @@ export class EncuentrosSignupService {
           ...(await this.counts(tx, ctx, encuentro.id)),
           promoted: [] as PromotedInscripcion[],
           encuentro,
+          group,
         };
       }
 
@@ -515,6 +516,7 @@ export class EncuentrosSignupService {
           ...(await this.counts(tx, ctx, encuentro.id)),
           promoted: [] as PromotedInscripcion[],
           encuentro,
+          group,
         };
       }
 
@@ -552,6 +554,7 @@ export class EncuentrosSignupService {
         ...(await this.counts(tx, ctx, encuentro.id)),
         promoted,
         encuentro,
+        group,
       };
     });
 
@@ -563,6 +566,10 @@ export class EncuentrosSignupService {
         encuentroId: outcome.encuentro.id,
         title: outcome.encuentro.title,
         date: outcome.encuentro.encuentroDate,
+        own: {
+          title: outcome.group.promotedPushTitle,
+          body: outcome.group.promotedPushBody,
+        },
       });
     }
     return {

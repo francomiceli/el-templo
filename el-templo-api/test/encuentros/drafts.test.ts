@@ -230,6 +230,9 @@ describe("borradores de encuentros — CRUD", () => {
       dates: ["2027-01-10", "2027-01-17"],
       place: { branchId: 3, name: null, extra: { deep: [1, 2, { a: true }] } },
       publishPushTitle: null,
+      changePushTitle: "Cambio propio",
+      cancelPushBody: null,
+      promotedPushTitle: "¡Entraste!",
       formVersion: 1,
       claveDesconocida: "se conserva",
     };

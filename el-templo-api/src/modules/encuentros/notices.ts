@@ -30,6 +30,26 @@ export const ENCUENTRO_DESTINATION: Destination = {
   whatsappText: null,
 };
 
+/** Textos propios del grupo para un aviso (mig 0374 y 0380). `null` = automático. */
+export interface OwnNoticeText {
+  title: string | null;
+  body: string | null;
+}
+
+/**
+ * Aplica los textos propios del grupo sobre el aviso automático (por separado:
+ * se puede personalizar solo el título o solo el cuerpo).
+ */
+export function withOwnText(
+  notice: { title: string; body: string },
+  own: OwnNoticeText | undefined,
+): { title: string; body: string } {
+  return {
+    title: own?.title ?? notice.title,
+    body: own?.body ?? notice.body,
+  };
+}
+
 /** Ruta de la página de un encuentro en la app nueva. */
 export function encuentroRoute(id: number): string {
   return `/encuentros/${id}`;
@@ -42,6 +62,8 @@ export interface PromotedNoticeInput {
   title: string;
   /** `YYYY-MM-DD` de la fecha del encuentro. */
   date: string;
+  /** Textos propios del grupo (mig 0380): sin ellos sale el automático. */
+  own?: OwnNoticeText;
 }
 
 /** "¡Conseguiste lugar!" para quien salió de la lista de espera. Nunca lanza. */
@@ -60,10 +82,13 @@ export async function notifyPromoted(
         routeOverride: encuentroRoute(input.encuentroId),
         inboxKind: "encuentro_lugar",
         inboxRefId: input.inscripcionId,
-        ...ENCUENTRO_NOTICE_COPY.promoted({
-          title: input.title,
-          weekdayDay: weekdayDayEs(input.date),
-        }),
+        ...withOwnText(
+          ENCUENTRO_NOTICE_COPY.promoted({
+            title: input.title,
+            weekdayDay: weekdayDayEs(input.date),
+          }),
+          input.own,
+        ),
       },
       ctx,
     );
@@ -90,6 +115,8 @@ export interface ChangeNoticeInput {
   startTime: string;
   /** `YYYY-MM-DD`. */
   date: string;
+  /** Textos propios del grupo (mig 0380): un texto propio sale igual para cualquier cambio. */
+  own?: OwnNoticeText;
 }
 
 /**
@@ -104,13 +131,16 @@ export async function notifyEncuentroChange(
   input: ChangeNoticeInput,
   userIds: readonly number[],
 ): Promise<number> {
-  const copy = ENCUENTRO_NOTICE_COPY.change({
-    title: input.title,
-    fields: input.fields,
-    place: input.placeLabel,
-    time: displayTime(input.startTime),
-    dateLong: longDateEs(input.date),
-  });
+  const copy = withOwnText(
+    ENCUENTRO_NOTICE_COPY.change({
+      title: input.title,
+      fields: input.fields,
+      place: input.placeLabel,
+      time: displayTime(input.startTime),
+      dateLong: longDateEs(input.date),
+    }),
+    input.own,
+  );
   return queueForEach(
     fastify,
     ctx,
@@ -133,6 +163,8 @@ export interface CancelledNoticeInput {
   title: string;
   /** `YYYY-MM-DD`. */
   date: string;
+  /** Textos propios del grupo (mig 0380). */
+  own?: OwnNoticeText;
 }
 
 /** "Se canceló: {título}" para quienes tenían inscripción viva en esa fecha. */
@@ -142,10 +174,13 @@ export async function notifyEncuentroCancelled(
   input: CancelledNoticeInput,
   userIds: readonly number[],
 ): Promise<number> {
-  const copy = ENCUENTRO_NOTICE_COPY.cancelled({
-    title: input.title,
-    dateLong: longDateEs(input.date),
-  });
+  const copy = withOwnText(
+    ENCUENTRO_NOTICE_COPY.cancelled({
+      title: input.title,
+      dateLong: longDateEs(input.date),
+    }),
+    input.own,
+  );
   return queueForEach(
     fastify,
     ctx,

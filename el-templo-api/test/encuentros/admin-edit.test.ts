@@ -240,6 +240,7 @@ async function notices(userId: number, kind: string) {
     .select({
       route: schema.memberNotifications.route,
       title: schema.memberNotifications.title,
+      body: schema.memberNotifications.body,
     })
     .from(schema.memberNotifications)
     .where(
@@ -253,6 +254,7 @@ async function notices(userId: number, kind: string) {
     .select({
       route: schema.pendingNotifications.route,
       title: schema.pendingNotifications.title,
+      body: schema.pendingNotifications.body,
     })
     .from(schema.pendingNotifications)
     .where(
@@ -1952,5 +1954,411 @@ describe("editar una fecha — textos del último llamado y del recordatorio", (
 
     const missing = await patch(owner, 987654321, { reminderPushTitle: "No" });
     expect(missing.statusCode).toBe(404);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Textos propios de cambio, cancelación y "conseguiste lugar" (migración 0380)
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("editar una fecha — textos de cambio, cancelación y conseguiste lugar", () => {
+  const SIX = {
+    changePushTitle: "  Ojo, cambió  ",
+    changePushBody: "Mirá la ficha",
+    cancelPushTitle: "Se cae",
+    cancelPushBody: "Otra vez será",
+    promotedPushTitle: "¡Entraste!",
+    promotedPushBody: "Te guardamos el lugar",
+  };
+
+  /** Un encuentro con un anotado y el texto propio pedido en el grupo. */
+  async function seedWithMember(
+    opts: Parameters<typeof seedEncuentro>[1] = {},
+  ) {
+    const seeded = await seedEncuentro(app, opts);
+    const member = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: seeded.encuentroIds[0],
+      userId: member.id,
+      status: "asiste",
+    });
+    return { ...seeded, member };
+  }
+
+  it("(q1) el PATCH guarda los seis textos recortados en el GRUPO y el detalle los devuelve", async () => {
+    const { encuentroIds, groupId } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 12)],
+    });
+
+    const res = await patch(owner, encuentroIds[0], SIX);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      changePushTitle: "Ojo, cambió",
+      changePushBody: "Mirá la ficha",
+      cancelPushTitle: "Se cae",
+      cancelPushBody: "Otra vez será",
+      promotedPushTitle: "¡Entraste!",
+      promotedPushBody: "Te guardamos el lugar",
+    });
+    const group = await groupRow(groupId);
+    expect(group.changePushTitle).toBe("Ojo, cambió");
+    expect(group.promotedPushBody).toBe("Te guardamos el lugar");
+
+    // Vale para todas las fechas del grupo.
+    const other = await app.inject({
+      method: "GET",
+      url: `${BASE}/${encuentroIds[1]}`,
+      headers: authed(owner),
+    });
+    expect(other.json()).toMatchObject({ cancelPushTitle: "Se cae" });
+  });
+
+  it("(q2) un texto vacío o null vuelve al automático y lo que no viene no se toca", async () => {
+    const { encuentroIds, groupId } = await seedEncuentro(app, {
+      changePushTitle: "Propio",
+      changePushBody: "Propio cuerpo",
+      cancelPushTitle: "Cancelación propia",
+      promotedPushBody: "Lugar propio",
+    });
+
+    const res = await patch(owner, encuentroIds[0], {
+      changePushTitle: "   ",
+      cancelPushTitle: null,
+    });
+
+    expect(res.statusCode).toBe(200);
+    const group = await groupRow(groupId);
+    expect(group.changePushTitle).toBeNull();
+    expect(group.cancelPushTitle).toBeNull();
+    expect(group.changePushBody).toBe("Propio cuerpo");
+    expect(group.promotedPushBody).toBe("Lugar propio");
+  });
+
+  it("(q3) un PATCH con solo textos no marca cambio ni manda ningún aviso", async () => {
+    const { encuentroIds, member } = await seedWithMember({
+      title: "Intacto",
+    });
+    const id = encuentroIds[0];
+
+    const res = await patch(owner, id, SIX);
+
+    expect(res.statusCode).toBe(200);
+    const after = await encuentroRow(id);
+    expect(after.changedFields).toBeNull();
+    expect(after.changedAt).toBeNull();
+    expect(await notices(member.id, "encuentro_cambio")).toHaveLength(0);
+  });
+
+  it("(q4) 66 letras de título o 181 de cuerpo dan 400, 65 y 180 pasan", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+    const id = encuentroIds[0];
+
+    for (const field of [
+      "changePushTitle",
+      "cancelPushTitle",
+      "promotedPushTitle",
+    ]) {
+      expect(
+        (await patch(owner, id, { [field]: "t".repeat(66) })).statusCode,
+        field,
+      ).toBe(400);
+      expect(
+        (await patch(owner, id, { [field]: "t".repeat(65) })).statusCode,
+        field,
+      ).toBe(200);
+    }
+    for (const field of [
+      "changePushBody",
+      "cancelPushBody",
+      "promotedPushBody",
+    ]) {
+      expect(
+        (await patch(owner, id, { [field]: "c".repeat(181) })).statusCode,
+        field,
+      ).toBe(400);
+      expect(
+        (await patch(owner, id, { [field]: "c".repeat(180) })).statusCode,
+        field,
+      ).toBe(200);
+    }
+  });
+
+  it("(q5) un texto que no es string (un objeto o una lista) es 400", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+
+    for (const value of [{ a: 1 }, ["x"]]) {
+      for (const field of Object.keys(SIX)) {
+        const res = await patch(owner, encuentroIds[0], { [field]: value });
+        expect(res.statusCode, field).toBe(400);
+      }
+    }
+  });
+
+  it("(q6) en un reservable los seis textos dan 400 y null no es un error", async () => {
+    const schedule = await seedSchedule(app, {
+      branchId: branchA,
+      dayOfWeek: 2,
+    });
+    const { encuentroIds } = await seedEncuentro(app, {
+      mode: "reservable",
+      scheduleId: schedule.scheduleId,
+      dates: [nextWeekday(2)],
+    });
+    const id = encuentroIds[0];
+
+    for (const field of Object.keys(SIX)) {
+      const res = await patch(owner, id, { [field]: "No aplica" });
+      expect(res.statusCode, field).toBe(400);
+    }
+    const ok = await patch(owner, id, { changePushTitle: null });
+    expect(ok.statusCode).toBe(200);
+  });
+
+  it("(q7) cambio: con texto propio sale el propio, igual para lugar, hora y fecha", async () => {
+    // Un encuentro por tipo de cambio: dos avisos idénticos del mismo día a una
+    // misma persona se guardan una sola vez en la bandeja (clave anti-duplicado).
+    const own = {
+      changePushTitle: "Ojo, cambió",
+      changePushBody: "Mirá la ficha",
+      dates: [addDays(today(), 10)],
+    };
+    const place = await seedWithMember(own);
+    const time = await seedWithMember(own);
+    const date = await seedWithMember(own);
+
+    expect(
+      (
+        await patch(owner, place.encuentroIds[0], {
+          placeBranchId: null,
+          placeName: "Plaza",
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await patch(owner, time.encuentroIds[0], { startTime: "20:00" }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await patch(owner, date.encuentroIds[0], { date: addDays(today(), 12) }))
+        .statusCode,
+    ).toBe(200);
+
+    for (const { member, encuentroIds } of [place, time, date]) {
+      const found = await notices(member.id, "encuentro_cambio");
+      expect(found).toHaveLength(1);
+      expect(found[0].title).toBe("Ojo, cambió");
+      expect(found[0].body).toBe("Mirá la ficha");
+      expect(found[0].route).toBe(`/encuentros/${encuentroIds[0]}`);
+    }
+  });
+
+  it("(q8) cambio: título y cuerpo se pisan por separado", async () => {
+    const onlyTitle = await seedWithMember({ changePushTitle: "Solo título" });
+    expect(
+      (
+        await patch(owner, onlyTitle.encuentroIds[0], {
+          placeBranchId: null,
+          placeName: "Plaza",
+        })
+      ).statusCode,
+    ).toBe(200);
+    const [a] = await notices(onlyTitle.member.id, "encuentro_cambio");
+    expect(a.title).toBe("Solo título");
+    expect(a.body).toBe("Ahora es en Plaza.");
+
+    const onlyBody = await seedWithMember({ changePushBody: "Solo cuerpo" });
+    expect(
+      (await patch(owner, onlyBody.encuentroIds[0], { startTime: "20:00" }))
+        .statusCode,
+    ).toBe(200);
+    const [b] = await notices(onlyBody.member.id, "encuentro_cambio");
+    expect(b.title).toContain("Cambió la hora");
+    expect(b.body).toBe("Solo cuerpo");
+  });
+
+  it("(q9) cambio: sin texto propio sale el automático de siempre", async () => {
+    const { encuentroIds, member } = await seedWithMember();
+
+    expect(
+      (
+        await patch(owner, encuentroIds[0], {
+          placeBranchId: null,
+          placeName: "Plaza",
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const [found] = await notices(member.id, "encuentro_cambio");
+    expect(found.title).toContain("Cambió el lugar");
+    expect(found.body).toBe("Ahora es en Plaza.");
+  });
+
+  it("(q10) cambio: el mismo PATCH que cambia el lugar y trae texto nuevo avisa con el nuevo", async () => {
+    const { encuentroIds, member, groupId } = await seedWithMember({
+      changePushTitle: "Texto viejo",
+      changePushBody: "Cuerpo viejo",
+    });
+
+    const res = await patch(owner, encuentroIds[0], {
+      placeBranchId: null,
+      placeName: "Plaza",
+      changePushTitle: "Texto nuevo",
+      changePushBody: null,
+    });
+
+    expect(res.statusCode).toBe(200);
+    const [found] = await notices(member.id, "encuentro_cambio");
+    expect(found.title).toBe("Texto nuevo");
+    // null del mismo PATCH = vuelve al automático
+    expect(found.body).toBe("Ahora es en Plaza.");
+    expect((await groupRow(groupId)).changePushTitle).toBe("Texto nuevo");
+  });
+
+  it("(q11) cancelación: con texto propio sale el propio, y usa el texto del grupo en cualquier fecha", async () => {
+    const { encuentroIds, groupId } = await seedEncuentro(app, {
+      dates: [addDays(today(), 10), addDays(today(), 11)],
+      cancelPushTitle: "Se cae",
+      cancelPushBody: "Otra vez será",
+    });
+    const m1 = await newMember();
+    const m2 = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[0],
+      userId: m1.id,
+      status: "asiste",
+    });
+    await seedInscripcion(app, {
+      encuentroId: encuentroIds[1],
+      userId: m2.id,
+      status: "asiste",
+    });
+
+    expect((await cancel(owner, encuentroIds[0])).statusCode).toBe(200);
+    expect((await cancel(owner, encuentroIds[1])).statusCode).toBe(200);
+
+    for (const person of [m1, m2]) {
+      const [found] = await notices(person.id, "encuentro_cancelado");
+      expect(found.title).toBe("Se cae");
+      expect(found.body).toBe("Otra vez será");
+    }
+    // Cancelar no toca los textos del grupo.
+    expect((await groupRow(groupId)).cancelPushTitle).toBe("Se cae");
+  });
+
+  it("(q12) cancelación: título y cuerpo por separado y sin texto propio sale el automático", async () => {
+    const onlyBody = await seedWithMember({ cancelPushBody: "Solo cuerpo" });
+    expect((await cancel(owner, onlyBody.encuentroIds[0])).statusCode).toBe(
+      200,
+    );
+    const [a] = await notices(onlyBody.member.id, "encuentro_cancelado");
+    expect(a.title).toContain("Se canceló");
+    expect(a.body).toBe("Solo cuerpo");
+
+    const onlyTitle = await seedWithMember({ cancelPushTitle: "Solo título" });
+    expect((await cancel(owner, onlyTitle.encuentroIds[0])).statusCode).toBe(
+      200,
+    );
+    const [b] = await notices(onlyTitle.member.id, "encuentro_cancelado");
+    expect(b.title).toBe("Solo título");
+    expect(b.body).toContain("no se hace");
+
+    const plain = await seedWithMember();
+    expect((await cancel(owner, plain.encuentroIds[0])).statusCode).toBe(200);
+    const [c] = await notices(plain.member.id, "encuentro_cancelado");
+    expect(c.title).toContain("Se canceló");
+    expect(c.body).toContain("no se hace");
+  });
+
+  it("(q13) conseguiste lugar por suba de cupo: con texto propio sale el propio, por separado", async () => {
+    const { encuentroIds } = await seedEncuentro(app, {
+      capacity: 1,
+      promotedPushTitle: "¡Entraste!",
+    });
+    const id = encuentroIds[0];
+    const holder = await newMember();
+    const w1 = await newMember();
+    const w2 = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: holder.id,
+      status: "asiste",
+    });
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: w1.id,
+      status: "espera",
+      waitlistPosition: 1,
+    });
+    await seedInscripcion(app, {
+      encuentroId: id,
+      userId: w2.id,
+      status: "espera",
+      waitlistPosition: 2,
+    });
+
+    expect((await patch(owner, id, { capacity: 3 })).statusCode).toBe(200);
+
+    for (const person of [w1, w2]) {
+      const [found] = await notices(person.id, "encuentro_lugar");
+      expect(found.title).toBe("¡Entraste!");
+      expect(found.body).toContain("Se liberó un lugar");
+    }
+  });
+
+  it("(q14) conseguiste lugar: sin texto propio sale el automático, y un texto nuevo del mismo PATCH que sube el cupo ya se usa", async () => {
+    const plain = await seedEncuentro(app, { capacity: 1 });
+    const p1 = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: plain.encuentroIds[0],
+      userId: (await newMember()).id,
+      status: "asiste",
+    });
+    await seedInscripcion(app, {
+      encuentroId: plain.encuentroIds[0],
+      userId: p1.id,
+      status: "espera",
+      waitlistPosition: 1,
+    });
+    expect(
+      (await patch(owner, plain.encuentroIds[0], { capacity: 2 })).statusCode,
+    ).toBe(200);
+    const [auto] = await notices(p1.id, "encuentro_lugar");
+    expect(auto.title).toBe("¡Conseguiste lugar!");
+
+    const fresh = await seedEncuentro(app, { capacity: 1 });
+    const p2 = await newMember();
+    await seedInscripcion(app, {
+      encuentroId: fresh.encuentroIds[0],
+      userId: (await newMember()).id,
+      status: "asiste",
+    });
+    await seedInscripcion(app, {
+      encuentroId: fresh.encuentroIds[0],
+      userId: p2.id,
+      status: "espera",
+      waitlistPosition: 1,
+    });
+    expect(
+      (
+        await patch(owner, fresh.encuentroIds[0], {
+          capacity: 2,
+          promotedPushBody: "Cuerpo del mismo PATCH",
+        })
+      ).statusCode,
+    ).toBe(200);
+    const [own] = await notices(p2.id, "encuentro_lugar");
+    expect(own.title).toBe("¡Conseguiste lugar!");
+    expect(own.body).toBe("Cuerpo del mismo PATCH");
+  });
+
+  it("(q15) un admin_sede no cambia estos textos", async () => {
+    const { encuentroIds } = await seedEncuentro(app);
+
+    const denied = await patch(adminSede, encuentroIds[0], {
+      changePushTitle: "No",
+    });
+
+    expect(denied.statusCode).toBe(403);
   });
 });

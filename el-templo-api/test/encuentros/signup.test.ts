@@ -162,6 +162,8 @@ async function promotedNotice(userId: number) {
     .select({
       route: schema.memberNotifications.route,
       section: schema.memberNotifications.destinationSection,
+      title: schema.memberNotifications.title,
+      body: schema.memberNotifications.body,
     })
     .from(schema.memberNotifications)
     .where(
@@ -175,6 +177,8 @@ async function promotedNotice(userId: number) {
     .select({
       route: schema.pendingNotifications.route,
       section: schema.pendingNotifications.destinationSection,
+      title: schema.pendingNotifications.title,
+      body: schema.pendingNotifications.body,
     })
     .from(schema.pendingNotifications)
     .where(
@@ -465,6 +469,46 @@ describe("inscripción — cupo y lista de espera", () => {
     expect(notices[0].route).toBe(`/encuentros/${encuentroId}`);
     expect(notices[0].section).toBe("mi_templo");
     expect(await promotedNotice(secondWaiting.id)).toHaveLength(0);
+  });
+
+  it("(8b) mig 0380: la baja que promueve avisa con el texto propio del grupo, título y cuerpo por separado", async () => {
+    const both = await seedEncuentro(app, {
+      capacity: 1,
+      promotedPushTitle: "¡Entraste!",
+      promotedPushBody: "Te guardamos el lugar",
+    });
+    const onlyBody = await seedEncuentro(app, {
+      capacity: 1,
+      promotedPushBody: "Solo cuerpo propio",
+    });
+    const plain = await seedEncuentro(app, { capacity: 1 });
+    const cases = [
+      { seeded: both, title: "¡Entraste!", body: "Te guardamos el lugar" },
+      {
+        seeded: onlyBody,
+        title: "¡Conseguiste lugar!",
+        body: "Solo cuerpo propio",
+      },
+      { seeded: plain, title: "¡Conseguiste lugar!", body: null },
+    ];
+
+    for (const { seeded, title, body } of cases) {
+      const encuentroId = seeded.encuentroIds[0];
+      const holder = await newMember();
+      const waiting = await newMember();
+      await attend(holder.token, encuentroId);
+      await attend(waiting.token, encuentroId, { waitlist: true });
+
+      expect((await leave(holder.token, encuentroId)).statusCode).toBe(200);
+
+      const [notice] = await promotedNotice(waiting.id);
+      expect(notice.title).toBe(title);
+      if (body === null) {
+        expect(notice.body).toContain("Se liberó un lugar");
+      } else {
+        expect(notice.body).toBe(body);
+      }
+    }
   });
 
   it("(9) salir de la espera renumera a los que quedan", async () => {

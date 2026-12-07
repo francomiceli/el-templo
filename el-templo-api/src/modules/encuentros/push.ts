@@ -69,7 +69,7 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
-import { ENCUENTRO_DESTINATION, encuentroRoute } from "./notices";
+import { ENCUENTRO_DESTINATION, encuentroRoute, withOwnText } from "./notices";
 import {
   activeDatesByGroup,
   activeGroupSize,
@@ -223,17 +223,6 @@ async function insertRows(
       ),
     );
   }
-}
-
-/**
- * Aplica los textos propios del grupo sobre el aviso automático (por separado:
- * se puede personalizar solo el título o solo el cuerpo).
- */
-function withOwnText(
-  notice: { title: string; body: string },
-  own: { title: string | null; body: string | null },
-): { title: string; body: string } {
-  return { title: own.title ?? notice.title, body: own.body ?? notice.body };
 }
 
 function branchNameOf(

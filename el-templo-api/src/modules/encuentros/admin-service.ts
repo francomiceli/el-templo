@@ -119,6 +119,14 @@ export function isRealDate(value: string): boolean {
   );
 }
 
+/** Texto propio de un aviso: el del PATCH si lo trae (`null` incluido), si no el que ya tenía el grupo. */
+function ownText(
+  patched: string | null | undefined,
+  current: string | null,
+): string | null {
+  return patched === undefined ? current : patched;
+}
+
 /** Texto recortado; vacío pasa a `null`. */
 function cleanOptional(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
@@ -470,6 +478,21 @@ export class EncuentrosAdminService {
     const reminderPushBody = isAsisto
       ? cleanPushBody(body.reminderPushBody)
       : null;
+    // Mig 0380: cambio, cancelación y "conseguiste lugar", también solo en "Asisto".
+    const changePushTitle = isAsisto
+      ? cleanPushTitle(body.changePushTitle)
+      : null;
+    const changePushBody = isAsisto ? cleanPushBody(body.changePushBody) : null;
+    const cancelPushTitle = isAsisto
+      ? cleanPushTitle(body.cancelPushTitle)
+      : null;
+    const cancelPushBody = isAsisto ? cleanPushBody(body.cancelPushBody) : null;
+    const promotedPushTitle = isAsisto
+      ? cleanPushTitle(body.promotedPushTitle)
+      : null;
+    const promotedPushBody = isAsisto
+      ? cleanPushBody(body.promotedPushBody)
+      : null;
 
     return this.db.transaction(async (tx) => {
       const [groupResult] = await tx.insert(schema.encuentroGrupos).values(
@@ -485,6 +508,12 @@ export class EncuentrosAdminService {
           lastCallPushBody,
           reminderPushTitle,
           reminderPushBody,
+          changePushTitle,
+          changePushBody,
+          cancelPushTitle,
+          cancelPushBody,
+          promotedPushTitle,
+          promotedPushBody,
           createdBy: userId,
         }),
       );
@@ -937,12 +966,32 @@ export class EncuentrosAdminService {
       if (body.reminderPushBody !== undefined) {
         groupChanges.reminderPushBody = cleanPushBody(body.reminderPushBody);
       }
+      // Cambio, cancelación y "conseguiste lugar" (mig 0380): salen cada vez que
+      // ocurre el hecho, así que un texto nuevo vale ya para los avisos de este mismo PATCH.
+      if (body.changePushTitle !== undefined) {
+        groupChanges.changePushTitle = cleanPushTitle(body.changePushTitle);
+      }
+      if (body.changePushBody !== undefined) {
+        groupChanges.changePushBody = cleanPushBody(body.changePushBody);
+      }
+      if (body.cancelPushTitle !== undefined) {
+        groupChanges.cancelPushTitle = cleanPushTitle(body.cancelPushTitle);
+      }
+      if (body.cancelPushBody !== undefined) {
+        groupChanges.cancelPushBody = cleanPushBody(body.cancelPushBody);
+      }
+      if (body.promotedPushTitle !== undefined) {
+        groupChanges.promotedPushTitle = cleanPushTitle(body.promotedPushTitle);
+      }
+      if (body.promotedPushBody !== undefined) {
+        groupChanges.promotedPushBody = cleanPushBody(body.promotedPushBody);
+      }
       if (
         mode === "reservable" &&
         Object.values(groupChanges).some((value) => value !== null)
       ) {
         throw new BadRequestError(
-          "En un reservable el último llamado y el recordatorio los maneja Reservas.",
+          "En un reservable los avisos del encuentro los maneja Reservas.",
         );
       }
       if (Object.keys(groupChanges).length > 0) {
@@ -970,6 +1019,17 @@ export class EncuentrosAdminService {
           );
       }
 
+      // Textos propios con los que salen los avisos de ESTE PATCH: los que ya
+      // tenía el grupo, o los nuevos si el mismo PATCH los trae.
+      const changeOwn = {
+        title: ownText(groupChanges.changePushTitle, g.changePushTitle),
+        body: ownText(groupChanges.changePushBody, g.changePushBody),
+      };
+      const promotedOwn = {
+        title: ownText(groupChanges.promotedPushTitle, g.promotedPushTitle),
+        body: ownText(groupChanges.promotedPushBody, g.promotedPushBody),
+      };
+
       // DP-19: con más lugar (o sin cupo) entra la lista de espera, en orden.
       let promoted: Array<{ inscripcionId: number; userId: number }> = [];
       if (mode === "asisto" && body.capacity !== undefined) {
@@ -990,6 +1050,8 @@ export class EncuentrosAdminService {
         diff,
         recipients,
         promoted,
+        changeOwn,
+        promotedOwn,
         title,
         date,
         startTime,
@@ -1013,6 +1075,7 @@ export class EncuentrosAdminService {
           placeLabel: outcome.place,
           startTime: outcome.startTime,
           date: outcome.date,
+          own: outcome.changeOwn,
         },
         outcome.recipients,
       );
@@ -1024,6 +1087,7 @@ export class EncuentrosAdminService {
         encuentroId: id,
         title: outcome.title,
         date: outcome.date,
+        own: outcome.promotedOwn,
       });
     }
 
@@ -1077,7 +1141,12 @@ export class EncuentrosAdminService {
     const notified = await notifyEncuentroCancelled(
       this.fastify,
       ctx,
-      { encuentroId: e.id, title: e.title, date: e.encuentroDate },
+      {
+        encuentroId: e.id,
+        title: e.title,
+        date: e.encuentroDate,
+        own: { title: g.cancelPushTitle, body: g.cancelPushBody },
+      },
       recipients,
     );
     return { id: e.id, status: "cancelado", notified };
@@ -1403,6 +1472,12 @@ export class EncuentrosAdminService {
       lastCallPushBody: g.lastCallPushBody,
       reminderPushTitle: g.reminderPushTitle,
       reminderPushBody: g.reminderPushBody,
+      changePushTitle: g.changePushTitle,
+      changePushBody: g.changePushBody,
+      cancelPushTitle: g.cancelPushTitle,
+      cancelPushBody: g.cancelPushBody,
+      promotedPushTitle: g.promotedPushTitle,
+      promotedPushBody: g.promotedPushBody,
       timezone: e.timezone,
       groupDates,
       scheduleDayOfWeek,

@@ -83,6 +83,13 @@ export interface CreateEncuentroBody {
   lastCallPushBody?: string | null;
   reminderPushTitle?: string | null;
   reminderPushBody?: string | null;
+  /** Mig 0380: cambio, cancelación y "conseguiste lugar". */
+  changePushTitle?: string | null;
+  changePushBody?: string | null;
+  cancelPushTitle?: string | null;
+  cancelPushBody?: string | null;
+  promotedPushTitle?: string | null;
+  promotedPushBody?: string | null;
   /** Borrador desde el que se publica: se borra en la misma transacción del alta. */
   draftId?: number;
 }
@@ -114,6 +121,12 @@ export type UpdateEncuentroBody = Partial<
     | "lastCallPushBody"
     | "reminderPushTitle"
     | "reminderPushBody"
+    | "changePushTitle"
+    | "changePushBody"
+    | "cancelPushTitle"
+    | "cancelPushBody"
+    | "promotedPushTitle"
+    | "promotedPushBody"
   >
 > & { date?: string };
 
@@ -174,6 +187,12 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   lastCallPushBody: string | null;
   reminderPushTitle: string | null;
   reminderPushBody: string | null;
+  changePushTitle: string | null;
+  changePushBody: string | null;
+  cancelPushTitle: string | null;
+  cancelPushBody: string | null;
+  promotedPushTitle: string | null;
+  promotedPushBody: string | null;
   timezone: string;
   groupDates: Array<{
     id: number;
@@ -404,6 +423,12 @@ const detailProperties = {
   lastCallPushBody: nullableString,
   reminderPushTitle: nullableString,
   reminderPushBody: nullableString,
+  changePushTitle: nullableString,
+  changePushBody: nullableString,
+  cancelPushTitle: nullableString,
+  cancelPushBody: nullableString,
+  promotedPushTitle: nullableString,
+  promotedPushBody: nullableString,
   timezone: { type: "string" },
   groupDates: {
     type: "array",
@@ -558,6 +583,12 @@ export const adminCreateSchema = {
       lastCallPushBody: pushBodyProperty,
       reminderPushTitle: pushTitleProperty,
       reminderPushBody: pushBodyProperty,
+      changePushTitle: pushTitleProperty,
+      changePushBody: pushBodyProperty,
+      cancelPushTitle: pushTitleProperty,
+      cancelPushBody: pushBodyProperty,
+      promotedPushTitle: pushTitleProperty,
+      promotedPushBody: pushBodyProperty,
       draftId: { type: "integer", minimum: 1 },
     },
     additionalProperties: false,
@@ -605,12 +636,18 @@ export const adminUpdateSchema = {
       coverKind: { type: "string", enum: ["dibujo", "foto"] },
       coverKey: { type: ["string", "null"], maxLength: 20 },
       coverUrl: { type: ["string", "null"], maxLength: 500 },
-      // Solo los textos del último llamado y del recordatorio: el aviso de
+      // Solo los textos de los avisos que todavía pueden salir: el aviso de
       // publicación ya salió y Ajv rechaza sus campos (400).
       lastCallPushTitle: pushTitleProperty,
       lastCallPushBody: pushBodyProperty,
       reminderPushTitle: pushTitleProperty,
       reminderPushBody: pushBodyProperty,
+      changePushTitle: pushTitleProperty,
+      changePushBody: pushBodyProperty,
+      cancelPushTitle: pushTitleProperty,
+      cancelPushBody: pushBodyProperty,
+      promotedPushTitle: pushTitleProperty,
+      promotedPushBody: pushBodyProperty,
     },
     // Modo, horario, Aura y "quién puede anotarse" no se editan (DP-36): Ajv los descarta.
     additionalProperties: false,

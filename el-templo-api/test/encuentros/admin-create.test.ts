@@ -1899,7 +1899,7 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
     return rows.length > 0;
   }
 
-  it("(t1) sin mandar nada, los seis textos quedan en NULL (automáticos)", async () => {
+  it("(t1) sin mandar nada, los doce textos quedan en NULL (automáticos)", async () => {
     const { groupId } = await createdGroup(validCreateBody(branchA, {}, tz));
 
     const group = await groupRow(groupId);
@@ -1909,9 +1909,15 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
     expect(group.lastCallPushBody).toBeNull();
     expect(group.reminderPushTitle).toBeNull();
     expect(group.reminderPushBody).toBeNull();
+    expect(group.changePushTitle).toBeNull();
+    expect(group.changePushBody).toBeNull();
+    expect(group.cancelPushTitle).toBeNull();
+    expect(group.cancelPushBody).toBeNull();
+    expect(group.promotedPushTitle).toBeNull();
+    expect(group.promotedPushBody).toBeNull();
   });
 
-  it("(t2) guarda los seis textos recortados en el grupo y el detalle los devuelve", async () => {
+  it("(t2) guarda los doce textos recortados en el grupo y el detalle los devuelve", async () => {
     const { groupId, encuentroIds } = await createdGroup(
       validCreateBody(
         branchA,
@@ -1923,6 +1929,12 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
           lastCallPushBody: "Quedan lugares",
           reminderPushTitle: "Mañana",
           reminderPushBody: "Te esperamos",
+          changePushTitle: "  Cambió algo  ",
+          changePushBody: "Mirá qué cambió",
+          cancelPushTitle: "Se cae",
+          cancelPushBody: "Otra vez será",
+          promotedPushTitle: "¡Entraste!",
+          promotedPushBody: "Te guardamos el lugar",
         },
         tz,
       ),
@@ -1935,6 +1947,12 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
     expect(group.lastCallPushBody).toBe("Quedan lugares");
     expect(group.reminderPushTitle).toBe("Mañana");
     expect(group.reminderPushBody).toBe("Te esperamos");
+    expect(group.changePushTitle).toBe("Cambió algo");
+    expect(group.changePushBody).toBe("Mirá qué cambió");
+    expect(group.cancelPushTitle).toBe("Se cae");
+    expect(group.cancelPushBody).toBe("Otra vez será");
+    expect(group.promotedPushTitle).toBe("¡Entraste!");
+    expect(group.promotedPushBody).toBe("Te guardamos el lugar");
 
     const res = await get(owner, `${BASE}/${encuentroIds[0]}`);
     expect(res.statusCode).toBe(200);
@@ -1945,6 +1963,12 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
       lastCallPushBody: "Quedan lugares",
       reminderPushTitle: "Mañana",
       reminderPushBody: "Te esperamos",
+      changePushTitle: "Cambió algo",
+      changePushBody: "Mirá qué cambió",
+      cancelPushTitle: "Se cae",
+      cancelPushBody: "Otra vez será",
+      promotedPushTitle: "¡Entraste!",
+      promotedPushBody: "Te guardamos el lugar",
     });
   });
 
@@ -1958,6 +1982,10 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
           publishPushBody: "",
           lastCallPushTitle: null,
           reminderPushBody: "\n ",
+          changePushTitle: "  ",
+          changePushBody: "",
+          cancelPushTitle: null,
+          promotedPushBody: "\n ",
         },
         tz,
       ),
@@ -1968,6 +1996,10 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
     expect(group.publishPushBody).toBeNull();
     expect(group.lastCallPushTitle).toBeNull();
     expect(group.reminderPushBody).toBeNull();
+    expect(group.changePushTitle).toBeNull();
+    expect(group.changePushBody).toBeNull();
+    expect(group.cancelPushTitle).toBeNull();
+    expect(group.promotedPushBody).toBeNull();
   });
 
   it("(t4) 65 letras de título y 180 de cuerpo se aceptan, 66 y 181 dan 400 sin guardar nada", async () => {
@@ -1979,6 +2011,12 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
           notifyOnPublish: true,
           publishPushTitle: "t".repeat(65),
           publishPushBody: "c".repeat(180),
+          changePushTitle: "t".repeat(65),
+          changePushBody: "c".repeat(180),
+          cancelPushTitle: "t".repeat(65),
+          cancelPushBody: "c".repeat(180),
+          promotedPushTitle: "t".repeat(65),
+          promotedPushBody: "c".repeat(180),
         },
         tz,
       ),
@@ -1993,6 +2031,12 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
       { lastCallPushBody: "c".repeat(181) },
       { reminderPushTitle: "t".repeat(66) },
       { reminderPushBody: "c".repeat(181) },
+      { changePushTitle: "t".repeat(66) },
+      { changePushBody: "c".repeat(181) },
+      { cancelPushTitle: "t".repeat(66) },
+      { cancelPushBody: "c".repeat(181) },
+      { promotedPushTitle: "t".repeat(66) },
+      { promotedPushBody: "c".repeat(181) },
     ]) {
       const res = await post(
         owner,
@@ -2023,7 +2067,7 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
     expect(group.lastCallPushTitle).toBe("Sí se guarda");
   });
 
-  it("(t6) un reservable no guarda textos de último llamado ni recordatorio", async () => {
+  it("(t6) un reservable no guarda textos de último llamado, recordatorio, cambio, cancelación ni conseguiste lugar", async () => {
     const schedule = await seedSchedule(app, {
       branchId: branchA,
       dayOfWeek: 2,
@@ -2041,6 +2085,12 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
           lastCallPushBody: "No aplica",
           reminderPushTitle: "No aplica",
           reminderPushBody: "No aplica",
+          changePushTitle: "No aplica",
+          changePushBody: "No aplica",
+          cancelPushTitle: "No aplica",
+          cancelPushBody: "No aplica",
+          promotedPushTitle: "No aplica",
+          promotedPushBody: "No aplica",
         },
         tz,
       ),
@@ -2052,16 +2102,32 @@ describe("alta de encuentros — textos de los avisos y borrador", () => {
     expect(group.lastCallPushBody).toBeNull();
     expect(group.reminderPushTitle).toBeNull();
     expect(group.reminderPushBody).toBeNull();
+    expect(group.changePushTitle).toBeNull();
+    expect(group.changePushBody).toBeNull();
+    expect(group.cancelPushTitle).toBeNull();
+    expect(group.cancelPushBody).toBeNull();
+    expect(group.promotedPushTitle).toBeNull();
+    expect(group.promotedPushBody).toBeNull();
   });
 
   it("(t7) un texto que no es string (un objeto o una lista) es 400", async () => {
-    for (const publishPushTitle of [{ a: 1 }, ["x"]]) {
-      const res = await post(owner, {
-        ...validCreateBody(branchA, {}, tz),
-        publishPushTitle,
-      });
+    for (const value of [{ a: 1 }, ["x"]]) {
+      for (const field of [
+        "publishPushTitle",
+        "changePushTitle",
+        "changePushBody",
+        "cancelPushTitle",
+        "cancelPushBody",
+        "promotedPushTitle",
+        "promotedPushBody",
+      ]) {
+        const res = await post(owner, {
+          ...validCreateBody(branchA, {}, tz),
+          [field]: value,
+        });
 
-      expect(res.statusCode).toBe(400);
+        expect(res.statusCode, field).toBe(400);
+      }
     }
   });
 
