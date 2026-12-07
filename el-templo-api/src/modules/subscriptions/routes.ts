@@ -19,7 +19,7 @@ import {
 } from "../finance";
 import { EnrollmentService } from "../programs/enrollment-service";
 import { handleServiceError } from "../shared/error-handler";
-import { BadRequestError } from "../shared/errors";
+import { BadRequestError, ForbiddenError } from "../shared/errors";
 import { assertTenant } from "../shared/tenant";
 import { InsufficientBalanceError } from "../aura";
 import type {
@@ -62,7 +62,11 @@ import {
   deactivatePromoSchema,
 } from "./schemas";
 
-import { SUBSCRIPTION_ROLES, PLANES_WRITE_ROLES } from "../shared/permissions";
+import {
+  SUBSCRIPTION_ROLES,
+  PLANES_WRITE_ROLES,
+  CAJA_ROLES,
+} from "../shared/permissions";
 import { enforceMemberBranchScope } from "../shared/branch-access";
 import { attachCountryScope } from "../shared/country-scope";
 
@@ -683,6 +687,18 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       // campos solo-server del body (cashRegisterIdOverride, branchId, etc.).
       try {
         const ctx = assertTenant(request.scope, "subscriptions.renew");
+        // Gestionar la deuda (promesa / modo de pago del saldo) es cosa de caja,
+        // igual que el PATCH de Deudas: coach y recepción renuevan sin esos
+        // campos. Se corta ACÁ, antes de tocar nada — no se renueva a medias.
+        if (
+          (request.body.promisedPaymentDate != null ||
+            request.body.debtPaymentMethod != null) &&
+          !(CAJA_ROLES as readonly string[]).includes(request.user.role)
+        ) {
+          throw new ForbiddenError(
+            "Tu rol no puede cargar la promesa ni el modo de pago del saldo al renovar. Renová sin esos campos y gestioná la deuda desde Deudas.",
+          );
+        }
         const sub = await subscriptionService.renewSubscription(
           ctx,
           request.params.userId,

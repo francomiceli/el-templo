@@ -95,6 +95,7 @@ import {
 } from "./month-end";
 import type { TransactionService } from "../finance";
 import type { TxHandle } from "../finance/balance-service";
+import { upsertDebtManagement } from "../finance/debt-management-upsert";
 import type { PaymentMethod } from "../finance/types";
 import type { GoalPlanType } from "../goal-plans/types";
 import { populateBookings, cancelBookingsInRange } from "./booking-population";
@@ -452,7 +453,10 @@ export class SubscriptionService {
     // derivaría de ellas y el tope quedaría ignorado en silencio (assignPlan y
     // renew priorizan classesPerWeek), así que se exige elegir uno. Y es
     // flexible: un fijo necesita exactamente classesPerWeek horarios.
-    if (plan.planCategory === "presencial" && plan.monthlyClassBudget !== null) {
+    if (
+      plan.planCategory === "presencial" &&
+      plan.monthlyClassBudget !== null
+    ) {
       if (plan.classesPerWeek !== null) {
         throw new BadRequestError(
           "Un plan presencial con tope total de clases no lleva clases por semana: el tope reemplaza al límite semanal",
@@ -1158,9 +1162,7 @@ export class SubscriptionService {
     // descarta lo que venga, igual que al sacar un plan de especial se limpian
     // sus campos exclusivos.
     const isEspecial = planCategory === "especial";
-    const linkedProgramId = isEspecial
-      ? null
-      : (input.linkedProgramId ?? null);
+    const linkedProgramId = isEspecial ? null : (input.linkedProgramId ?? null);
     const grantsAllPrograms = isEspecial
       ? false
       : (input.grantsAllPrograms ?? false);
@@ -5117,10 +5119,7 @@ export class SubscriptionService {
         const endDate = new Date(startDate);
         endDate.setDate(endDate.getDate() + targetPlan.durationDays);
         endDateStr = endDate.toISOString().split("T")[0];
-        classesRemaining = planClassBudget(
-          targetPlan,
-          targetPlan.durationDays,
-        );
+        classesRemaining = planClassBudget(targetPlan, targetPlan.durationDays);
       }
 
       // ── Atomic new-sub creation (Phase 103 D-16) ──
@@ -6634,6 +6633,43 @@ export class SubscriptionService {
         // profe (undefined en el path admin → caja por sede del socio).
         cashRegisterId: suggestedCajaId,
       });
+
+      // Gestión de la deuda al renovar (promesa de pago / modo de pago del saldo).
+      // Va en la MISMA tx que el cobro: si algo falla no queda ni la sub ni la
+      // gestión. El permiso (solo roles de caja) ya lo cortó la ruta.
+      // Si la renovación NO dejó saldo pendiente (cobro total o precio 0) no hay
+      // deuda que gestionar: los campos se ignoran en silencio y NO se crea fila
+      // en `debt_management`.
+      if (
+        input.promisedPaymentDate != null ||
+        input.debtPaymentMethod != null
+      ) {
+        const [pendingBalance] = await tx
+          .select({ id: schema.balances.id })
+          .from(schema.balances)
+          .where(
+            and(
+              tenantWhere(schema.balances, ctx),
+              eq(schema.balances.memberId, userId),
+              eq(schema.balances.targetKind, "subscription"),
+              eq(schema.balances.targetId, subId),
+              gt(schema.balances.amount, 0),
+            ),
+          )
+          .limit(1);
+        if (pendingBalance) {
+          await upsertDebtManagement(
+            ctx,
+            tx,
+            pendingBalance.id,
+            {
+              promisedPaymentDate: input.promisedPaymentDate ?? undefined,
+              paymentMethod: input.debtPaymentMethod ?? undefined,
+            },
+            adminId,
+          );
+        }
+      }
 
       // Fase 194 D-05/D-13 (T-194-53): vínculo del invitado con el cobro, en la tx (si el
       // cobro falla no queda vínculo). Casi siempre ya nació en el alta; solo si el alta

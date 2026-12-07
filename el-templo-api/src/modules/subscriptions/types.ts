@@ -6,6 +6,7 @@
  */
 
 import type { PaymentMethod } from "../finance/types";
+import type { DebtPaymentMethod } from "../../db/schema/debt-management";
 import type { AdminRole } from "../shared/permissions";
 import type { InvitationDiscountDetail } from "../referrals/types";
 
@@ -769,6 +770,16 @@ export interface RenewSubscriptionInput {
    * un mes" salvo esta alineación deliberada.
    */
   prorateToMonthEnd?: boolean;
+  /**
+   * Gestión de la deuda que deja un cobro parcial (pedido de gestión, 2026-12):
+   * promesa de pago (YYYY-MM-DD, sin restricción de fecha: igual que el PATCH de
+   * Deudas) y modo con el que el socio va a pagar el saldo. Opcionales y solo
+   * para roles de caja (la RUTA responde 403 al resto antes de renovar). Si la
+   * renovación NO deja saldo pendiente (cobro total o precio 0) se ignoran: no se
+   * crea fila en `debt_management`.
+   */
+  promisedPaymentDate?: string | null;
+  debtPaymentMethod?: DebtPaymentMethod | null;
 }
 
 // ─── Plan Change / Proration Types ─────────────────────────────────────────

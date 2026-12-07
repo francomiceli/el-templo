@@ -2,6 +2,8 @@
  * Fastify JSON schemas for Subscriptions API request/response validation.
  */
 
+import { DEBT_PAYMENT_METHODS } from "../../db/schema/debt-management";
+
 // =============================================================================
 // Shared response fragments
 // =============================================================================
@@ -720,11 +722,22 @@ export const renewSubscriptionSchema = {
       // vigencia al último día del mes del inicio + precio proporcional
       // (priceOverrideAmount = monto editado, sin razón). Excluyente con referido.
       prorateToMonthEnd: { type: "boolean" },
+      // Gestión de la deuda que nace de un cobro parcial (mismos contratos que
+      // el PATCH de Deudas: `format: "date"` y el enum de modos de pago de la
+      // deuda). Solo roles de caja (la ruta responde 403 al resto); se ignoran
+      // si la renovación no deja saldo pendiente. `enum` con null porque ajv
+      // valida el enum aparte del type.
+      promisedPaymentDate: { type: ["string", "null"], format: "date" },
+      debtPaymentMethod: {
+        type: ["string", "null"],
+        enum: [...DEBT_PAYMENT_METHODS, null],
+      },
     },
   },
   response: {
     201: subscriptionDetailSchema,
     400: errorSchema,
+    403: errorSchema,
     404: errorSchema,
     409: errorSchema,
   },

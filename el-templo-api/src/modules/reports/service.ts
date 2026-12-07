@@ -24,17 +24,14 @@ import type { FastifyBaseLogger } from "fastify";
 import { csvEscape } from "../shared/csv";
 import * as schema from "../../db/schema";
 import { firmMoneySqlFor } from "../finance/firm-money";
+import { upsertDebtManagement } from "../finance/debt-management-upsert";
 import { buildMemberNameSearchCondition } from "../shared/member-search";
 import { activeMemberExists } from "../shared/active-member";
 import { notTrialPlanSql } from "../shared/membership";
 import { WELLHUB_ATTENDANCE_SOURCES } from "../shared/wellhub-sources";
 import { ForbiddenError, NotFoundError } from "../shared/errors";
 import { assertBranchInEnforcedScope } from "../shared/branch-access";
-import {
-  tenantValues,
-  tenantWhere,
-  type TenantContext,
-} from "../shared/tenant";
+import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { runReassignMultibranch } from "../../jobs/reassign-multibranch";
 // Atribución de profe por roster: misma regla que usan las puntuaciones.
 import {
@@ -3510,36 +3507,9 @@ export class ReportsService {
       }
     }
 
-    // Upsert atómico vía UNIQUE(balance_id): el INSERT siembra defaults y el
-    // ON DUPLICATE KEY UPDATE pisa SOLO los campos provistos (PATCH parcial).
-    await this.db
-      .insert(schema.debtManagement)
-      // tenantValues estampa el gimnasio DESPUÉS del objeto, así que el tenant
-      // sale del servidor aunque un día alguien spreadee el body acá adentro
-      // (mitigación de mass-assignment, 169-01).
-      .values(
-        tenantValues(ctx, {
-          balanceId,
-          status: input.status ?? "activa",
-          promisedPaymentDate: input.promisedPaymentDate ?? null,
-          paymentMethod: input.paymentMethod ?? null,
-          notes: input.notes ?? null,
-          updatedBy: actor.userId,
-        }),
-      )
-      .onDuplicateKeyUpdate({
-        set: {
-          updatedBy: actor.userId,
-          ...(input.status !== undefined ? { status: input.status } : {}),
-          ...(input.promisedPaymentDate !== undefined
-            ? { promisedPaymentDate: input.promisedPaymentDate }
-            : {}),
-          ...(input.paymentMethod !== undefined
-            ? { paymentMethod: input.paymentMethod }
-            : {}),
-          ...(input.notes !== undefined ? { notes: input.notes } : {}),
-        },
-      });
+    // Upsert atómico vía UNIQUE(balance_id), compartido con la renovación de
+    // suscripciones (misma regla de valores en los dos caminos).
+    await upsertDebtManagement(ctx, this.db, balanceId, input, actor.userId);
 
     const [row] = await this.db
       .select({
