@@ -1462,6 +1462,104 @@ describe("Scheduling API", () => {
       expect(JSON.parse(res2.body).message).toContain("Ya tenes una reserva");
     });
 
+    // Sentry 2026-12-07 (alumno 300, iOS): dos pedidos iguales casi juntos pasan
+    // los dos el chequeo de duplicado y el segundo INSERT choca con el índice
+    // único → antes 500, ahora el mismo 409. Una sola reserva viva.
+    it("POST reserve concurrente del mismo turno: una 201, el resto 409, una sola reserva", async () => {
+      const { member, memberToken } = await setupMemberWithSubscription();
+      const activity = await createActivity();
+      const futureSlot = getFutureSlot();
+      const slot = await createScheduleSlot(
+        activity.id,
+        futureSlot.dayOfWeek,
+        futureSlot.startTime,
+        futureSlot.endTime,
+      );
+
+      const responses = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          app.inject({
+            method: "POST",
+            url: `${MEMBER_URL}/reserve`,
+            headers: { authorization: `Bearer ${memberToken}` },
+            payload: { scheduleId: slot.id, date: futureSlot.date },
+          }),
+        ),
+      );
+
+      const codes = responses.map((r) => r.statusCode).sort();
+      expect(codes).toEqual([201, 409, 409, 409]);
+      for (const r of responses.filter((x) => x.statusCode === 409)) {
+        expect(JSON.parse(r.body).message).toBe(
+          "Ya tenes una reserva en este horario",
+        );
+      }
+
+      const rows = await app.db
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(
+            tenantWhere(bookings, TEMPLO_CTX),
+            eq(bookings.memberId, member.id),
+            eq(bookings.scheduleId, slot.id),
+            eq(bookings.bookingDate, futureSlot.date),
+          ),
+        );
+      expect(rows).toHaveLength(1);
+    });
+
+    it("Admin add booking concurrente del mismo alumno: una 201, el resto 409", async () => {
+      const member = await createMember({
+        email: "admin-book-race@test.com",
+        dni: "80000041",
+      });
+      const activity = await createActivity();
+      const futureSlot = getFutureSlot();
+      const slot = await createScheduleSlot(
+        activity.id,
+        futureSlot.dayOfWeek,
+        futureSlot.startTime,
+        futureSlot.endTime,
+      );
+
+      const responses = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          app.inject({
+            method: "POST",
+            url: `${ADMIN_URL}/bookings`,
+            headers: { authorization: `Bearer ${adminToken}` },
+            payload: {
+              scheduleId: slot.id,
+              memberId: member.id,
+              date: futureSlot.date,
+            },
+          }),
+        ),
+      );
+
+      const codes = responses.map((r) => r.statusCode).sort();
+      expect(codes).toEqual([201, 409, 409, 409]);
+      for (const r of responses.filter((x) => x.statusCode === 409)) {
+        expect(JSON.parse(r.body).message).toBe(
+          "El miembro ya tiene una reserva en este horario",
+        );
+      }
+
+      const rows = await app.db
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(
+            tenantWhere(bookings, TEMPLO_CTX),
+            eq(bookings.memberId, member.id),
+            eq(bookings.scheduleId, slot.id),
+            eq(bookings.bookingDate, futureSlot.date),
+          ),
+        );
+      expect(rows).toHaveLength(1);
+    });
+
     // Mig 0360 — caso María Eugenia Rossi (2026-11-25): le movieron la clase de
     // prueba de turno después de mandarle el seguimiento (trial_followups) y, ya
     // alumna, quiso entrar al turno original. reserve() borraba la prueba
@@ -1484,15 +1582,25 @@ describe("Scheduling API", () => {
           }),
         );
         const bookingId = (ins as { insertId: number }).insertId;
-        await app.db.insert(trialFollowups).values(
-          tenantValues(TEMPLO_CTX, { bookingId, m1SentAt: new Date() }),
-        );
+        await app.db
+          .insert(trialFollowups)
+          .values(
+            tenantValues(TEMPLO_CTX, { bookingId, m1SentAt: new Date() }),
+          );
         return bookingId;
       }
 
-      async function slotRows(memberId: number, scheduleId: number, date: string) {
+      async function slotRows(
+        memberId: number,
+        scheduleId: number,
+        date: string,
+      ) {
         return app.db
-          .select({ id: bookings.id, status: bookings.status, isTrial: bookings.isTrial })
+          .select({
+            id: bookings.id,
+            status: bookings.status,
+            isTrial: bookings.isTrial,
+          })
           .from(bookings)
           .where(
             and(
@@ -1606,7 +1714,9 @@ describe("Scheduling API", () => {
         await app.db
           .update(bookings)
           .set({ status: "cancelado", cancelledAt: new Date() })
-          .where(and(tenantWhere(bookings, TEMPLO_CTX), eq(bookings.id, firstId)));
+          .where(
+            and(tenantWhere(bookings, TEMPLO_CTX), eq(bookings.id, firstId)),
+          );
 
         const second = await reserve();
         expect(second.statusCode).toBe(201);
@@ -1614,10 +1724,15 @@ describe("Scheduling API", () => {
 
         const third = await reserve();
         expect(third.statusCode).toBe(409);
-        expect(JSON.parse(third.body).message).toContain("Ya tenes una reserva");
+        expect(JSON.parse(third.body).message).toContain(
+          "Ya tenes una reserva",
+        );
 
         const rows = await slotRows(member.id, slot.id, futureSlot.date);
-        expect(rows.map((r) => r.status).sort()).toEqual(["cancelado", "reservado"]);
+        expect(rows.map((r) => r.status).sort()).toEqual([
+          "cancelado",
+          "reservado",
+        ]);
       });
 
       it("la base admite varias canceladas del mismo turno pero no dos vivas", async () => {
@@ -1630,7 +1745,9 @@ describe("Scheduling API", () => {
           futureSlot.startTime,
           futureSlot.endTime,
         );
-        const row = (status: "cancelado" | "no_show" | "reservado" | "lista_espera") =>
+        const row = (
+          status: "cancelado" | "no_show" | "reservado" | "lista_espera",
+        ) =>
           tenantValues(TEMPLO_CTX, {
             memberId: member.id,
             scheduleId: slot.id,

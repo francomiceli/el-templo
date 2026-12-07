@@ -27,6 +27,7 @@ import { ACTIVE_SLOT_BOOKING_STATUSES } from "../../db/schema/bookings";
 import { SubscriptionService } from "../subscriptions/service";
 import { NotificationService } from "../notifications/service";
 import { emitOccupancyChange } from "../shared/occupancy-events";
+import { isDuplicateKeyError } from "../shared/sql-errors";
 import {
   addDays,
   getWeekRange,
@@ -470,52 +471,58 @@ export class BookingService {
       );
     }
 
-    // 9. Check capacity + insert in transaction to prevent overbooking
-    const bookingId = await this.db.transaction(async (tx) => {
-      const activeCount = await this.countActiveBookings(
-        scheduleId,
-        date,
-        tx,
-        ctx,
-      );
-      const maxCapacity = await this.getEffectiveCapacity(
-        scheduleRow.branchId,
-        scheduleRow.activityId,
-      );
-
-      let status: "reservado" | "lista_espera" = "reservado";
-      let waitlistPosition: number | null = null;
-
-      if (activeCount >= maxCapacity) {
-        status = "lista_espera";
-        const [maxPos] = await tx
-          .select({
-            maxPos: sql<number>`COALESCE(MAX(${schema.bookings.waitlistPosition}), 0)`,
-          })
-          .from(schema.bookings)
-          .where(
-            and(
-              tenantWhere(schema.bookings, ctx),
-              eq(schema.bookings.scheduleId, scheduleId),
-              eq(schema.bookings.bookingDate, date),
-              eq(schema.bookings.status, "lista_espera"),
-            ),
+    // 9. Check capacity + insert in transaction to prevent overbooking.
+    //    Dos pedidos simultáneos (doble toque, reintento) pasan los dos el
+    //    chequeo del paso 8: el segundo choca con el índice único → mismo 409.
+    const bookingId = await conflictOnDuplicateSlot(
+      "Ya tenes una reserva en este horario",
+      () =>
+        this.db.transaction(async (tx) => {
+          const activeCount = await this.countActiveBookings(
+            scheduleId,
+            date,
+            tx,
+            ctx,
           );
-        waitlistPosition = (Number(maxPos?.maxPos) ?? 0) + 1;
-      }
+          const maxCapacity = await this.getEffectiveCapacity(
+            scheduleRow.branchId,
+            scheduleRow.activityId,
+          );
 
-      const result = await tx.insert(schema.bookings).values(
-        tenantValues(ctx, {
-          memberId,
-          scheduleId,
-          bookingDate: date,
-          status,
-          waitlistPosition,
+          let status: "reservado" | "lista_espera" = "reservado";
+          let waitlistPosition: number | null = null;
+
+          if (activeCount >= maxCapacity) {
+            status = "lista_espera";
+            const [maxPos] = await tx
+              .select({
+                maxPos: sql<number>`COALESCE(MAX(${schema.bookings.waitlistPosition}), 0)`,
+              })
+              .from(schema.bookings)
+              .where(
+                and(
+                  tenantWhere(schema.bookings, ctx),
+                  eq(schema.bookings.scheduleId, scheduleId),
+                  eq(schema.bookings.bookingDate, date),
+                  eq(schema.bookings.status, "lista_espera"),
+                ),
+              );
+            waitlistPosition = (Number(maxPos?.maxPos) ?? 0) + 1;
+          }
+
+          const result = await tx.insert(schema.bookings).values(
+            tenantValues(ctx, {
+              memberId,
+              scheduleId,
+              bookingDate: date,
+              status,
+              waitlistPosition,
+            }),
+          );
+
+          return Number(result[0].insertId);
         }),
-      );
-
-      return Number(result[0].insertId);
-    });
+    );
     const booking = await this.getBookingRecord(ctx, bookingId);
     if (!booking) throw new Error("Failed to retrieve newly created booking");
 
@@ -1053,14 +1060,19 @@ export class BookingService {
       waitlistPosition = (Number(maxPos?.maxPos) ?? 0) + 1;
     }
 
-    const result = await this.db.insert(schema.bookings).values(
-      tenantValues(ctx, {
-        memberId,
-        scheduleId,
-        bookingDate: date,
-        status,
-        waitlistPosition,
-      }),
+    // Doble clic en el admin: mismo 409 que el chequeo de arriba (ver reserve, paso 9).
+    const result = await conflictOnDuplicateSlot(
+      "El miembro ya tiene una reserva en este horario",
+      () =>
+        this.db.insert(schema.bookings).values(
+          tenantValues(ctx, {
+            memberId,
+            scheduleId,
+            bookingDate: date,
+            status,
+            waitlistPosition,
+          }),
+        ),
     );
 
     const bookingId = Number(result[0].insertId);
@@ -2017,7 +2029,9 @@ export class BookingService {
           const hasLiveOrNoShow = existingRows.some(
             (r) =>
               r.status === "no_show" ||
-              (ACTIVE_SLOT_BOOKING_STATUSES as readonly string[]).includes(r.status),
+              (ACTIVE_SLOT_BOOKING_STATUSES as readonly string[]).includes(
+                r.status,
+              ),
           );
           const existing = hasLiveOrNoShow
             ? existingRows[0]
@@ -2950,5 +2964,25 @@ export class BookingService {
       memberBranchId: null,
       memberBranchName: null,
     };
+  }
+}
+
+/**
+ * Corre el INSERT de una reserva y traduce el choque con el índice único de
+ * reserva viva (`idx_bookings_member_schedule_date_active`, mig 0360) a un 409.
+ * Pasa cuando llegan dos pedidos iguales casi juntos: los dos ven "no hay
+ * duplicado" y el segundo INSERT choca. Sin esto era un 500 en Sentry aunque
+ * la reserva quedaba hecha (alumno 300, 2026-12-07, doble toque en iOS).
+ * Ese índice es el único UNIQUE de `bookings` además de la PK.
+ */
+async function conflictOnDuplicateSlot<T>(
+  message: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (err: unknown) {
+    if (isDuplicateKeyError(err).isDuplicate) throw new ConflictError(message);
+    throw err;
   }
 }
