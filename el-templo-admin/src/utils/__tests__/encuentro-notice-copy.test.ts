@@ -49,7 +49,7 @@ describe('ENCUENTRO_NOTICE_COPY (réplica de la API)', () => {
       })
     ).toEqual({
       title: 'Nuevo encuentro: Fiesta de fin de año',
-      body: 'Sábado 19 de diciembre, 21:00 · Salón Arenas. Mirá quiénes van.',
+      body: 'Sábado 19 de diciembre, 21:00 · Salón Arenas. Sumate a la lista.',
     });
   });
 
@@ -82,7 +82,7 @@ describe('ENCUENTRO_NOTICE_COPY (réplica de la API)', () => {
   it('lastCall: cuenta cuántos van, o dice que todavía hay lugar', () => {
     expect(ENCUENTRO_NOTICE_COPY.lastCall({ title, weekdayDay: 'sábado 19', going: 12 })).toEqual({
       title: 'Fiesta de fin de año, el sábado 19',
-      body: 'Ya van 12. ¿Te sumás?',
+      body: 'Ya hay 12 en lista. ¿Te sumás?',
     });
     expect(ENCUENTRO_NOTICE_COPY.lastCall({ title, weekdayDay: 'sábado 19', going: 0 }).body).toBe(
       'Todavía hay lugar. ¿Te sumás?'
@@ -110,7 +110,7 @@ describe('autoNoticeFor', () => {
   it('publicación de una fecha: los mismos strings que arma la API', () => {
     expect(autoNoticeFor('publish', filled(), CTX)).toEqual({
       title: 'Nuevo encuentro: Fiesta de fin de año',
-      body: 'Sábado 19 de diciembre, 21:00 · Salón Arenas. Mirá quiénes van.',
+      body: 'Sábado 19 de diciembre, 21:00 · Salón Arenas. Sumate a la lista.',
     });
   });
 
@@ -147,7 +147,7 @@ describe('autoNoticeFor', () => {
     const out = autoNoticeFor('publish', empty, { placeLabel: '', startTime: '' });
     expect(out.title).toBe('Nuevo encuentro: Nombre del encuentro');
     expect(out.body).toBe(
-      'Fecha por definir, hora por definir · lugar por definir. Mirá quiénes van.'
+      'Fecha por definir, hora por definir · lugar por definir. Sumate a la lista.'
     );
   });
 });
@@ -229,7 +229,7 @@ describe('avisoCards', () => {
       'No sale si el cupo está lleno ni si publicás menos de 48 h antes.'
     );
     expect(lastCall?.autoNote).toContain('Todavía hay lugar. ¿Te sumás?');
-    expect(lastCall?.autoNote).toContain('Ya van N. ¿Te sumás?');
+    expect(lastCall?.autoNote).toContain('Ya hay N en lista. ¿Te sumás?');
     expect(avisoCards(filled(), CTX).find((c) => c.key === 'reminder')?.autoNote).toBeNull();
   });
 
@@ -260,7 +260,7 @@ describe('avisoCards', () => {
     expect(vacio?.previewTitle).toBe(vacio?.autoTitle);
   });
 
-  it('un texto propio del último llamado sale igual aunque haya anotados (no lleva el "Ya van N")', () => {
+  it('un texto propio del último llamado sale igual aunque haya anotados (no lleva el "Ya hay N en lista")', () => {
     const card = avisoCards(filled({ lastCallPushBody: 'Quedan lugares' }), CTX).find(
       (c) => c.key === 'lastCall'
     );
@@ -291,8 +291,19 @@ describe('withoutAutoTexts (abrir "Cambiar texto" sin cambiar nada no congela el
       withoutAutoTexts(filled({ lastCallPushBody: auto.body }), CTX).lastCallPushBody
     ).toBeNull();
     expect(
+      withoutAutoTexts(filled({ lastCallPushBody: 'Ya hay 12 en lista. ¿Te sumás?' }), CTX)
+        .lastCallPushBody
+    ).toBeNull();
+  });
+
+  it('la forma anterior del último llamado ("Ya van N") también vuelve a null, y una parecida no', () => {
+    expect(
       withoutAutoTexts(filled({ lastCallPushBody: 'Ya van 12. ¿Te sumás?' }), CTX).lastCallPushBody
     ).toBeNull();
+    expect(
+      withoutAutoTexts(filled({ lastCallPushBody: 'Ya hay 12 en lista. ¿Venís?' }), CTX)
+        .lastCallPushBody
+    ).toBe('Ya hay 12 en lista. ¿Venís?');
   });
 
   it('un texto propio distinto se conserva, y título y cuerpo se resuelven por separado', () => {

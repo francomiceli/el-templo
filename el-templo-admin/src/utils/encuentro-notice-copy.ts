@@ -69,7 +69,7 @@ export const ENCUENTRO_NOTICE_COPY = {
   }): EncuentroNotice {
     return {
       title: `Nuevo encuentro: ${input.title}`,
-      body: `${upperFirst(input.dateLong)}, ${input.time} · ${input.place}. Mirá quiénes van.`,
+      body: `${upperFirst(input.dateLong)}, ${input.time} · ${input.place}. Sumate a la lista.`,
     };
   },
 
@@ -104,7 +104,10 @@ export const ENCUENTRO_NOTICE_COPY = {
   lastCall(input: { title: string; weekdayDay: string; going: number }): EncuentroNotice {
     return {
       title: `${input.title}, el ${input.weekdayDay}`,
-      body: input.going > 0 ? `Ya van ${input.going}. ¿Te sumás?` : 'Todavía hay lugar. ¿Te sumás?',
+      body:
+        input.going > 0
+          ? `Ya hay ${input.going} en lista. ¿Te sumás?`
+          : 'Todavía hay lugar. ¿Te sumás?',
     };
   },
 };
@@ -145,8 +148,12 @@ export interface AvisoCard {
   autoNote: string | null;
 }
 
-/** Cuerpo automático del último llamado con anotados ("Ya van 12. ¿Te sumás?"): cambia con cada anotado. */
-const LAST_CALL_GOING_BODY = /^Ya van \d+\. ¿Te sumás\?$/;
+/**
+ * Cuerpo automático del último llamado con anotados ("Ya hay 12 en lista. ¿Te sumás?"): cambia con cada
+ * anotado. También reconoce la forma anterior ("Ya van 12. ¿Te sumás?"), por si quedó guardada como texto
+ * propio antes del cambio a "en lista" (2026-12-07): al guardar vuelve al automático.
+ */
+const LAST_CALL_GOING_BODY = /^(Ya hay \d+ en lista|Ya van \d+)\. ¿Te sumás\?$/;
 
 /**
  * Antes de mandar: un texto "propio" igual al automático vuelve a null. Así, abrir "Cambiar texto" sin cambiar
@@ -164,7 +171,10 @@ export function withoutAutoTexts(
     const title = pushTextOrNull(form[fields.title]);
     const body = pushTextOrNull(form[fields.body]);
     if (title === auto.title) out[fields.title] = null;
-    if (body === auto.body || (key === 'lastCall' && body !== null && LAST_CALL_GOING_BODY.test(body))) {
+    if (
+      body === auto.body ||
+      (key === 'lastCall' && body !== null && LAST_CALL_GOING_BODY.test(body))
+    ) {
       out[fields.body] = null;
     }
   });

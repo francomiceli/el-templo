@@ -23,7 +23,7 @@ describe("ENCUENTRO_NOTICE_COPY.published", () => {
       }),
     ).toEqual({
       title: "Nuevo encuentro: Fiesta de fin de año",
-      body: "Sábado 19 de diciembre, 21:00 · Salón Arenas. Mirá quiénes van.",
+      body: "Sábado 19 de diciembre, 21:00 · Salón Arenas. Sumate a la lista.",
     });
   });
 });
@@ -135,7 +135,7 @@ describe("ENCUENTRO_NOTICE_COPY.lastCall", () => {
       }),
     ).toEqual({
       title: "Fiesta de fin de año, el sábado 19",
-      body: "Ya van 12. ¿Te sumás?",
+      body: "Ya hay 12 en lista. ¿Te sumás?",
     });
   });
 

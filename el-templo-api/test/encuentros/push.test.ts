@@ -721,7 +721,7 @@ describe("avisos de encuentros — último llamado", () => {
     const rows = await pending(ENC_CTX, "encuentro_ultimo_llamado");
     expect(idsOf(rows)).toEqual([target]);
     expect(rows[0].inboxRefId).toBe(quiet);
-    expect(rows[0].body).toContain("Ya van 3");
+    expect(rows[0].body).toContain("Ya hay 3 en lista");
   });
 });
 
@@ -844,7 +844,7 @@ describe("avisos de encuentros — textos propios del grupo", () => {
     expect(rows).toHaveLength(2);
     const soloTitulo = rows.find((r) => r.title === "Título propio");
     expect(soloTitulo).toBeDefined();
-    expect(soloTitulo!.body).toContain("Mirá quiénes van.");
+    expect(soloTitulo!.body).toContain("Sumate a la lista.");
     const soloCuerpo = rows.find((r) => r.body === "Cuerpo propio");
     expect(soloCuerpo).toBeDefined();
     expect(soloCuerpo!.title).toBe("Nuevo encuentro: Solo cuerpo");
@@ -913,7 +913,7 @@ describe("avisos de encuentros — textos propios del grupo", () => {
     const rows = await pending(ENC_CTX, "encuentro_ultimo_llamado");
     expect(rows).toHaveLength(1);
     expect(rows[0].title).toBe("Trekking en 3 días");
-    expect(rows[0].body).toBe("Ya van 1. ¿Te sumás?");
+    expect(rows[0].body).toBe("Ya hay 1 en lista. ¿Te sumás?");
   });
 
   it("(i6) recordatorio: el texto propio reemplaza al automático", async () => {

@@ -279,7 +279,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     isCustom: 'Texto propio',
     /** Aclaración del último llamado: el automático cambia con los anotados, el propio no. */
     lastCallAutoNote:
-      'El texto automático cambia según los anotados. Hoy dice "Todavía hay lugar. ¿Te sumás?" y, si ya hay anotados, "Ya van N. ¿Te sumás?". Un texto propio sale siempre igual.',
+      'El texto automático cambia según los anotados. Hoy dice "Todavía hay lugar. ¿Te sumás?" y, si ya hay anotados, "Ya hay N en lista. ¿Te sumás?". Un texto propio sale siempre igual.',
     editNote: 'Si ya salió, el cambio no se aplica a ese aviso.',
     manyDates: 'Sale para cada fecha con este mismo texto.',
     lastCallFew: 'En un grupo de fechas, solo sale en las que tienen pocos anotados.',

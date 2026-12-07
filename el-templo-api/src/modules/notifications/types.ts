@@ -398,7 +398,7 @@ export const ENCUENTRO_NOTICE_COPY = {
   }): EncuentroNotice {
     return {
       title: `Nuevo encuentro: ${input.title}`,
-      body: `${upperFirst(input.dateLong)}, ${input.time} · ${input.place}. Mirá quiénes van.`,
+      body: `${upperFirst(input.dateLong)}, ${input.time} · ${input.place}. Sumate a la lista.`,
     };
   },
 
@@ -480,7 +480,7 @@ export const ENCUENTRO_NOTICE_COPY = {
       title: `${input.title}, el ${input.weekdayDay}`,
       body:
         input.going > 0
-          ? `Ya van ${input.going}. ¿Te sumás?`
+          ? `Ya hay ${input.going} en lista. ¿Te sumás?`
           : "Todavía hay lugar. ¿Te sumás?",
     };
   },
