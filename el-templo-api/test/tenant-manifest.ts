@@ -486,6 +486,13 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "DELETE /api/admin/attendance/accionables/texts/:groupKey": {
     categoria: "tenant-scoped",
   },
+  // 2026-12-07: título del bloque de alumnos sin grupo ("Sin novedades"), por gimnasio.
+  "PUT /api/admin/attendance/accionables/rest-title": {
+    categoria: "tenant-scoped",
+  },
+  "DELETE /api/admin/attendance/accionables/rest-title": {
+    categoria: "tenant-scoped",
+  },
   // Fase 222 (plan 03): preferencia "Ocultar viñetas" del profe (D-18).
   "PUT /api/admin/attendance/accionables/preference": {
     categoria: "tenant-scoped",

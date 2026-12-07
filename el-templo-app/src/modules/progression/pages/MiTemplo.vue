@@ -202,6 +202,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: hotfix doble reserva + "Sin novedades", redeploy por las dudas tras CI rojo por el manifiesto de tenancy (paths-filter, 2026-12-07)
 // deploy: release 222 + 222.1 + enlace en lugar de Voy (1.10.0), redeploy tras CI rojo en master por la semana de Auckland en gifts-by-coach (paths-filter, 2026-12-06)
 // deploy: Egresos + Resultado por sede + Excel de recategorizaciones, redeploy tras CI rojo de egresos-identidades (paths-filter, 2026-11-13)
 // deploy: 1.9.4 dirección del socio, redeploy tras fix de tests me-address (paths-filter, 2026-11-05)

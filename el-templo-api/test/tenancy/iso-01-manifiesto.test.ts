@@ -551,7 +551,8 @@ import {
 // 2026-12-03: 634 -> 637 por los textos de los accionables del profe (fase 222, plan 02): GET /texts, PUT y DELETE /texts/:groupKey de /api/admin/attendance/accionables, las 3 tenant-scoped (assertTenant + tenantWhere/tenantValues en accionables/settings.ts).
 // 2026-12-03: 637 -> 638 por la preferencia "Ocultar viñetas" del profe (fase 222, plan 03): PUT /api/admin/attendance/accionables/preference, tenant-scoped (assertTenant + tenantWhere en accionables/routes.ts).
 // 2026-12-04: 638 -> 641 por El comienzo (fase 222.1, plan 04): GET /api/members/comienzo/state, POST .../sections/:section/read y POST .../close, tenant-scoped.
-const ENTRADAS_BASELINE = 641;
+// 2026-12-07: 641 -> 643 por el título del bloque de alumnos sin grupo de los accionables: PUT y DELETE /api/admin/attendance/accionables/rest-title, tenant-scoped (assertTenant + tenantValues/tenantWhere en accionables/settings.ts).
+const ENTRADAS_BASELINE = 643;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -694,7 +695,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 641 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 643 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(
