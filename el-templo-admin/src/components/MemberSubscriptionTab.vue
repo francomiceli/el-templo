@@ -559,6 +559,63 @@
             La renovacion se confirma con saldo pendiente. El miembro quedara como deudor por
             {{ formatPrice(renewalPendingBalance, renewTarget.currency ?? 'ARS') }}.
           </q-banner>
+
+          <!-- Gestión de la deuda al renovar: mismos datos que Deudas → "Por deuda"
+               (modo de pago del saldo y promesa). Solo roles de caja y cobro parcial. -->
+          <div v-if="renewalIsPartialCharge && canManageDebtOnRenewal" class="q-mt-md">
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-sm-6">
+                <q-select
+                  v-model="renewalDebtPaymentMethod"
+                  :options="DEBT_PAYMENT_METHOD_OPTIONS"
+                  label="Modo de pago del saldo"
+                  dense
+                  outlined
+                  emit-value
+                  map-options
+                  clearable
+                />
+              </div>
+              <div class="col-12 col-sm-6">
+                <q-input
+                  :model-value="renewalPromisedDate ? formatDate(renewalPromisedDate) : ''"
+                  label="Promesa de pago"
+                  dense
+                  outlined
+                  readonly
+                >
+                  <template #append>
+                    <q-icon
+                      v-if="renewalPromisedDate"
+                      name="close"
+                      class="cursor-pointer"
+                      aria-label="Borrar promesa"
+                      @click="renewalPromisedDate = null"
+                    />
+                    <q-icon name="event" class="cursor-pointer">
+                      <q-popup-proxy cover transition-show="scale" transition-hide="scale">
+                        <q-date v-model="renewalPromisedDate" mask="YYYY-MM-DD" minimal>
+                          <div class="row items-center justify-end q-gutter-sm">
+                            <q-btn
+                              v-if="renewalPromisedDate"
+                              v-close-popup
+                              label="Borrar promesa"
+                              color="negative"
+                              flat
+                              dense
+                              @click="renewalPromisedDate = null"
+                            />
+                            <q-btn v-close-popup label="Cerrar" color="primary" flat dense />
+                          </div>
+                        </q-date>
+                      </q-popup-proxy>
+                    </q-icon>
+                  </template>
+                </q-input>
+              </div>
+            </div>
+            <div class="text-caption text-grey-7 q-mt-xs">Opcional. Queda cargado en Deudas.</div>
+          </div>
         </q-card-section>
         <q-card-actions align="right" class="q-pa-md">
           <q-btn flat label="Cancelar" color="grey" @click="showRenewalDialog = false" />
@@ -716,6 +773,9 @@ import { useQuasar } from 'quasar';
 import { createLogger } from 'src/utils/logger';
 import { formatDate } from 'src/utils/format-date';
 import { formatPrice } from 'src/utils/format-price';
+import { buildRenewalDebtFields } from 'src/utils/renewal-debt-fields';
+import { DEUDAS_DETAIL_ROLES } from 'src/config/templo-config';
+import { useAuthStore } from 'src/stores/useAuthStore';
 import {
   extractError,
   isExpectedClientError,
@@ -738,6 +798,8 @@ import {
 } from 'src/types/subscription';
 import {
   paymentMethodOptionsFor,
+  DEBT_PAYMENT_METHOD_OPTIONS,
+  type DebtPaymentMethod,
   type PaymentMethod,
   type OutstandingConcept,
 } from 'src/types/transaction';
@@ -755,6 +817,7 @@ import type { SubscriptionScheduleChangeEntry } from 'src/types/subscription';
 const log = createLogger('MemberSubscriptionTab');
 const $q = useQuasar();
 const subsApi = useSubscriptionsApi();
+const authStore = useAuthStore();
 
 // =========================================================================
 // Props & Emits
@@ -813,6 +876,9 @@ const renewTarget = ref<SubscriptionDetail | null>(null);
 const renewalMethod = ref<PaymentMethod>('cash');
 const renewalLoading = ref(false);
 const renewalAmountReceived = ref<number | null>(null);
+// Gestión de la deuda al renovar (opcionales; solo con cobro parcial y rol de caja).
+const renewalDebtPaymentMethod = ref<DebtPaymentMethod | null>(null);
+const renewalPromisedDate = ref<string | null>(null);
 const renewalUseOverride = ref(false);
 const renewalOverrideAmount = ref<number | null>(null);
 const renewalOverrideReason = ref('');
@@ -1220,6 +1286,24 @@ const renewalIsPartialCharge = computed(
     renewalAmountReceived.value < renewalChargeBase.value
 );
 
+// Mismo criterio de rol que la pantalla Deudas: coach y recepción renuevan sin
+// estos campos (el API les respondería 403 si viajaran).
+const canManageDebtOnRenewal = computed(() => {
+  const role = authStore.user?.role;
+  return role !== undefined && DEUDAS_DETAIL_ROLES.includes(role);
+});
+
+function resetRenewalDebtFields() {
+  renewalDebtPaymentMethod.value = null;
+  renewalPromisedDate.value = null;
+}
+
+// Si el cobro deja de ser parcial (se subió el monto a lo total) no hay saldo
+// que gestionar: se vacían para que no queden valores ocultos cargados.
+watch(renewalIsPartialCharge, (partial) => {
+  if (!partial) resetRenewalDebtFields();
+});
+
 // =========================================================================
 // Display helpers
 // =========================================================================
@@ -1327,6 +1411,7 @@ async function refreshAll() {
 function openRenewal(sub: SubscriptionDetail) {
   renewTarget.value = sub;
   renewalAmountReceived.value = sub.pricePaid ?? 0;
+  resetRenewalDebtFields();
   renewalUseOverride.value = false;
   renewalOverrideAmount.value = null;
   renewalOverrideReason.value = '';
@@ -1494,6 +1579,14 @@ async function performRenewal() {
             priceOverrideReason: renewalOverrideReason.value.trim(),
           }
         : {}),
+      // Promesa de pago y modo de pago del saldo: solo con cobro parcial, rol de
+      // caja y valor cargado (la decisión vive en buildRenewalDebtFields).
+      ...buildRenewalDebtFields({
+        isPartialCharge: renewalIsPartialCharge.value,
+        canManageDebt: canManageDebtOnRenewal.value,
+        debtPaymentMethod: renewalDebtPaymentMethod.value,
+        promisedPaymentDate: renewalPromisedDate.value,
+      }),
       // Prorrateo hasta fin de mes: el monto (editado o sugerido) viaja por
       // priceOverrideAmount SIN razón; el backend fija el vencimiento a fin de
       // mes y recalcula el proporcional como red de seguridad si no llega.
@@ -1525,6 +1618,7 @@ async function performRenewal() {
     renewTarget.value = null;
     renewalMethod.value = 'cash';
     renewalAmountReceived.value = null;
+    resetRenewalDebtFields();
     renewalUseOverride.value = false;
     renewalOverrideAmount.value = null;
     renewalOverrideReason.value = '';

@@ -296,7 +296,7 @@ export interface UpdatePlanInput {
   programIds?: number[];
 }
 
-import type { PaymentMethod } from './transaction';
+import type { DebtPaymentMethod, PaymentMethod } from './transaction';
 
 // ─── Subscription Types ─────────────────────────────────────────────────────
 
@@ -507,6 +507,14 @@ export interface RenewSubscriptionInput {
    * el descuento por invitación. Default (undefined) = renovación de mes completo.
    */
   prorateToMonthEnd?: boolean;
+  /**
+   * Gestión de la deuda que deja un cobro parcial (solo roles de caja; el API
+   * responde 403 al resto). Viajan SOLO si el cobro es parcial y tienen valor.
+   * `promisedPaymentDate` es YYYY-MM-DD; `debtPaymentMethod` es con qué va a
+   * pagar el saldo (no el método del cobro de hoy).
+   */
+  promisedPaymentDate?: string;
+  debtPaymentMethod?: DebtPaymentMethod;
 }
 
 // ─── Plan Change / Proration Types ─────────────────────────────────────────
