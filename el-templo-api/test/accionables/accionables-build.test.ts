@@ -515,7 +515,50 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
   // ─── roster vacío y orden ─────────────────────────────────────────────────
 
   it("roster vacío → sin grupos", async () => {
-    expect(await build([])).toEqual({ groups: [] });
+    expect(await build([])).toEqual({ groups: [], restTitle: "Sin novedades" });
+  });
+
+  // 2026-12-07: el título del bloque sin grupo ("El resto" → "Sin novedades") es editable
+  // por gimnasio y viaja con la vista; un valor guardado inválido cae al original.
+  it("restTitle: el original, el guardado por el gimnasio, y el original si lo guardado es inválido", async () => {
+    const k = await insertMember();
+    const clave = "accionables.rest_title";
+    const borrar = () =>
+      app.db
+        .delete(schema.tenantSettings)
+        .where(
+          and(
+            tenantWhere(schema.tenantSettings, CTX),
+            eq(schema.tenantSettings.settingKey, clave),
+          ),
+        );
+    await borrar();
+    try {
+      expect((await build([entry(k)])).restTitle).toBe("Sin novedades");
+
+      await app.db
+        .insert(schema.tenantSettings)
+        .values(
+          tenantValues(CTX, {
+            settingKey: clave,
+            settingValue: "Como siempre",
+          }),
+        );
+      expect((await build([entry(k)])).restTitle).toBe("Como siempre");
+
+      await app.db
+        .update(schema.tenantSettings)
+        .set({ settingValue: "   " })
+        .where(
+          and(
+            tenantWhere(schema.tenantSettings, CTX),
+            eq(schema.tenantSettings.settingKey, clave),
+          ),
+        );
+      expect((await build([entry(k)])).restTitle).toBe("Sin novedades");
+    } finally {
+      await borrar();
+    }
   });
 
   it("el resultado respeta el orden del roster dentro de cada grupo", async () => {

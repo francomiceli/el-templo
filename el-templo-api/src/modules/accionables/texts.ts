@@ -25,6 +25,24 @@ export const ACCIONABLE_GROUP_TITLES: Record<AccionableGroupKey, string> = {
   molestia: "Molestia o mal día",
 };
 
+/**
+ * Título del bloque gris del final de la lista: los alumnos sin ningún grupo. No es un
+ * grupo de la API (lo arma el admin), pero el título es editable por gimnasio como los
+ * textos. 2026-12-07: antes decía "El resto" y se leía como si esos alumnos importaran menos.
+ */
+export const DEFAULT_REST_TITLE = "Sin novedades";
+
+/** Largo máximo del título del bloque sin grupo (como el `lead` de una viñeta). */
+export const REST_TITLE_MAX_LENGTH = 40;
+
+/** Recorta y valida el título del bloque sin grupo; null si queda vacío o es muy largo. */
+export function normalizeRestTitle(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const title = input.replace(/\s+/g, " ").trim();
+  if (title.length === 0 || title.length > REST_TITLE_MAX_LENGTH) return null;
+  return title;
+}
+
 /** Marca del nombre del gimnasio en los textos (DP-10). */
 export const GYM_PLACEHOLDER = "{gimnasio}";
 

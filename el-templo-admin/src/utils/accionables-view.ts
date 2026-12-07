@@ -2,14 +2,20 @@
  * Armado puro de los bloques de la lista de una clase (fase 222, D-01, D-02, D-17, D-18, D-19).
  *
  * La API manda los grupos de accionables (con el dato de cada alumno en cada grupo); acá se
- * reparten las filas del diálogo en bloques: los grupos en su orden y "El resto" al final.
+ * reparten las filas del diálogo en bloques: los grupos en su orden y, al final, el bloque de
+ * los alumnos sin grupo (key 'resto'; título editable por gimnasio, "Sin novedades" de fábrica).
  * Imports relativos: el test corre con el vitest de la API.
  */
 import type { AccionableBullet, AccionableGroupKey, AccionablesView } from '../types/accionables';
 
 export type RosterBlockKey = AccionableGroupKey | 'resto';
 
-export const RESTO_TITLE = 'El resto';
+/**
+ * Título de fábrica del bloque sin grupo. Fuente: DEFAULT_REST_TITLE de
+ * el-templo-api/src/modules/accionables/texts.ts. 2026-12-07: antes "El resto", que se leía
+ * como si esos alumnos importaran menos.
+ */
+export const DEFAULT_REST_TITLE = 'Sin novedades';
 
 /** D-17: paleta cálida, sin azul. Colores del sketch 053 A. */
 export const ACCIONABLE_GROUP_STYLE: Record<
@@ -35,7 +41,7 @@ export interface RosterBlock<T> {
 /**
  * Reparte las filas en bloques. Un alumno en dos grupos sale en los dos, cada uno con su dato
  * (D-01, D-19). Un integrante del grupo que no está en `rows` (p. ej. lista de espera) no se
- * dibuja, y un grupo que queda sin filas no se devuelve. Sin vista: un solo bloque "El resto".
+ * dibuja, y un grupo que queda sin filas no se devuelve. Sin vista: un solo bloque sin grupo.
  */
 export function buildRosterBlocks<T extends { memberId: number }>(
   view: AccionablesView | null | undefined,
@@ -69,7 +75,7 @@ export function buildRosterBlocks<T extends { memberId: number }>(
   if (resto.length > 0) {
     blocks.push({
       key: 'resto',
-      title: RESTO_TITLE,
+      title: view?.restTitle || DEFAULT_REST_TITLE,
       context: '',
       bullets: [],
       rows: resto.map((row) => ({ row, detail: null })),
@@ -106,7 +112,7 @@ export function bulletsToggleIcon(hidden: boolean): string {
   return hidden ? 'visibility' : 'visibility_off';
 }
 
-/** ¿Hay algún bloque que no sea "El resto"? */
+/** ¿Hay algún bloque que no sea el de los alumnos sin grupo? */
 export function hasActionableGroups<T>(blocks: RosterBlock<T>[]): boolean {
   return blocks.some((b) => b.key !== 'resto');
 }

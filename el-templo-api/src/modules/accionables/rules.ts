@@ -345,7 +345,7 @@ export function classifyAccionables(
   facts: AccionableMemberFacts[],
   c: AccionablesContext,
   texts: Record<AccionableGroupKey, AccionableText>,
-): AccionablesView {
+): Pick<AccionablesView, "groups"> {
   const groups: AccionableGroupView[] = [];
   for (const key of ACCIONABLE_GROUP_KEYS) {
     const members: AccionableGroupMember[] = [];

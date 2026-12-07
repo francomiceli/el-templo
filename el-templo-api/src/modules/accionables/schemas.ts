@@ -5,7 +5,7 @@
  * Fastify descarta de la respuesta todo campo no declarado: lo que la ruta devuelve
  * tiene que estar acá.
  */
-import { ACCIONABLE_TEXT_LIMITS } from "./texts";
+import { ACCIONABLE_TEXT_LIMITS, REST_TITLE_MAX_LENGTH } from "./texts";
 import { ACCIONABLE_GROUP_KEYS } from "./types";
 
 const bulletJsonSchema = {
@@ -68,16 +68,45 @@ export const groupKeyParamsSchema = {
   },
 } as const;
 
+/** El título del bloque de alumnos sin grupo (respuesta). */
+export const accionableRestTitleItemJsonSchema = {
+  type: "object",
+  required: ["text", "defaultText", "isCustom"],
+  properties: {
+    text: { type: "string" },
+    defaultText: { type: "string" },
+    isCustom: { type: "boolean" },
+  },
+} as const;
+
 export const getAccionableTextsSchema = {
   response: {
     200: {
       type: "object",
-      required: ["groups"],
+      required: ["groups", "restTitle"],
       properties: {
         groups: { type: "array", items: accionableTextItemJsonSchema },
+        restTitle: accionableRestTitleItemJsonSchema,
       },
     },
   },
+} as const;
+
+/** Cuerpo del PUT /rest-title. Los espacios se recortan en `normalizeRestTitle`. */
+export const putRestTitleSchema = {
+  body: {
+    type: "object",
+    required: ["title"],
+    additionalProperties: false,
+    properties: {
+      title: { type: "string", minLength: 1, maxLength: REST_TITLE_MAX_LENGTH },
+    },
+  },
+  response: { 200: accionableRestTitleItemJsonSchema },
+} as const;
+
+export const deleteRestTitleSchema = {
+  response: { 200: accionableRestTitleItemJsonSchema },
 } as const;
 
 export const putAccionableTextSchema = {
@@ -118,8 +147,9 @@ export const putAccionablesPreferenceSchema = {
  */
 export const accionablesViewSchema = {
   type: "object",
-  required: ["groups"],
+  required: ["groups", "restTitle"],
   properties: {
+    restTitle: { type: "string" },
     groups: {
       type: "array",
       items: {

@@ -50,6 +50,18 @@ export interface AccionableGroupView {
 /** Grupos en el orden de D-02. */
 export interface AccionablesView {
   groups: AccionableGroupView[];
+  /** Título del bloque de los alumnos sin grupo (editable por gimnasio). */
+  restTitle: string;
+}
+
+/** El título del bloque sin grupo para la pantalla de gerencia. */
+export interface AccionableRestTitleItem {
+  /** Vigente. */
+  text: string;
+  /** `DEFAULT_REST_TITLE`. */
+  defaultText: string;
+  /** true = hay fila en tenant_settings. */
+  isCustom: boolean;
 }
 
 export interface AccionableTextItem {

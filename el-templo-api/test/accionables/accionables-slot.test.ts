@@ -350,6 +350,8 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
 
     // D-02: orden fijo, sin grupos vacíos (ni celebrar ni vuelve).
     expect(keys(view)).toEqual(["prueba", "nuevo", "molestia"]);
+    // Título del bloque sin grupo: viaja con la vista (el schema de la respuesta lo declara).
+    expect(view.restTitle).toBe("Sin novedades");
 
     // La persona de prueba, sin datos de cuestionario: entra sin línea (null).
     expect([...membersOf(view, "prueba").keys()]).toEqual([hoyTrial]);
@@ -412,6 +414,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     const { status, view } = await pedirFutura(tokens.coach);
     expect(status).toBe(200);
     expect(keys(view)).toEqual(["prueba", "vuelve", "molestia"]);
+    expect(view.restTitle).toBe("Sin novedades");
 
     // La reserva de prueba cancelada no entra.
     expect([...membersOf(view, "prueba").keys()]).toEqual([futTrial]);

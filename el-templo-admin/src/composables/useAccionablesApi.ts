@@ -7,14 +7,37 @@
  */
 
 import { api } from 'src/boot/axios';
-import type { AccionableGroupKey, AccionableText, AccionableTextItem } from 'src/types/accionables';
+import type {
+  AccionableGroupKey,
+  AccionableRestTitleItem,
+  AccionableText,
+  AccionableTextItem,
+} from 'src/types/accionables';
 
 const BASE = '/admin/attendance/accionables';
 
 export function useAccionablesApi() {
-  async function listTexts(): Promise<AccionableTextItem[]> {
-    const { data } = await api.get<{ groups: AccionableTextItem[] }>(`${BASE}/texts`);
-    return data.groups;
+  /** Los 5 grupos y el título del bloque de los alumnos sin grupo. */
+  async function listTexts(): Promise<{
+    groups: AccionableTextItem[];
+    restTitle: AccionableRestTitleItem;
+  }> {
+    const { data } = await api.get<{
+      groups: AccionableTextItem[];
+      restTitle: AccionableRestTitleItem;
+    }>(`${BASE}/texts`);
+    return data;
+  }
+
+  async function saveRestTitle(title: string): Promise<AccionableRestTitleItem> {
+    const { data } = await api.put<AccionableRestTitleItem>(`${BASE}/rest-title`, { title });
+    return data;
+  }
+
+  /** Vuelve al título original ("Sin novedades"). */
+  async function resetRestTitle(): Promise<AccionableRestTitleItem> {
+    const { data } = await api.delete<AccionableRestTitleItem>(`${BASE}/rest-title`);
+    return data;
   }
 
   async function saveText(
@@ -39,5 +62,5 @@ export function useAccionablesApi() {
     return data.hideBullets;
   }
 
-  return { listTexts, saveText, resetText, saveHideBullets };
+  return { listTexts, saveText, resetText, saveRestTitle, resetRestTitle, saveHideBullets };
 }

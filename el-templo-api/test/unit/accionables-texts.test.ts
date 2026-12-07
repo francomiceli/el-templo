@@ -19,6 +19,9 @@ import {
   GYM_PLACEHOLDER,
   isAccionableGroupKey,
   normalizeAccionableText,
+  normalizeRestTitle,
+  DEFAULT_REST_TITLE,
+  REST_TITLE_MAX_LENGTH,
   resolveGymName,
 } from "../../src/modules/accionables/texts";
 
@@ -385,5 +388,31 @@ describe("normalizeAccionableText (T-222-01)", () => {
     expect(normalizeAccionableText("texto")).toBeNull();
     expect(normalizeAccionableText(42)).toBeNull();
     expect(normalizeAccionableText([])).toBeNull();
+  });
+});
+
+describe("normalizeRestTitle (título del bloque sin grupo, 2026-12-07)", () => {
+  it("el original es 'Sin novedades' y es válido", () => {
+    expect(DEFAULT_REST_TITLE).toBe("Sin novedades");
+    expect(normalizeRestTitle(DEFAULT_REST_TITLE)).toBe(DEFAULT_REST_TITLE);
+  });
+
+  it("recorta los bordes y junta los espacios de adentro", () => {
+    expect(normalizeRestTitle("  Como \n  siempre\t")).toBe("Como siempre");
+  });
+
+  it("vacío, solo espacios, no texto o más largo que el máximo → null", () => {
+    expect(normalizeRestTitle("")).toBeNull();
+    expect(normalizeRestTitle("   ")).toBeNull();
+    expect(normalizeRestTitle(null)).toBeNull();
+    expect(normalizeRestTitle(12)).toBeNull();
+    expect(
+      normalizeRestTitle("x".repeat(REST_TITLE_MAX_LENGTH + 1)),
+    ).toBeNull();
+  });
+
+  it("justo el máximo pasa, también con espacios de más en los bordes", () => {
+    const justo = "x".repeat(REST_TITLE_MAX_LENGTH);
+    expect(normalizeRestTitle(`  ${justo}  `)).toBe(justo);
   });
 });

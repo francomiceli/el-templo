@@ -5,6 +5,8 @@
  *   GET    /texts            los 5 textos con el original al lado (owner y admin)
  *   PUT    /texts/:groupKey  guarda el texto de un grupo (owner y admin)
  *   DELETE /texts/:groupKey  vuelve al texto original (owner y admin)
+ *   PUT    /rest-title       título del bloque de alumnos sin grupo (owner y admin)
+ *   DELETE /rest-title       vuelve al título original (owner y admin)
  *   PUT    /preference       "Ocultar viñetas" del usuario del token (todo el staff)
  *
  * El hook deja pasar a todo el staff de asistencia (`ATTENDANCE_ROLES`); el chequeo de
@@ -19,14 +21,18 @@ import { ADMIN_ROLES, ATTENDANCE_ROLES } from "../shared/permissions";
 import { assertTenant, tenantWhere } from "../shared/tenant";
 import {
   deleteAccionableTextSchema,
+  deleteRestTitleSchema,
   getAccionableTextsSchema,
   putAccionableTextSchema,
+  putRestTitleSchema,
   putAccionablesPreferenceSchema,
 } from "./schemas";
 import {
   listAccionableTextItems,
   resetAccionableText,
+  resetRestTitle,
   saveAccionableText,
+  saveRestTitle,
 } from "./settings";
 import type { AccionableGroupKey } from "./types";
 
@@ -52,7 +58,8 @@ export const accionablesAdminRoutes: FastifyPluginAsync = async (fastify) => {
     await attachCountryScope(request, fastify.db);
   });
 
-  // GET /texts — los 5 grupos, con el texto vigente y el original.
+  // GET /texts — los 5 grupos, con el texto vigente y el original, y el título del
+  // bloque sin grupo.
   fastify.get(
     "/texts",
     { schema: getAccionableTextsSchema },
@@ -62,9 +69,7 @@ export const accionablesAdminRoutes: FastifyPluginAsync = async (fastify) => {
           return denyManage(reply);
         }
         const ctx = assertTenant(request.scope, "accionables.texts.get");
-        return {
-          groups: await listAccionableTextItems(fastify.db, ctx, request.log),
-        };
+        return await listAccionableTextItems(fastify.db, ctx, request.log);
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "accionables.texts.get");
       }
@@ -83,12 +88,12 @@ export const accionablesAdminRoutes: FastifyPluginAsync = async (fastify) => {
         const ctx = assertTenant(request.scope, "accionables.texts.put");
         const { groupKey } = request.params;
         await saveAccionableText(fastify.db, ctx, groupKey, request.body);
-        const items = await listAccionableTextItems(
+        const { groups } = await listAccionableTextItems(
           fastify.db,
           ctx,
           request.log,
         );
-        return items.find((item) => item.key === groupKey);
+        return groups.find((item) => item.key === groupKey);
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "accionables.texts.put");
       }
@@ -107,14 +112,70 @@ export const accionablesAdminRoutes: FastifyPluginAsync = async (fastify) => {
         const ctx = assertTenant(request.scope, "accionables.texts.delete");
         const { groupKey } = request.params;
         await resetAccionableText(fastify.db, ctx, groupKey);
-        const items = await listAccionableTextItems(
+        const { groups } = await listAccionableTextItems(
           fastify.db,
           ctx,
           request.log,
         );
-        return items.find((item) => item.key === groupKey);
+        return groups.find((item) => item.key === groupKey);
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "accionables.texts.delete");
+      }
+    },
+  );
+
+  // PUT /rest-title — título del bloque de alumnos sin grupo (inválido: 400 sin escribir).
+  fastify.put<{ Body: { title: string } }>(
+    "/rest-title",
+    { schema: putRestTitleSchema },
+    async (request, reply) => {
+      try {
+        if (!MANAGE_ROLES.includes(request.user.role)) {
+          return denyManage(reply);
+        }
+        const ctx = assertTenant(request.scope, "accionables.restTitle.put");
+        await saveRestTitle(fastify.db, ctx, request.body.title);
+        const { restTitle } = await listAccionableTextItems(
+          fastify.db,
+          ctx,
+          request.log,
+        );
+        return restTitle;
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "accionables.restTitle.put",
+        );
+      }
+    },
+  );
+
+  // DELETE /rest-title — vuelve al título original (borra la fila).
+  fastify.delete(
+    "/rest-title",
+    { schema: deleteRestTitleSchema },
+    async (request, reply) => {
+      try {
+        if (!MANAGE_ROLES.includes(request.user.role)) {
+          return denyManage(reply);
+        }
+        const ctx = assertTenant(request.scope, "accionables.restTitle.delete");
+        await resetRestTitle(fastify.db, ctx);
+        const { restTitle } = await listAccionableTextItems(
+          fastify.db,
+          ctx,
+          request.log,
+        );
+        return restTitle;
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "accionables.restTitle.delete",
+        );
       }
     },
   );

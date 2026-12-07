@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { AccionableGroupView, AccionablesView } from '../../types/accionables';
 import {
   ACCIONABLE_GROUP_STYLE,
-  RESTO_TITLE,
+  DEFAULT_REST_TITLE,
   buildRosterBlocks,
   bulletsToggleIcon,
   bulletsToggleLabel,
@@ -125,8 +125,8 @@ describe('buildRosterBlocks', () => {
 
   it('el bloque "resto" tiene su título, sin contexto ni viñetas y sin dato', () => {
     const resto = buildRosterBlocks(VIEW, ROWS).find((b) => b.key === 'resto');
-    expect(resto?.title).toBe(RESTO_TITLE);
-    expect(RESTO_TITLE).toBe('El resto');
+    expect(resto?.title).toBe(DEFAULT_REST_TITLE);
+    expect(DEFAULT_REST_TITLE).toBe('Sin novedades');
     expect(resto?.context).toBe('');
     expect(resto?.bullets).toEqual([]);
     expect(resto?.rows.every((r) => r.detail === null)).toBe(true);
@@ -134,6 +134,20 @@ describe('buildRosterBlocks', () => {
 });
 
 describe('isInGroup', () => {
+  it('el bloque "resto" usa el título que manda la API (editable por gimnasio)', () => {
+    const blocks = buildRosterBlocks({ ...VIEW, restTitle: 'Como siempre' }, ROWS);
+    expect(blocks.find((b) => b.key === 'resto')?.title).toBe('Como siempre');
+  });
+
+  it('un título vacío de la API cae al de fábrica', () => {
+    const blocks = buildRosterBlocks({ ...VIEW, restTitle: '' }, ROWS);
+    expect(blocks.find((b) => b.key === 'resto')?.title).toBe(DEFAULT_REST_TITLE);
+  });
+
+  it('sin vista, el bloque único lleva el título de fábrica', () => {
+    expect(buildRosterBlocks(null, ROWS)[0].title).toBe(DEFAULT_REST_TITLE);
+  });
+
   it('dice si el alumno está en el grupo', () => {
     expect(isInGroup(VIEW, 'nuevo', 2)).toBe(true);
     expect(isInGroup(VIEW, 'nuevo', 4)).toBe(false);

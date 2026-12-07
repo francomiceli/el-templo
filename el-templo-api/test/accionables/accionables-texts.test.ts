@@ -10,9 +10,12 @@
 //   (e) DELETE: vuelve al original y borra la fila
 //   (f) fila con JSON roto o inválido: el GET responde el original con `isCustom: false`
 //   (g) aislamiento: el segundo gimnasio ve su propio nombre y un PUT en uno no cambia el otro
+//   (h) título del bloque sin grupo (2026-12-07, "El resto" → "Sin novedades"): GET con el
+//       original, PUT recorta y guarda una fila, inválido da 400, DELETE vuelve, roles 403
+//       y aislamiento entre gimnasios
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, like, or } from "drizzle-orm";
 import {
   cleanAllTestData,
   createStaffUser,
@@ -35,6 +38,7 @@ import {
 import {
   ACCIONABLE_GROUP_KEYS,
   type AccionableGroupKey,
+  type AccionableRestTitleItem,
   type AccionableText,
   type AccionableTextItem,
 } from "../../src/modules/accionables/types";
@@ -45,6 +49,8 @@ import {
 } from "../../src/modules/accionables/texts";
 
 const URL_BASE = "/api/admin/attendance/accionables/texts";
+const REST_TITLE_URL = "/api/admin/attendance/accionables/rest-title";
+const REST_TITLE_KEY = "accionables.rest_title";
 const CTX_TEMPLO: TenantContext = { tenantId: TENANT_TEMPLO };
 const CTX_DOS: TenantContext = { tenantId: TENANT_DOS };
 const STAFF_PASSWORD = "staffpass222";
@@ -72,7 +78,48 @@ describe("accionables: textos por gimnasio (D-13)", () => {
     // `tenant_settings` no se limpia con `cleanAllTestData`: se borra la propia clave.
     await app.db
       .delete(schema.tenantSettings)
-      .where(like(schema.tenantSettings.settingKey, "accionables.text.%"));
+      .where(
+        or(
+          like(schema.tenantSettings.settingKey, "accionables.text.%"),
+          eq(schema.tenantSettings.settingKey, REST_TITLE_KEY),
+        ),
+      );
+  }
+
+  async function filasDelTitulo(
+    ctx: TenantContext,
+  ): Promise<{ settingValue: string }[]> {
+    return app.db
+      .select({ settingValue: schema.tenantSettings.settingValue })
+      .from(schema.tenantSettings)
+      .where(
+        and(
+          tenantWhere(schema.tenantSettings, ctx),
+          eq(schema.tenantSettings.settingKey, REST_TITLE_KEY),
+        ),
+      );
+  }
+
+  function pedirTitulo(
+    method: "GET" | "PUT" | "DELETE",
+    token: string,
+    payload?: unknown,
+  ) {
+    return app.inject({
+      method,
+      url: method === "GET" ? URL_BASE : REST_TITLE_URL,
+      headers: { authorization: `Bearer ${token}` },
+      ...(payload === undefined
+        ? {}
+        : { payload: payload as Record<string, unknown> }),
+    });
+  }
+
+  async function leerTitulo(token: string): Promise<AccionableRestTitleItem> {
+    const res = await pedirTitulo("GET", token);
+    expect(res.statusCode).toBe(200);
+    return (JSON.parse(res.body) as { restTitle: AccionableRestTitleItem })
+      .restTitle;
   }
 
   async function filasDelGrupo(
@@ -415,5 +462,101 @@ describe("accionables: textos por gimnasio (D-13)", () => {
     expect(del2.statusCode).toBe(200);
     expect(await filasDelGrupo(CTX_DOS, "vuelve")).toHaveLength(0);
     expect(await filasDelGrupo(CTX_TEMPLO, "vuelve")).toHaveLength(1);
+  });
+
+  describe("(h) título del bloque sin grupo", () => {
+    it("GET trae el original sin editar", async () => {
+      for (const token of [ownerToken, adminToken]) {
+        expect(await leerTitulo(token)).toEqual({
+          text: "Sin novedades",
+          defaultText: "Sin novedades",
+          isCustom: false,
+        });
+      }
+    });
+
+    it("PUT recorta y guarda; el GET lo devuelve; guardar dos veces deja UNA fila", async () => {
+      const put = await pedirTitulo("PUT", ownerToken, {
+        title: "  Como   siempre ",
+      });
+      expect(put.statusCode).toBe(200);
+      expect(JSON.parse(put.body)).toEqual({
+        text: "Como siempre",
+        defaultText: "Sin novedades",
+        isCustom: true,
+      });
+      expect((await leerTitulo(adminToken)).text).toBe("Como siempre");
+
+      const put2 = await pedirTitulo("PUT", adminToken, {
+        title: "En su ritmo",
+      });
+      expect(put2.statusCode).toBe(200);
+      const filas = await filasDelTitulo(CTX_TEMPLO);
+      expect(filas).toEqual([{ settingValue: "En su ritmo" }]);
+    });
+
+    it("un título inválido da 400 y lo guardado antes sigue igual", async () => {
+      expect(
+        (await pedirTitulo("PUT", ownerToken, { title: "Como siempre" }))
+          .statusCode,
+      ).toBe(200);
+      const invalidos: unknown[] = [
+        { title: "" },
+        { title: "    " },
+        { title: "x".repeat(41) },
+        {},
+      ];
+      for (const body of invalidos) {
+        const res = await pedirTitulo("PUT", ownerToken, body);
+        expect(res.statusCode, JSON.stringify(body)).toBe(400);
+      }
+      expect(await filasDelTitulo(CTX_TEMPLO)).toEqual([
+        { settingValue: "Como siempre" },
+      ]);
+      // 40 caracteres justos pasa.
+      const justo = await pedirTitulo("PUT", ownerToken, {
+        title: "x".repeat(40),
+      });
+      expect(justo.statusCode).toBe(200);
+    });
+
+    it("DELETE vuelve al original y borra la fila", async () => {
+      await pedirTitulo("PUT", ownerToken, { title: "Como siempre" });
+      const del = await pedirTitulo("DELETE", adminToken);
+      expect(del.statusCode).toBe(200);
+      expect(JSON.parse(del.body)).toEqual({
+        text: "Sin novedades",
+        defaultText: "Sin novedades",
+        isCustom: false,
+      });
+      expect(await filasDelTitulo(CTX_TEMPLO)).toHaveLength(0);
+    });
+
+    it("coach, gestion, recepcion y admin_sede reciben 403 en PUT y DELETE y no escriben nada", async () => {
+      await pedirTitulo("PUT", ownerToken, { title: "Como siempre" });
+      for (const [role, token] of Object.entries(tokensPorRol)) {
+        const put = await pedirTitulo("PUT", token, { title: "Otro" });
+        expect(put.statusCode, `PUT ${role}`).toBe(403);
+        const del = await pedirTitulo("DELETE", token);
+        expect(del.statusCode, `DELETE ${role}`).toBe(403);
+      }
+      expect(await filasDelTitulo(CTX_TEMPLO)).toEqual([
+        { settingValue: "Como siempre" },
+      ]);
+    });
+
+    it("lo que guarda un gimnasio no cambia al otro", async () => {
+      await pedirTitulo("PUT", ownerToken, { title: "Como siempre" });
+      expect((await leerTitulo(segundo.adminToken)).isCustom).toBe(false);
+      expect(await filasDelTitulo(CTX_DOS)).toHaveLength(0);
+
+      await pedirTitulo("PUT", segundo.adminToken, { title: "Al día" });
+      expect((await leerTitulo(ownerToken)).text).toBe("Como siempre");
+      expect((await leerTitulo(segundo.adminToken)).text).toBe("Al día");
+
+      await pedirTitulo("DELETE", segundo.adminToken);
+      expect(await filasDelTitulo(CTX_DOS)).toHaveLength(0);
+      expect(await filasDelTitulo(CTX_TEMPLO)).toHaveLength(1);
+    });
   });
 });

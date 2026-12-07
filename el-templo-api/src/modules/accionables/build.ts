@@ -19,6 +19,7 @@ import type { TenantContext } from "../shared/tenant";
 import { loadAccionableFacts, type AccionableRosterEntry } from "./facts";
 import { classifyAccionables } from "./rules";
 import { loadAccionableTexts } from "./settings";
+import { DEFAULT_REST_TITLE } from "./texts";
 import type { AccionablesView } from "./types";
 
 type DbInstance = MySql2Database<typeof schema>;
@@ -37,12 +38,14 @@ export async function buildAccionables(
   log?: FastifyBaseLogger,
 ): Promise<AccionablesView> {
   // Sin alumnos no hay nada que clasificar: ni textos ni datos.
-  if (input.roster.length === 0) return { groups: [] };
+  if (input.roster.length === 0) {
+    return { groups: [], restTitle: DEFAULT_REST_TITLE };
+  }
 
   const { classDate, today } = input;
   const referenceDate = classDate < today ? classDate : today;
 
-  const [{ gymName, texts }, facts] = await Promise.all([
+  const [{ gymName, texts, restTitle }, facts] = await Promise.all([
     loadAccionableTexts(db, ctx, log),
     loadAccionableFacts(db, ctx, {
       classDate,
@@ -53,7 +56,7 @@ export async function buildAccionables(
     }),
   ]);
 
-  return classifyAccionables(
+  const { groups } = classifyAccionables(
     facts,
     {
       classDate,
@@ -64,4 +67,5 @@ export async function buildAccionables(
     },
     texts,
   );
+  return { groups, restTitle: restTitle.text };
 }
