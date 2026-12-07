@@ -5,6 +5,7 @@ import type { AdminEncuentroDetail } from 'src/types/encuentros';
 import { ENCUENTROS_ADMIN_COPY } from 'src/constants/encuentros-copy';
 import {
   AURA_DEFAULT,
+  AVISO_FIELDS,
   MAX_DATES,
   WIZARD_STEPS,
   autoNotices,
@@ -138,6 +139,12 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     lastCallPushBody: null,
     reminderPushTitle: null,
     reminderPushBody: null,
+    changePushTitle: null,
+    changePushBody: null,
+    cancelPushTitle: null,
+    cancelPushBody: null,
+    promotedPushTitle: null,
+    promotedPushBody: null,
     timezone: 'America/Argentina/Buenos_Aires',
     groupDates: [{ id: 5, date: '2026-12-19', status: 'activo' }],
     scheduleDayOfWeek: null,
@@ -156,6 +163,14 @@ describe('emptyWizardForm', () => {
     expect(form.coverKey).toBe('luces');
     expect(form.mode).toBe('asisto');
     expect(form.dates).toEqual([]);
+  });
+
+  it('los doce textos propios de los avisos arrancan en null (automáticos)', () => {
+    const form = emptyWizardForm();
+    const fields = Object.values(AVISO_FIELDS).flatMap((f) => [f.title, f.body]);
+    expect(fields).toHaveLength(12);
+    expect(new Set(fields).size).toBe(12);
+    for (const field of fields) expect(form[field], field).toBeNull();
   });
 
   it('no tiene sedes convocadas y arranca sin país (D-22)', () => {
@@ -1400,5 +1415,63 @@ describe('texto del botón de anotarse (goingLabel)', () => {
     expect(source).toContain(
       'replacesGoing ? linkLabel : goingLabel?.trim() || COPY.preview.attend'
     );
+  });
+});
+
+// Avisos de cambio, cancelación y "conseguiste lugar" (mig 0380): el paso 7 los muestra como tarjetas.
+describe('WizardStepAvisos: tarjetas de los seis avisos (lectura del .vue)', () => {
+  const source = readFileSync(
+    fileURLToPath(
+      new URL('../../components/comunidad/wizard/WizardStepAvisos.vue', import.meta.url)
+    ),
+    'utf8'
+  );
+  const wizard = readFileSync(
+    fileURLToPath(new URL('../../components/comunidad/EncuentroWizard.vue', import.meta.url)),
+    'utf8'
+  );
+
+  it('la lista de "avisos que no se editan" solo queda para un reservable', () => {
+    const script = source.slice(source.indexOf('<script'));
+    const fixed = script.slice(script.indexOf('const fixedNotices'));
+    expect(fixed.slice(0, fixed.indexOf('function titleLength'))).toContain(
+      "props.form.mode === 'reservable'"
+    );
+    expect(script).not.toContain("notice.key === 'gotSpot'");
+  });
+
+  it('las tarjetas reciben el formulario como se abrió, para decir qué cambió', () => {
+    expect(source).toContain('initial: props.noticeContext.initial ?? null,');
+    expect(wizard).toContain(
+      'initial: isEdit.value && props.detail ? formFromDetail(props.detail) : null,'
+    );
+  });
+});
+
+describe('textos de las tarjetas de cambio, cancelación y "conseguiste lugar"', () => {
+  const avisos = ENCUENTROS_ADMIN_COPY.avisos;
+
+  it('cada una dice cuándo sale y a quién le llega', () => {
+    expect(avisos.change.label).toBe('Si cambia la fecha, la hora o el lugar');
+    expect(avisos.change.when).toBe('Al guardar el cambio');
+    expect(avisos.change.audience).toBe('Quienes están en lista y en lista de espera');
+    expect(avisos.cancelled.label).toBe('Si se cancela una fecha');
+    expect(avisos.cancelled.when).toBe('Al cancelarla');
+    expect(avisos.cancelled.audience).toBe('Quienes están en lista y en lista de espera');
+    expect(avisos.promoted.label).toBe('Cuando alguien consigue lugar');
+    expect(avisos.promoted.when).toBe('Cuando se libera un lugar');
+    expect(avisos.promoted.audience).toBe('El primero de la lista de espera');
+  });
+
+  it('el cambio aclara que el automático dice qué cambió y el propio sale siempre igual', () => {
+    expect(avisos.changeAutoNote).toBe(
+      'El texto automático dice qué cambió: "Cambió el lugar", "Cambió la hora", "Cambió la fecha" o "Cambiaron los datos". Un texto propio sale siempre igual.'
+    );
+  });
+
+  it('todos los avisos con tarjeta tienen un nombre corto para el error de largo', () => {
+    for (const key of Object.keys(AVISO_FIELDS) as Array<keyof typeof AVISO_FIELDS>) {
+      expect(avisos[key].short, key).toBeTruthy();
+    }
   });
 });

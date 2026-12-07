@@ -6,8 +6,10 @@ import {
   PUSH_LOCAL_TIME,
   autoNoticeFor,
   avisoCards,
+  changeNoticeVariants,
   lastCallSendDate,
   ownOrAuto,
+  pendingChangeFields,
   reminderSendDate,
   weekdayDayEs,
   withoutAutoTexts,
@@ -77,6 +79,54 @@ describe('ENCUENTRO_NOTICE_COPY (réplica de la API)', () => {
     expect(
       ENCUENTRO_NOTICE_COPY.reminder({ title, time: '21:00', place, arrival: null }).body
     ).toBe('21:00 en Salón Arenas.');
+  });
+
+  it('change: un solo campo dice cuál cambió y el dato nuevo, varios dicen "los datos"', () => {
+    const base = {
+      title,
+      place,
+      time: '21:00',
+      dateLong: 'sábado 19 de diciembre',
+    };
+    expect(ENCUENTRO_NOTICE_COPY.change({ ...base, fields: ['lugar'] })).toEqual({
+      title: 'Cambió el lugar: Fiesta de fin de año',
+      body: 'Ahora es en Salón Arenas.',
+    });
+    expect(ENCUENTRO_NOTICE_COPY.change({ ...base, fields: ['hora'] })).toEqual({
+      title: 'Cambió la hora: Fiesta de fin de año',
+      body: 'Ahora empieza a las 21:00.',
+    });
+    expect(ENCUENTRO_NOTICE_COPY.change({ ...base, fields: ['fecha'] })).toEqual({
+      title: 'Cambió la fecha: Fiesta de fin de año',
+      body: 'Ahora es el sábado 19 de diciembre.',
+    });
+    expect(ENCUENTRO_NOTICE_COPY.change({ ...base, fields: ['fecha', 'lugar'] })).toEqual({
+      title: 'Cambiaron los datos: Fiesta de fin de año',
+      body: 'Revisá la fecha, la hora y el lugar.',
+    });
+  });
+
+  it('cancelled y promoted: los mismos strings que arma la API', () => {
+    expect(ENCUENTRO_NOTICE_COPY.cancelled({ title, dateLong: 'sábado 19 de diciembre' })).toEqual({
+      title: 'Se canceló: Fiesta de fin de año',
+      body: 'El encuentro del sábado 19 de diciembre no se hace.',
+    });
+    expect(ENCUENTRO_NOTICE_COPY.promoted({ title, weekdayDay: 'sábado 19' })).toEqual({
+      title: '¡Conseguiste lugar!',
+      body: 'Se liberó un lugar en Fiesta de fin de año del sábado 19. Ya tenés tu lugar.',
+    });
+  });
+
+  it('la réplica tiene los siete avisos de la API, ni uno más ni uno menos', () => {
+    expect(Object.keys(ENCUENTRO_NOTICE_COPY).sort()).toEqual([
+      'cancelled',
+      'change',
+      'lastCall',
+      'promoted',
+      'published',
+      'publishedGroup',
+      'reminder',
+    ]);
   });
 
   it('lastCall: cuenta cuántos van, o dice que todavía hay lugar', () => {
@@ -160,28 +210,62 @@ describe('ownOrAuto', () => {
   });
 });
 
+const WITH_CAPACITY = { hasCapacity: true, capacity: 30 };
+const EDIT_CTX: AvisoContext = { ...CTX, editing: true };
+
 describe('avisoCards', () => {
-  it('alta "Asisto" con aviso de publicar: tres tarjetas en orden', () => {
+  it('alta "Asisto" sin cupo con aviso de publicar: cinco tarjetas en orden, sin "conseguiste lugar"', () => {
     const cards = avisoCards(filled(), CTX);
-    expect(cards.map((c) => c.key)).toEqual(['publish', 'lastCall', 'reminder']);
+    expect(cards.map((c) => c.key)).toEqual([
+      'publish',
+      'lastCall',
+      'reminder',
+      'change',
+      'cancelled',
+    ]);
+  });
+
+  it('con cupo se suma "conseguiste lugar" al final', () => {
+    const cards = avisoCards(filled(WITH_CAPACITY), CTX);
+    expect(cards.map((c) => c.key)).toEqual([
+      'publish',
+      'lastCall',
+      'reminder',
+      'change',
+      'cancelled',
+      'promoted',
+    ]);
   });
 
   it('sin "Avisar al publicar" no hay tarjeta de publicación', () => {
     const cards = avisoCards(filled({ notifyOnPublish: false }), CTX);
-    expect(cards.map((c) => c.key)).toEqual(['lastCall', 'reminder']);
+    expect(cards.map((c) => c.key)).toEqual(['lastCall', 'reminder', 'change', 'cancelled']);
   });
 
-  it('en edición no hay tarjeta de publicación y las demás llevan la nota de "si ya salió"', () => {
-    const cards = avisoCards(filled(), { ...CTX, editing: true });
-    expect(cards.map((c) => c.key)).toEqual(['lastCall', 'reminder']);
+  it('en edición no hay tarjeta de publicación y solo el último llamado y el recordatorio llevan la nota de "si ya salió"', () => {
+    const cards = avisoCards(filled(WITH_CAPACITY), EDIT_CTX);
+    expect(cards.map((c) => c.key)).toEqual([
+      'lastCall',
+      'reminder',
+      'change',
+      'cancelled',
+      'promoted',
+    ]);
+    const editNote = 'Si ya salió, el cambio no se aplica a ese aviso.';
     for (const card of cards) {
-      expect(card.notes).toContain('Si ya salió, el cambio no se aplica a ese aviso.');
+      if (card.key === 'lastCall' || card.key === 'reminder') {
+        expect(card.notes).toContain(editNote);
+      } else {
+        // Cambio, cancelación y "conseguiste lugar" salen cada vez que ocurre el hecho.
+        expect(card.notes).not.toContain(editNote);
+      }
     }
   });
 
-  it('un reservable solo tiene la tarjeta de publicación', () => {
-    const cards = avisoCards(filled({ mode: 'reservable', scheduleId: 7 }), CTX);
+  it('un reservable solo tiene la tarjeta de publicación (ni cambio, ni cancelación, ni cupo)', () => {
+    const cards = avisoCards(filled({ mode: 'reservable', scheduleId: 7, ...WITH_CAPACITY }), CTX);
     expect(cards.map((c) => c.key)).toEqual(['publish']);
+    expect(avisoCards(filled({ mode: 'reservable' }), EDIT_CTX)).toEqual([]);
   });
 
   it('un reservable sin "Avisar al publicar" no tiene ninguna', () => {
@@ -210,6 +294,151 @@ describe('avisoCards', () => {
     expect(by.lastCall?.notes).toContain('Sale para cada fecha con este mismo texto.');
     expect(by.reminder?.notes).toContain('Sale para cada fecha con este mismo texto.');
     expect(by.publish?.notes).toContain('Es un solo aviso para todas las fechas.');
+  });
+
+  it('con varias fechas el cambio, la cancelación y "conseguiste lugar" avisan que salen con este mismo texto; con una sola fecha no', () => {
+    const many = avisoCards(filled({ ...WITH_CAPACITY, dates: ['2026-12-18', '2026-12-11'] }), CTX);
+    for (const key of ['change', 'cancelled', 'promoted']) {
+      expect(many.find((c) => c.key === key)?.notes, key).toContain(
+        'Sale para cada fecha con este mismo texto.'
+      );
+    }
+    const one = avisoCards(filled(WITH_CAPACITY), CTX);
+    for (const key of ['change', 'cancelled', 'promoted']) {
+      expect(one.find((c) => c.key === key)?.notes, key).toEqual([]);
+    }
+  });
+
+  it('cuándo sale el cambio, la cancelación y "conseguiste lugar": cada vez que ocurre el hecho', () => {
+    const by = Object.fromEntries(avisoCards(filled(WITH_CAPACITY), CTX).map((c) => [c.key, c]));
+    expect(by.change?.label).toBe('Si cambia la fecha, la hora o el lugar');
+    expect(by.change?.when).toBe('Al guardar el cambio');
+    expect(by.cancelled?.label).toBe('Si se cancela una fecha');
+    expect(by.cancelled?.when).toBe('Al cancelarla');
+    expect(by.promoted?.label).toBe('Cuando alguien consigue lugar');
+    expect(by.promoted?.when).toBe('Cuando se libera un lugar');
+  });
+
+  it('a quién le llega el cambio, la cancelación y "conseguiste lugar"', () => {
+    const by = Object.fromEntries(avisoCards(filled(WITH_CAPACITY), CTX).map((c) => [c.key, c]));
+    expect(by.change?.audience).toBe('Quienes están en lista y en lista de espera');
+    expect(by.cancelled?.audience).toBe('Quienes están en lista y en lista de espera');
+    expect(by.promoted?.audience).toBe('El primero de la lista de espera');
+  });
+
+  it('solo el cambio lleva la nota de cómo se arma su texto automático (y el último llamado la suya)', () => {
+    const by = Object.fromEntries(avisoCards(filled(WITH_CAPACITY), CTX).map((c) => [c.key, c]));
+    expect(by.change?.autoNote).toBe(
+      'El texto automático dice qué cambió: "Cambió el lugar", "Cambió la hora", "Cambió la fecha" o "Cambiaron los datos". Un texto propio sale siempre igual.'
+    );
+    expect(by.lastCall?.autoNote).toContain('Ya hay N en lista');
+    expect(by.cancelled?.autoNote).toBeNull();
+    expect(by.promoted?.autoNote).toBeNull();
+    expect(by.reminder?.autoNote).toBeNull();
+  });
+
+  it('cada tarjeta nueva apunta a sus dos campos de la API', () => {
+    const by = Object.fromEntries(avisoCards(filled(WITH_CAPACITY), CTX).map((c) => [c.key, c]));
+    expect([by.change?.titleField, by.change?.bodyField]).toEqual([
+      'changePushTitle',
+      'changePushBody',
+    ]);
+    expect([by.cancelled?.titleField, by.cancelled?.bodyField]).toEqual([
+      'cancelPushTitle',
+      'cancelPushBody',
+    ]);
+    expect([by.promoted?.titleField, by.promoted?.bodyField]).toEqual([
+      'promotedPushTitle',
+      'promotedPushBody',
+    ]);
+  });
+
+  it('vista previa automática de cancelación y "conseguiste lugar" con el título y la primera fecha', () => {
+    const by = Object.fromEntries(
+      avisoCards(filled({ ...WITH_CAPACITY, dates: ['2026-12-26', '2026-12-19'] }), CTX).map(
+        (c) => [c.key, c]
+      )
+    );
+    expect(by.cancelled?.autoTitle).toBe('Se canceló: Fiesta de fin de año');
+    expect(by.cancelled?.autoBody).toBe('El encuentro del sábado 19 de diciembre no se hace.');
+    expect(by.promoted?.autoTitle).toBe('¡Conseguiste lugar!');
+    expect(by.promoted?.autoBody).toBe(
+      'Se liberó un lugar en Fiesta de fin de año del sábado 19. Ya tenés tu lugar.'
+    );
+  });
+
+  it('sin fecha, título ni lugar la vista previa usa "por definir"', () => {
+    const by = Object.fromEntries(
+      avisoCards(filled({ ...WITH_CAPACITY, dates: [], title: '' }), {
+        ...CTX,
+        placeLabel: '',
+        startTime: '',
+      }).map((c) => [c.key, c])
+    );
+    expect(by.cancelled?.autoBody).toBe('El encuentro del fecha por definir no se hace.');
+    expect(by.promoted?.autoBody).toContain('del fecha por definir');
+    expect(by.change?.autoBody).toBe('Ahora es en lugar por definir.');
+  });
+
+  describe('vista previa del cambio', () => {
+    const initial = filled();
+
+    it('al crear (o sin cambios pendientes) muestra de ejemplo la variante del lugar con el lugar cargado', () => {
+      const create = avisoCards(filled(), CTX).find((c) => c.key === 'change');
+      expect(create?.autoTitle).toBe('Cambió el lugar: Fiesta de fin de año');
+      expect(create?.autoBody).toBe('Ahora es en Salón Arenas.');
+
+      const untouched = avisoCards(filled(), { ...EDIT_CTX, initial }).find(
+        (c) => c.key === 'change'
+      );
+      expect(untouched?.autoTitle).toBe('Cambió el lugar: Fiesta de fin de año');
+    });
+
+    it('al editar con otro lugar muestra "Cambió el lugar"', () => {
+      const form = filled({ placeName: 'Parque Central' });
+      const card = avisoCards(form, { ...EDIT_CTX, placeLabel: 'Parque Central', initial }).find(
+        (c) => c.key === 'change'
+      );
+      expect(card?.autoTitle).toBe('Cambió el lugar: Fiesta de fin de año');
+      expect(card?.autoBody).toBe('Ahora es en Parque Central.');
+    });
+
+    it('al editar con otra hora muestra "Cambió la hora"', () => {
+      const card = avisoCards(filled({ startTime: '20:30' }), {
+        ...EDIT_CTX,
+        startTime: '20:30',
+        initial,
+      }).find((c) => c.key === 'change');
+      expect(card?.autoTitle).toBe('Cambió la hora: Fiesta de fin de año');
+      expect(card?.autoBody).toBe('Ahora empieza a las 20:30.');
+    });
+
+    it('al editar con otra fecha muestra "Cambió la fecha"', () => {
+      const card = avisoCards(filled({ dates: ['2026-12-26'] }), { ...EDIT_CTX, initial }).find(
+        (c) => c.key === 'change'
+      );
+      expect(card?.autoTitle).toBe('Cambió la fecha: Fiesta de fin de año');
+      expect(card?.autoBody).toBe('Ahora es el sábado 26 de diciembre.');
+    });
+
+    it('al editar con dos cosas distintas muestra "Cambiaron los datos"', () => {
+      const card = avisoCards(filled({ dates: ['2026-12-26'], startTime: '20:30' }), {
+        ...EDIT_CTX,
+        startTime: '20:30',
+        initial,
+      }).find((c) => c.key === 'change');
+      expect(card?.autoTitle).toBe('Cambiaron los datos: Fiesta de fin de año');
+      expect(card?.autoBody).toBe('Revisá la fecha, la hora y el lugar.');
+    });
+
+    it('un texto propio del cambio pisa la variante y sale igual', () => {
+      const card = avisoCards(
+        filled({ startTime: '20:30', changePushTitle: 'Ojo, cambió', changePushBody: null }),
+        { ...EDIT_CTX, startTime: '20:30', initial }
+      ).find((c) => c.key === 'change');
+      expect(card?.previewTitle).toBe('Ojo, cambió');
+      expect(card?.previewBody).toBe('Ahora empieza a las 20:30.');
+    });
   });
 
   it('a quién le llega', () => {
@@ -274,7 +503,102 @@ describe('avisoCards', () => {
   });
 });
 
+describe('pendingChangeFields (misma regla que la API para armar `fields`)', () => {
+  const initial = filled({ placeKind: 'sede', placeBranchId: 1, placeName: '' });
+
+  it('sin diferencias no hay cambios', () => {
+    expect(pendingChangeFields(initial, { ...initial })).toEqual([]);
+  });
+
+  it('la fecha, la hora y el lugar, en ese orden', () => {
+    expect(pendingChangeFields(initial, { ...initial, dates: ['2026-12-26'] })).toEqual(['fecha']);
+    expect(pendingChangeFields(initial, { ...initial, startTime: '20:00' })).toEqual(['hora']);
+    expect(pendingChangeFields(initial, { ...initial, placeBranchId: 2 })).toEqual(['lugar']);
+    expect(
+      pendingChangeFields(initial, {
+        ...initial,
+        placeBranchId: 2,
+        startTime: '20:00',
+        dates: ['2026-12-26'],
+      })
+    ).toEqual(['fecha', 'hora', 'lugar']);
+  });
+
+  it('la fecha se compara sin importar el formato (con / o con -)', () => {
+    expect(pendingChangeFields(initial, { ...initial, dates: ['2026/12/19'] })).toEqual([]);
+  });
+
+  it('el lugar cuenta por sede, nombre o dirección, y los espacios de más no son un cambio', () => {
+    const own = filled({ placeKind: 'otro', placeName: 'Salón Arenas', placeAddress: 'Mitre 123' });
+    expect(pendingChangeFields(own, { ...own, placeName: '  Salón Arenas ' })).toEqual([]);
+    expect(pendingChangeFields(own, { ...own, placeAddress: 'Mitre 456' })).toEqual(['lugar']);
+    expect(pendingChangeFields(own, { ...own, placeKind: 'sede', placeBranchId: 1 })).toEqual([
+      'lugar',
+    ]);
+  });
+});
+
+describe('changeNoticeVariants', () => {
+  it('son cuatro: lugar, hora, fecha y los datos', () => {
+    const variants = changeNoticeVariants(filled(), CTX);
+    expect(variants.map((v) => v.title)).toEqual([
+      'Cambió el lugar: Fiesta de fin de año',
+      'Cambió la hora: Fiesta de fin de año',
+      'Cambió la fecha: Fiesta de fin de año',
+      'Cambiaron los datos: Fiesta de fin de año',
+    ]);
+  });
+});
+
 describe('withoutAutoTexts (abrir "Cambiar texto" sin cambiar nada no congela el automático)', () => {
+  it('cambio: cualquiera de las cuatro variantes automáticas vuelve a null, título y cuerpo por separado', () => {
+    const variants = changeNoticeVariants(filled(), CTX);
+    for (const variant of variants) {
+      const out = withoutAutoTexts(
+        filled({ changePushTitle: ` ${variant.title} `, changePushBody: variant.body }),
+        CTX
+      );
+      expect(out.changePushTitle, variant.title).toBeNull();
+      expect(out.changePushBody, variant.body).toBeNull();
+    }
+    // Título de una variante y cuerpo de otra: cada uno es "automático" por su lado.
+    const mixed = withoutAutoTexts(
+      filled({ changePushTitle: variants[1]?.title, changePushBody: variants[2]?.body }),
+      CTX
+    );
+    expect(mixed.changePushTitle).toBeNull();
+    expect(mixed.changePushBody).toBeNull();
+  });
+
+  it('cambio: un texto propio distinto se conserva', () => {
+    const out = withoutAutoTexts(
+      filled({ changePushTitle: 'Ojo, cambió', changePushBody: 'Ahora es en otro lado.' }),
+      CTX
+    );
+    expect(out.changePushTitle).toBe('Ojo, cambió');
+    expect(out.changePushBody).toBe('Ahora es en otro lado.');
+  });
+
+  it('cancelación y "conseguiste lugar": el texto igual al automático vuelve a null y el distinto se conserva', () => {
+    const form = filled(WITH_CAPACITY);
+    const cancelled = autoNoticeFor('cancelled', form, CTX);
+    const promoted = autoNoticeFor('promoted', form, CTX);
+    const out = withoutAutoTexts(
+      filled({
+        ...WITH_CAPACITY,
+        cancelPushTitle: cancelled.title,
+        cancelPushBody: 'Nos vemos en la próxima.',
+        promotedPushTitle: 'Entraste',
+        promotedPushBody: ` ${promoted.body} `,
+      }),
+      CTX
+    );
+    expect(out.cancelPushTitle).toBeNull();
+    expect(out.cancelPushBody).toBe('Nos vemos en la próxima.');
+    expect(out.promotedPushTitle).toBe('Entraste');
+    expect(out.promotedPushBody).toBeNull();
+  });
+
   it('un texto igual al automático (con espacios de más) vuelve a null', () => {
     const auto = autoNoticeFor('publish', filled(), CTX);
     const out = withoutAutoTexts(

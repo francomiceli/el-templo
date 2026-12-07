@@ -1,9 +1,10 @@
 <!-- Fase 219 (plan 16, D-21, D-27): paso 7 del paso a paso, "Avisos y publicar".
      Un interruptor ("Avisar al publicar", prendido por defecto), una tarjeta por aviso con texto editable
-     (al publicar, último llamado y recordatorio: cuándo sale, a quién, qué dice y "Cambiar texto"), la lista
-     de avisos automáticos que no se editan y la vista previa de la tarjeta en Mi Templo. En edición no hay
-     interruptor ni tarjeta de publicación (ya salió): van el texto de que se avisa a los anotados si cambia
-     la fecha, la hora o el lugar y las tarjetas de último llamado y recordatorio. El botón de publicar /
+     (al publicar, último llamado, recordatorio, cambio, cancelación y "conseguiste lugar": cuándo sale, a
+     quién, qué dice y "Cambiar texto"), la lista de avisos automáticos que no se editan (hoy solo los de un
+     reservable) y la vista previa de la tarjeta en Mi Templo. En edición no hay interruptor ni tarjeta de
+     publicación (ya salió): van el texto de que se avisa a los anotados si cambia la fecha, la hora o el lugar
+     y las demás tarjetas. El botón de publicar /
      guardar vive en el pie del contenedor. Recibe el form (solo lectura) y emite parches: nunca muta la prop.
      Los textos automáticos están replicados de la API en `utils/encuentro-notice-copy.ts`.
      Textos: ENCUENTROS_ADMIN_COPY (D-25). -->
@@ -196,8 +197,11 @@ const props = defineProps<{
   preview: PreviewInputs;
   /** País del encuentro ya escrito ("Argentina"), o null mientras no se sabe (fase 221, D-22). */
   countryName: string | null;
-  /** Lugar y hora de inicio como los leerá el alumno (en un reservable salen del horario elegido). */
-  noticeContext: { placeLabel: string; startTime: string };
+  /**
+   * Lugar y hora de inicio como los leerá el alumno (en un reservable salen del horario elegido) y, al
+   * editar, el formulario como se abrió (para decir qué cambió en el aviso de cambio).
+   */
+  noticeContext: { placeLabel: string; startTime: string; initial?: WizardForm | null };
 }>();
 
 const emit = defineEmits<{
@@ -210,20 +214,22 @@ const cards = computed(() =>
     countryName: props.countryName,
     placeLabel: props.noticeContext.placeLabel,
     startTime: props.noticeContext.startTime,
+    initial: props.noticeContext.initial ?? null,
   })
 );
 
 /**
- * Los avisos que no se editan: cambio o cancelación, lista de espera y, en un reservable, lo que maneja
- * Reservas. Los de publicación, último llamado y recordatorio de un "Asisto" son las tarjetas de arriba.
+ * Los avisos que no se editan: los que no tienen tarjeta arriba. En un "Asisto" todos tienen la suya
+ * (publicación, último llamado, recordatorio, cambio, cancelación y "conseguiste lugar"), así que solo queda
+ * la lista de un reservable: el cambio de fecha, hora o lugar y lo que maneja Reservas.
  */
 const fixedNotices = computed<AutoNotice[]>(() =>
-  autoNotices(props.form, props.countryName).filter(
-    (notice) =>
-      notice.key === 'change' ||
-      notice.key === 'gotSpot' ||
-      (props.form.mode === 'reservable' && (notice.key === 'reminder' || notice.key === 'lastCall'))
-  )
+  props.form.mode === 'reservable'
+    ? autoNotices(props.form, props.countryName).filter(
+        (notice) =>
+          notice.key === 'change' || notice.key === 'reminder' || notice.key === 'lastCall'
+      )
+    : []
 );
 
 function titleLength(card: AvisoCard): number {

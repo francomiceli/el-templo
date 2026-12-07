@@ -119,6 +119,13 @@ export interface WizardForm {
   lastCallPushBody: string | null;
   reminderPushTitle: string | null;
   reminderPushBody: string | null;
+  /** Mig 0380: cambio de fecha, hora o lugar, cancelación y "conseguiste lugar". */
+  changePushTitle: string | null;
+  changePushBody: string | null;
+  cancelPushTitle: string | null;
+  cancelPushBody: string | null;
+  promotedPushTitle: string | null;
+  promotedPushBody: string | null;
 }
 
 /** Campos de texto propio de los avisos. */
@@ -128,7 +135,13 @@ export type PushTextField =
   | 'lastCallPushTitle'
   | 'lastCallPushBody'
   | 'reminderPushTitle'
-  | 'reminderPushBody';
+  | 'reminderPushBody'
+  | 'changePushTitle'
+  | 'changePushBody'
+  | 'cancelPushTitle'
+  | 'cancelPushBody'
+  | 'promotedPushTitle'
+  | 'promotedPushBody';
 
 /** Lo que las reglas necesitan saber de afuera del formulario. Todo es opcional. */
 export interface WizardContext {
@@ -177,6 +190,12 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     lastCallPushBody: null,
     reminderPushTitle: null,
     reminderPushBody: null,
+    changePushTitle: null,
+    changePushBody: null,
+    cancelPushTitle: null,
+    cancelPushBody: null,
+    promotedPushTitle: null,
+    promotedPushBody: null,
   };
 }
 
@@ -227,6 +246,12 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     lastCallPushBody: detail.lastCallPushBody ?? null,
     reminderPushTitle: detail.reminderPushTitle ?? null,
     reminderPushBody: detail.reminderPushBody ?? null,
+    changePushTitle: detail.changePushTitle ?? null,
+    changePushBody: detail.changePushBody ?? null,
+    cancelPushTitle: detail.cancelPushTitle ?? null,
+    cancelPushBody: detail.cancelPushBody ?? null,
+    promotedPushTitle: detail.promotedPushTitle ?? null,
+    promotedPushBody: detail.promotedPushBody ?? null,
   };
 }
 
@@ -612,23 +637,31 @@ function validCapacity(form: WizardForm): boolean {
 
 // ── Textos propios de los avisos (mig 0374) ──
 
-export type AvisoKey = 'publish' | 'lastCall' | 'reminder';
+export type AvisoKey = 'publish' | 'lastCall' | 'reminder' | 'change' | 'cancelled' | 'promoted';
 
 /** Los dos campos (título y texto) de cada aviso. */
 export const AVISO_FIELDS: Record<AvisoKey, { title: PushTextField; body: PushTextField }> = {
   publish: { title: 'publishPushTitle', body: 'publishPushBody' },
   lastCall: { title: 'lastCallPushTitle', body: 'lastCallPushBody' },
   reminder: { title: 'reminderPushTitle', body: 'reminderPushBody' },
+  change: { title: 'changePushTitle', body: 'changePushBody' },
+  cancelled: { title: 'cancelPushTitle', body: 'cancelPushBody' },
+  promoted: { title: 'promotedPushTitle', body: 'promotedPushBody' },
 };
 
 /**
- * Avisos con texto editable que salen para este formulario: el de publicación solo en el alta y con "Avisar
- * al publicar" prendido; último llamado y recordatorio solo en "Asisto" (un reservable los maneja Reservas).
+ * Avisos con texto editable que salen para este formulario, en el orden de las tarjetas: el de publicación
+ * solo en el alta y con "Avisar al publicar" prendido; último llamado, recordatorio, cambio y cancelación solo
+ * en "Asisto" (en un reservable las personas están en Reservas); "conseguiste lugar" además solo con cupo
+ * (sin cupo no hay lista de espera).
  */
 export function activeAvisos(form: WizardForm, editing: boolean): AvisoKey[] {
   const keys: AvisoKey[] = [];
   if (!editing && form.notifyOnPublish) keys.push('publish');
-  if (form.mode === 'asisto') keys.push('lastCall', 'reminder');
+  if (form.mode === 'asisto') {
+    keys.push('lastCall', 'reminder', 'change', 'cancelled');
+    if (form.hasCapacity) keys.push('promoted');
+  }
   return keys;
 }
 
@@ -735,7 +768,7 @@ interface PlaceFields {
 }
 
 /** Con sede: sin lugar escrito. Con lugar escrito: sin sede. */
-function placeFields(form: WizardForm): PlaceFields {
+export function placeFields(form: WizardForm): PlaceFields {
   if (form.placeKind === 'sede') {
     return { placeBranchId: form.placeBranchId, placeName: null, placeAddress: null };
   }
@@ -828,13 +861,12 @@ function createPushTexts(form: WizardForm): Partial<Record<PushTextField, string
   return out;
 }
 
-/** Los únicos textos de aviso que acepta el PATCH de una fecha. */
-const UPDATE_PUSH_FIELDS = [
-  'lastCallPushTitle',
-  'lastCallPushBody',
-  'reminderPushTitle',
-  'reminderPushBody',
-] as const satisfies readonly PushTextField[];
+/** Textos de aviso que acepta el PATCH de una fecha: todos menos los de publicación (ya salió). */
+type UpdatePushField = Exclude<PushTextField, 'publishPushTitle' | 'publishPushBody'>;
+
+function isUpdatePushField(field: PushTextField): field is UpdatePushField {
+  return field !== 'publishPushTitle' && field !== 'publishPushBody';
+}
 
 /**
  * Cuerpo del PATCH de UNA fecha: SOLO lo que cambió (el servidor rechaza un cuerpo vacío con 400, así
@@ -894,11 +926,15 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
     if (effectiveShowGoingCount(form) !== effectiveShowGoingCount(initial)) {
       body.showGoingCount = effectiveShowGoingCount(form);
     }
-    // Último llamado y recordatorio: solo si cambiaron (el de publicación ya salió y la API lo rechaza).
-    // En un reservable no se mandan nunca: la API da 400 con un valor que no sea null.
-    for (const field of UPDATE_PUSH_FIELDS) {
-      const text = pushTextOrNull(form[field]);
-      if (text !== pushTextOrNull(initial[field])) body[field] = text;
+    // Textos de los avisos que salen: solo si cambiaron (el de publicación ya salió y la API lo rechaza).
+    // En un reservable no se mandan nunca (la API da 400 con un valor que no sea null) y el de "conseguiste
+    // lugar" tampoco si ya no hay cupo (su tarjeta no se muestra).
+    for (const key of activeAvisos(form, true)) {
+      for (const field of [AVISO_FIELDS[key].title, AVISO_FIELDS[key].body]) {
+        if (!isUpdatePushField(field)) continue;
+        const text = pushTextOrNull(form[field]);
+        if (text !== pushTextOrNull(initial[field])) body[field] = text;
+      }
     }
   }
 
@@ -1000,6 +1036,12 @@ export function formFromDraft(raw: unknown, today?: string): WizardForm {
     lastCallPushBody: asStringOrNull(src.lastCallPushBody, base.lastCallPushBody),
     reminderPushTitle: asStringOrNull(src.reminderPushTitle, base.reminderPushTitle),
     reminderPushBody: asStringOrNull(src.reminderPushBody, base.reminderPushBody),
+    changePushTitle: asStringOrNull(src.changePushTitle, base.changePushTitle),
+    changePushBody: asStringOrNull(src.changePushBody, base.changePushBody),
+    cancelPushTitle: asStringOrNull(src.cancelPushTitle, base.cancelPushTitle),
+    cancelPushBody: asStringOrNull(src.cancelPushBody, base.cancelPushBody),
+    promotedPushTitle: asStringOrNull(src.promotedPushTitle, base.promotedPushTitle),
+    promotedPushBody: asStringOrNull(src.promotedPushBody, base.promotedPushBody),
   };
 }
 

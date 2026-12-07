@@ -280,6 +280,9 @@ export const ENCUENTROS_ADMIN_COPY = {
     /** Aclaración del último llamado: el automático cambia con los anotados, el propio no. */
     lastCallAutoNote:
       'El texto automático cambia según los anotados. Hoy dice "Todavía hay lugar. ¿Te sumás?" y, si ya hay anotados, "Ya hay N en lista. ¿Te sumás?". Un texto propio sale siempre igual.',
+    /** Aclaración del cambio: el automático dice qué cambió, el propio sale siempre igual. */
+    changeAutoNote:
+      'El texto automático dice qué cambió: "Cambió el lugar", "Cambió la hora", "Cambió la fecha" o "Cambiaron los datos". Un texto propio sale siempre igual.',
     editNote: 'Si ya salió, el cambio no se aplica a ese aviso.',
     manyDates: 'Sale para cada fecha con este mismo texto.',
     lastCallFew: 'En un grupo de fechas, solo sale en las que tienen pocos anotados.',
@@ -320,6 +323,25 @@ export const ENCUENTROS_ADMIN_COPY = {
           : `${dateLong} a las ${time}`;
       },
       audience: 'Quienes están en lista',
+    },
+    /** Los tres avisos que salen cada vez que ocurre el hecho (mig 0380): no tienen día fijo. */
+    change: {
+      label: 'Si cambia la fecha, la hora o el lugar',
+      short: 'Cambio',
+      when: 'Al guardar el cambio',
+      audience: 'Quienes están en lista y en lista de espera',
+    },
+    cancelled: {
+      label: 'Si se cancela una fecha',
+      short: 'Cancelación',
+      when: 'Al cancelarla',
+      audience: 'Quienes están en lista y en lista de espera',
+    },
+    promoted: {
+      label: 'Cuando alguien consigue lugar',
+      short: 'Conseguiste lugar',
+      when: 'Cuando se libera un lugar',
+      audience: 'El primero de la lista de espera',
     },
   },
   autoNotices: {

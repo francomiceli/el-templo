@@ -75,6 +75,12 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     lastCallPushBody: null,
     reminderPushTitle: null,
     reminderPushBody: null,
+    changePushTitle: null,
+    changePushBody: null,
+    cancelPushTitle: null,
+    cancelPushBody: null,
+    promotedPushTitle: null,
+    promotedPushBody: null,
     timezone: 'America/Argentina/Buenos_Aires',
     groupDates: [{ id: 5, date: '2026-12-19', status: 'activo' }],
     scheduleDayOfWeek: null,
@@ -101,26 +107,60 @@ describe('límites de los textos propios', () => {
 });
 
 describe('activeAvisos', () => {
-  it('alta "Asisto" que avisa: publicación, último llamado y recordatorio', () => {
-    expect(activeAvisos(filled(), false)).toEqual(['publish', 'lastCall', 'reminder']);
+  it('alta "Asisto" sin cupo que avisa: publicación, último llamado, recordatorio, cambio y cancelación', () => {
+    expect(activeAvisos(filled(), false)).toEqual([
+      'publish',
+      'lastCall',
+      'reminder',
+      'change',
+      'cancelled',
+    ]);
+  });
+  it('con cupo suma "conseguiste lugar" al final (sin cupo no hay lista de espera)', () => {
+    expect(activeAvisos(filled({ hasCapacity: true, capacity: 30 }), false)).toEqual([
+      'publish',
+      'lastCall',
+      'reminder',
+      'change',
+      'cancelled',
+      'promoted',
+    ]);
   });
   it('sin avisar al publicar no hay publicación', () => {
     expect(activeAvisos(filled({ notifyOnPublish: false }), false)).toEqual([
       'lastCall',
       'reminder',
+      'change',
+      'cancelled',
     ]);
   });
-  it('en edición nunca hay publicación', () => {
-    expect(activeAvisos(filled(), true)).toEqual(['lastCall', 'reminder']);
+  it('en edición nunca hay publicación y los otros salen igual (con cupo, también "conseguiste lugar")', () => {
+    expect(activeAvisos(filled(), true)).toEqual(['lastCall', 'reminder', 'change', 'cancelled']);
+    expect(activeAvisos(filled({ hasCapacity: true, capacity: 5 }), true)).toEqual([
+      'lastCall',
+      'reminder',
+      'change',
+      'cancelled',
+      'promoted',
+    ]);
   });
-  it('un reservable solo tiene publicación', () => {
+  it('un reservable solo tiene publicación, aunque tenga cupo marcado', () => {
     expect(activeAvisos(filled({ mode: 'reservable' }), false)).toEqual(['publish']);
+    expect(activeAvisos(filled({ mode: 'reservable', hasCapacity: true }), false)).toEqual([
+      'publish',
+    ]);
     expect(activeAvisos(filled({ mode: 'reservable' }), true)).toEqual([]);
   });
   it('AVISO_FIELDS apunta a las columnas de la API', () => {
     expect(AVISO_FIELDS.publish).toEqual({ title: 'publishPushTitle', body: 'publishPushBody' });
     expect(AVISO_FIELDS.lastCall).toEqual({ title: 'lastCallPushTitle', body: 'lastCallPushBody' });
     expect(AVISO_FIELDS.reminder).toEqual({ title: 'reminderPushTitle', body: 'reminderPushBody' });
+    expect(AVISO_FIELDS.change).toEqual({ title: 'changePushTitle', body: 'changePushBody' });
+    expect(AVISO_FIELDS.cancelled).toEqual({ title: 'cancelPushTitle', body: 'cancelPushBody' });
+    expect(AVISO_FIELDS.promoted).toEqual({
+      title: 'promotedPushTitle',
+      body: 'promotedPushBody',
+    });
   });
 });
 
@@ -186,6 +226,53 @@ describe('toCreateBody con textos propios', () => {
     expect(body).not.toHaveProperty('reminderPushBody');
   });
 
+  it('manda los textos de cambio, cancelación y "conseguiste lugar" recortados (este último solo con cupo)', () => {
+    const texts = {
+      changePushTitle: '  Cambió algo ',
+      changePushBody: 'Mirá qué',
+      cancelPushTitle: 'Se cae',
+      cancelPushBody: 'Otra vez será',
+      promotedPushTitle: '¡Entraste!',
+      promotedPushBody: 'Te guardamos el lugar',
+    };
+    const withCapacity = toCreateBody(filled({ hasCapacity: true, capacity: 20, ...texts }));
+    expect(withCapacity).toMatchObject({ ...texts, changePushTitle: 'Cambió algo' });
+
+    const noCapacity = toCreateBody(filled(texts));
+    expect(noCapacity).toMatchObject({
+      changePushTitle: 'Cambió algo',
+      cancelPushTitle: 'Se cae',
+    });
+    expect(noCapacity).not.toHaveProperty('promotedPushTitle');
+    expect(noCapacity).not.toHaveProperty('promotedPushBody');
+  });
+
+  it('un reservable no manda ninguno de cambio, cancelación ni "conseguiste lugar"', () => {
+    const body = toCreateBody(
+      filled({
+        mode: 'reservable',
+        scheduleId: 7,
+        changePushTitle: 'C',
+        changePushBody: 'C',
+        cancelPushTitle: 'X',
+        cancelPushBody: 'X',
+        promotedPushTitle: 'P',
+        promotedPushBody: 'P',
+      })
+    );
+    for (const key of Object.keys(body)) {
+      expect(['changePush', 'cancelPush', 'promotedPush'].some((p) => key.startsWith(p))).toBe(
+        false
+      );
+    }
+  });
+
+  it('un campo abierto pero vacío de cambio queda en el automático (no se manda)', () => {
+    const body = toCreateBody(filled({ changePushTitle: '  ', changePushBody: 'Solo texto' }));
+    expect(body).not.toHaveProperty('changePushTitle');
+    expect(body.changePushBody).toBe('Solo texto');
+  });
+
   it('no manda draftId (lo agrega el contenedor si viene de un borrador)', () => {
     expect(toCreateBody(filled())).not.toHaveProperty('draftId');
   });
@@ -205,6 +292,55 @@ describe('toUpdateBody con textos propios', () => {
     expect(toUpdateBody(initial, { ...initial, reminderPushBody: 'Llegá temprano' })).toEqual({
       reminderPushBody: 'Llegá temprano',
     });
+  });
+
+  it('manda los de cambio, cancelación y "conseguiste lugar" cuando cambian', () => {
+    const initial = formFromDetail(detail({ capacity: 10 }));
+    expect(
+      toUpdateBody(initial, {
+        ...initial,
+        changePushTitle: ' Ojo ',
+        cancelPushBody: 'Se cae',
+        promotedPushTitle: '¡Entraste!',
+      })
+    ).toEqual({
+      changePushTitle: 'Ojo',
+      cancelPushBody: 'Se cae',
+      promotedPushTitle: '¡Entraste!',
+    });
+  });
+
+  it('el de "conseguiste lugar" no se manda si ya no hay cupo (su tarjeta no se muestra)', () => {
+    const initial = formFromDetail(detail({ capacity: 10 }));
+    expect(
+      toUpdateBody(initial, {
+        ...initial,
+        hasCapacity: false,
+        capacity: null,
+        promotedPushTitle: 'X',
+      })
+    ).toEqual({ capacity: null });
+  });
+
+  it('volver al automático un texto de cambio manda null', () => {
+    const initial = formFromDetail(detail({ changePushTitle: 'Ojo', changePushBody: 'Mirá' }));
+    expect(
+      toUpdateBody(initial, { ...initial, changePushTitle: null, changePushBody: '  ' })
+    ).toEqual({ changePushTitle: null, changePushBody: null });
+  });
+
+  it('un reservable no manda los de cambio, cancelación ni "conseguiste lugar"', () => {
+    const initial = formFromDetail(
+      detail({ mode: 'reservable', scheduleId: 3, scheduleDayOfWeek: 5 })
+    );
+    expect(
+      toUpdateBody(initial, {
+        ...initial,
+        changePushTitle: 'C',
+        cancelPushTitle: 'X',
+        promotedPushTitle: 'P',
+      })
+    ).toEqual({});
   });
 
   it('volver al automático manda null', () => {
@@ -262,10 +398,36 @@ describe('formFromDetail', () => {
     ]).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
   });
 
+  it('carga los seis textos nuevos del grupo (cambio, cancelación, conseguiste lugar)', () => {
+    const form = formFromDetail(
+      detail({
+        changePushTitle: 'A',
+        changePushBody: 'B',
+        cancelPushTitle: 'C',
+        cancelPushBody: 'D',
+        promotedPushTitle: 'E',
+        promotedPushBody: 'F',
+      })
+    );
+    expect([
+      form.changePushTitle,
+      form.changePushBody,
+      form.cancelPushTitle,
+      form.cancelPushBody,
+      form.promotedPushTitle,
+      form.promotedPushBody,
+    ]).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+  });
+
   it('una API vieja sin los campos deja null', () => {
     const old = detail() as Partial<AdminEncuentroDetail>;
     delete old.lastCallPushTitle;
-    expect(formFromDetail(old as AdminEncuentroDetail).lastCallPushTitle).toBeNull();
+    delete old.changePushTitle;
+    delete old.promotedPushBody;
+    const form = formFromDetail(old as AdminEncuentroDetail);
+    expect(form.lastCallPushTitle).toBeNull();
+    expect(form.changePushTitle).toBeNull();
+    expect(form.promotedPushBody).toBeNull();
   });
 });
 
@@ -319,6 +481,31 @@ describe('paso 7: errores de los textos propios', () => {
     expect(stepErrors(filled({ mode: 'reservable', lastCallPushTitle: long(99) }), 7)).toEqual([]);
   });
 
+  it('los textos de cambio, cancelación y "conseguiste lugar" también bloquean, con el nombre de su aviso', () => {
+    expect(stepErrors(filled({ changePushTitle: long(66) }), 7)).toEqual([
+      ENCUENTROS_ADMIN_COPY.errors.pushTitle('Cambio', 65),
+    ]);
+    expect(stepErrors(filled({ cancelPushBody: long(181) }), 7)).toEqual([
+      ENCUENTROS_ADMIN_COPY.errors.pushBody('Cancelación', 180),
+    ]);
+    expect(
+      stepErrors(filled({ hasCapacity: true, capacity: 5, promotedPushTitle: long(66) }), 7)
+    ).toEqual([ENCUENTROS_ADMIN_COPY.errors.pushTitle('Conseguiste lugar', 65)]);
+    expect(stepErrors(filled({ changePushTitle: long(65), cancelPushBody: long(180) }), 7)).toEqual(
+      []
+    );
+  });
+
+  it('un aviso que no sale no bloquea: "conseguiste lugar" sin cupo y los de cambio y cancelación en un reservable', () => {
+    expect(stepErrors(filled({ promotedPushTitle: long(99) }), 7)).toEqual([]);
+    expect(
+      stepErrors(
+        filled({ mode: 'reservable', changePushTitle: long(99), cancelPushBody: long(999) }),
+        7
+      )
+    ).toEqual([]);
+  });
+
   it('un título largo de publicación en un reservable sí bloquea', () => {
     expect(stepErrors(filled({ mode: 'reservable', publishPushTitle: long(99) }), 7)).toHaveLength(
       1
@@ -342,6 +529,12 @@ describe('borradores: toDraftForm y formFromDraft', () => {
       mode: 'asisto',
       country: 'ES',
       lastCallPushBody: 'Quedan lugares',
+      changePushTitle: 'Ojo, cambió',
+      changePushBody: 'Mirá la ficha',
+      cancelPushTitle: 'Se cae',
+      cancelPushBody: 'Otra vez será',
+      promotedPushTitle: '¡Entraste!',
+      promotedPushBody: 'Te guardamos el lugar',
       dates: ['2026-12-19', '2026-12-26'],
     });
     expect(formFromDraft(JSON.parse(JSON.stringify(toDraftForm(form))))).toEqual(form);
@@ -385,6 +578,9 @@ describe('borradores: toDraftForm y formFromDraft', () => {
       auraAmount: 'mucha',
       dates: 'mañana',
       publishPushTitle: 7,
+      changePushTitle: 7,
+      cancelPushBody: { a: 1 },
+      promotedPushTitle: ['x'],
     });
     expect(form).toEqual(emptyWizardForm());
   });
@@ -396,7 +592,9 @@ describe('borradores: toDraftForm y formFromDraft', () => {
       country: null,
       coverUrl: null,
       lastCallPushTitle: null,
+      changePushTitle: null,
     });
+    expect(form.changePushTitle).toBeNull();
     expect(form.capacity).toBeNull();
     expect(form.country).toBeNull();
     expect(form.lastCallPushTitle).toBeNull();

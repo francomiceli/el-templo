@@ -71,6 +71,13 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   lastCallPushBody: string | null;
   reminderPushTitle: string | null;
   reminderPushBody: string | null;
+  /** Mig 0380: cambio, cancelación y "conseguiste lugar" (`null` = texto automático). */
+  changePushTitle: string | null;
+  changePushBody: string | null;
+  cancelPushTitle: string | null;
+  cancelPushBody: string | null;
+  promotedPushTitle: string | null;
+  promotedPushBody: string | null;
   timezone: string;
   groupDates: Array<{ id: number; date: string; status: EncuentroStatus }>;
   /** 1..6 del horario en reservables (lunes a sábado), null en "Asisto" (DP-46). */
@@ -125,6 +132,12 @@ export interface CreateEncuentroBody {
   lastCallPushBody?: string | null;
   reminderPushTitle?: string | null;
   reminderPushBody?: string | null;
+  changePushTitle?: string | null;
+  changePushBody?: string | null;
+  cancelPushTitle?: string | null;
+  cancelPushBody?: string | null;
+  promotedPushTitle?: string | null;
+  promotedPushBody?: string | null;
   /** Borrador desde el que se publica: el servidor lo borra en la misma transacción del alta. */
   draftId?: number;
 }
@@ -158,6 +171,12 @@ export type UpdateEncuentroBody = Partial<
     | 'lastCallPushBody'
     | 'reminderPushTitle'
     | 'reminderPushBody'
+    | 'changePushTitle'
+    | 'changePushBody'
+    | 'cancelPushTitle'
+    | 'cancelPushBody'
+    | 'promotedPushTitle'
+    | 'promotedPushBody'
   >
 > & { date?: string };
 

@@ -319,10 +319,14 @@ const countryName = computed(() => {
   return code === null ? null : countryLabel(code);
 });
 
-/** Lugar y hora como los leerá el alumno en los avisos (en un reservable salen del horario elegido). */
+/**
+ * Lugar y hora como los leerá el alumno en los avisos (en un reservable salen del horario elegido) y, al
+ * editar, el formulario como se abrió: el aviso de cambio dice qué cambió respecto de él.
+ */
 const noticeContext = computed(() => ({
   placeLabel: placeLabelOf(form, ctx.value),
   startTime: effectiveStartTime(form, ctx.value),
+  initial: isEdit.value && props.detail ? formFromDetail(props.detail) : null,
 }));
 
 /** Lo que las vistas previas (pasos 6 y 7) necesitan del formulario. */
