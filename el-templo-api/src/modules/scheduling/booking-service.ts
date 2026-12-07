@@ -88,6 +88,12 @@ export const WELLHUB_BOOKING_MANAGED_MSG =
  */
 const MEMBER_BOOKING_WINDOW_DAYS = 2;
 const TRIAL_BOOKING_WINDOW_DAYS = 30;
+/**
+ * 409 de "ya tenés ESTE turno": lo responden el chequeo de duplicado, el de
+ * una reserva por día cuando la reserva del día es este mismo turno, y el
+ * choque con el índice único en un doble pedido simultáneo.
+ */
+const DUPLICATE_SLOT_MESSAGE = "Ya tenes una reserva en este horario";
 
 /** Cupo liberado por una cancelación de staff (Fase 194): insumo de `releaseCancelledSlots`. */
 export interface CancelledSlot {
@@ -432,7 +438,7 @@ export class BookingService {
       .limit(1);
 
     if (duplicate) {
-      throw new ConflictError("Ya tenes una reserva en este horario");
+      throw new ConflictError(DUPLICATE_SLOT_MESSAGE);
     }
 
     // 8b. One booking per day, per activity category. Las ESPECIALES (pase
@@ -442,7 +448,10 @@ export class BookingService {
     //     exención del límite semanal de fase 161). Entre especiales, la
     //     regla es por línea (2026-09-29): yoga no choca con Aura.
     const [sameDayBooking] = await this.db
-      .select({ id: schema.bookings.id })
+      .select({
+        id: schema.bookings.id,
+        scheduleId: schema.bookings.scheduleId,
+      })
       .from(schema.bookings)
       .innerJoin(
         schema.schedules,
@@ -466,8 +475,14 @@ export class BookingService {
       .limit(1);
 
     if (sameDayBooking) {
+      // Dos pedidos simultáneos del MISMO turno (doble toque, reintento): uno
+      // puede pasar el paso 8 antes de que el otro inserte y enterarse recién
+      // acá. Es la misma reserva, no otra del día: mismo mensaje que el paso 8
+      // (si no, "cancelá la existente primero" confunde a quien tocó dos veces).
       throw new ConflictError(
-        "Ya tenes una reserva para este dia. Cancela la existente primero.",
+        sameDayBooking.scheduleId === scheduleId
+          ? DUPLICATE_SLOT_MESSAGE
+          : "Ya tenes una reserva para este dia. Cancela la existente primero.",
       );
     }
 
@@ -475,7 +490,7 @@ export class BookingService {
     //    Dos pedidos simultáneos (doble toque, reintento) pasan los dos el
     //    chequeo del paso 8: el segundo choca con el índice único → mismo 409.
     const bookingId = await conflictOnDuplicateSlot(
-      "Ya tenes una reserva en este horario",
+      DUPLICATE_SLOT_MESSAGE,
       () =>
         this.db.transaction(async (tx) => {
           const activeCount = await this.countActiveBookings(
