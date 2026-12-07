@@ -36,7 +36,14 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../../src/modules/shared/tenant";
-import { cleanAllTestData, createTestApp, createTestMember } from "../helpers";
+import { COMMUNITY_CONSENT_CURRENT_VERSION } from "../../src/modules/scheduling/community-consent-text";
+import {
+  cleanAllTestData,
+  createStaffUser,
+  createTestApp,
+  createTestMember,
+  getAuthToken,
+} from "../helpers";
 import {
   limpiarSegundoGimnasio,
   seedSecondTenant,
@@ -958,6 +965,156 @@ describe("resolveCommunityPhotos", () => {
 });
 
 // ── autenticación ───────────────────────────────────────────────────
+
+// ── Hotfix 2026-12-07: subir foto exige aparecer en la comunidad ────
+
+describe("subir foto exige aparecer en la comunidad (hotfix 2026-12-07)", () => {
+  const SCHED = "/api/members/scheduling/attendees";
+
+  async function answerPopup(token: string, answer: "acepto" | "no_acepto") {
+    const res = await app.inject({
+      method: "POST",
+      url: `${SCHED}/consent`,
+      headers: auth(token),
+      payload: {
+        answer,
+        textVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+        appVersion: "1.10.1",
+      },
+    });
+    expect(res.statusCode).toBe(200);
+  }
+
+  async function setGeneral(token: string, general: boolean) {
+    const res = await app.inject({
+      method: "PUT",
+      url: `${SCHED}/visibility`,
+      headers: auth(token),
+      payload: { general, appVersion: "1.10.1" },
+    });
+    expect(res.statusCode).toBe(200);
+  }
+
+  it("respondió 'No acepto': upload-url 403 FOTO_PERFIL_SIN_COMUNIDAD y sin URL en el cuerpo", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    await answerPopup(m.token, "no_acepto");
+
+    const res = await uploadRaw(m.token);
+
+    expect(res.statusCode).toBe(403);
+    const body = res.json<ErrorBody>();
+    expect(body.code).toBe("FOTO_PERFIL_SIN_COMUNIDAD");
+    expect(body.error).toBe(
+      "Para subir tu foto tenés que aparecer en la comunidad.",
+    );
+    expect(res.body).not.toContain("uploadUrl");
+    expect(await rowsOf(m.id)).toHaveLength(0);
+  });
+
+  it("apagó 'Mostrarme a mis compañeros' en el Perfil: también 403", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    await answerPopup(m.token, "acepto");
+    await setGeneral(m.token, false);
+
+    const res = await uploadRaw(m.token);
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json<ErrorBody>().code).toBe("FOTO_PERFIL_SIN_COMUNIDAD");
+  });
+
+  it("confirm: si se ocultó después de pedir la URL, 403 y no queda fila ni Aura", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    await answerPopup(m.token, "acepto");
+    const { key } = await requestUpload(m.token);
+    await setGeneral(m.token, false);
+
+    const res = await confirmRaw(m.token, key);
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json<ErrorBody>().code).toBe("FOTO_PERFIL_SIN_COMUNIDAD");
+    expect(await rowsOf(m.id)).toHaveLength(0);
+    expect(await auraRows(m.id)).toBe(0);
+  });
+
+  it("dijo 'No acepto' y después prendió el general: ya puede subir y confirmar", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    await answerPopup(m.token, "no_acepto");
+    expect((await uploadRaw(m.token)).statusCode).toBe(403);
+
+    await setGeneral(m.token, true);
+    const { photoId } = await uploadAndConfirm(m.token);
+
+    expect((await rowById(photoId)).status).toBe("pendiente");
+  });
+
+  it("aceptó el pop-up: sube y confirma como siempre", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    await answerPopup(m.token, "acepto");
+
+    const { photoId } = await uploadAndConfirm(m.token);
+
+    expect((await rowById(photoId)).status).toBe("pendiente");
+  });
+
+  it("menor de 18: 403 FOTO_PERFIL_MENOR aunque no haya guardado nada", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    const tenYearsAgo = `${new Date().getUTCFullYear() - 10}-06-15`;
+    await app.db
+      .update(schema.users)
+      .set({ dateOfBirth: tenYearsAgo })
+      .where(and(tenantWhere(schema.users, CTX), eq(schema.users.id, m.id)));
+
+    const res = await uploadRaw(m.token);
+
+    expect(res.statusCode).toBe(403);
+    const body = res.json<ErrorBody>();
+    expect(body.code).toBe("FOTO_PERFIL_MENOR");
+    expect(body.error).toBe("La comunidad es para mayores de 18.");
+  });
+
+  it("el socio inexistente sigue dando 404 antes que el 403 (orden de errores)", async () => {
+    mockPrivateMedia();
+    const m = await createTestMember(app);
+    await answerPopup(m.token, "no_acepto");
+    await app.db
+      .update(schema.users)
+      .set({ deletedAt: new Date() })
+      .where(and(tenantWhere(schema.users, CTX), eq(schema.users.id, m.id)));
+
+    const res = await uploadRaw(m.token);
+
+    expect([401, 404]).toContain(res.statusCode);
+  });
+
+  it("el staff no pasa por la regla: sube aunque tenga el general apagado", async () => {
+    mockPrivateMedia();
+    const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const email = `foto-staff-${suffix}@test.com`;
+    const staffId = await createStaffUser(app, {
+      email,
+      password: "pass123456",
+      firstName: "Profe",
+      lastName: "Foto",
+      role: "coach",
+      branchId: 1,
+    });
+    await app.db
+      .insert(schema.memberProfiles)
+      .values(tenantValues(CTX, { userId: staffId, communityGeneral: false }))
+      .onDuplicateKeyUpdate({ set: { communityGeneral: false } });
+    const token = await getAuthToken(app, email, "pass123456");
+
+    const res = await uploadRaw(token);
+
+    expect(res.statusCode).toBe(200);
+  });
+});
 
 describe("sin token", () => {
   it("las 4 rutas responden 401", async () => {

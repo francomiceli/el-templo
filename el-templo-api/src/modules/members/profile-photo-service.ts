@@ -47,6 +47,7 @@ import type { MemberPhotoOrigin, PhotoRejectionReason } from "../../db/schema";
 import { AuraService } from "../aura/service";
 import {
   branchCountriesOf,
+  getViewerCommunityState,
   hiddenCommunityUserIds,
 } from "../scheduling/community-service";
 import { showFichaPhoto } from "../scheduling/community-visibility";
@@ -127,6 +128,41 @@ async function callStore<T>(
       "profile photo storage call failed",
     );
     throw new ProfilePhotoStorageUnavailableError();
+  }
+}
+
+/** Código del 403 de subir foto sin aparecer en la comunidad (hotfix 2026-12-07). */
+export const PHOTO_COMMUNITY_OFF_CODE = "FOTO_PERFIL_SIN_COMUNIDAD";
+/** Código del 403 de subir foto siendo menor de 18 (la comunidad es para mayores). */
+export const PHOTO_COMMUNITY_MINOR_CODE = "FOTO_PERFIL_MENOR";
+
+/**
+ * Hotfix 2026-12-07: la foto propia es para que la vean los compañeros, así que
+ * solo la sube quien aparece en la comunidad (el interruptor general efectivo,
+ * el mismo que manda `/auth/me` como `communityGeneral`). Antes un alumno oculto
+ * subía la foto, se la aprobaban y cobraba el Aura sin que nadie la viera. El
+ * staff no pasa por esta regla. Va después de `assertLiveMember` (404 primero).
+ */
+async function assertAppearsInCommunity(
+  fastify: FastifyInstance,
+  ctx: TenantContext,
+  userId: number,
+): Promise<void> {
+  const state = await getViewerCommunityState(fastify.db, ctx, userId);
+  if (state.isStaff) return;
+  if (!state.visibility.allowed) {
+    throw new AppError(
+      "La comunidad es para mayores de 18.",
+      403,
+      PHOTO_COMMUNITY_MINOR_CODE,
+    );
+  }
+  if (!state.visibility.general) {
+    throw new AppError(
+      "Para subir tu foto tenés que aparecer en la comunidad.",
+      403,
+      PHOTO_COMMUNITY_OFF_CODE,
+    );
   }
 }
 
@@ -216,7 +252,7 @@ async function reencodeStoredPhoto(
 
 /**
  * URL firmada para SUBIR la foto propia (el teléfono sube directo al bucket
- * privado). Orden: socio (404) -> storage (503) -> tipo (400).
+ * privado). Orden: socio (404) -> comunidad (403) -> storage (503) -> tipo (400).
  */
 export async function requestProfilePhotoUpload(
   fastify: FastifyInstance,
@@ -225,6 +261,7 @@ export async function requestProfilePhotoUpload(
   contentType: string,
 ): Promise<ProfilePhotoUploadResult> {
   await assertLiveMember(fastify, ctx, userId);
+  await assertAppearsInCommunity(fastify, ctx, userId);
   const store = resolveStore(fastify);
   if (contentType !== PHOTO_CONTENT_TYPE) {
     throw new AppError(
@@ -247,7 +284,7 @@ export async function requestProfilePhotoUpload(
 
 /**
  * El alumno confirma que subió la foto: la clave tiene que ser SUYA y el objeto
- * tiene que existir con tamaño y tipo válidos (HEAD). Orden: 404 -> 503 ->
+ * tiene que existir con tamaño y tipo válidos (HEAD). Orden: 404 -> 403 -> 503 ->
  * clave (400) -> HEAD (409/400). La foto queda `pendiente` de aprobación.
  */
 export async function confirmProfilePhoto(
@@ -257,6 +294,7 @@ export async function confirmProfilePhoto(
   key: string,
 ): Promise<ProfilePhotoConfirmResult> {
   await assertLiveMember(fastify, ctx, userId);
+  await assertAppearsInCommunity(fastify, ctx, userId);
   const store = resolveStore(fastify);
   if (!isOwnAvatarKey(key, ctx.tenantId, userId)) {
     throw new AppError(

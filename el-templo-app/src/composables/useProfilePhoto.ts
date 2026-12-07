@@ -5,6 +5,7 @@ import { useUserStore } from 'src/stores/useUserStore'
 import { toAvatarJpeg } from 'src/utils/avatar-image'
 import { photoFailureCause } from 'src/utils/photo-failure'
 import { photoErrorMessage } from 'src/utils/photo-messages'
+import { photoUploadLockFromError } from 'src/utils/photo-upload-lock'
 import { asUploadFile } from 'src/utils/upload-body'
 import { createLogger } from 'src/utils/logger'
 
@@ -256,6 +257,11 @@ export function useProfilePhoto() {
         status: status ?? null,
         error: err instanceof Error ? err.name : 'unknown',
       })
+      // Hotfix 2026-12-07: si el servidor dice que no aparece en la comunidad (el estado local quedó
+      // viejo), se lo anota para que la hoja muestre la vista bloqueada.
+      const lock = photoUploadLockFromError(err)
+      if (lock === 'hidden') userStore.setCommunitySwitches({ general: false })
+      if (lock === 'minor') userStore.setCommunitySwitches({ allowed: false })
       error.value = photoErrorMessage(err)
       return false
     } finally {

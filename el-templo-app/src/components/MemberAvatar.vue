@@ -10,6 +10,7 @@
         'member-avatar--initials': !showImage,
         'member-avatar--ivory': !showImage && tone === 'ivory',
         'member-avatar--aura': !showImage && auraHint !== null,
+        'member-avatar--locked': showLock,
       },
     ]"
     :style="{ '--ma-size': `${size}px` }"
@@ -29,15 +30,21 @@
       initials
     }}</span>
 
+    <!-- Hotfix 2026-12-07: sin foto y sin poder subirla (no aparece en la comunidad), el contenido
+         se ve borroso con un candado encima. -->
+    <span v-if="showLock" class="member-avatar__lock" aria-hidden="true">
+      <q-icon name="lock" :size="lockIconSize" />
+    </span>
+
     <span
-      v-if="showBadge && badge === 'review'"
+      v-if="showBadge && badge === 'review' && !showLock"
       class="member-avatar__badge member-avatar__badge--review"
       aria-hidden="true"
     >
       <q-icon name="schedule" size="14px" />
     </span>
     <span
-      v-else-if="showBadge && badge === 'camera'"
+      v-else-if="showBadge && badge === 'camera' && !showLock"
       class="member-avatar__badge member-avatar__badge--camera"
       aria-hidden="true"
     >
@@ -71,12 +78,24 @@ const props = withDefaults(
      */
     auraHint?: number | null
     /**
+     * Hotfix 2026-12-07: no puede subir foto porque no aparece en la comunidad. Sin imagen, las
+     * iniciales o el "+N" se ven borrosos con un candado encima, y no se dibuja la insignia.
+     */
+    locked?: boolean
+    /**
      * Color del círculo de las iniciales (sin foto). `ivory`: marfil con iniciales terracota, para ir sobre
      * una superficie terracota donde el círculo de siempre se pierde (portada de Ágora, sketch 048).
      */
     tone?: 'terracotta' | 'ivory'
   }>(),
-  { lastInitial: null, ring: null, badge: null, auraHint: null, tone: 'terracotta' },
+  {
+    lastInitial: null,
+    ring: null,
+    badge: null,
+    auraHint: null,
+    tone: 'terracotta',
+    locked: false,
+  },
 )
 
 const emit = defineEmits<{
@@ -95,6 +114,9 @@ watch(
 )
 
 const showImage = computed(() => !!props.url && !failed.value)
+const showLock = computed(() => props.locked && !showImage.value)
+// El candado ocupa cerca de un tercio del círculo.
+const lockIconSize = computed(() => `${Math.max(14, Math.round(props.size * 0.36))}px`)
 
 const initials = computed(() => {
   const first = props.firstName?.trim().charAt(0) ?? ''
@@ -212,6 +234,24 @@ function onImageError(): void {
     &--display {
       font-size: 22px;
     }
+  }
+
+  // Hotfix 2026-12-07: foto que no se puede subir. El contenido se desenfoca y el candado va encima,
+  // en tinta terracota sobre un velo claro.
+  &--locked &__aura,
+  &--locked &__initials {
+    filter: blur(3px);
+    opacity: 0.75;
+  }
+
+  &__lock {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 253, 246, 0.35);
+    color: $pd-terra-ink;
   }
 
   &__badge {

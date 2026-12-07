@@ -55,6 +55,64 @@
         </div>
       </template>
 
+      <!-- Hotfix 2026-12-07: sin aparecer en la comunidad no se sube foto. Quien está oculto puede
+           aparecer desde acá y seguir; el menor solo ve la explicación. -->
+      <template v-else-if="lock !== 'open'">
+        <p class="psheet__kicker">TU FOTO</p>
+        <h2 id="photo-sheet-title" class="psheet__title">Foto de perfil</h2>
+
+        <div class="psheet__center">
+          <MemberAvatar
+            :size="120"
+            :url="shownUrl"
+            :first-name="firstName"
+            :last-initial="lastInitial"
+            :aura-hint="userStore.profilePhotoAura"
+            locked
+          />
+          <p class="psheet__status">
+            {{ lock === 'minor' ? LOCKED_MINOR_TEXT : LOCKED_HIDDEN_TEXT }}
+          </p>
+        </div>
+
+        <template v-if="lock === 'hidden'">
+          <p class="psheet__foot psheet__foot--locked">{{ LOCKED_HIDDEN_CAPTION }}</p>
+          <div class="psheet__acts" :aria-busy="joining">
+            <q-btn
+              unelevated
+              no-caps
+              class="psheet__cta"
+              :label="LOCKED_HIDDEN_CTA"
+              :loading="joining"
+              @click="onJoinCommunity"
+            />
+            <q-btn
+              flat
+              no-caps
+              dense
+              class="psheet__skip"
+              :label="LOCKED_HIDDEN_SKIP"
+              :disable="joining"
+              @click="close"
+            />
+          </div>
+        </template>
+        <q-btn v-else flat no-caps dense class="psheet__skip" label="Cerrar" @click="close" />
+
+        <!-- Quien ya tenía una foto puede quitarla igual. -->
+        <div v-if="hasAnyPhoto" class="psheet__card psheet__card--locked">
+          <button
+            type="button"
+            class="psheet__row psheet__row--neg"
+            :disabled="joining"
+            @click="removeOpen = true"
+          >
+            <q-icon name="delete_outline" size="22px" aria-hidden="true" />
+            <span>Quitar mi foto</span>
+          </button>
+        </div>
+      </template>
+
       <!-- Vista principal -->
       <template v-else>
         <p class="psheet__kicker">TU FOTO</p>
@@ -169,6 +227,7 @@ import MemberAvatar from 'src/components/MemberAvatar.vue'
 import PhotoRulesDialog from 'src/components/PhotoRulesDialog.vue'
 import PremiumDialogCard from 'src/components/PremiumDialogCard.vue'
 import { useProfilePhoto } from 'src/composables/useProfilePhoto'
+import { useCommunityApi } from 'src/composables/useCommunityApi'
 import { useSheetSwipeDismiss } from 'src/composables/useSheetSwipeDismiss'
 import { useUserStore } from 'src/stores/useUserStore'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
@@ -181,6 +240,18 @@ import {
   writePhotoRules,
 } from 'src/utils/photo-rules-memory'
 import { prefersReducedMotion } from 'src/utils/reduced-motion'
+import { getAppVersion } from 'src/utils/app-version'
+import { createLogger } from 'src/utils/logger'
+import {
+  LOCKED_HIDDEN_CAPTION,
+  LOCKED_HIDDEN_CTA,
+  LOCKED_HIDDEN_DONE,
+  LOCKED_HIDDEN_ERROR,
+  LOCKED_HIDDEN_SKIP,
+  LOCKED_HIDDEN_TEXT,
+  LOCKED_MINOR_TEXT,
+  photoUploadLock,
+} from 'src/utils/photo-upload-lock'
 import type { PhotoStatus } from 'src/types/community'
 
 type PhotoSource = 'camera' | 'gallery' | 'file'
@@ -196,6 +267,8 @@ const emit = defineEmits<{
 const $q = useQuasar()
 const userStore = useUserStore()
 const photoCtl = useProfilePhoto()
+const community = useCommunityApi()
+const log = createLogger('ProfilePhotoSheet')
 
 const STATUS_LINES: Record<PhotoStatus, string> = {
   none: 'Todavía no subiste tu foto.',
@@ -217,6 +290,10 @@ const pendingSource = ref<PhotoSource | null>(null)
 /** Última fuente usada: "Elegir otra" la repite (con las normas solo si hacen falta, #6). */
 let lastSource: PhotoSource | null = null
 
+/** Hotfix 2026-12-07: `open` = puede subir; si no, la hoja muestra la vista bloqueada. */
+const lock = computed(() => userStore.photoUploadLockState)
+/** Prendiendo "Mostrarme a mis compañeros" desde la vista bloqueada. */
+const joining = ref(false)
 const photo = computed(() => userStore.profile?.photo ?? null)
 const firstName = computed(() => userStore.profile?.firstName ?? null)
 const lastInitial = computed(() => userStore.profile?.lastName?.trim().charAt(0) ?? null)
@@ -232,7 +309,7 @@ const rejectionLine = computed(() => {
 })
 
 // Mientras se sube o se quita, la hoja no se cierra por accidente (doble envío, T-214-21-03).
-const busy = computed(() => photoCtl.uploading.value || removing.value)
+const busy = computed(() => photoCtl.uploading.value || removing.value || joining.value)
 // Arrastrar la hoja hacia abajo la cierra (la rayita y la cabecera son la zona de arrastre).
 const swipe = useSheetSwipeDismiss({
   isOpen: () => props.modelValue,
@@ -257,6 +334,30 @@ function onHide(): void {
 function notifyError(): void {
   if (photoCtl.error.value) {
     $q.notify({ type: 'negative', message: photoCtl.error.value, timeout: 5000 })
+  }
+}
+
+// ── Aparecer en la comunidad desde la vista bloqueada (hotfix 2026-12-07) ──
+// Prende el general como el interruptor del Perfil (queda en el historial como `perfil`). Con eso la
+// vista pasa sola a la principal, donde elige cámara o galería.
+async function onJoinCommunity(): Promise<void> {
+  if (joining.value) return
+  joining.value = true
+  try {
+    const view = await community.setVisibility({ general: true, appVersion: await getAppVersion() })
+    userStore.setCommunitySwitches(view)
+    if (photoUploadLock({ general: view.general, allowed: view.allowed }) === 'open') {
+      $q.notify({ type: 'positive', message: LOCKED_HIDDEN_DONE, timeout: 3500 })
+    } else {
+      $q.notify({ type: 'negative', message: LOCKED_HIDDEN_ERROR, timeout: 5000 })
+    }
+  } catch (err: unknown) {
+    log.warn('join community from photo sheet failed', {
+      error: err instanceof Error ? err.name : 'unknown',
+    })
+    $q.notify({ type: 'negative', message: LOCKED_HIDDEN_ERROR, timeout: 5000 })
+  } finally {
+    joining.value = false
   }
 }
 
@@ -333,7 +434,13 @@ async function onUpload(): Promise<void> {
     $q.notify({ type: 'positive', message: 'Listo. Tu foto quedó en revisión.', timeout: 3500 })
     return
   }
+  // Si el servidor dijo que no aparece en la comunidad, se descarta la foto y se vuelve a la vista
+  // bloqueada (el composable ya anotó el estado en el store).
   notifyError()
+  if (lock.value !== 'open') {
+    photoCtl.discard()
+    view.value = 'main'
+  }
 }
 
 // ── Quitar ──
@@ -484,6 +591,15 @@ onBeforeUnmount(() => {
     line-height: 1.35;
     text-align: center;
     color: $pd-ink-2;
+  }
+
+  // Hotfix 2026-12-07: en la vista bloqueada la leyenda va arriba de los botones.
+  &__foot--locked {
+    margin: 0 0 8px;
+  }
+
+  &__card--locked {
+    margin-top: 16px;
   }
 
   &__acts {

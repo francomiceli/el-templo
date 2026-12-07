@@ -1,4 +1,9 @@
 import type { PhotoRejectionReason } from 'src/types/community'
+import {
+  LOCKED_HIDDEN_UPLOAD_ERROR,
+  LOCKED_MINOR_TEXT,
+  photoUploadLockFromError,
+} from 'src/utils/photo-upload-lock'
 
 /**
  * Fase 214 (plan 20): textos de la foto de perfil (UI-SPEC, borradores tal cual, D-69).
@@ -40,6 +45,10 @@ export function photoErrorMessage(err: unknown): string {
   const code = codeOf(err)
   if (code === 'DECODE') return MSG_DECODE
   if (code === 'PERMISSION') return MSG_PERMISSION
+  // Hotfix 2026-12-07: el servidor no deja subir foto a quien no aparece en la comunidad.
+  const lock = photoUploadLockFromError(err)
+  if (lock === 'hidden') return LOCKED_HIDDEN_UPLOAD_ERROR
+  if (lock === 'minor') return LOCKED_MINOR_TEXT
   const status = httpStatusOf(err)
   if (status === 503) return MSG_UNAVAILABLE
   if (status === 400) return MSG_INVALID

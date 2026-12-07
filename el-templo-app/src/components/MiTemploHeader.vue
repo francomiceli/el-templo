@@ -33,14 +33,21 @@
         <span
           v-else
           class="mth__photo-empty"
-          :class="{ 'mth__photo-empty--aura': photoAura !== null }"
+          :class="{
+            'mth__photo-empty--aura': photoAura !== null,
+            'mth__photo-empty--locked': photoLocked,
+          }"
           aria-hidden="true"
         >
           <template v-if="photoAura !== null">
             <span class="mth__photo-plus">+{{ photoAura }}</span>
-            <span class="mth__photo-cam"><q-icon name="photo_camera" size="14px" /></span>
+            <span v-if="!photoLocked" class="mth__photo-cam"
+              ><q-icon name="photo_camera" size="14px"
+            /></span>
           </template>
-          <q-icon v-else name="add_a_photo" size="24px" />
+          <q-icon v-else name="add_a_photo" size="24px" class="mth__photo-add" />
+          <!-- Hotfix 2026-12-07: sin aparecer en la comunidad no se sube foto: borroso + candado. -->
+          <span v-if="photoLocked" class="mth__photo-lock"><q-icon name="lock" size="20px" /></span>
         </span>
       </button>
 
@@ -90,6 +97,7 @@ import { useUserStore } from 'src/stores/useUserStore'
 import { formatTenure } from 'src/utils/tenure'
 import { headerSubline } from 'src/utils/mi-templo-header'
 import { photoButtonAria } from 'src/utils/photo-aura-hint'
+import { LOCKED_PHOTO_ARIA } from 'src/utils/photo-upload-lock'
 import { shownPhotoUrl } from 'src/utils/bar-profile-photo'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import VeteranSeal from 'src/components/VeteranSeal.vue'
@@ -127,6 +135,9 @@ const auraVisible = computed(() => auraValue.value !== null)
 // Fase 220.1 (D-12, D-13): Aura que suma cargar la foto, o null. La regla vive en el store (una sola
 // cuenta para Mi Templo y Perfil).
 const photoAura = computed(() => userStore.profilePhotoAura)
+// Hotfix 2026-12-07: no aparece en la comunidad (o es menor): la zona vacía se ve bloqueada. Tocarla
+// abre la hoja, que le ofrece aparecer.
+const photoLocked = computed(() => userStore.photoUploadLockState !== 'open')
 
 const subline = computed(() =>
   headerSubline({
@@ -139,7 +150,9 @@ const subline = computed(() =>
 )
 
 const photoAriaLabel = computed(() =>
-  photoButtonAria({ photo: photo.value, photoAura: photoAura.value }),
+  photoLocked.value && !shownUrl.value
+    ? LOCKED_PHOTO_ARIA
+    : photoButtonAria({ photo: photo.value, photoAura: photoAura.value }),
 )
 
 const photoOpen = ref(false)
@@ -284,6 +297,30 @@ function onImageError(): void {
     background: radial-gradient(circle at 50% 45%, $pd-aura-ivory-a, #f6e7b9);
     box-shadow: inset 0 0 0 2px $pd-gold;
     color: $pd-aura-deep;
+  }
+
+  &__photo-empty--locked {
+    position: relative;
+
+    .mth__photo-plus,
+    .mth__photo-add {
+      filter: blur(3px);
+      opacity: 0.75;
+    }
+  }
+
+  &__photo-lock {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: $brand-terracotta;
+  }
+
+  // Sobre el círculo vacío sin "+N" (terracota translúcido) el candado va en blanco.
+  .mth__photo-empty--locked:not(.mth__photo-empty--aura) .mth__photo-lock {
+    color: #fff;
   }
 
   &__photo-plus {
