@@ -218,7 +218,7 @@ describe('avisoCards', () => {
       'Alumnos activos de todas las sedes de Argentina con la app y las notificaciones de anuncios prendidas'
     );
     expect(by.lastCall?.audience).toContain('que todavía no se anotaron');
-    expect(by.reminder?.audience).toBe('Quienes pusieron "Voy"');
+    expect(by.reminder?.audience).toBe('Quienes están en lista');
     const sinPais = avisoCards(filled(), { ...CTX, countryName: null });
     expect(sinPais[0]?.audience).toContain('el país del encuentro');
   });
@@ -287,7 +287,9 @@ describe('withoutAutoTexts (abrir "Cambiar texto" sin cambiar nada no congela el
 
   it('el cuerpo del último llamado vuelve a null en sus dos formas automáticas', () => {
     const auto = autoNoticeFor('lastCall', filled(), CTX);
-    expect(withoutAutoTexts(filled({ lastCallPushBody: auto.body }), CTX).lastCallPushBody).toBeNull();
+    expect(
+      withoutAutoTexts(filled({ lastCallPushBody: auto.body }), CTX).lastCallPushBody
+    ).toBeNull();
     expect(
       withoutAutoTexts(filled({ lastCallPushBody: 'Ya van 12. ¿Te sumás?' }), CTX).lastCallPushBody
     ).toBeNull();

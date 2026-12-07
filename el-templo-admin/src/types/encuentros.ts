@@ -41,9 +41,11 @@ export interface AdminEncuentroDetail extends AdminEncuentroSummary {
   linkLabel: string | null;
   /** true: el botón del enlace se ve oscuro ("destacado"). */
   linkPremium: boolean;
-  /** true: el botón del enlace va en el lugar de "Voy" y, al tocarlo, abre el enlace y anota. */
+  /** true: el botón del enlace va en el lugar de "Quiero ir" y, al tocarlo, abre el enlace y anota. */
   linkReplacesGoing: boolean;
-  /** false: los alumnos ven las caras y "van" sin el número. Con cupo siempre true. */
+  /** Texto propio del botón de anotarse (migración 0379). null: "Quiero ir". */
+  goingLabel: string | null;
+  /** false: los alumnos ven las caras y "en lista" sin el número. Con cupo siempre true. */
   showGoingCount: boolean;
   coverKind: CoverKind;
   coverKey: string | null;
@@ -85,8 +87,10 @@ export interface CreateEncuentroBody {
   linkLabel?: string | null;
   /** Botón del enlace destacado (oscuro). Por defecto false: claro. */
   linkPremium?: boolean;
-  /** El botón del enlace ocupa el lugar de "Voy" (abre el enlace y anota). Por defecto false. */
+  /** El botón del enlace ocupa el lugar de "Quiero ir" (abre el enlace y anota). Por defecto false. */
   linkReplacesGoing?: boolean;
+  /** Texto del botón de anotarse, hasta 40. Vacío o null: el alumno ve "Quiero ir". Solo en Asisto. */
+  goingLabel?: string | null;
   /** Solo sin cupo: con cupo el servidor guarda true. */
   showGoingCount?: boolean;
   mode: EncuentroMode;
@@ -139,6 +143,7 @@ export type UpdateEncuentroBody = Partial<
     | 'linkLabel'
     | 'linkPremium'
     | 'linkReplacesGoing'
+    | 'goingLabel'
     | 'showGoingCount'
     | 'startTime'
     | 'arrivalTime'

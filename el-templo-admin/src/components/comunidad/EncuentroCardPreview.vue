@@ -4,14 +4,14 @@
      no la del admin, porque es lo que ve el alumno.
 
      Solo lectura. Todo texto se interpola con `{{ }}` (Vue escapa) y la portada va siempre en un `<img>`:
-     PROHIBIDA la directiva de HTML crudo de Vue (mismo criterio que NovedadPreview.vue). El botón "Voy"
+     PROHIBIDA la directiva de HTML crudo de Vue (mismo criterio que NovedadPreview.vue). El botón "Quiero ir"
      es dibujo: no es interactivo y queda fuera del árbol de accesibilidad (`aria-hidden`). Sketch 047:
      es el reposo del botón de la app (terracota con la ficha de Aura a la derecha), sin animaciones y sin
      el "+N" de fondo de la 220.1. 2026-12-03: bajo los datos va "Ver toda la información" y, si el
      encuentro tiene un enlace, el botón oscuro que el alumno ve en la tarjeta cuando ya está anotado
-     (con una nota debajo que lo aclara, porque la tarjeta dibujada todavía muestra "Voy").
-     2026-12-04: con "Reemplazar «Voy» por este botón" (`linkReplacesGoing`) la tarjeta dibujada ya muestra
-     el botón del enlace, claro u oscuro, en el lugar de "Voy" y con la misma ficha de Aura.
+     (con una nota debajo que lo aclara, porque la tarjeta dibujada todavía muestra "Quiero ir").
+     2026-12-04: con "Reemplazar «Quiero ir» por este botón" (`linkReplacesGoing`) la tarjeta dibujada ya muestra
+     el botón del enlace, claro u oscuro, en el lugar de "Quiero ir" y con la misma ficha de Aura.
      Textos: `ENCUENTROS_ADMIN_COPY` (D-25). Dibujos: `encuentro-covers.ts`, espejo de los de la app. -->
 <template>
   <div class="enc-preview" :class="`enc-preview--${variant}`">
@@ -71,7 +71,7 @@
         <span class="enc-card__cta" :class="ctaClasses" aria-hidden="true">
           <span class="enc-card__cta-label">
             <span class="enc-card__cta-text">{{
-              replacesGoing ? linkLabel : COPY.preview.attend
+              replacesGoing ? linkLabel : goingLabel?.trim() || COPY.preview.attend
             }}</span>
             <q-icon v-if="replacesGoing" name="open_in_new" size="16px" />
           </span>
@@ -81,7 +81,7 @@
         </span>
       </div>
     </article>
-    <!-- El botón del enlace: en la app ocupa el lugar de "Voy" cuando el alumno ya está anotado. Dibujo. -->
+    <!-- El botón del enlace: en la app ocupa el lugar de "Quiero ir" cuando el alumno ya está anotado. Dibujo. -->
     <div v-if="variant === 'card' && linkLabel" class="enc-preview__link">
       <p class="enc-preview__note">{{ COPY.preview.linkNote }}</p>
       <span
@@ -124,12 +124,14 @@ const props = withDefaults(
     datesCount: number;
     /** Aura que suma anotarse: el "+N ✦" de la ficha del botón (sketch 047), o null (botón sin ficha). */
     auraBackdrop?: number | null;
-    /** Texto del botón del enlace externo (el que el alumno ve, ya anotado, en el lugar de "Voy"), o null si no hay enlace. */
+    /** Texto del botón del enlace externo (el que el alumno ve, ya anotado, en el lugar de "Quiero ir"), o null si no hay enlace. */
     linkLabel?: string | null;
     /** Ese botón va destacado (oscuro) o claro. */
     linkPremium?: boolean;
-    /** El botón del enlace ya ocupa el lugar de "Voy" en la tarjeta dibujada (con la ficha de Aura). */
+    /** El botón del enlace ya ocupa el lugar de "Quiero ir" en la tarjeta dibujada (con la ficha de Aura). */
     linkReplacesGoing?: boolean;
+    /** Texto propio del botón de anotarse, o null: "Quiero ir". */
+    goingLabel?: string | null;
     variant?: 'card' | 'cover';
   }>(),
   {
@@ -138,6 +140,7 @@ const props = withDefaults(
     linkLabel: null,
     linkPremium: false,
     linkReplacesGoing: false,
+    goingLabel: null,
   }
 );
 
@@ -464,7 +467,7 @@ $fillet: #d9bf74;
     white-space: nowrap;
   }
 
-  // El botón del enlace en el lugar de "Voy" (opción del admin): mismas medidas y misma ficha, otra piel.
+  // El botón del enlace en el lugar de "Quiero ir" (opción del admin): mismas medidas y misma ficha, otra piel.
   // Claro: blanco con borde terracota. Destacado: oscuro con el borde degradé (copiados de la app).
   &__cta--link-light {
     min-width: 0;

@@ -29,6 +29,7 @@ import {
   replacesGoingBlock,
   previewLinkLabel,
   effectiveLinkPremium,
+  effectiveGoingLabel,
   effectiveLinkReplacesGoing,
   hasLinkButton,
   linkButtonLabel,
@@ -117,6 +118,7 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     linkLabel: null,
     linkPremium: false,
     linkReplacesGoing: false,
+    goingLabel: null,
     showGoingCount: true,
     coverKind: 'dibujo',
     coverKey: 'luces',
@@ -753,7 +755,7 @@ describe('mostrar cuántos van y enlace externo', () => {
     });
   });
 
-  it('el formulario vacío no reemplaza "Voy" por el botón del enlace', () => {
+  it('el formulario vacío no reemplaza "Quiero ir" por el botón del enlace', () => {
     expect(emptyWizardForm().linkReplacesGoing).toBe(false);
     expect(toCreateBody(filled()).linkReplacesGoing).toBe(false);
   });
@@ -797,7 +799,7 @@ describe('mostrar cuántos van y enlace externo', () => {
     );
   });
 
-  it('formFromDetail trae la opción de reemplazar «Voy»', () => {
+  it('formFromDetail trae la opción de reemplazar «Quiero ir»', () => {
     const on = formFromDetail(
       detail({ linkUrl: 'https://venti.com.ar/x', linkLabel: 'Entradas', linkReplacesGoing: true })
     );
@@ -1103,7 +1105,7 @@ describe('vista previa (pasos 6 y 7)', () => {
     expect(previewInputs(filled({ linkPremium: true }), CTX).linkPremium).toBe(false);
   });
 
-  it('previewInputs: el botón del enlace ocupa el lugar de "Voy" solo con la opción, enlace, texto y Asisto', () => {
+  it('previewInputs: el botón del enlace ocupa el lugar de "Quiero ir" solo con la opción, enlace, texto y Asisto', () => {
     const link = { linkUrl: 'https://venti.com.ar/x', linkLabel: 'Comprar entrada' };
     expect(previewInputs(filled({ ...link, linkReplacesGoing: true }), CTX).linkReplacesGoing).toBe(
       true
@@ -1162,10 +1164,12 @@ describe('EncuentroCardPreview: el botón con la ficha de Aura (lectura del .vue
     expect(template).toMatch(/class="enc-card__cta"[^>]*aria-hidden="true"/);
   });
 
-  // 2026-12-04: con la opción "Reemplazar «Voy» por este botón" la tarjeta dibujada muestra el botón del
-  // enlace, claro u oscuro, en el lugar de "Voy" y con la MISMA ficha de Aura.
+  // 2026-12-04: con la opción "Reemplazar «Quiero ir» por este botón" la tarjeta dibujada muestra el botón del
+  // enlace, claro u oscuro, en el lugar de "Quiero ir" y con la MISMA ficha de Aura.
   it('con la opción, el botón dibujado dice el texto del enlace, con ícono y la misma ficha; claro u oscuro según el destacado', () => {
-    expect(template).toContain('replacesGoing ? linkLabel : COPY.preview.attend');
+    expect(template).toContain(
+      'replacesGoing ? linkLabel : goingLabel?.trim() || COPY.preview.attend'
+    );
     expect(template).toContain('v-if="replacesGoing" name="open_in_new"');
     expect(source).toContain(
       'const replacesGoing = computed(() => props.linkReplacesGoing && props.linkLabel !== null)'
@@ -1182,21 +1186,32 @@ describe('EncuentroCardPreview: el botón con la ficha de Aura (lectura del .vue
     expect(style).toMatch(/&__cta--link-premium \{[^}]*#2c2318/);
   });
 
-  it('el botón dice "Voy" (la palabra de la app) y los textos que lo citan también, sin "Asisto" ni "Yo también"', () => {
+  it('el botón dice "Quiero ir" (la palabra de la app) y los textos que lo nombran también; los que nombran a las personas dicen «en lista», sin "Asisto" ni "Yo también"', () => {
     const copy = ENCUENTROS_ADMIN_COPY;
-    expect(copy.preview.attend).toBe('Voy');
-    expect(copy.signup.asistoTitle).toBe('Con "Voy"');
-    expect(copy.signup.auraHelpOn).toContain('"Voy"');
-    expect(copy.signup.sundayNote).toContain('"Voy"');
-    expect(copy.panel.cancelNotice).toContain('"Voy"');
-    expect(copy.autoNotices.reminder).toContain('"Voy"');
-    expect(copy.cancelConfirmMessage(1, false)).toBe('Se avisa a quien puso "Voy".');
-    expect(copy.cancelConfirmMessage(3, false)).toBe('Se avisa a los 3 que pusieron "Voy".');
+    expect(copy.preview.attend).toBe('Quiero ir');
+    expect(copy.signup.asistoTitle).toBe('Con "Quiero ir"');
+    expect(copy.signup.auraHelpOn).toContain('"Quiero ir"');
+    expect(copy.signup.sundayNote).toContain('"Quiero ir"');
+    expect(copy.signup.showGoingCountHelp).toBe(
+      'Si lo apagás, los alumnos ven las caras y «en lista», sin el número.'
+    );
+    expect(copy.preview.linkNote).toBe(
+      'Cuando el alumno se anota, en el lugar de "Quiero ir" aparece este botón:'
+    );
+    expect(copy.fields.linkToggleHelp).toContain('el botón "Quiero ir"');
+    expect(copy.panel.cancelNotice).toBe('Al cancelar se avisa a quienes están en lista.');
+    expect(copy.autoNotices.reminder).toBe('El día anterior, a quienes están en lista');
+    expect(copy.cancelConfirmMessage(1, false)).toBe('Se avisa a quien está en lista.');
+    expect(copy.cancelConfirmMessage(3, false)).toBe('Se avisa a los 3 que están en lista.');
     // Ningún texto que ve el staff nombra el botón con las palabras viejas.
     const all = JSON.stringify(copy);
     expect(all).not.toContain('"Asisto"');
     expect(all).not.toContain('Asisto');
     expect(all).not.toContain('Yo también');
+    // Ningún texto del botón o de las personas quedó con la palabra vieja.
+    expect(all).not.toMatch(/\bVoy\b/);
+    expect(all).not.toContain('irán');
+    expect(all).not.toContain('pusieron');
   });
 
   it('la ficha usa el material del contador de Aura: marfil, filete dorado, 34 px y número de 19 px', () => {
@@ -1228,9 +1243,9 @@ describe('botón con enlace (UAT 2026-12-02, H12)', () => {
   });
 });
 
-// 2026-12-04: la opción "Reemplazar «Voy» por este botón" del paso "Qué". No hay @vue/test-utils: se lee
+// 2026-12-04: la opción "Reemplazar «Quiero ir» por este botón" del paso "Qué". No hay @vue/test-utils: se lee
 // el .vue como texto, igual que arriba.
-describe('WizardStepQue: reemplazar «Voy» por el botón del enlace (lectura del .vue)', () => {
+describe('WizardStepQue: reemplazar «Quiero ir» por el botón del enlace (lectura del .vue)', () => {
   const source = readFileSync(
     fileURLToPath(new URL('../../components/comunidad/wizard/WizardStepQue.vue', import.meta.url)),
     'utf8'
@@ -1264,9 +1279,9 @@ describe('WizardStepQue: reemplazar «Voy» por el botón del enlace (lectura de
 
   it('los textos son los pedidos por Franco', () => {
     const f = ENCUENTROS_ADMIN_COPY.fields;
-    expect(f.linkReplacesToggle).toBe('Reemplazar «Voy» por este botón');
+    expect(f.linkReplacesToggle).toBe('Reemplazar «Quiero ir» por este botón');
     expect(f.linkReplacesHelp).toBe(
-      'El alumno lo toca para abrir el enlace y queda anotado: suma el Aura como con «Voy».'
+      'El alumno lo toca para abrir el enlace y queda anotado: suma el Aura como con «Quiero ir».'
     );
     expect(f.linkReplacesNeedsLink).toContain('Cargá el enlace y el texto del botón para usarla');
   });
@@ -1274,5 +1289,116 @@ describe('WizardStepQue: reemplazar «Voy» por el botón del enlace (lectura de
   it('apagar el botón con enlace también apaga la opción', () => {
     const off = script.slice(script.indexOf('function onLinkToggle'));
     expect(off.slice(0, off.indexOf('\n}'))).toContain('linkReplacesGoing: false');
+  });
+});
+
+// 2026-12-07: el texto del botón de anotarse ("Quiero ir" por defecto) se edita por encuentro, en el paso
+// "Cómo se anotan". Mismo recorrido que el texto del botón del enlace.
+describe('texto del botón de anotarse (goingLabel)', () => {
+  it('el formulario vacío lo deja vacío (el botón dice "Quiero ir") y el alta manda null', () => {
+    expect(emptyWizardForm().goingLabel).toBe('');
+    expect(toCreateBody(filled()).goingLabel).toBeNull();
+  });
+
+  it('el alta manda el texto recortado; vacío o con espacios, null', () => {
+    expect(toCreateBody(filled({ goingLabel: '  Sumame a la lista ' })).goingLabel).toBe(
+      'Sumame a la lista'
+    );
+    expect(toCreateBody(filled({ goingLabel: '   ' })).goingLabel).toBeNull();
+    expect(toCreateBody(filled({ goingLabel: '' })).goingLabel).toBeNull();
+  });
+
+  it('con reserva el botón es "Reservar": el texto no viaja ni se dibuja', () => {
+    const reservable = filled({ mode: 'reservable', scheduleId: 77, goingLabel: 'Anotame' });
+    expect(effectiveGoingLabel(reservable)).toBeNull();
+    expect(toCreateBody(reservable, CTX).goingLabel).toBeNull();
+    expect(previewInputs(reservable, CTX).goingLabel).toBeNull();
+  });
+
+  it('formFromDetail trae el texto de la fecha (null: vacío)', () => {
+    expect(formFromDetail(detail({ goingLabel: 'Sumame a la lista' })).goingLabel).toBe(
+      'Sumame a la lista'
+    );
+    expect(formFromDetail(detail()).goingLabel).toBe('');
+  });
+
+  it('formFromDraft lo recupera y un borrador viejo (sin el campo) o con un tipo equivocado lo deja vacío', () => {
+    expect(formFromDraft({ goingLabel: 'Anotame' }).goingLabel).toBe('Anotame');
+    expect(formFromDraft({}).goingLabel).toBe('');
+    expect(formFromDraft({ goingLabel: 7 }).goingLabel).toBe('');
+  });
+
+  it('toUpdateBody manda goingLabel solo si cambió, y vacío lo vuelve null', () => {
+    const initial = formFromDetail(detail());
+    expect(toUpdateBody(initial, { ...initial })).toEqual({});
+    expect(toUpdateBody(initial, { ...initial, goingLabel: 'Anotame' })).toEqual({
+      goingLabel: 'Anotame',
+    });
+    // Solo espacios es lo mismo que nada: no hay cambio.
+    expect(toUpdateBody(initial, { ...initial, goingLabel: '   ' })).toEqual({});
+    const own = formFromDetail(detail({ goingLabel: 'Anotame' }));
+    expect(toUpdateBody(own, { ...own })).toEqual({});
+    expect(toUpdateBody(own, { ...own, goingLabel: '' })).toEqual({ goingLabel: null });
+    expect(toUpdateBody(own, { ...own, goingLabel: ' Anotame ' })).toEqual({});
+  });
+
+  it('el paso 2 avisa si el texto pasa de 40 letras (con 40 está bien) y no bloquea con reserva', () => {
+    expect(stepErrors(filled({ goingLabel: 'a'.repeat(40) }), 2, CTX)).toEqual([]);
+    expect(stepErrors(filled({ goingLabel: 'a'.repeat(41) }), 2, CTX)).toEqual([
+      ENCUENTROS_ADMIN_COPY.errors.goingLabel,
+    ]);
+    expect(
+      stepErrors(filled({ mode: 'reservable', scheduleId: 77, goingLabel: 'a'.repeat(41) }), 2, CTX)
+    ).toEqual([]);
+  });
+
+  it('previewInputs lleva el texto recortado o null', () => {
+    expect(previewInputs(filled({ goingLabel: ' Sumame a la lista ' }), CTX).goingLabel).toBe(
+      'Sumame a la lista'
+    );
+    expect(previewInputs(filled(), CTX).goingLabel).toBeNull();
+    expect(previewInputs(filled({ goingLabel: '  ' }), CTX).goingLabel).toBeNull();
+  });
+
+  it('el campo del paso "Cómo se anotan" va en Asisto, con el mismo tope que el texto del enlace (lectura del .vue)', () => {
+    const source = readFileSync(
+      fileURLToPath(
+        new URL('../../components/comunidad/wizard/WizardStepComo.vue', import.meta.url)
+      ),
+      'utf8'
+    );
+    const template = source
+      .slice(0, source.indexOf('<script'))
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\s+/g, ' ');
+    // El campo está después de abrir el bloque Asisto y antes del selector de horario (Reservable).
+    const asisto = template.slice(
+      template.indexOf(`v-if="form.mode === 'asisto'"`),
+      template.indexOf('COPY.signup.schedule')
+    );
+    expect(asisto).toContain(':model-value="form.goingLabel"');
+    expect(asisto).toContain(':label="COPY.signup.goingLabel"');
+    expect(asisto).toContain(':placeholder="COPY.signup.goingLabelPlaceholder"');
+    expect(asisto).toContain(':hint="COPY.signup.goingLabelHelp"');
+    expect(asisto).toContain(':maxlength="LINK_LABEL_MAX"');
+    expect(asisto).toContain("emit('patch', { goingLabel: String(v ?? '') })");
+    const copy = ENCUENTROS_ADMIN_COPY.signup;
+    expect(copy.goingLabel).toBe('Texto del botón');
+    expect(copy.goingLabelPlaceholder).toBe('Quiero ir');
+    expect(copy.goingLabelHelp).toBe('Si lo dejás vacío dice «Quiero ir».');
+  });
+
+  it('la vista previa dibuja el texto propio o, vacío, "Quiero ir"; con el enlace en su lugar, el del enlace (lectura del .vue)', () => {
+    const source = readFileSync(
+      fileURLToPath(
+        new URL('../../components/comunidad/EncuentroCardPreview.vue', import.meta.url)
+      ),
+      'utf8'
+    );
+    expect(source).toContain('goingLabel?: string | null;');
+    expect(source).toContain('goingLabel: null,');
+    expect(source).toContain(
+      'replacesGoing ? linkLabel : goingLabel?.trim() || COPY.preview.attend'
+    );
   });
 });

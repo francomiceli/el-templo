@@ -56,6 +56,7 @@ export const WIZARD_STEPS: WizardStepInfo[] = COPY.wizard.steps.map((step, i) =>
 export type EncuentroCountry = 'AR' | 'ES';
 
 export const LINK_URL_MAX = 500;
+/** Tope del texto de un botón: el del enlace y el de anotarse (la API acepta hasta 40). */
 export const LINK_LABEL_MAX = 40;
 
 export interface WizardForm {
@@ -69,10 +70,12 @@ export interface WizardForm {
   /** Botón del enlace destacado (oscuro, como la card de arriba de Mi Templo). Apagado: claro. */
   linkPremium: boolean;
   /**
-   * El botón del enlace ocupa el lugar de "Voy": el alumno lo toca, se abre el enlace y queda anotado (suma el
-   * Aura). Solo vale con enlace y texto cargados y en un encuentro Asisto (`replacesGoingBlock`).
+   * El botón del enlace ocupa el lugar de "Quiero ir": el alumno lo toca, se abre el enlace y queda anotado (suma
+   * el Aura). Solo vale con enlace y texto cargados y en un encuentro Asisto (`replacesGoingBlock`).
    */
   linkReplacesGoing: boolean;
+  /** Texto del botón de anotarse ("" = "Quiero ir"). Solo cuenta en un encuentro Asisto. */
+  goingLabel: string;
   mode: EncuentroMode;
   /** Horario de Reservas (solo reservable). */
   scheduleId: number | null;
@@ -147,6 +150,7 @@ export function emptyWizardForm(initialDate?: string): WizardForm {
     linkLabel: '',
     linkPremium: false,
     linkReplacesGoing: false,
+    goingLabel: '',
     mode: 'asisto',
     scheduleId: null,
     scheduleDayOfWeek: null,
@@ -195,6 +199,7 @@ export function formFromDetail(detail: AdminEncuentroDetail): WizardForm {
     linkLabel: detail.linkLabel ?? '',
     linkPremium: detail.linkPremium,
     linkReplacesGoing: detail.linkReplacesGoing,
+    goingLabel: detail.goingLabel ?? '',
     mode: detail.mode,
     scheduleId: detail.scheduleId,
     scheduleDayOfWeek: detail.scheduleDayOfWeek,
@@ -550,11 +555,11 @@ export function effectiveLinkPremium(form: Pick<WizardForm, 'linkUrl' | 'linkPre
   return form.linkUrl.trim() !== '' && form.linkPremium;
 }
 
-/** Por qué no se puede reemplazar "Voy" por el botón del enlace: falta el enlace o el texto, o el encuentro es con reserva. */
+/** Por qué no se puede reemplazar "Quiero ir" por el botón del enlace: falta el enlace o el texto, o el encuentro es con reserva. */
 export type ReplacesGoingBlock = 'link' | 'reservable';
 
 /**
- * El botón del enlace solo puede ir en el lugar de "Voy" con un enlace https válido y un texto cargados, y en
+ * El botón del enlace solo puede ir en el lugar de "Quiero ir" con un enlace https válido y un texto cargados, y en
  * un encuentro Asisto (el de reserva se anota desde Reservas y la app no lo reemplaza). null = se puede.
  */
 export function replacesGoingBlock(
@@ -575,6 +580,14 @@ export function effectiveLinkReplacesGoing(
   form: Pick<WizardForm, 'linkUrl' | 'linkLabel' | 'mode' | 'linkReplacesGoing'>
 ): boolean {
   return form.linkReplacesGoing && replacesGoingBlock(form) === null;
+}
+
+/**
+ * Texto del botón de anotarse que se manda y se dibuja: el escrito (recortado) o null ("Quiero ir"). En un
+ * encuentro con reserva el botón es "Reservar", así que no cuenta (lo guardado nunca lo lleva).
+ */
+export function effectiveGoingLabel(form: Pick<WizardForm, 'goingLabel' | 'mode'>): string | null {
+  return form.mode === 'reservable' ? null : textOrNull(form.goingLabel);
 }
 
 export function hasLinkButton(form: Pick<WizardForm, 'linkUrl' | 'linkLabel'>): boolean {
@@ -644,16 +657,19 @@ export function stepErrors(form: WizardForm, step: number, ctx: WizardContext = 
     case 2:
       if (reservable) {
         if (form.scheduleId === null) errors.push(e.schedule);
-      } else if (form.hasCapacity) {
-        if (!validCapacity(form)) errors.push(e.capacity);
-        else if (
-          ctx.editing &&
-          ctx.goingCount !== undefined &&
-          form.capacity !== null &&
-          form.capacity < ctx.goingCount
-        ) {
-          errors.push(COPY.capacityTooLow(ctx.goingCount));
+      } else {
+        if (form.hasCapacity) {
+          if (!validCapacity(form)) errors.push(e.capacity);
+          else if (
+            ctx.editing &&
+            ctx.goingCount !== undefined &&
+            form.capacity !== null &&
+            form.capacity < ctx.goingCount
+          ) {
+            errors.push(COPY.capacityTooLow(ctx.goingCount));
+          }
         }
+        if (form.goingLabel.trim().length > LINK_LABEL_MAX) errors.push(e.goingLabel);
       }
       break;
     case 3:
@@ -779,6 +795,7 @@ export function toCreateBody(form: WizardForm, ctx: WizardContext = {}): CreateE
     linkLabel: textOrNull(form.linkLabel),
     linkPremium: effectiveLinkPremium(form),
     linkReplacesGoing: effectiveLinkReplacesGoing(form),
+    goingLabel: effectiveGoingLabel(form),
     mode: form.mode,
     scheduleId: reservable ? form.scheduleId : null,
     capacity: effectiveCapacity(form),
@@ -847,6 +864,9 @@ export function toUpdateBody(initial: WizardForm, form: WizardForm): UpdateEncue
   }
   if (effectiveLinkReplacesGoing(form) !== effectiveLinkReplacesGoing(initial)) {
     body.linkReplacesGoing = effectiveLinkReplacesGoing(form);
+  }
+  if (effectiveGoingLabel(form) !== effectiveGoingLabel(initial)) {
+    body.goingLabel = effectiveGoingLabel(form);
   }
 
   const newDate = form.dates[0];
@@ -953,6 +973,7 @@ export function formFromDraft(raw: unknown, today?: string): WizardForm {
     linkLabel: asString(src.linkLabel, base.linkLabel),
     linkPremium: asBoolean(src.linkPremium, base.linkPremium),
     linkReplacesGoing: asBoolean(src.linkReplacesGoing, base.linkReplacesGoing),
+    goingLabel: asString(src.goingLabel, base.goingLabel),
     mode: oneOf<EncuentroMode>(['asisto', 'reservable'])(src.mode, base.mode),
     scheduleId: asIntOrNull(src.scheduleId, base.scheduleId),
     scheduleDayOfWeek: asIntOrNull(src.scheduleDayOfWeek, base.scheduleDayOfWeek),
@@ -1063,17 +1084,19 @@ export interface PreviewInputs {
    */
   auraBackdrop: number | null;
   /**
-   * Texto del botón del enlace externo que el alumno ve, ya anotado, en el lugar de "Voy" (espejo de
+   * Texto del botón del enlace externo que el alumno ve, ya anotado, en el lugar de "Quiero ir" (espejo de
    * `goingLinkButton` de la app), o null si el encuentro no tiene un enlace https válido.
    */
   linkLabel: string | null;
   /** Ese botón va destacado (oscuro) o claro. */
   linkPremium: boolean;
   /**
-   * El botón del enlace ya ocupa el lugar de "Voy" (con la ficha de Aura), antes de anotarse (espejo de
+   * El botón del enlace ya ocupa el lugar de "Quiero ir" (con la ficha de Aura), antes de anotarse (espejo de
    * `replacesGoingLinkButton` de la app). Solo con `linkLabel` no nulo.
    */
   linkReplacesGoing: boolean;
+  /** Texto propio del botón de anotarse, o null: la vista previa dibuja "Quiero ir". Solo en Asisto. */
+  goingLabel: string | null;
 }
 
 /** El botón del enlace solo se dibuja con un enlace cargado y válido (https), igual que en la app. */
@@ -1102,6 +1125,7 @@ export function previewInputs(form: WizardForm, ctx: WizardContext = {}): Previe
     linkLabel: previewLinkLabel(form),
     linkPremium: effectiveLinkPremium(form),
     linkReplacesGoing: effectiveLinkReplacesGoing(form),
+    goingLabel: effectiveGoingLabel(form),
   };
 }
 

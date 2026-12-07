@@ -52,7 +52,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     upcomingTitle: 'Próximos 30 días',
     cancelledTag: 'Cancelada',
     ownAttendees: 'Esta fecha tiene sus propios anotados.',
-    cancelNotice: 'Al cancelar se avisa a quienes pusieron "Voy".',
+    cancelNotice: 'Al cancelar se avisa a quienes están en lista.',
     readOnly: 'Solo gerencia crea y edita encuentros.',
     goingCounterLabel: 'anotados',
   },
@@ -120,13 +120,13 @@ export const ENCUENTROS_ADMIN_COPY = {
     whatToBringPlaceholder: 'Ej: agua, zapatillas con agarre y abrigo liviano',
     linkToggle: 'Agregar un botón con un enlace',
     linkToggleHelp:
-      'Por ejemplo, para comprar entradas. Aparece en el lugar del botón "Voy", en la tarjeta y en la página del encuentro, cuando el alumno ya se anotó (o desde el principio, con «Reemplazar «Voy» por este botón»).',
+      'Por ejemplo, para comprar entradas. Aparece en el lugar del botón "Quiero ir", en la tarjeta y en la página del encuentro, cuando el alumno ya se anotó (o desde el principio, con «Reemplazar «Quiero ir» por este botón»).',
     linkPremiumToggle: 'Botón destacado',
     linkPremiumHelp:
       'Se ve oscuro, como la tarjeta de arriba de Mi Templo. Apagado se ve claro, con el borde terracota.',
-    linkReplacesToggle: 'Reemplazar «Voy» por este botón',
+    linkReplacesToggle: 'Reemplazar «Quiero ir» por este botón',
     linkReplacesHelp:
-      'El alumno lo toca para abrir el enlace y queda anotado: suma el Aura como con «Voy».',
+      'El alumno lo toca para abrir el enlace y queda anotado: suma el Aura como con «Quiero ir».',
     linkReplacesNeedsLink: 'Cargá el enlace y el texto del botón para usarla.',
     linkReplacesReservable:
       'No se usa en los encuentros con reserva: ahí el alumno se anota desde Reservas.',
@@ -143,7 +143,7 @@ export const ENCUENTROS_ADMIN_COPY = {
 
   // Paso 2
   signup: {
-    asistoTitle: 'Con "Voy"',
+    asistoTitle: 'Con "Quiero ir"',
     asistoHelp: 'Un toque. Sirve para saber quién quiere venir y que los demás lo vean.',
     asistoIcon: 'front_hand',
     reservableTitle: 'Reservable',
@@ -152,19 +152,22 @@ export const ENCUENTROS_ADMIN_COPY = {
     hasCapacity: 'Tiene cupo',
     noCapacityHelp: 'Sin cupo: se anota quien quiera.',
     showGoingCount: 'Mostrar cuántos van',
-    showGoingCountHelp: 'Si lo apagás, los alumnos ven las caras y «irán», sin el número.',
+    showGoingCountHelp: 'Si lo apagás, los alumnos ven las caras y «en lista», sin el número.',
+    goingLabel: 'Texto del botón',
+    goingLabelPlaceholder: 'Quiero ir',
+    goingLabelHelp: 'Si lo dejás vacío dice «Quiero ir».',
     capacity: 'Lugares',
     capacityHelp:
       'Cuando se llena, los siguientes quedan en lista de espera y entran solos si alguien se baja.',
     auraTitle: 'Aura por anotarse',
     auraMinusAria: 'Restar un punto de Aura',
     auraPlusAria: 'Sumar un punto de Aura',
-    auraHelpOn: 'Se suma al tocar "Voy" y se retira si se da de baja. No se toma asistencia.',
+    auraHelpOn: 'Se suma al tocar "Quiero ir" y se retira si se da de baja. No se toma asistencia.',
     auraHelpOff: 'Este encuentro no da Aura.',
     schedule: 'Horario de Reservas',
     reservableNote:
       'El botón del alumno dice "Reservar" y lo lleva a Reservas. Pide plan o pase, y el cupo, la lista de espera, la asistencia y el Aura son los de ese horario. "Quiénes van" sale de las reservas.',
-    sundayNote: 'Reservas no abre los domingos. Elegí otro día o hacelo con "Voy".',
+    sundayNote: 'Reservas no abre los domingos. Elegí otro día o hacelo con "Quiero ir".',
     schedulesLoadError: 'No pudimos cargar los horarios de Reservas.',
   },
 
@@ -316,7 +319,7 @@ export const ENCUENTROS_ADMIN_COPY = {
           ? `El día anterior a la fecha, a las ${time}`
           : `${dateLong} a las ${time}`;
       },
-      audience: 'Quienes pusieron "Voy"',
+      audience: 'Quienes están en lista',
     },
   },
   autoNotices: {
@@ -326,7 +329,7 @@ export const ENCUENTROS_ADMIN_COPY = {
         : `Al publicar, a los alumnos de todas las sedes de ${country}`;
     },
     onPublishMany: ' (un solo aviso para todas las fechas)',
-    reminder: 'El día anterior, a quienes pusieron "Voy"',
+    reminder: 'El día anterior, a quienes están en lista',
     reminderReservable: 'Recordatorio: lo manda Reservas, no se duplica',
     change:
       'Si cambia la fecha, la hora o el lugar, o si se cancela: a quienes se anotaron a esa fecha',
@@ -341,9 +344,9 @@ export const ENCUENTROS_ADMIN_COPY = {
     kicker: 'Próximo encuentro',
     noTitle: 'Nombre del encuentro',
     noDate: 'Falta la fecha',
-    attend: 'Voy',
+    attend: 'Quiero ir',
     seeAllInfo: 'Ver toda la información',
-    linkNote: 'Cuando el alumno se anota, en el lugar de "Voy" aparece este botón:',
+    linkNote: 'Cuando el alumno se anota, en el lugar de "Quiero ir" aparece este botón:',
   },
 
   // Navegación
@@ -410,6 +413,7 @@ export const ENCUENTROS_ADMIN_COPY = {
     capacity: 'El cupo tiene que ser de al menos 1.',
     linkUrl: 'El enlace tiene que ser una dirección que empiece con https://',
     linkLabel: 'El texto del botón puede tener hasta 40 letras.',
+    goingLabel: 'El texto del botón de anotarse puede tener hasta 40 letras.',
     photo: 'Subí una foto o elegí un dibujo.',
     /** Un texto propio de aviso que se pasa del máximo (bloquea publicar y guardar hasta acortarlo). */
     pushTitle(label: string, max: number): string {
@@ -481,8 +485,8 @@ export const ENCUENTROS_ADMIN_COPY = {
       n <= 0
         ? 'Nadie se anotó todavía, así que no se avisa a nadie.'
         : n === 1
-          ? 'Se avisa a quien puso "Voy".'
-          : `Se avisa a los ${n} que pusieron "Voy".`;
+          ? 'Se avisa a quien está en lista.'
+          : `Se avisa a los ${n} que están en lista.`;
     return hasGroup ? `${first} Las otras fechas siguen en pie.` : first;
   },
 

@@ -97,6 +97,24 @@
 
       <hr class="enc-sep" />
 
+      <!-- El texto del botón de anotarse (por fecha, también al editar). Con reserva el botón es "Reservar". -->
+      <div class="enc-block">
+        <q-input
+          :model-value="form.goingLabel"
+          :label="COPY.signup.goingLabel"
+          :placeholder="COPY.signup.goingLabelPlaceholder"
+          :hint="COPY.signup.goingLabelHelp"
+          :maxlength="LINK_LABEL_MAX"
+          counter
+          dense
+          outlined
+          class="enc-wide"
+          @update:model-value="(v) => emit('patch', { goingLabel: String(v ?? '') })"
+        />
+      </div>
+
+      <hr class="enc-sep" />
+
       <div class="enc-block">
         <span class="enc-body-strong">{{ COPY.signup.auraTitle }}</span>
         <div class="enc-aura">
@@ -181,6 +199,7 @@ import type { ReservableSchedule } from 'src/types/encuentros';
 import {
   AURA_MAX,
   AURA_MIN,
+  LINK_LABEL_MAX,
   MAX_CAPACITY,
   clampAura,
   displayTime,

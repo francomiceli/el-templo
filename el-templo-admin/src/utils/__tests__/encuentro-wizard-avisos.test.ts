@@ -56,6 +56,7 @@ function detail(over: Partial<AdminEncuentroDetail> = {}): AdminEncuentroDetail 
     linkLabel: null,
     linkPremium: false,
     linkReplacesGoing: false,
+    goingLabel: null,
     showGoingCount: true,
     coverKind: 'dibujo',
     coverKey: 'luces',
