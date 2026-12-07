@@ -28,6 +28,11 @@ import type {
   SubscriptionScheduleChangeEntry,
 } from 'src/types/subscription';
 
+/** Respuesta de compensar días: la sub + corrimiento de la renovación programada (si hubo). */
+export type CompensateDaysResult = SubscriptionDetail & {
+  scheduledRenewalShifts?: Array<{ subscriptionId: number; newStartDate: string }>;
+};
+
 export function useSubscriptionsApi() {
   const loading = ref(false);
   const error = ref<string | null>(null);
@@ -479,11 +484,11 @@ export function useSubscriptionsApi() {
   async function compensateDays(
     subscriptionId: number,
     input: { fromDate: string; toDate: string; reason: string }
-  ): Promise<SubscriptionDetail> {
+  ): Promise<CompensateDaysResult> {
     loading.value = true;
     error.value = null;
     try {
-      const { data } = await api.post<SubscriptionDetail>(
+      const { data } = await api.post<CompensateDaysResult>(
         `/admin/subscriptions/subscriptions/${subscriptionId}/compensate-days`,
         input
       );

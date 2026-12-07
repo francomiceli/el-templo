@@ -652,6 +652,10 @@
           <div class="text-body2 q-mb-md">
             El tiempo pausado se extendera en la fecha de vencimiento cuando se reanude.
           </div>
+          <div v-if="presencialScheduledSub" class="text-caption text-grey-8 q-mb-md">
+            <q-icon name="event_repeat" size="xs" class="q-mr-xs" />
+            Tiene una renovación programada: se corre sola al nuevo vencimiento.
+          </div>
           <q-banner dense rounded class="bg-warning text-white q-mb-md">
             <template #avatar>
               <q-icon name="warning" />
@@ -737,6 +741,10 @@
             outlined
             :rules="[(v) => !!v?.trim() || 'El motivo es obligatorio']"
           />
+          <div v-if="presencialScheduledSub" class="text-caption text-grey-8 q-mt-sm">
+            <q-icon name="event_repeat" size="xs" class="q-mr-xs" />
+            Tiene una renovación programada: se corre sola al nuevo vencimiento.
+          </div>
           <q-banner v-if="compensatePreview" dense rounded class="bg-blue-1 text-blue-10 q-mt-sm">
             <template #avatar>
               <q-icon name="more_time" />
@@ -1737,22 +1745,26 @@ async function executeCompensate() {
   if (!sub || !compensateFromInput.value || !compensateToInput.value) return;
   actionLoading.value = true;
   try {
-    await subsApi.compensateDays(sub.id, {
+    const result = await subsApi.compensateDays(sub.id, {
       fromDate: compensateFromInput.value,
       toDate: compensateToInput.value,
       reason: compensateReasonInput.value.trim(),
     });
     const days = compensatePreview.value?.days ?? 0;
+    const renewalShift = result.scheduledRenewalShifts?.[0];
     $q.notify({
       type: 'positive',
-      message: `Se acreditaron ${days} ${days === 1 ? 'día' : 'días'} al vencimiento`,
+      message:
+        `Se acreditaron ${days} ${days === 1 ? 'día' : 'días'} al vencimiento` +
+        (renewalShift
+          ? `. La renovación programada ahora empieza el ${formatDate(renewalShift.newStartDate)}.`
+          : ''),
     });
     emit('subscription-changed');
     refreshAll();
     showCompensateDialog.value = false;
   } catch (err: unknown) {
-    // Los 400 traen mensajes accionables (asistencias en rango, renovación
-    // programada) — se muestran tal cual en vez de un genérico.
+    // Los 400 traen mensajes accionables (p. ej. asistencias en rango) — se muestran tal cual en vez de un genérico.
     const message = extractError(err, 'Error compensando días');
     if (isExpectedClientError(err)) {
       log.warn('Compensate days rejected by server', { error: message });
