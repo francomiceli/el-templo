@@ -28,6 +28,7 @@ import type {
   FrequencyAnalytics,
   TrialFunnelAnalytics,
   ClassRatingsAnalytics,
+  CommunityAnalytics,
   ReferralAbResults,
   EspecialesReport,
 } from 'src/types/analytics';
@@ -372,6 +373,22 @@ export function useAnalyticsApi() {
     }
   }
 
+  async function getCommunity(filters: AnalyticsFilters = {}): Promise<CommunityAnalytics> {
+    loading.value = true;
+    error.value = null;
+    try {
+      const { data } = await api.get<CommunityAnalytics>('/admin/analytics/community', {
+        params: buildParams(filters),
+      });
+      return data;
+    } catch (err: unknown) {
+      error.value = extractError(err, 'Error cargando comunidad');
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  }
+
   async function getClassRatings(filters: AnalyticsFilters = {}): Promise<ClassRatingsAnalytics> {
     loading.value = true;
     error.value = null;
@@ -470,6 +487,7 @@ export function useAnalyticsApi() {
     getFrequency,
     getTrialFunnel,
     getClassRatings,
+    getCommunity,
     getReferralAbResults,
     getEspecialesReport,
     exportEspeciales,

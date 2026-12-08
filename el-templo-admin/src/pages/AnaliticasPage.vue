@@ -263,6 +263,7 @@
            (REFERRAL_AB_RESULTS_ROLES excluye al admin_sede, 403). -->
       <q-tab v-if="!branchScoped" name="referidos-ab" label="Invitaciones A/B" icon="science" />
       <q-tab name="especiales" label="Especiales" icon="auto_awesome" />
+      <q-tab name="comunidad" label="Comunidad" icon="diversity_3" />
     </q-tabs>
 
     <q-tab-panels v-model="activeTab" animated>
@@ -278,6 +279,11 @@
           :renewal="renewalData"
           :loading="loadingRetencionGestion"
         />
+      </q-tab-panel>
+
+      <!-- Comunidad — participación, Aura, encuentros y Ágora -->
+      <q-tab-panel name="comunidad">
+        <ComunidadTab :data="communityData" :loading="loadingComunidad" :error="errorComunidad" />
       </q-tab-panel>
 
       <!-- Asistencia — Frecuencia (Phase 132, D-04) -->
@@ -417,6 +423,7 @@ import FrecuenciaTab from 'src/components/analytics/FrecuenciaTab.vue';
 import IngresosTab from 'src/components/analytics/IngresosTab.vue';
 import ReferidosAbTab from 'src/components/analytics/ReferidosAbTab.vue';
 import EspecialesTab from 'src/components/analytics/EspecialesTab.vue';
+import ComunidadTab from 'src/components/analytics/ComunidadTab.vue';
 import type {
   KpiStats,
   MemberAnalytics,
@@ -433,6 +440,7 @@ import type {
   LtvAnalytics,
   ReferralAbResults,
   EspecialesReport,
+  CommunityAnalytics,
 } from 'src/types/analytics';
 import type { BranchOption } from 'src/types/member';
 import type { ProgramAnalytics } from 'src/types/program';
@@ -690,6 +698,9 @@ const ltvData = ref<LtvAnalytics | null>(null);
 const loadingTrialFunnel = ref(false);
 const loadingRetencionGestion = ref(false);
 const loadingFrecuencia = ref(false);
+const communityData = ref<CommunityAnalytics | null>(null);
+const loadingComunidad = ref(false);
+const errorComunidad = ref(false);
 const loadingIngresos = ref(false);
 
 // Clases — puntuación de clase (tab)
@@ -907,6 +918,21 @@ async function fetchFrecuencia() {
   }
 }
 
+async function fetchComunidad() {
+  loadingComunidad.value = true;
+  errorComunidad.value = false;
+  try {
+    communityData.value = await analyticsApi.getCommunity(currentFilters.value);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Error desconocido';
+    log.error('Error fetching community analytics', { error: message });
+    communityData.value = null;
+    errorComunidad.value = true;
+  } finally {
+    loadingComunidad.value = false;
+  }
+}
+
 async function fetchIngresos() {
   loadingIngresos.value = true;
   try {
@@ -997,6 +1023,9 @@ async function fetchTabData() {
       break;
     case 'especiales':
       await fetchEspeciales();
+      break;
+    case 'comunidad':
+      await fetchComunidad();
       break;
   }
 }

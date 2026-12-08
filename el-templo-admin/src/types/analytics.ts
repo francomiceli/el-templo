@@ -870,3 +870,58 @@ export interface EspecialesReport {
   kpis: EspecialReportKpis;
   rows: EspecialActivityRow[];
 }
+
+/**
+ * GET /admin/analytics/community — pestaña "Comunidad". Solo números agregados
+ * y títulos de encuentros (nunca nombres ni ids de alumnos).
+ */
+export interface CommunityParticipation {
+  activeMembers: number;
+  appearing: number;
+  hidden: number;
+  minors: number;
+  consentPending: number;
+  photosApproved: number;
+  photosPending: number;
+}
+
+export interface CommunityAuraWeek {
+  /** Lunes de la semana, YYYY-MM-DD. */
+  weekStart: string;
+  studentGifts: number;
+  coachGifts: number;
+  grants: number;
+  grantsAura: number;
+  givers: number;
+  receivers: number;
+}
+
+export interface CommunityAuraTotals {
+  studentGifts: number;
+  coachGifts: number;
+  grants: number;
+  grantsAura: number;
+  givers: number;
+  receivers: number;
+}
+
+export interface CommunityEncuentroRow {
+  title: string;
+  date: string;
+  cancelled: boolean;
+  going: number;
+  waiting: number;
+  left: number;
+  capacity: number | null;
+}
+
+export interface CommunityAnalytics {
+  participation: CommunityParticipation;
+  aura: { weeks: CommunityAuraWeek[]; totals: CommunityAuraTotals };
+  encuentros: CommunityEncuentroRow[];
+  agora: {
+    visitedLast7Days: number;
+    visitedLast30Days: number;
+    listOpeners: number;
+  };
+}
