@@ -6,7 +6,8 @@
  *     alimenta SlotDetailDialog del admin) -> en cada elemento de `bookings`.
  *
  * No nulo SOLO para un invitado que todavía no compró: invitación `active` sin `converted_at`
- * y `users.status = 'prueba'`. Nulo para un socio común, para un invitado que ya compró
+ * y `users.status = 'prueba'` (o 'inactivo' con la suscripción de accesos `active`, auditoría
+ * 2026-12-08). Nulo para un socio común, para un invitado que ya compró
  * (convirtió o ya no está en prueba) y para una invitación anulada. Si hay más de una
  * invitación, vale la más reciente. Todo por `app.inject` (la serialización descarta lo que el
  * schema de respuesta no declara).
@@ -116,7 +117,7 @@ describe("Etiqueta de invitado en el roster de una clase", () => {
 
   async function setUserStatus(
     userId: number,
-    status: "prueba" | "activo",
+    status: "prueba" | "activo" | "inactivo",
   ): Promise<void> {
     await app.db
       .update(schema.users)
@@ -175,6 +176,39 @@ describe("Etiqueta de invitado en el roster de una clase", () => {
         expect(tags.has(id), `alumno ${id} está en el roster`).toBe(true);
         expect(tags.get(id), `alumno ${id}`).toBeNull();
       }
+    }
+  });
+
+  it("invitado con la cuenta «inactiva» y los accesos vigentes lleva la marca; con los accesos vencidos, no (auditoría 2026-12-08, fila 2)", async () => {
+    const vigente = await createInvitedUser(ctx, env, inviterId, {
+      budget: 3,
+      remaining: 2,
+    });
+    const vencido = await createInvitedUser(ctx, env, inviterId, {
+      budget: 3,
+      remaining: 2,
+    });
+    for (const id of [vigente.userId, vencido.userId]) {
+      await setUserStatus(id, "inactivo");
+      await book(id);
+    }
+    await app.db
+      .update(schema.subscriptions)
+      .set({ status: "expired" })
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, ctx.tenant),
+          eq(schema.subscriptions.id, vencido.subscriptionId),
+        ),
+      );
+
+    for (const tags of [await attendanceTags(), await detailTags()]) {
+      expect(tags.get(vigente.userId)).toEqual({
+        accessesUsed: 1,
+        accessesBudget: 3,
+      });
+      expect(tags.has(vencido.userId)).toBe(true);
+      expect(tags.get(vencido.userId)).toBeNull();
     }
   });
 
