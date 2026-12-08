@@ -5,6 +5,7 @@
 //        SÍ es el inicio de "nuevo"; "Tu camino" no cambia
 //   N2   auditoría 2026-12-08 (fila 4): compró y la membresía empieza después → "día 1 · 1.ª clase"
 //   P1-P3  auditoría 2026-12-08 (fila 3): alumno que nunca empezó → "prueba"; cuenta del equipo → sin grupo
+//   T4   auditoría 2026-12-08 (fila 9): el aniversario no sale a quien nunca vino ni vuelve tras 30 días o más
 //   W1-W4  auditoría 2026-12-08 (fila 6): anotada por Wellhub sin inicio → "día 1 · 1.ª clase"
 //   D    plan de prueba → no es "nuevo"
 //   C2/C3/C4  hotfix 2026-12-08: paga importada con $0 y "Precio Zero" SÍ son el inicio (C4: la
@@ -619,6 +620,32 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
 
     const view = await build([entry(t, { createdAt })]);
     expect(membersOf(view, "celebrar").get(t)).toMatch(/^🎉 1 año en /);
+  });
+
+  it("T4 (auditoría 2026-12-08, fila 9): el mismo aniversario no sale a quien nunca vino ni a quien vuelve tras 30 días o más", async () => {
+    const [y, m, d] = addDays(C, -2).split("-");
+    const day = m === "02" && d === "29" ? "28" : d;
+    const createdAt = `${Number(y) - 1}-${m}-${day}T12:00:00.000Z`;
+    const nuncaVino = await insertMember();
+    const ausente = await insertMember();
+    const viene = await insertMember();
+    for (const id of [nuncaVino, ausente, viene]) {
+      await subscribe(id, addDays(C, -400));
+    }
+    await attend(ausente, addDays(C, -30));
+    await attend(viene, addDays(C, -29));
+
+    const celebrar = membersOf(
+      await build([
+        entry(nuncaVino, { createdAt }),
+        entry(ausente, { createdAt }),
+        entry(viene, { createdAt }),
+      ]),
+      "celebrar",
+    );
+    expect(celebrar.has(nuncaVino)).toBe(false);
+    expect(celebrar.has(ausente)).toBe(false);
+    expect(celebrar.get(viene)).toMatch(/^🎉 1 año en /);
   });
 
   // ─── "Vuelve tras ausencia" (D-09) ────────────────────────────────────────

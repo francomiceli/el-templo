@@ -226,4 +226,50 @@ describe("invariantes de la lista del profe (grilla combinatoria)", () => {
     );
     expect(bad).toEqual([]);
   });
+
+  it("I-6: nadie que nunca vino o vuelve tras 30 días o más sin venir tiene aniversario; con menos de 30 días sí hay quien lo tiene", () => {
+    const bad = violations(
+      (c) => c.prevAgo === null || c.prevAgo >= 30,
+      (r) => !detailOf(r, "celebrar").includes("🎉"),
+    );
+    expect(bad).toEqual([]);
+
+    // Que no pase en vacío: con ausencia menor a 30 días el aniversario existe en la grilla.
+    const conAniversario = RESULTS.filter(
+      (r) =>
+        r.combo.prevAgo !== null &&
+        r.combo.prevAgo < 30 &&
+        detailOf(r, "celebrar").includes("🎉"),
+    );
+    expect(conAniversario.length).toBeGreaterThan(0);
+  });
+
+  it("I-7: quien queda sin ningún grupo no es de prueba, empezó hace 30 días o más (o es una cuenta del equipo sin inicio), no cumple años y vino hace menos de 14 días, nunca vino o su última clase es anterior a su inicio", () => {
+    const bad = violations(
+      () => true,
+      (r) => {
+        if (r.groups.size > 0) return true;
+        const c = r.combo;
+        const noEsDePrueba =
+          !c.isTrial &&
+          !c.invitation &&
+          !(c.startAgo === null && c.isMemberRole);
+        const inicioViejo =
+          c.startAgo === null ? !c.isMemberRole : c.startAgo >= 30;
+        const vinoHaceMenosDe14 = c.prevAgo === null || c.prevAgo < 14;
+        // Una clase anterior al inicio era la de prueba: no cuenta como ausencia.
+        const claseAnteriorAlInicio =
+          c.prevAgo !== null && c.startAgo !== null && c.prevAgo > c.startAgo;
+        return (
+          noEsDePrueba &&
+          inicioViejo &&
+          !c.birthdayToday &&
+          (vinoHaceMenosDe14 || claseAnteriorAlInicio)
+        );
+      },
+    );
+    expect(bad).toEqual([]);
+    // Que no pase en vacío: hay combinaciones sin ningún grupo.
+    expect(RESULTS.some((r) => r.groups.size === 0)).toBe(true);
+  });
 });

@@ -18,6 +18,7 @@ import {
   resolveGymName,
 } from "../../src/modules/accionables/texts";
 import {
+  ANIVERSARIO_MAX_AUSENCIA_DAYS,
   ageOn,
   celebrarDetail,
   classifyAccionables,
@@ -349,13 +350,49 @@ describe("celebrar (D-10)", () => {
     expect(celebrarDetail(f, CTX)).toBeNull();
   });
 
-  it("sin asistencia anterior la ventana arranca en el alta", () => {
+  it("auditoría 2026-12-08 (fila 9): sin asistencia anterior (nunca vino) no hay aniversario", () => {
     expect(
       celebrarDetail(
         facts({ createdAt: "2026-03-15", firstStartDate: "2026-03-15" }),
         CTX,
       ),
+    ).toBeNull();
+  });
+
+  it("auditoría 2026-12-08 (fila 9): con una clase anterior de hace menos de 30 días el aniversario sale; con 30 o más, no", () => {
+    const base = { createdAt: "2026-03-15", firstStartDate: "2026-03-15" };
+    // CTX es 2026-06-15: 29 días antes = 2026-05-17; 30 días antes = 2026-05-16.
+    expect(
+      celebrarDetail(
+        facts({ ...base, previousAttendanceDate: "2026-05-17" }),
+        CTX,
+      ),
     ).toBe("🎉 3 meses en El Templo");
+    expect(
+      celebrarDetail(
+        facts({ ...base, previousAttendanceDate: "2026-05-16" }),
+        CTX,
+      ),
+    ).toBeNull();
+    expect(ANIVERSARIO_MAX_AUSENCIA_DAYS).toBe(30);
+  });
+
+  it("auditoría 2026-12-08 (fila 9): el cumpleaños no depende de la ausencia", () => {
+    expect(
+      celebrarDetail(
+        facts({ dateOfBirth: "1992-06-15", previousAttendanceDate: null }),
+        CTX,
+      ),
+    ).toBe("🎂 cumple 34 hoy");
+    expect(
+      celebrarDetail(
+        facts({
+          dateOfBirth: "1992-06-15",
+          previousAttendanceDate: "2025-01-01",
+        }),
+        CTX,
+      ),
+    ).toBe("🎂 cumple 34 hoy");
   });
 
   it("sin alta no hay aniversario", () => {
@@ -406,7 +443,10 @@ describe("celebrar (D-10)", () => {
   });
 
   it("el día 30 desde el inicio todavía no hay aniversario; el día 31 sí", () => {
-    const base = { createdAt: "2026-03-15" };
+    const base = {
+      createdAt: "2026-03-15",
+      previousAttendanceDate: "2026-06-10",
+    };
     expect(
       celebrarDetail(facts({ ...base, firstStartDate: "2026-05-17" }), CTX),
     ).toBeNull();

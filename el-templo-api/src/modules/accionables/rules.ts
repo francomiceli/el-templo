@@ -29,6 +29,12 @@
  *   (la arma `facts.ts`); "nuevo" sale igual que con una paga.
  * - Auditoría 2026-12-08 (fila 4): quien ya compró y cuya membresía empieza después de la clase sale en
  *   "nuevo" como "día 1 · 1.ª clase"; no es aniversario ni "vuelve".
+ * - Auditoría 2026-12-08 (fila 2): el invitado con la cuenta "inactiva" y los accesos vigentes también trae
+ *   su marca de invitación (`invitation-roster-tag.ts`); acá es `isTrialLike` como cualquier invitado.
+ * - Auditoría 2026-12-08 (fila 6): quien está anotado por Wellhub y no tiene inicio empieza el día de la
+ *   clase (`facts.ts`): "día 1 · 1.ª clase" en "nuevo".
+ * - Auditoría 2026-12-08 (fila 9): el aniversario ("🎉 N en <gimnasio>") sale solo a quien viene viniendo:
+ *   con una clase anterior de hace menos de 30 días (`ANIVERSARIO_MAX_AUSENCIA_DAYS`); el cumpleaños no cambia.
  * - 222.1 D-13 / DP-10: el dato de "nuevo" suma " · Tu camino 3/7 · último: ..." cuando el alumno
  *   es elegible a la tarjeta, la haya terminado o no (`comienzoReadCount !== null`); no cambia quién entra.
  */
@@ -57,6 +63,8 @@ const MS_PER_DAY = 86_400_000;
 export const NUEVO_DAYS = 30;
 /** Días sin venir para "Vuelve tras ausencia" (D-09). */
 const VUELVE_MIN_DAYS = 14;
+/** Días de ausencia a partir de los cuales ya no se muestra el aniversario ("viene viniendo", fila 9). */
+export const ANIVERSARIO_MAX_AUSENCIA_DAYS = 30;
 /** Largo de la ventana del registro del día, en días (DP-3). */
 export const CHECKIN_WINDOW_DAYS = 7;
 
@@ -248,6 +256,22 @@ export function pastFirstMonth(
   return daysBetween(f.firstStartDate, c.classDate) + 1 > NUEVO_DAYS;
 }
 
+/**
+ * Auditoría 2026-12-08 (fila 9): el aniversario es para quien viene viniendo: tiene una clase anterior y
+ * pasaron menos de `ANIVERSARIO_MAX_AUSENCIA_DAYS` días desde ella. Quien nunca vino o vuelve tras 30 días
+ * o más sin venir no lo ve (el aniversario no se arrastra a una vuelta tardía).
+ */
+function vieneViniendo(
+  f: AccionableMemberFacts,
+  c: AccionablesContext,
+): boolean {
+  if (f.previousAttendanceDate === null) return false;
+  return (
+    daysBetween(f.previousAttendanceDate, c.classDate) <
+    ANIVERSARIO_MAX_AUSENCIA_DAYS
+  );
+}
+
 /** Cumpleaños y/o aniversario; null = no entra. */
 export function celebrarDetail(
   f: AccionableMemberFacts,
@@ -260,7 +284,12 @@ export function celebrarDetail(
     parts.push(c.isClassToday ? `🎂 cumple ${age} hoy` : `🎂 cumple ${age}`);
   }
 
-  if (f.createdAt !== null && !isTrialLike(f) && pastFirstMonth(f, c)) {
+  if (
+    f.createdAt !== null &&
+    !isTrialLike(f) &&
+    pastFirstMonth(f, c) &&
+    vieneViniendo(f, c)
+  ) {
     const milestone = milestoneInWindow(
       f.createdAt,
       f.previousAttendanceDate ?? f.createdAt,
