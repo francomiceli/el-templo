@@ -806,6 +806,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         tiedWith: 0,
         above: null,
         branchName: await nombreDeSede(branchAr),
+        ref: null,
       });
 
       const deEspana = await pedir(yo.token, { sede: String(branchEs) });
@@ -888,6 +889,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         tiedWith: 0,
         above: { rank: 1, aura: 30 },
         branchName: null,
+        ref: expect.any(String),
       });
 
       const comoA = (await ver(a)).body;
@@ -903,6 +905,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         tiedWith: 1,
         above: null,
         branchName: null,
+        ref: expect.any(String),
       });
     });
 
@@ -1083,6 +1086,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
           tiedWith: 0,
           above: null,
           branchName: null,
+          ref: null,
         });
       }
     });
@@ -1126,6 +1130,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         // solo el número, nunca quién es.
         above: { rank: 8, aura: 30 },
         branchName: null,
+        ref: expect.any(String),
       });
 
       const comoUltimo = (await ver(ultimo)).body;
@@ -1137,6 +1142,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
         tiedWith: 0,
         above: { rank: 9, aura: 20 },
         branchName: null,
+        ref: expect.any(String),
       });
     });
 

@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   createTestApp,
   cleanAllTestData,
@@ -275,7 +275,12 @@ describe("Aura que da el gimnasio", () => {
     const grants = await app.db
       .select()
       .from(schema.auraGrants)
-      .where(tenantWhere(schema.auraGrants, GIFT_CTX));
+      .where(
+        and(
+          tenantWhere(schema.auraGrants, GIFT_CTX),
+          inArray(schema.auraGrants.userId, [a.id, inactivo.id]),
+        ),
+      );
     expect(grants).toHaveLength(0);
     expect(await ledgerSum(app, a.id)).toBe(0);
   });

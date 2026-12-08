@@ -1,4 +1,5 @@
 // deploy: 2026-10-13 — el push del fix de tests tras CI rojo tiene que redeployar la app.
+// deploy: los pushes cd11de6e0 y 000fe47a7 (Aura de El Templo, desglose del Olimpo, analiticas de Comunidad, foto, Oraculo, 1.10.1) murieron en CI por tests, este fuerza el build (paths-filter, 2026-12-08)
 /**
  * Formato único del código de invitación / de socio (Fase 194, LO-10).
  *

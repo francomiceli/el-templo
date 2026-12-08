@@ -3,6 +3,7 @@
 // deploy: Comunidad 2 (218-221) a staging, redeploy de la API tras CI rojo por tenancy en el test de la 0363 (paths-filter, 2026-12-02)
 // deploy: detalle del Olimpo 051 + regalo con clase (H18), redeploy de la API tras CI rojo por measure/measureName en olimpo-route (paths-filter, 2026-12-02)
 // deploy: Comunidad 2 a staging, 2º intento tras CI rojo por 2 tests (zona de España en admin-create, UUID con "42-" en avatares) (paths-filter, 2026-12-02)
+// deploy: los pushes cd11de6e0 y 000fe47a7 (Aura de El Templo, desglose del Olimpo, analiticas de Comunidad, foto, Oraculo, 1.10.1) murieron en CI por tests, este fuerza el build (paths-filter, 2026-12-08)
 // SP por venir al marcar el lead como Perdido (2026-11-24, caso Malvina
 // Lamenza).
 //

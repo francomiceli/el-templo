@@ -3,6 +3,7 @@
  * Contrato: `el-templo-api/src/modules/office/types.ts` (prefijo `/api/admin/office`).
  */
 // deploy: el primer push de Oficina murió en CI (tests), este fuerza el build del admin.
+// deploy: los pushes cd11de6e0 y 000fe47a7 (Aura de El Templo, desglose del Olimpo, analiticas de Comunidad, foto, Oraculo, 1.10.1) murieron en CI por tests, este fuerza el build (paths-filter, 2026-12-08)
 import { ref } from 'vue';
 import { api } from 'src/boot/axios';
 import { OFICINA_ROLES } from 'src/config/templo-config';
