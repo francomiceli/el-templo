@@ -268,6 +268,17 @@ describe('GuiaHomePage: portada de Oráculo (lectura del .vue)', () => {
     expect(STYLE).not.toContain('176px')
   })
 
+  it('el hub separa las tarjetas de los bordes (14 px) y entre sí (12 px), en columna que llena la pantalla', () => {
+    // Regresión de la 1.10.0: 222.1-11 borró la regla del hub y las tarjetas quedaron pegadas a los bordes.
+    expect(openingTag(TEMPLATE, 'class="guia-home__hub"')).toContain('<div')
+    const hub = bodyAfter(STYLE, '.guia-home__hub {')
+    expect(hub).toContain('display: flex')
+    expect(hub).toContain('flex-direction: column')
+    expect(hub).toContain('flex: 1 0 auto')
+    expect(hub).toContain('gap: 12px')
+    expect(hub).toContain('padding: 14px')
+  })
+
   it('DP-11: las tarjetas de hoy miden al menos 248 y el reparto no se mide desde JavaScript', () => {
     expect(STYLE).toContain('min-height: 248px')
     for (const forbidden of [

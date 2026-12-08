@@ -217,6 +217,16 @@ function abrirSeccion(section: ComienzoSection): void {
 // El hub crece para llenar la pantalla cuando sobra alto y nunca se achica por debajo de su contenido:
 // con poco alto la página scrollea con el scroll normal de `q-page` (DP-11). "Tus músculos" se queda con lo que
 // sobra (flex 1 con base 0, al menos 248); la tarjeta "El método" mide lo que mide su índice.
+// El hub pone el margen de 14 px contra los bordes de la pantalla y los 12 px entre tarjetas: sin esta regla las
+// tarjetas quedan pegadas a los bordes y entre sí (se perdió en 222.1-11 y salió así en la 1.10.0).
+.guia-home__hub {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
 // `display: flex` en columna + `flex: 1 1 auto` en `__in` (DP-31): cuando el alto de la tarjeta sale del
 // mínimo (248) y no de un alto definido, `height: 100%` no se resuelve y el botón dejaría de quedar
 // pegado abajo. Sin cambio de aspecto buscado.
