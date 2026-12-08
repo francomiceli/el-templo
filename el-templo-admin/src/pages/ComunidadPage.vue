@@ -25,7 +25,7 @@
       <q-tab
         v-if="canSeeRegalos"
         :name="COMUNIDAD_TABS.regalos"
-        label="Regalos de Aura"
+        label="Aura"
         icon="volunteer_activism"
       />
       <q-tab

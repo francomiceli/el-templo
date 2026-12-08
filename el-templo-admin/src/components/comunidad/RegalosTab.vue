@@ -1,10 +1,16 @@
-<!-- Pestaña Regalos de Aura de la página Comunidad (antes página propia, RegalosAuraPage). Fase 215, plan 23, Pantallas 6b y 6c del UI-SPEC, D-11, D-20, D-21).
+<!-- Pestaña Aura (antes "Regalos de Aura") de la página Comunidad (antes página propia, RegalosAuraPage). Fase 215, plan 23, Pantallas 6b y 6c del UI-SPEC, D-11, D-20, D-21).
      De arriba hacia abajo: el valor del regalo del profe (dueño y admin lo editan, admin_sede solo
      lo ve), la medición de las últimas 4 semanas, los filtros y la tabla con "Anular". El filtro de
      sede lo hace el servidor (admin_sede ve solo las suyas). Fecha y hora de la clase vienen ya en
      hora de la sede: se muestran tal cual, sin convertir de zona. -->
 <template>
   <div class="q-pt-md">
+    <!-- Aura que da el gimnasio: solo dueño y admin -->
+    <template v-if="canEditValue">
+      <DarAuraCard @granted="grantsHistory?.load()" />
+      <AuraGrantsHistory ref="grantsHistory" />
+    </template>
+
     <div class="text-body2 text-grey-8 q-mb-md">
       Los regalos que dieron los alumnos y los profes. Si alguno no corresponde, anulalo y se
       descuenta.
@@ -393,6 +399,8 @@ import { createLogger } from 'src/utils/logger';
 import { warnAfterSummary } from 'src/utils/regalos-por-profe';
 import { pad2, parseYmd, weekLabel } from 'src/utils/ymd';
 import RegalosPorProfeCard from 'src/components/comunidad/RegalosPorProfeCard.vue';
+import DarAuraCard from 'src/components/comunidad/DarAuraCard.vue';
+import AuraGrantsHistory from 'src/components/comunidad/AuraGrantsHistory.vue';
 
 const log = createLogger('RegalosTab');
 const $q = useQuasar();
@@ -421,6 +429,8 @@ const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const role = computed(() => authStore.user?.role);
 /** Dueño y admin editan el valor; admin_sede lo ve de solo lectura (el servidor también lo exige). */
 const canEditValue = computed(() => role.value === 'owner' || role.value === 'admin');
+/** Historial del Aura que da el gimnasio: la card "Dar Aura" lo refresca al terminar. */
+const grantsHistory = ref<InstanceType<typeof AuraGrantsHistory> | null>(null);
 const branchScoped = computed(() => isBranchScopedRole(role.value));
 
 // -- Ajustes (6c) --------------------------------------------------------------
