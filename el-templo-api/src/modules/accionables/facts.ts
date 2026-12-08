@@ -18,6 +18,8 @@
  *   con el inicio de siempre.
  * - Auditoría 2026-12-08 (fila 6): quien está anotado por Wellhub (`isWellhub`) y no tiene ningún inicio
  *   empieza el día de la clase, aunque todavía no haya hecho el check-in.
+ * - Auditoría 2026-12-08 (fila 3): `isMemberRole` (`users.role === 'member'`) distingue al alumno que
+ *   nunca empezó (va en "prueba") de una cuenta del equipo sin membresía (sin grupo).
  * - D-06 / DP-5 (Franco, opción A): la fecha de inicio es la MENOR entre la primera paga y la
  *   primera asistencia por Wellhub (`firstStartDateOf`, regla pura de `rules.ts`). Las clases
  *   desde el inicio son las asistencias en [inicio, día de la clase) menos las de una reserva
@@ -163,9 +165,10 @@ export async function loadPreviousAttendanceDates(
  *   2. primera paga y 3. primera asistencia Wellhub (`loadFirstStartDates`, en `member-start.ts`)
  *   4. primera membresía de cualquier tipo (`loadFirstMembershipDates`, en `member-start.ts`)
  *   5. reservas de prueba (`loadTrialBookingRows`, en `member-start.ts`)
- *   6. registro del día (solo si `includeCheckIns`)
- *   7. asistencias desde el inicio (`countClassesSinceStart`, solo si hay candidatos a "Nuevo")
- *   8. fecha de corte de El comienzo y 9. avance (`loadComienzoReadCounts`, solo si hay candidatos
+ *   6. rol de cada alumno (`users.role`)
+ *   7. registro del día (solo si `includeCheckIns`)
+ *   8. asistencias desde el inicio (`countClassesSinceStart`, solo si hay candidatos a "Nuevo")
+ *   9. fecha de corte de El comienzo y 10. avance (`loadComienzoReadCounts`, solo si hay candidatos
  *      a "Nuevo" por paga o Wellhub; 222.1 D-13)
  */
 export async function loadAccionableFacts(
@@ -188,6 +191,7 @@ export async function loadAccionableFacts(
     firstStart,
     firstMembership,
     trialRows,
+    roleRows,
     checkInDbRows,
   ] = await Promise.all([
     input.previousAttendance !== undefined
@@ -199,6 +203,16 @@ export async function loadAccionableFacts(
     loadFirstMembershipDates(db, ctx, memberIds),
     // D-05 / DP-7: reservas de prueba no canceladas, hasta el día de la clase.
     loadTrialBookingRows(db, ctx, memberIds, { through: classDate }),
+    // Auditoría 2026-12-08 (fila 3): el rol de cada uno (alumno o cuenta del equipo).
+    db
+      .select({ id: schema.users.id, role: schema.users.role })
+      .from(schema.users)
+      .where(
+        and(
+          tenantWhere(schema.users, ctx),
+          inArray(schema.users.id, memberIds),
+        ),
+      ),
     // D-07 / DP-3: registro del día de la ventana. D-04: sin permiso no se consulta.
     includeCheckIns
       ? db
@@ -247,6 +261,10 @@ export async function loadAccionableFacts(
   // "Tu camino" (222.1 D-13) sigue con el inicio de siempre (paga o Wellhub): no cambia para nadie.
   const comienzoStarts = inNuevoWindow(firstStart, classDate);
 
+  const memberRoleIds = new Set(
+    roleRows.filter((r) => r.role === "member").map((r) => r.id),
+  );
+
   // Reservas de prueba: por alumno, para `priorTrialCount` y para descontar clases (DP-5).
   const priorTrials = new Map<number, number>();
   const trialSlots = new Set<string>();
@@ -288,6 +306,7 @@ export async function loadAccionableFacts(
   return roster.map((entry) => ({
     memberId: entry.memberId,
     isTrial: entry.isTrial,
+    isMemberRole: memberRoleIds.has(entry.memberId),
     invitation:
       entry.invitation === null
         ? null

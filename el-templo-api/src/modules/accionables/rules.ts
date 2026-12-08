@@ -10,8 +10,11 @@
  * - D-02: orden fijo de los grupos; los vacíos no se mandan.
  * - D-04: sin filas de registro (`checkInRows: null`, rol sin permiso) el grupo
  *   "molestia" no existe.
- * - D-05: "prueba" entra por `isTrial` o por tener una invitación vigente (`isTrialLike`); el dato
- *   lleva solo lo que haya (DP-6, DP-7) y, para el invitado, "Invitación · 1/3" (hotfix 2026-12-08).
+ * - D-05: "prueba" entra por `isTrial`, por tener una invitación vigente o por ser un alumno que nunca
+ *   empezó (`isTrialLike`); el dato lleva solo lo que haya (DP-6, DP-7) y, para el invitado,
+ *   "Invitación · 1/3" (hotfix 2026-12-08).
+ * - Auditoría 2026-12-08 (fila 3): el alumno (`isMemberRole`) sin ningún inicio va en "prueba" aunque su
+ *   reserva sea común; una cuenta de coach, recepción o gestión sin inicio no entra en ningún grupo.
  * - D-06 / DP-5: "nuevo" son los días 1 a 30 desde `firstStartDate`, la MENOR entre la
  *   primera paga y la primera asistencia Wellhub (`firstStartDateOf`).
  * - D-07 / DP-3 / DP-4: "molestia" mira la ventana de 7 días que termina en la fecha de
@@ -155,11 +158,17 @@ function questionnaireText(
 }
 
 /**
- * ¿Es una persona de prueba? Reserva de prueba O invitación vigente (invitado que todavía no
- * compró). Una sola regla para "prueba" y para las exclusiones de "nuevo", "vuelve" y el aniversario.
+ * ¿Es una persona de prueba? Reserva de prueba, invitación vigente (invitado que todavía no compró) o,
+ * auditoría 2026-12-08 (fila 3), un alumno (`users.role = 'member'`) que nunca empezó (ni membresía ni
+ * Wellhub) aunque su reserva sea común. Una cuenta de coach, recepción o gestión sin inicio NO lo es.
+ * Una sola regla para "prueba" y para las exclusiones de "nuevo", "vuelve" y el aniversario.
  */
 export function isTrialLike(f: AccionableMemberFacts): boolean {
-  return f.isTrial || f.invitation !== null;
+  return (
+    f.isTrial ||
+    f.invitation !== null ||
+    (f.firstStartDate === null && f.isMemberRole)
+  );
 }
 
 /** Mismo texto que la marca del roster (`InvitationTag.vue`): "Invitación · 1/3" o "Invitación". */
@@ -171,9 +180,9 @@ export function invitationLabel(invitation: AccionableInvitation): string {
 }
 
 /**
- * Dato de "Sesión de prueba": solo si es de prueba (reserva de prueba o invitación); null si no hay
- * nada que mostrar. El invitado lleva primero su "Invitación · 1/3"; si además tiene reserva de
- * prueba, suma los datos de la prueba.
+ * Dato de "Sesión de prueba": solo si es de prueba (`isTrialLike`); null si no hay nada que mostrar.
+ * El invitado lleva primero su "Invitación · 1/3"; después, para todo el que es de prueba, la edad,
+ * "2.ª prueba" y el cuestionario.
  */
 export function pruebaDetail(
   f: AccionableMemberFacts,
@@ -182,11 +191,11 @@ export function pruebaDetail(
   if (!isTrialLike(f)) return null;
   const parts: string[] = [];
   if (f.invitation !== null) parts.push(invitationLabel(f.invitation));
-  if (f.isTrial) appendTrialParts(parts, f, c);
+  appendTrialParts(parts, f, c);
   return parts.length > 0 ? parts.join(SEP) : null;
 }
 
-/** Edad, "2.ª prueba" y cuestionario de la reserva de prueba. */
+/** Edad, "2.ª prueba" y cuestionario de la persona de prueba. */
 function appendTrialParts(
   parts: string[],
   f: AccionableMemberFacts,

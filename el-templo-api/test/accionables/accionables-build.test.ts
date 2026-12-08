@@ -4,6 +4,7 @@
 //   B/B2/B3/B4  auditoría 2026-12-08 (fila 5): la membresía regalada (bonificada) o del equipo (staff)
 //        SÍ es el inicio de "nuevo"; "Tu camino" no cambia
 //   N2   auditoría 2026-12-08 (fila 4): compró y la membresía empieza después → "día 1 · 1.ª clase"
+//   P1-P3  auditoría 2026-12-08 (fila 3): alumno que nunca empezó → "prueba"; cuenta del equipo → sin grupo
 //   W1-W4  auditoría 2026-12-08 (fila 6): anotada por Wellhub sin inicio → "día 1 · 1.ª clase"
 //   D    plan de prueba → no es "nuevo"
 //   C2/C3/C4  hotfix 2026-12-08: paga importada con $0 y "Precio Zero" SÍ son el inicio (C4: la
@@ -135,14 +136,16 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     return Number(res.insertId);
   }
 
-  async function insertMember(): Promise<number> {
+  async function insertMember(
+    role: "member" | "coach" = "member",
+  ): Promise<number> {
     seq += 1;
     const [res] = await app.db.insert(schema.users).values({
       email: `acc-build-${seq}-${Date.now()}@test.com`,
       passwordHash: "x",
       firstName: "Alumno",
       lastName: `N${seq}`,
-      role: "member",
+      role,
       status: "activo",
       branchId,
     });
@@ -366,6 +369,34 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
 
     const nuevo = membersOf(await build([entry(f)]), "nuevo");
     expect(nuevo.get(f)).toBe("día 4 · 2.ª clase");
+  });
+
+  it("P1 (auditoría 2026-12-08, fila 3): alumno sin membresías ni Wellhub con reserva común → prueba, no nuevo ni vuelve", async () => {
+    const p = await insertMember();
+    await attend(p, addDays(C, -60));
+
+    const view = await build([entry(p)]);
+    expect(membersOf(view, "prueba").has(p)).toBe(true);
+    expect(membersOf(view, "nuevo").has(p)).toBe(false);
+    expect(membersOf(view, "vuelve").has(p)).toBe(false);
+  });
+
+  it("P2 (auditoría 2026-12-08, fila 3): cuenta de coach sin membresías con reserva común → en ningún grupo", async () => {
+    const coach = await insertMember("coach");
+
+    const view = await build([entry(coach)]);
+    expect(
+      view.groups.flatMap((g) => g.members.map((m) => m.memberId)),
+    ).not.toContain(coach);
+  });
+
+  it("P3 (auditoría 2026-12-08, fila 3): alumno con una membresía de prueba y reserva común sigue sin inicio → prueba", async () => {
+    const p = await insertMember();
+    await subscribe(p, addDays(C, -3), { planId: trialPlanId });
+
+    const view = await build([entry(p)]);
+    expect(membersOf(view, "prueba").has(p)).toBe(true);
+    expect(membersOf(view, "nuevo").has(p)).toBe(false);
   });
 
   it("W1 (auditoría 2026-12-08, fila 6): anotada por Wellhub, sin asistencias ni membresías → nuevo, día 1, 1.ª clase", async () => {
@@ -595,6 +626,9 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
   it("J: última asistencia en C-20 → vuelve, 'volvió después de 20 días'", async () => {
     const j = await insertMember();
     const reciente = await insertMember();
+    // Con membresía vieja: sin inicio sería una persona de prueba (auditoría 2026-12-08, fila 3).
+    await subscribe(j, addDays(C, -100));
+    await subscribe(reciente, addDays(C, -100));
     await attend(j, addDays(C, -20));
     await attend(j, addDays(C, -60));
     await attend(reciente, addDays(C, -3));

@@ -288,9 +288,11 @@ describe("Etiqueta de invitado en el roster de una clase", () => {
       expect(res.statusCode, res.raw).toBe(200);
       const groups = (res.body as AccionablesBody).accionables.groups;
       const prueba = groups.find((g) => g.key === "prueba");
-      expect(prueba?.members).toEqual([
-        { memberId: invited.userId, detail: "Invitación · 1/3" },
-      ]);
+      // El socio común sin ninguna membresía también es "prueba" (auditoría 2026-12-08, fila 3):
+      // acá se mira solo al invitado.
+      expect(
+        prueba?.members.filter((m) => m.memberId === invited.userId),
+      ).toEqual([{ memberId: invited.userId, detail: "Invitación · 1/3" }]);
       for (const key of ["nuevo", "vuelve"]) {
         const ids = (groups.find((g) => g.key === key)?.members ?? []).map(
           (m) => m.memberId,

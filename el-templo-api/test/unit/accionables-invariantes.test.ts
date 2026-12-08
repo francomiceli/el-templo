@@ -52,6 +52,8 @@ function isoDaysAgo(days: number): string {
 interface Combo {
   isTrial: boolean;
   invitation: boolean;
+  /** `users.role === 'member'` (false = cuenta de coach, recepción o gestión). */
+  isMemberRole: boolean;
   /** Inicio (primera membresía) hace N días; null = nunca empezó. */
   startAgo: number | null;
   /** Última asistencia anterior a la clase hace N días; null = ninguna. */
@@ -69,18 +71,21 @@ function buildCombos(): Combo[] {
   const combos: Combo[] = [];
   for (const isTrial of [false, true]) {
     for (const invitation of [false, true]) {
-      for (const startAgo of START_AGO) {
-        for (const prevAgo of PREV_AGO) {
-          for (const birthdayToday of [false, true]) {
-            for (const createdAgo of CREATED_AGO) {
-              combos.push({
-                isTrial,
-                invitation,
-                startAgo,
-                prevAgo,
-                birthdayToday,
-                createdAgo,
-              });
+      for (const isMemberRole of [false, true]) {
+        for (const startAgo of START_AGO) {
+          for (const prevAgo of PREV_AGO) {
+            for (const birthdayToday of [false, true]) {
+              for (const createdAgo of CREATED_AGO) {
+                combos.push({
+                  isTrial,
+                  invitation,
+                  isMemberRole,
+                  startAgo,
+                  prevAgo,
+                  birthdayToday,
+                  createdAgo,
+                });
+              }
             }
           }
         }
@@ -95,6 +100,7 @@ function factsOf(c: Combo): AccionableMemberFacts {
     memberId: 1,
     isTrial: c.isTrial,
     invitation: c.invitation ? { used: 1, budget: 3 } : null,
+    isMemberRole: c.isMemberRole,
     dateOfBirth: c.birthdayToday ? "1990-12-08" : "1990-03-01",
     createdAt: isoDaysAgo(c.createdAgo),
     questionnaire: null,
@@ -148,7 +154,7 @@ function detailOf(r: Result, key: AccionableGroupKey): string {
 
 describe("invariantes de la lista del profe (grilla combinatoria)", () => {
   it("la grilla es grande y cubre las combinaciones", () => {
-    expect(RESULTS.length).toBe(2 * 2 * 8 * 7 * 2 * 5);
+    expect(RESULTS.length).toBe(2 * 2 * 2 * 8 * 7 * 2 * 5);
   });
 
   it("I-0a: todo invitado con marca está en 'prueba' y su dato empieza con 'Invitación'", () => {
@@ -197,6 +203,26 @@ describe("invariantes de la lista del profe (grilla combinatoria)", () => {
         !c.isTrial && !c.invitation && c.startAgo !== null && c.startAgo < 0,
       (r) =>
         detailOf(r, "nuevo").startsWith("día 1 ") && !r.groups.has("vuelve"),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("I-4a: todo alumno (rol member) sin inicio está en 'prueba' y no en 'nuevo' ni 'vuelve'", () => {
+    const bad = violations(
+      (c) => c.isMemberRole && c.startAgo === null,
+      (r) =>
+        r.groups.has("prueba") &&
+        !r.groups.has("nuevo") &&
+        !r.groups.has("vuelve"),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("I-4b: una cuenta que no es de alumno, sin inicio ni reserva de prueba ni invitación, NO está en 'prueba'", () => {
+    const bad = violations(
+      (c) =>
+        !c.isMemberRole && c.startAgo === null && !c.isTrial && !c.invitation,
+      (r) => !r.groups.has("prueba"),
     );
     expect(bad).toEqual([]);
   });

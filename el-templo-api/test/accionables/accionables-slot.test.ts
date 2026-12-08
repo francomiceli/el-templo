@@ -301,7 +301,9 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     await book(hoyEspera, HOY, { status: "lista_espera" });
     await seedCheckIn(hoyEspera, "sleep", "mal", HOY);
 
+    // Membresía vieja y ninguna novedad: sin inicio sería una persona de prueba (auditoría 2026-12-08, fila 3).
     hoyNada = await insertMember();
+    await subscribe(hoyNada, addDays(HOY, -100));
     await book(hoyNada, HOY);
 
     // Vino sin reserva (walk-in): entra en los grupos (DP-2).
@@ -317,16 +319,20 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     futTrial = await insertMember();
     await book(futTrial, FUTURO, { isTrial: true });
 
+    // Los tres de abajo tienen membresía vieja: sin inicio serían personas de prueba (fila 3).
     futEspalda = await insertMember();
+    await subscribe(futEspalda, addDays(HOY, -100));
     await book(futEspalda, FUTURO);
     await seedCheckIn(futEspalda, "soreness", "moderada", HOY, "espalda");
 
     // El sueño de hoy no cuenta para una clase futura (DP-3).
     futSueno = await insertMember();
+    await subscribe(futSueno, addDays(HOY, -100));
     await book(futSueno, FUTURO);
     await seedCheckIn(futSueno, "sleep", "mal", HOY);
 
     futVuelve = await insertMember();
+    await subscribe(futVuelve, addDays(HOY, -100));
     await book(futVuelve, FUTURO);
     await attend(futVuelve, addDays(HOY, -20));
 

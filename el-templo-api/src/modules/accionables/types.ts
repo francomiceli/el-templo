@@ -105,6 +105,8 @@ export interface AccionableMemberFacts {
   isTrial: boolean;
   /** Invitado que todavía no compró (misma fuente que la marca del roster); null = no lo es. */
   invitation: AccionableInvitation | null;
+  /** `users.role === 'member'`: un alumno de verdad (no una cuenta de coach, recepción o gestión). */
+  isMemberRole: boolean;
   /** YYYY-MM-DD */
   dateOfBirth: string | null;
   /** YYYY-MM-DD (toUtcDateStr de users.createdAt). */

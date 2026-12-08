@@ -66,6 +66,7 @@ function facts(
     memberId: 1,
     isTrial: false,
     invitation: null,
+    isMemberRole: false,
     dateOfBirth: null,
     createdAt: null,
     questionnaire: null,
@@ -1082,12 +1083,18 @@ describe("invitado sin reserva de prueba (hotfix 2026-12-08)", () => {
 
   it("sale en «prueba» con su dato de invitación", () => {
     const f = facts({ invitation: INVITADO, dateOfBirth: "1992-03-01" });
-    expect(pruebaDetail(f, CTX)).toBe("Invitación · 1/3");
+    expect(pruebaDetail(f, CTX)).toBe("Invitación · 1/3 · 34 años");
     const { groups } = classifyAccionables([f], CTX, DEFAULT_ACCIONABLE_TEXTS);
     const prueba = groups.find((g) => g.key === "prueba");
     expect(prueba?.members).toEqual([
-      { memberId: 1, detail: "Invitación · 1/3" },
+      { memberId: 1, detail: "Invitación · 1/3 · 34 años" },
     ]);
+  });
+
+  it("sin edad ni cuestionario, el invitado lleva solo «Invitación · 1/3»", () => {
+    expect(pruebaDetail(facts({ invitation: INVITADO }), CTX)).toBe(
+      "Invitación · 1/3",
+    );
   });
 
   it("no sale en nuevo, vuelve ni aniversario, aunque cumpla las condiciones", () => {
@@ -1132,6 +1139,51 @@ describe("invitado sin reserva de prueba (hotfix 2026-12-08)", () => {
     expect(pruebaDetail(facts(), CTX)).toBeNull();
     expect(
       classifyAccionables([facts()], CTX, DEFAULT_ACCIONABLE_TEXTS).groups,
+    ).toEqual([]);
+  });
+});
+
+describe("alumno que nunca empezó (auditoría 2026-12-08, fila 3)", () => {
+  it("isTrialLike: alumno sin inicio sí; con inicio o con otro rol, no", () => {
+    expect(isTrialLike(facts({ isMemberRole: true }))).toBe(true);
+    expect(
+      isTrialLike(facts({ isMemberRole: true, firstStartDate: "2026-06-10" })),
+    ).toBe(false);
+    expect(isTrialLike(facts({ isMemberRole: false }))).toBe(false);
+  });
+
+  it("sale en «prueba» con su edad y su cuestionario aunque la reserva sea común", () => {
+    const f = facts({
+      isMemberRole: true,
+      dateOfBirth: "1992-03-01",
+      priorTrialCount: 1,
+      questionnaire: {
+        ageRange: null,
+        trainingBackground: "nunca",
+        painPoint: null,
+        trainingFrequency: "3",
+      },
+    });
+    expect(pruebaDetail(f, CTX)).toBe(
+      "34 años · 2.ª prueba · nunca entrenó en serio · puede 3 días por semana",
+    );
+  });
+
+  it("sin ningún dato entra igual, con detalle null, y no sale en nuevo ni vuelve", () => {
+    const f = facts({
+      memberId: 5,
+      isMemberRole: true,
+      previousAttendanceDate: "2026-05-01",
+    });
+    const { groups } = classifyAccionables([f], CTX, DEFAULT_ACCIONABLE_TEXTS);
+    expect(groups.map((g) => g.key)).toEqual(["prueba"]);
+    expect(groups[0].members).toEqual([{ memberId: 5, detail: null }]);
+  });
+
+  it("una cuenta que no es de alumno y no empezó no sale en ningún grupo", () => {
+    const f = facts({ isMemberRole: false });
+    expect(
+      classifyAccionables([f], CTX, DEFAULT_ACCIONABLE_TEXTS).groups,
     ).toEqual([]);
   });
 });
