@@ -6,8 +6,10 @@
  * lugar, y las dos la llaman. Cada consulta lleva `tenantWhere` en el `where` y en el `ON` de cada
  * join (T-222-12, T-222.1-01).
  *
- * - D-06: la primera paga es el `MIN(start_date)` de suscripciones `paga` con `price_paid > 0`,
- *   `price_type_applied` distinto de `zero` y plan que no es de prueba. Sin filtro de estado y
+ * - D-06: la primera paga es el `MIN(start_date)` de suscripciones `paga` de un plan que no es de
+ *   prueba, sin mirar el precio (hotfix 2026-12-08): las membresías importadas en marzo y abril de
+ *   2026 tienen `price_paid = 0`, y el "Precio Zero" es un precio cobrado de verdad. Filtrarlas hacía
+ *   "nuevo" a quien venía desde hacía meses. Lo regalado es `bonificada` y no cuenta. Sin filtro de estado y
  *   sin mirar `users.membership_kind_override`.
  * - DP-5 (222): la fecha de inicio es la MENOR entre la primera paga y la primera asistencia por
  *   Wellhub (`firstStartDateOf`). Las clases desde el inicio son las asistencias desde el inicio
@@ -15,7 +17,7 @@
  *   reserva).
  * - Los topes (`wellhubThrough`, `through`, `before`) son opcionales: `null` = sin tope (DP-14).
  */
-import { and, eq, gt, gte, inArray, lt, lte, min, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, min, ne } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
@@ -65,7 +67,7 @@ export async function loadFirstStartDates(
   const wellhubThrough = opts.wellhubThrough;
 
   const [paidRows, wellhubRows] = await Promise.all([
-    // D-06: primera paga. membership_kind_override se ignora a propósito.
+    // D-06: primera paga, sin mirar el precio. membership_kind_override se ignora a propósito.
     db
       .select({
         userId: schema.subscriptions.userId,
@@ -84,8 +86,6 @@ export async function loadFirstStartDates(
           tenantWhere(schema.subscriptions, ctx),
           inArray(schema.subscriptions.userId, ids),
           eq(schema.subscriptions.membershipKind, "paga"),
-          gt(schema.subscriptions.pricePaid, 0),
-          ne(schema.subscriptions.priceTypeApplied, "zero"),
           eq(schema.subscriptionPlans.isTrial, false),
         ),
       )

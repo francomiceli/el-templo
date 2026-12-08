@@ -1,7 +1,10 @@
 // Fase 222, plan 04 (D-05, D-06, D-07, D-09, DP-3, DP-5, DP-7) — los datos de los accionables
 // contra MySQL real. Llama a `buildAccionables` con el roster armado a mano. Casos:
 //   A    paga desde C-8 y 2 asistencias → "nuevo": "día 9 · 3.ª clase"
-//   B/C2/D  bonificada, paga con $0 y plan de prueba → no son "nuevo"
+//   B/D  bonificada y plan de prueba → no son "nuevo"
+//   C2/C3/C4  hotfix 2026-12-08: paga importada con $0 y "Precio Zero" SÍ son el inicio (C4: la
+//        alumna que viene desde hace meses con membresías importadas a $0 no es "nueva" al renovar)
+//   T1/T2  hotfix 2026-12-08: la persona de prueba no se repite en "nuevo" ni en el aniversario
 //   E    exalumno (paga vieja y otra reciente) → no es "nuevo"
 //   F    Wellhub puro, primera visita C-3 → "día 4 · 2.ª clase"
 //   G    DP-5: Wellhub hace un año + primera paga hoy → NO es "nuevo"
@@ -271,16 +274,29 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     expect(membersOf(await build([entry(b)]), "nuevo").has(b)).toBe(false);
   });
 
-  it("C2: membresía paga con price_paid = 0 → no es nuevo", async () => {
+  it("C2 (hotfix 2026-12-08): paga con price_paid = 0 (importada) también es el inicio", async () => {
     const c = await insertMember();
     await subscribe(c, addDays(C, -3), { pricePaid: 0, priceType: "regular" });
 
-    expect(membersOf(await build([entry(c)]), "nuevo").has(c)).toBe(false);
+    const nuevo = membersOf(await build([entry(c)]), "nuevo");
+    expect(nuevo.get(c)).toBe("día 4 · 1.ª clase");
   });
 
-  it("C3: price_type_applied zero con monto > 0 tampoco cuenta", async () => {
+  it("C3 (hotfix 2026-12-08): 'Precio Zero' con monto es una paga y cuenta", async () => {
     const c = await insertMember();
     await subscribe(c, addDays(C, -3), { pricePaid: 5000, priceType: "zero" });
+
+    const nuevo = membersOf(await build([entry(c)]), "nuevo");
+    expect(nuevo.get(c)).toBe("día 4 · 1.ª clase");
+  });
+
+  it("C4 (hotfix 2026-12-08, caso de prod): viene desde hace meses con membresías importadas a $0 y renueva con precio → NO es nueva", async () => {
+    const c = await insertMember();
+    await subscribe(c, addDays(C, -240), { pricePaid: 0 });
+    await subscribe(c, addDays(C, -150), { pricePaid: 0 });
+    await subscribe(c, addDays(C, -3), { pricePaid: 500000 });
+    await attend(c, addDays(C, -200));
+    await attend(c, addDays(C, -7));
 
     expect(membersOf(await build([entry(c)]), "nuevo").has(c)).toBe(false);
   });
@@ -449,6 +465,40 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     expect(prueba.get(cancelada) ?? "").not.toContain("prueba");
   });
 
+  it("T1 (hotfix 2026-12-08, caso de prod): prueba con la cuenta creada hace 3 meses y sin paga → solo 'prueba', sin '3 meses en El Templo'", async () => {
+    const t = await insertMember();
+    await bookTrial(t, C);
+    const createdAt = `${addDays(C, -92)}T12:00:00.000Z`;
+
+    const view = await build([entry(t, { isTrial: true, createdAt })]);
+    expect(membersOf(view, "prueba").has(t)).toBe(true);
+    expect(membersOf(view, "celebrar").has(t)).toBe(false);
+    expect(membersOf(view, "nuevo").has(t)).toBe(false);
+  });
+
+  it("T2 (hotfix 2026-12-08, caso de prod): prueba el mismo día que arranca la primera paga → no se repite en 'nuevo'", async () => {
+    const t = await insertMember();
+    await subscribe(t, C);
+    await bookTrial(t, C);
+
+    const view = await build([entry(t, { isTrial: true })]);
+    expect(membersOf(view, "prueba").has(t)).toBe(true);
+    expect(membersOf(view, "nuevo").has(t)).toBe(false);
+  });
+
+  it("T3 (hotfix 2026-12-08): alumno con paga de hace más de un año → el aniversario sí sale", async () => {
+    const t = await insertMember();
+    await subscribe(t, addDays(C, -400));
+    await attend(t, addDays(C, -5));
+    // Alta un año antes de C-2 (el 29-feb pasa a 28): el año cae dentro de la ventana (C-5, C].
+    const [y, m, d] = addDays(C, -2).split("-");
+    const day = m === "02" && d === "29" ? "28" : d;
+    const createdAt = `${Number(y) - 1}-${m}-${day}T12:00:00.000Z`;
+
+    const view = await build([entry(t, { createdAt })]);
+    expect(membersOf(view, "celebrar").get(t)).toMatch(/^🎉 1 año en /);
+  });
+
   // ─── "Vuelve tras ausencia" (D-09) ────────────────────────────────────────
 
   it("J: última asistencia en C-20 → vuelve, 'volvió después de 20 días'", async () => {
@@ -536,14 +586,12 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     try {
       expect((await build([entry(k)])).restTitle).toBe("Sin novedades");
 
-      await app.db
-        .insert(schema.tenantSettings)
-        .values(
-          tenantValues(CTX, {
-            settingKey: clave,
-            settingValue: "Como siempre",
-          }),
-        );
+      await app.db.insert(schema.tenantSettings).values(
+        tenantValues(CTX, {
+          settingKey: clave,
+          settingValue: "Como siempre",
+        }),
+      );
       expect((await build([entry(k)])).restTitle).toBe("Como siempre");
 
       await app.db

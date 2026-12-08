@@ -26,6 +26,7 @@ import {
   molestiaDetail,
   nuevoDetail,
   ordinalFem,
+  pastFirstMonth,
   pruebaDetail,
   vuelveDetail,
 } from "../../src/modules/accionables/rules";
@@ -317,6 +318,7 @@ describe("celebrar (D-10)", () => {
   it("aniversario de 1 año, con el nombre del gimnasio", () => {
     const f = facts({
       createdAt: "2025-06-15",
+      firstStartDate: "2025-06-15",
       previousAttendanceDate: "2026-06-10",
     });
     expect(celebrarDetail(f, CTX)).toBe("🎉 1 año en El Templo");
@@ -328,6 +330,7 @@ describe("celebrar (D-10)", () => {
   it("aniversario que cayó antes de la clase: entra si la asistencia anterior es anterior", () => {
     const f = facts({
       createdAt: "2025-06-12",
+      firstStartDate: "2025-06-12",
       previousAttendanceDate: "2026-06-10",
     });
     expect(celebrarDetail(f, CTX)).toBe("🎉 1 año en El Templo");
@@ -336,15 +339,19 @@ describe("celebrar (D-10)", () => {
   it("aniversario que cayó antes de la asistencia anterior: no entra", () => {
     const f = facts({
       createdAt: "2025-06-12",
+      firstStartDate: "2025-06-12",
       previousAttendanceDate: "2026-06-13",
     });
     expect(celebrarDetail(f, CTX)).toBeNull();
   });
 
   it("sin asistencia anterior la ventana arranca en el alta", () => {
-    expect(celebrarDetail(facts({ createdAt: "2026-03-15" }), CTX)).toBe(
-      "🎉 3 meses en El Templo",
-    );
+    expect(
+      celebrarDetail(
+        facts({ createdAt: "2026-03-15", firstStartDate: "2026-03-15" }),
+        CTX,
+      ),
+    ).toBe("🎉 3 meses en El Templo");
   });
 
   it("sin alta no hay aniversario", () => {
@@ -355,10 +362,71 @@ describe("celebrar (D-10)", () => {
     const f = facts({
       dateOfBirth: "1992-06-15",
       createdAt: "2025-06-15",
+      firstStartDate: "2025-06-15",
       previousAttendanceDate: "2026-06-10",
     });
     expect(celebrarDetail(f, CTX)).toBe(
       "🎂 cumple 34 hoy · 🎉 1 año en El Templo",
+    );
+  });
+
+  // Hotfix 2026-12-08: casos de prod con datos que se contradecían.
+  it("prueba con la cuenta creada hace 3 meses: sin aniversario (caso de prod: 'primera vez' y '3 meses')", () => {
+    const f = facts({ isTrial: true, createdAt: "2026-03-15" });
+    expect(celebrarDetail(f, CTX)).toBeNull();
+  });
+
+  it("prueba en su cumpleaños: el cumpleaños sí sale, el aniversario no", () => {
+    const f = facts({
+      isTrial: true,
+      dateOfBirth: "1992-06-15",
+      createdAt: "2025-06-15",
+      firstStartDate: "2025-06-15",
+    });
+    expect(celebrarDetail(f, CTX)).toBe("🎂 cumple 34 hoy");
+  });
+
+  it("cuenta vieja que nunca empezó (sin paga ni Wellhub): sin aniversario", () => {
+    const f = facts({ createdAt: "2025-06-15", firstStartDate: null });
+    expect(celebrarDetail(f, CTX)).toBeNull();
+  });
+
+  it("cuenta de hace 3 meses que compró hace 13 días: sin aniversario (sigue en 'nuevo')", () => {
+    const f = facts({
+      createdAt: "2026-03-15",
+      firstStartDate: "2026-06-03",
+      previousAttendanceDate: "2026-06-12",
+    });
+    expect(celebrarDetail(f, CTX)).toBeNull();
+    expect(nuevoDetail(f, CTX)).not.toBeNull();
+  });
+
+  it("el día 30 desde el inicio todavía no hay aniversario; el día 31 sí", () => {
+    const base = { createdAt: "2026-03-15" };
+    expect(
+      celebrarDetail(facts({ ...base, firstStartDate: "2026-05-17" }), CTX),
+    ).toBeNull();
+    expect(
+      celebrarDetail(facts({ ...base, firstStartDate: "2026-05-16" }), CTX),
+    ).toBe("🎉 3 meses en El Templo");
+  });
+});
+
+describe("pastFirstMonth (hotfix 2026-12-08)", () => {
+  it("sin inicio es false", () => {
+    expect(pastFirstMonth(facts({ firstStartDate: null }), CTX)).toBe(false);
+  });
+
+  it("es el complemento exacto de los 30 días de 'nuevo'", () => {
+    for (const start of ["2026-05-16", "2026-05-17", "2026-06-15"]) {
+      const f = facts({ firstStartDate: start });
+      expect(pastFirstMonth(f, CTX), start).toBe(nuevoDetail(f, CTX) === null);
+    }
+  });
+
+  it("un inicio posterior a la clase es false", () => {
+    expect(pastFirstMonth(facts({ firstStartDate: "2026-06-20" }), CTX)).toBe(
+      false,
     );
   });
 });
@@ -475,6 +543,13 @@ describe("nuevo (D-06, D-21)", () => {
   });
 });
 
+describe("nuevo: la persona de prueba (hotfix 2026-12-08)", () => {
+  it("prueba el mismo día que arranca su primera paga: no se repite en 'nuevo'", () => {
+    const f = facts({ isTrial: true, firstStartDate: "2026-06-15" });
+    expect(nuevoDetail(f, CTX)).toBeNull();
+  });
+});
+
 describe("vuelve (D-09)", () => {
   it("14 días entra", () => {
     expect(
@@ -498,6 +573,42 @@ describe("vuelve (D-09)", () => {
     expect(
       vuelveDetail(facts({ previousAttendanceDate: "2026-06-03" }), FUTURE_CTX),
     ).toBe("vuelve después de 14 días");
+  });
+
+  // Hotfix 2026-12-08: casos de prod.
+  it("2.ª prueba con la primera hace 75 días: no entra (ya dice '2.ª prueba')", () => {
+    const f = facts({
+      isTrial: true,
+      priorTrialCount: 1,
+      previousAttendanceDate: "2026-04-01",
+    });
+    expect(vuelveDetail(f, CTX)).toBeNull();
+    expect(pruebaDetail(f, CTX)).toBe("2.ª prueba");
+  });
+
+  it("su asistencia anterior es la clase de prueba, antes de comprar: no entra (está empezando)", () => {
+    const f = facts({
+      previousAttendanceDate: "2026-05-01",
+      firstStartDate: "2026-06-14",
+    });
+    expect(vuelveDetail(f, CTX)).toBeNull();
+  });
+
+  it("nuevo que faltó 14 días después de empezar: sí entra (dato útil para el profe)", () => {
+    const f = facts({
+      previousAttendanceDate: "2026-06-01",
+      firstStartDate: "2026-05-25",
+    });
+    expect(vuelveDetail(f, CTX)).toBe("volvió después de 14 días");
+    expect(nuevoDetail(f, CTX)).not.toBeNull();
+  });
+
+  it("alumno sin paga (solo bonificada) que faltó: entra como siempre", () => {
+    const f = facts({
+      previousAttendanceDate: "2026-05-01",
+      firstStartDate: null,
+    });
+    expect(vuelveDetail(f, CTX)).toBe("volvió después de 45 días");
   });
 });
 
@@ -884,20 +995,42 @@ describe("classifyAccionables (D-01, D-02, D-19)", () => {
     expect(view.groups.map((g) => g.key)).toEqual(["nuevo"]);
   });
 
+  it("hotfix 2026-12-08: la persona de prueba sale SOLO en 'prueba' (y en el cumpleaños si toca)", () => {
+    // Caso de prod: cuenta creada hace 3 meses, sin paga, con una prueba anterior hace 2 meses.
+    const martina = facts({
+      memberId: 7,
+      isTrial: true,
+      createdAt: "2026-03-06",
+      priorTrialCount: 1,
+      previousAttendanceDate: "2026-04-10",
+      firstStartDate: "2026-06-15",
+    });
+    const view = classifyAccionables([martina], CTX, textsFor());
+    expect(view.groups.map((g) => g.key)).toEqual(["prueba"]);
+  });
+
   it("sin alumnos no hay grupos", () => {
     expect(classifyAccionables([], CTX, textsFor())).toEqual({ groups: [] });
   });
 
   it("los cinco grupos juntos salen en el orden de D-02", () => {
-    const todo = facts({
+    const deCumple = facts({
       memberId: 5,
       isTrial: true,
       dateOfBirth: "1992-06-15",
-      firstStartDate: "2026-06-10",
-      previousAttendanceDate: "2026-05-20",
+    });
+    // Nuevo que faltó 21 días después de empezar: nuevo y vuelve a la vez es válido.
+    const nuevoQueFalto = facts({
+      memberId: 6,
+      firstStartDate: "2026-05-20",
+      previousAttendanceDate: "2026-05-25",
       checkInRows: [row("2026-06-15", "energy", "bajo")],
     });
-    const view = classifyAccionables([todo], CTX, textsFor());
+    const view = classifyAccionables(
+      [deCumple, nuevoQueFalto],
+      CTX,
+      textsFor(),
+    );
     expect(view.groups.map((g) => g.key)).toEqual([
       "prueba",
       "celebrar",
