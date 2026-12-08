@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   showOwnRow,
   boardAnnounceText,
+  breakdownButtonAria,
+  breakdownTargetOfMe,
+  breakdownTargetOfRow,
+  olimpoBreakdownView,
   olimpoAxes,
   olimpoAxesTable,
   olimpoClosedKey,
@@ -210,6 +214,7 @@ describe('olimpoMeView', () => {
       auraText: '15',
       branchText: null,
       aria: 'Tu puesto: 34, 15 de Aura',
+      ref: null,
     })
   })
 
@@ -251,6 +256,7 @@ describe('olimpoMeView', () => {
         auraText: null,
         branchText: null,
         aria,
+        ref: null,
       })
     }
   })
@@ -270,6 +276,7 @@ describe('olimpoMeView', () => {
       auraText: null,
       branchText: 'Tu Aura suma en Mario Bravo.',
       aria: 'Tu Aura suma en Mario Bravo.',
+      ref: null,
     })
   })
 
@@ -1002,5 +1009,141 @@ describe('olimpoClosedKey', () => {
     expect(olimpoClosedKey({ table: 'mes', scope: '12', period: 'pasada' })).toBe(
       olimpoComboKey({ table: 'mes', scope: '12', period: 'pasada' }),
     )
+  })
+})
+
+// ── Desglose de una fila (2026-12-08) ───────────────────────────────────────
+
+describe('desglose de una fila: la clave opaca y el destino', () => {
+  it('la vista de cada fila copia la clave del servidor; sin clave (API vieja) queda en null', () => {
+    const views = olimpoRowViews(
+      board([row({ ref: 'clave-de-martina' }), row({ rank: 2, firstName: 'Lucas' })]),
+    )
+    expect(views.map((v) => v.ref)).toEqual(['clave-de-martina', null])
+  })
+
+  it('la fila propia lleva su clave solo con puesto', () => {
+    const base = {
+      kind: 'puesto' as const,
+      rank: 34,
+      aura: 15,
+      tiedWith: 0,
+      above: null,
+      branchName: null,
+    }
+    expect(olimpoMeView({ ...base, ref: 'mi-clave' }, 'week', 'esta')?.ref).toBe('mi-clave')
+    expect(olimpoMeView(base, 'week', 'esta')?.ref).toBeNull()
+    expect(
+      olimpoMeView({ ...base, kind: 'sin_aura', rank: null, ref: 'x' }, 'week', 'esta')?.ref,
+    ).toBeNull()
+    expect(
+      olimpoMeView({ ...base, kind: 'otra_sede', rank: null, ref: 'x' }, 'week', 'esta')?.ref,
+    ).toBeNull()
+  })
+
+  it('una fila con clave da el destino de la hoja: su clave, "El Aura de …" y lo del avatar', () => {
+    const [view] = olimpoRowViews(board([row({ ref: 'clave', photoUrl: 'https://x/y.webp' })]))
+    expect(view).toBeDefined()
+    if (!view) return
+    expect(breakdownTargetOfRow(view)).toEqual({
+      ref: 'clave',
+      title: 'El Aura de Martina G.',
+      firstName: 'Martina',
+      lastInitial: 'G',
+      photoUrl: 'https://x/y.webp',
+    })
+    expect(breakdownButtonAria(view)).toBe('Ver de dónde sale el Aura de Martina G.')
+  })
+
+  it('la fila de quien mira dice "Tu Aura"', () => {
+    const [view] = olimpoRowViews(board([row({ ref: 'clave', isMe: true })]))
+    expect(view).toBeDefined()
+    if (!view) return
+    expect(breakdownTargetOfRow(view)?.title).toBe('Tu Aura')
+    expect(breakdownButtonAria(view)).toBe('Ver de dónde sale tu Aura')
+  })
+
+  it('sin clave no hay destino: la fila no se puede tocar', () => {
+    const [view] = olimpoRowViews(board([row()]))
+    expect(view).toBeDefined()
+    if (!view) return
+    expect(breakdownTargetOfRow(view)).toBeNull()
+  })
+
+  it('la fila propia de abajo arma su destino con la foto y el nombre del perfil; sin clave, nada', () => {
+    const photo = { url: null, firstName: 'Franco', lastInitial: 'M' }
+    expect(breakdownTargetOfMe({ ref: 'mi-clave' }, photo)).toEqual({
+      ref: 'mi-clave',
+      title: 'Tu Aura',
+      firstName: 'Franco',
+      lastInitial: 'M',
+      photoUrl: null,
+    })
+    expect(breakdownTargetOfMe({ ref: null }, photo)).toBeNull()
+    expect(breakdownTargetOfMe(null, photo)).toBeNull()
+  })
+
+  it('el podio conserva la clave de cada lugar (sale de la misma vista de fila)', () => {
+    const p = olimpoPodium(
+      board([
+        row({ rank: 1, firstName: 'Ana', ref: 'a' }),
+        row({ rank: 2, firstName: 'Beto', ref: 'b' }),
+        row({ rank: 3, firstName: 'Cami', ref: 'c' }),
+      ]),
+    )
+    expect(p.items.map((i) => i.faces[0]?.ref)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('olimpoBreakdownView', () => {
+  it('dibuja los renglones tal como llegan, con el signo, y el total sin signo', () => {
+    const view = olimpoBreakdownView({
+      total: 1241,
+      lines: [
+        { key: 'asistencia', label: 'Asistencia a clase', aura: 1250 },
+        { key: 'recibida', label: 'Aura recibida', aura: 4 },
+        { key: 'gimnasio:9', label: 'Caminata (anulada)', aura: -13 },
+      ],
+    })
+    expect(view.totalText).toBe('1.241')
+    expect(view.lines).toEqual([
+      {
+        key: 'asistencia',
+        label: 'Asistencia a clase',
+        amountText: '+1.250',
+        negative: false,
+        aria: 'Asistencia a clase: más 1.250 de Aura',
+      },
+      {
+        key: 'recibida',
+        label: 'Aura recibida',
+        amountText: '+4',
+        negative: false,
+        aria: 'Aura recibida: más 4 de Aura',
+      },
+      {
+        key: 'gimnasio:9',
+        label: 'Caminata (anulada)',
+        amountText: '−13',
+        negative: true,
+        aria: 'Caminata (anulada): menos 13 de Aura',
+      },
+    ])
+  })
+
+  it('no reordena ni suma: el orden y el total son los del servidor', () => {
+    const view = olimpoBreakdownView({
+      total: 99,
+      lines: [
+        { key: 'b', label: 'B', aura: 1 },
+        { key: 'a', label: 'A', aura: 2 },
+      ],
+    })
+    expect(view.lines.map((l) => l.key)).toEqual(['b', 'a'])
+    expect(view.totalText).toBe('99')
+  })
+
+  it('sin renglones: lista vacía y total 0', () => {
+    expect(olimpoBreakdownView({ total: 0, lines: [] })).toEqual({ lines: [], totalText: '0' })
   })
 })

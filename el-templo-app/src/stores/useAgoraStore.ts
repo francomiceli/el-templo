@@ -7,6 +7,7 @@ import { olimpoClosedKey, olimpoComboKey } from 'src/utils/olimpo-view'
 import type {
   OlimpoAccess,
   OlimpoBoardEntry,
+  OlimpoBreakdown,
   OlimpoPeriod,
   OlimpoPeriodKey,
   OlimpoResponse,
@@ -34,6 +35,14 @@ export interface OlimpoMeta {
   tables: OlimpoTable[]
   scopes: OlimpoScope[]
 }
+
+/**
+ * Resultado de pedir el desglose de una fila. `gone` = esa persona ya no figura en esa tabla (404): no tiene sentido
+ * reintentar. `stale` = el Olimpo se vació mientras tanto (logout, otra entrada a Ágora).
+ */
+export type OlimpoBreakdownResult =
+  | { status: 'ok'; data: OlimpoBreakdown }
+  | { status: 'gone' | 'error' | 'stale' }
 
 interface OlimpoParams {
   tabla?: string
@@ -65,6 +74,8 @@ function messageOf(err: unknown): string {
  * - Sketch 051: `loadClosedBoard()` pide la lista CERRADA (`periodo=pasada`) de la tabla y la sede elegidas para la
  *   pieza quieta "Así terminó la semana pasada". La guarda en `boards` pero NO toca `selection` ni el número de
  *   pedido del Olimpo, y un error suyo no pone en error la lista de ahora.
+ * - Desglose (2026-12-08): `loadOlimpoBreakdown(sel, ref)` pide de dónde salió el Aura de una fila. No guarda nada
+ *   (cada toque vuelve a pedir: es el número de ahora) y no lanza: devuelve el resultado ya clasificado.
  * - Propuesta 23: `resetOlimpo()` vacía la selección y las tablas guardadas sin tocar los encuentros: el panel
  *   lo llama al montarse, así Ágora no recuerda lo elegido en la visita anterior.
  * - El store no decide cuándo marcar visto ni mira el consentimiento: eso lo hace la página (plan 19).
@@ -355,6 +366,29 @@ export const useAgoraStore = defineStore('agora', () => {
     return request
   }
 
+  /**
+   * El desglose del Aura de una fila: `ref` es la clave opaca que vino en esa fila y `sel` la tabla, la sede y el
+   * período de la lista donde se la tocó (el servidor exige los tres: la clave solo vale ahí).
+   */
+  async function loadOlimpoBreakdown(
+    sel: OlimpoSelection,
+    ref: string,
+  ): Promise<OlimpoBreakdownResult> {
+    const mine = olimpoGeneration
+    try {
+      const { data } = await api.get<OlimpoBreakdown>('/members/aura/olimpo/desglose', {
+        params: { tabla: sel.table, sede: sel.scope, periodo: sel.period, ref },
+      })
+      if (mine !== olimpoGeneration) return { status: 'stale' }
+      return { status: 'ok', data: { total: data?.total ?? 0, lines: data?.lines ?? [] } }
+    } catch (err: unknown) {
+      if (mine !== olimpoGeneration) return { status: 'stale' }
+      if (errorStatusOf(err) === 404) return { status: 'gone' }
+      log.warn('Failed to load olimpo breakdown', { error: messageOf(err) })
+      return { status: 'error' }
+    }
+  }
+
   /** Propuesta 23 / DP-28: vacía lo del Olimpo (selección, tablas, fechas) sin tocar los encuentros. */
   function resetOlimpo(): void {
     olimpoGeneration++
@@ -402,6 +436,7 @@ export const useAgoraStore = defineStore('agora', () => {
     markSeen,
     loadOlimpo,
     loadClosedBoard,
+    loadOlimpoBreakdown,
     resetOlimpo,
     reset,
     cleanup,

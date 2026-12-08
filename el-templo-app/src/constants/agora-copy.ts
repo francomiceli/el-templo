@@ -72,7 +72,39 @@ export const AGORA_COPY = {
   olimpoTitle: 'Olimpo',
   olimpoLoading: 'Cargando el Olimpo',
   olimpoLoadError: 'No pudimos cargar el Olimpo.',
+
+  /** Desglose de una fila (2026-12-08): la frase que avisa que las filas se pueden tocar. */
+  breakdownHint: 'Tocá a alguien para ver de dónde sale su Aura.', // [BORRADOR]
+  /** Título de la hoja cuando la fila es la propia. */
+  breakdownMineTitle: 'Tu Aura', // [BORRADOR]
+  /** Nombre accesible del botón de la fila propia. */
+  breakdownMineAria: 'Ver de dónde sale tu Aura', // [BORRADOR]
+  breakdownTotal: 'Total', // [BORRADOR]
+  breakdownLoading: 'Cargando el detalle', // [BORRADOR]
+  breakdownError: 'No pudimos cargar el detalle.', // [BORRADOR]
+  /** La persona ya no figura en esa tabla (se ocultó, cambió la semana): no hay nada que reintentar. */
+  breakdownGone: 'Esta tabla cambió. Volvé a entrar al Olimpo para verla al día.', // [BORRADOR]
 } as const
+
+/** Desglose de una fila: título de la hoja, "El Aura de Martina G.". */
+export function breakdownTitle(name: string): string {
+  return `El Aura de ${name}` // [BORRADOR]
+}
+
+/** Desglose de una fila: nombre accesible del botón de la fila. */
+export function breakdownOpenAria(name: string): string {
+  return `Ver de dónde sale el Aura de ${name}` // [BORRADOR]
+}
+
+/** Desglose de una fila: el número de un renglón con su signo ("+20", "−5"; el menos es el tipográfico). */
+export function breakdownAmount(aura: number): string {
+  return `${aura < 0 ? '−' : '+'}${formatAura(Math.abs(aura))}`
+}
+
+/** Desglose de una fila: un renglón para el lector de pantalla ("Asistencia a clase: más 20 de Aura"). */
+export function breakdownLineAria(label: string, aura: number): string {
+  return `${label}: ${aura < 0 ? 'menos' : 'más'} ${formatAura(Math.abs(aura))} de Aura`
+}
 
 /** "1.º", "2.º": el puesto que manda el servidor. */
 export function rankLabel(n: number): string {

@@ -45,7 +45,7 @@
           <OlimpoClosed v-if="closedView" ref="closedRef" :view="closedView" />
           <p v-if="closedView && podium" class="olimpo-panel__now">{{ nowText }}</p>
           <div v-if="podium" class="olimpo-panel__podium">
-            <OlimpoPodium :podium="podium" />
+            <OlimpoPodium :podium="podium" @open="onOpenBreakdown" />
           </div>
           <p v-if="notes.first" class="olimpo-panel__note">
             <OlimpoRichText :parts="notes.first" />
@@ -53,7 +53,10 @@
           <p v-if="notes.room" class="olimpo-panel__note">
             <OlimpoRichText :parts="notes.room" />
           </p>
-          <OlimpoBoard v-bind="boardProps" @retry="onRetry" />
+          <OlimpoBoard v-bind="boardProps" @retry="onRetry" @open="onOpenBreakdown" />
+          <p v-if="showBreakdownHint" class="olimpo-panel__hint">
+            {{ AGORA_COPY.breakdownHint }}
+          </p>
         </div>
       </template>
 
@@ -71,6 +74,15 @@
     </template>
 
     <p v-if="announce" class="olimpo-panel__sr" role="status">{{ announce }}</p>
+
+    <OlimpoBreakdownSheet
+      v-model="breakdownOpen"
+      :target="breakdownTarget"
+      :subtitle="table?.name ?? ''"
+      :status="breakdownStatus"
+      :view="breakdownView"
+      @retry="loadBreakdown"
+    />
   </section>
 </template>
 
@@ -86,6 +98,7 @@ import {
   olimpoAxes,
   olimpoAxesTable,
   olimpoBoardState,
+  olimpoBreakdownView,
   olimpoClosedKey,
   olimpoClosedView,
   olimpoComboKey,
@@ -102,10 +115,17 @@ import {
   showOwnRow,
   skeletonRowCount,
 } from 'src/utils/olimpo-view'
-import type { OlimpoGateAction } from 'src/utils/olimpo-view'
-import type { OlimpoMeasure, OlimpoPeriodKind, OlimpoSelection } from 'src/types/agora'
+import type { OlimpoBreakdownTarget, OlimpoGateAction } from 'src/utils/olimpo-view'
+import type {
+  OlimpoBreakdown,
+  OlimpoMeasure,
+  OlimpoPeriodKind,
+  OlimpoSelection,
+} from 'src/types/agora'
 import OlimpoAxes from './OlimpoAxes.vue'
 import OlimpoBoard from './OlimpoBoard.vue'
+import OlimpoBreakdownSheet from './OlimpoBreakdownSheet.vue'
+import type { OlimpoBreakdownStatus } from './OlimpoBreakdownSheet.vue'
 import OlimpoClosed from './OlimpoClosed.vue'
 import OlimpoGate from './OlimpoGate.vue'
 import OlimpoPodium from './OlimpoPodium.vue'
@@ -296,6 +316,54 @@ const announce = computed(() => {
   })
 })
 
+// ── Desglose de una fila (2026-12-08) ───────────────────────────────────────
+
+const breakdownOpen = ref(false)
+/** Se conserva al cerrar: el encabezado de la hoja no queda vacío mientras baja. */
+const breakdownTarget = ref<OlimpoBreakdownTarget | null>(null)
+const breakdownStatus = ref<OlimpoBreakdownStatus>('loading')
+const breakdownData = ref<OlimpoBreakdown | null>(null)
+/** Número del último pedido de desglose: una respuesta vieja (otra fila, otra tabla) se descarta. */
+let breakdownSeq = 0
+
+const breakdownView = computed(() =>
+  breakdownData.value ? olimpoBreakdownView(breakdownData.value) : null,
+)
+/** La frase que avisa que se puede tocar: solo con una lista a la vista y filas que traen su clave. */
+const showBreakdownHint = computed(
+  () => boardState.value === 'board' && allRows.value.some((row) => row.ref !== null),
+)
+
+async function loadBreakdown(): Promise<void> {
+  const target = breakdownTarget.value
+  const sel = selection.value
+  if (!target || !sel) return
+  const seq = ++breakdownSeq
+  breakdownStatus.value = 'loading'
+  breakdownData.value = null
+  const result = await store.loadOlimpoBreakdown({ ...sel }, target.ref)
+  if (seq !== breakdownSeq) return
+  if (result.status === 'stale') {
+    breakdownOpen.value = false
+    return
+  }
+  if (result.status === 'ok') breakdownData.value = result.data
+  breakdownStatus.value = result.status
+}
+
+function onOpenBreakdown(target: OlimpoBreakdownTarget): void {
+  breakdownTarget.value = target
+  breakdownOpen.value = true
+  void loadBreakdown()
+}
+
+// La clave de una fila solo vale en la lista donde se la tocó: al cambiar de tabla o de sede la hoja se cierra y
+// lo que estuviera en vuelo se descarta.
+watch(comboKey, () => {
+  breakdownSeq++
+  breakdownOpen.value = false
+})
+
 // Sin flechas de período: se mira siempre el período en curso. Cada selector pide la tabla del cruce nuevo.
 function onMeasure(measure: OlimpoMeasure): void {
   pickCross(measure, table.value?.period)
@@ -415,6 +483,17 @@ defineExpose({ focusTitle })
     font-weight: 400;
     font-size: 14px;
     line-height: 1.45;
+    text-align: center;
+  }
+
+  // "Tocá a alguien para ver de dónde sale su Aura": chica, debajo de la lista.
+  &__hint {
+    margin: 10px 0 0;
+    color: $pd-terra-text;
+    font-family: 'Geologica', sans-serif;
+    font-weight: 400;
+    font-size: 13px;
+    line-height: 1.4;
     text-align: center;
   }
 

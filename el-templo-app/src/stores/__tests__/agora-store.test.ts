@@ -786,3 +786,85 @@ describe('useAgoraStore: la lista cerrada para la pieza quieta (sketch 051)', ()
     expect(store.boards[CLOSED_KEY]).toEqual({ status: 'error', data: null })
   })
 })
+
+// ── Desglose de una fila del Olimpo (2026-12-08) ────────────────────────────
+
+describe('useAgoraStore: el desglose de una fila', () => {
+  const URL = '/members/aura/olimpo/desglose'
+  const SEL = { table: 'semana', scope: '12', period: 'esta' } as const
+  const DATA = {
+    total: 24,
+    lines: [
+      { key: 'asistencia', label: 'Asistencia a clase', aura: 20 },
+      { key: 'recibida', label: 'Aura recibida', aura: 4 },
+    ],
+  }
+
+  it('pide con la tabla, la sede, el período y la clave de la fila, y devuelve lo que manda el servidor', async () => {
+    const store = useAgoraStore()
+    get.mockResolvedValueOnce({ data: DATA })
+    expect(await store.loadOlimpoBreakdown(SEL, 'clave-de-la-fila')).toEqual({
+      status: 'ok',
+      data: DATA,
+    })
+    expect(get).toHaveBeenCalledWith(URL, {
+      params: { tabla: 'semana', sede: '12', periodo: 'esta', ref: 'clave-de-la-fila' },
+    })
+  })
+
+  it('no guarda nada: no toca la selección ni las listas, y cada toque vuelve a pedir', async () => {
+    get.mockResolvedValueOnce({ data: olimpoRes({}) })
+    const store = useAgoraStore()
+    await store.loadOlimpo()
+    const selection = { ...store.selection }
+    const boards = { ...store.boards }
+    get.mockResolvedValue({ data: DATA })
+    await store.loadOlimpoBreakdown(SEL, 'clave')
+    await store.loadOlimpoBreakdown(SEL, 'clave')
+    expect(get.mock.calls.filter((c) => c[0] === URL)).toHaveLength(2)
+    expect(store.selection).toEqual(selection)
+    expect(store.boards).toEqual(boards)
+  })
+
+  it('404: esa persona ya no figura en la tabla ("gone"), sin loguear una falla', async () => {
+    const store = useAgoraStore()
+    get.mockRejectedValueOnce(axiosError(404))
+    expect(await store.loadOlimpoBreakdown(SEL, 'clave')).toEqual({ status: 'gone' })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('otra falla (500, sin red) es "error", se loguea y no lanza', async () => {
+    const store = useAgoraStore()
+    get.mockRejectedValueOnce(axiosError(500))
+    expect(await store.loadOlimpoBreakdown(SEL, 'clave')).toEqual({ status: 'error' })
+    get.mockRejectedValueOnce(new Error('Network Error'))
+    expect(await store.loadOlimpoBreakdown(SEL, 'clave')).toEqual({ status: 'error' })
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
+
+  it('una respuesta que llega después de vaciar el Olimpo se descarta ("stale"), haya salido bien o mal', async () => {
+    const store = useAgoraStore()
+    const ok = deferred<{ data: typeof DATA }>()
+    get.mockReturnValueOnce(ok.promise)
+    const first = store.loadOlimpoBreakdown(SEL, 'clave')
+    store.resetOlimpo()
+    ok.resolve({ data: DATA })
+    expect(await first).toEqual({ status: 'stale' })
+
+    const fail = deferred<{ data: typeof DATA }>()
+    get.mockReturnValueOnce(fail.promise)
+    const second = store.loadOlimpoBreakdown(SEL, 'clave')
+    store.reset()
+    fail.reject(axiosError(500))
+    expect(await second).toEqual({ status: 'stale' })
+  })
+
+  it('una respuesta sin cuerpo no rompe: total 0 y sin renglones', async () => {
+    const store = useAgoraStore()
+    get.mockResolvedValueOnce({ data: null })
+    expect(await store.loadOlimpoBreakdown(SEL, 'clave')).toEqual({
+      status: 'ok',
+      data: { total: 0, lines: [] },
+    })
+  })
+})

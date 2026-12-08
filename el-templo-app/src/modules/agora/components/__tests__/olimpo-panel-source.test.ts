@@ -95,14 +95,44 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
     expect(BOARD.template).toContain('{{ row.auraText }}')
   })
 
-  it('las filas no se tocan: sin click, rol de botón o enlace, ni tabindex', () => {
+  // 2026-12-08 (pedido de Franco): tocar una fila abre el desglose de su Aura. Reemplaza a "las filas no se tocan"
+  // de la fase 221: ahora cada fila lleva UN botón nativo que la cubre, y solo si el servidor mandó su clave.
+  it('desglose: cada fila lleva un solo botón nativo que la cubre, solo si trae su clave', () => {
     const rows = BOARD.template.slice(
       BOARD.template.indexOf('<ul'),
       BOARD.template.indexOf('</ul>'),
     )
-    for (const forbidden of ['@click', 'role="button"', 'role="link"', 'tabindex']) {
+    expect(rows.match(/<button/g)).toHaveLength(2)
+    expect(rows.match(/class="olimpo-row__open"/g)).toHaveLength(2)
+    const rowButton = openingTag(rows, '@click="onOpenRow(row)"')
+    expect(rowButton).toContain('v-if="row.ref"')
+    expect(rowButton).toContain('type="button"')
+    expect(rowButton).toContain(':aria-label="breakdownButtonAria(row)"')
+    const meButton = openingTag(rows, '@click="onOpenMe"')
+    expect(meButton).toContain('v-if="ownRow.ref"')
+    expect(meButton).toContain('type="button"')
+    expect(meButton).toContain(':aria-label="AGORA_COPY.breakdownMineAria"')
+    // Sigue sin roles inventados ni tabindex: el botón nativo alcanza.
+    for (const forbidden of ['role="button"', 'role="link"', 'tabindex']) {
       expect(rows, forbidden).not.toContain(forbidden)
     }
+  })
+
+  it('desglose: el botón no cambia el dibujo de la fila (cubre la fila, sin fondo ni borde)', () => {
+    expect(styleBlock(BOARD.style, '.olimpo-row')).toContain('position: relative')
+    const open = styleBlock(BOARD.style, '&__open')
+    expect(open).toContain('position: absolute')
+    expect(open).toContain('inset: 0')
+    expect(open).toContain('border: 0')
+    expect(open).toContain('background: none')
+  })
+
+  it('desglose: la lista solo avisa qué fila se tocó (emite el destino); no pide nada ni guarda estado', () => {
+    expect(BOARD.script).toContain('open: [target: OlimpoBreakdownTarget]')
+    expect(fnBody(BOARD.script, 'function onOpenRow(')).toContain("emit('open', target)")
+    expect(fnBody(BOARD.script, 'function onOpenMe(')).toContain("emit('open', target)")
+    expect(BOARD.script).not.toContain('useAgoraStore')
+    expect(BOARD.script).not.toContain('api.')
   })
 
   it('la línea del corte va una sola vez y solo si hay cutLine', () => {
@@ -152,7 +182,9 @@ describe('OlimpoBoard: la lista (D-06 a D-08, D-14, D-15)', () => {
   })
 
   it('estilos: tu fila al final con su línea, la fila resaltada, atenuado, primero y alto de fila', () => {
-    expect(styleBlock(BOARD.style, '.olimpo-row--own')).toContain('border-top: 1px solid rgba(246, 220, 192, 0.14)')
+    expect(styleBlock(BOARD.style, '.olimpo-row--own')).toContain(
+      'border-top: 1px solid rgba(246, 220, 192, 0.14)',
+    )
     const mine = styleBlock(BOARD.style, '&--me')
     expect(mine).toContain('background: rgba(246, 236, 221, 0.12)')
     expect(mine).toContain('box-shadow: inset 3px 0 0 $pd-terra-btn-bg')
@@ -248,7 +280,9 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
     expect(PANEL.script).toContain('focus({ preventScroll: true })')
     const focus = fnBody(PANEL.script, 'function focusTitle')
     expect(focus.indexOf('closedRef.value.focus()')).toBeGreaterThanOrEqual(0)
-    expect(focus.indexOf('closedRef.value.focus()')).toBeLessThan(focus.indexOf('titleRef.value?.focus'))
+    expect(focus.indexOf('closedRef.value.focus()')).toBeLessThan(
+      focus.indexOf('titleRef.value?.focus'),
+    )
   })
 
   it('cada selector pide la tabla del cruce nuevo en el período en curso, sin flechas', () => {
@@ -298,7 +332,13 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
   })
 
   it('los selectores van antes de la bajada y estas antes que la pieza quieta, el podio y la lista', () => {
-    const order = ['<OlimpoAxes', '<OlimpoRuleTip', '<OlimpoClosed', '<OlimpoPodium', '<OlimpoBoard']
+    const order = [
+      '<OlimpoAxes',
+      '<OlimpoRuleTip',
+      '<OlimpoClosed',
+      '<OlimpoPodium',
+      '<OlimpoBoard',
+    ]
     const at = order.map((tag) => PANEL.template.indexOf(tag))
     expect(at.every((n) => n >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -384,10 +424,115 @@ describe('OlimpoPanel: el panel conectado al store (D-28, D-29)', () => {
       '<OlimpoPanel ref="olimpoPanel" :initial="initial" :closed-first="closedFirst" />',
     )
     expect(PAGE.template).toContain('<AgoraDetailHeader tone="terra">')
-    expect(PAGE.template).toContain('<OlimpoScopes :scopes="scopes" :selected="selectedScope" @select="onScope" />')
+    expect(PAGE.template).toContain(
+      '<OlimpoScopes :scopes="scopes" :selected="selectedScope" @select="onScope" />',
+    )
     const back = PAGE.template.indexOf('<AgoraDetailHeader')
     const panel = PAGE.template.indexOf('<OlimpoPanel')
     expect(back).toBeGreaterThanOrEqual(0)
     expect(back).toBeLessThan(panel)
+  })
+})
+
+// ── Desglose de una fila (2026-12-08) ───────────────────────────────────────
+
+const SHEET = split(read('../OlimpoBreakdownSheet.vue'))
+
+describe('OlimpoPanel: el desglose de una fila', () => {
+  it('la lista y el podio avisan el toque y el panel abre la hoja', () => {
+    expect(openingTag(PANEL.template, '<OlimpoBoard v-bind="boardProps"')).toContain(
+      '@open="onOpenBreakdown"',
+    )
+    expect(openingTag(PANEL.template, '<OlimpoPodium :podium="podium"')).toContain(
+      '@open="onOpenBreakdown"',
+    )
+    const sheet = openingTag(PANEL.template, '<OlimpoBreakdownSheet')
+    expect(sheet).toContain('v-model="breakdownOpen"')
+    expect(sheet).toContain(':target="breakdownTarget"')
+    expect(sheet).toContain(':status="breakdownStatus"')
+    expect(sheet).toContain(':view="breakdownView"')
+    expect(sheet).toContain('@retry="loadBreakdown"')
+  })
+
+  it('pide el desglose con la selección a la vista y la clave de la fila, por el store', () => {
+    const body = fnBody(PANEL.script, 'async function loadBreakdown(')
+    expect(body).toContain('store.loadOlimpoBreakdown({ ...sel }, target.ref)')
+    // Una respuesta vieja (otra fila, otra tabla) no pisa a la nueva.
+    expect(body).toContain('const seq = ++breakdownSeq')
+    expect(body).toContain('if (seq !== breakdownSeq) return')
+  })
+
+  it('cambiar de tabla o de sede cierra la hoja y descarta lo que estaba en vuelo', () => {
+    const at = PANEL.script.indexOf('watch(comboKey, () => {')
+    expect(at).toBeGreaterThanOrEqual(0)
+    const body = PANEL.script.slice(at, PANEL.script.indexOf('})', at))
+    expect(body).toContain('breakdownSeq++')
+    expect(body).toContain('breakdownOpen.value = false')
+  })
+
+  it('la frase "Tocá a alguien…" va solo con una lista a la vista y filas con clave', () => {
+    expect(openingTag(PANEL.template, 'class="olimpo-panel__hint"')).toContain(
+      'v-if="showBreakdownHint"',
+    )
+    expect(PANEL.template).toContain('{{ AGORA_COPY.breakdownHint }}')
+    expect(PANEL.script).toContain(
+      "boardState.value === 'board' && allRows.value.some((row) => row.ref !== null)",
+    )
+  })
+})
+
+describe('OlimpoBreakdownSheet: la hoja del desglose', () => {
+  it('es una hoja de abajo que se cierra como la de sedes (arrastre, atrás, cambio de ruta)', () => {
+    expect(openingTag(SHEET.template, '<q-dialog')).toContain('position="bottom"')
+    expect(SHEET.script).toContain('useSheetSwipeDismiss')
+    expect(SHEET.script).toContain('useBackButtonClose(close)')
+    expect(SHEET.script).toContain('() => route.fullPath')
+    expect(SHEET.script).toContain('swipe.cleanup()')
+    expect(SHEET.script).toContain('backClose.cleanup()')
+  })
+
+  it('PRIVACIDAD: de cada renglón dibuja solo su texto y su número; no conoce regalos, personas ni motivos', () => {
+    expect(SHEET.template).toContain('v-for="line in view.lines"')
+    expect(SHEET.template).toContain('{{ line.amountText }}')
+    expect(SHEET.template).toContain('{{ line.label }}')
+    const used = [...SHEET.template.matchAll(/line\.([a-zA-Z]+)/g)].map((m) => m[1])
+    expect([...new Set(used)].sort()).toEqual(['amountText', 'aria', 'key', 'label', 'negative'])
+    for (const forbidden of ['giver', 'reason', 'gift', 'userId', 'memberId']) {
+      expect(SHEET.template + SHEET.script, forbidden).not.toContain(forbidden)
+    }
+  })
+
+  it('no pide nada ni guarda estado: lo recibe todo por props', () => {
+    expect(SHEET.script).not.toContain('useAgoraStore')
+    expect(SHEET.script).not.toContain('api.')
+    for (const prop of ['modelValue', 'target', 'subtitle', 'status', 'view']) {
+      expect(SHEET.script, prop).toContain(`${prop}:`)
+    }
+  })
+
+  it('los cuatro estados: cargando, error con reintento, "ya no figura" sin reintento, y la lista con su total', () => {
+    expect(openingTag(SHEET.template, `v-if="status === 'loading'"`)).toContain('role="status"')
+    expect(SHEET.template).toContain('{{ AGORA_COPY.breakdownLoading }}')
+    expect(openingTag(SHEET.template, `v-else-if="status === 'error'"`)).toContain('role="alert"')
+    expect(SHEET.template).toContain('{{ AGORA_COPY.breakdownError }}')
+    expect(SHEET.template.match(/<button/g)).toHaveLength(1)
+    expect(openingTag(SHEET.template, '<button')).toContain(`@click="emit('retry')"`)
+    expect(openingTag(SHEET.template, `v-else-if="status === 'gone'"`)).toContain('role="alert"')
+    expect(SHEET.template).toContain('{{ AGORA_COPY.breakdownGone }}')
+    expect(SHEET.template).toContain('{{ AGORA_COPY.breakdownTotal }}')
+    expect(SHEET.template).toContain('{{ view.totalText }}')
+  })
+
+  it('WebKit: no mide el DOM ni escribe estado según lo medido', () => {
+    for (const forbidden of [
+      'getBoundingClientRect',
+      'offsetHeight',
+      'scrollHeight',
+      'clientHeight',
+      'ResizeObserver',
+      'onUpdated',
+    ]) {
+      expect(SHEET.script, forbidden).not.toContain(forbidden)
+    }
   })
 })

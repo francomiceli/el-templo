@@ -96,6 +96,11 @@ export interface OlimpoRow {
   photoUrl: string | null
   aura: number
   isMe: boolean
+  /**
+   * Clave opaca de la fila para pedir su desglose (`GET /members/aura/olimpo/desglose`). No es un id: cambia con la
+   * tabla y con el período. Opcional: un servidor que no la manda (app nueva, API vieja) deja la fila sin toque.
+   */
+  ref?: string
 }
 
 export type OlimpoMeKind = 'puesto' | 'sin_aura' | 'otra_sede'
@@ -113,6 +118,8 @@ export interface OlimpoMe {
   above: { rank: number; aura: number } | null
   /** Solo con `otra_sede`: la sede donde suma. */
   branchName: string | null
+  /** Clave opaca del desglose propio; solo con `puesto`. Opcional por la misma razón que la de la fila. */
+  ref?: string | null
 }
 
 export interface OlimpoCut {
@@ -141,6 +148,25 @@ export interface OlimpoResponse {
   periods: OlimpoPeriod[]
   selected: OlimpoSelection | null
   board: OlimpoBoardData | null
+}
+
+// ── Desglose de una fila del Olimpo ─────────────────────────────────────────
+
+/** Un renglón del desglose: el neto de un tipo de Aura en el período de la tabla (puede ser negativo, nunca 0). */
+export interface OlimpoBreakdownLine {
+  key: string
+  /** El texto lo manda el servidor ("Asistencia a clase", "Aura recibida", el motivo de lo que da el gimnasio). */
+  label: string
+  aura: number
+}
+
+/**
+ * Espejo de `GET /api/members/aura/olimpo/desglose`: de dónde salió el Aura de una fila. Solo números y textos de
+ * grupo: nunca quién regaló ni el motivo de un regalo entre personas.
+ */
+export interface OlimpoBreakdown {
+  total: number
+  lines: OlimpoBreakdownLine[]
 }
 
 /**

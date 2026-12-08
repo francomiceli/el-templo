@@ -2,6 +2,10 @@ import {
   AGORA_COPY,
   OLIMPO_GATE_COPY,
   boardAnnounce,
+  breakdownAmount,
+  breakdownLineAria,
+  breakdownOpenAria,
+  breakdownTitle,
   closedDates,
   closedMe,
   closedMeNone,
@@ -34,6 +38,7 @@ import type {
   OlimpoBoardData,
   OlimpoAccessReason,
   OlimpoBoardEntry,
+  OlimpoBreakdown,
   OlimpoMe,
   OlimpoMeKind,
   OlimpoMeasure,
@@ -76,6 +81,8 @@ export interface OlimpoRowView {
   /** El número ya formateado ("1.240"). */
   auraText: string
   aria: string
+  /** Clave opaca para pedir el desglose; `null` = la fila no se puede tocar (el servidor no la mandó). */
+  ref: string | null
 }
 
 /** Una vista por fila, en el mismo orden en que las manda el servidor. */
@@ -94,6 +101,7 @@ export function olimpoRowViews(board: OlimpoBoardData): OlimpoRowView[] {
       isMe: row.isMe,
       auraText: formatAura(row.aura),
       aria: rowAria({ rank: row.rank, name, aura: row.aura, shared: row.shared }),
+      ref: row.ref ?? null,
     }
   })
 }
@@ -120,6 +128,8 @@ export interface OlimpoMeView {
   /** Solo mirando otra sede: "Tu Aura suma en Mario Bravo.". */
   branchText: string | null
   aria: string
+  /** Clave opaca del desglose propio; solo con puesto y si el servidor la mandó. */
+  ref: string | null
 }
 
 /** `null` si quien mira es del equipo: la fila no existe. */
@@ -140,6 +150,7 @@ export function olimpoMeView(
       auraText: null,
       branchText,
       aria: branchText,
+      ref: null,
     }
   }
   if (me.kind === 'puesto' && me.rank !== null) {
@@ -152,6 +163,7 @@ export function olimpoMeView(
       auraText: formatAura(me.aura),
       branchText: null,
       aria: meAria({ rank: me.rank, aura: me.aura, tiedWith: me.tiedWith }),
+      ref: me.ref ?? null,
     }
   }
   return {
@@ -163,6 +175,82 @@ export function olimpoMeView(
     auraText: null,
     branchText: null,
     aria: meNoRankAria(kind),
+    ref: null,
+  }
+}
+
+// ── Desglose de una fila (2026-12-08) ───────────────────────────────────────
+
+/** De quién es el desglose que se abre: lo que la hoja necesita para su encabezado y para pedirlo. */
+export interface OlimpoBreakdownTarget {
+  ref: string
+  /** "El Aura de Martina G." o "Tu Aura". */
+  title: string
+  firstName: string
+  lastInitial: string | null
+  photoUrl: string | null
+}
+
+/** El destino de una fila de la lista o del podio; `null` si no se puede tocar. */
+export function breakdownTargetOfRow(
+  row: Pick<OlimpoRowView, 'ref' | 'name' | 'firstName' | 'lastInitial' | 'photoUrl' | 'isMe'>,
+): OlimpoBreakdownTarget | null {
+  if (!row.ref) return null
+  return {
+    ref: row.ref,
+    title: row.isMe ? AGORA_COPY.breakdownMineTitle : breakdownTitle(row.name),
+    firstName: row.firstName,
+    lastInitial: row.lastInitial,
+    photoUrl: row.photoUrl,
+  }
+}
+
+/** El destino de la fila propia de abajo (quien mira no está entre los que se muestran). */
+export function breakdownTargetOfMe(
+  me: Pick<OlimpoMeView, 'ref'> | null,
+  photo: { url: string | null; firstName: string; lastInitial: string | null },
+): OlimpoBreakdownTarget | null {
+  if (!me?.ref) return null
+  return {
+    ref: me.ref,
+    title: AGORA_COPY.breakdownMineTitle,
+    firstName: photo.firstName,
+    lastInitial: photo.lastInitial,
+    photoUrl: photo.url,
+  }
+}
+
+/** Nombre accesible del botón que abre el desglose de una fila. */
+export function breakdownButtonAria(row: Pick<OlimpoRowView, 'name' | 'isMe'>): string {
+  return row.isMe ? AGORA_COPY.breakdownMineAria : breakdownOpenAria(row.name)
+}
+
+export interface OlimpoBreakdownLineView {
+  key: string
+  label: string
+  /** "+20" o "−5". */
+  amountText: string
+  negative: boolean
+  aria: string
+}
+
+export interface OlimpoBreakdownView {
+  lines: OlimpoBreakdownLineView[]
+  /** El total ya formateado, sin signo ("46"). */
+  totalText: string
+}
+
+/** Los renglones tal como llegan, en su orden: acá no se suma, no se ordena ni se agrupa. */
+export function olimpoBreakdownView(data: OlimpoBreakdown): OlimpoBreakdownView {
+  return {
+    lines: data.lines.map((line) => ({
+      key: line.key,
+      label: line.label,
+      amountText: breakdownAmount(line.aura),
+      negative: line.aura < 0,
+      aria: breakdownLineAria(line.label, line.aura),
+    })),
+    totalText: formatAura(data.total),
   }
 }
 

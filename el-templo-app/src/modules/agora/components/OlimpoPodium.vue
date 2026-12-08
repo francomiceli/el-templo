@@ -24,11 +24,20 @@
           'olimpo-podium__seat--all': item.all,
           'olimpo-podium__seat--free': item.kind === 'free',
           'olimpo-podium__seat--me': item.isMe,
+          'olimpo-podium__seat--tap': seatTarget(item) !== null,
         }"
         :style="{ order: item.slot }"
         :aria-label="item.aria || undefined"
         :aria-hidden="item.kind === 'free' ? 'true' : undefined"
       >
+        <!-- Desglose (2026-12-08): un lugar de una sola persona es un botón. Un grupo no: sus filas están en la lista. -->
+        <button
+          v-if="seatTarget(item)"
+          type="button"
+          class="olimpo-podium__open"
+          :aria-label="seatAria(item)"
+          @click="onOpen(item)"
+        />
         <span class="olimpo-podium__medal" aria-hidden="true">
           <svg
             v-if="item.laurel"
@@ -85,12 +94,35 @@
 <script setup lang="ts">
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import { AGORA_COPY } from 'src/constants/agora-copy'
-import type { OlimpoPodium } from 'src/utils/olimpo-view'
+import { breakdownButtonAria, breakdownTargetOfRow } from 'src/utils/olimpo-view'
+import type { OlimpoBreakdownTarget, OlimpoPodium, OlimpoPodiumItem } from 'src/utils/olimpo-view'
 
-defineProps<{
+const props = defineProps<{
   podium: OlimpoPodium
   ghost?: boolean
 }>()
+
+const emit = defineEmits<{
+  /** Desglose (2026-12-08): se tocó un lugar del podio. */
+  open: [target: OlimpoBreakdownTarget]
+}>()
+
+/** De quién es el lugar, si se puede tocar: una sola persona, con clave, y nunca en el dibujo de fondo. */
+function seatTarget(item: OlimpoPodiumItem): OlimpoBreakdownTarget | null {
+  const face = item.faces[0]
+  if (props.ghost || item.kind !== 'seat' || !face) return null
+  return breakdownTargetOfRow(face)
+}
+
+function seatAria(item: OlimpoPodiumItem): string {
+  const face = item.faces[0]
+  return face ? breakdownButtonAria(face) : ''
+}
+
+function onOpen(item: OlimpoPodiumItem): void {
+  const target = seatTarget(item)
+  if (target) emit('open', target)
+}
 
 /** El laurel del 1.º: dos ramas de 8 hojas sobre un lienzo de 124 por 104. Es un dibujo, no un dato. */
 const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
@@ -196,6 +228,10 @@ const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
     min-width: 0;
     text-align: center;
 
+    &--tap {
+      position: relative;
+    }
+
     &--first {
       flex: 1.35;
     }
@@ -217,6 +253,29 @@ const LAUREL_LEAVES: Array<{ cx: number; cy: number; rot: number }> = (() => {
     display: grid;
     place-items: center;
     margin-bottom: 18px;
+  }
+
+  // Desglose: botón invisible sobre todo el lugar (medallón, nombre y Aura).
+  &__open {
+    position: absolute;
+    inset: -4px 0;
+    z-index: 1;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:active {
+      background: rgba(246, 236, 221, 0.1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f6ecdd;
+      outline-offset: 2px;
+    }
   }
 
   &__seat--big &__medal {

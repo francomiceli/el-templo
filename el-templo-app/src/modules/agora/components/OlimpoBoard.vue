@@ -38,6 +38,14 @@
           ]"
           :aria-label="row.aria"
         >
+          <!-- Desglose (2026-12-08): toda la fila es el botón. Solo existe si el servidor mandó la clave de la fila. -->
+          <button
+            v-if="row.ref"
+            type="button"
+            class="olimpo-row__open"
+            :aria-label="breakdownButtonAria(row)"
+            @click="onOpenRow(row)"
+          />
           <span class="olimpo-row__inner" aria-hidden="true">
             <span class="olimpo-row__rank">{{ row.rankLabel }}</span>
             <MemberAvatar
@@ -61,6 +69,13 @@
           :class="{ 'olimpo-row--other': ownRow.kind === 'otra_sede' }"
           :aria-label="ownRow.aria"
         >
+          <button
+            v-if="ownRow.ref"
+            type="button"
+            class="olimpo-row__open"
+            :aria-label="AGORA_COPY.breakdownMineAria"
+            @click="onOpenMe"
+          />
           <span v-if="ownRow.kind === 'otra_sede'" class="olimpo-row__branch" aria-hidden="true">{{
             ownRow.branchText
           }}</span>
@@ -97,7 +112,17 @@ import { computed } from 'vue'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
 import { AGORA_COPY } from 'src/constants/agora-copy'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
-import type { OlimpoEmptyView, OlimpoMeView, OlimpoRowView } from 'src/utils/olimpo-view'
+import {
+  breakdownButtonAria,
+  breakdownTargetOfMe,
+  breakdownTargetOfRow,
+} from 'src/utils/olimpo-view'
+import type {
+  OlimpoBreakdownTarget,
+  OlimpoEmptyView,
+  OlimpoMeView,
+  OlimpoRowView,
+} from 'src/utils/olimpo-view'
 import OlimpoRichText from './OlimpoRichText.vue'
 
 // Fase 221 plan 18 (D-06 a D-08, D-14, D-15) y sketch 051: la lista del Olimpo (desde donde termina el podio), la
@@ -118,6 +143,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: []
+  /** Desglose (2026-12-08): se tocó una fila; el panel abre la hoja y pide el detalle. */
+  open: [target: OlimpoBreakdownTarget]
 }>()
 
 /** Tu fila de abajo solo existe con una lista (o una lista vacía) a la vista. */
@@ -126,6 +153,16 @@ const ownRow = computed(() =>
     ? props.me
     : null,
 )
+
+function onOpenRow(row: OlimpoRowView): void {
+  const target = breakdownTargetOfRow(row)
+  if (target) emit('open', target)
+}
+
+function onOpenMe(): void {
+  const target = breakdownTargetOfMe(ownRow.value, props.mePhoto)
+  if (target) emit('open', target)
+}
 
 /** El renglón chico de tu fila: con puesto, a cuánto estás del de arriba; sin Aura, por qué. */
 const ownRowSub = computed(() => {
@@ -235,12 +272,34 @@ const ownRowSub = computed(() => {
 }
 
 .olimpo-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 54px;
   padding: 0 16px 0 8px;
   font-variant-numeric: tabular-nums;
+
+  // Desglose: un botón invisible que ocupa toda la fila (el dibujo de la fila no cambia).
+  &__open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:active {
+      background: rgba(246, 236, 221, 0.1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $pd-terra-text-strong;
+      outline-offset: -2px;
+    }
+  }
 
   &--sep {
     border-top: 1px solid rgba(246, 220, 192, 0.14);

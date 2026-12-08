@@ -49,7 +49,9 @@ describe('OlimpoPodium: el podio alineado (la corrección de Franco: "a veces el
     const big = styleBlock(PODIUM.style, '&__seat--big &__medal')
     expect(big).toContain('width: 116px')
     expect(big).toContain('height: 96px')
-    const compact = PODIUM.style.slice(PODIUM.style.indexOf('@media (max-width: 389px) {\n    &__seat--big'))
+    const compact = PODIUM.style.slice(
+      PODIUM.style.indexOf('@media (max-width: 389px) {\n    &__seat--big'),
+    )
     expect(compact).toContain('width: 108px')
     expect(compact).toContain('height: 92px')
     // El 2.º y el 3.º no tienen ninguna regla propia de tamaño, de relleno ni de lugar.
@@ -114,7 +116,15 @@ describe('OlimpoPodium: el podio alineado (la corrección de Franco: "a veces el
   })
 
   it('no ordena, no compara Aura ni puestos, no mide y no habla con el store ni la API', () => {
-    for (const forbidden of ['sort(', 'reverse(', '.aura >', '.aura <', '.aura ===', 'useAgoraStore', 'api.']) {
+    for (const forbidden of [
+      'sort(',
+      'reverse(',
+      '.aura >',
+      '.aura <',
+      '.aura ===',
+      'useAgoraStore',
+      'api.',
+    ]) {
       expect(PODIUM.script, forbidden).not.toContain(forbidden)
       expect(PODIUM.template, forbidden).not.toContain(forbidden)
     }
@@ -136,8 +146,12 @@ describe('OlimpoPodium: el podio alineado (la corrección de Franco: "a veces el
     expect(li).toContain(':aria-label="item.aria || undefined"')
     expect(li).toContain(":aria-hidden=\"item.kind === 'free' ? 'true' : undefined\"")
     expect(PODIUM.template).toContain('AGORA_COPY.podiumAria')
-    expect(openingTag(PODIUM.template, 'class="olimpo-podium__name"')).toContain('aria-hidden="true"')
-    expect(openingTag(PODIUM.template, 'class="olimpo-podium__aura"')).toContain('aria-hidden="true"')
+    expect(openingTag(PODIUM.template, 'class="olimpo-podium__name"')).toContain(
+      'aria-hidden="true"',
+    )
+    expect(openingTag(PODIUM.template, 'class="olimpo-podium__aura"')).toContain(
+      'aria-hidden="true"',
+    )
   })
 
   it('las caras son MemberAvatar marfil de los tamaños que el componente ya tiene (el que sale del modelo y 40 del grupo)', () => {
@@ -148,7 +162,9 @@ describe('OlimpoPodium: el podio alineado (la corrección de Franco: "a veces el
   })
 
   it('el 1.º con laurel lleva el filete oscuro y quien mira, el doble aro blanco', () => {
-    expect(styleBlock(PODIUM.style, '&__seat--big &__medal :deep(.member-avatar)')).toContain('0 0 0 3px #5e3620')
+    expect(styleBlock(PODIUM.style, '&__seat--big &__medal :deep(.member-avatar)')).toContain(
+      '0 0 0 3px #5e3620',
+    )
     const me = PODIUM.style.slice(PODIUM.style.indexOf('&__seat--me &__medal'))
     expect(me).toContain('0 0 0 5px rgba(255, 255, 255, 0.35)')
   })
@@ -156,7 +172,10 @@ describe('OlimpoPodium: el podio alineado (la corrección de Franco: "a veces el
 
 describe('El modelo del podio: la regla vive en olimpo-view y no en el componente', () => {
   it('olimpoPodium no ordena y lee rank y cut del servidor', () => {
-    const fn = VIEW.slice(VIEW.indexOf('export function olimpoPodium'), VIEW.indexOf('export interface OlimpoNotes'))
+    const fn = VIEW.slice(
+      VIEW.indexOf('export function olimpoPodium'),
+      VIEW.indexOf('export interface OlimpoNotes'),
+    )
     expect(fn).not.toContain('.sort(')
     expect(fn).toContain('board.cut.aura === first.aura')
     expect(fn).toContain('.filter((r) => r <= PODIUM_SEATS)')
@@ -165,7 +184,16 @@ describe('El modelo del podio: la regla vive en olimpo-view y no en el component
 
 describe('OlimpoClosed: la pieza quieta no es un control', () => {
   it('sin botones, enlaces ni clicks: no se navega hacia atrás en el tiempo', () => {
-    for (const forbidden of ['<button', '<a ', '@click', 'role="button"', 'role="link"', 'href', 'router', 'q-btn']) {
+    for (const forbidden of [
+      '<button',
+      '<a ',
+      '@click',
+      'role="button"',
+      'role="link"',
+      'href',
+      'router',
+      'q-btn',
+    ]) {
       expect(CLOSED.template, forbidden).not.toContain(forbidden)
     }
     for (const forbidden of ['emit(', 'defineEmits', 'router', 'useAgoraStore']) {
@@ -186,7 +214,8 @@ describe('OlimpoClosed: la pieza quieta no es un control', () => {
   it('el Aura es lo único dorado, no hay azul y el movimiento está bajo prefers-reduced-motion', () => {
     expect(CLOSED.style.match(/\$pd-gold-bright/g)).toHaveLength(1)
     expect(CLOSED.style.replace(/\$pd-gold-bright/g, '')).not.toMatch(/gold/i)
-    for (const blue of ['#1976d2', 'blue', '$primary', '$info']) expect(CLOSED.style, blue).not.toContain(blue)
+    for (const blue of ['#1976d2', 'blue', '$primary', '$info'])
+      expect(CLOSED.style, blue).not.toContain(blue)
     const at = CLOSED.style.indexOf(REDUCED_MOTION)
     expect(at).toBeGreaterThanOrEqual(0)
     for (const m of CLOSED.style.matchAll(/animation:/g)) expect(m.index ?? -1).toBeGreaterThan(at)
@@ -216,7 +245,8 @@ describe('OlimpoGate: el cartel sobre el terracota', () => {
   })
 
   it('sin azul y sin dorado (el dorado es solo Aura)', () => {
-    for (const blue of ['#1976d2', 'blue', '$primary', '$info']) expect(GATE.style, blue).not.toContain(blue)
+    for (const blue of ['#1976d2', 'blue', '$primary', '$info'])
+      expect(GATE.style, blue).not.toContain(blue)
     expect(GATE.style).not.toMatch(/gold/i)
   })
 })
@@ -235,7 +265,9 @@ describe('AgoraDetailHeader y la página del Olimpo', () => {
     expect(PAGE.style).toContain('$pd-terra-page-c')
     expect(styleBlock(PAGE.style, '&__clip')).toContain('height: 430px')
     expect(PAGE.style).toContain("url('/agora-olimpo.webp')")
-    expect(styleBlock(PAGE.style, '&__photo')).toContain('filter: sepia(0.55) saturate(0.7) contrast(1.05)')
+    expect(styleBlock(PAGE.style, '&__photo')).toContain(
+      'filter: sepia(0.55) saturate(0.7) contrast(1.05)',
+    )
     expect(PAGE.style).toContain('rgba(120, 65, 38, 0.93)')
   })
 
@@ -243,6 +275,38 @@ describe('AgoraDetailHeader y la página del Olimpo', () => {
     expect(PAGE.script).toContain("period: 'esta'")
     expect(PAGE.script).toContain("deepLink?.period === 'pasada'")
     expect(PAGE.script).toContain("closedFirst.value = link.period === 'pasada'")
-    expect(PAGE.script).not.toContain("period: deepLink.period")
+    expect(PAGE.script).not.toContain('period: deepLink.period')
+  })
+})
+
+// ── Desglose de una fila (2026-12-08) ───────────────────────────────────────
+
+describe('OlimpoPodium: tocar un lugar abre el desglose de esa persona', () => {
+  it('un lugar de una sola persona lleva un botón nativo que lo cubre; un grupo, un lugar libre y el dibujo de fondo no', () => {
+    expect(PODIUM.template.match(/<button/g)).toHaveLength(1)
+    const button = openingTag(PODIUM.template, 'class="olimpo-podium__open"')
+    expect(button).toContain('v-if="seatTarget(item)"')
+    expect(button).toContain('type="button"')
+    expect(button).toContain(':aria-label="seatAria(item)"')
+    expect(button).toContain('@click="onOpen(item)"')
+    const at = PODIUM.script.indexOf('function seatTarget(')
+    expect(at).toBeGreaterThanOrEqual(0)
+    const body = PODIUM.script.slice(at, PODIUM.script.indexOf('\n}', at))
+    expect(body).toContain("if (props.ghost || item.kind !== 'seat' || !face) return null")
+    expect(body).toContain('return breakdownTargetOfRow(face)')
+  })
+
+  it('solo avisa el toque (emite el destino): no pide nada', () => {
+    expect(PODIUM.script).toContain('open: [target: OlimpoBreakdownTarget]')
+    expect(PODIUM.script).toContain("emit('open', target)")
+    expect(PODIUM.script).not.toContain('useAgoraStore')
+  })
+
+  it('el botón cubre el lugar sin moverlo: absoluto dentro de un lugar relativo, sin fondo ni borde', () => {
+    const open = styleBlock(PODIUM.style, '&__open')
+    expect(open).toContain('position: absolute')
+    expect(open).toContain('border: 0')
+    expect(open).toContain('background: none')
+    expect(styleBlock(PODIUM.style, '&--tap')).toContain('position: relative')
   })
 })
