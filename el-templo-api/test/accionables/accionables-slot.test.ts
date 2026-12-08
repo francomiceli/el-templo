@@ -10,6 +10,7 @@
 //   futura  GET /api/admin/scheduling/schedules/:id/detail?date=FUTURO como coach: prueba, vuelve
 //           y molestia; el sueño de hoy no cuenta para una clase futura (DP-3); la lista de
 //           espera y la reserva cancelada no entran (DP-2)
+//   fila 6  la reserva Wellhub sin visitas ni membresía sale en "nuevo", día 1 (hoy y futura)
 //   futura  como recepción: sin "molestia" (DP-8)
 //   D-13    un texto cambiado por el dueño se ve en el próximo pedido de la clase
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
@@ -63,6 +64,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
   let hoyEspera: number;
   let hoyNada: number;
   let hoyWalkIn: number;
+  let hoyWellhub: number;
   // Alumnos de la vista futura
   let futTrial: number;
   let futEspalda: number;
@@ -70,6 +72,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
   let futVuelve: number;
   let futEspera: number;
   let futCancelado: number;
+  let futWellhub: number;
 
   // ─── seeds directos ───────────────────────────────────────────────────────
 
@@ -107,6 +110,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     opts: {
       status?: "reservado" | "lista_espera" | "cancelado";
       isTrial?: boolean;
+      source?: "wellhub";
     } = {},
   ): Promise<void> {
     const status = opts.status ?? "reservado";
@@ -116,6 +120,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
       bookingDate,
       status,
       isTrial: opts.isTrial ?? false,
+      source: opts.source ?? null,
       waitlistPosition: status === "lista_espera" ? 1 : null,
     });
   }
@@ -304,6 +309,10 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     await subscribe(hoyWalkIn, addDays(HOY, -3));
     await attend(hoyWalkIn, HOY);
 
+    // Auditoría 2026-12-08 (fila 6): anotada por Wellhub, sin ninguna visita ni membresía → nuevo.
+    hoyWellhub = await insertMember();
+    await book(hoyWellhub, HOY, { source: "wellhub" });
+
     // ── Vista futura ──
     futTrial = await insertMember();
     await book(futTrial, FUTURO, { isTrial: true });
@@ -329,6 +338,10 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     // Reserva de prueba cancelada: no entra.
     futCancelado = await insertMember();
     await book(futCancelado, FUTURO, { status: "cancelado", isTrial: true });
+
+    // Auditoría 2026-12-08 (fila 6): primera visita por Wellhub en una clase futura → nuevo, día 1.
+    futWellhub = await insertMember();
+    await book(futWellhub, FUTURO, { source: "wellhub" });
   });
 
   afterEach(async () => {
@@ -364,7 +377,9 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
 
     // DP-2: el que vino sin reserva entra; el orden es el de la lista (reservas y luego walk-ins).
     expect(nuevo.get(hoyWalkIn)).toBe("día 4 · 1.ª clase");
-    expect([...nuevo.keys()]).toEqual([hoyNuevo, hoyWalkIn]);
+    // Auditoría 2026-12-08 (fila 6): la anotada por Wellhub sin visitas es "día 1" (su reserva va antes).
+    expect(nuevo.get(hoyWellhub)).toBe("día 1 · 1.ª clase");
+    expect([...nuevo.keys()]).toEqual([hoyNuevo, hoyWellhub, hoyWalkIn]);
 
     // DP-2: la lista de espera no entra en ningún grupo; el que no tiene nada tampoco.
     const enGrupos = view.groups.flatMap((g) =>
@@ -413,7 +428,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
   it("futura como coach: prueba, vuelve y molestia (solo la molestia moderada, DP-3)", async () => {
     const { status, view } = await pedirFutura(tokens.coach);
     expect(status).toBe(200);
-    expect(keys(view)).toEqual(["prueba", "vuelve", "molestia"]);
+    expect(keys(view)).toEqual(["prueba", "nuevo", "vuelve", "molestia"]);
     expect(view.restTitle).toBe("Sin novedades");
 
     // La reserva de prueba cancelada no entra.
@@ -424,6 +439,10 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     expect([...molestia.keys()]).toEqual([futEspalda]);
     expect(molestia.get(futEspalda)).toBe("molestia moderada en espalda (hoy)");
     expect(molestia.has(futSueno)).toBe(false);
+
+    // Auditoría 2026-12-08 (fila 6): primera visita por Wellhub en una clase futura → día 1.
+    expect([...membersOf(view, "nuevo").keys()]).toEqual([futWellhub]);
+    expect(membersOf(view, "nuevo").get(futWellhub)).toBe("día 1 · 1.ª clase");
 
     // Última asistencia en HOY-20 y clase en HOY+2: 22 días. Futuro → "vuelve".
     const vuelve = membersOf(view, "vuelve");
@@ -441,7 +460,7 @@ describe("Accionables en las dos rutas del diálogo de la clase", () => {
     const { status, body, view } = await pedirFutura(tokens.recepcion);
     expect(status).toBe(200);
     expect(keys(view)).not.toContain("molestia");
-    expect(keys(view)).toEqual(["prueba", "vuelve"]);
+    expect(keys(view)).toEqual(["prueba", "nuevo", "vuelve"]);
     expect(body).not.toContain("molestia moderada");
   });
 

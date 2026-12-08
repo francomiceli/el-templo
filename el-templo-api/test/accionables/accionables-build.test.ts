@@ -4,6 +4,7 @@
 //   B/B2/B3/B4  auditoría 2026-12-08 (fila 5): la membresía regalada (bonificada) o del equipo (staff)
 //        SÍ es el inicio de "nuevo"; "Tu camino" no cambia
 //   N2   auditoría 2026-12-08 (fila 4): compró y la membresía empieza después → "día 1 · 1.ª clase"
+//   W1-W4  auditoría 2026-12-08 (fila 6): anotada por Wellhub sin inicio → "día 1 · 1.ª clase"
 //   D    plan de prueba → no es "nuevo"
 //   C2/C3/C4  hotfix 2026-12-08: paga importada con $0 y "Precio Zero" SÍ son el inicio (C4: la
 //        alumna que viene desde hace meses con membresías importadas a $0 no es "nueva" al renovar)
@@ -227,6 +228,7 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
       memberId,
       isTrial: false,
       invitation: null,
+      isWellhub: false,
       dateOfBirth: null,
       createdAt: null,
       questionnaire: null,
@@ -364,6 +366,44 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
 
     const nuevo = membersOf(await build([entry(f)]), "nuevo");
     expect(nuevo.get(f)).toBe("día 4 · 2.ª clase");
+  });
+
+  it("W1 (auditoría 2026-12-08, fila 6): anotada por Wellhub, sin asistencias ni membresías → nuevo, día 1, 1.ª clase", async () => {
+    const w = await insertMember();
+
+    const nuevo = membersOf(
+      await build([entry(w, { isWellhub: true })]),
+      "nuevo",
+    );
+    expect(nuevo.get(w)).toBe("día 1 · 1.ª clase");
+  });
+
+  it("W2 (auditoría 2026-12-08, fila 6): anotada por Wellhub con una visita Wellhub de hace 40 días → NO es nuevo", async () => {
+    const w = await insertMember();
+    await attend(w, addDays(C, -40), { source: "wellhub" });
+
+    const nuevo = membersOf(
+      await build([entry(w, { isWellhub: true })]),
+      "nuevo",
+    );
+    expect(nuevo.has(w)).toBe(false);
+  });
+
+  it("W3 (auditoría 2026-12-08, fila 6): anotada por Wellhub pero con membresía vieja → conserva su inicio (no es nuevo)", async () => {
+    const w = await insertMember();
+    await subscribe(w, addDays(C, -100));
+
+    const nuevo = membersOf(
+      await build([entry(w, { isWellhub: true })]),
+      "nuevo",
+    );
+    expect(nuevo.has(w)).toBe(false);
+  });
+
+  it("W4 (auditoría 2026-12-08, fila 6): sin Wellhub y sin nada, no es nuevo", async () => {
+    const w = await insertMember();
+
+    expect(membersOf(await build([entry(w)]), "nuevo").has(w)).toBe(false);
   });
 
   it("G (DP-5): Wellhub hace un año y primera paga hoy → NO es nuevo", async () => {

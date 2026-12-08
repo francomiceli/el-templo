@@ -16,6 +16,8 @@
  * - Auditoría 2026-12-08 (fila 5): el inicio también puede ser la primera membresía de cualquier tipo
  *   (regalada o del equipo), la menor de todas (`loadFirstMembershipDates`). "Tu camino" sigue
  *   con el inicio de siempre.
+ * - Auditoría 2026-12-08 (fila 6): quien está anotado por Wellhub (`isWellhub`) y no tiene ningún inicio
+ *   empieza el día de la clase, aunque todavía no haya hecho el check-in.
  * - D-06 / DP-5 (Franco, opción A): la fecha de inicio es la MENOR entre la primera paga y la
  *   primera asistencia por Wellhub (`firstStartDateOf`, regla pura de `rules.ts`). Las clases
  *   desde el inicio son las asistencias en [inicio, día de la clase) menos las de una reserva
@@ -90,6 +92,8 @@ export interface AccionableRosterEntry {
   dateOfBirth: string | null;
   createdAt: Date | string | null;
   questionnaire: AccionableQuestionnaire | null;
+  /** La reserva o la asistencia de ESTA clase es de Wellhub (primera visita antes del check-in). */
+  isWellhub: boolean;
 }
 
 /**
@@ -229,6 +233,13 @@ export async function loadAccionableFacts(
       firstMembership.get(memberId) ?? null,
     );
     if (start !== null) startOf.set(memberId, start);
+  }
+  // Auditoría 2026-12-08 (fila 6): quien está anotado por Wellhub y todavía no tiene ningún inicio
+  // (su primera visita, antes del check-in) empieza hoy: "día 1 · 1.ª clase".
+  for (const entry of roster) {
+    if (entry.isWellhub && !startOf.has(entry.memberId)) {
+      startOf.set(entry.memberId, classDate);
+    }
   }
 
   // D-06: candidatos a "Nuevo" (inicio hasta el día de la clase, día 1 a 30).

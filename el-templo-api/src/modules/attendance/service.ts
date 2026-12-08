@@ -1013,6 +1013,7 @@ export class AttendanceService {
         memberId,
         isTrial: extra?.isTrial ?? false,
         invitation: memberMap.get(memberId)?.invitation ?? null,
+        isWellhub: entry.isWellhub,
         dateOfBirth: extra?.dateOfBirth ?? null,
         createdAt: createdAtByMember.get(memberId) ?? null,
         questionnaire: extra?.questionnaire ?? null,

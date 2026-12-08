@@ -28,6 +28,7 @@ import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
 import { addDays, computeSeniority, todayInTz } from "../shared/date-utils";
 import { memberCoveredUntilSql } from "../shared/covered-until";
+import { isWellhubBookingSource } from "../shared/wellhub-sources";
 import {
   tenantWhere,
   tenantValues,
@@ -765,6 +766,7 @@ export class SchedulingService {
         memberId: r.memberId,
         isTrial: r.isTrial,
         invitation: invitationTags.get(r.memberId) ?? null,
+        isWellhub: isWellhubBookingSource(r.source),
         dateOfBirth: r.dateOfBirth ?? null,
         createdAt: r.createdAt,
         questionnaire:
