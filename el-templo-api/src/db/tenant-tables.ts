@@ -79,6 +79,8 @@ export const GYM_OWNED_TABLES = [
   "aura_config",
   // Regalos de Aura (fase 215, mig 0349): nace con tenant_id y strict
   "aura_gifts",
+  // Aura que da el gimnasio (2026-12-08, mig 0381): nace con tenant_id y strict
+  "aura_grants",
   "aura_transactions",
   "aviso_events",
   "avisos",
@@ -725,7 +727,8 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   ],
   auth: ["promo_plans", "refresh_tokens"],
   // Fase 215: nace strict, sin deuda previa.
-  "aura-gifts": ["aura_gifts"],
+  // 2026-12-08 (mig 0381): Aura que da el gimnasio, nace strict.
+  "aura-gifts": ["aura_gifts", "aura_grants"],
   // 2026-11-27 (mig 0364, fase 219): encuentros (grupo, fecha e inscripción).
   // Nacen strict, sin deuda previa.
   // 2026-12-03 (mig 0374): borradores del asistente. Nace strict.

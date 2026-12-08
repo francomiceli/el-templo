@@ -220,6 +220,7 @@ export async function getCelebration(
       sourceType: schema.auraTransactions.sourceType,
       referenceType: schema.auraTransactions.referenceType,
       referenceId: schema.auraTransactions.referenceId,
+      description: schema.auraTransactions.description,
     })
     .from(schema.auraTransactions)
     .leftJoin(schema.auraGifts, giftJoin)
@@ -251,6 +252,8 @@ export async function getCelebration(
         row.referenceType,
         row.referenceId,
         input,
+        null,
+        row.description,
       ),
       gift:
         input === null

@@ -63,6 +63,7 @@ export const auraMemberRoutes: FastifyPluginAsync = async (fastify) => {
             sourceType: schema.auraTransactions.sourceType,
             referenceType: schema.auraTransactions.referenceType,
             referenceId: schema.auraTransactions.referenceId,
+            description: schema.auraTransactions.description,
             createdAt: schema.auraTransactions.createdAt,
           })
           .from(schema.auraTransactions)
@@ -118,6 +119,7 @@ export const auraMemberRoutes: FastifyPluginAsync = async (fastify) => {
               row.referenceId === null
                 ? null
                 : (encuentroTitles.get(row.referenceId) ?? null),
+              row.description,
             ),
             createdAt: row.createdAt.toISOString(),
           })),

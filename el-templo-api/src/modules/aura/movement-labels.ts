@@ -19,6 +19,7 @@ import {
   giftVoidLabel,
   type GiftLabelInput,
 } from "./gift-rules";
+import { GRANT_REFERENCE } from "./grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 
 /** Título que se muestra si la fecha del encuentro ya no existe (fila borrada). */
@@ -60,6 +61,10 @@ function positiveRef(referenceId: number | null): number | null {
  * retiro al darse de baja (−n). El quinto parámetro es el título del encuentro
  * (UNA consulta por página, `encuentroLabelTitles`); sin título, "Encuentro".
  * Textos tomados del UI-SPEC.
+ *
+ * 2026-12-08: el sexto parámetro es el `description` del ledger. Lo usa el Aura
+ * que da el gimnasio (`aura_grant` y su anulación), que lleva el nombre del
+ * gimnasio y el motivo escrito por el staff.
  */
 export function auraMovementLabel(
   sourceType: string,
@@ -67,6 +72,7 @@ export function auraMovementLabel(
   referenceId: number | null,
   gift?: GiftLabelInput | null,
   encuentroTitle?: string | null,
+  description?: string | null,
 ): string {
   if (sourceType === "encuentro") {
     const title = encuentroTitle?.trim() || ENCUENTRO_FALLBACK_TITLE;
@@ -84,9 +90,18 @@ export function auraMovementLabel(
   }
 
   if (sourceType === "manual_adjustment") {
-    return referenceType === ATTENDANCE_REVERSAL_REFERENCE
-      ? "Asistencia anulada"
-      : "Ajuste de Aura";
+    if (referenceType === ATTENDANCE_REVERSAL_REFERENCE) {
+      return "Asistencia anulada";
+    }
+    // Aura que da el gimnasio: el texto del ledger ya lleva el nombre del
+    // gimnasio y el motivo ("El Templo te dio Aura · Motivo"), nunca al staff.
+    if (referenceType === GRANT_REFERENCE.grant) {
+      return description?.trim() || "Aura de tu gimnasio";
+    }
+    if (referenceType === GRANT_REFERENCE.void) {
+      return description?.trim() || "Se anuló Aura";
+    }
+    return "Ajuste de Aura";
   }
 
   if (sourceType === "tenure_milestone") {

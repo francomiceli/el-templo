@@ -23,7 +23,7 @@
 //  - Sin marca (primera consulta) no se guarda nada: el historial no se celebra
 //    ni se manda a la bandeja.
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
-import { and, desc, eq, gt, isNull, lte, notInArray } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, notInArray, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { inboxDedupeKey } from "../notifications/inbox-rules";
@@ -31,6 +31,7 @@ import { InboxService } from "../notifications/inbox-service";
 import { CELEBRATION_EXCLUDED_SOURCES } from "./celebration-service";
 import { earnedRowsFilter } from "./earned";
 import { GIFT_ROUTE } from "./gift-rules";
+import { GRANT_REFERENCE } from "./grant-rules";
 import { auraMovementLabel } from "./movement-labels";
 import type { AuraSourceType } from "./types";
 
@@ -89,6 +90,7 @@ export async function recordCelebrationInbox(
         sourceType: schema.auraTransactions.sourceType,
         referenceType: schema.auraTransactions.referenceType,
         referenceId: schema.auraTransactions.referenceId,
+        description: schema.auraTransactions.description,
         createdAt: schema.auraTransactions.createdAt,
       })
       .from(schema.auraTransactions)
@@ -99,6 +101,10 @@ export async function recordCelebrationInbox(
           gt(schema.auraTransactions.id, mark),
           gt(schema.auraTransactions.amount, 0),
           earnedRowsFilter(),
+          // El Aura que da el gimnasio ya tiene su aviso (la push con
+          // `inboxRefId` = id del ledger): no se duplica por esta vía. Null-safe
+          // porque `reference_type` es NULL en casi todas las filas.
+          sql`NOT (${schema.auraTransactions.referenceType} <=> ${GRANT_REFERENCE.grant})`,
           notInArray(schema.auraTransactions.sourceType, [
             ...AURA_INBOX_EXCLUDED_SOURCES,
           ]),
@@ -111,7 +117,14 @@ export async function recordCelebrationInbox(
     for (const row of rows) {
       const { title, body } = auraInboxText(
         row.amount,
-        auraMovementLabel(row.sourceType, row.referenceType, row.referenceId),
+        auraMovementLabel(
+          row.sourceType,
+          row.referenceType,
+          row.referenceId,
+          null,
+          null,
+          row.description,
+        ),
       );
       await inbox.recordDirect(ctx, {
         userId,
