@@ -14,6 +14,7 @@ import type { TrialEligibility } from 'src/composables/useSchedulingApi'
 import type { CommunityConsentState, MemberPhotoState } from 'src/types/community'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { photoAuraHint } from 'src/utils/photo-aura-hint'
+import { photoUploadLock, type PhotoUploadLock } from 'src/utils/photo-upload-lock'
 
 // Fase 199 (D-05): el tipo vive en types/ para que utilidades puras lo usen sin Pinia.
 export type { MemberPlanStatus }
@@ -286,6 +287,15 @@ export const useUserStore = defineStore('user', () => {
       auraAvailable: profile.value?.profilePhotoAuraAvailable,
       communityAllowed: profile.value?.communityAllowed,
       amount: AURA_AMOUNTS_UI.profilePhoto,
+    }),
+  )
+
+  // Hotfix 2026-12-07: si puede subir foto (aparece en la comunidad). Una sola cuenta para Mi Templo,
+  // Perfil y la hoja de la foto.
+  const photoUploadLockState = computed<PhotoUploadLock>(() =>
+    photoUploadLock({
+      general: profile.value?.communityGeneral,
+      allowed: profile.value?.communityAllowed,
     }),
   )
 
@@ -1108,6 +1118,7 @@ export const useUserStore = defineStore('user', () => {
     fullName,
     auraVisible,
     profilePhotoAura,
+    photoUploadLockState,
     displayLevel,
     subscriptionStatusLabel,
     subscriptionStatusColor,

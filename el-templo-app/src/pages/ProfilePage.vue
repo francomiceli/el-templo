@@ -27,6 +27,7 @@
             :last-initial="lastInitial"
             :badge="avatarBadge"
             :aura-hint="photoAura"
+            :locked="userStore.photoUploadLockState !== 'open'"
             @image-error="onAvatarImageError"
           />
         </button>
@@ -474,6 +475,7 @@ import {
 } from 'src/utils/community-switches'
 import { confirmDialog } from 'src/utils/confirm-dialog'
 import { openExternal } from 'src/utils/open-external'
+import { LOCKED_PHOTO_ARIA } from 'src/utils/photo-upload-lock'
 import { getAppVersion } from 'src/utils/app-version'
 import { PRIVACY_POLICY_URL } from 'src/constants/community-consent-copy'
 import { PLAN_CARD_COPY } from 'src/constants/oraculo-copy'
@@ -517,7 +519,9 @@ const avatarBadge = computed<'review' | 'camera' | null>(() => {
 const photoAura = computed(() => userStore.profilePhotoAura)
 // Mismo texto que el encabezado de Mi Templo: sale de la misma función.
 const photoAriaLabel = computed(() =>
-  photoButtonAria({ photo: photoState.value, photoAura: photoAura.value }),
+  userStore.photoUploadLockState !== 'open' && !shownPhotoUrl.value
+    ? LOCKED_PHOTO_ARIA
+    : photoButtonAria({ photo: photoState.value, photoAura: photoAura.value }),
 )
 const photoOpen = ref(false)
 const auraOpen = ref(false)
