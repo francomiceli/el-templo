@@ -90,10 +90,21 @@ export interface AccionableCheckInRow {
   bodyArea: string | null;
 }
 
+/**
+ * Invitación vigente del alumno (programa de Invitaciones): la misma marca "Invitación · 1/3" del
+ * roster (`InvitationRosterTag`). `used`/`budget` en null = vínculo heredado sin contador de accesos.
+ */
+export interface AccionableInvitation {
+  used: number | null;
+  budget: number | null;
+}
+
 export interface AccionableMemberFacts {
   memberId: number;
   /** La reserva de ESTA clase es is_trial. */
   isTrial: boolean;
+  /** Invitado que todavía no compró (misma fuente que la marca del roster); null = no lo es. */
+  invitation: AccionableInvitation | null;
   /** YYYY-MM-DD */
   dateOfBirth: string | null;
   /** YYYY-MM-DD (toUtcDateStr de users.createdAt). */

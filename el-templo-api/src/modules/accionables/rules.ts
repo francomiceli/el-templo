@@ -10,7 +10,8 @@
  * - D-02: orden fijo de los grupos; los vacíos no se mandan.
  * - D-04: sin filas de registro (`checkInRows: null`, rol sin permiso) el grupo
  *   "molestia" no existe.
- * - D-05: "prueba" entra por `isTrial`; el dato lleva solo lo que haya (DP-6, DP-7).
+ * - D-05: "prueba" entra por `isTrial` o por tener una invitación vigente (`isTrialLike`); el dato
+ *   lleva solo lo que haya (DP-6, DP-7) y, para el invitado, "Invitación · 1/3" (hotfix 2026-12-08).
  * - D-06 / DP-5: "nuevo" son los días 1 a 30 desde `firstStartDate`, la MENOR entre la
  *   primera paga y la primera asistencia Wellhub (`firstStartDateOf`).
  * - D-07 / DP-3 / DP-4: "molestia" mira la ventana de 7 días que termina en la fecha de
@@ -35,6 +36,7 @@ import {
   type AccionableGroupKey,
   type AccionableGroupMember,
   type AccionableGroupView,
+  type AccionableInvitation,
   type AccionableMemberFacts,
   type AccionableQuestionnaire,
   type AccionableText,
@@ -148,14 +150,44 @@ function questionnaireText(
   return q === null ? null : lookup(map, q[field]);
 }
 
-/** Dato de "Sesión de prueba": solo si la reserva es de prueba; null si no hay nada que mostrar. */
+/**
+ * ¿Es una persona de prueba? Reserva de prueba O invitación vigente (invitado que todavía no
+ * compró). Una sola regla para "prueba" y para las exclusiones de "nuevo", "vuelve" y el aniversario.
+ */
+export function isTrialLike(f: AccionableMemberFacts): boolean {
+  return f.isTrial || f.invitation !== null;
+}
+
+/** Mismo texto que la marca del roster (`InvitationTag.vue`): "Invitación · 1/3" o "Invitación". */
+export function invitationLabel(invitation: AccionableInvitation): string {
+  const { used, budget } = invitation;
+  return used === null || budget === null
+    ? "Invitación"
+    : `Invitación${SEP}${used}/${budget}`;
+}
+
+/**
+ * Dato de "Sesión de prueba": solo si es de prueba (reserva de prueba o invitación); null si no hay
+ * nada que mostrar. El invitado lleva primero su "Invitación · 1/3"; si además tiene reserva de
+ * prueba, suma los datos de la prueba.
+ */
 export function pruebaDetail(
   f: AccionableMemberFacts,
   c: AccionablesContext,
 ): string | null {
-  if (!f.isTrial) return null;
+  if (!isTrialLike(f)) return null;
   const parts: string[] = [];
+  if (f.invitation !== null) parts.push(invitationLabel(f.invitation));
+  if (f.isTrial) appendTrialParts(parts, f, c);
+  return parts.length > 0 ? parts.join(SEP) : null;
+}
 
+/** Edad, "2.ª prueba" y cuestionario de la reserva de prueba. */
+function appendTrialParts(
+  parts: string[],
+  f: AccionableMemberFacts,
+  c: AccionablesContext,
+): void {
   const age = ageOn(f.dateOfBirth, c.classDate);
   if (age !== null) {
     parts.push(age === 1 ? "1 año" : `${age} años`);
@@ -186,8 +218,6 @@ export function pruebaDetail(
     FREQUENCY_TEXT,
   );
   if (frequency !== null) parts.push(frequency);
-
-  return parts.length > 0 ? parts.join(SEP) : null;
 }
 
 // ─── Para celebrar (D-10) ────────────────────────────────────────────────────
@@ -217,7 +247,7 @@ export function celebrarDetail(
     parts.push(c.isClassToday ? `🎂 cumple ${age} hoy` : `🎂 cumple ${age}`);
   }
 
-  if (f.createdAt !== null && !f.isTrial && pastFirstMonth(f, c)) {
+  if (f.createdAt !== null && !isTrialLike(f) && pastFirstMonth(f, c)) {
     const milestone = milestoneInWindow(
       f.createdAt,
       f.previousAttendanceDate ?? f.createdAt,
@@ -239,7 +269,7 @@ export function nuevoDetail(
   c: AccionablesContext,
 ): string | null {
   // La persona de prueba ya está en "prueba": no se repite como nueva el día que compra.
-  if (f.isTrial) return null;
+  if (isTrialLike(f)) return null;
   if (f.firstStartDate === null) return null;
   if (f.firstStartDate > c.classDate) return null;
   const day = daysBetween(f.firstStartDate, c.classDate) + 1;
@@ -257,7 +287,7 @@ export function vuelveDetail(
   c: AccionablesContext,
 ): string | null {
   // La persona de prueba ya está en "prueba" (con su "2.ª prueba" si vino antes).
-  if (f.isTrial) return null;
+  if (isTrialLike(f)) return null;
   if (f.previousAttendanceDate === null) return null;
   // Una asistencia anterior al inicio (su clase de prueba) no es una ausencia: está empezando.
   if (
@@ -366,7 +396,7 @@ const DETAIL_FNS: Record<
 
 /**
  * Arma los grupos en el orden de `ACCIONABLE_GROUP_KEYS`, con los alumnos en el orden
- * de `facts` y sin los grupos vacíos. "prueba" se define por `isTrial` (el dato puede
+ * de `facts` y sin los grupos vacíos. "prueba" se define por `isTrialLike` (el dato puede
  * ser null); en los demás grupos, un dato no null significa que entra.
  */
 export function classifyAccionables(
@@ -379,7 +409,7 @@ export function classifyAccionables(
     const members: AccionableGroupMember[] = [];
     for (const f of facts) {
       const detail = DETAIL_FNS[key](f, c);
-      const isMember = key === "prueba" ? f.isTrial : detail !== null;
+      const isMember = key === "prueba" ? isTrialLike(f) : detail !== null;
       if (isMember) members.push({ memberId: f.memberId, detail });
     }
     if (members.length === 0) continue;

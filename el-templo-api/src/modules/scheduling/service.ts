@@ -750,6 +750,12 @@ export class SchedulingService {
 
     // Etiqueta "invitado" y Aura para el profe: UNA consulta en lote por roster cada una.
     const rosterMemberIds = bookingRows.map((r) => r.memberId);
+    // Se carga antes de armar los accionables: el invitado sale en "Sesión de prueba" con su marca.
+    const invitationTags = await loadInvitationRosterTags(
+      this.db,
+      ctx,
+      rosterMemberIds,
+    );
 
     // Accionables del profe (fase 222): reservas activas, sin lista de espera ni
     // canceladas (DP-2), en el orden de la lista.
@@ -758,6 +764,7 @@ export class SchedulingService {
       .map((r) => ({
         memberId: r.memberId,
         isTrial: r.isTrial,
+        invitation: invitationTags.get(r.memberId) ?? null,
         dateOfBirth: r.dateOfBirth ?? null,
         createdAt: r.createdAt,
         questionnaire:
@@ -775,8 +782,7 @@ export class SchedulingService {
       }));
     const today = await this.todayForBranch(ctx, slot.branchId);
 
-    const [invitationTags, aura, accionables] = await Promise.all([
-      loadInvitationRosterTags(this.db, ctx, rosterMemberIds),
+    const [aura, accionables] = await Promise.all([
       shownAuraByUsers(this.db, ctx, rosterMemberIds),
       buildAccionables(
         this.db,

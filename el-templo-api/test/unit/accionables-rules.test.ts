@@ -23,6 +23,8 @@ import {
   classifyAccionables,
   daysBetween,
   firstStartDateOf,
+  invitationLabel,
+  isTrialLike,
   molestiaDetail,
   nuevoDetail,
   ordinalFem,
@@ -63,6 +65,7 @@ function facts(
   return {
     memberId: 1,
     isTrial: false,
+    invitation: null,
     dateOfBirth: null,
     createdAt: null,
     questionnaire: null,
@@ -1038,5 +1041,77 @@ describe("classifyAccionables (D-01, D-02, D-19)", () => {
       "vuelve",
       "molestia",
     ]);
+  });
+});
+
+describe("invitado sin reserva de prueba (hotfix 2026-12-08)", () => {
+  const INVITADO = { used: 1, budget: 3 };
+
+  it("isTrialLike: reserva de prueba o invitación vigente; el resto no", () => {
+    expect(isTrialLike(facts())).toBe(false);
+    expect(isTrialLike(facts({ isTrial: true }))).toBe(true);
+    expect(isTrialLike(facts({ invitation: INVITADO }))).toBe(true);
+  });
+
+  it("invitationLabel: igual que la marca del roster, y solo «Invitación» sin contadores", () => {
+    expect(invitationLabel(INVITADO)).toBe("Invitación · 1/3");
+    expect(invitationLabel({ used: 0, budget: 4 })).toBe("Invitación · 0/4");
+    expect(invitationLabel({ used: null, budget: null })).toBe("Invitación");
+    expect(invitationLabel({ used: 2, budget: null })).toBe("Invitación");
+  });
+
+  it("sale en «prueba» con su dato de invitación", () => {
+    const f = facts({ invitation: INVITADO, dateOfBirth: "1992-03-01" });
+    expect(pruebaDetail(f, CTX)).toBe("Invitación · 1/3");
+    const { groups } = classifyAccionables([f], CTX, DEFAULT_ACCIONABLE_TEXTS);
+    const prueba = groups.find((g) => g.key === "prueba");
+    expect(prueba?.members).toEqual([
+      { memberId: 1, detail: "Invitación · 1/3" },
+    ]);
+  });
+
+  it("no sale en nuevo, vuelve ni aniversario, aunque cumpla las condiciones", () => {
+    const f = facts({
+      invitation: INVITADO,
+      firstStartDate: "2026-06-10",
+      previousAttendanceDate: "2026-06-10",
+      createdAt: "2025-06-15",
+    });
+    expect(nuevoDetail(f, CTX)).toBeNull();
+    expect(vuelveDetail({ ...f, firstStartDate: null }, CTX)).toBeNull();
+    expect(
+      celebrarDetail({ ...f, firstStartDate: "2025-06-15" }, CTX),
+    ).toBeNull();
+    const keys = classifyAccionables(
+      [f],
+      CTX,
+      DEFAULT_ACCIONABLE_TEXTS,
+    ).groups.map((g) => g.key);
+    expect(keys).toEqual(["prueba"]);
+  });
+
+  it("con reserva de prueba Y invitación: una sola entrada, con los dos datos", () => {
+    const f = facts({
+      isTrial: true,
+      invitation: INVITADO,
+      dateOfBirth: "1992-03-01",
+      priorTrialCount: 1,
+    });
+    const { groups } = classifyAccionables([f], CTX, DEFAULT_ACCIONABLE_TEXTS);
+    const prueba = groups.find((g) => g.key === "prueba");
+    expect(prueba?.members).toHaveLength(1);
+    expect(prueba?.members[0].detail).toBe(
+      "Invitación · 1/3 · 34 años · 2.ª prueba",
+    );
+  });
+
+  it("sin invitación nada cambia: reserva de prueba y alumno común", () => {
+    expect(
+      pruebaDetail(facts({ isTrial: true, dateOfBirth: "1992-03-01" }), CTX),
+    ).toBe("34 años");
+    expect(pruebaDetail(facts(), CTX)).toBeNull();
+    expect(
+      classifyAccionables([facts()], CTX, DEFAULT_ACCIONABLE_TEXTS).groups,
+    ).toEqual([]);
   });
 });

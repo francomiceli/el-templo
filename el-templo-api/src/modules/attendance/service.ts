@@ -1012,6 +1012,7 @@ export class AttendanceService {
       roster.push({
         memberId,
         isTrial: extra?.isTrial ?? false,
+        invitation: memberMap.get(memberId)?.invitation ?? null,
         dateOfBirth: extra?.dateOfBirth ?? null,
         createdAt: createdAtByMember.get(memberId) ?? null,
         questionnaire: extra?.questionnaire ?? null,

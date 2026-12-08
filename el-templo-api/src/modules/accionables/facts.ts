@@ -32,6 +32,7 @@ import {
   todayInTz,
 } from "../shared/date-utils";
 import { loadComienzoReadCounts } from "../comienzo/progress";
+import type { InvitationRosterTag } from "../referrals/invitation-roster-tag";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { toUtcDateStr } from "../shared/tenure-milestones";
 import {
@@ -58,6 +59,8 @@ export interface AccionableRosterEntry {
   memberId: number;
   /** La reserva de ESTA clase es de prueba. */
   isTrial: boolean;
+  /** Marca de invitación del roster (`loadInvitationRosterTags`); null = no es invitado. */
+  invitation: InvitationRosterTag | null;
   dateOfBirth: string | null;
   createdAt: Date | string | null;
   questionnaire: AccionableQuestionnaire | null;
@@ -234,6 +237,13 @@ export async function loadAccionableFacts(
   return roster.map((entry) => ({
     memberId: entry.memberId,
     isTrial: entry.isTrial,
+    invitation:
+      entry.invitation === null
+        ? null
+        : {
+            used: entry.invitation.accessesUsed,
+            budget: entry.invitation.accessesBudget,
+          },
     dateOfBirth: entry.dateOfBirth,
     createdAt: toUtcDateStr(entry.createdAt),
     questionnaire: entry.questionnaire,

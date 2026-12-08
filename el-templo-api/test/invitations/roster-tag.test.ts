@@ -252,4 +252,51 @@ describe("Etiqueta de invitado en el roster de una clase", () => {
     expect(tags.get(b.userId)).toEqual({ accessesUsed: 2, accessesBudget: 3 });
     expect(tags.get(regular.id)).toBeNull();
   });
+
+  it("accionables: el invitado sale en «Sesión de prueba» con su invitación y no en Nuevo ni Vuelve (en los dos rosters)", async () => {
+    // Sin is_trial en la reserva (así reserva un invitado: reserva común), con 3 de 3 menos 2 usados.
+    const invited = await createInvitedUser(ctx, env, inviterId, {
+      budget: 3,
+      remaining: 2,
+    });
+    const regular = await createMemberInPhysicalBranch(ctx, {
+      status: "activo",
+    });
+    for (const id of [invited.userId, regular.id]) await book(id);
+
+    type AccionablesBody = {
+      accionables: {
+        groups: Array<{
+          key: string;
+          members: Array<{ memberId: number; detail: string | null }>;
+        }>;
+      };
+    };
+    const attendance = await sendJson(
+      app,
+      "GET",
+      `/api/admin/attendance/slot/${scheduleId}/${env.today}`,
+      token,
+    );
+    const detail = await sendJson(
+      app,
+      "GET",
+      `/api/admin/scheduling/schedules/${scheduleId}/detail?date=${env.today}`,
+      token,
+    );
+    for (const res of [attendance, detail]) {
+      expect(res.statusCode, res.raw).toBe(200);
+      const groups = (res.body as AccionablesBody).accionables.groups;
+      const prueba = groups.find((g) => g.key === "prueba");
+      expect(prueba?.members).toEqual([
+        { memberId: invited.userId, detail: "Invitación · 1/3" },
+      ]);
+      for (const key of ["nuevo", "vuelve"]) {
+        const ids = (groups.find((g) => g.key === key)?.members ?? []).map(
+          (m) => m.memberId,
+        );
+        expect(ids).not.toContain(invited.userId);
+      }
+    }
+  });
 });

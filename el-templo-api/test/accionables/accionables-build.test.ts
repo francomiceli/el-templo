@@ -223,6 +223,7 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     return {
       memberId,
       isTrial: false,
+      invitation: null,
       dateOfBirth: null,
       createdAt: null,
       questionnaire: null,
