@@ -17,6 +17,10 @@
  *   referencia; la molestia moderada sale solo con una "ninguna" posterior.
  * - D-09: "vuelve" con 14 días o más desde la asistencia anterior.
  * - D-10: "celebrar" usa `ageOnBirthday` y `milestoneInWindow` sin cambiar su regla.
+ * - Hotfix 2026-12-08 (sin duplicados que se contradicen): el aniversario de "celebrar" sale solo a
+ *   quien ya empezó y pasó su primer mes (`pastFirstMonth`), nunca en una prueba. "Nuevo" y "vuelve"
+ *   no toman a la persona de prueba (ya está en "prueba", con su "2.ª prueba"), y "vuelve" no cuenta
+ *   una asistencia anterior al inicio (la clase de prueba de alguien que después compró).
  * - 222.1 D-13 / DP-10: el dato de "nuevo" suma " · Tu camino 3/7 · último: ..." cuando el alumno
  *   es elegible a la tarjeta, la haya terminado o no (`comienzoReadCount !== null`); no cambia quién entra.
  */
@@ -188,6 +192,19 @@ export function pruebaDetail(
 
 // ─── Para celebrar (D-10) ────────────────────────────────────────────────────
 
+/**
+ * ¿Ya es alumno y pasó su primer mes? (hotfix 2026-12-08). El aniversario se cuenta desde el alta
+ * de la cuenta (D-10), pero solo tiene sentido para quien ya empezó: una cuenta creada hace tres
+ * meses que hoy viene a su prueba, o que compró hace dos semanas, no cumple "3 meses en El Templo".
+ */
+export function pastFirstMonth(
+  f: AccionableMemberFacts,
+  c: AccionablesContext,
+): boolean {
+  if (f.firstStartDate === null) return false;
+  return daysBetween(f.firstStartDate, c.classDate) + 1 > NUEVO_DAYS;
+}
+
 /** Cumpleaños y/o aniversario; null = no entra. */
 export function celebrarDetail(
   f: AccionableMemberFacts,
@@ -200,7 +217,7 @@ export function celebrarDetail(
     parts.push(c.isClassToday ? `🎂 cumple ${age} hoy` : `🎂 cumple ${age}`);
   }
 
-  if (f.createdAt !== null) {
+  if (f.createdAt !== null && !f.isTrial && pastFirstMonth(f, c)) {
     const milestone = milestoneInWindow(
       f.createdAt,
       f.previousAttendanceDate ?? f.createdAt,
@@ -221,6 +238,8 @@ export function nuevoDetail(
   f: AccionableMemberFacts,
   c: AccionablesContext,
 ): string | null {
+  // La persona de prueba ya está en "prueba": no se repite como nueva el día que compra.
+  if (f.isTrial) return null;
   if (f.firstStartDate === null) return null;
   if (f.firstStartDate > c.classDate) return null;
   const day = daysBetween(f.firstStartDate, c.classDate) + 1;
@@ -237,7 +256,16 @@ export function vuelveDetail(
   f: AccionableMemberFacts,
   c: AccionablesContext,
 ): string | null {
+  // La persona de prueba ya está en "prueba" (con su "2.ª prueba" si vino antes).
+  if (f.isTrial) return null;
   if (f.previousAttendanceDate === null) return null;
+  // Una asistencia anterior al inicio (su clase de prueba) no es una ausencia: está empezando.
+  if (
+    f.firstStartDate !== null &&
+    f.previousAttendanceDate < f.firstStartDate
+  ) {
+    return null;
+  }
   const days = daysBetween(f.previousAttendanceDate, c.classDate);
   if (days < VUELVE_MIN_DAYS) return null;
   return `${c.isFutureClass ? "vuelve" : "volvió"} después de ${days} días`;

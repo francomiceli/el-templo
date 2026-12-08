@@ -10,8 +10,8 @@
  *   `checkInRows` queda en `null` (T-222-13).
  * - D-05 / DP-7: `priorTrialCount` cuenta reservas `is_trial` anteriores a la clase que no
  *   están canceladas (`no_show` cuenta).
- * - D-06: la primera paga es el `MIN(start_date)` de suscripciones `paga` con `price_paid > 0`,
- *   `price_type_applied` distinto de `zero` y plan que no es de prueba. Sin filtro de estado y
+ * - D-06: la primera paga es el `MIN(start_date)` de suscripciones `paga` de un plan que no es de
+ *   prueba, sin mirar el precio (ver `member-start.ts`). Sin filtro de estado y
  *   sin mirar `users.membership_kind_override`.
  * - D-06 / DP-5 (Franco, opción A): la fecha de inicio es la MENOR entre la primera paga y la
  *   primera asistencia por Wellhub (`firstStartDateOf`, regla pura de `rules.ts`). Las clases

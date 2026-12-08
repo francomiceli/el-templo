@@ -6,7 +6,9 @@
 //   a    paga hoy, 0 clases → elegible, la I lista, auraAmount 20
 //   b    inicio = fecha de corte → elegible; un día antes → no elegible (igual a NOT_ELIGIBLE)
 //   c    Wellhub puro → elegible
-//   d    $0, bonificada, price_type_applied zero y plan de prueba → no elegible
+//   d    bonificada y plan de prueba → no elegible
+//   d2   hotfix 2026-12-08: paga con $0 (importada) y "Precio Zero" SÍ son el inicio → elegible hoy
+//   d3   hotfix 2026-12-08: alumna con membresía importada a $0 hace 200 días que renueva con precio → no elegible
 //   e    Wellhub hace 60 días + paga hoy → no elegible (DP-5)
 //   f    rol coach con paga hoy → no elegible
 //   g    sin la clave → no elegible
@@ -210,18 +212,11 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
     expect(s.current).toBe(1);
   });
 
-  it("d: $0, bonificada, price_type_applied zero y plan de prueba → no elegible", async () => {
+  it("d: bonificada y plan de prueba → no elegible", async () => {
     const casos: Array<{
-      pricePaid?: number;
       kind?: "bonificada";
-      priceType?: "zero";
       plan?: number;
-    }> = [
-      { pricePaid: 0 },
-      { kind: "bonificada" },
-      { priceType: "zero" },
-      { plan: trialPlanId },
-    ];
+    }> = [{ kind: "bonificada" }, { plan: trialPlanId }];
     for (const caso of casos) {
       const userId = await seedUser(app, branchId);
       await seedSubscription(app, {
@@ -229,14 +224,50 @@ describe("El comienzo: servicio (estado, lectura de una sección y cierre)", () 
         planId: caso.plan ?? planId,
         branchId,
         startDate: today,
-        pricePaid: caso.pricePaid,
         kind: caso.kind,
-        priceType: caso.priceType,
       });
       expect(await state(userId), JSON.stringify(caso)).toEqual(
         COMIENZO_NOT_ELIGIBLE,
       );
     }
+  });
+
+  it("d2 (hotfix 2026-12-08): paga con $0 (importada) y 'Precio Zero' con monto son el inicio → elegible", async () => {
+    const casos: Array<{ pricePaid?: number; priceType?: "zero" }> = [
+      { pricePaid: 0 },
+      { pricePaid: 5000, priceType: "zero" },
+    ];
+    for (const caso of casos) {
+      const userId = await seedUser(app, branchId);
+      await seedSubscription(app, {
+        userId,
+        planId,
+        branchId,
+        startDate: today,
+        pricePaid: caso.pricePaid,
+        priceType: caso.priceType,
+      });
+      expect((await state(userId)).eligible, JSON.stringify(caso)).toBe(true);
+    }
+  });
+
+  it("d3 (hotfix 2026-12-08, caso de prod): membresía importada a $0 hace 200 días y renovación con precio hoy → no elegible", async () => {
+    const userId = await seedUser(app, branchId);
+    await seedSubscription(app, {
+      userId,
+      planId,
+      branchId,
+      startDate: addDays(today, -200),
+      pricePaid: 0,
+    });
+    await seedSubscription(app, {
+      userId,
+      planId,
+      branchId,
+      startDate: today,
+      pricePaid: 500000,
+    });
+    expect(await state(userId)).toEqual(COMIENZO_NOT_ELIGIBLE);
   });
 
   it("e: Wellhub hace 60 días y primera paga hoy → no elegible (DP-5)", async () => {
