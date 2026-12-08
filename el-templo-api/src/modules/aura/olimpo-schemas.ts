@@ -10,11 +10,24 @@
 // garantiza que nada más salga del servidor).
 import { OLIMPO_TABLE_KEYS } from "./olimpo-tables";
 import { OLIMPO_PERIOD_KEYS, type OlimpoPeriodKey } from "./olimpo-period";
+import { OLIMPO_ROW_REF_PATTERN } from "./olimpo-row-ref";
 
 export interface OlimpoQuery {
   tabla?: string;
   sede?: string;
   periodo?: OlimpoPeriodKey;
+}
+
+/**
+ * `GET /api/members/aura/olimpo/desglose` (2026-12-08): la tabla, la sede y el
+ * período de la lista que se está mirando, más la clave opaca de la fila tocada.
+ * Los cuatro son obligatorios: el desglose es siempre de una fila ya mostrada.
+ */
+export interface OlimpoBreakdownQuery {
+  tabla: string;
+  sede: string;
+  periodo: OlimpoPeriodKey;
+  ref: string;
 }
 
 /**
@@ -33,13 +46,15 @@ const strictObject = (
 });
 
 const periodEnum = { type: "string", enum: [...OLIMPO_PERIOD_KEYS] };
+const tablaSchema = { type: "string", enum: [...OLIMPO_TABLE_KEYS] };
+const sedeSchema = { type: "string", pattern: "^(todas|[1-9][0-9]{0,9})$" };
 
 const olimpoQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    tabla: { type: "string", enum: [...OLIMPO_TABLE_KEYS] },
-    sede: { type: "string", pattern: "^(todas|[1-9][0-9]{0,9})$" },
+    tabla: tablaSchema,
+    sede: sedeSchema,
     periodo: periodEnum,
   },
 } as const;
@@ -53,6 +68,7 @@ const rowSchema = strictObject({
   photoUrl: { type: ["string", "null"] },
   aura: { type: "integer" },
   isMe: { type: "boolean" },
+  ref: { type: "string" },
 });
 
 const cutSchema = strictObject(
@@ -74,6 +90,7 @@ const meSchema = strictObject(
       true,
     ),
     branchName: { type: ["string", "null"] },
+    ref: { type: ["string", "null"] },
   },
   true,
 );
@@ -134,4 +151,34 @@ const olimpoResponseSchema = strictObject({
 export const olimpoSchema = {
   querystring: olimpoQuerySchema,
   response: { 200: olimpoResponseSchema },
+};
+
+const olimpoBreakdownQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["tabla", "sede", "periodo", "ref"],
+  properties: {
+    tabla: tablaSchema,
+    sede: sedeSchema,
+    periodo: periodEnum,
+    ref: { type: "string", pattern: OLIMPO_ROW_REF_PATTERN },
+  },
+} as const;
+
+/** Solo números y textos de grupo: ningún nombre, ningún id. */
+const olimpoBreakdownResponseSchema = strictObject({
+  total: { type: "integer" },
+  lines: {
+    type: "array",
+    items: strictObject({
+      key: { type: "string" },
+      label: { type: "string" },
+      aura: { type: "integer" },
+    }),
+  },
+});
+
+export const olimpoBreakdownSchema = {
+  querystring: olimpoBreakdownQuerySchema,
+  response: { 200: olimpoBreakdownResponseSchema },
 };

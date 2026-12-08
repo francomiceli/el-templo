@@ -26,7 +26,12 @@
  *   esa lista es 403.
  *
  * Cada fila lleva solo nombre de pila, inicial, foto, Aura, puesto y marcas. Ningún
- * id de usuario sale de acá.
+ * id de usuario sale de acá: para pedir el desglose de una fila, cada una lleva
+ * una clave opaca (`ref`, ver `olimpo-row-ref.ts`).
+ *
+ * `getBreakdown` (2026-12-08) arma el desglose del Aura de la fila tocada. Corre
+ * las MISMAS compuertas que la lista (acceso, sedes, `olimpoCountryEntries`): solo
+ * hay desglose de quien figura hoy en esa tabla, esa sede y ese período.
  */
 import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -39,11 +44,23 @@ import {
   type OlimpoMemberRow,
 } from "../scheduling/community-service";
 import { isMinor, olimpoAccess } from "../scheduling/community-visibility";
-import { BadRequestError, ForbiddenError } from "../shared/errors";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+} from "../shared/errors";
 import { membershipInEffectSql } from "../shared/membership";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
+import {
+  buildOlimpoBreakdown,
+  olimpoBreakdownGrantIds,
+  olimpoBreakdownRows,
+  olimpoGrantReasons,
+  type OlimpoBreakdownView,
+} from "./olimpo-breakdown";
 import { rankOlimpo } from "./olimpo-rank";
-import type { OlimpoQuery } from "./olimpo-schemas";
+import { olimpoRowRef, olimpoRowRefMatches } from "./olimpo-row-ref";
+import type { OlimpoBreakdownQuery, OlimpoQuery } from "./olimpo-schemas";
 import {
   OLIMPO_BOARD_SIZE,
   OLIMPO_TABLES,
@@ -84,6 +101,8 @@ export interface OlimpoRowView {
   photoUrl: string | null;
   aura: number;
   isMe: boolean;
+  /** Clave opaca para pedir el desglose de esta fila. */
+  ref: string;
 }
 
 export interface OlimpoMeView {
@@ -94,6 +113,8 @@ export interface OlimpoMeView {
   /** Puesto distinto inmediatamente superior (solo puesto y Aura, sin nombre). */
   above: { rank: number; aura: number } | null;
   branchName: string | null;
+  /** Clave opaca del desglose propio; solo con `puesto`. */
+  ref: string | null;
 }
 
 export interface OlimpoBoardView {
@@ -241,6 +262,19 @@ export function olimpoScopes(input: {
   };
 }
 
+/** Lo que comparten la lista y el desglose: quién mira, qué puede elegir y qué eligió. */
+type OlimpoSelectionResult =
+  | { canSee: false; reason: OlimpoAccessReasonCode }
+  | {
+      canSee: true;
+      state: Awaited<ReturnType<typeof getViewerCommunityState>>;
+      branches: Array<{ id: number; name: string }>;
+      scopes: OlimpoScope[];
+      table: OlimpoTableDef;
+      period: OlimpoPeriodKey;
+      scope: string;
+    };
+
 function emptyResponse(reason: OlimpoAccessReasonCode): OlimpoResponse {
   return {
     access: { canSee: false, reason },
@@ -303,12 +337,15 @@ export class OlimpoService {
     return row?.name ?? null;
   }
 
-  async getBoard(
+  /**
+   * Pasos a-f, comunes a la lista y al desglose: quién mira y si puede ver, qué
+   * sedes puede elegir y qué tabla, sede y período quedaron elegidos.
+   */
+  private async resolveSelection(
     ctx: TenantContext,
     userId: number,
     query: OlimpoQuery,
-    now: Date = new Date(),
-  ): Promise<OlimpoResponse> {
+  ): Promise<OlimpoSelectionResult> {
     // a y b. Quién mira y si puede ver. NADA más corre antes de este corte.
     const state = await getViewerCommunityState(this.db, ctx, userId);
     const access = olimpoAccess({
@@ -320,7 +357,7 @@ export class OlimpoService {
       ),
       viewerInOlimpo: state.visibility.inOlimpo,
     });
-    if (!access.canSeeOlimpo) return emptyResponse(access.reason);
+    if (!access.canSeeOlimpo) return { canSee: false, reason: access.reason };
 
     // c. Sedes del país de quien mira: activas y no virtuales.
     const branches = await this.db
@@ -352,6 +389,18 @@ export class OlimpoService {
     if (!scopes.some((s) => s.key === scope)) {
       throw new ForbiddenError("Esa tabla no está disponible.");
     }
+    return { canSee: true, state, branches, scopes, table, period, scope };
+  }
+
+  async getBoard(
+    ctx: TenantContext,
+    userId: number,
+    query: OlimpoQuery,
+    now: Date = new Date(),
+  ): Promise<OlimpoResponse> {
+    const selection = await this.resolveSelection(ctx, userId, query);
+    if (!selection.canSee) return emptyResponse(selection.reason);
+    const { state, branches, scopes, table, period, scope } = selection;
 
     // g. Los dos períodos de la tabla elegida, con la hora de la sede de quien mira.
     const periods = OLIMPO_PERIOD_KEYS.map((key) => {
@@ -365,13 +414,24 @@ export class OlimpoService {
     });
 
     // h. La lista del país y el recorte por sede.
-    const { members, entries } = await olimpoCountryEntries(this.db, ctx, {
-      country: state.branchCountry,
-      timezone: state.branchTimezone,
-      table,
-      period,
-      now,
-    });
+    const { window, members, entries } = await olimpoCountryEntries(
+      this.db,
+      ctx,
+      {
+        country: state.branchCountry,
+        timezone: state.branchTimezone,
+        table,
+        period,
+        now,
+      },
+    );
+    const refOf = (targetUserId: number): string =>
+      olimpoRowRef({
+        tenantId: ctx.tenantId,
+        userId: targetUserId,
+        tableKey: table.key,
+        periodStart: window.start,
+      });
     const inScope =
       scope === OLIMPO_ALL_SCOPE
         ? entries
@@ -409,6 +469,7 @@ export class OlimpoService {
         photoUrl: photos.get(row.userId)?.url ?? null,
         aura: row.aura,
         isMe: row.userId === userId,
+        ref: refOf(row.userId),
       });
     }
 
@@ -427,6 +488,7 @@ export class OlimpoService {
         tiedWith: 0,
         above: null,
         branchName,
+        ref: null,
       };
     } else if (ranked.me) {
       me = {
@@ -436,6 +498,7 @@ export class OlimpoService {
         tiedWith: ranked.me.tiedWith,
         above: ranked.me.above,
         branchName: null,
+        ref: refOf(userId),
       };
     } else {
       me = {
@@ -445,6 +508,7 @@ export class OlimpoService {
         tiedWith: 0,
         above: null,
         branchName: null,
+        ref: null,
       };
     }
 
@@ -466,5 +530,62 @@ export class OlimpoService {
       selected: { table: table.key, scope, period },
       board: { rows, cut: ranked.cut, me },
     };
+  }
+
+  /**
+   * El desglose del Aura de la fila que se tocó. `query.ref` es la clave opaca
+   * que vino en esa fila. Se vuelve a armar la lista de esa tabla, sede y
+   * período y se busca a quién corresponde: si ya no figura (se ocultó, quedó
+   * sin plan, cambió el período), no hay desglose (404). Quien no puede ver el
+   * Olimpo recibe 403 y ningún dato.
+   */
+  async getBreakdown(
+    ctx: TenantContext,
+    userId: number,
+    query: OlimpoBreakdownQuery,
+    now: Date = new Date(),
+  ): Promise<OlimpoBreakdownView> {
+    const selection = await this.resolveSelection(ctx, userId, query);
+    if (!selection.canSee) {
+      throw new ForbiddenError("El Olimpo no está disponible.");
+    }
+    const { state, table, period, scope } = selection;
+
+    const { window, entries } = await olimpoCountryEntries(this.db, ctx, {
+      country: state.branchCountry,
+      timezone: state.branchTimezone,
+      table,
+      period,
+      now,
+    });
+    const inScope =
+      scope === OLIMPO_ALL_SCOPE
+        ? entries
+        : entries.filter((e) => e.branchId === Number(scope));
+    const target = inScope.find((entry) =>
+      olimpoRowRefMatches(
+        {
+          tenantId: ctx.tenantId,
+          userId: entry.userId,
+          tableKey: table.key,
+          periodStart: window.start,
+        },
+        query.ref,
+      ),
+    );
+    if (!target) throw new NotFoundError("Ese desglose ya no está disponible.");
+
+    const rows = await olimpoBreakdownRows(this.db, ctx, {
+      table,
+      window,
+      userId: target.userId,
+    });
+    const reasons = await olimpoGrantReasons(
+      this.db,
+      ctx,
+      target.userId,
+      olimpoBreakdownGrantIds(rows),
+    );
+    return buildOlimpoBreakdown(rows, reasons);
   }
 }

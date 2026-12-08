@@ -2288,6 +2288,11 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "templo-module",
     modulo: "templo-gamification",
   },
+  // 2026-12-08: el desglose del Aura de una fila del Olimpo.
+  "GET /api/members/aura/olimpo/desglose": {
+    categoria: "templo-module",
+    modulo: "templo-gamification",
+  },
 
   // ══ templo-marketing ══════════════════════════════════════════════════════
   // Doc 04 §2.1: blog, academy, gladius, franchise, app-landing.

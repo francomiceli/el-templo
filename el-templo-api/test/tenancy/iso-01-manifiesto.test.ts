@@ -553,7 +553,8 @@ import {
 // 2026-12-04: 638 -> 641 por El comienzo (fase 222.1, plan 04): GET /api/members/comienzo/state, POST .../sections/:section/read y POST .../close, tenant-scoped.
 // 2026-12-08: 643 -> 646 por el Aura que da el gimnasio: POST y GET /api/admin/aura/grants y POST /api/admin/aura/grants/:batchKey/void, tenant-scoped (assertTenant + tenantValues/tenantWhere en aura/grant-service.ts).
 // 2026-12-07: 641 -> 643 por el título del bloque de alumnos sin grupo de los accionables: PUT y DELETE /api/admin/attendance/accionables/rest-title, tenant-scoped (assertTenant + tenantValues/tenantWhere en accionables/settings.ts).
-const ENTRADAS_BASELINE = 646;
+// 2026-12-08: 646 -> 647 por el desglose del Aura de una fila del Olimpo: GET /api/members/aura/olimpo/desglose, templo-module de templo-gamification (assertTenant + tenantWhere en aura/olimpo-breakdown.ts).
+const ENTRADAS_BASELINE = 647;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -696,7 +697,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 646 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 647 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

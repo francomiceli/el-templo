@@ -20,9 +20,14 @@
  *     - empates (1, 1, 3), corte en 10, puesto propio, semana pasada, tabla
  *       "recibida", sin Aura y reversa.
  *   Forma y aislamiento
- *     - cada fila trae exactamente ocho claves y nunca un dato personal; otro
+ *     - cada fila trae exactamente nueve claves y nunca un dato personal; otro
  *       gimnasio no se cruza; sin el módulo de Aura la ruta da 404; tope por
  *       usuario.
+ *   Desglose de una fila (2026-12-08, `GET .../olimpo/desglose`)
+ *     - la suma de los renglones es el Aura de la fila; lo del gimnasio va con su
+ *       motivo; de un regalo entre personas NUNCA sale quién dio ni el motivo;
+ *       la clave de la fila no sirve en otra tabla, otro período ni otra sede;
+ *       quien dejó de figurar no tiene desglose; quien no ve el Olimpo, 403.
  *
  * Personas siempre por fábrica (nunca ids fijos). El libro se siembra con
  * `createdAt` explícito dentro de la semana de la zona de cada país.
@@ -57,6 +62,9 @@ import {
   buildClassDateTime,
 } from "../../src/modules/shared/date-utils";
 import { GIFT_REFERENCE } from "../../src/modules/aura/gift-rules";
+import { GRANT_REFERENCE } from "../../src/modules/aura/grant-rules";
+import type { OlimpoBreakdownView } from "../../src/modules/aura/olimpo-breakdown";
+import { OLIMPO_ROW_REF_PATTERN } from "../../src/modules/aura/olimpo-row-ref";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
 import { OLIMPO_NOTICE_ROUTE } from "../../src/modules/aura/olimpo-push";
 import { OLIMPO_TABLES } from "../../src/modules/aura/olimpo-tables";
@@ -87,6 +95,9 @@ import {
 } from "../encuentros/_fixtures";
 
 const URL_OLIMPO = "/api/members/aura/olimpo";
+const URL_DESGLOSE = "/api/members/aura/olimpo/desglose";
+/** Clave con el formato correcto que no es de nadie. */
+const REF_INVENTADA = "A".repeat(22);
 
 /** Claves que NUNCA pueden salir en una respuesta con personas. */
 const FORBIDDEN_KEYS = [
@@ -108,6 +119,7 @@ const ROW_KEYS = [
   "lastInitial",
   "photoUrl",
   "rank",
+  "ref",
   "repeat",
   "shared",
 ].sort();
@@ -349,6 +361,9 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       sourceType?: SourceType;
       amount: number;
       referenceType?: string | null;
+      /** Sin esto, un número de la secuencia. */
+      referenceId?: number;
+      description?: string;
       createdAt: Date;
       tenantId?: number;
     },
@@ -362,7 +377,8 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
           sourceType: input.sourceType ?? "attendance",
           amount: input.amount,
           referenceType: input.referenceType ?? null,
-          referenceId: refSeq,
+          referenceId: input.referenceId ?? refSeq,
+          description: input.description ?? null,
           createdAt: input.createdAt,
         },
       ),
@@ -422,6 +438,77 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
     const body = res.json() as OlimpoResponse;
     assertNoForbiddenKeys(body);
     return { body, raw: res.body };
+  }
+
+  function pedirDesglose(
+    token: string | undefined,
+    query: Record<string, string>,
+  ) {
+    return app.inject({
+      method: "GET",
+      url: URL_DESGLOSE,
+      query,
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      remoteAddress: nextIp(),
+    });
+  }
+
+  /** La clave de la fila de `quien` en una lista ya pedida. */
+  function refDe(body: OlimpoResponse, quien: Persona): string {
+    const row = (body.board?.rows ?? []).find(
+      (r) => r.firstName === quien.nombre,
+    );
+    expect(row, `${quien.nombre} no está en la lista`).toBeDefined();
+    return row?.ref ?? "";
+  }
+
+  /** Pide el desglose de la fila de `quien`, exige 200 y 0 claves prohibidas. */
+  async function desglose(
+    quienMira: Persona,
+    quien: Persona,
+    query: { tabla: string; sede: string; periodo: string },
+  ): Promise<{ body: OlimpoBreakdownView; raw: string; filaAura: number }> {
+    const lista = (await ver(quienMira, query)).body;
+    const filaAura =
+      lista.board?.rows.find((r) => r.firstName === quien.nombre)?.aura ?? NaN;
+    const res = await pedirDesglose(quienMira.token, {
+      ...query,
+      ref: refDe(lista, quien),
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json() as OlimpoBreakdownView;
+    assertNoForbiddenKeys(body);
+    return { body, raw: res.body, filaAura };
+  }
+
+  /** Una entrega de Aura del gimnasio: la fila de `aura_grants` y su alta en el libro. */
+  async function entregaDelGimnasio(
+    p: Persona,
+    amount: number,
+    reason: string,
+    createdAt: Date,
+  ): Promise<number> {
+    refSeq += 1;
+    const [grant] = await app.db
+      .insert(schema.auraGrants)
+      .values(
+        tenantValues(ENC_CTX, {
+          batchKey: `00000000-0000-4000-8000-${String(refSeq).padStart(12, "0")}`,
+          userId: p.id,
+          amount,
+          reason,
+        }),
+      )
+      .$returningId();
+    await fila(p.id, {
+      sourceType: "manual_adjustment",
+      amount,
+      referenceType: GRANT_REFERENCE.grant,
+      referenceId: grant.id,
+      description: `El Templo te dio Aura · ${reason}`,
+      createdAt,
+    });
+    return grant.id;
   }
 
   function nombres(body: OlimpoResponse): string[] {
@@ -1582,8 +1669,383 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
 
   // ── Forma y aislamiento ────────────────────────────────────────────────────
 
+  // ── Desglose de una fila (2026-12-08) ──────────────────────────────────────
+
+  describe("desglose de una fila", () => {
+    const SEMANA = { tabla: "semana", sede: "todas", periodo: "esta" };
+
+    it("la suma de los renglones es el Aura de la fila, agrupada por tipo y con lo del gimnasio por su motivo", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      for (const offset of [0, 1, 2, 3]) await suma(otro, 5, offset);
+      await fila(otro.id, {
+        sourceType: "social",
+        amount: 1,
+        referenceType: GIFT_REFERENCE.giver,
+        createdAt: en(esta, 1),
+      });
+      await fila(otro.id, {
+        sourceType: "social",
+        amount: 1,
+        referenceType: GIFT_REFERENCE.giver,
+        createdAt: en(esta, 2),
+      });
+      await fila(otro.id, {
+        sourceType: "social",
+        amount: 4,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: en(esta, 2),
+      });
+      const caminata = await entregaDelGimnasio(
+        otro,
+        10,
+        "Caminata sierra de los difuntos",
+        en(esta, 3),
+      );
+      const master = await entregaDelGimnasio(
+        otro,
+        10,
+        "Masterclass de verticales",
+        en(esta, 3),
+      );
+      // Un premio de una sola vez no cuenta en la tabla: tampoco en el desglose.
+      await fila(otro.id, {
+        sourceType: "profile_photo",
+        amount: 50,
+        createdAt: en(esta, 3),
+      });
+
+      const { body, filaAura } = await desglose(yo, otro, SEMANA);
+
+      expect(body.lines).toEqual([
+        { key: "asistencia", label: "Asistencia a clase", aura: 20 },
+        { key: "dada", label: "Aura dada", aura: 2 },
+        { key: "recibida", label: "Aura recibida", aura: 4 },
+        {
+          key: `gimnasio:${caminata}`,
+          label: "Caminata sierra de los difuntos",
+          aura: 10,
+        },
+        {
+          key: `gimnasio:${master}`,
+          label: "Masterclass de verticales",
+          aura: 10,
+        },
+      ]);
+      expect(body.total).toBe(46);
+      expect(filaAura).toBe(46);
+      expect(Object.keys(body).sort()).toEqual(["lines", "total"]);
+      for (const line of body.lines) {
+        expect(Object.keys(line).sort()).toEqual(["aura", "key", "label"]);
+      }
+    });
+
+    it("PRIVACIDAD: de un regalo entre personas no sale quién dio ni el motivo, ni siquiera el texto del libro", async () => {
+      const yo = await alumno();
+      const recibio = await alumno();
+      const quienRegalo = await alumno();
+      await suma(yo, 1);
+      await fila(recibio.id, {
+        sourceType: "social",
+        amount: 3,
+        referenceType: GIFT_REFERENCE.gift,
+        description: `${quienRegalo.nombre} te regalo Aura · MOTIVOSECRETO`,
+        createdAt: en(esta, 2),
+      });
+      await fila(quienRegalo.id, {
+        sourceType: "social",
+        amount: 1,
+        referenceType: GIFT_REFERENCE.giver,
+        description: `Por regalar Aura a ${recibio.nombre}`,
+        createdAt: en(esta, 2),
+      });
+
+      const deQuienRecibio = await desglose(yo, recibio, SEMANA);
+      expect(deQuienRecibio.body).toEqual({
+        total: 3,
+        lines: [{ key: "recibida", label: "Aura recibida", aura: 3 }],
+      });
+      expect(deQuienRecibio.raw).not.toContain(quienRegalo.nombre);
+      expect(deQuienRecibio.raw).not.toContain("MOTIVOSECRETO");
+
+      const deQuienRegalo = await desglose(yo, quienRegalo, SEMANA);
+      expect(deQuienRegalo.body).toEqual({
+        total: 1,
+        lines: [{ key: "dada", label: "Aura dada", aura: 1 }],
+      });
+      expect(deQuienRegalo.raw).not.toContain(recibio.nombre);
+    });
+
+    it("una asistencia anulada y una entrega del gimnasio anulada en la misma semana no dejan renglón", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      await suma(otro, 5, 1);
+      await fila(otro.id, {
+        sourceType: "manual_adjustment",
+        amount: -5,
+        referenceType: ATTENDANCE_REVERSAL_REFERENCE,
+        createdAt: en(esta, 2),
+      });
+      const grantId = await entregaDelGimnasio(
+        otro,
+        10,
+        "Caminata",
+        en(esta, 2),
+      );
+      await fila(otro.id, {
+        sourceType: "manual_adjustment",
+        amount: -10,
+        referenceType: GRANT_REFERENCE.void,
+        referenceId: grantId,
+        createdAt: en(esta, 3),
+      });
+      await fila(otro.id, {
+        sourceType: "stretch",
+        amount: 2,
+        createdAt: en(esta, 3),
+      });
+
+      const { body, filaAura } = await desglose(yo, otro, SEMANA);
+
+      expect(body).toEqual({
+        total: 2,
+        lines: [{ key: "estiramiento", label: "Estiramiento", aura: 2 }],
+      });
+      expect(filaAura).toBe(2);
+    });
+
+    it("tabla 'recibida': un solo renglón con lo recibido, sin la asistencia ni lo del gimnasio", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      await suma(otro, 30);
+      await entregaDelGimnasio(otro, 10, "Caminata", en(esta, 2));
+      await fila(otro.id, {
+        sourceType: "social",
+        amount: 2,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: en(esta, 2),
+      });
+      await fila(otro.id, {
+        sourceType: "social",
+        amount: 3,
+        referenceType: GIFT_REFERENCE.gift,
+        createdAt: en(esta, 3),
+      });
+
+      const { body, filaAura } = await desglose(yo, otro, {
+        tabla: "recibida",
+        sede: "todas",
+        periodo: "esta",
+      });
+
+      expect(body).toEqual({
+        total: 5,
+        lines: [{ key: "recibida", label: "Aura recibida", aura: 5 }],
+      });
+      expect(filaAura).toBe(5);
+    });
+
+    it("semana pasada y mes: cada desglose usa la ventana de su tabla y suma lo que dice su fila", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      await suma(yo, 1, 2, pasada);
+      await suma(otro, 5, 2, pasada);
+      await fila(otro.id, {
+        sourceType: "training_completion",
+        amount: 3,
+        createdAt: en(pasada, 4),
+      });
+      await suma(otro, 7, 2, esta);
+
+      const vieja = await desglose(yo, otro, {
+        tabla: "semana",
+        sede: "todas",
+        periodo: "pasada",
+      });
+      expect(vieja.body).toEqual({
+        total: 8,
+        lines: [
+          { key: "asistencia", label: "Asistencia a clase", aura: 5 },
+          { key: "entrenamiento", label: "Entrenamiento en la app", aura: 3 },
+        ],
+      });
+      expect(vieja.filaAura).toBe(8);
+
+      const mes = await desglose(yo, otro, {
+        tabla: "mes",
+        sede: "todas",
+        periodo: "esta",
+      });
+      expect(mes.body.total).toBe(mes.filaAura);
+      expect(mes.body.lines.reduce((sum, l) => sum + l.aura, 0)).toBe(
+        mes.filaAura,
+      );
+    });
+
+    it("el desglose propio: la fila de quien mira trae la misma clave en 'me' y con ella pide el suyo; sin Aura no hay clave", async () => {
+      const yo = await alumno();
+      const sinAura = await alumno();
+      await suma(yo, 12);
+
+      const lista = (await ver(yo, SEMANA)).body;
+      expect(lista.board?.me?.kind).toBe("puesto");
+      expect(lista.board?.me?.ref).toBe(refDe(lista, yo));
+      const res = await pedirDesglose(yo.token, {
+        ...SEMANA,
+        ref: lista.board?.me?.ref ?? "",
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toEqual({
+        total: 12,
+        lines: [{ key: "asistencia", label: "Asistencia a clase", aura: 12 }],
+      });
+
+      const otra = (await ver(sinAura, SEMANA)).body;
+      expect(otra.board?.me?.kind).toBe("sin_aura");
+      expect(otra.board?.me?.ref).toBeNull();
+    });
+
+    it("la clave de una fila no sirve en otra tabla ni en otro período, y una inventada tampoco: 404 sin datos", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      await suma(otro, 9);
+      await suma(otro, 9, 2, pasada);
+
+      const lista = (await ver(yo, SEMANA)).body;
+      const ref = refDe(lista, otro);
+
+      for (const query of [
+        { ...SEMANA, tabla: "mes", ref },
+        { ...SEMANA, periodo: "pasada", ref },
+        { ...SEMANA, ref: REF_INVENTADA },
+      ]) {
+        const res = await pedirDesglose(yo.token, query);
+        expect(res.statusCode, JSON.stringify(query)).toBe(404);
+        expect(res.body).not.toContain("lines");
+        expect(res.body).not.toContain(otro.nombre);
+      }
+    });
+
+    it("la clave de un alumno de otra sede no sirve en la lista de mi sede: 404; en 'Todas las sedes' sí", async () => {
+      const yo = await alumno();
+      const deOtraSede = await alumno({ branchId: branchAr2 });
+      await suma(yo, 1);
+      await suma(deOtraSede, 9);
+
+      const general = (await ver(yo, SEMANA)).body;
+      const ref = refDe(general, deOtraSede);
+
+      const enMiSede = await pedirDesglose(yo.token, {
+        ...SEMANA,
+        sede: String(branchAr),
+        ref,
+      });
+      expect(enMiSede.statusCode, enMiSede.body).toBe(404);
+
+      const enLaSuya = await pedirDesglose(yo.token, {
+        ...SEMANA,
+        sede: String(branchAr2),
+        ref,
+      });
+      expect(enLaSuya.statusCode, enLaSuya.body).toBe(403);
+
+      const enTodas = await pedirDesglose(yo.token, { ...SEMANA, ref });
+      expect(enTodas.statusCode, enTodas.body).toBe(200);
+    });
+
+    it("quien se ocultó después de mostrarse ya no tiene desglose: la clave vieja da 404", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      await suma(otro, 9);
+      const ref = refDe((await ver(yo, SEMANA)).body, otro);
+
+      await guardarPerfil(otro.id, {
+        communityGeneral: false,
+        communityOlimpo: false,
+      });
+
+      const res = await pedirDesglose(yo.token, { ...SEMANA, ref });
+      expect(res.statusCode, res.body).toBe(404);
+      expect(res.body).not.toContain("lines");
+    });
+
+    it("quien no puede ver el Olimpo no recibe ningún desglose aunque tenga una clave válida: 403", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      const oculto = await alumno({
+        perfil: {
+          ...ACEPTO,
+          communityGeneral: false,
+          communityOlimpo: false,
+          communityConsentAt: new Date(),
+        },
+      });
+      await suma(yo, 1);
+      await suma(otro, 9);
+      const ref = refDe((await ver(yo, SEMANA)).body, otro);
+
+      const res = await pedirDesglose(oculto.token, { ...SEMANA, ref });
+      expect(res.statusCode, res.body).toBe(403);
+      expect(res.body).not.toContain("lines");
+      expect(res.body).not.toContain("Asistencia");
+    });
+
+    it("el equipo también ve el desglose de una fila (ve el Olimpo y no figura)", async () => {
+      const profe = await equipo();
+      const otro = await alumno();
+      await suma(otro, 9);
+
+      const lista = (await ver(profe, SEMANA)).body;
+      const res = await pedirDesglose(profe.token, {
+        ...SEMANA,
+        ref: refDe(lista, otro),
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect((res.json() as OlimpoBreakdownView).total).toBe(9);
+    });
+
+    it("pedidos mal armados: sin token 401; sin clave, con una clave de otro formato o sin tabla, sede o período, 400; un id de usuario de más se ignora", async () => {
+      const yo = await alumno();
+      await suma(yo, 5);
+      const ref = refDe((await ver(yo, SEMANA)).body, yo);
+
+      expect(
+        (await pedirDesglose(undefined, { ...SEMANA, ref })).statusCode,
+      ).toBe(401);
+      const malos: Array<Record<string, string>> = [
+        { ...SEMANA },
+        { ...SEMANA, ref: "corta" },
+        { ...SEMANA, ref: `${ref}=` },
+        { sede: "todas", periodo: "esta", ref },
+        { tabla: "semana", periodo: "esta", ref },
+        { tabla: "semana", sede: "todas", ref },
+      ];
+      for (const query of malos) {
+        const res = await pedirDesglose(yo.token, query);
+        expect(res.statusCode, JSON.stringify(query)).toBe(400);
+      }
+
+      // La ruta no acepta ids: uno de más se descarta y manda la clave.
+      const otro = await alumno();
+      await suma(otro, 9);
+      const conId = await pedirDesglose(yo.token, {
+        ...SEMANA,
+        ref,
+        userId: String(otro.id),
+      });
+      expect(conId.statusCode, conId.body).toBe(200);
+      expect((conId.json() as OlimpoBreakdownView).total).toBe(5);
+    });
+  });
+
   describe("forma y aislamiento", () => {
-    it("cada fila tiene exactamente ocho claves, sin datos personales, y 'isMe' en una sola", async () => {
+    it("cada fila tiene exactamente nueve claves, sin datos personales, y 'isMe' en una sola", async () => {
       const yo = await alumno();
       const otro = await alumno();
       await suma(yo, 12);
@@ -1595,6 +2057,7 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       expect(filas).toHaveLength(2);
       for (const fila of filas) {
         expect(Object.keys(fila).sort()).toEqual(ROW_KEYS);
+        expect(fila.ref).toMatch(new RegExp(OLIMPO_ROW_REF_PATTERN));
         expect(fila.photoUrl).toBeNull();
         expect(fila.lastInitial).toHaveLength(1);
       }
