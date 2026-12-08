@@ -469,12 +469,13 @@ describe("GET /api/admin/analytics/community — sede A", () => {
 
   it("encuentros: en lista, espera, bajas y cupo; deja afuera el que está fuera del rango", () => {
     expect(a.encuentros).toHaveLength(1);
-    // Con filtro de sede se cuentan solo los alumnos de esa sede.
+    // Con filtro de sede los anotados son igual el total del encuentro (de
+    // todas las sedes): 2 de la sede A y 1 de la sede B.
     expect(a.encuentros[0]).toMatchObject({
       title: "Encuentro dentro del rango",
       date: addDays(today, 5),
       cancelled: false,
-      going: 2,
+      going: 3,
       waiting: 1,
       left: 1,
       capacity: 10,
@@ -509,7 +510,8 @@ describe("GET /api/admin/analytics/community — otra sede, todas las sedes y ra
       grants: 1,
       grantsAura: 3,
     });
-    expect(body.encuentros[0]).toMatchObject({ going: 1, waiting: 0, left: 0 });
+    // Los anotados son el total del encuentro: filtrar por sede no los baja.
+    expect(body.encuentros[0]).toMatchObject({ going: 3, waiting: 1, left: 1 });
     expect(body.agora).toEqual({
       visitedLast7Days: 1,
       visitedLast30Days: 1,

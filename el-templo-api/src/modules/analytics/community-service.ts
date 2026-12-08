@@ -495,8 +495,9 @@ export class CommunityAnalyticsService {
   /**
    * Encuentros del rango (por `encuentro_date`), los más recientes primero.
    * Los encuentros son del país, no de una sede: con `branchId` se listan los
-   * del país de esa sede y las inscripciones se cuentan solo de alumnos de esa
-   * sede; con país, los de ese país.
+   * del país de esa sede; con país, los de ese país. Los anotados de cada
+   * encuentro son SIEMPRE el total del encuentro (todas sus inscripciones, de la
+   * sede que sean): el filtro de sede no los reparte.
    */
   private async encuentrosInRange(
     ctx: TenantContext,
@@ -541,9 +542,6 @@ export class CommunityAnalyticsService {
         and(
           tenantWhere(schema.users, ctx),
           eq(schema.users.id, schema.encuentroInscripciones.userId),
-          filters.branchId !== undefined
-            ? eq(schema.users.branchId, filters.branchId)
-            : undefined,
         ),
       )
       .where(
