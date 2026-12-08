@@ -19,6 +19,7 @@ import { MemberFlowsService } from "./member-flows-service";
 import { RenewalService } from "./renewal-service";
 import { LtvService } from "./ltv-service";
 import { FrequencyService } from "./frequency-service";
+import { CommunityAnalyticsService } from "./community-service";
 import { TrialFunnelService } from "./trial-funnel-service";
 import { ClassRatingsService } from "./class-ratings-service";
 import { EspecialReportService } from "./especial-report-service";
@@ -45,6 +46,7 @@ import {
   renewalSchema,
   ltvSchema,
   frequencySchema,
+  communitySchema,
   trialFunnelSchema,
   classRatingsSchema,
   especialesSchema,
@@ -83,7 +85,9 @@ const requireAdminAnalytics = async (
   request: FastifyRequest,
   reply: FastifyReply,
 ) => {
-  if (!(ANALYTICS_ADMIN_ROLES as readonly string[]).includes(request.user.role)) {
+  if (
+    !(ANALYTICS_ADMIN_ROLES as readonly string[]).includes(request.user.role)
+  ) {
     return reply.code(403).send({
       error: "Acceso denegado",
       message: "Acceso de administrador requerido",
@@ -110,6 +114,10 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   const renewalService = new RenewalService(fastify.db, fastify.log);
   const ltvService = new LtvService(fastify.db, fastify.log);
   const frequencyService = new FrequencyService(fastify.db, fastify.log);
+  const communityService = new CommunityAnalyticsService(
+    fastify.db,
+    fastify.log,
+  );
   const trialFunnelService = new TrialFunnelService(fastify.db, fastify.log);
   const classRatingsService = new ClassRatingsService(fastify.db, fastify.log);
   const especialReportService = new EspecialReportService(
@@ -1036,6 +1044,45 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
         return result;
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "get trial funnel");
+      }
+    },
+  );
+
+  // GET /community — pestaña "Comunidad": participación, Aura que circula,
+  // encuentros y uso de Ágora, con datos que ya se guardan. Solo números
+  // agregados y títulos de encuentros (nunca nombres ni ids de alumnos).
+  // ADMIN_ROLES-only vía requireAdminAnalytics; admin_sede forzado a su sede
+  // por enforceBranchScope. Scoped por sede/país (ver community-service.ts).
+  fastify.get<{
+    Querystring: {
+      branchId?: number;
+      dateFrom?: string;
+      dateTo?: string;
+    };
+  }>(
+    "/community",
+    {
+      schema: communitySchema,
+      preHandler: [
+        requireAdminAnalytics,
+        requireBranchAccess({ from: "query.branchId", optional: true }),
+        enforceBranchScope({ from: "query.branchId" }),
+      ],
+    },
+    async (request, reply) => {
+      try {
+        const filters: AnalyticsFilters = {
+          branchId: request.query.branchId,
+          country: request.scope.country ?? undefined,
+          dateFrom: request.query.dateFrom,
+          dateTo: request.query.dateTo,
+        };
+        return await communityService.getCommunity(
+          assertTenant(request.scope, "analytics.community"),
+          filters,
+        );
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "get community");
       }
     },
   );

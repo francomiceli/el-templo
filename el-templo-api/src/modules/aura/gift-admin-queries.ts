@@ -238,7 +238,7 @@ const STAFF_ROLES: ReadonlyArray<(typeof ALL_STAFF_ROLES)[number]> =
  * lunes), para agrupar sin traer filas. `DATE_FORMAT` evita que el driver
  * devuelva un `Date`.
  */
-function weekStartSql(column: AnyMySqlColumn) {
+export function weekStartSql(column: AnyMySqlColumn) {
   return sql<string>`DATE_FORMAT(DATE_SUB(${column}, INTERVAL WEEKDAY(${column}) DAY), '%Y-%m-%d')`;
 }
 

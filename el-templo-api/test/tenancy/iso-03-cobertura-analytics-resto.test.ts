@@ -266,11 +266,14 @@ export const EXCEPCIONES_NOMBRADAS: Readonly<Record<string, string>> = {
 // /api/admin/referrals/invitations/:invitationId/followup` y `POST
 // /api/admin/referrals/invitations/:invitationId/notes`, con su caso + control en
 // iso-03-referrals.test.ts.
-const CASOS_BASELINE = 65;
+// 2026-12-08: 65 -> 66 por la pestaña Comunidad de Analíticas: `GET
+// /api/admin/analytics/community`, con su caso + control en
+// iso-03-analytics.test.ts.
+const CASOS_BASELINE = 66;
 
 /** Los seis archivos de la batería ISO-03 de analytics + resto del core. */
 const ARCHIVOS_BATERIA = [
-  "iso-03-analytics.test.ts", // plan 175.1-02 — 22 rutas
+  "iso-03-analytics.test.ts", // plan 175.1-02 — 22 rutas (+1 Comunidad, 2026-12-08)
   "iso-03-campaigns.test.ts", // plan 175.1-03 — 11 rutas (+1 fase 180: POST /exchange)
   "iso-03-notifications.test.ts", // plan 175.1-04 — 8 rutas
   "iso-03-referrals.test.ts", // plan 175.1-05 — 3 rutas (+2 Invitaciones, fase 194-10; +2 reporte/bandeja, fase 194-20; +3 seguimiento de invitados; 2 más ya cubiertas por members, ver EXCEPCIONES_NOMBRADAS)
@@ -417,7 +420,7 @@ describe("cobertura de la batería ISO-03 de analytics+resto — contra el manif
     ).toEqual([]);
   });
 
-  it("la batería cubre exactamente las 65 rutas de analytics+resto del baseline", () => {
+  it("la batería cubre exactamente las 66 rutas de analytics+resto del baseline", () => {
     expect(
       RUTAS_ANALYTICS_RESTO.length,
       `El manifiesto tiene ${RUTAS_ANALYTICS_RESTO.length} rutas de ` +

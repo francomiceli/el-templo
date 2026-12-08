@@ -451,6 +451,7 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "tenant-scoped",
   },
   "GET /api/admin/analytics/class-ratings": { categoria: "tenant-scoped" },
+  "GET /api/admin/analytics/community": { categoria: "tenant-scoped" },
   "GET /api/admin/analytics/engagement": { categoria: "tenant-scoped" },
   "GET /api/admin/analytics/especiales": { categoria: "tenant-scoped" },
   "GET /api/admin/analytics/especiales/export": { categoria: "tenant-scoped" },

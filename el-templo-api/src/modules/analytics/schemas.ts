@@ -1343,3 +1343,88 @@ export const classRatingsSchema = {
     500: errorSchema,
   },
 } as const;
+
+// -----------------------------------------------------------------------------
+// GET /community — pestaña "Comunidad" (números agregados, sin nombres ni ids de
+// alumnos). Mismo querystring que las demás rutas de KPIs. TODOS los campos
+// declarados: fast-json-stringify descarta lo que no figura acá.
+// -----------------------------------------------------------------------------
+export const communitySchema = {
+  querystring: analyticsQuerystring,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        participation: {
+          type: "object",
+          properties: {
+            activeMembers: { type: "integer" },
+            appearing: { type: "integer" },
+            hidden: { type: "integer" },
+            minors: { type: "integer" },
+            consentPending: { type: "integer" },
+            photosApproved: { type: "integer" },
+            photosPending: { type: "integer" },
+          },
+        },
+        aura: {
+          type: "object",
+          properties: {
+            weeks: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  weekStart: { type: "string" },
+                  studentGifts: { type: "integer" },
+                  coachGifts: { type: "integer" },
+                  grants: { type: "integer" },
+                  grantsAura: { type: "integer" },
+                  givers: { type: "integer" },
+                  receivers: { type: "integer" },
+                },
+              },
+            },
+            totals: {
+              type: "object",
+              properties: {
+                studentGifts: { type: "integer" },
+                coachGifts: { type: "integer" },
+                grants: { type: "integer" },
+                grantsAura: { type: "integer" },
+                givers: { type: "integer" },
+                receivers: { type: "integer" },
+              },
+            },
+          },
+        },
+        encuentros: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              date: { type: "string" },
+              cancelled: { type: "boolean" },
+              going: { type: "integer" },
+              waiting: { type: "integer" },
+              left: { type: "integer" },
+              capacity: { type: ["integer", "null"] },
+            },
+          },
+        },
+        agora: {
+          type: "object",
+          properties: {
+            visitedLast7Days: { type: "integer" },
+            visitedLast30Days: { type: "integer" },
+            listOpeners: { type: "integer" },
+          },
+        },
+      },
+    },
+    401: errorSchema,
+    403: errorSchema,
+    500: errorSchema,
+  },
+} as const;
