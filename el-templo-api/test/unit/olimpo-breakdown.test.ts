@@ -9,6 +9,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { ENCUENTRO_AURA_REFERENCE } from "../../src/modules/encuentros/rules";
 import { GIFT_REFERENCE } from "../../src/modules/aura/gift-rules";
 import { GRANT_REFERENCE } from "../../src/modules/aura/grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
@@ -17,6 +18,7 @@ import {
   buildOlimpoBreakdown,
   olimpoBreakdownGrantIds,
   olimpoBreakdownGroupKey,
+  olimpoBreakdownInscripcionIds,
   type OlimpoBreakdownLedgerRow,
 } from "../../src/modules/aura/olimpo-breakdown";
 import {
@@ -43,6 +45,22 @@ describe("olimpoBreakdownGroupKey", () => {
       if (source === "social") continue;
       expect(olimpoBreakdownGroupKey(row(source, 1)), source).not.toBe("otros");
     }
+  });
+
+  it("una fila de encuentro va a la clave de su encuentro; sin título, a 'encuentro:0'", () => {
+    const info = new Map([[201, { encuentroId: 11, title: "Fiesta" }]]);
+    expect(
+      olimpoBreakdownGroupKey(
+        row("encuentro", 10, "encuentro_asisto", 201),
+        info,
+      ),
+    ).toBe("encuentro:11");
+    expect(
+      olimpoBreakdownGroupKey(
+        row("encuentro", 10, "encuentro_asisto", 999),
+        info,
+      ),
+    ).toBe("encuentro:0");
   });
 
   it("'social' se parte por referencia: regalo y su anulación = recibida; punto de quien regala y su retiro = dada", () => {
@@ -188,9 +206,100 @@ describe("buildOlimpoBreakdown", () => {
       ],
       new Map(),
     );
-    expect(view.lines.map((l) => l.key)).toEqual(
-      OLIMPO_BREAKDOWN_GROUPS.map((g) => g.key),
+    // Los encuentros ya no son un grupo fijo: van después de los fijos.
+    expect(view.lines.map((l) => l.key)).toEqual([
+      ...OLIMPO_BREAKDOWN_GROUPS.map((g) => g.key),
+      "encuentro:0",
+    ]);
+  });
+
+  it("el orden completo: fijos, encuentros (como aparecen en el libro), entregas del gimnasio y 'Otra Aura' al final", () => {
+    const view = buildOlimpoBreakdown(
+      [
+        row("algo_nuevo", 1),
+        row("manual_adjustment", 10, GRANT_REFERENCE.grant, 5),
+        row("encuentro", 10, ENCUENTRO_AURA_REFERENCE.asisto, 202),
+        row("attendance", 5),
+        row("encuentro", 10, ENCUENTRO_AURA_REFERENCE.asisto, 201),
+      ],
+      new Map([[5, "Caminata"]]),
+      new Map([
+        [201, { encuentroId: 11, title: "Fiesta" }],
+        [202, { encuentroId: 12, title: "Retiro" }],
+      ]),
     );
+    expect(view.lines.map((l) => l.key)).toEqual([
+      "asistencia",
+      "encuentro:12",
+      "encuentro:11",
+      "gimnasio:5",
+      "otros",
+    ]);
+  });
+
+  it("cada encuentro va en su renglón con su título; dos inscripciones al mismo encuentro se suman", () => {
+    const view = buildOlimpoBreakdown(
+      [
+        row("encuentro", 10, ENCUENTRO_AURA_REFERENCE.asisto, 201),
+        row("encuentro", 3, ENCUENTRO_AURA_REFERENCE.asisto, 202),
+        row("encuentro", 2, ENCUENTRO_AURA_REFERENCE.asisto, 203),
+      ],
+      new Map(),
+      new Map([
+        [201, { encuentroId: 11, title: "Fiesta de fin de año" }],
+        [202, { encuentroId: 12, title: "  Retiro de verano " }],
+        [203, { encuentroId: 12, title: "Retiro de verano" }],
+      ]),
+    );
+    expect(view.lines).toEqual([
+      { key: "encuentro:11", label: "Fiesta de fin de año", aura: 10 },
+      { key: "encuentro:12", label: "Retiro de verano", aura: 5 },
+    ]);
+    expect(view.total).toBe(15);
+  });
+
+  it("alta y baja del mismo encuentro en el período no dejan renglón; una baja sola resta y lo dice", () => {
+    const view = buildOlimpoBreakdown(
+      [
+        row("encuentro", 10, ENCUENTRO_AURA_REFERENCE.asisto, 201),
+        row("encuentro", -10, ENCUENTRO_AURA_REFERENCE.baja, 201),
+        row("encuentro", -5, ENCUENTRO_AURA_REFERENCE.baja, 202),
+      ],
+      new Map(),
+      new Map([
+        [201, { encuentroId: 11, title: "Fiesta" }],
+        [202, { encuentroId: 12, title: "Retiro" }],
+      ]),
+    );
+    expect(view.lines).toEqual([
+      { key: "encuentro:12", label: "Retiro (baja)", aura: -5 },
+    ]);
+    expect(view.total).toBe(-5);
+  });
+
+  it("un encuentro sin título resoluble cae en 'Encuentro' y se junta en una sola clave", () => {
+    const view = buildOlimpoBreakdown(
+      [
+        row("encuentro", 10, ENCUENTRO_AURA_REFERENCE.asisto, 301),
+        row("encuentro", 4, ENCUENTRO_AURA_REFERENCE.asisto, 302),
+        row("encuentro", 1, ENCUENTRO_AURA_REFERENCE.asisto, null),
+      ],
+      new Map(),
+      new Map(),
+    );
+    expect(view.lines).toEqual([
+      { key: "encuentro:0", label: "Encuentro", aura: 15 },
+    ]);
+  });
+
+  it("un título largo se recorta", () => {
+    const view = buildOlimpoBreakdown(
+      [row("encuentro", 1, ENCUENTRO_AURA_REFERENCE.asisto, 1)],
+      new Map(),
+      new Map([[1, { encuentroId: 9, title: "x".repeat(200) }]]),
+    );
+    expect(view.lines[0].label.length).toBeLessThanOrEqual(60);
+    expect(view.lines[0].label.endsWith("…")).toBe(true);
   });
 
   it("sin filas: sin renglones y total 0", () => {
@@ -205,6 +314,20 @@ describe("buildOlimpoBreakdown", () => {
       expect(group.label).not.toMatch(/\b(tu|tus|te)\b/i);
       expect(group.label.toLowerCase()).not.toContain(FORBIDDEN_WORD);
     }
+  });
+});
+
+describe("olimpoBreakdownInscripcionIds", () => {
+  it("junta sin repetir las inscripciones de las filas de encuentro, y nada más", () => {
+    expect(
+      olimpoBreakdownInscripcionIds([
+        row("encuentro", 10, ENCUENTRO_AURA_REFERENCE.asisto, 4),
+        row("encuentro", -10, ENCUENTRO_AURA_REFERENCE.baja, 4),
+        row("encuentro", 3, ENCUENTRO_AURA_REFERENCE.asisto, 9),
+        row("encuentro", 3, ENCUENTRO_AURA_REFERENCE.asisto, null),
+        row("attendance", 5, null, 77),
+      ]),
+    ).toEqual([4, 9]);
   });
 });
 

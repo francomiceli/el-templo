@@ -54,10 +54,12 @@ import { tenantWhere, type TenantContext } from "../shared/tenant";
 import {
   buildOlimpoBreakdown,
   olimpoBreakdownGrantIds,
+  olimpoBreakdownInscripcionIds,
   olimpoBreakdownRows,
   olimpoGrantReasons,
   type OlimpoBreakdownView,
 } from "./olimpo-breakdown";
+import { encuentroLabelInfo } from "./encuentro-label-inputs";
 import { rankOlimpo } from "./olimpo-rank";
 import { olimpoRowRef, olimpoRowRefMatches } from "./olimpo-row-ref";
 import type { OlimpoBreakdownQuery, OlimpoQuery } from "./olimpo-schemas";
@@ -586,6 +588,12 @@ export class OlimpoService {
       target.userId,
       olimpoBreakdownGrantIds(rows),
     );
-    return buildOlimpoBreakdown(rows, reasons);
+    const encuentros = await encuentroLabelInfo(
+      this.db,
+      ctx,
+      target.userId,
+      olimpoBreakdownInscripcionIds(rows),
+    );
+    return buildOlimpoBreakdown(rows, reasons, encuentros);
   }
 }

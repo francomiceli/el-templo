@@ -10,23 +10,30 @@ import { tenantWhere, type TenantContext } from "../shared/tenant";
 
 type Db = FastifyInstance["db"];
 
+/** El encuentro al que apunta una inscripción: su id estable y su título. */
+export interface EncuentroLabelInfo {
+  encuentroId: number;
+  title: string;
+}
+
 /**
- * Título del encuentro por id de inscripción, en UNA consulta por página. Vacío
- * si la página no trae filas de encuentro. Solo lee inscripciones de `userId`
- * (T-219-09): un id ajeno o de otro gimnasio no devuelve título.
+ * Encuentro (id y título) por id de inscripción, en UNA consulta. Vacío si no se
+ * pasan ids. Solo lee inscripciones de `userId` (T-219-09): un id ajeno o de
+ * otro gimnasio no devuelve nada.
  */
-export async function encuentroLabelTitles(
+export async function encuentroLabelInfo(
   db: Db,
   ctx: TenantContext,
   userId: number,
   inscripcionIds: readonly number[],
-): Promise<Map<number, string>> {
-  const result = new Map<number, string>();
+): Promise<Map<number, EncuentroLabelInfo>> {
+  const result = new Map<number, EncuentroLabelInfo>();
   if (inscripcionIds.length === 0) return result;
 
   const rows = await db
     .select({
       id: schema.encuentroInscripciones.id,
+      encuentroId: schema.encuentros.id,
       title: schema.encuentros.title,
     })
     .from(schema.encuentroInscripciones)
@@ -45,6 +52,23 @@ export async function encuentroLabelTitles(
       ),
     );
 
-  for (const row of rows) result.set(row.id, row.title);
+  for (const row of rows) {
+    result.set(row.id, { encuentroId: row.encuentroId, title: row.title });
+  }
   return result;
+}
+
+/**
+ * Título del encuentro por id de inscripción, en UNA consulta por página. Vacío
+ * si la página no trae filas de encuentro. Mismas garantías que
+ * `encuentroLabelInfo`.
+ */
+export async function encuentroLabelTitles(
+  db: Db,
+  ctx: TenantContext,
+  userId: number,
+  inscripcionIds: readonly number[],
+): Promise<Map<number, string>> {
+  const info = await encuentroLabelInfo(db, ctx, userId, inscripcionIds);
+  return new Map([...info].map(([id, { title }]) => [id, title]));
 }

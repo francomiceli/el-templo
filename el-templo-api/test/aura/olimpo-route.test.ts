@@ -91,8 +91,11 @@ import {
   localToday,
   ownerToken,
   seedActiveMember,
+  seedEncuentro,
+  seedInscripcion,
   seedMemberWithPlan,
 } from "../encuentros/_fixtures";
+import { ENCUENTRO_AURA_REFERENCE } from "../../src/modules/encuentros/rules";
 
 const URL_OLIMPO = "/api/members/aura/olimpo";
 const URL_DESGLOSE = "/api/members/aura/olimpo/desglose";
@@ -1739,6 +1742,57 @@ describe("Fase 221-04: GET /api/members/aura/olimpo", () => {
       for (const line of body.lines) {
         expect(Object.keys(line).sort()).toEqual(["aura", "key", "label"]);
       }
+    });
+
+    it("cada encuentro va en su renglón con su título (la referencia del libro es la inscripción)", async () => {
+      const yo = await alumno();
+      const otro = await alumno();
+      await suma(yo, 1);
+      const fiesta = await seedEncuentro(app, {
+        title: "Fiesta de fin de año",
+      });
+      const retiro = await seedEncuentro(app, { title: "Retiro de verano" });
+      const inscFiesta = await seedInscripcion(app, {
+        encuentroId: fiesta.encuentroIds[0],
+        userId: otro.id,
+        status: "asiste",
+      });
+      const inscRetiro = await seedInscripcion(app, {
+        encuentroId: retiro.encuentroIds[0],
+        userId: otro.id,
+        status: "asiste",
+      });
+      await fila(otro.id, {
+        sourceType: "encuentro",
+        amount: 10,
+        referenceType: ENCUENTRO_AURA_REFERENCE.asisto,
+        referenceId: inscFiesta,
+        createdAt: en(esta, 1),
+      });
+      await fila(otro.id, {
+        sourceType: "encuentro",
+        amount: 5,
+        referenceType: ENCUENTRO_AURA_REFERENCE.asisto,
+        referenceId: inscRetiro,
+        createdAt: en(esta, 2),
+      });
+
+      const { body, filaAura } = await desglose(yo, otro, SEMANA);
+
+      expect(body.lines).toEqual([
+        {
+          key: `encuentro:${fiesta.encuentroIds[0]}`,
+          label: "Fiesta de fin de año",
+          aura: 10,
+        },
+        {
+          key: `encuentro:${retiro.encuentroIds[0]}`,
+          label: "Retiro de verano",
+          aura: 5,
+        },
+      ]);
+      expect(body.total).toBe(15);
+      expect(filaAura).toBe(15);
     });
 
     it("PRIVACIDAD: de un regalo entre personas no sale quién dio ni el motivo, ni siquiera el texto del libro", async () => {

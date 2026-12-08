@@ -11,6 +11,11 @@
  * - El Aura que da el gimnasio (`aura_grant`) sí va con su motivo, un renglón
  *   por entrega. El motivo sale de `aura_grants.reason` (el `description` del
  *   libro está escrito en segunda persona: "El Templo te dio Aura · …").
+ * - Cada encuentro va en su renglón con su título (`encuentro:<id>`): el
+ *   `reference_id` de esas filas es la inscripción, y el título sale de
+ *   `encuentroLabelInfo`. Sin título (encuentro borrado) se juntan en
+ *   `encuentro:0` como "Encuentro". Una baja sola (el alta fue en un período
+ *   anterior) resta y lo dice: "<título> (baja)".
  * - Los movimientos en contra restan dentro de su grupo (D-03b). Un grupo que
  *   queda en 0 no se muestra (una asistencia y su reversa en el mismo período).
  *
@@ -20,6 +25,7 @@ import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
+import type { EncuentroLabelInfo } from "./encuentro-label-inputs";
 import { GIFT_REFERENCE } from "./gift-rules";
 import { GRANT_REFERENCE } from "./grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
@@ -35,7 +41,6 @@ export const OLIMPO_BREAKDOWN_GROUPS = [
   { key: "bloque_libre", label: "Bloque libre" },
   { key: "estiramiento", label: "Estiramiento" },
   { key: "programa", label: "Semana de programa" },
-  { key: "encuentros", label: "Encuentros" },
   { key: "dada", label: "Aura dada" },
   { key: "recibida", label: "Aura recibida" },
 ] as const;
@@ -47,6 +52,13 @@ export type OlimpoBreakdownGroupKey =
 const OTHER_GROUP = { key: "otros", label: "Otra Aura" } as const;
 /** Prefijo de la clave de un renglón del gimnasio (`gimnasio:<id de aura_grants>`). */
 const GRANT_KEY_PREFIX = "gimnasio:";
+/** Prefijo de la clave de un renglón de encuentro (`encuentro:<id del encuentro>`). */
+const ENCUENTRO_KEY_PREFIX = "encuentro:";
+/** Encuentro sin título resoluble (borrado): una sola clave para todos. */
+const ENCUENTRO_UNKNOWN_KEY = `${ENCUENTRO_KEY_PREFIX}0`;
+const ENCUENTRO_FALLBACK_LABEL = "Encuentro";
+/** Largo máximo del título de un encuentro en el renglón. */
+const ENCUENTRO_LABEL_MAX = 60;
 /** Entrega del gimnasio cuya fila de `aura_grants` ya no existe. */
 const GRANT_FALLBACK_LABEL = "Aura del gimnasio";
 
@@ -54,11 +66,12 @@ type WeekSource = (typeof OLIMPO_WEEK_SOURCES)[number];
 
 /**
  * Grupo de cada tipo de la lista cerrada del Olimpo. `social` no está: se parte
- * en dada y recibida según la referencia. El tipo obliga a decidir el grupo de
+ * en dada y recibida según la referencia, y `encuentro` en un renglón por
+ * encuentro (clave `encuentro:<id>`). El tipo obliga a decidir el grupo de
  * un tipo nuevo: si `OLIMPO_WEEK_SOURCES` crece, esto deja de compilar.
  */
 const SOURCE_GROUP: Record<
-  Exclude<WeekSource, "social">,
+  Exclude<WeekSource, "social" | "encuentro">,
   OlimpoBreakdownGroupKey
 > = {
   attendance: "asistencia",
@@ -67,7 +80,6 @@ const SOURCE_GROUP: Record<
   extra_block: "bloque_libre",
   stretch: "estiramiento",
   program_week_completion: "programa",
-  encuentro: "encuentros",
 };
 
 export interface OlimpoBreakdownLedgerRow {
@@ -98,8 +110,31 @@ function isGrantReference(referenceType: string | null): boolean {
   );
 }
 
-/** Clave del grupo de una fila del libro. */
-export function olimpoBreakdownGroupKey(row: OlimpoBreakdownLedgerRow): string {
+/** Título recortado de un encuentro para el renglón. */
+function encuentroLabel(title: string): string {
+  const clean = title.trim();
+  if (clean === "") return ENCUENTRO_FALLBACK_LABEL;
+  return clean.length > ENCUENTRO_LABEL_MAX
+    ? `${clean.slice(0, ENCUENTRO_LABEL_MAX - 1).trimEnd()}…`
+    : clean;
+}
+
+/**
+ * Clave del grupo de una fila del libro. `encuentros` es id de inscripción ->
+ * encuentro (ver `olimpoEncuentroInfo`); sin él, o sin esa inscripción, la fila
+ * de encuentro cae en `encuentro:0`.
+ */
+export function olimpoBreakdownGroupKey(
+  row: OlimpoBreakdownLedgerRow,
+  encuentros: ReadonlyMap<number, EncuentroLabelInfo> = new Map(),
+): string {
+  if (row.sourceType === "encuentro") {
+    const info =
+      row.referenceId === null ? undefined : encuentros.get(row.referenceId);
+    return info
+      ? `${ENCUENTRO_KEY_PREFIX}${info.encuentroId}`
+      : ENCUENTRO_UNKNOWN_KEY;
+  }
   if (row.sourceType === "social") {
     if (
       row.referenceType === GIFT_REFERENCE.gift ||
@@ -148,17 +183,38 @@ export function olimpoBreakdownGrantIds(
   return [...ids];
 }
 
+/** Ids de inscripción (`encuentro_inscripciones`) de las filas de encuentro. */
+export function olimpoBreakdownInscripcionIds(
+  rows: readonly OlimpoBreakdownLedgerRow[],
+): number[] {
+  const ids = new Set<number>();
+  for (const row of rows) {
+    if (row.sourceType === "encuentro" && row.referenceId !== null) {
+      ids.add(row.referenceId);
+    }
+  }
+  return [...ids];
+}
+
 /**
- * Agrupa las filas del libro en renglones. Orden: los grupos fijos, después las
- * entregas del gimnasio (en el orden en que aparecen) y al final "Otra Aura".
+ * Agrupa las filas del libro en renglones. Orden: los grupos fijos, después los
+ * encuentros y las entregas del gimnasio (cada uno en el orden en que aparece en
+ * el libro) y al final "Otra Aura".
  */
 export function buildOlimpoBreakdown(
   rows: readonly OlimpoBreakdownLedgerRow[],
   grantReasons: ReadonlyMap<number, string>,
+  encuentros: ReadonlyMap<number, EncuentroLabelInfo> = new Map(),
 ): OlimpoBreakdownView {
   const sums = new Map<string, number>();
+  const encuentroTitles = new Map<string, string>();
   for (const row of rows) {
-    const key = olimpoBreakdownGroupKey(row);
+    const key = olimpoBreakdownGroupKey(row, encuentros);
+    if (row.sourceType === "encuentro" && key !== ENCUENTRO_UNKNOWN_KEY) {
+      const info =
+        row.referenceId === null ? undefined : encuentros.get(row.referenceId);
+      if (info) encuentroTitles.set(key, info.title);
+    }
     sums.set(key, (sums.get(key) ?? 0) + row.amount);
   }
 
@@ -169,6 +225,15 @@ export function buildOlimpoBreakdown(
   };
 
   for (const group of OLIMPO_BREAKDOWN_GROUPS) push(group.key, group.label);
+  for (const key of sums.keys()) {
+    if (!key.startsWith(ENCUENTRO_KEY_PREFIX)) continue;
+    const label =
+      key === ENCUENTRO_UNKNOWN_KEY
+        ? ENCUENTRO_FALLBACK_LABEL
+        : encuentroLabel(encuentroTitles.get(key) ?? "");
+    // Neto negativo: el alta es de un período anterior y la baja cayó en este.
+    push(key, (sums.get(key) ?? 0) < 0 ? `${label} (baja)` : label);
+  }
   for (const key of sums.keys()) {
     if (!key.startsWith(GRANT_KEY_PREFIX)) continue;
     const grantId = Number(key.slice(GRANT_KEY_PREFIX.length));
