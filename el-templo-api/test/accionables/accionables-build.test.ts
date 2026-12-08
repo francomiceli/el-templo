@@ -3,6 +3,7 @@
 //   A    paga desde C-8 y 2 asistencias → "nuevo": "día 9 · 3.ª clase"
 //   B/B2/B3/B4  auditoría 2026-12-08 (fila 5): la membresía regalada (bonificada) o del equipo (staff)
 //        SÍ es el inicio de "nuevo"; "Tu camino" no cambia
+//   N2   auditoría 2026-12-08 (fila 4): compró y la membresía empieza después → "día 1 · 1.ª clase"
 //   D    plan de prueba → no es "nuevo"
 //   C2/C3/C4  hotfix 2026-12-08: paga importada con $0 y "Precio Zero" SÍ son el inicio (C4: la
 //        alumna que viene desde hace meses con membresías importadas a $0 no es "nueva" al renovar)
@@ -402,6 +403,15 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     const nuevo = membersOf(await build([entry(dia30), entry(dia31)]), "nuevo");
     expect(nuevo.get(dia30)).toBe("día 30 · 1.ª clase");
     expect(nuevo.has(dia31)).toBe(false);
+  });
+
+  it("N2 (auditoría 2026-12-08, fila 4): compró y la membresía empieza en 5 días → nuevo, día 1, 1.ª clase", async () => {
+    const n = await insertMember();
+    await subscribe(n, addDays(C, 5));
+
+    const view = await build([entry(n)]);
+    expect(membersOf(view, "nuevo").get(n)).toBe("día 1 · 1.ª clase");
+    expect(membersOf(view, "vuelve").has(n)).toBe(false);
   });
 
   it("nuevo: sin asistencias previas la clase de hoy es la 1.ª", async () => {

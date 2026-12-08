@@ -22,6 +22,10 @@
  *   quien ya empezó y pasó su primer mes (`pastFirstMonth`), nunca en una prueba. "Nuevo" y "vuelve"
  *   no toman a la persona de prueba (ya está en "prueba", con su "2.ª prueba"), y "vuelve" no cuenta
  *   una asistencia anterior al inicio (la clase de prueba de alguien que después compró).
+ * - Auditoría 2026-12-08 (fila 5): `firstStartDate` también cuenta la primera membresía regalada o del equipo
+ *   (la arma `facts.ts`); "nuevo" sale igual que con una paga.
+ * - Auditoría 2026-12-08 (fila 4): quien ya compró y cuya membresía empieza después de la clase sale en
+ *   "nuevo" como "día 1 · 1.ª clase"; no es aniversario ni "vuelve".
  * - 222.1 D-13 / DP-10: el dato de "nuevo" suma " · Tu camino 3/7 · último: ..." cuando el alumno
  *   es elegible a la tarjeta, la haya terminado o no (`comienzoReadCount !== null`); no cambia quién entra.
  */
@@ -271,8 +275,11 @@ export function nuevoDetail(
   // La persona de prueba ya está en "prueba": no se repite como nueva el día que compra.
   if (isTrialLike(f)) return null;
   if (f.firstStartDate === null) return null;
-  if (f.firstStartDate > c.classDate) return null;
-  const day = daysBetween(f.firstStartDate, c.classDate) + 1;
+  // Auditoría 2026-12-08 (fila 4): ya compró y su membresía empieza después de esta clase → día 1.
+  const day =
+    f.firstStartDate > c.classDate
+      ? 1
+      : daysBetween(f.firstStartDate, c.classDate) + 1;
   if (day > NUEVO_DAYS) return null;
   const base = `día ${day}${SEP}${ordinalFem(f.classesSinceStart + 1)} clase`;
   if (f.comienzoReadCount === null) return base;

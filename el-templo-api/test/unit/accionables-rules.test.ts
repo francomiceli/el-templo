@@ -465,9 +465,29 @@ describe("nuevo (D-06, D-21)", () => {
     ).toBeNull();
   });
 
-  it("una fecha de inicio posterior a la clase no entra", () => {
+  it("auditoría 2026-12-08 (fila 4): una membresía que empieza después de la clase es 'día 1 · 1.ª clase'", () => {
+    expect(nuevoDetail(facts({ firstStartDate: "2026-06-16" }), CTX)).toBe(
+      "día 1 · 1.ª clase",
+    );
+    expect(nuevoDetail(facts({ firstStartDate: "2027-01-01" }), CTX)).toBe(
+      "día 1 · 1.ª clase",
+    );
+  });
+
+  it("auditoría 2026-12-08 (fila 4): con inicio futuro no hay aniversario ni 'vuelve'", () => {
+    const f = facts({
+      firstStartDate: "2026-06-20",
+      createdAt: "2026-03-15",
+      previousAttendanceDate: "2026-03-01",
+    });
+    expect(pastFirstMonth(f, CTX)).toBe(false);
+    expect(celebrarDetail(f, CTX)).toBeNull();
+    expect(vuelveDetail(f, CTX)).toBeNull();
+  });
+
+  it("auditoría 2026-12-08 (fila 4): la persona de prueba con inicio futuro sigue sin entrar en 'nuevo'", () => {
     expect(
-      nuevoDetail(facts({ firstStartDate: "2026-06-16" }), CTX),
+      nuevoDetail(facts({ isTrial: true, firstStartDate: "2026-06-16" }), CTX),
     ).toBeNull();
   });
 

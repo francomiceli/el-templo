@@ -190,4 +190,14 @@ describe("invariantes de la lista del profe (grilla combinatoria)", () => {
     );
     expect(bad).toEqual([]);
   });
+
+  it("I-2: quien no es de prueba y tiene el inicio en el futuro está en 'nuevo' como 'día 1' y no en 'vuelve'", () => {
+    const bad = violations(
+      (c) =>
+        !c.isTrial && !c.invitation && c.startAgo !== null && c.startAgo < 0,
+      (r) =>
+        detailOf(r, "nuevo").startsWith("día 1 ") && !r.groups.has("vuelve"),
+    );
+    expect(bad).toEqual([]);
+  });
 });
