@@ -2256,6 +2256,19 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "templo-module",
     modulo: "templo-gamification",
   },
+  // 2026-12-08: Aura que da el gimnasio (solo dueño y admin).
+  "POST /api/admin/aura/grants": {
+    categoria: "templo-module",
+    modulo: "templo-gamification",
+  },
+  "GET /api/admin/aura/grants": {
+    categoria: "templo-module",
+    modulo: "templo-gamification",
+  },
+  "POST /api/admin/aura/grants/:batchKey/void": {
+    categoria: "templo-module",
+    modulo: "templo-gamification",
+  },
   // Fase 215 (ajustes, ME-06): regalos de cada profe por semana.
   "GET /api/admin/aura/gifts/by-coach": {
     categoria: "templo-module",

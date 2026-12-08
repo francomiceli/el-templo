@@ -43,6 +43,7 @@ import {
 } from "../../src/modules/shared/date-utils";
 import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
 import { GIFT_REFERENCE } from "../../src/modules/aura/gift-rules";
+import { GRANT_REFERENCE } from "../../src/modules/aura/grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
 import {
   OLIMPO_WEEK_SOURCES,
@@ -270,6 +271,24 @@ describe("Fase 221-03: suma semanal del Olimpo (weeklyAuraTotals)", () => {
       });
       const t = await totales(semana);
       expect(t.get(u)?.aura).toBe(0);
+    });
+
+    it("el Aura que da el gimnasio cuenta y su anulación la deja en 0", async () => {
+      const u = await alumno();
+      await fila(u, {
+        sourceType: "manual_adjustment",
+        amount: 20,
+        referenceType: GRANT_REFERENCE.grant,
+        createdAt: atDay(1),
+      });
+      expect((await totales(semana)).get(u)?.aura).toBe(20);
+      await fila(u, {
+        sourceType: "manual_adjustment",
+        amount: -20,
+        referenceType: GRANT_REFERENCE.void,
+        createdAt: atDay(2),
+      });
+      expect((await totales(semana)).get(u)?.aura).toBe(0);
     });
 
     it("un movimiento social sin referencia (+3) cuenta", async () => {

@@ -15,6 +15,7 @@ import {
   OLIMPO_WEEK_SOURCES,
   olimpoTable,
 } from "../../src/modules/aura/olimpo-tables";
+import { GRANT_REFERENCE } from "../../src/modules/aura/grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
 
 /** Tipos del libro que NO cuentan en "Aura de la semana" (decisión explícita). */
@@ -156,6 +157,12 @@ describe("OLIMPO_TABLES", () => {
 });
 
 describe("el SQL de cada filtro", () => {
+  const PARAMS_SEMANA = [
+    ...OLIMPO_WEEK_SOURCES,
+    "attendance_reversal",
+    "aura_grant",
+    "aura_grant_void",
+  ];
   const dialect = new MySqlDialect();
   const render = (key: string) => {
     const table = olimpoTable(key);
@@ -163,11 +170,22 @@ describe("el SQL de cada filtro", () => {
     return dialect.sqlToQuery(table.filter());
   };
 
-  it("semana: la lista cerrada de tipos más el par de la reversa de asistencia, con <=>", () => {
+  it("semana: la lista cerrada de tipos más la reversa de asistencia (con <=>) y el Aura del gimnasio", () => {
     const q = render("semana");
     expect(q.sql).toContain("<=>");
     expect(q.sql).toContain("`source_type` in");
-    expect(q.params).toEqual([...OLIMPO_WEEK_SOURCES, "attendance_reversal"]);
+    expect(q.params).toEqual(PARAMS_SEMANA);
+  });
+
+  it("semana: el Aura del gimnasio entra por referencia (manual_adjustment + aura_grant y aura_grant_void)", () => {
+    const q = render("semana");
+    expect(q.sql).toContain("'manual_adjustment'");
+    expect(q.params).toContain(GRANT_REFERENCE.grant);
+    expect(q.params).toContain(GRANT_REFERENCE.void);
+    // La fuente `manual_adjustment` sigue fuera de la lista cerrada.
+    expect(OLIMPO_WEEK_SOURCES).not.toContain("manual_adjustment");
+    // Recibida no la cuenta.
+    expect(render("recibida").params).not.toContain(GRANT_REFERENCE.grant);
   });
 
   it("mes: el mismo SQL y los mismos parámetros que semana, y no el de recibida (D-29)", () => {
@@ -175,7 +193,7 @@ describe("el SQL de cada filtro", () => {
     const semana = render("semana");
     expect(mes.sql).toBe(semana.sql);
     expect(mes.params).toEqual(semana.params);
-    expect(mes.params).toEqual([...OLIMPO_WEEK_SOURCES, "attendance_reversal"]);
+    expect(mes.params).toEqual(PARAMS_SEMANA);
     expect(mes.sql).toContain("<=>");
     expect(mes.sql).not.toBe(render("recibida").sql);
   });
