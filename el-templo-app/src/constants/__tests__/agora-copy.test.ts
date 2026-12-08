@@ -66,7 +66,8 @@ describe('agora-copy: textos del UI-SPEC', () => {
     expect(breakdownOpenAria('Martina G.')).toBe('Ver de dónde sale el Aura de Martina G.')
     expect(AGORA_COPY.breakdownMineTitle).toBe('Tu Aura')
     expect(AGORA_COPY.breakdownMineAria).toBe('Ver de dónde sale tu Aura')
-    expect(AGORA_COPY.breakdownHint).toBe('Tocá a alguien para ver de dónde sale su Aura.')
+    // Franco (2026-12-08): sin frase que avise que las filas se tocan.
+    expect(Object.keys(AGORA_COPY)).not.toContain('breakdownHint')
     expect(AGORA_COPY.breakdownTotal).toBe('Total')
     expect(breakdownAmount(20)).toBe('+20')
     expect(breakdownAmount(1250)).toBe('+1.250')

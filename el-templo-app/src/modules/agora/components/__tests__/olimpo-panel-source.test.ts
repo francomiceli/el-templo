@@ -470,14 +470,10 @@ describe('OlimpoPanel: el desglose de una fila', () => {
     expect(body).toContain('breakdownOpen.value = false')
   })
 
-  it('la frase "Tocá a alguien…" va solo con una lista a la vista y filas con clave', () => {
-    expect(openingTag(PANEL.template, 'class="olimpo-panel__hint"')).toContain(
-      'v-if="showBreakdownHint"',
-    )
-    expect(PANEL.template).toContain('{{ AGORA_COPY.breakdownHint }}')
-    expect(PANEL.script).toContain(
-      "boardState.value === 'board' && allRows.value.some((row) => row.ref !== null)",
-    )
+  it('no hay frase que avise que las filas se tocan (Franco la sacó el 2026-12-08)', () => {
+    expect(PANEL.template).not.toContain('olimpo-panel__hint')
+    expect(PANEL.template).not.toContain('breakdownHint')
+    expect(PANEL.style).not.toContain('&__hint')
   })
 })
 

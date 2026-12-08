@@ -73,8 +73,7 @@ export const AGORA_COPY = {
   olimpoLoading: 'Cargando el Olimpo',
   olimpoLoadError: 'No pudimos cargar el Olimpo.',
 
-  /** Desglose de una fila (2026-12-08): la frase que avisa que las filas se pueden tocar. */
-  breakdownHint: 'Tocá a alguien para ver de dónde sale su Aura.', // [BORRADOR]
+  /** Desglose de una fila (2026-12-08). Sin frase que avise que las filas se tocan: Franco la sacó. */
   /** Título de la hoja cuando la fila es la propia. */
   breakdownMineTitle: 'Tu Aura', // [BORRADOR]
   /** Nombre accesible del botón de la fila propia. */

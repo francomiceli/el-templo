@@ -54,9 +54,6 @@
             <OlimpoRichText :parts="notes.room" />
           </p>
           <OlimpoBoard v-bind="boardProps" @retry="onRetry" @open="onOpenBreakdown" />
-          <p v-if="showBreakdownHint" class="olimpo-panel__hint">
-            {{ AGORA_COPY.breakdownHint }}
-          </p>
         </div>
       </template>
 
@@ -329,10 +326,6 @@ let breakdownSeq = 0
 const breakdownView = computed(() =>
   breakdownData.value ? olimpoBreakdownView(breakdownData.value) : null,
 )
-/** La frase que avisa que se puede tocar: solo con una lista a la vista y filas que traen su clave. */
-const showBreakdownHint = computed(
-  () => boardState.value === 'board' && allRows.value.some((row) => row.ref !== null),
-)
 
 async function loadBreakdown(): Promise<void> {
   const target = breakdownTarget.value
@@ -483,17 +476,6 @@ defineExpose({ focusTitle })
     font-weight: 400;
     font-size: 14px;
     line-height: 1.45;
-    text-align: center;
-  }
-
-  // "Tocá a alguien para ver de dónde sale su Aura": chica, debajo de la lista.
-  &__hint {
-    margin: 10px 0 0;
-    color: $pd-terra-text;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 400;
-    font-size: 13px;
-    line-height: 1.4;
     text-align: center;
   }
 
