@@ -11,6 +11,9 @@
  *   2026 tienen `price_paid = 0`, y el "Precio Zero" es un precio cobrado de verdad. Filtrarlas hacía
  *   "nuevo" a quien venía desde hacía meses. Lo regalado es `bonificada` y no cuenta. Sin filtro de estado y
  *   sin mirar `users.membership_kind_override`.
+ * - Auditoría 2026-12-08 (fila 5): para la lista del profe, "Nuevo" cuenta desde la primera membresía
+ *   de CUALQUIER tipo (`loadFirstMembershipDates`: paga, bonificada o staff; solo se excluyen los
+ *   planes de prueba). `loadFirstStartDates` NO cambia: la usan la app y "Tu camino".
  * - DP-5 (222): la fecha de inicio es la MENOR entre la primera paga y la primera asistencia por
  *   Wellhub (`firstStartDateOf`). Las clases desde el inicio son las asistencias desde el inicio
  *   menos las de una reserva de prueba del mismo alumno, horario y día (`attendance` no guarda la
@@ -127,6 +130,47 @@ export async function loadFirstStartDates(
       firstWellhub.get(memberId) ?? null,
     );
     if (start !== null) result.set(memberId, start);
+  }
+  return result;
+}
+
+/**
+ * Auditoría 2026-12-08 (fila 5): primera membresía de cada alumno, de CUALQUIER `membership_kind`
+ * (paga, bonificada o staff) y cualquier estado, de un plan que no es de prueba. La lista del profe
+ * la usa para que quien empezó con una membresía regalada también sea "Nuevo". Los alumnos sin
+ * membresía no van en el mapa. Lista vacía: no consulta.
+ */
+export async function loadFirstMembershipDates(
+  db: DbInstance,
+  ctx: TenantContext,
+  memberIds: readonly number[],
+): Promise<Map<number, string>> {
+  const result = new Map<number, string>();
+  if (memberIds.length === 0) return result;
+  const rows = await db
+    .select({
+      userId: schema.subscriptions.userId,
+      firstDate: min(schema.subscriptions.startDate),
+    })
+    .from(schema.subscriptions)
+    .innerJoin(
+      schema.subscriptionPlans,
+      and(
+        tenantWhere(schema.subscriptionPlans, ctx),
+        eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+      ),
+    )
+    .where(
+      and(
+        tenantWhere(schema.subscriptions, ctx),
+        inArray(schema.subscriptions.userId, [...memberIds]),
+        eq(schema.subscriptionPlans.isTrial, false),
+      ),
+    )
+    .groupBy(schema.subscriptions.userId);
+  for (const row of rows) {
+    const date = asDateStr(row.firstDate);
+    if (date !== null) result.set(row.userId, date);
   }
   return result;
 }

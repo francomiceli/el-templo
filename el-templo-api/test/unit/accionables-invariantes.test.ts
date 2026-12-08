@@ -177,4 +177,17 @@ describe("invariantes de la lista del profe (grilla combinatoria)", () => {
     );
     expect(bad).toEqual([]);
   });
+
+  it("I-1: quien no es de prueba y empezó hace 0 a 29 días está en 'nuevo'", () => {
+    const bad = violations(
+      (c) =>
+        !c.isTrial &&
+        !c.invitation &&
+        c.startAgo !== null &&
+        c.startAgo >= 0 &&
+        c.startAgo <= 29,
+      (r) => r.groups.has("nuevo"),
+    );
+    expect(bad).toEqual([]);
+  });
 });

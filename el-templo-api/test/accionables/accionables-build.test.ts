@@ -1,7 +1,9 @@
 // Fase 222, plan 04 (D-05, D-06, D-07, D-09, DP-3, DP-5, DP-7) — los datos de los accionables
 // contra MySQL real. Llama a `buildAccionables` con el roster armado a mano. Casos:
 //   A    paga desde C-8 y 2 asistencias → "nuevo": "día 9 · 3.ª clase"
-//   B/D  bonificada y plan de prueba → no son "nuevo"
+//   B/B2/B3/B4  auditoría 2026-12-08 (fila 5): la membresía regalada (bonificada) o del equipo (staff)
+//        SÍ es el inicio de "nuevo"; "Tu camino" no cambia
+//   D    plan de prueba → no es "nuevo"
 //   C2/C3/C4  hotfix 2026-12-08: paga importada con $0 y "Precio Zero" SÍ son el inicio (C4: la
 //        alumna que viene desde hace meses con membresías importadas a $0 no es "nueva" al renovar)
 //   T1/T2  hotfix 2026-12-08: la persona de prueba no se repite en "nuevo" ni en el aniversario
@@ -268,11 +270,49 @@ describe("Accionables: datos de cada alumno (facts + build)", () => {
     expect(nuevo.get(a)).toBe("día 9 · 3.ª clase");
   });
 
-  it("B: solo membresía bonificada → no es nuevo", async () => {
+  it("B (auditoría 2026-12-08, fila 5): una sola membresía bonificada hace 3 días → nuevo, día 4", async () => {
     const b = await insertMember();
     await subscribe(b, addDays(C, -3), { kind: "bonificada" });
 
-    expect(membersOf(await build([entry(b)]), "nuevo").has(b)).toBe(false);
+    const nuevo = membersOf(await build([entry(b)]), "nuevo");
+    expect(nuevo.get(b)).toBe("día 4 · 1.ª clase");
+  });
+
+  it("B2 (auditoría 2026-12-08, fila 5): la membresía del equipo (staff) cuenta igual que cualquier alumno", async () => {
+    const b = await insertMember();
+    await subscribe(b, addDays(C, -3), { kind: "staff" });
+
+    const nuevo = membersOf(await build([entry(b)]), "nuevo");
+    expect(nuevo.get(b)).toBe("día 4 · 1.ª clase");
+  });
+
+  it("B3 (auditoría 2026-12-08, fila 5): regalada hace 20 días y paga hace 3 → el inicio es el de la regalada (día 21)", async () => {
+    const b = await insertMember();
+    await subscribe(b, addDays(C, -20), { kind: "bonificada" });
+    await subscribe(b, addDays(C, -3));
+    await attend(b, addDays(C, -10));
+
+    const nuevo = membersOf(await build([entry(b)]), "nuevo");
+    expect(nuevo.get(b)).toBe("día 21 · 2.ª clase");
+  });
+
+  it("B4 (auditoría 2026-12-08, fila 5): el inicio regalado no cambia 'Tu camino' (solo cuenta la paga o Wellhub)", async () => {
+    const regalada = await insertMember();
+    const paga = await insertMember();
+    await subscribe(regalada, addDays(C, -3), { kind: "bonificada" });
+    await subscribe(paga, addDays(C, -3));
+
+    await setComienzoDesde(app, addDays(C, -29));
+    try {
+      const nuevo = membersOf(
+        await build([entry(regalada), entry(paga)]),
+        "nuevo",
+      );
+      expect(nuevo.get(regalada)).toBe("día 4 · 1.ª clase");
+      expect(nuevo.get(paga)).toBe("día 4 · 1.ª clase · Tu camino 0/7");
+    } finally {
+      await setComienzoDesde(app, "9999-12-31");
+    }
   });
 
   it("C2 (hotfix 2026-12-08): paga con price_paid = 0 (importada) también es el inicio", async () => {

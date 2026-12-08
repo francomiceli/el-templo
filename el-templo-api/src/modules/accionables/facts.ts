@@ -13,6 +13,9 @@
  * - D-06: la primera paga es el `MIN(start_date)` de suscripciones `paga` de un plan que no es de
  *   prueba, sin mirar el precio (ver `member-start.ts`). Sin filtro de estado y
  *   sin mirar `users.membership_kind_override`.
+ * - Auditoría 2026-12-08 (fila 5): el inicio también puede ser la primera membresía de cualquier tipo
+ *   (regalada o del equipo), la menor de todas (`loadFirstMembershipDates`). "Tu camino" sigue
+ *   con el inicio de siempre.
  * - D-06 / DP-5 (Franco, opción A): la fecha de inicio es la MENOR entre la primera paga y la
  *   primera asistencia por Wellhub (`firstStartDateOf`, regla pura de `rules.ts`). Las clases
  *   desde el inicio son las asistencias en [inicio, día de la clase) menos las de una reserva
@@ -38,11 +41,17 @@ import { toUtcDateStr } from "../shared/tenure-milestones";
 import {
   asDateStr,
   countClassesSinceStart,
+  loadFirstMembershipDates,
   loadFirstStartDates,
   loadTrialBookingRows,
   trialSlotKey,
 } from "./member-start";
-import { CHECKIN_WINDOW_DAYS, NUEVO_DAYS, daysBetween } from "./rules";
+import {
+  CHECKIN_WINDOW_DAYS,
+  NUEVO_DAYS,
+  daysBetween,
+  firstStartDateOf,
+} from "./rules";
 import type {
   AccionableCheckInRow,
   AccionableMemberFacts,
@@ -53,6 +62,23 @@ type DbInstance = MySql2Database<typeof schema>;
 
 /** "Nuevo" dura 30 días (día 1 a 30): candidatos = hasta 29 días de diferencia (D-06). */
 const NUEVO_MAX_DAYS_BETWEEN = NUEVO_DAYS - 1;
+
+/** Los alumnos de `starts` cuyo inicio está entre el día de la clase y 29 días antes (D-06). */
+function inNuevoWindow(
+  starts: ReadonlyMap<number, string>,
+  classDate: string,
+): Map<number, string> {
+  const result = new Map<number, string>();
+  for (const [memberId, start] of starts) {
+    if (
+      start <= classDate &&
+      daysBetween(start, classDate) <= NUEVO_MAX_DAYS_BETWEEN
+    ) {
+      result.set(memberId, start);
+    }
+  }
+  return result;
+}
 
 /** Un alumno del roster, tal como lo arman las rutas del diálogo. */
 export interface AccionableRosterEntry {
@@ -131,11 +157,12 @@ export async function loadPreviousAttendanceDates(
  * Consultas (número fijo, sin importar cuántos alumnos haya):
  *   1. asistencia anterior (se saltea si viene `previousAttendance`)
  *   2. primera paga y 3. primera asistencia Wellhub (`loadFirstStartDates`, en `member-start.ts`)
- *   4. reservas de prueba (`loadTrialBookingRows`, en `member-start.ts`)
- *   5. registro del día (solo si `includeCheckIns`)
- *   6. asistencias desde el inicio (`countClassesSinceStart`, solo si hay candidatos a "Nuevo")
- *   7. fecha de corte de El comienzo y 8. avance (`loadComienzoReadCounts`, solo si hay candidatos
- *      a "Nuevo"; 222.1 D-13)
+ *   4. primera membresía de cualquier tipo (`loadFirstMembershipDates`, en `member-start.ts`)
+ *   5. reservas de prueba (`loadTrialBookingRows`, en `member-start.ts`)
+ *   6. registro del día (solo si `includeCheckIns`)
+ *   7. asistencias desde el inicio (`countClassesSinceStart`, solo si hay candidatos a "Nuevo")
+ *   8. fecha de corte de El comienzo y 9. avance (`loadComienzoReadCounts`, solo si hay candidatos
+ *      a "Nuevo" por paga o Wellhub; 222.1 D-13)
  */
 export async function loadAccionableFacts(
   db: DbInstance,
@@ -152,50 +179,62 @@ export async function loadAccionableFacts(
   const memberIds = roster.map((r) => r.memberId);
   if (memberIds.length === 0) return [];
 
-  const [previousAttendance, firstStart, trialRows, checkInDbRows] =
-    await Promise.all([
-      input.previousAttendance !== undefined
-        ? Promise.resolve(input.previousAttendance)
-        : loadPreviousAttendanceDates(db, ctx, memberIds, classDate),
-      // D-06 / DP-5: fecha de inicio (primera paga o primera Wellhub, la menor).
-      loadFirstStartDates(db, ctx, memberIds, { wellhubThrough: classDate }),
-      // D-05 / DP-7: reservas de prueba no canceladas, hasta el día de la clase.
-      loadTrialBookingRows(db, ctx, memberIds, { through: classDate }),
-      // D-07 / DP-3: registro del día de la ventana. D-04: sin permiso no se consulta.
-      includeCheckIns
-        ? db
-            .select({
-              userId: schema.checkInResponses.userId,
-              date: schema.checkInResponses.date,
-              questionType: schema.checkInResponses.questionType,
-              value: schema.checkInResponses.value,
-              bodyArea: schema.checkInResponses.bodyArea,
-            })
-            .from(schema.checkInResponses)
-            .where(
-              and(
-                tenantWhere(schema.checkInResponses, ctx),
-                inArray(schema.checkInResponses.userId, memberIds),
-                gte(
-                  schema.checkInResponses.date,
-                  addDays(referenceDate, -(CHECKIN_WINDOW_DAYS - 1)),
-                ),
-                lte(schema.checkInResponses.date, referenceDate),
+  const [
+    previousAttendance,
+    firstStart,
+    firstMembership,
+    trialRows,
+    checkInDbRows,
+  ] = await Promise.all([
+    input.previousAttendance !== undefined
+      ? Promise.resolve(input.previousAttendance)
+      : loadPreviousAttendanceDates(db, ctx, memberIds, classDate),
+    // D-06 / DP-5: fecha de inicio (primera paga o primera Wellhub, la menor).
+    loadFirstStartDates(db, ctx, memberIds, { wellhubThrough: classDate }),
+    // Auditoría 2026-12-08 (fila 5): primera membresía de cualquier tipo (también la regalada).
+    loadFirstMembershipDates(db, ctx, memberIds),
+    // D-05 / DP-7: reservas de prueba no canceladas, hasta el día de la clase.
+    loadTrialBookingRows(db, ctx, memberIds, { through: classDate }),
+    // D-07 / DP-3: registro del día de la ventana. D-04: sin permiso no se consulta.
+    includeCheckIns
+      ? db
+          .select({
+            userId: schema.checkInResponses.userId,
+            date: schema.checkInResponses.date,
+            questionType: schema.checkInResponses.questionType,
+            value: schema.checkInResponses.value,
+            bodyArea: schema.checkInResponses.bodyArea,
+          })
+          .from(schema.checkInResponses)
+          .where(
+            and(
+              tenantWhere(schema.checkInResponses, ctx),
+              inArray(schema.checkInResponses.userId, memberIds),
+              gte(
+                schema.checkInResponses.date,
+                addDays(referenceDate, -(CHECKIN_WINDOW_DAYS - 1)),
               ),
-            )
-        : Promise.resolve(null),
-    ]);
+              lte(schema.checkInResponses.date, referenceDate),
+            ),
+          )
+      : Promise.resolve(null),
+  ]);
+
+  // Inicio de la lista del profe: la MENOR entre `firstStart` (primera paga o Wellhub) y la primera
+  // membresía de cualquier tipo (auditoría 2026-12-08, fila 5).
+  const startOf = new Map<number, string>();
+  for (const memberId of memberIds) {
+    const start = firstStartDateOf(
+      firstStart.get(memberId) ?? null,
+      firstMembership.get(memberId) ?? null,
+    );
+    if (start !== null) startOf.set(memberId, start);
+  }
 
   // D-06: candidatos a "Nuevo" (inicio hasta el día de la clase, día 1 a 30).
-  const candidateStarts = new Map<number, string>();
-  for (const [memberId, start] of firstStart) {
-    if (
-      start <= classDate &&
-      daysBetween(start, classDate) <= NUEVO_MAX_DAYS_BETWEEN
-    ) {
-      candidateStarts.set(memberId, start);
-    }
-  }
+  const candidateStarts = inNuevoWindow(startOf, classDate);
+  // "Tu camino" (222.1 D-13) sigue con el inicio de siempre (paga o Wellhub): no cambia para nadie.
+  const comienzoStarts = inNuevoWindow(firstStart, classDate);
 
   // Reservas de prueba: por alumno, para `priorTrialCount` y para descontar clases (DP-5).
   const priorTrials = new Map<number, number>();
@@ -209,16 +248,17 @@ export async function loadAccionableFacts(
   }
 
   // Clases desde el inicio (UNA consulta para todos los candidatos) y avance de El comienzo
-  // (222.1 D-13, en lote): las dos solo si hay candidatos a "Nuevo", en paralelo.
-  const [classesSinceStart, comienzoReadCounts] =
+  // (222.1 D-13, en lote): cada una solo si hay candidatos, en paralelo.
+  const [classesSinceStart, comienzoReadCounts] = await Promise.all([
     candidateStarts.size > 0
-      ? await Promise.all([
-          countClassesSinceStart(db, ctx, candidateStarts, trialSlots, {
-            before: classDate,
-          }),
-          loadComienzoReadCounts(db, ctx, candidateStarts),
-        ])
-      : [new Map<number, number>(), new Map<number, number>()];
+      ? countClassesSinceStart(db, ctx, candidateStarts, trialSlots, {
+          before: classDate,
+        })
+      : Promise.resolve(new Map<number, number>()),
+    comienzoStarts.size > 0
+      ? loadComienzoReadCounts(db, ctx, comienzoStarts)
+      : Promise.resolve(new Map<number, number>()),
+  ]);
 
   const checkInsByMember = new Map<number, AccionableCheckInRow[]>();
   if (checkInDbRows !== null) {
@@ -248,7 +288,7 @@ export async function loadAccionableFacts(
     createdAt: toUtcDateStr(entry.createdAt),
     questionnaire: entry.questionnaire,
     priorTrialCount: priorTrials.get(entry.memberId) ?? 0,
-    firstStartDate: firstStart.get(entry.memberId) ?? null,
+    firstStartDate: startOf.get(entry.memberId) ?? null,
     classesSinceStart: classesSinceStart.get(entry.memberId) ?? 0,
     comienzoReadCount: comienzoReadCounts.get(entry.memberId) ?? null,
     previousAttendanceDate: previousAttendance.get(entry.memberId) ?? null,
