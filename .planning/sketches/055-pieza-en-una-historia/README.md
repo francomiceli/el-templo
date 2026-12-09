@@ -47,3 +47,9 @@ Pedido de Franco al elegir la B: que ocupe menos alto, sin la línea "Franco · 
 - **B3 · Todo** — sesiones, minutos, zonas y ejercicios, más compacto que en la ronda 1.
 
 El botón "Fondo: Video" simula un video de fondo: la B sirve porque no tiene panel, los datos son una capa encima. Investigación de respaldo en `.planning/compartir-logros/RESEARCH-que-datos-lleva-la-pieza.md`.
+
+## Ronda 3 (2026-12-09): la B elegida
+
+Franco eligió la B2 con cambios: sale "Lo que más hice", el bloque de abajo pasa a llamarse "RUTAS QUE ENTRENÉ" y a su derecha, contra el margen, va el mapa de músculos con lo más entrenado resaltado. Se ve con el botón "Ronda: 3", en tres columnas: con foto, con otra foto y sin foto.
+
+Contenido final de la pieza "Mi semana de entrenamiento": título, sesiones (protagonista), rutas que entrenó, mapa de músculos y la línea de la invitación. Los nombres de ruta del ejemplo (Muscle up, Front lever, Handstand) salen de las rutas reales de `el-templo-api/src/modules/anatomy/content/rutas/`.

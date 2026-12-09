@@ -95,6 +95,8 @@
   .vB.cmp .figw { bottom: 190px; }
   .vB.cmp .veil { background: linear-gradient(180deg, rgba(18, 13, 10, .5) 0, rgba(18, 13, 10, 0) 24%, rgba(18, 13, 10, 0) 50%, rgba(18, 13, 10, .82) 76%, rgba(18, 13, 10, .95) 100%); }
   .vB.cmp.nofoto .veil { background: linear-gradient(165deg, rgba(150, 89, 58, .84) 0%, rgba(126, 69, 41, .86) 45%, rgba(58, 30, 16, .96) 100%); }
+  .vB.b4 .data { right: 104px; }
+  .vB.b4 .figw { right: 20px; bottom: 152px; }
   .vB .ph.vid { animation: paneo 8s ease-in-out infinite alternate; }
   @keyframes paneo { from { transform: scale(1.02) translateX(0); } to { transform: scale(1.14) translateX(-3%); } }
   .vB .vbadge { position: absolute; top: 108px; right: 16px; z-index: 3; padding: 3px 8px; border-radius: 10px; background: rgba(0, 0, 0, .55); color: #fff; font: 600 10.5px system-ui; }
@@ -194,14 +196,14 @@ const FOTOS = {
 const SOUNION = '../049-olimpo-foto-de-fondo/assets/sounion.webp'
 const LOGO = APP + 'logo.webp'
 const LOCKUP = APP + 'desafio-aura/el-templo.png'
-const D = { nombre: 'Franco', periodo: '30 nov – 6 dic', sesiones: 4, minutos: 235, zonas: 4, zonasTxt: 'Hombros · Pecho · Brazos · Core', ejercicios: 'Dominadas · Fondos · Sentadilla búlgara', semanasSeguidas: 7, codigo: 'FRANCO-MICELI', cuenta: '@eltemplomdp', accesos: 3 }
+const D = { nombre: 'Franco', periodo: '30 nov – 6 dic', sesiones: 4, minutos: 235, zonas: 4, zonasTxt: 'Hombros · Pecho · Brazos · Core', ejercicios: 'Dominadas · Fondos · Sentadilla búlgara', semanasSeguidas: 7, rutas: 'Muscle up · Front lever · Handstand', codigo: 'FRANCO-MICELI', cuenta: '@eltemplomdp', accesos: 3 }
 const LIT = new Set(['deltoids', 'chest', 'biceps', 'abs', 'forearm'])
 
-const S = { ronda: '2', pieza: 'semana', foto: '1', fondo: 'foto', cod: '1', tag: '0', vista: 'ig', marco: '1' }
+const S = { ronda: '3', pieza: 'semana', foto: '1', fondo: 'foto', cod: '1', tag: '0', vista: 'ig', marco: '1' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v) S[k] = v })
 
 const CTL = [
-  ['ronda', 'Ronda', [['1', '1 · Dirección de arte'], ['2', '2 · Qué datos lleva la B']]],
+  ['ronda', 'Ronda', [['1', '1 · Dirección de arte'], ['2', '2 · Qué datos lleva la B'], ['3', '3 · La B elegida']]],
   ['pieza', 'Pieza', [['semana', 'Mi semana'], ['invitacion', 'Invitación simple']]],
   ['foto', 'Foto', [['1', 'Foto 1'], ['2', 'Foto 2'], ['3', 'Foto 3'], ['0', 'Sin foto']]],
   ['fondo', 'Fondo', [['foto', 'Foto'], ['video', 'Video']]],
@@ -285,6 +287,7 @@ function pieceB(modo) {
   const R2 = {
     b1: `${K2}${BIG}<div class="row"><div><b>${D.semanasSeguidas}</b><span>semanas seguidas</span></div></div>`,
     b2: `${K2}${BIG}<div class="ex"><i>ZONAS QUE ENTRENÉ</i>${D.zonasTxt}</div><div class="ex"><i>LO QUE MÁS HICE</i>${D.ejercicios}</div>`,
+    b4: `${K2}${BIG}<div class="ex"><i>RUTAS QUE ENTRENÉ</i>${D.rutas}</div>`,
     b3: `${K2}${BIG}<div class="row"><div><b>${D.minutos}</b><span>min</span></div><div><b>${D.zonas}</b><span>zonas</span></div></div><div class="ex"><i>LO QUE MÁS HICE</i>${D.ejercicios}</div>`,
   }
   const data = sem() && modo ? R2[modo] : sem()
@@ -294,9 +297,9 @@ function pieceB(modo) {
        <div class="ex"><i>LO QUE MÁS HICE</i>${D.ejercicios}</div>`
     : `<div class="kick">TE INVITO A EL TEMPLO</div><div class="quien">${D.nombre}</div>
        <div class="big"><b>${D.accesos}</b><span>sesiones<br>gratis<br>de prueba</span></div>`
-  return `<div class="story vB ${f ? '' : 'nofoto'} ${modo ? 'cmp' : ''}"><div class="ph ${vid ? 'vid' : ''}" style="${bg}"></div><div class="veil"></div>${vid ? '<div class="vbadge">▶ video · 0:08</div>' : ''}
+  return `<div class="story vB ${f ? '' : 'nofoto'} ${modo ? 'cmp' : ''} ${modo || ''}"><div class="ph ${vid ? 'vid' : ''}" style="${bg}"></div><div class="veil"></div>${vid ? '<div class="vbadge">▶ video · 0:08</div>' : ''}
     <img class="lock" src="${LOCKUP}" alt="El Templo">
-    ${sem() && !f && modo !== 'b1' ? `<div class="figw">${fig(118, 'fantasma')}</div>` : ''}
+    ${sem() && modo === 'b4' ? `<div class="figw">${fig(112, 'fantasma')}</div>` : sem() && !f && modo !== 'b1' ? `<div class="figw">${fig(118, 'fantasma')}</div>` : ''}
     <div class="data">${data}</div>
     <div class="cta">${cta(!sem())}</div>${ig('top:118px;right:20px')}</div>`
 }
@@ -358,9 +361,15 @@ const COLS2 = [
   ['B', 'B2 · Constancia y cuerpo', 'Sesiones adelante; abajo, con palabras, las zonas que entrenó y lo que más hizo. Sin minutos.', () => pieceB('b2')],
   ['B', 'B3 · Todo', 'Lo de la ronda 1, más compacto: sesiones, minutos, zonas y ejercicios.', () => pieceB('b3')],
 ]
+const con = (foto, fondo) => { const a = S.foto, b = S.fondo; S.foto = foto; S.fondo = fondo || S.fondo; const h = pieceB('b4'); S.foto = a; S.fondo = b; return h }
+const COLS3 = [
+  ['B', 'Con foto', 'Sesiones adelante, «Rutas que entrené» abajo y el mapa de músculos contra el margen derecho.', () => con(S.foto === '0' ? '1' : S.foto)],
+  ['B', 'Con otra foto', 'La misma pieza sobre una foto con la persona en el centro, para ver si el mapa molesta.', () => con(S.foto === '3' ? '2' : '3')],
+  ['B', 'Sin foto', 'El templo de Sunión en terracota, como la tarjeta del Olimpo.', () => con('0')],
+]
 function draw() {
   drawCtl()
-  document.getElementById('stage').innerHTML = (S.ronda === '2' ? COLS2 : COLS).map(([k, t, d, fn]) =>
+  document.getElementById('stage').innerHTML = (S.ronda === '3' ? COLS3 : S.ronda === '2' ? COLS2 : COLS).map(([k, t, d, fn]) =>
     `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${S.vista === 'wa' ? wa(k) : fn()}</div></div>`).join('')
   fitFigs()
 }
