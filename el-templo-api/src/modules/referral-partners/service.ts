@@ -121,6 +121,11 @@ export class PartnerReferralService {
     // D-03: validación cruzada de los 3 espacios de nombres, todos acotados al
     // tenant (referral_partners.code, users.referral_code y
     // promo_plans.promo_code son unique POR TENANT, ver los schemas).
+    // Invariante (fase 223): el código de partner se normaliza a solo
+    // alfanumérico y todo código de alumno (vigente, de formato viejo o alias en
+    // `referral_code_legacy`) lleva un guion, así que los espacios siguen
+    // disjuntos sin consultar `referral_code_legacy` acá. Quien toque
+    // `normalizeCode` tiene que revisar este invariante.
     const [existingPartner] = await this.db
       .select({ id: referralPartners.id })
       .from(referralPartners)

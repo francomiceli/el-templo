@@ -6,7 +6,8 @@
 // validan DISJUNTOS al crear un partner (`service.ts:createPartner`, D-03),
 // así que en el caso sano el string matchea a lo sumo UNO de los tres.
 //
-// ORDEN DE RESOLUCIÓN: partner → promo → socio. Solo importa ante datos
+// ORDEN DE RESOLUCIÓN: partner → promo → socio, salvo que la entrada traiga un
+// guion: entonces se prueba primero el socio (fase 223, T-223-05). Solo importa ante datos
 // preexistentes corruptos (los 3 espacios ya se validan disjuntos al crear —
 // ver arriba): si alguna vez un mismo código apareciera en dos espacios, gana
 // el primero en este orden.
@@ -21,10 +22,9 @@
 // (deuda heredada, no nueva: ese archivo está grandfathered en el allowlist
 // de tenancy y este módulo no lo toca).
 //
-// LA RAMA `member` DELEGA en `ReferralService.resolveReferralCode` — el
-// CONTEXT prohíbe generalizar o editar ese método, así que el acceso a
-// `users.referral_code` vive enteramente dentro de `referrals/service.ts`,
-// fuera del alcance de este archivo.
+// LA RAMA `member` DELEGA en `ReferralService.resolveReferralCode`: el acceso a
+// `users.referral_code` (y al alias `referral_code_legacy`, fase 223) vive
+// enteramente dentro de `referrals/service.ts`, fuera del alcance de este archivo.
 //
 // NUNCA LANZA (T-157-11): es una pieza consumida por el bloque best-effort
 // del alta — cualquier error de base se atrapa, se loguea con `log.warn` y
@@ -95,6 +95,22 @@ export async function resolveSignupCode(
       tenantId = branch?.tenantId ?? null;
     }
 
+    // Alumno primero cuando la entrada trae guion: todo código de alumno lleva
+    // guion y ningún código de partner lo lleva, pero acá más abajo se le quitan
+    // los guiones a la entrada antes de buscar partner. Sin esto, `JUANPEREZ`
+    // (partner) capturaba a quien escribía `JUAN-PEREZ` (alumno). Sin guion en
+    // la entrada el orden no cambia (T-223-05).
+    const memberCode = code.trim().toUpperCase();
+    if (tenantId !== null && memberCode.includes("-")) {
+      const referrerId = await new ReferralService(db, log).resolveReferralCode(
+        { tenantId },
+        memberCode,
+      );
+      if (referrerId !== null) {
+        return { kind: "member", referrerId };
+      }
+    }
+
     const partnerResult = await resolvePartner(db, log, normalized, tenantId);
     if (partnerResult) {
       return partnerResult;
@@ -107,19 +123,18 @@ export async function resolveSignupCode(
 
     // Rama socio: a diferencia de partner/promo, el código de socio
     // (`generateReferralCode`, `referrals/service.ts`) tiene formato
-    // `PREFIJO-XXXX` — el GUION es parte del código, no un separador
+    // `NOMBRE-APELLIDO` o `PREFIJO-XXXX` — el GUION es parte del código, no un separador
     // cosmético a stripear. `normalized` (via `normalizeCode`, que arranca
     // todo lo no-alfanumérico) nunca matchearía un `users.referral_code`
     // real. Se preserva el guion: solo trim + upper (mismo criterio de
-    // tolerancia a mayúsculas/espacios que las otras 2 ramas, sin tocar
-    // `resolveReferralCode`, prohibido de editar por el CONTEXT).
+    // tolerancia a mayúsculas/espacios que las otras 2 ramas). Con guion en la
+    // entrada esta misma búsqueda ya corrió arriba, antes que el partner.
     // T-173-08 (tren v6.0): `resolveReferralCode` exige `ctx` — el código de
     // socio es UNIQUE compuesto con tenant_id (el mismo código puede existir
     // en dos gimnasios). Sin sede elegida (tenant no derivable) la rama socio
     // no puede resolverse de forma segura y se saltea — mismo criterio
     // fail-closed que el resto del resolver.
     if (tenantId !== null) {
-      const memberCode = code.trim().toUpperCase();
       const referrerId = await new ReferralService(db, log).resolveReferralCode(
         { tenantId },
         memberCode,
