@@ -2,7 +2,7 @@
 sketch: 056
 name: pantalla-de-compartir
 question: "¿Cómo se arma el gesto de compartir: el aviso a pantalla completa al abrir la app, la pantalla con los botones por canal y el aviso de etiquetar, con el +2 de Aura?"
-winner: null
+winner: "A"
 tags: [app, compartir, aura, pickup, instagram, whatsapp, fase-223]
 ---
 
@@ -18,7 +18,7 @@ Abrir `.planning/sketches/056-pantalla-de-compartir/index.html`. El botón "Mome
 
 ## Variants
 
-- **A · A pantalla completa** — oscura, como el editor de historias de Instagram: la pieza ocupa casi todo y los canales son tres círculos abajo, con sus colores.
+- **A · A pantalla completa ★** (elegida por Franco, 2026-12-09) — oscura, como el editor de historias de Instagram: la pieza ocupa casi todo y los canales son tres círculos abajo, con sus colores.
 - **B · Página de la app** — crema, con el lenguaje de la app: la pieza a un costado, las opciones al lado y tres botones anchos. El aviso al abrir es el pop-up oscuro de siempre, con la pieza en miniatura.
 - **C · Hoja de abajo** — la pieza queda arriba y todo se maneja con el pulgar en una hoja que sube. Es la única que trae el cambio entre "Mi semana" y "Mi mes".
 
