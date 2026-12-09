@@ -122,6 +122,12 @@ const routes: RouteRecordRaw[] = [
         name: 'mis-referidos',
         redirect: { name: 'mis-invitados' },
       },
+      // Fase 223: pantalla de compartir. Llega con una pieza cargada en useSharePieceStore.
+      {
+        path: 'compartir',
+        name: 'compartir',
+        component: () => import('pages/SharePage.vue'),
+      },
       {
         path: 'proponer-mejora',
         name: 'proponer-mejora',

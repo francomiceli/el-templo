@@ -1,0 +1,659 @@
+<template>
+  <div class="share" role="dialog" aria-modal="true" :aria-label="SHARE_COPY.title">
+    <header class="share__bar">
+      <button
+        class="share__x"
+        type="button"
+        :aria-label="SHARE_COPY.close"
+        data-testid="share-close"
+        @click="leave"
+      >
+        <q-icon name="close" size="24px" />
+      </button>
+      <h1 class="share__title">{{ SHARE_COPY.title }}</h1>
+    </header>
+
+    <!-- Preparando el contexto (o saliendo, si el alumno no puede compartir). -->
+    <div v-if="phase === 'loading'" class="share__center" role="status">
+      <q-spinner color="white" size="36px" />
+    </div>
+
+    <!-- Sin conexión o el servidor no respondió: se puede reintentar sin salir. -->
+    <div v-else-if="phase === 'error'" class="share__center" role="alert">
+      <p class="share__msg">{{ SHARE_COPY.contextError }}</p>
+      <button class="share__plain" type="button" @click="loadContext">
+        {{ SHARE_COPY.retry }}
+      </button>
+    </div>
+
+    <template v-else>
+      <!-- La pieza, tal como va a salir. El tamaño sale solo de CSS (nada de medir el layout). -->
+      <div class="share__stage">
+        <div class="share__frame">
+          <img
+            v-if="imageUrl"
+            class="share__img"
+            :class="{ 'share__img--stale': composing }"
+            :src="imageUrl"
+            :alt="SHARE_COPY.pieceAlt"
+          />
+          <div v-if="composing" class="share__spin" role="status" aria-live="polite">
+            <q-spinner color="white" size="34px" />
+          </div>
+          <div v-else-if="composeFailed" class="share__spin" role="alert">
+            <p class="share__msg">{{ SHARE_COPY.composeError }}</p>
+            <button class="share__plain" type="button" @click="rebuild">
+              {{ SHARE_COPY.retry }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="share__tray">
+        <div class="share__chips">
+          <button
+            class="share__chip"
+            type="button"
+            :disabled="photoState.picking.value || sharing"
+            :aria-expanded="photoState.isNative ? pickerOpen : undefined"
+            data-testid="share-photo"
+            @click="onPhotoChip"
+          >
+            <q-icon name="photo_camera" size="16px" />
+            {{ photoState.photo.value ? SHARE_COPY.changePhoto : SHARE_COPY.addPhoto }}
+          </button>
+          <button
+            v-if="photoState.photo.value"
+            class="share__chip"
+            type="button"
+            :disabled="photoState.picking.value || sharing"
+            data-testid="share-remove-photo"
+            @click="photoState.clear()"
+          >
+            <q-icon name="close" size="16px" />
+            {{ SHARE_COPY.removePhoto }}
+          </button>
+          <button
+            v-if="context?.code"
+            class="share__chip"
+            type="button"
+            role="switch"
+            :aria-checked="withCode"
+            :disabled="sharing"
+            data-testid="share-code-switch"
+            @click="withCode = !withCode"
+          >
+            {{ SHARE_COPY.showCode }}
+            <span
+              class="share__sw"
+              :class="{ 'share__sw--on': withCode }"
+              aria-hidden="true"
+            ></span>
+          </button>
+        </div>
+
+        <!-- Nativo: la cámara o la galería, sin menús flotantes (quedarían detrás de esta pantalla). -->
+        <div v-if="pickerOpen && photoState.isNative" class="share__chips" role="group">
+          <button class="share__chip" type="button" @click="pickPhoto('camera')">
+            <q-icon name="photo_camera" size="16px" />
+            {{ SHARE_COPY.fromCamera }}
+          </button>
+          <button class="share__chip" type="button" @click="pickPhoto('gallery')">
+            <q-icon name="photo_library" size="16px" />
+            {{ SHARE_COPY.fromGallery }}
+          </button>
+        </div>
+        <input
+          v-if="!photoState.isNative"
+          ref="fileInput"
+          class="share__file"
+          type="file"
+          accept="image/*"
+          tabindex="-1"
+          aria-hidden="true"
+          @change="onFileChange"
+        />
+
+        <p v-if="photoState.error.value" class="share__small share__small--err" role="alert">
+          {{ photoState.error.value }}
+        </p>
+
+        <p v-if="hint" class="share__small" data-testid="share-tag-hint">{{ hint }}</p>
+
+        <!-- Avisos de lo que pasó al compartir. Van acá y no en un toast: este panel va por encima. -->
+        <p
+          v-if="notice"
+          class="share__small"
+          :class="{ 'share__small--err': notice.tone === 'error' }"
+          :role="notice.tone === 'error' ? 'alert' : 'status'"
+        >
+          {{ notice.text }}
+          <button
+            v-if="notice.tone === 'error'"
+            class="share__inline"
+            type="button"
+            @click="onShare"
+          >
+            {{ SHARE_COPY.retry }}
+          </button>
+        </p>
+
+        <div class="share__go-wrap">
+          <button
+            class="share__go"
+            type="button"
+            :disabled="!imageBlob || composing || sharing"
+            :aria-busy="sharing"
+            data-testid="share-go"
+            @click="onShare"
+          >
+            <q-spinner v-if="sharing" size="18px" />
+            <q-icon v-else name="ios_share" size="20px" />
+            {{ SHARE_COPY.button }}
+          </button>
+          <AuraPickup
+            v-if="showPickup"
+            class="share__pickup"
+            :amount="pickupAmount"
+            :got="auraGot"
+          />
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { createLogger } from 'src/utils/logger'
+import { copyWithFallback } from 'src/utils/clipboard'
+import { useUserStore } from 'src/stores/useUserStore'
+import { useSharePieceStore } from 'src/stores/useSharePieceStore'
+import { composePiece } from 'src/modules/share/compose-piece'
+import { buildPieceSpec } from 'src/modules/share/piece-spec'
+import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
+import { runShare } from 'src/modules/share/share-flow'
+import { SHARE_COPY, shareText, tagHint } from 'src/modules/share/share-copy'
+import { useSharePhoto } from 'src/modules/share/useSharePhoto'
+import type { ShareContext } from 'src/modules/share/types'
+import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+
+// Fase 223 (plan 12, D-29, D-31, D-33, D-35): la pantalla de compartir, una sola para cualquier
+// pieza. Llega con una pieza cargada en `useSharePieceStore` (ruta `compartir`). Un único botón
+// "Compartir" abre el menú del teléfono; no hay botones por canal ni se abre ninguna red social
+// directo. La imagen se arma una vez por cambio real (foto o interruptor del código).
+
+const log = createLogger('SharePage')
+const router = useRouter()
+const userStore = useUserStore()
+const pieceStore = useSharePieceStore()
+const photoState = useSharePhoto()
+
+/** La pieza se toma una sola vez: `pending` se limpia al salir, la pantalla no depende de él. */
+const piece = pieceStore.pending
+
+interface Notice {
+  tone: 'info' | 'error'
+  text: string
+}
+
+const phase = ref<'loading' | 'ready' | 'error'>('loading')
+const context = ref<ShareContext | null>(null)
+const withCode = ref(true) // D-14: prendido por defecto, no se guarda en ningún lado
+const imageBlob = shallowRef<Blob | null>(null)
+const imageUrl = ref<string | null>(null)
+const composing = ref(false)
+const composeFailed = ref(false)
+const sharing = ref(false)
+const notice = ref<Notice | null>(null)
+const pickerOpen = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+/** El Aura de la pieza se consume con el primer toque de "Compartir" (D-31). */
+const auraTapped = ref(false)
+const auraGot = ref(false)
+
+/** Descarta el resultado de un armado viejo que termina después de uno nuevo. */
+let turn = 0
+/** Pasó `onBeforeUnmount`: nada que llegue tarde escribe estado. */
+let disposed = false
+let openedSent = false
+
+const hint = computed(() => tagHint(context.value?.instagramHandle ?? null))
+const offer = computed(() => context.value?.auraOffer ?? null)
+const showPickup = computed(() => auraGot.value || ((offer.value ?? 0) > 0 && !auraTapped.value))
+const pickupAmount = computed(() => offer.value ?? 0)
+
+// ── Salida ───────────────────────────────────────────────────────────────────
+
+function leave(): void {
+  // vue-router deja en `history.state.back` la ruta anterior: sin ella no hay a dónde volver.
+  const state: unknown = window.history.state
+  const hasHistory =
+    typeof state === 'object' &&
+    state !== null &&
+    'back' in state &&
+    typeof (state as { back: unknown }).back === 'string'
+  if (hasHistory) router.back()
+  else void router.replace('/')
+}
+
+// ── La imagen ────────────────────────────────────────────────────────────────
+
+/** Suelta la URL de objeto actual (revokeObjectURL) para no dejar la imagen viva en memoria. */
+function releaseImageUrl(): void {
+  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value)
+  imageUrl.value = null
+}
+
+function setImage(next: Blob | null): void {
+  releaseImageUrl()
+  imageBlob.value = next
+  imageUrl.value = next ? URL.createObjectURL(next) : null
+}
+
+async function rebuild(): Promise<void> {
+  const ctx = context.value
+  if (!piece || !ctx || disposed) return
+  const myTurn = ++turn
+  composing.value = true
+  composeFailed.value = false
+  try {
+    const spec = buildPieceSpec(piece, ctx, withCode.value)
+    const blob = await composePiece(spec, {
+      photo: photoState.photo.value,
+      gender: userStore.profile?.gender ?? null,
+    })
+    if (disposed || myTurn !== turn) return
+    setImage(blob)
+  } catch (err: unknown) {
+    if (disposed || myTurn !== turn) return
+    log.error('No se pudo armar la pieza', { message: err instanceof Error ? err.message : '' })
+    // La imagen vieja ya no coincide con lo que el alumno pidió: no se puede compartir.
+    setImage(null)
+    composeFailed.value = true
+  } finally {
+    if (!disposed && myTurn === turn) composing.value = false
+  }
+}
+
+// Una sola vez por cambio real: foto nueva o interruptor del código.
+watch([photoState.photo, withCode], () => {
+  void rebuild()
+})
+
+// ── Contexto del servidor ────────────────────────────────────────────────────
+
+function sendOpened(): void {
+  if (!piece || openedSent) return
+  openedSent = true
+  postShareEvent(piece.key, 'opened').catch((err: unknown) => {
+    log.warn('No se pudo registrar la apertura', {
+      message: err instanceof Error ? err.message : String(err),
+    })
+  })
+}
+
+async function loadContext(): Promise<void> {
+  if (!piece) return
+  phase.value = 'loading'
+  try {
+    const loaded = await fetchShareContext(piece.key)
+    if (disposed) return
+    if (!loaded.eligible) {
+      // Menores: no llegan a esta pantalla; si entran por un link directo, se los saca sin mostrar nada.
+      leave()
+      return
+    }
+    context.value = loaded
+    phase.value = 'ready'
+    sendOpened()
+    await rebuild()
+  } catch (err: unknown) {
+    if (disposed) return
+    log.warn('No se pudo pedir el contexto de compartir', {
+      message: err instanceof Error ? err.message : String(err),
+    })
+    phase.value = 'error'
+  }
+}
+
+// ── La foto ──────────────────────────────────────────────────────────────────
+
+function onPhotoChip(): void {
+  if (photoState.isNative) {
+    pickerOpen.value = !pickerOpen.value
+    return
+  }
+  fileInput.value?.click()
+}
+
+async function pickPhoto(source: 'camera' | 'gallery'): Promise<void> {
+  pickerOpen.value = false
+  if (source === 'camera') await photoState.pickFromCamera()
+  else await photoState.pickFromGallery()
+}
+
+function onFileChange(ev: Event): void {
+  const input = ev.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file = input.files?.[0]
+  // Para poder elegir la misma foto otra vez.
+  input.value = ''
+  if (file) void photoState.pickFromFile(file)
+}
+
+// ── Compartir ────────────────────────────────────────────────────────────────
+
+async function onShare(): Promise<void> {
+  const blob = imageBlob.value
+  const ctx = context.value
+  // `sharing` se pone antes de cualquier espera: un doble toque no abre dos menús ni manda dos eventos.
+  if (!piece || !ctx || !blob || sharing.value || composing.value) return
+  sharing.value = true
+  notice.value = null
+  const text = shareText(piece.content.messageLead, ctx.shareUrl)
+  try {
+    const { outcome, auraAwarded } = await runShare({ key: piece.key, blob, text })
+    if (disposed) return
+    auraTapped.value = true
+    if (auraAwarded > 0) {
+      auraGot.value = true
+      void userStore.refreshProfile()
+    }
+    if (outcome.kind === 'downloaded') {
+      // Último respaldo: el menú no se pudo abrir. El link no se pierde: queda copiado.
+      const copied = await copyWithFallback(text)
+      if (disposed) return
+      notice.value = {
+        tone: 'info',
+        text: copied ? SHARE_COPY.downloaded : SHARE_COPY.downloadedNoLink,
+      }
+    } else if (outcome.kind === 'failed') {
+      notice.value = { tone: 'error', text: SHARE_COPY.shareFailed }
+    }
+    // `canceled` y `shared` (con o sin imagen): no se muestra nada.
+  } catch (err: unknown) {
+    // `runShare` no lanza; esto es solo una red de seguridad para no dejar la pantalla colgada.
+    log.error('Falló el flujo de compartir', { message: err instanceof Error ? err.message : '' })
+    if (!disposed) notice.value = { tone: 'error', text: SHARE_COPY.shareFailed }
+  } finally {
+    if (!disposed) sharing.value = false
+  }
+}
+
+// ── Ciclo de vida ────────────────────────────────────────────────────────────
+
+onMounted(() => {
+  if (!piece) {
+    void router.replace('/')
+    return
+  }
+  void loadContext()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  turn++
+  releaseImageUrl()
+  photoState.cleanup()
+  pieceStore.clear()
+})
+</script>
+
+<style scoped lang="scss">
+$bg: #14100d;
+$cream: #fbf3e6;
+$terracotta: #7e4529;
+
+.share {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  background: $bg;
+  color: #fff;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: 'Geologica', sans-serif;
+
+  &__bar {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 54px;
+  }
+
+  &__x {
+    position: absolute;
+    left: 4px;
+    top: 5px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    color: #fff;
+  }
+
+  &__center {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 24px;
+    text-align: center;
+  }
+
+  &__msg {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  &__plain {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: $cream;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  // La pieza ocupa lo que sobra; su tamaño lo resuelve solo CSS (flex + aspect-ratio).
+  &__stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 24px 10px;
+  }
+
+  &__frame {
+    position: relative;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  &__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+
+    &--stale {
+      opacity: 0.45;
+    }
+  }
+
+  &__spin {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 20px;
+    text-align: center;
+  }
+
+  &__tray {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px 16px;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-family: 'Geologica', sans-serif;
+    font-weight: 500;
+    font-size: 12.5px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  &__sw {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.28);
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    &--on {
+      background: $cream;
+
+      &::after {
+        left: 14px;
+        background: $terracotta;
+      }
+    }
+  }
+
+  &__file {
+    display: none;
+  }
+
+  &__small {
+    margin: 0;
+    max-width: 360px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.72);
+
+    &--err {
+      color: #f1b9a6;
+    }
+  }
+
+  &__inline {
+    border: 0;
+    background: none;
+    padding: 0 2px;
+    color: $cream;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  &__go-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  &__go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 50px;
+    border: 0;
+    border-radius: 12px;
+    background: $cream;
+    color: $terracotta;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+
+  &__pickup {
+    position: absolute;
+    top: -13px;
+    right: 14px;
+  }
+}
+</style>

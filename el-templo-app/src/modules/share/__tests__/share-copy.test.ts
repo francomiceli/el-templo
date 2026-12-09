@@ -139,5 +139,8 @@ describe('SHARE_COPY', () => {
     expect(SHARE_COPY.splashDismiss).toBe('Ahora no')
     expect(SHARE_COPY.withCode).toBe('Con mi código')
     expect(SHARE_COPY.withoutCode).toBe('Sin mi código')
+    expect(SHARE_COPY.addPhoto).toBe('Poné tu foto')
+    expect(SHARE_COPY.changePhoto).toBe('Cambiar foto')
+    expect(SHARE_COPY.showCode).toBe('Mostrar mi código')
   })
 })
