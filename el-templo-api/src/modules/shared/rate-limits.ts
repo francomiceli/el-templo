@@ -88,4 +88,12 @@ export const RATE_LIMITS = {
    */
   comienzoWrite: { max: 30, timeWindow: "1 minute" },
   comienzoWritePerUser: { max: 20, timeWindow: "1 minute" },
+  /**
+   * Fase 223: contexto y eventos de la función de compartir. Por IP en `config`
+   * (el Wi-Fi de la sede es compartido) y por usuario en el `preHandler` de los
+   * eventos, para frenar el martilleo.
+   */
+  shareContext: { max: 60, timeWindow: "1 minute" },
+  shareEvents: { max: 60, timeWindow: "1 minute" },
+  shareEventsPerUser: { max: 30, timeWindow: "1 minute" },
 } as const;

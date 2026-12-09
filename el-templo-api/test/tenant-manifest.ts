@@ -1296,6 +1296,11 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   },
   "POST /api/members/comienzo/close": { categoria: "tenant-scoped" },
 
+  // Fase 223 (plan 06): la función de compartir del alumno. assertTenant +
+  // tenantWhere en share/service.ts.
+  "GET /api/members/share/context": { categoria: "tenant-scoped" },
+  "POST /api/members/share/events": { categoria: "tenant-scoped" },
+
   // ── /api/communications/tv ────────────────────────────────────────────────
   // Fase 193 Plan 07 (COM-04, D-24/D-29): CRUD admin de avisos de TV + lectura
   // del activo por sede para el control del profe. Entidad APARTE de

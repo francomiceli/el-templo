@@ -68,6 +68,7 @@ import { encuentrosAdminRoutes } from "./modules/encuentros/admin-routes";
 import { encuentrosMemberRoutes } from "./modules/encuentros/member-routes";
 import { comienzoMemberRoutes } from "./modules/comienzo/routes";
 import { shareAdminRoutes } from "./modules/share/admin-routes";
+import { shareMemberRoutes } from "./modules/share/routes";
 import { campaignRoutes } from "./modules/campaigns/routes";
 import { wellhubWebhookRoutes } from "./modules/wellhub/routes";
 import { wellhubOccupancyListener } from "./modules/wellhub/occupancy-listener";
@@ -336,6 +337,9 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   await app.register(comienzoMemberRoutes, {
     prefix: "/api/members/comienzo",
   });
+
+  // Fase 223: la función de compartir (contexto y eventos del alumno).
+  await app.register(shareMemberRoutes, { prefix: "/api/members/share" });
 
   // Compartir (fase 223, D-16): cuenta de Instagram de cada sede, la carga el
   // dueño o un admin desde el admin.
