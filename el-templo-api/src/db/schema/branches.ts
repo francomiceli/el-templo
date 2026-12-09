@@ -71,6 +71,9 @@ export const branches = mysqlTable(
       .default("17:00:00")
       .notNull(),
     trialAfternoonEnd: time("trial_afternoon_end").default("21:00:00").notNull(),
+    // Fase 223 (D-16): cuenta de Instagram de la sede, sin arroba. NULL = la sede
+    // no tiene cuenta cargada y la imagen compartida no la nombra. Migración 0384.
+    instagramHandle: varchar("instagram_handle", { length: 30 }),
     // Fase 195 (D-10): fuente única de la web pública (eltemplo.org). El build
     // de la web lee estas columnas por el endpoint público de solo lectura.
     // Migración 0270 (a mano, bloque reservado 0270-0279). Datos reales de cada
