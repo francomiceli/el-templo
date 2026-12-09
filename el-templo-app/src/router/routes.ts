@@ -128,6 +128,18 @@ const routes: RouteRecordRaw[] = [
         name: 'compartir',
         component: () => import('pages/SharePage.vue'),
       },
+      // Fase 223 (plan 13): piezas de ejemplo, SOLO desarrollo. Vite reemplaza `import.meta.env.DEV`
+      // por `false` en el build de producción y elimina el código muerto: esta ruta y su página no
+      // existen en las tiendas. Es el único lugar que separa desarrollo de producción para esto.
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: 'compartir-demo',
+              name: 'compartir-demo',
+              component: () => import('pages/ShareDemoPage.vue'),
+            },
+          ]
+        : []),
       {
         path: 'proponer-mejora',
         name: 'proponer-mejora',
