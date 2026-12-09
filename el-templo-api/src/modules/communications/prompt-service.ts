@@ -17,6 +17,10 @@
  * -------------------------------------------------------------------
  *   1. plan_expiry     — `SubscriptionService.getCoveredUntil` + `wholeDaysUntil`
  *                         (0 <= daysRemaining <= 3, D-10 fijo en código).
+ *   1b. share_piece    — fase 223 (D-10): una pieza lista para compartir, una
+ *                         vez por pieza. Solo si la app pide `pieces=1` y hay
+ *                         proveedores registrados (hoy no hay ninguno). Sin eso,
+ *                         el método hace las mismas consultas que antes.
  *   2. aviso vigente    — el primer `placement:'popup'` custom o `card_*`-ajeno
  *                         (excluyendo los 3 codes orquestados acá) que matchea
  *                         alcance (D-13), vigencia (D-14) y frecuencia (D-11).
@@ -28,7 +32,8 @@
  *
  * Cada escalón corta en el primero que aplica — nunca se evalúan los
  * siguientes (T-193-19: cortocircuito, sin barrer las 4 reglas cuando la
- * primera ya resolvió).
+ * primera ya resolvió). Orden completo: vencimiento del plan, pieza lista para
+ * compartir, aviso del staff, valoración, mejora.
  */
 import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -64,6 +69,11 @@ import type { PendingRating } from "../ratings/types";
 import { ImprovementProposalsService } from "../improvement-proposals/service";
 import { SubscriptionService } from "../subscriptions/service";
 import { wholeDaysUntil } from "../subscriptions/member-routes";
+import {
+  hasSplashProviders,
+  resolveSplashPiece,
+} from "../share/splash-providers";
+import type { SplashPiece } from "../share/types";
 
 type DbInstance = MySql2Database<typeof schema>;
 type AvisoRow = typeof avisos.$inferSelect;
@@ -116,6 +126,7 @@ export interface PromptAviso {
 /** Unión discriminada por `kind` — a lo sumo UN pop-up por apertura (D-07). */
 export type PromptResult =
   | { kind: "plan_expiry"; aviso: PromptAviso; daysRemaining: number }
+  | { kind: "share_piece"; piece: SplashPiece }
   | { kind: "aviso"; aviso: PromptAviso }
   | { kind: "rating"; aviso: PromptAviso; pending: PendingRating }
   | { kind: "improvement"; aviso: PromptAviso }
@@ -136,11 +147,22 @@ export class PromptService {
   async resolvePrompt(
     ctx: TenantContext,
     userId: number,
+    opts: { pieces?: boolean } = {},
   ): Promise<PromptResult> {
     const now = new Date();
 
     const planExpiry = await this.resolvePlanExpiry(ctx, userId, now);
     if (planExpiry) return planExpiry;
+
+    // Fase 223, D-10: la pieza lista para compartir va DESPUÉS del vencimiento
+    // del plan y ANTES de los avisos del staff. Este es el único lugar que fija
+    // su prioridad: para moverla basta con mover este bloque. Solo si la app
+    // declaró que entiende la variante (`pieces`) y hay proveedores registrados;
+    // si no, este método hace exactamente las mismas consultas que antes.
+    if (opts.pieces === true && hasSplashProviders()) {
+      const piece = await resolveSplashPiece(this.db, this.log, ctx, userId);
+      if (piece) return { kind: "share_piece", piece };
+    }
 
     const avisoVigente = await this.resolveAvisoVigente(ctx, userId, now);
     if (avisoVigente) return avisoVigente;

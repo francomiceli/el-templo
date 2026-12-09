@@ -309,6 +309,18 @@ const promptAvisoResponseProperties = {
 
 // ── GET /me/prompt ───────────────────────────────────────────────────────
 
+/**
+ * `pieces=1`: la app declara que entiende la variante `share_piece` (fase 223,
+ * D-10). Sin `additionalProperties: false` para no rechazar a ningún cliente
+ * viejo; cualquier otro valor de `pieces` da 400.
+ */
+export const promptQuerySchema = {
+  type: "object",
+  properties: {
+    pieces: { type: "string", enum: ["1"] },
+  },
+} as const;
+
 export const promptResponseSchema = {
   200: {
     type: "object",
@@ -318,7 +330,48 @@ export const promptResponseSchema = {
         properties: {
           kind: {
             type: "string",
-            enum: ["plan_expiry", "aviso", "rating", "improvement"],
+            enum: [
+              "plan_expiry",
+              "share_piece",
+              "aviso",
+              "rating",
+              "improvement",
+            ],
+          },
+          // Solo kind: 'share_piece' (sin `aviso`). Fastify borra lo que no figura acá.
+          piece: {
+            type: "object",
+            properties: {
+              kind: { type: "string" },
+              ref: { type: "integer" },
+              title: { type: "string" },
+              subtitle: { type: "string" },
+              content: {
+                type: "object",
+                properties: {
+                  kicker: { type: "string" },
+                  hero: {
+                    type: "object",
+                    properties: {
+                      value: { type: "string" },
+                      unit: { type: "string" },
+                    },
+                  },
+                  routes: {
+                    type: "array",
+                    maxItems: 4,
+                    items: {
+                      type: "object",
+                      properties: {
+                        label: { type: "string" },
+                        zones: { type: "array", items: { type: "string" } },
+                      },
+                    },
+                  },
+                  messageLead: { type: "string" },
+                },
+              },
+            },
           },
           aviso: {
             type: "object",

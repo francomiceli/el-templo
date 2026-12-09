@@ -33,6 +33,7 @@ import {
   clickersResponseSchema,
   salesNumberResponseSchema,
   successResponseSchema,
+  promptQuerySchema,
   promptResponseSchema,
   recordEventSchema,
   tarjetasResponseSchema,
@@ -398,20 +399,30 @@ export const communicationsRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /me/prompt — "qué pop-up toca hoy" (D-07)
   // =========================================================================
 
-  fastify.get(
+  fastify.get<{ Querystring: { pieces?: "1" } }>(
     "/me/prompt",
     {
       onRequest: [fastify.authenticate],
-      schema: { response: promptResponseSchema },
+      schema: {
+        querystring: promptQuerySchema,
+        response: promptResponseSchema,
+      },
     },
     async (request, reply) => {
       await attachCountryScope(request, fastify.db);
       const ctx = assertTenant(request.scope, "communications.resolvePrompt");
 
       try {
+        // Fase 223 (D-10): la pieza lista solo la reciben las apps que la piden
+        // (`pieces=1`, una app vieja se rompería con una variante sin `aviso`) y
+        // solo los alumnos (los eventos de compartir son del alumno).
         const prompt = await promptService.resolvePrompt(
           ctx,
           request.user.userId,
+          {
+            pieces:
+              request.query.pieces === "1" && request.user.role === "member",
+          },
         );
         return { prompt };
       } catch (err: unknown) {
