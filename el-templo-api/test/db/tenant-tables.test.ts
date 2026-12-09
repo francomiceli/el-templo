@@ -157,12 +157,13 @@ describe("tenant-tables — clasificación canónica de tablas (COL-01)", () => 
     // 2026-11-30 sumó `community_consent_log` (fase 219.1, mig 0367, nace strict en scheduling): 142 -> 143, 147 -> 148.
     // 2026-12-03 sumó `encuentro_borradores` (hotfix avisos de encuentros, mig 0374, nace strict en encuentros): 143 -> 144, 148 -> 149.
     // 2026-12-08 sumó `aura_grants` (Aura que da el gimnasio, mig 0381, nace strict en aura-gifts): 144 -> 145, 149 -> 150.
-    expect(GYM_OWNED_TABLES.length).toBe(145);
+    // 2026-12-09 sumó `share_pieces` (fase 223, mig 0383, nace strict en share): 145 -> 146, 150 -> 151.
+    expect(GYM_OWNED_TABLES.length).toBe(146);
     expect(TENANT_EXEMPT_TABLES.length).toBe(5);
     // Sin duplicados dentro de cada lista.
     expect(gymOwned.size).toBe(GYM_OWNED_TABLES.length);
     expect(exempt.size).toBe(TENANT_EXEMPT_TABLES.length);
-    expect(schemaTables.size).toBe(150);
+    expect(schemaTables.size).toBe(151);
     expect(gymOwned.size + exempt.size).toBe(schemaTables.size);
   });
 
@@ -492,6 +493,8 @@ describe("TENANT_STRICT_MODULES (fase 170, D-05/D-06)", () => {
     auth: ["promo_plans", "refresh_tokens"],
     // Fase 215 (mig 0349): regalos de Aura. Nace strict.
     "aura-gifts": ["aura_gifts", "aura_grants"],
+    // 2026-12-09 (mig 0383, fase 223): registro de piezas compartibles. Nace strict.
+    share: ["share_pieces"],
     // 2026-11-27 (mig 0364, fase 219): encuentros. Nacen strict.
     // 2026-12-03 (mig 0374): borradores del asistente. Nace strict.
     encuentros: [

@@ -497,6 +497,10 @@ export async function limpiarSegundoGimnasio(
   await app.db.execute(
     sql`DELETE FROM aura_grants WHERE tenant_id = ${TENANT_DOS}`,
   );
+  // Piezas compartibles (0383): FK a users, sale antes que users.
+  await app.db.execute(
+    sql`DELETE FROM share_pieces WHERE tenant_id = ${TENANT_DOS}`,
+  );
   // Bandeja de avisos (0350): FK a users, sale antes que users.
   await app.db.execute(
     sql`DELETE FROM member_notifications WHERE tenant_id = ${TENANT_DOS}`,

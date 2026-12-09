@@ -42,6 +42,7 @@ export * from "./aura-balances";
 export * from "./aura-config";
 export * from "./aura-gifts";
 export * from "./aura-grants";
+export * from "./share-pieces";
 export * from "./community-consent-log";
 export * from "./community-list-opens";
 export * from "./encuentros";

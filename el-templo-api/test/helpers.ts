@@ -253,6 +253,8 @@ const TABLES_TO_CLEAN = [
   schema.auraGifts,
   // Aura que da el gimnasio (0381): FK a users, sale antes que users.
   schema.auraGrants,
+  // Piezas compartibles (0383): FK a users, sale antes que users.
+  schema.sharePieces,
   // Bandeja de avisos (0350): FK a users, sale antes que users.
   schema.memberNotifications,
   // Encuentros (0364): FK a users, branches y schedules, salen antes que ellos.

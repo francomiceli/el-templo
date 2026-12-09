@@ -212,6 +212,9 @@ export const GYM_OWNED_TABLES = [
   "session_traces",
   "session_week_regime",
   "sessions",
+  // Registro de piezas compartibles (fase 223, mig 0383): nace con tenant_id y
+  // strict (ver TENANT_STRICT_MODULES.share más abajo).
+  "share_pieces",
   // Atribución propia de altas (fase 195, plan 07, migración 0272): nace con
   // tenant_id y strict (ver TENANT_STRICT_MODULES["marketing"] más abajo).
   "signup_attributions",
@@ -729,6 +732,8 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   // Fase 215: nace strict, sin deuda previa.
   // 2026-12-08 (mig 0381): Aura que da el gimnasio, nace strict.
   "aura-gifts": ["aura_gifts", "aura_grants"],
+  // 2026-12-09 (mig 0383, fase 223): registro de piezas compartibles. Nace strict.
+  share: ["share_pieces"],
   // 2026-11-27 (mig 0364, fase 219): encuentros (grupo, fecha e inscripción).
   // Nacen strict, sin deuda previa.
   // 2026-12-03 (mig 0374): borradores del asistente. Nace strict.
