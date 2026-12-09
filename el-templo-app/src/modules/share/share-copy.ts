@@ -89,6 +89,7 @@ export const SHARE_COPY = {
   retry: 'Reintentar',
   close: 'Cerrar',
   pieceAlt: 'Tu pieza para compartir',
+  splashSubtitle: 'Ponele una foto tuya y compartila.',
   splashCta: 'Compartir',
   splashDismiss: 'Ahora no',
 } as const

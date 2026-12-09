@@ -219,6 +219,9 @@
          disparo fija en código, texto y botón editables). -->
     <PlanExpiryDialog />
 
+    <!-- Fase 223 (D-09): pieza lista para compartir. Misma cola de un pop-up por arranque. -->
+    <SharePieceSplash />
+
     <!-- Aviso genérico creado por el staff (D-06/D-07: gana su turno cuando
          no compite con ninguno de los 3 anteriores). -->
     <AvisoPromptDialog />
@@ -252,6 +255,8 @@ import PushPermissionDialog from 'src/components/PushPermissionDialog.vue'
 import ImprovementPromptDialog from 'src/components/ImprovementPromptDialog.vue'
 import RatingPromptDialog from 'src/components/RatingPromptDialog.vue'
 import PlanExpiryDialog from 'src/components/PlanExpiryDialog.vue'
+import SharePieceSplash from 'src/modules/share/components/SharePieceSplash.vue'
+import { useSharePieceStore } from 'src/stores/useSharePieceStore'
 import AvisoPromptDialog from 'src/components/AvisoPromptDialog.vue'
 import AddressPromptDialog from 'src/components/AddressPromptDialog.vue'
 import MiTemploHeader from 'src/components/MiTemploHeader.vue'
@@ -298,6 +303,7 @@ const giftsStore = useAuraGiftsStore()
 const cardFlags = useCardHadContentStore()
 const inboxStore = useNotificationsInboxStore()
 const planSummaryStore = usePlanSummaryStore()
+const sharePieceStore = useSharePieceStore()
 
 // Fase 193 (D-20/D-21): hidrata el número de ventas del servidor + el texto
 // por defecto de WhatsApp una vez por sesión, mismo patrón `watch` +
@@ -367,6 +373,8 @@ watch(
       progressionStore.reset()
       // Fase 215 (T-215-19-01): el contador del socio anterior no se arrastra al siguiente.
       inboxStore.reset()
+      // Fase 223 (T-223-61): la pieza que se iba a compartir no se arrastra al siguiente socio.
+      sharePieceStore.reset()
     }
   },
   { immediate: true },

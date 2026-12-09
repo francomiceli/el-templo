@@ -1,0 +1,287 @@
+<template>
+  <!-- Fase 223 (D-09): pieza lista para compartir, a pantalla completa. Salteable: "Ahora no" o el
+       botón atrás la cierran, y ya no vuelve porque quedó presentada. -->
+  <q-dialog v-model="show" maximized transition-show="fade" transition-hide="fade" @hide="onHide">
+    <div class="splash" data-testid="share-splash">
+      <div class="splash__stage">
+        <div class="splash__frame">
+          <img v-if="imageUrl" class="splash__img" :src="imageUrl" :alt="SHARE_COPY.pieceAlt" />
+        </div>
+      </div>
+
+      <div class="splash__copy">
+        <h2 class="splash__title">{{ titleText }}</h2>
+        <p class="splash__sub">{{ subtitleText }}</p>
+
+        <div class="splash__go-wrap">
+          <button class="splash__go" type="button" data-testid="splash-share" @click="onShare">
+            {{ SHARE_COPY.splashCta }}
+          </button>
+          <AuraPickup
+            v-if="auraOffer > 0"
+            class="splash__pickup"
+            :amount="auraOffer"
+            :got="false"
+          />
+        </div>
+        <button class="splash__no" type="button" data-testid="splash-dismiss" @click="onDismiss">
+          {{ SHARE_COPY.splashDismiss }}
+        </button>
+      </div>
+    </div>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { createLogger } from 'src/utils/logger'
+import { useAvisosStore } from 'src/stores/useAvisosStore'
+import { useSharePieceStore } from 'src/stores/useSharePieceStore'
+import { useUserStore } from 'src/stores/useUserStore'
+import { composePiece } from 'src/modules/share/compose-piece'
+import { buildPieceSpec } from 'src/modules/share/piece-spec'
+import { fetchShareContext } from 'src/modules/share/share-api'
+import { sendPresented, withTimeout } from 'src/modules/share/present-piece'
+import { SHARE_COPY } from 'src/modules/share/share-copy'
+import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+import type { PieceKey, SplashPiece } from 'src/modules/share/types'
+
+// Fase 223 (plan 14, D-09, D-10): la pieza lista que el servidor ofrece al abrir la app. El servidor
+// ya decidió cuál toca (una sola por apertura, una vez por pieza); acá solo se prepara la imagen y
+// se muestra. Va montada en la misma cola de pop-ups de siempre y no reemplaza a ninguno.
+//
+// - `presented` se manda al MOSTRAR (no al cerrar). Si la pieza no se puede preparar, no se muestra
+//   nada y se manda igual, para que una pieza rota no se repita en cada apertura.
+// - Al cerrar con "Ahora no" el pop-up queda marcado en el store: así el pop-up de dirección (que
+//   espera a que "no haya salido ninguno") no se encadena con este en la misma apertura.
+// - Tamaños solo con CSS: nada de medir el layout desde JavaScript (riesgo de bucle en iOS).
+
+const log = createLogger('share-splash')
+const router = useRouter()
+const avisosStore = useAvisosStore()
+const pieceStore = useSharePieceStore()
+const userStore = useUserStore()
+
+/** Si preparar la imagen tarda más que esto, no se muestra nada en esta apertura. */
+const PREPARE_TIMEOUT_MS = 8000
+
+const show = ref(false)
+const imageUrl = ref<string | null>(null)
+const auraOffer = ref(0)
+const active = shallowRef<SplashPiece | null>(null)
+
+/** Una pieza se atiende una sola vez por apertura aunque el `watch` vuelva a correr. */
+let handledId: string | null = null
+let disposed = false
+/** Descarta una preparación vieja que termina después de una nueva o del desmontaje. */
+let turn = 0
+
+const titleText = computed(() => active.value?.title || active.value?.content.kicker || '')
+const subtitleText = computed(() => active.value?.subtitle || SHARE_COPY.splashSubtitle)
+
+function pieceId(key: PieceKey): string {
+  return `${key.kind}:${key.ref}`
+}
+
+/** Suelta la URL de objeto: la imagen no queda viva en memoria. */
+function releaseImage(): void {
+  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value)
+  imageUrl.value = null
+}
+
+function markPresented(key: PieceKey): void {
+  void sendPresented(key, { isCancelled: () => disposed })
+}
+
+/** La pieza no se pudo preparar: nada se muestra, el error se registra y la cola sigue libre. */
+function omit(key: PieceKey, err: unknown): void {
+  log.error('No se pudo preparar la pieza del aviso', {
+    message: err instanceof Error ? err.message : String(err),
+  })
+  markPresented(key)
+  avisosStore.clearPrompt()
+}
+
+async function buildImage(piece: SplashPiece): Promise<{ blob: Blob; auraOffer: number }> {
+  const key: PieceKey = { kind: piece.kind, ref: piece.ref }
+  const context = await fetchShareContext(key)
+  if (!context.eligible) throw new Error('El alumno no puede compartir esta pieza')
+  const spec = buildPieceSpec({ key, content: piece.content, compact: false }, context, true)
+  const blob = await composePiece(spec, {
+    photo: null,
+    gender: userStore.profile?.gender ?? null,
+  })
+  return { blob, auraOffer: context.auraOffer ?? 0 }
+}
+
+async function prepare(piece: SplashPiece): Promise<void> {
+  const key: PieceKey = { kind: piece.kind, ref: piece.ref }
+  const id = pieceId(key)
+  if (handledId === id) return
+  handledId = id
+  const myTurn = ++turn
+  try {
+    const built = await withTimeout(buildImage(piece), PREPARE_TIMEOUT_MS)
+    if (disposed || myTurn !== turn) return
+    active.value = piece
+    auraOffer.value = built.auraOffer
+    imageUrl.value = URL.createObjectURL(built.blob)
+    show.value = true
+    // Al MOSTRAR, sin esperar la respuesta.
+    markPresented(key)
+  } catch (err: unknown) {
+    if (disposed || myTurn !== turn) return
+    omit(key, err)
+  }
+}
+
+watch(
+  () => avisosStore.sharePiece,
+  (piece) => {
+    if (piece) void prepare(piece)
+  },
+  { immediate: true },
+)
+
+function onShare(): void {
+  const piece = active.value
+  if (!piece) return
+  pieceStore.open({
+    key: { kind: piece.kind, ref: piece.ref },
+    content: piece.content,
+    compact: false,
+  })
+  show.value = false
+  void router.push({ name: 'compartir' })
+}
+
+function onDismiss(): void {
+  show.value = false
+}
+
+/** Se dispara siempre que el diálogo se cierra (botón, atrás o ir a Compartir). */
+function onHide(): void {
+  releaseImage()
+}
+
+onBeforeUnmount(() => {
+  disposed = true
+  turn++
+  releaseImage()
+  // Cerrar sesión o salir del layout: no deja una pieza ofrecida para el próximo alumno. Solo baja
+  // este pop-up: si hay otro (vencimiento, aviso del staff), no se toca.
+  if (avisosStore.isSharePiece) avisosStore.clearPrompt()
+})
+</script>
+
+<style scoped lang="scss">
+$bg: #14100d;
+$cream: #fbf3e6;
+$terracotta: #7e4529;
+
+.splash {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: $bg;
+  color: #fff;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: 'Geologica', sans-serif;
+
+  // La pieza ocupa lo que sobra; su tamaño lo resuelve solo CSS (flex + aspect-ratio).
+  &__stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 24px 12px;
+  }
+
+  &__frame {
+    position: relative;
+    height: 100%;
+    max-height: 62vh;
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  &__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &__copy {
+    flex: none;
+    padding: 0 22px 22px;
+    text-align: center;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    line-height: 1.2;
+    color: #fff;
+  }
+
+  &__sub {
+    margin: 5px 0 18px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  &__go-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  &__go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 50px;
+    border: 0;
+    border-radius: 12px;
+    background: $cream;
+    color: $terracotta;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  &__pickup {
+    position: absolute;
+    top: -13px;
+    right: 14px;
+  }
+
+  &__no {
+    margin-top: 10px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: rgba(255, 255, 255, 0.8);
+    font-family: 'Geologica', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+}
+</style>

@@ -353,3 +353,44 @@ describe('MainLayout: El comienzo se carga después del consentimiento (222.1, D
     )
   })
 })
+
+describe('MainLayout: la pieza lista para compartir (fase 223, D-09, T-223-61)', () => {
+  it('el splash está montado una sola vez, después del vencimiento del plan y antes de los avisos del staff', () => {
+    expect(TEMPLATE.match(/<SharePieceSplash\s*\/>/g) ?? []).toHaveLength(1)
+    const expiry = TEMPLATE.indexOf('<PlanExpiryDialog />')
+    const splash = TEMPLATE.indexOf('<SharePieceSplash />')
+    const aviso = TEMPLATE.indexOf('<AvisoPromptDialog />')
+    expect(expiry).toBeGreaterThanOrEqual(0)
+    expect(splash).toBeGreaterThan(expiry)
+    expect(aviso).toBeGreaterThan(splash)
+  })
+
+  it('los pop-ups de siempre siguen montados', () => {
+    for (const tag of [
+      '<CommunityConsentDialog />',
+      '<PushPermissionDialog />',
+      '<ImprovementPromptDialog />',
+      '<RatingPromptDialog />',
+      '<PlanExpiryDialog />',
+      '<AvisoPromptDialog />',
+      '<AddressPromptDialog />',
+    ]) {
+      expect(TEMPLATE).toContain(tag)
+    }
+  })
+
+  it('al cerrar sesión se limpia la pieza pendiente, en la misma rama que el reset de los avisos', () => {
+    expect(SCRIPT.match(/sharePieceStore\.reset\(\)/g) ?? []).toHaveLength(1)
+    expect(SCRIPT).toContain('const sharePieceStore = useSharePieceStore()')
+    const reset = SCRIPT.indexOf('sharePieceStore.reset()')
+    const branch = SCRIPT.lastIndexOf('} else {', reset)
+    expect(branch).toBeGreaterThanOrEqual(0)
+    expect(SCRIPT.slice(branch, reset)).toContain('avisosStore.reset()')
+    expect(SCRIPT.slice(branch + 1, reset)).not.toContain('}')
+  })
+
+  it('no hay un segundo pedido de avisos ni otra forma de abrir la pieza desde el layout', () => {
+    expect(SCRIPT.match(/avisosStore\.evaluate\(\)/g) ?? []).toHaveLength(1)
+    expect(SCRIPT).not.toContain("name: 'compartir'")
+  })
+})
