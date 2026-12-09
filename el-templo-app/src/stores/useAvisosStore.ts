@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from 'src/boot/axios'
 import { createLogger } from 'src/utils/logger'
+import type { SplashPiece } from 'src/modules/share/types'
 
 const log = createLogger('useAvisosStore')
 
@@ -40,10 +41,26 @@ export type PromptResult =
   | { kind: 'aviso'; aviso: PromptAviso }
   | { kind: 'rating'; aviso: PromptAviso; pending: PendingRatingPrompt }
   | { kind: 'improvement'; aviso: PromptAviso }
+  // Fase 223 (D-09): pieza lista para compartir. NO trae `aviso`: no se reporta con `reportEvent`.
+  | { kind: 'share_piece'; piece: SplashPiece }
   | null
 
+/** Lo que llega del servidor: puede traer un `kind` que esta versión de la app no conoce. */
 interface PromptResponse {
-  prompt: PromptResult
+  prompt: PromptResult | { kind: string } | null
+}
+
+const KNOWN_PROMPT_KINDS: readonly string[] = [
+  'plan_expiry',
+  'aviso',
+  'rating',
+  'improvement',
+  'share_piece',
+]
+
+/** Un tipo de pop-up desconocido (servidor más nuevo que la app) se trata como "sin pop-up". */
+function isKnownPrompt(value: PromptResponse['prompt']): value is NonNullable<PromptResult> {
+  return value !== null && typeof value === 'object' && KNOWN_PROMPT_KINDS.includes(value.kind)
 }
 
 interface TarjetasResponse {
@@ -56,9 +73,11 @@ type AvisoEventType = 'shown' | 'dismissed' | 'clicked'
  * Fase 193 (D-06/D-07/D-11): store del pop-up por apertura. La app deja de
  * arbitrar — `evaluate()` pide a `GET /communications/me/prompt` el ÚNICO
  * aviso que corresponde mostrar hoy (ya arbitrado server-side por prioridad,
- * frecuencia, alcance y vigencia) y los 4 diálogos globales de `MainLayout`
+ * frecuencia, alcance y vigencia) y los diálogos globales de `MainLayout`
  * se alimentan de acá vía los getters `isPlanExpiry`/`isAviso`/`isRating`/
- * `isImprovement`. Un fallo de red nunca puede romper la pantalla: se traga
+ * `isImprovement` (más `isSharePiece`, la pieza para compartir de la fase 223,
+ * D-09, que no tiene `aviso` y no usa `reportEvent`: la app manda el evento
+ * `presented` de compartir al mostrarla). Un fallo de red nunca puede romper la pantalla: se traga
  * y se loguea, sin pop-up para esta apertura.
  */
 // Deploy 2026-09-04: el build de la app de la 193 quedó sin publicar por un
@@ -86,6 +105,10 @@ export const useAvisosStore = defineStore('avisos', () => {
   const isAviso = computed(() => prompt.value?.kind === 'aviso')
   const isRating = computed(() => prompt.value?.kind === 'rating')
   const isImprovement = computed(() => prompt.value?.kind === 'improvement')
+  const isSharePiece = computed(() => prompt.value?.kind === 'share_piece')
+  const sharePiece = computed<SplashPiece | null>(() =>
+    prompt.value?.kind === 'share_piece' ? prompt.value.piece : null,
+  )
 
   /** Las 4 tarjetas fijas se identifican por su `code` de sistema (`card_*`). */
   function tarjetaByCode(code: string): PromptAviso | null {
@@ -108,10 +131,20 @@ export const useAvisosStore = defineStore('avisos', () => {
     evaluated.value = true
     loading.value = true
     try {
-      const { data } = await api.get<PromptResponse>('/communications/me/prompt')
-      prompt.value = data.prompt
-      if (prompt.value) {
-        await reportEvent(prompt.value.aviso.id, 'shown')
+      // `pieces: 1` le dice al servidor que esta app sabe presentar una pieza lista (D-09).
+      const { data } = await api.get<PromptResponse>('/communications/me/prompt', {
+        params: { pieces: 1 },
+      })
+      const received = data.prompt
+      if (!isKnownPrompt(received)) {
+        prompt.value = null
+        if (received) log.warn('Unknown prompt kind ignored', { kind: received.kind })
+        return
+      }
+      prompt.value = received
+      // La pieza para compartir no tiene aviso: la presentación la reporta el splash.
+      if (received.kind !== 'share_piece') {
+        await reportEvent(received.aviso.id, 'shown')
       }
     } catch (err: unknown) {
       prompt.value = null
@@ -174,6 +207,14 @@ export const useAvisosStore = defineStore('avisos', () => {
     return reportEvent(avisoId, 'clicked')
   }
 
+  /**
+   * Cierra el pop-up actual SIN tocar nada más: no baja `evaluated` (no hay un segundo pedido en
+   * esta apertura) ni borra las tarjetas del carrusel. `reset()` es del cierre de sesión.
+   */
+  function clearPrompt(): void {
+    prompt.value = null
+  }
+
   /** Al desloguear: limpia todo para que la próxima sesión evalúe de cero. */
   function reset(): void {
     prompt.value = null
@@ -198,12 +239,15 @@ export const useAvisosStore = defineStore('avisos', () => {
     isAviso,
     isRating,
     isImprovement,
+    isSharePiece,
+    sharePiece,
     tarjetasLibres,
     evaluate,
     loadTarjetas,
     tarjetaByCode,
     reportDismissed,
     reportClicked,
+    clearPrompt,
     reset,
   }
 })

@@ -82,7 +82,8 @@ const buttonText = computed(() => {
 
 function currentAvisoId(): number | null {
   const p = avisosStore.prompt
-  return p ? p.aviso.id : null
+  // La pieza para compartir (fase 223) no tiene aviso.
+  return p && p.kind !== 'share_piece' ? p.aviso.id : null
 }
 
 function onSkip(): void {

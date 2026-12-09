@@ -51,7 +51,7 @@ describe('useAvisosStore (D-06/D-07/D-11 — un pop-up por apertura + eventos se
     await Promise.all([store.evaluate(), store.evaluate(), store.evaluate()])
 
     expect(api.get).toHaveBeenCalledTimes(1)
-    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt')
+    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt', { params: { pieces: 1 } })
   })
 
   it('con kind "rating", isRating queda true y los otros tres en false', async () => {
@@ -364,5 +364,121 @@ describe('useAvisosStore — tarjetasSettled / tarjetasOk (fase 203, D-02/D-07)'
 
     expect(store.tarjetas).toHaveLength(delSocioNuevo)
     expect(store.tarjetasOk).toBe(true)
+  })
+})
+
+const SHARE_PIECE_PROMPT = {
+  prompt: {
+    kind: 'share_piece',
+    piece: {
+      kind: 'week',
+      ref: 20260101,
+      title: 'Tu semana de entrenamiento',
+      subtitle: 'Ponele una foto tuya y compartila.',
+      content: {
+        kicker: 'Tu semana de entrenamiento',
+        hero: { value: '4', unit: 'sesiones' },
+        routes: [{ label: 'Piernas', zones: ['quads'] }],
+        messageLead: 'Mi semana en El Templo',
+      },
+    },
+  },
+}
+
+describe('useAvisosStore: la pieza para compartir (fase 223, D-09)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.post).mockReset()
+  })
+
+  it('evaluate() pide el pop-up con pieces = 1', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { prompt: null } })
+    await useAvisosStore().evaluate()
+    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt', { params: { pieces: 1 } })
+  })
+
+  it('con kind "aviso" sigue reportando "shown" con el id del aviso', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { prompt: { kind: 'aviso', aviso: { ...RATING_PROMPT.prompt.aviso, id: 9 } } },
+    })
+    vi.mocked(api.post).mockResolvedValue({ data: { success: true } })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.isAviso).toBe(true)
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(api.post).toHaveBeenCalledWith('/communications/me/avisos/9/event', { type: 'shown' })
+  })
+
+  it('con kind "share_piece" NO llama a reportEvent y no lanza', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: SHARE_PIECE_PROMPT })
+    const store = useAvisosStore()
+    await expect(store.evaluate()).resolves.toBeUndefined()
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('con "share_piece": isSharePiece y sharePiece, y los otros cuatro en false', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: SHARE_PIECE_PROMPT })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.isSharePiece).toBe(true)
+    expect(store.sharePiece?.ref).toBe(20260101)
+    expect(store.sharePiece?.title).toBe('Tu semana de entrenamiento')
+    expect(store.isAviso).toBe(false)
+    expect(store.isPlanExpiry).toBe(false)
+    expect(store.isRating).toBe(false)
+    expect(store.isImprovement).toBe(false)
+  })
+
+  it('sin pieza: isSharePiece false y sharePiece null', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: RATING_PROMPT })
+    vi.mocked(api.post).mockResolvedValue({ data: { success: true } })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.isSharePiece).toBe(false)
+    expect(store.sharePiece).toBeNull()
+  })
+
+  it('un kind desconocido se trata como "sin pop-up": prompt null, nada reportado, no lanza', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { prompt: { kind: 'algo_de_otra_version', aviso: { id: 5 } } },
+    })
+    const store = useAvisosStore()
+    await expect(store.evaluate()).resolves.toBeUndefined()
+    expect(store.prompt).toBeNull()
+    expect(store.isSharePiece).toBe(false)
+    expect(store.isAviso).toBe(false)
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('reset() deja prompt en null también después de un share_piece', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: SHARE_PIECE_PROMPT })
+    const store = useAvisosStore()
+    await store.evaluate()
+    store.reset()
+    expect(store.prompt).toBeNull()
+    expect(store.isSharePiece).toBe(false)
+  })
+
+  it('clearPrompt() solo baja el pop-up: no vuelve a pedir y las tarjetas siguen', async () => {
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: SHARE_PIECE_PROMPT })
+      .mockResolvedValueOnce({ data: TARJETAS_RESPONSE })
+    const store = useAvisosStore()
+    await store.evaluate()
+    await store.loadTarjetas()
+    expect(api.get).toHaveBeenCalledTimes(2)
+
+    store.clearPrompt()
+
+    expect(store.prompt).toBeNull()
+    expect(store.isSharePiece).toBe(false)
+    expect(store.evaluated).toBe(true)
+    expect(store.tarjetas).toHaveLength(2)
+    expect(store.tarjetasLoaded).toBe(true)
+    expect(store.tarjetasSettled).toBe(true)
+
+    await store.evaluate()
+    expect(api.get).toHaveBeenCalledTimes(2)
   })
 })

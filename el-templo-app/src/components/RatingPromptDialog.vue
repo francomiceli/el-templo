@@ -104,7 +104,8 @@ async function markResolved(p: PendingRatingPrompt): Promise<void> {
 
 function currentAvisoId(): number | null {
   const p = avisosStore.prompt
-  return p ? p.aviso.id : null
+  // La pieza para compartir (fase 223) no tiene aviso.
+  return p && p.kind !== 'share_piece' ? p.aviso.id : null
 }
 
 async function evaluate(): Promise<void> {

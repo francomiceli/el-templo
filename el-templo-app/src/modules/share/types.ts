@@ -56,6 +56,18 @@ export interface PieceSpec {
   auraOffer: number | null
 }
 
+/**
+ * Pieza lista para presentar a pantalla completa al abrir la app (D-09). Espejo de `SplashPiece`
+ * del servidor (`GET /communications/me/prompt?pieces=1`, variante `share_piece`).
+ */
+export interface SplashPiece {
+  kind: PieceKind
+  ref: number
+  title: string
+  subtitle: string
+  content: PieceContent
+}
+
 /** Respuesta de `GET /api/members/share/context`. */
 export interface ShareContext {
   eligible: boolean

@@ -33,7 +33,10 @@ const show = ref(false)
 // suma un 'dismissed' espurio sobre un aviso que el socio sí tocó.
 let reported = false
 
-const aviso = computed(() => (avisosStore.isAviso ? (avisosStore.prompt?.aviso ?? null) : null))
+const aviso = computed(() => {
+  const p = avisosStore.prompt
+  return p?.kind === 'aviso' ? p.aviso : null
+})
 
 watch(
   () => avisosStore.isAviso,
