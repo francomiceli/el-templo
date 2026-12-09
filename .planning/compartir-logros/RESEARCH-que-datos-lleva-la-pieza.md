@@ -36,7 +36,20 @@ No se encontró evidencia directa de que "un dato protagonista y pocos secundari
 - Sesiones: se cuentan para todos.
 - Minutos, ejercicios más realizados y zonas: solo para quien hace la sesión con la app abierta. Quien pasa el QR tiene 0 minutos y ningún ejercicio. Se puede completar con lo que se dio en la sesión a la que fue.
 - "Semanas seguidas viniendo" no existe como dato, pero se calcula de las sesiones para todos. La racha que existe hoy es de días.
-- Falta medir en producción qué parte de los alumnos tiene datos propios. Necesita el OK de Franco para conectarse en solo lectura.
+- Medido en producción el 2026-12-09 (ver abajo): casi nadie registra ejercicios propios.
+
+## Medición en producción (solo lectura, 2026-12-09, con OK de Franco)
+
+Ventana: lunes 2026-11-09 a domingo 2026-12-06. Base `eltemplo`, tenant 1.
+
+- De 7.134 sesiones contadas, 7.130 son el registro del check-in en la sede y 4 se hicieron con la app marcando ejercicios.
+- Por semana entrenan entre 743 y 820 alumnos (1.100 distintos en las 4 semanas). Con ejercicios propios: entre 0 y 2 por semana.
+- Días con sesión por alumno y semana: 1 día 921, 2 días 1.164, 3 días 533, 4 días 383, 5 días 128, 6 o más 19. Dos de cada tres tienen 1 o 2.
+- Ningún alumno tiene el mismo día un check-in y una sesión de app: las sesiones no se cuentan doble.
+- Todos los check-in por QR (5.040) y manuales (2.097) tienen el horario asociado. Wellhub: 93 filas, que no generan sesión.
+- El check-in no guarda qué se dio ese día. La planificación está por semana, día y nivel (`sessions.day_id`, por ejemplo `W43-sabado-delta`), no por horario. Para saber qué rutas y músculos le tocaron a un alumno hay que cruzar su check-in con la planificación de su nivel para ese día; ese cruce no está guardado en la base y hay que construirlo.
+
+Consecuencia: "Rutas que entrené" y el mapa de músculos no pueden salir de lo que cada alumno registró. Tienen que salir de lo que se dio en las sesiones a las que fue.
 
 ## Recomendación (criterio de Claude)
 
