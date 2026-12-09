@@ -1703,15 +1703,36 @@ Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida d
 **Requirements**: se definen en el discuss
 **Success Criteria**:
 
-1. Un único generador de imagen sirve para el resumen del año, para los logros y para la vista previa del link
-2. Al compartir en una historia, la imagen lleva el código de invitación legible
-3. Al pegar el link en WhatsApp aparece la imagen como vista previa, verificado con el depurador de Meta y en teléfono real
-4. Queda registrado que el alumno abrió la pieza, que la compartió y por qué canal, sabiendo qué pieza era
-5. Un menor de 18 o un alumno oculto de la comunidad no publica nombre ni foto sin lo que decida el discuss
+1. Un único generador arma la imagen de cualquier pieza (invitación, semana, mes, año, logro) con el mismo contrato de datos, con foto del alumno o sin foto
+2. La imagen lleva el código de invitación legible, con el formato NOMBRE-APELLIDO, y el alumno lo puede sacar con un interruptor en la pantalla de compartir
+3. "Compartir" es un solo botón que abre el menú del teléfono con la imagen y un texto con el link de invitación: sin botones por canal y sin entrada directa a Instagram, verificado en teléfono real (en Android, la imagen en el menú depende del plugin de archivos del plan 223-16, que requiere el OK de Franco; sin el plugin el menú se abre con el texto y el link, así que nadie pierde la posibilidad de invitar que tiene hoy)
+4. Queda registrado que el alumno abrió la pieza y que tocó Compartir, sabiendo qué pieza era (la app no sabe qué canal eligió)
+5. Un menor de 18 no tiene piezas para compartir y sigue invitando con el link de texto; un adulto oculto de la comunidad comparte como cualquiera; la imagen no lleva el nombre del alumno y la foto no sale del teléfono
+
+Criterios reescritos al planificar (2026-12-09) para que coincidan con las decisiones D-29 a D-36 del CONTEXT (un solo botón, menú del teléfono, sin canal obligatorio). La vista previa del link al pegarlo en WhatsApp (ex criterio 3, D-32) no se construye en esta fase: pasa a la 224. El video queda fuera de la fase.
 
 Sin fecha de estreno: Franco decidió en el discuss (2026-12-09) que sale cuando esté listo. Los datos de cada pieza se cuentan hasta el momento en que se arma.
 
-**Plans:** sin planificar
+**Plans:** 17 plans
+
+Plans:
+- [ ] 223-01-PLAN.md — API: columna del código ensanchada, alias del código anterior (mig 0382) y regla pura NOMBRE-APELLIDO
+- [ ] 223-02-PLAN.md — API: código legible con cambio perezoso, el código anterior sigue resolviendo, el alumno primero cuando hay guion
+- [ ] 223-03-PLAN.md — API: tabla `share_pieces` (mig 0383) con sus gates de tenancy
+- [ ] 223-03b-PLAN.md — API: tipos de pieza con validación, Aura por tipo de pieza y texto del movimiento
+- [ ] 223-04-PLAN.md — API: cuenta de Instagram por sede (mig 0384) y rutas de admin
+- [ ] 223-05-PLAN.md — Admin: "Instagram de cada sede" en Comunicaciones, Ajustes
+- [ ] 223-06-PLAN.md — API: contexto de compartir y eventos del alumno, con Aura una sola vez por pieza
+- [ ] 223-07-PLAN.md — API: pieza lista para compartir en la cola de pop-ups (splash), solo para apps que la piden
+- [ ] 223-08-PLAN.md — App: contrato de la pieza, textos y medidas (archivos puros)
+- [ ] 223-09-PLAN.md — App: generador único de la imagen en canvas, con foto o sin foto, y mapa de músculos
+- [ ] 223-10-PLAN.md — App: única función que entrega la imagen al menú del teléfono; si el teléfono la rechaza, sale el texto con el link, y recién después descarga
+- [ ] 223-11-PLAN.md — App: foto en memoria, cliente de la API, armado del contrato y store de la pieza
+- [ ] 223-12-PLAN.md — App: pantalla "Compartir" (sketch 056, variante A) con un solo botón y pickup de Aura
+- [ ] 223-13-PLAN.md — App: "Invitar a alguien" abre la pantalla con la pieza de invitación; pieza de ejemplo en desarrollo
+- [ ] 223-14-PLAN.md — App: splash de una pieza lista, dentro de la cola de un pop-up por arranque
+- [ ] 223-15-PLAN.md — Verificación del conjunto y hoja de prueba en teléfono real (`223-UAT.md`)
+- [ ] 223-16-PLAN.md — Plugin de archivos `@capacitor/filesystem@8.1.6` para compartir la imagen en Android (NO autónomo: empieza con el OK de Franco)
 
 ### Phase 224: La llegada del invitado
 
@@ -1726,7 +1747,7 @@ Sin fecha de estreno: Franco decidió en el discuss (2026-12-09) que sale cuando
 4. El cupo de invitaciones se comporta como decida el discuss cuando una misma pieza la abren muchas personas
 5. Está medido el embudo de Invitaciones de hoy (compartió, activó, primera sesión, primera compra), como número a superar
 
-Heredado del discuss de la 223 (2026-12-09), a resolver en el discuss de esta fase: el invitado puede escribir el código a mano en la app; qué responde el staff a quien escribe a la cuenta de Instagram de la sede con un código; botones de descarga de la app en la página de llegada; los códigos NOMBRE-APELLIDO se pueden adivinar y gastan el cupo de otro. Detalle en `.planning/phases/223-la-funci-n-de-compartir-y-sus-piezas-por-canal/223-CONTEXT.md`.
+Heredado del discuss de la 223 (2026-12-09), a resolver en el discuss de esta fase: el invitado puede escribir el código a mano en la app; qué responde el staff a quien escribe a la cuenta de Instagram de la sede con un código; botones de descarga de la app en la página de llegada; los códigos NOMBRE-APELLIDO se pueden adivinar y gastan el cupo de otro. Heredado de la planificación de la 223 (2026-12-09): la vista previa del link al pegarlo en WhatsApp (D-32, ex criterio 3 de la 223), que necesita una página con metatags por link porque hoy `app.eltemplo.org` no muestra imagen en ningún link. Detalle en `.planning/phases/223-la-funci-n-de-compartir-y-sus-piezas-por-canal/223-CONTEXT.md`.
 
 **Plans:** sin planificar
 
