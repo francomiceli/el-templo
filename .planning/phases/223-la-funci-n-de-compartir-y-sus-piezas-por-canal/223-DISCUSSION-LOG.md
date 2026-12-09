@@ -185,6 +185,20 @@ No se preguntó qué áreas discutir: la lista y el orden venían de `.planning/
 
 ---
 
+## Aura: cuánto suma cada pieza (revisión)
+
+Claude había anotado +2 para todas las piezas. Franco: "no, revisemos esto".
+
+| Option | Description | Selected |
+| --- | --- | --- |
+| +2 semana y mes, el resto en su fase | El año, los logros y la invitación simple se deciden en las fases 225 y 226 | ✓ |
+| Escala según el tamaño de la pieza | Semana +2, mes +5, año +10, logro +2, invitación simple nada | |
+| +2 solo semana y mes, nada más | El resto no suma nunca | |
+
+**User's choice:** +2 semana y mes, el resto en su fase.
+
+---
+
 ## Claude's Discretion
 
 - Nombres compuestos en el código, largo máximo, menores con el código actual.

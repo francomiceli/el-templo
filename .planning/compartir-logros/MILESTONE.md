@@ -22,7 +22,7 @@ Sumadas en el discuss de la 223 (2026-12-09):
 - Se suma la fase 227, "Mi semana en El Templo" y "Mi mes en El Templo": resumen de sesiones, minutos entrenados, ejercicios más realizados y zonas entrenadas, con una foto propia y los datos encima, al estilo de Strava.
 - Ese resumen aparece a pantalla completa al abrir la app, para incentivar el uso, y además vive en un lugar fijo (Franco sugirió alguna parte de Ágora).
 - Compartirlo suma Aura, una sola vez por cada semana o mes compartido.
-- Compartir suma +2 de Aura en todas las piezas, una vez por pieza, con un ícono tipo pickup.
+- Compartir puede sumar Aura en cualquier pieza, una vez por pieza, con un ícono tipo pickup. Fijado: +2 la semana y +2 el mes. El resumen del año, los logros y la invitación simple se deciden en su fase.
 - El código de invitación pasa a ser NOMBRE-APELLIDO, con -2, -3 si se repite, y mostrarlo en la imagen es opcional.
 - En la historia de Instagram todo pasa por la cuenta de la sede (@eltemplomdp, @eltemplobcn); en WhatsApp, por el link. Un solo camino por canal, para no cargar la pieza.
 - Los menores de 18 no tienen piezas para compartir.
@@ -98,6 +98,7 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 - Qué pasa con alumnos de Wellhub, con pausa o que cambiaron de sede.
 - A quiénes se les manda primero como ensayo y cómo se avisa el estreno.
 - Nombre del resumen.
+- Cuánta Aura suma compartirlo (la semana y el mes suman +2).
 
 ### 226 — Logros para compartir en cualquier momento
 
@@ -105,6 +106,7 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 - Qué pasa con lo ya ganado por los alumnos antiguos.
 - Si el centro de logros reemplaza la barra de nombre, antigüedad y Aura.
 - Nombres de los logros.
+- Cuánta Aura suma compartir un logro, y si la invitación simple suma algo.
 
 ### 227 — Mi semana y Mi mes en El Templo
 

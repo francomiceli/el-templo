@@ -73,9 +73,9 @@ No entra: qué datos lleva cada pieza y cuándo aparece (fases 225, 226, 227), n
 
 ### Aura por compartir
 
-- **D-22:** Compartir suma Aura en todas las piezas, una sola vez por pieza: cada semana, cada mes, el resumen del año, cada logro. La invitación simple, una vez por mes.
-- **D-23:** Suma +2 de Aura. Franco dijo "el +2 de aura por compartir". Lectura de Claude: vale para todas las piezas mientras el discuss de una pieza no diga otra cosa.
-- **D-24:** El +2 se muestra con un ícono tipo "pickup" de videojuego. Referencia: sketches 045 y 046 (aura-pickup) y fase 220.1.
+- **D-22:** Esta fase construye el mecanismo: una pieza puede sumar Aura al compartirla, una sola vez por pieza, con un monto propio de cada tipo de pieza. No hay un monto único para todas.
+- **D-23:** Montos fijados por Franco: +2 por compartir la semana y +2 por compartir el mes. Cuánto suman el resumen del año y los logros, y si la invitación simple suma algo, se decide en el discuss de cada una (fases 225 y 226). Franco corrigió la lectura inicial de Claude, que aplicaba +2 a todas las piezas. Referencia de escala (`el-templo-api/src/modules/aura/amounts.ts`): una sesión da 5, un regalo recibido da 2.
+- **D-24:** El Aura por compartir se muestra con un ícono tipo "pickup" de videojuego. Referencia: sketches 045 y 046 (aura-pickup) y fase 220.1.
 - **D-25:** El Aura se acredita cuando el alumno toca el botón de un canal, porque Instagram y WhatsApp no avisan si se publicó. Se acepta que alguien toque y cancele.
 
 ### Código de invitación
