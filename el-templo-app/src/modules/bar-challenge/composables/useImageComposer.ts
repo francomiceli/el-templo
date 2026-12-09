@@ -1,3 +1,10 @@
+import {
+  canvasToJpegBlob,
+  drawCover,
+  ensureFonts,
+  loadImage,
+  toImageSrc,
+} from 'src/utils/canvas-compose'
 import { createLogger } from 'src/utils/logger'
 
 const logger = createLogger('image-composer')
@@ -25,28 +32,12 @@ export interface ComposeOptions {
 export function useImageComposer() {
   const TARGET_WIDTH = 1080
   const TARGET_HEIGHT = 1920
-  const EXPORT_MIME = 'image/jpeg'
   const EXPORT_QUALITY = 0.85
 
   // Assets servidos desde `public/desafio-aura/` (paths runtime).
   const LOGO_TEMPLO = '/desafio-aura/el-templo.png'
   const LOGO_CALAMAR = '/desafio-aura/calamar-loco-blanco.png'
   const LOGO_AURA = '/desafio-aura/aura-club-blanco.png'
-
-  function loadImage(src: string): Promise<HTMLImageElement> {
-    return new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error(`No se pudo cargar la imagen: ${src.slice(0, 64)}`))
-      img.crossOrigin = 'anonymous'
-      img.src = src
-    })
-  }
-
-  function normalizeBase64(input: string): string {
-    if (input.startsWith('data:')) return input
-    return `data:image/jpeg;base64,${input}`
-  }
 
   async function composeWithFrame(photoBase64: string, options: ComposeOptions): Promise<Blob> {
     try {
@@ -58,14 +49,9 @@ export function useImageComposer() {
       if (!ctx) throw new Error('Canvas 2D no disponible')
 
       // 1. Foto (cover-centered)
-      const photoSrc = normalizeBase64(photoBase64)
+      const photoSrc = toImageSrc(photoBase64)
       const photo: HTMLImageElement = await loadImage(photoSrc)
-      const scale = Math.max(TARGET_WIDTH / photo.width, TARGET_HEIGHT / photo.height)
-      const drawWidth = photo.width * scale
-      const drawHeight = photo.height * scale
-      const dx = (TARGET_WIDTH - drawWidth) / 2
-      const dy = (TARGET_HEIGHT - drawHeight) / 2
-      ctx.drawImage(photo, dx, dy, drawWidth, drawHeight)
+      drawCover(ctx, photo, TARGET_WIDTH, TARGET_HEIGHT)
 
       // 2. Gradientes para legibilidad (más cortos que la versión anterior)
       const TOP_GRADIENT_H = 240
@@ -96,12 +82,7 @@ export function useImageComposer() {
       // 3. Título arriba — 2 líneas cuando completó, 1 línea si no
       // Esperar a que la fuente esté disponible — sin esto el canvas usa el
       // fallback genérico del SO (Times en muchos browsers) y queda feo.
-      try {
-        await document.fonts.load('700 72px Montserrat')
-      } catch {
-        // Si la API de fonts no está disponible o falla, seguimos con el
-        // fallback definido en font-family.
-      }
+      await ensureFonts(['700 72px Montserrat'])
 
       ctx.fillStyle = '#f0e6d6'
       ctx.font = '700 72px Montserrat, sans-serif'
@@ -165,16 +146,7 @@ export function useImageComposer() {
         x += d.w + gap
       }
 
-      return await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(
-          (blob) => {
-            if (blob) resolve(blob)
-            else reject(new Error('canvas.toBlob devolvió null'))
-          },
-          EXPORT_MIME,
-          EXPORT_QUALITY,
-        )
-      })
+      return await canvasToJpegBlob(canvas, EXPORT_QUALITY)
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err)
       logger.error('compose failed', { error: message })
