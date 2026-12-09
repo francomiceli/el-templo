@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 055 · La pieza en una historia</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Geologica:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 22px 12px 60px; background: #e4ddd2; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  h1 { margin: 0 0 4px; font: 700 16px system-ui; text-align: center; }
+  p.lead { margin: 0 auto 16px; max-width: 820px; font: 13px/1.5 system-ui; color: #5f584d; text-align: center; }
+  .ctl { display: flex; justify-content: center; gap: 6px 18px; margin: 0 auto 22px; max-width: 1100px; font: 12.5px system-ui; color: #6b6459; align-items: center; flex-wrap: wrap; }
+  .ctl .grp { display: flex; align-items: center; gap: 5px; }
+  .ctl button { border: 1px solid #cfc4b3; background: #faf7f2; border-radius: 6px; padding: 4px 10px; font: 12px system-ui; cursor: pointer; }
+  .ctl button.on { background: #3d3732; color: #fff; border-color: #3d3732; }
+  .stage { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; }
+  .col { width: 384px; }
+  .col h3 { margin: 0 0 4px; font: 700 14px system-ui; text-align: center; }
+  .col small { display: block; margin: 0 auto 10px; font: 12px/1.4 system-ui; color: #6b6459; text-align: center; min-height: 34px; }
+  .phone { width: 384px; padding: 12px; border-radius: 40px; background: #16130f; box-shadow: 0 18px 40px rgba(40, 28, 16, .35); }
+  .story { position: relative; width: 360px; height: 640px; border-radius: 28px; overflow: hidden; background: #111; isolation: isolate; }
+  .story img { display: block; }
+
+  /* ── Marco de Instagram (no es parte de la pieza) ── */
+  .ig { position: absolute; inset: 0; z-index: 20; pointer-events: none; font-family: system-ui, sans-serif; color: #fff; }
+  .ig::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 84px; background: linear-gradient(180deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, 0)); }
+  .ig::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: linear-gradient(0deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, 0)); }
+  .ig .bars { position: absolute; top: 10px; left: 8px; right: 8px; display: flex; gap: 3px; z-index: 1; }
+  .ig .bars i { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .42); }
+  .ig .bars i.on { background: #fff; }
+  .ig .who { position: absolute; top: 22px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; z-index: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+  .ig .who .av { width: 30px; height: 30px; border-radius: 50%; background: #c9a98a; display: grid; place-items: center; font: 700 12px system-ui; color: #3d3732; text-shadow: none; }
+  .ig .who b { font-weight: 600; }
+  .ig .who span { opacity: .8; }
+  .ig .who .x { margin-left: auto; font-size: 24px; font-weight: 300; }
+  .ig .reply { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; align-items: center; gap: 14px; z-index: 1; }
+  .ig .reply .in { flex: 1; height: 42px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 22px; padding: 0 16px; display: flex; align-items: center; font-size: 13.5px; }
+  .ig .reply svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; }
+  .tag { position: absolute; z-index: 15; padding: 5px 10px 6px; border-radius: 8px; background: #fff; font: 800 15px system-ui; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); transform: rotate(-5deg); }
+  .tag span { background: linear-gradient(90deg, #f58529, #dd2a7b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ═════════ A · El frontón ═════════ */
+  .vA .ph { position: absolute; inset: 0; background-size: cover; }
+  .vA .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(20, 14, 10, .6) 100%); }
+  .vA .marmol { position: absolute; inset: 0; background: radial-gradient(120% 70% at 30% 10%, #fbf7f0 0, #efe7da 55%, #e1d5c3 100%); }
+  .vA .marmol .figw { position: absolute; top: 80px; left: 0; right: 0; display: grid; place-items: center; }
+  .vA .marmol .ruina { position: absolute; left: 0; right: 0; top: 0; height: 420px; background-size: cover; background-position: 30% 40%; filter: sepia(.5) saturate(.6) contrast(.95); opacity: .5; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+  .vA .temple { position: absolute; left: 18px; right: 18px; bottom: 92px; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .45)); }
+  .vA.nofoto .temple { filter: drop-shadow(0 8px 16px rgba(90, 60, 30, .28)); }
+  .vA .fronton { height: 44px; margin: 0 8px; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, #fdfaf4, #e8decd); display: grid; place-items: end center; padding-bottom: 6px; }
+  .vA .fronton img { height: 21px; opacity: .92; }
+  .vA .cornisa { height: 6px; background: linear-gradient(180deg, #fbf7f0, #d6c9b4); border-radius: 1px; }
+  .vA .friso { margin: 0 6px; padding: 9px 4px 8px; background: #f2ede5; text-align: center; font: 700 12px 'Cinzel', serif; letter-spacing: .15em; color: #3d3732; text-shadow: 0 1px 0 #fff; border-bottom: 2px solid #cdbfa9; }
+  .vA .cella { margin: 0 10px; display: flex; background: linear-gradient(180deg, #dfd2be, #ebe2d3 40%); }
+  .vA .fuste { flex: 0 0 11px; background: repeating-linear-gradient(90deg, #fbf7f0 0 2px, #cdbfa9 2px 3px, #f3ece0 3px 5px, #cdbfa9 5px 6px); border-top: 5px solid #f7f1e7; box-shadow: 0 -1px 0 #c5b69e inset; }
+  .vA .st { flex: 1; padding: 13px 2px 11px; text-align: center; }
+  .vA .st b { display: block; font: 700 30px/1 'Cinzel', serif; color: #3d3732; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+  .vA .st span { display: block; margin-top: 5px; font: 800 8.5px 'Montserrat', sans-serif; letter-spacing: .14em; color: #7e6a55; }
+  .vA .st.wide b { font-size: 44px; }
+  .vA .zocalo { margin: 0 6px; padding: 8px 10px 9px; background: #f2ede5; border-top: 2px solid #cdbfa9; text-align: center; }
+  .vA .zocalo i { display: block; font: 800 8.5px 'Montserrat', sans-serif; font-style: normal; letter-spacing: .16em; color: #96593a; }
+  .vA .zocalo p { margin: 4px 0 0; font: 500 11.5px/1.35 'Geologica', sans-serif; color: #3d3732; }
+  .vA .grada { margin: 0 -3px; padding: 9px 12px 10px; background: linear-gradient(180deg, #a5633f, #8a4f31); color: #fbf3e6; text-align: center; font: 400 11px/1.45 'Geologica', sans-serif; border-radius: 0 0 3px 3px; box-shadow: 0 -3px 0 #e2d6c4 inset; }
+  .vA .grada b { font: 800 11.5px 'Montserrat', sans-serif; letter-spacing: .03em; color: #fff; white-space: nowrap; }
+
+  /* ═════════ B · Sobre la foto ═════════ */
+  .vB .ph { position: absolute; inset: 0; background-size: cover; }
+  .vB .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18, 13, 10, .5) 0, rgba(18, 13, 10, 0) 24%, rgba(18, 13, 10, 0) 36%, rgba(18, 13, 10, .8) 68%, rgba(18, 13, 10, .95) 100%); }
+  .vB.nofoto .ph { filter: sepia(.55) saturate(.7) contrast(1.05); }
+  .vB.nofoto .veil { background: linear-gradient(165deg, rgba(150, 89, 58, .84) 0%, rgba(126, 69, 41, .86) 45%, rgba(58, 30, 16, .96) 100%); }
+  .vB .lock { position: absolute; top: 70px; left: 20px; width: 112px; }
+  .vB .data { position: absolute; left: 20px; right: 20px; bottom: 152px; color: #fff; }
+  .vB .kick { font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: .18em; color: #f3c9ae; }
+  .vB .quien { margin-top: 3px; font: 500 11.5px 'Geologica', sans-serif; color: rgba(255, 255, 255, .82); }
+  .vB .big { display: flex; align-items: flex-end; gap: 9px; margin-top: 8px; }
+  .vB .big b { font: 900 118px/.78 'Montserrat', sans-serif; letter-spacing: -.05em; text-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+  .vB .big span { padding-bottom: 4px; font: 800 21px/1.05 'Montserrat', sans-serif; }
+  .vB .row { display: flex; gap: 24px; margin-top: 14px; }
+  .vB .row b { font: 900 30px/1 'Montserrat', sans-serif; letter-spacing: -.02em; }
+  .vB .row span { margin-left: 4px; font: 700 12px 'Montserrat', sans-serif; color: rgba(255, 255, 255, .85); }
+  .vB .ex { margin-top: 12px; font: 500 12px/1.4 'Geologica', sans-serif; color: rgba(255, 255, 255, .92); }
+  .vB .ex i { display: block; margin-bottom: 2px; font: 800 8.5px 'Montserrat', sans-serif; font-style: normal; letter-spacing: .16em; color: #f3c9ae; }
+  .vB .figw { position: absolute; right: 22px; bottom: 214px; opacity: .95; }
+  .vB .cta { position: absolute; left: 20px; right: 20px; bottom: 90px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .38); font: 400 11px/1.5 'Geologica', sans-serif; color: #fff; }
+  .vB .cta b { font: 800 11.5px 'Montserrat', sans-serif; letter-spacing: .03em; color: #f3c9ae; white-space: nowrap; }
+
+  /* ═════════ C · El arco ═════════ */
+  .vC .papel { position: absolute; inset: 0; background: radial-gradient(90% 60% at 80% 0%, #fbf8f2 0, #f2ede5 60%, #ebe3d6 100%); }
+  .vC .marca { position: absolute; top: 70px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 7px; font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: .24em; color: #3d3732; }
+  .vC .marca img { height: 19px; }
+  .vC .tit { position: absolute; top: 97px; left: 0; right: 0; text-align: center; }
+  .vC .tit i { display: block; font: 800 8.5px 'Montserrat', sans-serif; font-style: normal; letter-spacing: .2em; color: #96593a; }
+  .vC .tit h2 { margin: 4px 0 0; font: italic 600 33px/.95 'Cormorant Garamond', serif; color: #3d3732; }
+  .vC .arco { position: absolute; top: 186px; left: 86px; width: 188px; height: 188px; border-radius: 94px 94px 4px 4px; background-size: cover; background-color: #e5d9c8; box-shadow: 0 10px 22px rgba(90, 60, 30, .22); display: grid; place-items: end center; }
+  .vC .arco::before { content: ''; position: absolute; inset: -8px -8px -8px -8px; border: 1px solid #b8876b; border-radius: 102px 102px 6px 6px; }
+  .vC .arco::after { content: ''; position: absolute; left: -16px; right: -16px; bottom: -14px; height: 6px; background: #d9cfc1; border-radius: 1px; }
+  .vC.nofoto .arco { background-image: linear-gradient(180deg, #efe6d8, #e0d3bf) !important; place-items: center; padding-top: 10px; }
+  .vC .sello { position: absolute; top: 316px; left: 232px; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b6714b, #8a4f31); color: #fbf3e6; display: grid; place-content: center; text-align: center; transform: rotate(-9deg); box-shadow: 0 0 0 3px #f2ede5, 0 0 0 4px #b8876b, 0 8px 16px rgba(90, 50, 25, .35); }
+  .vC .sello::before { content: ''; position: absolute; inset: 5px; border: 1px dashed rgba(251, 243, 230, .55); border-radius: 50%; }
+  .vC .sello b { font: 700 36px/.85 'Cormorant Garamond', serif; }
+  .vC .sello span { margin-top: 3px; font: 800 7.5px/1.15 'Montserrat', sans-serif; letter-spacing: .14em; }
+  .vC .fila { position: absolute; top: 404px; left: 30px; right: 30px; display: flex; align-items: flex-start; gap: 16px; }
+  .vC .fila .n { flex: 0 0 auto; text-align: left; }
+  .vC .fila .n b { display: block; font: 600 32px/.9 'Cormorant Garamond', serif; color: #3d3732; }
+  .vC .fila .n span, .vC .fila .l i { display: block; margin-top: 3px; font: 800 8px 'Montserrat', sans-serif; font-style: normal; letter-spacing: .16em; color: #96593a; }
+  .vC .fila .l { flex: 1; padding-left: 16px; border-left: 1px solid #d0c3ae; }
+  .vC .fila .l i { margin-top: 0; }
+  .vC .fila .l p { margin: 3px 0 0; font: italic 500 15px/1.15 'Cormorant Garamond', serif; color: #3d3732; }
+  .vC .solo { position: absolute; top: 410px; left: 40px; right: 40px; text-align: center; font: italic 500 17px/1.2 'Cormorant Garamond', serif; color: #3d3732; }
+  .vC .ticket { position: absolute; left: 22px; right: 22px; bottom: 90px; padding: 9px 14px 10px; background: #fbf8f2; border: 1px solid #d0c3ae; border-radius: 6px; text-align: center; font: 400 10.5px/1.45 'Geologica', sans-serif; color: #4a4239; }
+  .vC .ticket::before, .vC .ticket::after { content: ''; position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #efe8dc; border: 1px solid #d0c3ae; }
+  .vC .ticket::before { left: -7px; clip-path: inset(0 0 0 50%); }
+  .vC .ticket::after { right: -7px; clip-path: inset(0 50% 0 0); }
+  .vC .ticket b.cod { display: block; margin: 1px 0 2px; font: 800 17px 'Montserrat', sans-serif; letter-spacing: .1em; color: #96593a; }
+  .vC .ticket b { font-weight: 700; color: #3d3732; white-space: nowrap; }
+
+  /* ── WhatsApp ── */
+  .wa { position: absolute; inset: 0; background: #efeae2; font-family: system-ui, sans-serif; }
+  .wa .top { height: 62px; padding: 22px 12px 0; background: #008069; color: #fff; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+  .wa .top .av { width: 32px; height: 32px; border-radius: 50%; background: #cfd8dc; }
+  .wa .bub { position: absolute; right: 10px; top: 84px; width: 292px; padding: 4px; border-radius: 10px 0 10px 10px; background: #d9fdd3; box-shadow: 0 1px 1px rgba(0, 0, 0, .12); }
+  .wa .card { border-radius: 7px; overflow: hidden; background: #c8efc1; }
+  .wa .card .img { position: relative; width: 284px; height: 149px; overflow: hidden; isolation: isolate; }
+  .wa .card h4 { margin: 7px 9px 0; font: 600 13.5px/1.25 system-ui; color: #111b21; }
+  .wa .card p { margin: 2px 9px 0; font: 12.5px/1.3 system-ui; color: #54656f; }
+  .wa .card u { display: block; margin: 3px 9px 8px; font: 11.5px system-ui; color: #54656f; text-decoration: none; }
+  .wa .msg { margin: 6px 6px 2px; font: 14px/1.35 system-ui; color: #111b21; }
+  .wa .msg a { color: #027eb5; }
+  .wa .hora { margin: 0 6px 2px; text-align: right; font: 11px system-ui; color: #667781; }
+  .wa .in { position: absolute; left: 8px; right: 8px; bottom: 12px; height: 44px; border-radius: 24px; background: #fff; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: #8696a0; }
+  /* imagen de la vista previa, por dirección */
+  .wA { background: radial-gradient(120% 90% at 20% 0, #fbf7f0, #e6dccb); }
+  .wA .fr { position: absolute; left: 18px; top: 14px; width: 248px; }
+  .wA .fronton { height: 20px; margin: 0 6px; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, #fff, #dccfba); }
+  .wA .friso { padding: 5px 0 4px; background: #f7f2ea; border-top: 3px solid #d6c9b4; border-bottom: 1px solid #cdbfa9; text-align: center; font: 700 8.5px 'Cinzel', serif; letter-spacing: .14em; color: #3d3732; }
+  .wA .cella { display: flex; margin: 0 4px; background: #e6dbc9; }
+  .wA .fuste { flex: 0 0 7px; background: repeating-linear-gradient(90deg, #fbf7f0 0 2px, #cdbfa9 2px 3px); }
+  .wA .st { flex: 1; padding: 7px 0 6px; text-align: center; }
+  .wA .st b { display: block; font: 700 21px/1 'Cinzel', serif; color: #3d3732; }
+  .wA .st span { display: block; margin-top: 3px; font: 800 6px 'Montserrat', sans-serif; letter-spacing: .12em; color: #7e6a55; }
+  .wA .grada { margin: 0 -4px; padding: 5px 0 6px; background: #96593a; color: #fbf3e6; text-align: center; font: 600 8.5px 'Geologica', sans-serif; letter-spacing: .02em; }
+  .wB .ph { position: absolute; inset: 0; background-size: cover; background-position: 22% 38%; filter: sepia(.55) saturate(.7); z-index: -2; }
+  .wB .veil { position: absolute; inset: 0; z-index: -1; background: linear-gradient(120deg, rgba(126, 69, 41, .9), rgba(58, 30, 16, .95)); }
+  .wB .in2 { position: absolute; left: 16px; top: 16px; right: 16px; color: #fff; }
+  .wB .kick { font: 800 7.5px 'Montserrat', sans-serif; letter-spacing: .18em; color: #f3c9ae; }
+  .wB .big { display: flex; align-items: flex-end; gap: 6px; margin-top: 5px; }
+  .wB .big b { font: 900 70px/.78 'Montserrat', sans-serif; letter-spacing: -.05em; }
+  .wB .big span { padding-bottom: 2px; font: 800 13px/1.05 'Montserrat', sans-serif; }
+  .wB .row { display: flex; gap: 12px; margin-top: 9px; font: 600 8.5px 'Montserrat', sans-serif; }
+  .wB .row b { font: 800 13px 'Montserrat', sans-serif; margin-right: 2px; }
+  .wB .lock { position: absolute; right: 14px; bottom: 12px; width: 70px; }
+  .wC { background: radial-gradient(90% 80% at 85% 0, #fbf8f2, #ece4d7); }
+  .wC .arco { position: absolute; left: 22px; top: 18px; width: 92px; height: 114px; border-radius: 46px 46px 2px 2px; background: linear-gradient(180deg, #efe6d8, #dccfba); display: grid; place-items: center; padding-top: 6px; }
+  .wC .arco::before { content: ''; position: absolute; inset: -5px; border: 1px solid #b8876b; border-radius: 51px 51px 4px 4px; }
+  .wC .tx { position: absolute; left: 138px; top: 26px; right: 12px; }
+  .wC .tx i { display: block; font: 800 6.5px 'Montserrat', sans-serif; font-style: normal; letter-spacing: .2em; color: #96593a; }
+  .wC .tx h2 { margin: 3px 0 0; font: italic 600 25px/.95 'Cormorant Garamond', serif; color: #3d3732; }
+  .wC .tx p { display: flex; gap: 10px; align-items: baseline; margin: 9px 0 0; font: 800 6px 'Montserrat', sans-serif; letter-spacing: .14em; color: #96593a; }
+  .wC .tx p b { font: 600 17px/1 'Cormorant Garamond', serif; letter-spacing: 0; color: #3d3732; margin-right: 3px; }
+  .wC .sello { position: absolute; left: 92px; top: 92px; width: 44px; height: 44px; border-radius: 50%; background: #96593a; color: #fbf3e6; display: grid; place-content: center; text-align: center; transform: rotate(-9deg); box-shadow: 0 0 0 2px #f2ede5, 0 0 0 3px #b8876b; font: 700 20px/.85 'Cormorant Garamond', serif; }
+  .wC .sello span { font: 800 4.5px 'Montserrat', sans-serif; letter-spacing: .12em; }
+</style>
+</head>
+<body>
+<h1>Sketch 055 · La pieza en una historia</h1>
+<p class="lead">La misma pieza en tres direcciones de arte, vista dentro del marco real de una historia de Instagram (el nombre de arriba y la barra de respuesta de abajo los pone Instagram, no son parte de la imagen). Probá cada foto, sin foto, sin código, la otra pieza y cómo queda la vista previa en WhatsApp. Los números son de ejemplo.</p>
+<div class="ctl" id="ctl"></div>
+<div class="stage" id="stage"></div>
+
+<script src="../054-lo-nuevo-222-y-222-1/figura-frente.js"></script>
+<script>
+const WEB = '../../../el-templo-web/public/images/photos/'
+const APP = '../../../el-templo-app/public/'
+const FOTOS = {
+  1: { src: WEB + 'nivel-sigma.webp', pos: { A: '30% 0%', B: '30% 10%', C: '22% 20%' } },
+  2: { src: WEB + 'nivel-alfa.webp', pos: { A: '50% 0%', B: '50% 10%', C: '48% 30%' } },
+  3: { src: WEB + 'ignacio-bordon.webp', pos: { A: '50% 0%', B: '50% 15%', C: '50% 35%' } },
+}
+const SOUNION = '../049-olimpo-foto-de-fondo/assets/sounion.webp'
+const LOGO = APP + 'logo.webp'
+const LOCKUP = APP + 'desafio-aura/el-templo.png'
+const D = { nombre: 'Franco', periodo: '30 nov – 6 dic', sesiones: 4, minutos: 235, zonas: 4, zonasTxt: 'Hombros · Pecho · Brazos · Core', ejercicios: 'Dominadas · Fondos · Sentadilla búlgara', codigo: 'FRANCO-MICELI', cuenta: '@eltemplomdp', accesos: 3 }
+const LIT = new Set(['deltoids', 'chest', 'biceps', 'abs', 'forearm'])
+
+const S = { pieza: 'semana', foto: '1', cod: '1', tag: '0', vista: 'ig', marco: '1' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v) S[k] = v })
+
+const CTL = [
+  ['pieza', 'Pieza', [['semana', 'Mi semana'], ['invitacion', 'Invitación simple']]],
+  ['foto', 'Foto', [['1', 'Foto 1'], ['2', 'Foto 2'], ['3', 'Foto 3'], ['0', 'Sin foto']]],
+  ['cod', 'Código', [['1', 'Se muestra'], ['0', 'Oculto']]],
+  ['tag', 'Etiqueta del alumno', [['0', 'Sin'], ['1', 'Con']]],
+  ['vista', 'Canal', [['ig', 'Historia de Instagram'], ['wa', 'WhatsApp']]],
+  ['marco', 'Marco de Instagram', [['1', 'Sí'], ['0', 'No']]],
+]
+function drawCtl() {
+  document.getElementById('ctl').innerHTML = CTL.map(([k, label, opts]) =>
+    `<div class="grp"><span>${label}:</span>${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('')
+}
+document.getElementById('ctl').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  S[b.dataset.k] = b.dataset.v
+  history.replaceState(null, '', '#' + Object.entries(S).map(([k, v]) => k + '=' + v).join('&'))
+  draw()
+})
+
+/* Silueta real de la app (anatomia.json, frente). estilo: piedra | fantasma | linea */
+function fig(h, estilo) {
+  const F = window.FIGURA_FRENTE
+  const NON = new Set(['hair', 'head', 'neck', 'hands', 'feet', 'ankles', 'knees'])
+  const P = {
+    piedra: { base: '#f6f0e6', line: '#b9a98f', mu: '#e9dfcf', lit: '#a5633f' },
+    fantasma: { base: 'rgba(255,255,255,.10)', line: 'rgba(255,255,255,.55)', mu: 'rgba(255,255,255,.14)', lit: '#e9a27c' },
+    linea: { base: '#f7f1e6', line: '#a8957c', mu: '#ece2d2', lit: '#96593a' },
+  }[estilo]
+  const groups = F.groups.map((g) => {
+    const fill = NON.has(g.slug) ? P.base : LIT.has(g.slug) ? P.lit : P.mu
+    return g.p.map((d) => `<path d="${d}" fill="${fill}" stroke="${P.line}" stroke-width=".7"/>`).join('')
+  }).join('')
+  return `<svg class="fig" height="${h}" style="overflow:visible"><g><path d="${F.outline}" fill="${P.base}" stroke="${P.line}" stroke-width="1.4"/>${groups}</g></svg>`
+}
+function fitFigs() {
+  document.querySelectorAll('svg.fig').forEach((svg) => {
+    const bb = svg.querySelector('g').getBBox(), h = +svg.getAttribute('height')
+    svg.setAttribute('viewBox', `${bb.x - 2} ${bb.y - 2} ${bb.width + 4} ${bb.height + 4}`)
+    svg.setAttribute('width', Math.round(h * (bb.width + 4) / (bb.height + 4)))
+  })
+}
+
+const sem = () => S.pieza === 'semana'
+function cta(corto) {
+  const fin = corto ? '' : ` para tener ${D.accesos} sesiones gratis de prueba`
+  return S.cod === '1'
+    ? `Usá el código <b>${D.codigo}</b> en la app o envialo a <b>${D.cuenta}</b>${fin}`
+    : `Escribile a <b>${D.cuenta}</b>${fin || ' y vení a probar'}`
+}
+function ig(tagStyle) {
+  if (S.marco !== '1') return ''
+  return `${S.tag === '1' ? `<div class="tag" style="${tagStyle}"><span>${D.cuenta.toUpperCase()}</span></div>` : ''}
+  <div class="ig"><div class="bars"><i class="on"></i><i></i><i></i></div>
+    <div class="who"><div class="av">FM</div><b>franco.miceli</b><span>3 h</span><span class="x">×</span></div>
+    <div class="reply"><div class="in">Enviar mensaje</div>
+      <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></div></div>`
+}
+
+function pieceA() {
+  const f = FOTOS[S.foto]
+  const fondo = f
+    ? `<div class="ph" style="background-image:url(${f.src});background-position:${f.pos.A}"></div><div class="shade"></div>`
+    : `<div class="marmol">${sem() ? `<div class="figw">${fig(212, 'piedra')}</div>` : `<div class="ruina" style="background-image:url(${SOUNION})"></div>`}</div>`
+  const cella = sem()
+    ? `<i class="fuste"></i><div class="st"><b>${D.sesiones}</b><span>SESIONES</span></div><i class="fuste"></i><div class="st"><b>${D.minutos}</b><span>MINUTOS</span></div><i class="fuste"></i><div class="st"><b>${D.zonas}</b><span>ZONAS</span></div><i class="fuste"></i>`
+    : `<i class="fuste"></i><i class="fuste" style="margin-left:14px"></i><div class="st wide"><b>${D.accesos}</b><span>SESIONES GRATIS DE PRUEBA</span></div><i class="fuste" style="margin-right:14px"></i><i class="fuste"></i>`
+  return `<div class="story vA ${f ? '' : 'nofoto'}">${fondo}
+    <div class="temple">
+      <div class="fronton"><img src="${LOGO}" alt=""></div><div class="cornisa"></div>
+      <div class="friso">${sem() ? 'MI SEMANA EN EL TEMPLO' : 'TE INVITO A EL TEMPLO'}</div>
+      <div class="cella">${cella}</div>
+      <div class="zocalo">${sem() ? `<i>${D.nombre.toUpperCase()} · ${D.periodo.toUpperCase()}</i><p>${D.ejercicios}</p>` : `<i>${D.nombre.toUpperCase()} TE INVITA A ENTRENAR</i>`}</div>
+      <div class="grada">${cta(!sem())}</div>
+    </div>${ig('top:96px;right:18px')}</div>`
+}
+function pieceB() {
+  const f = FOTOS[S.foto]
+  const bg = f ? `background-image:url(${f.src});background-position:${f.pos.B}` : `background-image:url(${SOUNION});background-position:22% 38%`
+  const data = sem()
+    ? `<div class="kick">MI SEMANA EN EL TEMPLO</div><div class="quien">${D.nombre} · ${D.periodo}</div>
+       <div class="big"><b>${D.sesiones}</b><span>sesiones</span></div>
+       <div class="row"><div><b>${D.minutos}</b><span>min</span></div><div><b>${D.zonas}</b><span>zonas</span></div></div>
+       <div class="ex"><i>LO QUE MÁS HICE</i>${D.ejercicios}</div>`
+    : `<div class="kick">TE INVITO A EL TEMPLO</div><div class="quien">${D.nombre}</div>
+       <div class="big"><b>${D.accesos}</b><span>sesiones<br>gratis<br>de prueba</span></div>`
+  return `<div class="story vB ${f ? '' : 'nofoto'}"><div class="ph" style="${bg}"></div><div class="veil"></div>
+    <img class="lock" src="${LOCKUP}" alt="El Templo">
+    ${sem() && !f ? `<div class="figw">${fig(118, 'fantasma')}</div>` : ''}
+    <div class="data">${data}</div>
+    <div class="cta">${cta(!sem())}</div>${ig('top:118px;right:20px')}</div>`
+}
+function pieceC() {
+  const f = FOTOS[S.foto]
+  const arco = f
+    ? `<div class="arco" style="background-image:url(${f.src});background-position:${f.pos.C}"></div>`
+    : `<div class="arco">${sem() ? fig(168, 'linea') : `<img src="${LOGO}" style="height:104px">`}</div>`
+  const abajo = sem()
+    ? `<div class="fila"><div class="n"><b>${D.minutos}</b><span>MINUTOS</span></div><div class="n"><b>${D.zonas}</b><span>ZONAS</span></div><div class="l"><i>LO QUE MÁS HICE</i><p>${D.ejercicios.replaceAll(' · ', ', ')}</p></div></div>`
+    : `<div class="solo">${D.nombre} te invita a entrenar en El Templo</div>`
+  const ticket = S.cod === '1'
+    ? `Usá el código <b class="cod">${D.codigo}</b> en la app o envialo a <b>${D.cuenta}</b>${sem() ? ` para tener ${D.accesos} sesiones gratis de prueba` : ''}`
+    : `Escribile a <b>${D.cuenta}</b>${sem() ? ` para tener ${D.accesos} sesiones gratis de prueba` : ' y vení a probar'}`
+  return `<div class="story vC ${f ? '' : 'nofoto'}"><div class="papel"></div>
+    <div class="marca"><img src="${LOGO}" alt="">EL TEMPLO</div>
+    <div class="tit"><i>${D.nombre.toUpperCase()}${sem() ? ' · ' + D.periodo.toUpperCase() : ''}</i><h2>${sem() ? 'Mi semana<br>en El Templo' : 'Te invito<br>a El Templo'}</h2></div>
+    ${arco}
+    <div class="sello"><b>${sem() ? D.sesiones : D.accesos}</b><span>${sem() ? 'SESIONES' : 'SESIONES<br>GRATIS'}</span></div>
+    ${abajo}
+    <div class="ticket">${ticket}</div>${ig('top:196px;left:20px')}</div>`
+}
+
+/* Vista previa del link en WhatsApp: la pieza sin foto, apaisada (1200x630) */
+function waImg(v) {
+  const s = sem()
+  if (v === 'A') return `<div class="img wA"><div class="fr"><div class="fronton"></div>
+    <div class="friso">${s ? 'MI SEMANA EN EL TEMPLO · ' + D.nombre.toUpperCase() : D.nombre.toUpperCase() + ' TE INVITA A EL TEMPLO'}</div>
+    <div class="cella">${s ? `<i class="fuste"></i><div class="st"><b>${D.sesiones}</b><span>SESIONES</span></div><i class="fuste"></i><div class="st"><b>${D.minutos}</b><span>MINUTOS</span></div><i class="fuste"></i><div class="st"><b>${D.zonas}</b><span>ZONAS</span></div><i class="fuste"></i>` : `<i class="fuste"></i><div class="st"><b>${D.accesos}</b><span>SESIONES GRATIS DE PRUEBA</span></div><i class="fuste"></i>`}</div>
+    <div class="grada">${D.accesos} sesiones gratis de prueba con mi invitación</div></div></div>`
+  if (v === 'B') return `<div class="img wB"><div class="ph" style="background-image:url(${SOUNION})"></div><div class="veil"></div>
+    <div class="in2"><div class="kick">${s ? 'MI SEMANA EN EL TEMPLO · ' + D.nombre.toUpperCase() : D.nombre.toUpperCase() + ' TE INVITA A EL TEMPLO'}</div>
+    <div class="big"><b>${s ? D.sesiones : D.accesos}</b><span>${s ? 'sesiones' : 'sesiones gratis<br>de prueba'}</span></div>
+    ${s ? `<div class="row"><span><b>${D.minutos}</b> min</span><span><b>${D.zonas}</b> zonas</span></div>` : ''}</div>
+    <img class="lock" src="${LOCKUP}" alt=""></div>`
+  return `<div class="img wC"><div class="arco">${s ? fig(100, 'linea') : `<img src="${LOGO}" style="height:56px">`}</div>
+    <div class="sello">${s ? D.sesiones : D.accesos}<span>SESIONES</span></div>
+    <div class="tx"><i>${D.nombre.toUpperCase()}${s ? ' · ' + D.periodo.toUpperCase() : ''}</i><h2>${s ? 'Mi semana<br>en El Templo' : 'Te invito<br>a El Templo'}</h2>
+    ${s ? `<p><span><b>${D.minutos}</b>MINUTOS</span><span><b>${D.zonas}</b>ZONAS</span></p>` : `<p><span><b>${D.accesos}</b>SESIONES GRATIS</span></p>`}</div></div>`
+}
+function wa(v) {
+  const s = sem()
+  return `<div class="story"><div class="wa"><div class="top"><span>←</span><div class="av"></div>Juli</div>
+    <div class="bub"><div class="card">${waImg(v)}
+      <h4>${s ? `Mi semana en El Templo · ${D.nombre}` : `${D.nombre} te invita a El Templo`}</h4>
+      <p>${D.accesos} sesiones gratis de prueba con mi invitación</p><u>app.eltemplo.org</u></div>
+      <div class="msg">${s ? 'Mirá mi semana en El Templo. ' : ''}Te invito a probar ${D.accesos} sesiones gratis: <a>https://app.eltemplo.org/invitacion/${D.codigo}</a></div>
+      <div class="hora">19:42 ✓✓</div></div>
+    <div class="in">Mensaje</div></div></div>`
+}
+
+const COLS = [
+  ['A', 'A · El frontón', 'Los datos son un templo de piedra apoyado sobre la foto: frontón, friso, columnas y gradas.', pieceA],
+  ['B', 'B · Sobre la foto ★ elegida', 'La foto manda. Los números van sueltos encima, grandes, sin ningún panel. La más cercana a Strava.', pieceB],
+  ['C', 'C · El arco', 'Una lámina de papel crema: la foto queda enmarcada en un arco, con un sello y la invitación como un ticket.', pieceC],
+]
+function draw() {
+  drawCtl()
+  document.getElementById('stage').innerHTML = COLS.map(([k, t, d, fn]) =>
+    `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${S.vista === 'wa' ? wa(k) : fn()}</div></div>`).join('')
+  fitFigs()
+}
+draw()
+</script>
+</body>
+</html>
