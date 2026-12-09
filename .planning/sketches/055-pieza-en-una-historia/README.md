@@ -37,3 +37,13 @@ Abrir `.planning/sketches/055-pieza-en-una-historia/index.html` en el navegador.
 - Con el código oculto, la línea pasa a "Escribile a @eltemplomdp para tener 3 sesiones gratis de prueba". Ese texto es propuesta de Claude; el de con código es el de Franco.
 - En la variante B la silueta del cuerpo solo aparece sin foto: encima de una foto con una persona se confunde.
 - Fotos: son las de la web de El Templo, como ejemplo de foto del alumno. Silueta: la geometría real de la app.
+
+## Ronda 2 (2026-12-09): qué datos lleva la B
+
+Pedido de Franco al elegir la B: que ocupe menos alto, sin la línea "Franco · 30 nov – 6 dic", con el título "Mi semana de entrenamiento", y saber si sirve para video. Se ve con el botón "Ronda: 2".
+
+- **B1 · Constancia** — sesiones y semanas seguidas. Vale para todos los alumnos, también para quien solo pasa el QR.
+- **B2 · Constancia y cuerpo** — sesiones adelante; abajo, con palabras, las zonas que entrenó y lo que más hizo. Sin minutos.
+- **B3 · Todo** — sesiones, minutos, zonas y ejercicios, más compacto que en la ronda 1.
+
+El botón "Fondo: Video" simula un video de fondo: la B sirve porque no tiene panel, los datos son una capa encima. Investigación de respaldo en `.planning/compartir-logros/RESEARCH-que-datos-lleva-la-pieza.md`.
