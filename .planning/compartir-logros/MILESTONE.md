@@ -124,6 +124,7 @@ Decisiones del discuss:
 - Cuándo cierra la semana y cuándo salta la pantalla; qué pasa con el push del sábado.
 - Desde cuántas sesiones hay resumen, y qué ve quien no llega.
 - El lugar fijo es una tarjeta arriba de todo en Ágora, con la opción semanal y la mensual (decidido por Franco en el discuss de la 223).
+- Decidido por Franco (2026-12-09): la pieza lleva las sesiones y, bajo el rótulo "CON MAYOR INTENSIDAD", las 3 o 4 rutas más trabajadas (máximo 4). El mapa de músculos resalta lo que trabajan esas rutas. Sale de lo que se dio en las sesiones a las que fue el alumno. Falta definir cómo se mide "más trabajada".
 - Si el resumen compartido lo ven otros alumnos dentro de Ágora (idea de Franco, "tal vez").
 
 ## Después del estreno

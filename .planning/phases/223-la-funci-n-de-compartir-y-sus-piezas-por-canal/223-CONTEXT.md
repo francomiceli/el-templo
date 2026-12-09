@@ -210,6 +210,9 @@ Estas decisiones de Franco son posteriores y mandan sobre las de arriba cuando s
 - **Video:** Franco lo quiere. Por el menú del teléfono se comparte un archivo, así que la app tendría que entregar el video ya con los datos encima. Investigar al planificar si es viable; si no, el video queda fuera de esta fase.
 - **Datos de la pieza semanal (fase 227):** en producción casi nadie marca ejercicios (4 de 7.134 sesiones en 4 semanas). Rutas y mapa de músculos salen de lo que se dio en las sesiones a las que fue el alumno. Falta la confirmación de Franco. Ver `.planning/compartir-logros/RESEARCH-que-datos-lleva-la-pieza.md`.
 
+- **D-36 (Franco, 2026-12-09, ajusta D-34):** el rótulo "RUTAS QUE ENTRENÉ" pasa a ser "CON MAYOR INTENSIDAD". Lista las 3 o 4 rutas más trabajadas en la semana o el mes del alumno, nunca más de 4. El mapa de músculos resalta lo que trabajan esas rutas listadas, no otra cosa. La fuente es lo que se dio en las sesiones a las que fue (confirmado: "todo el resto ok"). El cálculo es de la fase 227; en la 223 la pieza solo tiene que poder recibir hasta 4 rutas y sus zonas.
+- **Confirmado por Franco ("todo el resto ok"):** la pantalla arranca sin foto con el botón para sumarla (D-33), los textos propuestos del sketch 056 y D-32.
+
 Referencias: `.planning/sketches/055-pieza-en-una-historia/` y `.planning/sketches/056-pantalla-de-compartir/`.
 
 </post_discuss>
