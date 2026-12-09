@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sketch 056 · La pantalla de compartir</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 22px 12px 60px; background: #e4ddd2; font-family: 'Geologica', system-ui, sans-serif; color: #2c2318; }
+  h1 { margin: 0 0 4px; font: 700 16px system-ui; text-align: center; }
+  p.lead { margin: 0 auto 16px; max-width: 820px; font: 13px/1.5 system-ui; color: #5f584d; text-align: center; }
+  .ctl { display: flex; justify-content: center; gap: 6px 18px; margin: 0 auto 22px; font: 12.5px system-ui; color: #6b6459; align-items: center; flex-wrap: wrap; }
+  .ctl .grp { display: flex; align-items: center; gap: 5px; }
+  .ctl button { border: 1px solid #cfc4b3; background: #faf7f2; border-radius: 6px; padding: 4px 10px; font: 12px system-ui; cursor: pointer; }
+  .ctl button.on { background: #3d3732; color: #fff; border-color: #3d3732; }
+  .stage { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; }
+  .col { width: 384px; }
+  .col h3 { margin: 0 0 4px; font: 700 14px system-ui; text-align: center; }
+  .col small { display: block; margin: 0 auto 10px; font: 12px/1.4 system-ui; color: #6b6459; text-align: center; min-height: 34px; }
+  .phone { width: 384px; padding: 12px; border-radius: 40px; background: #16130f; box-shadow: 0 18px 40px rgba(40, 28, 16, .35); }
+  .scr { position: relative; width: 360px; height: 720px; border-radius: 28px; overflow: hidden; isolation: isolate; }
+  button.b { border: 0; font-family: 'Geologica', sans-serif; cursor: pointer; }
+
+  /* ── La pieza (dirección B del sketch 055, ronda 3), a escala ── */
+  .pzw { position: relative; overflow: hidden; border-radius: calc(16px * var(--k, 1)); width: calc(360px * var(--s)); height: calc(640px * var(--s)); flex: none; }
+  .pz { position: absolute; left: 0; top: 0; width: 360px; height: 640px; transform: scale(var(--s)); transform-origin: 0 0; color: #fff; }
+  .pz .ph { position: absolute; inset: 0; background-size: cover; background-position: 30% 10%; }
+  .pz .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18, 13, 10, .5) 0, rgba(18, 13, 10, 0) 24%, rgba(18, 13, 10, 0) 50%, rgba(18, 13, 10, .82) 76%, rgba(18, 13, 10, .95) 100%); }
+  .pz .lock { position: absolute; top: 70px; left: 20px; width: 112px; }
+  .pz .data { position: absolute; left: 20px; right: 104px; bottom: 150px; }
+  .pz .kick { font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: .18em; color: #f3c9ae; }
+  .pz .big { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+  .pz .big b { font: 900 88px/.78 'Montserrat', sans-serif; letter-spacing: -.05em; }
+  .pz .big span { padding-bottom: 2px; font: 800 19px 'Montserrat', sans-serif; }
+  .pz .ex { margin-top: 9px; font: 500 12px/1.4 'Geologica', sans-serif; }
+  .pz .ex i { display: block; margin-bottom: 2px; font: 800 8.5px 'Montserrat', sans-serif; font-style: normal; letter-spacing: .16em; color: #f3c9ae; }
+  .pz .figw { position: absolute; right: 20px; bottom: 152px; }
+  .pz .cta { position: absolute; left: 20px; right: 20px; bottom: 90px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .38); font: 400 11px/1.5 'Geologica', sans-serif; }
+  .pz .cta b { font: 800 11.5px 'Montserrat', sans-serif; letter-spacing: .03em; color: #f3c9ae; white-space: nowrap; }
+
+  /* ── Pickup de Aura ── */
+  .pk { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 7px; border-radius: 12px; background: radial-gradient(circle at 30% 25%, #f7e3a6, #d4b46a 60%, #b08d45); color: #4a3510; font: 800 12px 'Montserrat', sans-serif; box-shadow: 0 0 0 1px rgba(255, 244, 205, .7) inset, 0 3px 10px rgba(212, 180, 106, .55); animation: flota 1.6s ease-in-out infinite alternate; white-space: nowrap; }
+  .pk::before { content: '✦'; font-size: 11px; }
+  .pk.got { animation: none; background: rgba(212, 180, 106, .2); color: #8a6d2c; box-shadow: none; }
+  .pk.got::before { content: '✓'; }
+  @keyframes flota { from { transform: translateY(1px); } to { transform: translateY(-4px); } }
+
+  /* interruptor */
+  .sw { position: relative; width: 40px; height: 24px; border-radius: 12px; background: #96593a; flex: none; cursor: pointer; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 19px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.off { background: #b9ad9c; } .sw.off::after { left: 3px; }
+  .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ═════════ A · A pantalla completa ═════════ */
+  .vA { background: #14100d; color: #fff; }
+  .vA .bar { position: absolute; top: 0; left: 0; right: 0; height: 54px; padding: 14px 14px 0; display: flex; align-items: center; z-index: 3; font: 700 15px 'Montserrat', sans-serif; }
+  .vA .bar .x { font: 300 26px system-ui; width: 30px; }
+  .vA .bar span { flex: 1; text-align: center; margin-right: 30px; }
+  .vA .mid { position: absolute; top: 58px; left: 0; right: 0; display: grid; place-items: center; }
+  .vA .chips { position: absolute; top: 536px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+  .vA .chip { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); color: #fff; font: 500 12.5px 'Geologica', sans-serif; cursor: pointer; }
+  .vA .chip .ic { width: 17px; height: 17px; }
+  .vA .chip .sw { transform: scale(.72); margin: 0 -6px 0 -2px; }
+  .vA .tray { position: absolute; left: 0; right: 0; bottom: 0; height: 134px; padding: 14px 18px 0; display: flex; justify-content: space-around; background: linear-gradient(180deg, #1f1915, #14100d); border-top: 1px solid rgba(255, 255, 255, .08); }
+  .vA .ch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 96px; background: none; color: #fff; font-size: 11.5px; line-height: 1.2; text-align: center; }
+  .vA .ch u { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; text-decoration: none; background: #2a231e; border: 1px solid rgba(255, 255, 255, .16); }
+  .vA .ch.ig u { background: linear-gradient(45deg, #f58529, #dd2a7b 55%, #8134af); border: 0; }
+  .vA .ch.wa u { background: #1faa59; border: 0; }
+  .vA .ch .pk { position: absolute; top: -12px; right: 2px; font-size: 11px; }
+  .vA .full { position: absolute; left: 0; right: 0; top: 14px; display: grid; place-items: start center; }
+  .vA .splash { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 22px 22px; text-align: center; z-index: 2; }
+  .vA .splash h2 { margin: 0; font: 800 20px 'Montserrat', sans-serif; }
+  .vA .splash p { margin: 5px 0 18px; font-size: 13.5px; color: rgba(255, 255, 255, .8); }
+  .vA .go { position: relative; width: 100%; height: 50px; border-radius: 12px; background: #fbf3e6; color: #7e4529; font-weight: 700; font-size: 16px; }
+  .vA .go .pk { position: absolute; top: -13px; right: 14px; }
+  .vA .no { margin-top: 10px; height: 40px; background: none; color: rgba(255, 255, 255, .75); font-size: 14px; }
+  .dim { position: absolute; inset: 0; background: rgba(10, 8, 6, .62); z-index: 5; }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 22px 22px 24px; border-radius: 22px 22px 0 0; background: #f7f2ea; color: #3d3732; text-align: center; }
+  .hoja h2 { margin: 0; font: 800 19px 'Montserrat', sans-serif; }
+  .hoja p { margin: 8px 0 16px; font-size: 13.5px; line-height: 1.5; color: #5f584d; }
+  .hoja p b { color: #96593a; }
+  .hoja .ok { width: 100%; height: 50px; border-radius: 12px; background: #96593a; color: #fff; font-weight: 700; font-size: 15.5px; }
+  .hoja .aura { display: inline-flex; margin-bottom: 12px; }
+
+  /* ═════════ B · Página de la app ═════════ */
+  .vB { background: #f2ede5; color: #3d3732; }
+  .vB .bar { height: 62px; padding: 18px 14px 0; display: flex; align-items: center; gap: 10px; font: 700 17px 'Montserrat', sans-serif; }
+  .vB .bar .ic { width: 24px; height: 24px; }
+  .vB .bar .pk { margin-left: auto; }
+  .vB .top { display: flex; gap: 14px; padding: 6px 16px 0; }
+  .vB .pzw { box-shadow: 0 10px 22px rgba(60, 40, 20, .28); }
+  .vB .side { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+  .vB .side h4 { margin: 0; font: 800 15px/1.2 'Montserrat', sans-serif; }
+  .vB .side p { margin: 0; font-size: 12px; line-height: 1.45; color: #6b6459; }
+  .vB .opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #fbf8f2; border: 1px solid #e0d6c6; font-size: 12.5px; cursor: pointer; }
+  .vB .opt .ic { width: 18px; height: 18px; color: #96593a; }
+  .vB .btns { position: absolute; left: 16px; right: 16px; bottom: 22px; display: flex; flex-direction: column; gap: 10px; }
+  .vB .btns .lbl { font: 800 10px 'Montserrat', sans-serif; letter-spacing: .14em; color: #8a8472; }
+  .vB .cb { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d9cfc1; color: #3d3732; font-weight: 600; font-size: 15px; text-align: left; }
+  .vB .cb.main { background: #96593a; border-color: #96593a; color: #fff; }
+  .vB .cb .ic { width: 24px; height: 24px; }
+  .vB .mt { position: absolute; inset: 0; background: linear-gradient(180deg, #96593a 0, #96593a 132px, #f2ede5 132px); }
+  .vB .mt::after { content: ''; position: absolute; left: 16px; right: 16px; top: 150px; height: 420px; border-radius: 16px; background: #fbf8f2; box-shadow: 0 60px 0 -20px #e9e1d4; }
+  .vB .pop { position: absolute; left: 22px; right: 22px; top: 140px; z-index: 6; padding: 20px 20px 18px; border-radius: 20px; background: linear-gradient(160deg, #3a322c, #231d19); color: #fff; text-align: center; box-shadow: 0 0 0 1px rgba(212, 180, 106, .4), 0 22px 44px rgba(0, 0, 0, .45); }
+  .vB .pop .pzw { margin: 0 auto 14px; transform: rotate(-3deg); box-shadow: 0 10px 24px rgba(0, 0, 0, .5); }
+  .vB .pop h2 { margin: 0; font: 800 19px 'Montserrat', sans-serif; }
+  .vB .pop p { margin: 6px 0 16px; font-size: 13px; color: rgba(255, 255, 255, .78); }
+  .vB .pop .go { position: relative; width: 100%; height: 48px; border-radius: 12px; background: #fbf3e6; color: #7e4529; font-weight: 700; font-size: 15.5px; }
+  .vB .pop .go .pk { position: absolute; top: -13px; right: 14px; }
+  .vB .pop .no { margin-top: 8px; height: 38px; background: none; color: rgba(255, 255, 255, .72); font-size: 13.5px; }
+
+  /* ═════════ C · Hoja de abajo ═════════ */
+  .vC { background: #14100d; }
+  .vC .full { position: absolute; left: 0; right: 0; top: 10px; display: grid; place-items: start center; }
+  .vC .x { position: absolute; top: 14px; left: 10px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; background: rgba(0, 0, 0, .45); color: #fff; display: grid; place-items: center; font: 300 22px system-ui; }
+  .vC .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 12px 16px 20px; border-radius: 24px 24px 0 0; background: #f7f2ea; color: #3d3732; box-shadow: 0 -10px 30px rgba(0, 0, 0, .35); }
+  .vC .sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: #cfc4b3; }
+  .vC .seg { display: flex; padding: 3px; border-radius: 12px; background: #e8dfd1; }
+  .vC .seg b { flex: 1; height: 34px; display: grid; place-items: center; border-radius: 9px; font: 700 13px 'Montserrat', sans-serif; color: #7a7164; }
+  .vC .seg b.on { background: #fffdf8; color: #3d3732; box-shadow: 0 1px 3px rgba(60, 40, 20, .18); }
+  .vC .rowo { display: flex; gap: 8px; margin: 10px 0 12px; }
+  .vC .o { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid #e0d6c6; background: #fbf8f2; font-size: 12.5px; cursor: pointer; }
+  .vC .o .ic { width: 18px; height: 18px; color: #96593a; }
+  .vC .o .sw { transform: scale(.8); margin-right: -4px; }
+  .vC .tiles { position: relative; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; }
+  .vC .t { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 7px; height: 84px; border-radius: 14px; background: #fbf8f2; border: 1px solid #d9cfc1; color: #3d3732; font-weight: 600; font-size: 12.5px; line-height: 1.2; }
+  .vC .t.main { background: #96593a; border-color: #96593a; color: #fff; }
+  .vC .t .ic { width: 26px; height: 26px; }
+  .vC .tiles .pk { position: absolute; top: -13px; left: 14px; z-index: 2; }
+  .vC .sheet h2 { margin: 2px 0 0; font: 800 19px 'Montserrat', sans-serif; text-align: center; }
+  .vC .sheet p { margin: 6px 0 14px; font-size: 13px; line-height: 1.5; color: #5f584d; text-align: center; }
+  .vC .sheet p b { color: #96593a; }
+  .vC .go { position: relative; width: 100%; height: 50px; border-radius: 12px; background: #96593a; color: #fff; font-weight: 700; font-size: 15.5px; }
+  .vC .go .pk { position: absolute; top: -13px; right: 14px; }
+  .vC .no { width: 100%; margin-top: 6px; height: 38px; background: none; color: #7a7164; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<h1>Sketch 056 · La pantalla de compartir</h1>
+<p class="lead">Tres formas de armar el gesto de compartir, con la pieza elegida en el sketch 055. Arriba se cambia el momento: el aviso a pantalla completa al abrir la app, la pantalla de compartir y lo que pasa al tocar «Historia de Instagram». Los interruptores y los botones funcionan.</p>
+<div class="ctl" id="ctl"></div>
+<div class="stage" id="stage"></div>
+
+<script src="../054-lo-nuevo-222-y-222-1/figura-frente.js"></script>
+<script>
+const FOTO = '../../../el-templo-web/public/images/photos/nivel-sigma.webp'
+const LOCKUP = '../../../el-templo-app/public/desafio-aura/el-templo.png'
+const S = { momento: 'compartir', cod: '1', aura: '0' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v) S[k] = v })
+const CTL = [['momento', 'Momento', [['abrir', '1 · Al abrir la app'], ['compartir', '2 · Pantalla de compartir'], ['instagram', '3 · Al tocar Instagram']]]]
+const set = (k, v) => { S[k] = v; history.replaceState(null, '', '#' + Object.entries(S).map(([a, b]) => a + '=' + b).join('&')); draw() }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) set(b.dataset.k, b.dataset.v) })
+
+const LIT = new Set(['deltoids', 'chest', 'biceps', 'abs', 'forearm'])
+function fig(h) {
+  const F = window.FIGURA_FRENTE, NON = new Set(['hair', 'head', 'neck', 'hands', 'feet', 'ankles', 'knees'])
+  const g = F.groups.map((x) => x.p.map((d) => `<path d="${d}" fill="${NON.has(x.slug) ? 'rgba(255,255,255,.10)' : LIT.has(x.slug) ? '#e9a27c' : 'rgba(255,255,255,.14)'}" stroke="rgba(255,255,255,.55)" stroke-width=".7"/>`).join('')).join('')
+  return `<svg class="fig" height="${h}" style="overflow:visible"><g><path d="${F.outline}" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>${g}</g></svg>`
+}
+function fitFigs() {
+  document.querySelectorAll('svg.fig').forEach((svg) => {
+    const bb = svg.querySelector('g').getBBox(), h = +svg.getAttribute('height')
+    svg.setAttribute('viewBox', `${bb.x - 2} ${bb.y - 2} ${bb.width + 4} ${bb.height + 4}`)
+    svg.setAttribute('width', Math.round(h * (bb.width + 4) / (bb.height + 4)))
+  })
+}
+const pieza = (s, k = 1) => `<div class="pzw" style="--s:${s};--k:${k}"><div class="pz"><div class="ph" style="background-image:url(${FOTO})"></div><div class="veil"></div>
+  <img class="lock" src="${LOCKUP}" alt=""><div class="figw">${fig(112)}</div>
+  <div class="data"><div class="kick">MI SEMANA DE ENTRENAMIENTO</div><div class="big"><b>4</b><span>sesiones</span></div><div class="ex"><i>RUTAS QUE ENTRENÉ</i>Muscle up · Front lever · Handstand</div></div>
+  <div class="cta">${S.cod === '1' ? 'Usá el código <b>FRANCO-MICELI</b> en la app o envialo a <b>@eltemplomdp</b> para tener 3 sesiones gratis de prueba' : 'Escribile a <b>@eltemplomdp</b> para tener 3 sesiones gratis de prueba'}</div></div></div>`
+
+const I = {
+  ig: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6" fill="currentColor"/></svg>',
+  wa: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/></svg>',
+  mas: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>',
+  cam: '<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-2.5h3L15 7"/></svg>',
+  back: '<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+}
+const pk = () => `<span class="pk ${S.aura === '1' ? 'got' : ''}">${S.aura === '1' ? 'sumado' : '+2'}</span>`
+const sw = () => `<i class="sw ${S.cod === '1' ? '' : 'off'}" data-k="cod" data-v="${S.cod === '1' ? '0' : '1'}"></i>`
+const hojaIg = () => `<div class="dim" data-k="momento" data-v="compartir"></div><div class="hoja">
+  <div class="aura"><span class="pk got">+2 de Aura sumados</span></div>
+  <h2>Etiquetá a @eltemplomdp</h2><p>Se abre Instagram con tu historia lista. Si nos etiquetás, <b>la compartimos en la cuenta de El Templo</b>.</p>
+  <button class="b ok" data-k="momento" data-v="compartir">Abrir Instagram</button></div>`
+
+function vA() {
+  if (S.momento === 'abrir') return `<div class="scr vA"><div class="full">${pieza(0.8)}</div>
+    <div class="splash"><h2>Tu semana de entrenamiento</h2><p>Ponele una foto tuya y compartila.</p>
+    <button class="b go" data-k="momento" data-v="compartir">Compartir${pk()}</button><button class="b no" data-k="momento" data-v="compartir">Ahora no</button></div></div>`
+  return `<div class="scr vA"><div class="bar"><b class="x">×</b><span>Compartir</span></div>
+    <div class="mid">${pieza(0.73)}</div>
+    <div class="chips"><div class="chip">${I.cam}Cambiar foto o video</div><div class="chip">Mi código${sw()}</div></div>
+    <div class="tray">
+      <button class="b ch ig" data-k="momento" data-v="instagram"><u>${I.ig}</u>Historia de Instagram${pk()}</button>
+      <button class="b ch wa" data-k="aura" data-v="1"><u>${I.wa}</u>WhatsApp</button>
+      <button class="b ch" data-k="aura" data-v="1"><u>${I.mas}</u>Más</button></div>
+    ${S.momento === 'instagram' ? hojaIg() : ''}</div>`
+}
+function vB() {
+  if (S.momento === 'abrir') return `<div class="scr vB"><div class="mt"></div><div class="dim"></div>
+    <div class="pop">${pieza(0.36)}<h2>Tu semana de entrenamiento</h2><p>Ponele una foto tuya y compartila.</p>
+    <button class="b go" data-k="momento" data-v="compartir">Compartir${pk()}</button><button class="b no" data-k="momento" data-v="compartir">Ahora no</button></div></div>`
+  return `<div class="scr vB"><div class="bar">${I.back}Compartir${pk()}</div>
+    <div class="top">${pieza(0.5)}<div class="side"><h4>Mi semana de entrenamiento</h4><p>Así la va a ver quien abra tu historia.</p>
+      <div class="opt"><span>Cambiar foto o video</span>${I.cam}</div><div class="opt"><span>Mostrar mi código</span>${sw()}</div></div></div>
+    <div class="btns"><div class="lbl">¿DÓNDE LA COMPARTÍS?</div>
+      <button class="b cb main" data-k="momento" data-v="instagram">${I.ig}Historia de Instagram</button>
+      <button class="b cb" data-k="aura" data-v="1">${I.wa}WhatsApp</button>
+      <button class="b cb" data-k="aura" data-v="1">${I.mas}Más opciones</button></div>
+    ${S.momento === 'instagram' ? hojaIg() : ''}</div>`
+}
+function vC() {
+  const top = `<div class="full">${pieza({ abrir: 0.8, compartir: 0.71, instagram: 0.74 }[S.momento])}</div><b class="x">×</b>`
+  if (S.momento === 'abrir') return `<div class="scr vC">${top}<div class="sheet"><h2>Tu semana de entrenamiento</h2><p>Ponele una foto tuya y compartila.</p>
+    <button class="b go" data-k="momento" data-v="compartir">Compartir${pk()}</button><button class="b no" data-k="momento" data-v="compartir">Ahora no</button></div></div>`
+  if (S.momento === 'instagram') return `<div class="scr vC">${top}<div class="sheet"><div style="text-align:center;margin-bottom:10px"><span class="pk got">+2 de Aura sumados</span></div>
+    <h2>Etiquetá a @eltemplomdp</h2><p>Se abre Instagram con tu historia lista. Si nos etiquetás, <b>la compartimos en la cuenta de El Templo</b>.</p>
+    <button class="b go" data-k="momento" data-v="compartir">Abrir Instagram</button></div></div>`
+  return `<div class="scr vC">${top}<div class="sheet"><div class="seg"><b class="on">Mi semana</b><b>Mi mes</b></div>
+    <div class="rowo"><div class="o"><span>Foto o video</span>${I.cam}</div><div class="o"><span>Mi código</span>${sw()}</div></div>
+    <div class="tiles">${pk()}<button class="b t main" data-k="momento" data-v="instagram">${I.ig}Historia de Instagram</button>
+      <button class="b t" data-k="aura" data-v="1">${I.wa}WhatsApp</button><button class="b t" data-k="aura" data-v="1">${I.mas}Más</button></div></div></div>`
+}
+const COLS = [
+  ['A · A pantalla completa', 'Oscura, como el editor de historias: la pieza ocupa todo y los canales son tres círculos abajo.', vA],
+  ['B · Página de la app', 'Crema, con el lenguaje de la app: la pieza a un costado, las opciones al lado y tres botones anchos.', vB],
+  ['C · Hoja de abajo', 'La pieza queda siempre a la vista arriba y todo se maneja con el pulgar en una hoja que sube. Trae semana y mes.', vC],
+]
+function draw() {
+  document.getElementById('ctl').innerHTML = CTL.map(([k, l, o]) => `<div class="grp"><span>${l}:</span>${o.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('')
+  document.getElementById('stage').innerHTML = COLS.map(([t, d, fn]) => `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${fn()}</div></div>`).join('')
+  fitFigs()
+}
+draw()
+</script>
+</body>
+</html>
