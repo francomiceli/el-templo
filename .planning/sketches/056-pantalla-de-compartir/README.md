@@ -35,3 +35,7 @@ Abrir `.planning/sketches/056-pantalla-de-compartir/index.html`. El botón "Mome
 - El pickup es un dibujo provisorio (ficha dorada con ✦ que flota). El definitivo es el que se usó en la fase 220.1.
 - En el boceto el +2 se suma al tocar cualquier canal, como dice la decisión D-25 de la fase 223.
 - Textos propuestos por Claude, sin revisar por Franco: "Tu semana de entrenamiento", "Ponele una foto tuya y compartila", "Ahora no", "¿Dónde la compartís?", "Etiquetá a @eltemplomdp. Se abre Instagram con tu historia lista. Si nos etiquetás, la compartimos en la cuenta de El Templo".
+
+## Después del boceto (2026-12-09)
+
+Franco decidió no usar la entrada directa a Instagram: "Compartir" abre el menú de compartir del teléfono. En la variante A, los tres círculos de canal pasan a ser un solo botón "Compartir". Ver D-29 en `223-CONTEXT.md`.

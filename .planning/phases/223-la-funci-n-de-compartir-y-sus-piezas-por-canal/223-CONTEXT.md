@@ -1,7 +1,7 @@
 # Phase 223: La función de compartir y sus piezas por canal - Context
 
 **Gathered:** 2026-12-09
-**Status:** Ready for sketch (`/gsd-sketch`), luego planning
+**Status:** Ready for planning (sketches 055 y 056 hechos; leer la sección de cambios posteriores al final)
 
 <domain>
 
@@ -193,6 +193,26 @@ No entra: qué datos lleva cada pieza y cuándo aparece (fases 225, 226, 227), n
 - "Rollout de datos v5.1 — poblar milestone_exercise_id": coincidió por palabras sueltas, no tiene relación con la fase.
 
 </deferred>
+
+<post_discuss>
+
+## Cambios posteriores al discuss (2026-12-09, tras los sketches 055 y 056)
+
+Estas decisiones de Franco son posteriores y mandan sobre las de arriba cuando se contradicen.
+
+- **D-29 (reemplaza D-03, D-04, D-05 y D-17):** no hay botones por canal ni entrada directa a Instagram. Al tocar "Compartir" se abre el menú clásico de compartir de Android o iOS con la imagen armada, y el alumno elige ahí Instagram, WhatsApp o lo que quiera. Franco: "me parece peligroso poner lo de entrada directa sin saber bien qué vamos a necesitar". No se registra la app en Meta ni se suma ninguna pieza nativa. Es el camino que ya usa el Desafío de la Barra (`@capacitor/share`).
+- **D-30 (consecuencia de D-29, Claude):** la app no sabe qué app eligió el alumno. Se registra que abrió el menú de compartir y qué pieza era, no el canal. El criterio 4 del ROADMAP queda sin "por qué canal".
+- **D-31 (ajusta D-25):** el Aura se acredita al tocar "Compartir", una vez por pieza.
+- **D-32 (ajusta D-18, Claude, sin confirmar por Franco):** por el menú del teléfono todas las apps reciben lo mismo: la imagen y un texto con el link de invitación. La vista previa del link en WhatsApp deja de ser el camino principal de la pieza; decidir al planificar si se construye igual para cuando el link viaja solo.
+- **D-33:** la foto o el video se eligen dentro de la app de El Templo, antes de abrir el menú de compartir. Confirmado por Franco. La pantalla arranca con la pieza sin foto y un botón visible para sumarla (recomendación de Claude, sin confirmar).
+- **D-34 (sketch 055, dirección B, ronda 3):** la pieza va sobre la foto, sin panel. "Mi semana de entrenamiento" lleva: título, sesiones como protagonista, "RUTAS QUE ENTRENÉ" con la lista, el mapa de músculos contra el margen derecho con lo más entrenado resaltado, y la línea de invitación. Sin nombre, sin período, sin minutos, sin "lo que más hice". Sin foto, el fondo es el templo de Sunión en terracota. Esto ajusta D-11: el nombre de pila no va en la imagen.
+- **D-35 (sketch 056, variante A):** pantalla de compartir oscura a pantalla completa, con la pieza grande. Por D-29, los tres círculos de canal del boceto pasan a ser un solo botón "Compartir". El aviso de etiquetar a la cuenta de la sede se muestra antes de abrir el menú.
+- **Video:** Franco lo quiere. Por el menú del teléfono se comparte un archivo, así que la app tendría que entregar el video ya con los datos encima. Investigar al planificar si es viable; si no, el video queda fuera de esta fase.
+- **Datos de la pieza semanal (fase 227):** en producción casi nadie marca ejercicios (4 de 7.134 sesiones en 4 semanas). Rutas y mapa de músculos salen de lo que se dio en las sesiones a las que fue el alumno. Falta la confirmación de Franco. Ver `.planning/compartir-logros/RESEARCH-que-datos-lleva-la-pieza.md`.
+
+Referencias: `.planning/sketches/055-pieza-en-una-historia/` y `.planning/sketches/056-pantalla-de-compartir/`.
+
+</post_discuss>
 
 ---
 
