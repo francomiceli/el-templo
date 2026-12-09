@@ -1,6 +1,11 @@
 /**
  * Fase 157 Plan 02 — Task 1: generación de código + resolución + config.
  *
+ * Fase 223 (D-26): los adultos con apellido reciben NOMBRE-APELLIDO (ver
+ * `code-names.test.ts`). Los tests de acá que ejercitan el generador del
+ * formato viejo PREFIJO-XXXX (prefijo, sufijo, colisión) usan un alumno SIN
+ * apellido, el único que hoy cae a ese formato junto con los menores.
+ *
  * Cubre (acceptance): formato PREFIJO-XXXX, idempotencia (2da llamada = mismo
  * código), colisión forzada → reintenta y persiste distinto, y getReferralConfig
  * con fila sembrada y sin fila (fallback {10,40}).
@@ -46,11 +51,13 @@ async function clearReferralConfig(): Promise<void> {
  * El registro asigna referral_code EAGER (157-03, auth/routes.ts), así que los
  * fixtures de createMember nacen con código y generateReferralCode devuelve el
  * existente sin consultar el suffixFn inyectado. Los tests que necesitan
- * ejercitar la GENERACIÓN (colisión, prefijo estable) anulan el código primero.
+ * ejercitar la GENERACIÓN del formato viejo (colisión, prefijo estable) anulan
+ * el código y el alias, y dejan al alumno SIN apellido (fase 223: con apellido
+ * el generador arma NOMBRE-APELLIDO).
  */
 async function clearCode(userId: number): Promise<void> {
   await app.db.execute(
-    sql`UPDATE users SET referral_code = NULL WHERE id = ${userId} AND tenant_id = ${CTX.tenantId}`,
+    sql`UPDATE users SET referral_code = NULL, referral_code_legacy = NULL, last_name = '' WHERE id = ${userId} AND tenant_id = ${CTX.tenantId}`,
   );
 }
 
@@ -74,6 +81,7 @@ describe("ReferralService.generateReferralCode", () => {
       email: "franco-code@test.com",
       firstName: "Franco",
     });
+    await clearCode(member.id);
     const service = new ReferralService(app.db, app.log);
 
     const code = await service.generateReferralCode(CTX, member.id);
