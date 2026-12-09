@@ -12,6 +12,8 @@
  * migración (plan 04 de la fase 214).
  */
 
+import type { PieceKind } from "../share/types";
+
 export const AURA_AMOUNTS = {
   attendance: 5,
   // 2026-11-25 (pedido de Franco): una actividad especial (pase, masterclass,
@@ -40,6 +42,22 @@ export const AURA_AMOUNTS = {
   programWeekDefault: 8,
   programCompletionDefault: 50,
 } as const;
+
+/**
+ * Aura por compartir, por tipo de pieza (fase 223, D-22 y D-23). Es un export
+ * APARTE de `AURA_AMOUNTS`: ese objeto lo espejan la app y el admin y lo vigila
+ * `aura-amounts-sync.test.ts`.
+ *
+ * D-23: +2 la semana y +2 el mes, fijados por Franco. Los `null` los deciden
+ * el discuss de las fases 225 y 226: null = compartir esa pieza no suma Aura.
+ */
+export const SHARE_PIECE_AURA: Record<PieceKind, number | null> = {
+  invite: null,
+  week: 2,
+  month: 2,
+  year: null,
+  achievement: null,
+};
 
 /** Antigüedad: 3 meses, 6 meses y cada año desde el primero. */
 export const AURA_TENURE = {

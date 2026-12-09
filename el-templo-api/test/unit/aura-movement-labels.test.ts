@@ -18,6 +18,22 @@ describe("auraMovementLabel (fase 214, D-13)", () => {
     ).toBe("Asistencia anulada");
   });
 
+  it("Aura por compartir: con descripcion y sin ella", () => {
+    expect(
+      auraMovementLabel(
+        "manual_adjustment",
+        "share_piece",
+        1,
+        null,
+        null,
+        "Compartiste tu semana",
+      ),
+    ).toBe("Compartiste tu semana");
+    expect(auraMovementLabel("manual_adjustment", "share_piece", 1)).toBe(
+      "Por compartir",
+    );
+  });
+
   it("completar el perfil", () => {
     expect(auraMovementLabel("onboarding_completion", null, null)).toBe(
       "Completaste tu perfil",

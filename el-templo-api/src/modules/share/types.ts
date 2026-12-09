@@ -1,0 +1,39 @@
+// Module: share — tipos de pieza para compartir (fase 223, plan 03b)
+//
+// Hoja: sin imports de valor, la usan las reglas, el registro y las rutas.
+
+/** Tipos de pieza que se pueden compartir. */
+export const PIECE_KINDS = [
+  "invite",
+  "week",
+  "month",
+  "year",
+  "achievement",
+] as const;
+
+export type PieceKind = (typeof PIECE_KINDS)[number];
+
+/**
+ * Qué es `ref` por tipo de pieza:
+ * - invite: siempre 0 (una sola invitación por alumno).
+ * - week: el lunes de esa semana como entero YYYYMMDD.
+ * - month: el mes como entero YYYYMM.
+ * - year: el año.
+ * - achievement: el id del logro.
+ */
+export interface PieceKey {
+  kind: PieceKind;
+  ref: number;
+}
+
+/**
+ * D-09: si dos piezas coinciden, gana la de período más largo. La invitación y
+ * el logro no son de un período (0), después semana, mes y año.
+ */
+export const PIECE_PERIOD_RANK: Record<PieceKind, number> = {
+  invite: 0,
+  achievement: 0,
+  week: 1,
+  month: 2,
+  year: 3,
+};

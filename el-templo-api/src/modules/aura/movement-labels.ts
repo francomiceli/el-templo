@@ -19,6 +19,7 @@ import {
   giftVoidLabel,
   type GiftLabelInput,
 } from "./gift-rules";
+import { SHARE_LEDGER_FALLBACK_LABEL, SHARE_REFERENCE } from "../share/rules";
 import { GRANT_REFERENCE } from "./grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 
@@ -64,7 +65,8 @@ function positiveRef(referenceId: number | null): number | null {
  *
  * 2026-12-08: el sexto parámetro es el `description` del ledger. Lo usa el Aura
  * que da el gimnasio (`aura_grant` y su anulación), que lleva el nombre del
- * gimnasio y el motivo escrito por el staff.
+ * gimnasio y el motivo escrito por el staff, y (fase 223) el Aura por compartir
+ * (`share_piece`), que lleva "Compartiste tu ...".
  */
 export function auraMovementLabel(
   sourceType: string,
@@ -100,6 +102,11 @@ export function auraMovementLabel(
     }
     if (referenceType === GRANT_REFERENCE.void) {
       return description?.trim() || "Se anuló Aura";
+    }
+    // Aura por compartir (fase 223): el texto del ledger ya dice qué pieza
+    // ("Compartiste tu semana").
+    if (referenceType === SHARE_REFERENCE) {
+      return description?.trim() || SHARE_LEDGER_FALLBACK_LABEL;
     }
     return "Ajuste de Aura";
   }
