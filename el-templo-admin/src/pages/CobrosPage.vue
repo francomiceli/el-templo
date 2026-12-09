@@ -1639,6 +1639,9 @@ const canContinueStep = computed(() => {
     case 3:
       if (paymentMethod.value == null || !amount.value || amount.value <= 0) return false;
       if (needsBankAccount.value && selectedBankAccountId.value == null) return false;
+      // El monto recibido supera el precio (o la deuda): el error está a la vista
+      // en este paso, no se deja llegar al 4 con Confirmar apagado sin explicación.
+      if (montoExcedeTope.value) return false;
       return true;
     default:
       return false;
