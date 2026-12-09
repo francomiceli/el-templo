@@ -37,3 +37,31 @@ export const PIECE_PERIOD_RANK: Record<PieceKind, number> = {
   month: 2,
   year: 3,
 };
+
+/** Una ruta del contenido de una pieza, con sus zonas ya nombradas para mostrar. */
+export interface PieceRoute {
+  label: string;
+  zones: string[];
+}
+
+/**
+ * Contenido que la app dibuja de una pieza (fase 223, plan 07). `routes` trae como
+ * máximo 4, ya ordenadas por intensidad (D-36). `messageLead` es la frase que
+ * acompaña al link en el texto compartido. Este contrato lo espeja la app en
+ * `el-templo-app/src/modules/share/types.ts` (plan 08).
+ */
+export interface PieceContent {
+  kicker: string;
+  hero: { value: string; unit: string };
+  routes: PieceRoute[];
+  messageLead: string;
+}
+
+/** Una pieza lista para ofrecerle al alumno a pantalla completa al abrir la app. */
+export interface SplashPiece {
+  kind: PieceKind;
+  ref: number;
+  title: string;
+  subtitle: string;
+  content: PieceContent;
+}
