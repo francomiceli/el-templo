@@ -110,6 +110,29 @@ describe('SharePage.vue (fuente)', () => {
   })
 })
 
+describe('SharePage.vue: compartir solo el link cuando la imagen falla', () => {
+  const FAIL_BLOCK = TEMPLATE.slice(TEMPLATE.indexOf('v-else-if="composeFailed"'))
+
+  it('el botón vive en el estado de error de la imagen y solo si hay link', () => {
+    expect(FAIL_BLOCK).toContain('data-testid="share-link-only"')
+    expect(FAIL_BLOCK).toContain('v-if="context?.shareUrl"')
+    expect(FAIL_BLOCK).toContain('@click="onShareLink"')
+    expect(FAIL_BLOCK).toContain('SHARE_COPY.shareLinkOnly')
+  })
+
+  it('sale por runShareLink (mismo evento que el botón normal) y arma el texto con shareText', () => {
+    expect(SCRIPT.match(/runShareLink\(/g)).toHaveLength(1)
+    expect(SCRIPT).toMatch(
+      /onShareLink[\s\S]*shareText\(piece\.content\.messageLead, ctx\.shareUrl\)/,
+    )
+  })
+
+  it('no abre otro camino al menú del teléfono', () => {
+    expect(SCRIPT).not.toContain('Share.share')
+    expect(SCRIPT).not.toContain('navigator.share')
+  })
+})
+
 describe('ruta compartir', () => {
   it('está registrada con nombre y apunta a SharePage', () => {
     expect(ROUTES).toContain("name: 'compartir'")

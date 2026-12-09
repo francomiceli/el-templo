@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { sendImage, SHARE_FILE_NAME, type SendDeps } from '../send-image'
+import { sendImage, sendTextOnly, SHARE_FILE_NAME, type SendDeps } from '../send-image'
 
 // Fase 223, plan 10: la cadena imagen -> solo texto con el link -> descarga, y la cancelación
 // en cada plataforma. Dependencias falsas: nada toca el teléfono ni el navegador.
@@ -273,5 +273,52 @@ describe('sendImage: nunca lanza', () => {
     })
     const out = await sendImage(makeBlob(), TEXT, deps)
     expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+  })
+})
+
+describe('sendTextOnly (respaldo de la pantalla Compartir)', () => {
+  it('nativo: abre el menú con el texto y el link, sin imagen', async () => {
+    const deps = makeDeps({
+      nativeShareText: vi.fn(async () => ({ activityType: 'com.whatsapp' })),
+    })
+    const out = await sendTextOnly(TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: 'com.whatsapp', withImage: false })
+    expect(deps.nativeShareText).toHaveBeenCalledWith({ text: TEXT })
+    expect(deps.nativeShare).not.toHaveBeenCalled()
+    expect(deps.toDataUrl).not.toHaveBeenCalled()
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('web con Web Share: comparte solo el texto', async () => {
+    const deps = makeDeps({ isNative: vi.fn(() => false) })
+    const out = await sendTextOnly(TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+    expect(deps.webShareText).toHaveBeenCalledWith(TEXT)
+    expect(deps.webShare).not.toHaveBeenCalled()
+  })
+
+  it('cerrar el menú es "canceled": no es un error y no se descarga nada', async () => {
+    const deps = makeDeps({
+      nativeShareText: vi.fn(async () => {
+        throw abortError()
+      }),
+    })
+    expect(await sendTextOnly(TEXT, deps)).toEqual({ kind: 'canceled' })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('web sin Web Share: devuelve failed (quien llama copia el link), sin descargar', async () => {
+    const deps = makeDeps({ isNative: vi.fn(() => false), webCanShareText: vi.fn(() => false) })
+    expect(await sendTextOnly(TEXT, deps)).toEqual({ kind: 'failed' })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('un error del menú de texto es failed y no lanza', async () => {
+    const deps = makeDeps({
+      nativeShareText: vi.fn(async () => {
+        throw new Error('boom')
+      }),
+    })
+    await expect(sendTextOnly(TEXT, deps)).resolves.toEqual({ kind: 'failed' })
   })
 })

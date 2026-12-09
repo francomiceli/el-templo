@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { runShare } from '../share-flow'
-import type { RunShareDeps } from '../share-flow'
+import { runShare, runShareLink } from '../share-flow'
+import type { RunShareDeps, RunShareLinkDeps } from '../share-flow'
 import type { SendOutcome } from '../send-image'
 import type { ShareEventResult } from '../share-api'
 import type { PieceKey } from '../types'
@@ -152,5 +152,71 @@ describe('runShare', () => {
     })
     const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
     expect(result.auraAwarded).toBe(0)
+  })
+})
+
+describe('runShareLink (respaldo sin imagen)', () => {
+  type SendText = RunShareLinkDeps['sendText']
+
+  function makeLinkDeps(opts: {
+    outcome: SendOutcome
+    shared?: Promise<ShareEventResult>
+    sharedResult?: Promise<ShareEventResult>
+  }) {
+    const postEvent = vi.fn((key: PieceKey, event: string) => {
+      void key
+      if (event === 'shared') return opts.shared ?? Promise.resolve({ auraAwarded: 0 })
+      return opts.sharedResult ?? Promise.resolve({ auraAwarded: 0 })
+    })
+    const sendText = vi.fn(() => Promise.resolve(opts.outcome))
+    const deps: RunShareLinkDeps = {
+      postEvent: postEvent as unknown as PostEvent,
+      sendText: sendText as SendText,
+    }
+    return { deps, postEvent, sendText }
+  }
+
+  it('manda "shared" y abre el menú de texto sin esperar al evento, con el texto completo', async () => {
+    const event = deferred<ShareEventResult>()
+    const { deps, postEvent, sendText } = makeLinkDeps({
+      outcome: { kind: 'shared', target: null, withImage: false },
+      shared: event.promise,
+    })
+    const run = runShareLink({ key: KEY, text: TEXT }, deps)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
+    expect(sendText).toHaveBeenCalledWith(TEXT)
+    event.resolve({ auraAwarded: 2 })
+    await expect(run).resolves.toEqual({
+      outcome: { kind: 'shared', target: null, withImage: false },
+      auraAwarded: 2,
+    })
+  })
+
+  it('con app elegida reporta "shared_result" igual que el botón normal', async () => {
+    const outcome: SendOutcome = { kind: 'shared', target: 'com.whatsapp', withImage: false }
+    const { deps, postEvent } = makeLinkDeps({ outcome })
+    await runShareLink({ key: KEY, text: TEXT }, deps)
+    expect(postEvent).toHaveBeenLastCalledWith(KEY, 'shared_result', 'com.whatsapp')
+  })
+
+  it('si el evento falla no lanza y el menú se abre igual', async () => {
+    const { deps, sendText } = makeLinkDeps({
+      outcome: { kind: 'shared', target: null, withImage: false },
+      shared: Promise.reject(new Error('sin red')),
+    })
+    const result = await runShareLink({ key: KEY, text: TEXT }, deps)
+    expect(sendText).toHaveBeenCalledTimes(1)
+    expect(result.auraAwarded).toBe(0)
+  })
+
+  it('cancelar y failed se devuelven tal cual, sin "shared_result"', async () => {
+    for (const outcome of [{ kind: 'canceled' }, { kind: 'failed' }] as SendOutcome[]) {
+      const { deps, postEvent } = makeLinkDeps({ outcome })
+      const result = await runShareLink({ key: KEY, text: TEXT }, deps)
+      expect(result.outcome).toEqual(outcome)
+      expect(postEvent).toHaveBeenCalledTimes(1)
+    }
   })
 })

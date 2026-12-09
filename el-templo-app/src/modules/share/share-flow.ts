@@ -1,7 +1,7 @@
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
 import type { ShareEventResult } from './share-api'
-import { sendImage } from './send-image'
+import { sendImage, sendTextOnly } from './send-image'
 import type { SendOutcome } from './send-image'
 import type { PieceKey } from './types'
 
@@ -32,7 +32,7 @@ export interface RunShareResult {
 const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage }
 
 /**
- * Orden exacto:
+ * El gesto en sí, con el envío como función: orden exacto:
  *  1. arranca el evento `shared` SIN esperarlo: el menú tiene que abrirse dentro del gesto del
  *     alumno (en la web, esperar la red hace perder el permiso del gesto);
  *  2. abre el menú del teléfono;
@@ -42,24 +42,25 @@ const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage 
  * D-31: el Aura se acredita al tocar "Compartir", una vez por pieza. Se acepta que el alumno toque
  * y después cancele el menú. Nunca lanza: un evento que falla jamás frena al alumno.
  */
-export async function runShare(
-  input: RunShareInput,
-  deps: RunShareDeps = DEFAULT_DEPS,
+async function runGesture(
+  key: PieceKey,
+  postEvent: RunShareDeps['postEvent'],
+  open: () => Promise<SendOutcome>,
 ): Promise<RunShareResult> {
-  const sharedEvent: Promise<ShareEventResult> = deps
-    .postEvent(input.key, 'shared')
-    .catch((err: unknown): ShareEventResult => {
+  const sharedEvent: Promise<ShareEventResult> = postEvent(key, 'shared').catch(
+    (err: unknown): ShareEventResult => {
       log.warn('No se pudo registrar el compartido', {
         message: err instanceof Error ? err.message : String(err),
       })
       return { auraAwarded: 0 }
-    })
+    },
+  )
 
-  const outcome = await deps.send(input.blob, input.text)
+  const outcome = await open()
   const { auraAwarded } = await sharedEvent
 
   if (outcome.kind === 'shared' && outcome.target) {
-    deps.postEvent(input.key, 'shared_result', outcome.target).catch((err: unknown) => {
+    postEvent(key, 'shared_result', outcome.target).catch((err: unknown) => {
       log.warn('No se pudo registrar la app elegida', {
         message: err instanceof Error ? err.message : String(err),
       })
@@ -67,4 +68,35 @@ export async function runShare(
   }
 
   return { outcome, auraAwarded: Number.isFinite(auraAwarded) ? auraAwarded : 0 }
+}
+
+export async function runShare(
+  input: RunShareInput,
+  deps: RunShareDeps = DEFAULT_DEPS,
+): Promise<RunShareResult> {
+  return runGesture(input.key, deps.postEvent, () => deps.send(input.blob, input.text))
+}
+
+export interface RunShareLinkInput {
+  key: PieceKey
+  /** La frase completa con el link adentro. */
+  text: string
+}
+
+export interface RunShareLinkDeps {
+  postEvent: typeof postShareEvent
+  sendText: (text: string) => Promise<SendOutcome>
+}
+
+const DEFAULT_LINK_DEPS: RunShareLinkDeps = { postEvent: postShareEvent, sendText: sendTextOnly }
+
+/**
+ * Respaldo cuando la imagen no se pudo armar: el mismo gesto, pero abre el menú del teléfono solo
+ * con el texto y el link (sin imagen). Registra el evento igual que `runShare`.
+ */
+export async function runShareLink(
+  input: RunShareLinkInput,
+  deps: RunShareLinkDeps = DEFAULT_LINK_DEPS,
+): Promise<RunShareResult> {
+  return runGesture(input.key, deps.postEvent, () => deps.sendText(input.text))
 }

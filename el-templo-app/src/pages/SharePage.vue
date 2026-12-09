@@ -45,6 +45,17 @@
             <button class="share__plain" type="button" @click="rebuild">
               {{ SHARE_COPY.retry }}
             </button>
+            <!-- Sin imagen no se pierde la invitación: el texto con el link sale igual. -->
+            <button
+              v-if="context?.shareUrl"
+              class="share__plain"
+              type="button"
+              :disabled="sharing"
+              data-testid="share-link-only"
+              @click="onShareLink"
+            >
+              {{ SHARE_COPY.shareLinkOnly }}
+            </button>
           </div>
         </div>
       </div>
@@ -173,7 +184,7 @@ import { useSharePieceStore } from 'src/stores/useSharePieceStore'
 import { composePiece } from 'src/modules/share/compose-piece'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
-import { runShare } from 'src/modules/share/share-flow'
+import { runShare, runShareLink } from 'src/modules/share/share-flow'
 import { SHARE_COPY, shareText, tagHint } from 'src/modules/share/share-copy'
 import { useSharePhoto } from 'src/modules/share/useSharePhoto'
 import type { ShareContext } from 'src/modules/share/types'
@@ -345,6 +356,15 @@ function onFileChange(ev: Event): void {
 
 // ── Compartir ────────────────────────────────────────────────────────────────
 
+/** Lo que el alumno ve después de un toque de Compartir (con imagen o solo el link). */
+function applyShareResult(auraAwarded: number): void {
+  auraTapped.value = true
+  if (auraAwarded > 0) {
+    auraGot.value = true
+    void userStore.refreshProfile()
+  }
+}
+
 async function onShare(): Promise<void> {
   const blob = imageBlob.value
   const ctx = context.value
@@ -356,11 +376,7 @@ async function onShare(): Promise<void> {
   try {
     const { outcome, auraAwarded } = await runShare({ key: piece.key, blob, text })
     if (disposed) return
-    auraTapped.value = true
-    if (auraAwarded > 0) {
-      auraGot.value = true
-      void userStore.refreshProfile()
-    }
+    applyShareResult(auraAwarded)
     if (outcome.kind === 'downloaded') {
       // Último respaldo: el menú no se pudo abrir. El link no se pierde: queda copiado.
       const copied = await copyWithFallback(text)
@@ -377,6 +393,39 @@ async function onShare(): Promise<void> {
     // `runShare` no lanza; esto es solo una red de seguridad para no dejar la pantalla colgada.
     log.error('Falló el flujo de compartir', { message: err instanceof Error ? err.message : '' })
     if (!disposed) notice.value = { tone: 'error', text: SHARE_COPY.shareFailed }
+  } finally {
+    if (!disposed) sharing.value = false
+  }
+}
+
+/**
+ * Respaldo cuando la imagen no se pudo armar: comparte solo el texto con el link (el mismo camino
+ * de solo texto de `sendImage`) y registra el evento igual que el botón normal. Si el teléfono no
+ * tiene menú de texto, el link queda copiado.
+ */
+async function onShareLink(): Promise<void> {
+  const ctx = context.value
+  if (!piece || !ctx?.shareUrl || sharing.value) return
+  sharing.value = true
+  notice.value = null
+  const text = shareText(piece.content.messageLead, ctx.shareUrl)
+  try {
+    const { outcome, auraAwarded } = await runShareLink({ key: piece.key, text })
+    if (disposed) return
+    applyShareResult(auraAwarded)
+    if (outcome.kind === 'failed') {
+      const copied = await copyWithFallback(text)
+      if (disposed) return
+      notice.value = {
+        tone: 'info',
+        text: copied ? SHARE_COPY.linkCopied : SHARE_COPY.linkShareFailed,
+      }
+    }
+  } catch (err: unknown) {
+    log.error('Falló el compartir solo el link', {
+      message: err instanceof Error ? err.message : '',
+    })
+    if (!disposed) notice.value = { tone: 'info', text: SHARE_COPY.linkShareFailed }
   } finally {
     if (!disposed) sharing.value = false
   }

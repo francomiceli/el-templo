@@ -169,3 +169,21 @@ export async function sendImage(
     return { kind: 'failed' }
   }
 }
+
+/**
+ * Solo el texto con el link, sin imagen (el mismo camino del paso 2 de la cadena). Es el respaldo de
+ * la pantalla Compartir cuando la imagen no se puede armar: el alumno no pierde la posibilidad de
+ * invitar. No lanza nunca: termina en compartido, cancelado o fallado (sin menú de texto en la
+ * plataforma, `failed`: quien llama copia el link).
+ */
+export async function sendTextOnly(
+  text: string,
+  deps: SendDeps = defaultSendDeps(),
+): Promise<SendOutcome> {
+  try {
+    return (await shareTextOnly(text, deps)) ?? { kind: 'failed' }
+  } catch (err: unknown) {
+    log.warn('send text only failed', { err: errMessage(err) })
+    return { kind: 'failed' }
+  }
+}
