@@ -173,6 +173,7 @@ import { useQuasar } from 'quasar'
 import { api } from 'src/boot/axios'
 import { createLogger } from 'src/utils/logger'
 import { copyWithFallback } from 'src/utils/clipboard'
+import { isShareCanceled } from 'src/utils/share-canceled'
 import { extractError } from 'src/utils/extract-error'
 import { useUserStore } from 'src/stores/useUserStore'
 import CardSkeleton from 'src/components/CardSkeleton.vue'
@@ -322,13 +323,6 @@ async function fetchOverview() {
   } finally {
     loading.value = false
   }
-}
-
-// Android/iOS rechazan la promesa del share sheet cuando el usuario lo cierra.
-// No es un fallo: no hay que caer al fallback ni avisar nada.
-function isShareCanceled(err: unknown): boolean {
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase()
-  return msg.includes('cancel') || msg.includes('abort')
 }
 
 async function shareInvitation() {
