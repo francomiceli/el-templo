@@ -1,0 +1,277 @@
+import { describe, it, expect, vi } from 'vitest'
+import { sendImage, SHARE_FILE_NAME, type SendDeps } from '../send-image'
+
+// Fase 223, plan 10: la cadena imagen -> solo texto con el link -> descarga, y la cancelación
+// en cada plataforma. Dependencias falsas: nada toca el teléfono ni el navegador.
+
+const TEXT = 'Entrená conmigo en El Templo https://eltemplo.example/i/JUAN-PEREZ'
+const DATA_URL = 'data:image/jpeg;base64,AAAA'
+
+function makeBlob(): Blob {
+  return new Blob(['jpeg-bytes'], { type: 'image/jpeg' })
+}
+
+function makeDeps(over: Partial<SendDeps> = {}): SendDeps {
+  return {
+    isNative: vi.fn(() => true),
+    nativeShare: vi.fn(async () => ({})),
+    nativeShareText: vi.fn(async () => ({})),
+    webCanShareFile: vi.fn(() => true),
+    webShare: vi.fn(async () => undefined),
+    webCanShareText: vi.fn(() => true),
+    webShareText: vi.fn(async () => undefined),
+    toDataUrl: vi.fn(async () => DATA_URL),
+    download: vi.fn(),
+    ...over,
+  }
+}
+
+function abortError(): Error {
+  const err = new Error('Share canceled')
+  err.name = 'AbortError'
+  return err
+}
+
+describe('sendImage: nativo', () => {
+  it('con la imagen y activityType informado devuelve shared con el canal', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => ({ activityType: 'com.instagram.android' })),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: 'com.instagram.android', withImage: true })
+    expect(deps.nativeShareText).not.toHaveBeenCalled()
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('con la imagen y sin activityType devuelve target null', async () => {
+    const deps = makeDeps()
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+  })
+
+  it('un activityType vacío es target null', async () => {
+    const deps = makeDeps({ nativeShare: vi.fn(async () => ({ activityType: '' })) })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+  })
+
+  it('la llamada con imagen recibe el texto completo y la imagen, y nada más', async () => {
+    const deps = makeDeps()
+    await sendImage(makeBlob(), TEXT, deps)
+    expect(deps.nativeShare).toHaveBeenCalledTimes(1)
+    expect(deps.nativeShare).toHaveBeenCalledWith({ text: TEXT, dataUrl: DATA_URL })
+  })
+
+  it('"Share canceled" corta la cadena: ni texto ni descarga', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => {
+        throw new Error('Share canceled')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'canceled' })
+    expect(deps.nativeShareText).not.toHaveBeenCalled()
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('"Unsupported url" (Android sin el plugin de archivos) comparte solo el texto y no descarga', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+      nativeShareText: vi.fn(async () => ({ activityType: 'com.whatsapp' })),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: 'com.whatsapp', withImage: false })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('el reintento de solo texto recibe el texto completo y ninguna imagen', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+    })
+    await sendImage(makeBlob(), TEXT, deps)
+    expect(deps.nativeShareText).toHaveBeenCalledTimes(1)
+    const arg = vi.mocked(deps.nativeShareText).mock.calls[0]?.[0]
+    expect(arg).toEqual({ text: TEXT })
+    expect(JSON.stringify(arg)).not.toContain('data:')
+  })
+
+  it('se rechaza la imagen y en el reintento de texto el alumno cancela: canceled sin descarga', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+      nativeShareText: vi.fn(async () => {
+        throw new Error('Share canceled')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'canceled' })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('se rechaza la imagen y también el texto: descarga el JPEG y devuelve downloaded', async () => {
+    const blob = makeBlob()
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+      nativeShareText: vi.fn(async () => {
+        throw new Error('Share API not available')
+      }),
+    })
+    const out = await sendImage(blob, TEXT, deps)
+    expect(out).toEqual({ kind: 'downloaded' })
+    expect(deps.download).toHaveBeenCalledTimes(1)
+    expect(deps.download).toHaveBeenCalledWith(blob, 'el-templo.jpg')
+    expect(SHARE_FILE_NAME).toBe('el-templo.jpg')
+  })
+
+  it('si la imagen no se puede leer (data URL vacío) cae al texto, sin llamar al menú con imagen', async () => {
+    const deps = makeDeps({ toDataUrl: vi.fn(async () => '') })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+    expect(deps.nativeShare).not.toHaveBeenCalled()
+  })
+
+  it('si la lectura de la imagen lanza, cae al texto', async () => {
+    const deps = makeDeps({
+      toDataUrl: vi.fn(async () => {
+        throw new Error('FileReader error')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+  })
+
+  it('nunca recibe una URL de una tienda ni esquemas de apps de destino', async () => {
+    const deps = makeDeps()
+    await sendImage(makeBlob(), TEXT, deps)
+    const serialized = JSON.stringify(vi.mocked(deps.nativeShare).mock.calls)
+    expect(serialized).not.toMatch(/play\.google|apps\.apple|instagram:\/\/|whatsapp:\/\//)
+  })
+})
+
+describe('sendImage: navegador', () => {
+  it('con canShare de archivos llama a webShare con un File JPEG "el-templo.jpg" y el texto', async () => {
+    const deps = makeDeps({ isNative: vi.fn(() => false) })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+    expect(deps.webShare).toHaveBeenCalledTimes(1)
+    const arg = vi.mocked(deps.webShare).mock.calls[0]?.[0]
+    expect(arg?.text).toBe(TEXT)
+    expect(arg?.files).toHaveLength(1)
+    expect(arg?.files[0]?.name).toBe('el-templo.jpg')
+    expect(arg?.files[0]?.type).toBe('image/jpeg')
+    expect(deps.nativeShare).not.toHaveBeenCalled()
+  })
+
+  it('con canShare y el alumno cancela (AbortError): canceled sin texto ni descarga', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webShare: vi.fn(async () => {
+        throw abortError()
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'canceled' })
+    expect(deps.webShareText).not.toHaveBeenCalled()
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('un AbortError con otro mensaje también es cancelación', async () => {
+    const err = new Error('The request was dismissed')
+    err.name = 'AbortError'
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webShare: vi.fn(async () => {
+        throw err
+      }),
+    })
+    expect(await sendImage(makeBlob(), TEXT, deps)).toEqual({ kind: 'canceled' })
+  })
+
+  it('sin Web Share de archivos pero con Web Share de texto: comparte el texto', async () => {
+    const deps = makeDeps({ isNative: vi.fn(() => false), webCanShareFile: vi.fn(() => false) })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+    expect(deps.webShare).not.toHaveBeenCalled()
+    expect(deps.webShareText).toHaveBeenCalledWith(TEXT)
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('si webShare con archivos falla (NotAllowedError) cae al texto', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webShare: vi.fn(async () => {
+        throw new Error('NotAllowedError: permission denied')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+  })
+
+  it('cancelar el texto en el navegador: canceled sin descarga', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webCanShareFile: vi.fn(() => false),
+      webShareText: vi.fn(async () => {
+        throw abortError()
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'canceled' })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('sin ningún Web Share: descarga directa', async () => {
+    const blob = makeBlob()
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webCanShareFile: vi.fn(() => false),
+      webCanShareText: vi.fn(() => false),
+    })
+    const out = await sendImage(blob, TEXT, deps)
+    expect(out).toEqual({ kind: 'downloaded' })
+    expect(deps.download).toHaveBeenCalledWith(blob, 'el-templo.jpg')
+    expect(deps.webShare).not.toHaveBeenCalled()
+    expect(deps.webShareText).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendImage: nunca lanza', () => {
+  it('si la descarga también lanza devuelve failed', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+      nativeShareText: vi.fn(async () => {
+        throw new Error('boom')
+      }),
+      download: vi.fn(() => {
+        throw new Error('no se puede descargar')
+      }),
+    })
+    await expect(sendImage(makeBlob(), TEXT, deps)).resolves.toEqual({ kind: 'failed' })
+  })
+
+  it('si isNative lanza, no lanza: descarga', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => {
+        throw new Error('sin Capacitor')
+      }),
+    })
+    await expect(sendImage(makeBlob(), TEXT, deps)).resolves.toEqual({ kind: 'downloaded' })
+  })
+
+  it('un rechazo que no es un Error (string) tampoco lanza', async () => {
+    const deps = makeDeps({
+      nativeShare: vi.fn(() => Promise.reject('algo raro')),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: false })
+  })
+})
