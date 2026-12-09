@@ -24,6 +24,7 @@ import { assertTenant } from "../shared/tenant";
 import { InsufficientBalanceError } from "../aura";
 import type {
   AssignPlanInput,
+  DebtManagementOnChargeInput,
   RenewSubscriptionInput,
   BulkMigrateInput,
   CreatePlanInput,
@@ -83,6 +84,37 @@ type AssignPlanRequestBody = AssignPlanInput & {
   auraSpend?: number;
   boardingPass?: boolean;
 };
+
+const DEBT_MANAGEMENT_FORBIDDEN_MESSAGE: Record<
+  "assign" | "change" | "renew",
+  string
+> = {
+  assign:
+    "Tu rol no puede cargar la promesa ni el modo de pago del saldo al cargar un plan. Cargalo sin esos campos y gestioná la deuda desde Deudas.",
+  change:
+    "Tu rol no puede cargar la promesa ni el modo de pago del saldo al cambiar de plan. Cambialo sin esos campos y gestioná la deuda desde Deudas.",
+  renew:
+    "Tu rol no puede cargar la promesa ni el modo de pago del saldo al renovar. Renová sin esos campos y gestioná la deuda desde Deudas.",
+};
+
+/**
+ * Gestionar la deuda (promesa / modo de pago del saldo) es cosa de caja, igual
+ * que el PATCH de Deudas: coach y recepción cargan, cambian y renuevan sin esos
+ * campos. Se corta en la ruta, antes de tocar nada — la operación no queda a
+ * medias. `null` explícito equivale a no mandarlos.
+ */
+function assertCanManageDebtOnCharge(
+  body: DebtManagementOnChargeInput,
+  role: string,
+  flow: "assign" | "change" | "renew",
+): void {
+  if (
+    (body.promisedPaymentDate != null || body.debtPaymentMethod != null) &&
+    !(CAJA_ROLES as readonly string[]).includes(role)
+  ) {
+    throw new ForbiddenError(DEBT_MANAGEMENT_FORBIDDEN_MESSAGE[flow]);
+  }
+}
 
 export const LEGACY_AURA_SPEND_MESSAGE = "El descuento por Aura ya no existe.";
 
@@ -401,6 +433,7 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       try {
         rejectLegacyAuraSpend(request.body.auraSpend);
         const ctx = assertTenant(request.scope, "subscriptions.assign");
+        assertCanManageDebtOnCharge(request.body, request.user.role, "assign");
         const subscription = await subscriptionService.assignPlan(
           ctx,
           request.params.userId,
@@ -460,6 +493,7 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       try {
         rejectLegacyAuraSpend(request.body.auraSpend);
         const ctx = assertTenant(request.scope, "subscriptions.changePlan");
+        assertCanManageDebtOnCharge(request.body, request.user.role, "change");
         const subscription = await subscriptionService.changePlan(
           ctx,
           request.params.userId,
@@ -687,18 +721,7 @@ export const subscriptionRoutes: FastifyPluginAsync = async (fastify) => {
       // campos solo-server del body (cashRegisterIdOverride, branchId, etc.).
       try {
         const ctx = assertTenant(request.scope, "subscriptions.renew");
-        // Gestionar la deuda (promesa / modo de pago del saldo) es cosa de caja,
-        // igual que el PATCH de Deudas: coach y recepción renuevan sin esos
-        // campos. Se corta ACÁ, antes de tocar nada — no se renueva a medias.
-        if (
-          (request.body.promisedPaymentDate != null ||
-            request.body.debtPaymentMethod != null) &&
-          !(CAJA_ROLES as readonly string[]).includes(request.user.role)
-        ) {
-          throw new ForbiddenError(
-            "Tu rol no puede cargar la promesa ni el modo de pago del saldo al renovar. Renová sin esos campos y gestioná la deuda desde Deudas.",
-          );
-        }
+        assertCanManageDebtOnCharge(request.body, request.user.role, "renew");
         const sub = await subscriptionService.renewSubscription(
           ctx,
           request.params.userId,

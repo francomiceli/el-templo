@@ -1049,6 +1049,15 @@
               </q-card-section>
             </q-card>
 
+            <!-- Gestión de la deuda (modo de pago del saldo y promesa), igual que
+                 al renovar. Solo si queda deuda y el rol es de caja. -->
+            <DebtManagementOnChargeFields
+              v-if="leavesDebt && canManageDebt"
+              v-model:payment-method="debtPaymentMethod"
+              v-model:promised-date="promisedPaymentDate"
+              class="q-mb-md"
+            />
+
             <!-- Notes -->
             <q-input
               v-model="assignForm.notes"
@@ -1140,9 +1149,12 @@ import {
 import {
   PAYMENT_METHOD_LABELS,
   paymentMethodOptionsFor,
+  type DebtPaymentMethod,
   type PaymentMethod,
   type PendingMiscItem,
 } from 'src/types/transaction';
+import { buildDebtManagementFields, canManageDebtOnCharge } from 'src/utils/debt-management-fields';
+import { useAuthStore } from 'src/stores/useAuthStore';
 import { DAY_SHORT_LABELS, type DayOfWeek } from 'src/types/scheduling';
 import type { MemberProfile, BranchOption } from 'src/types/member';
 import FixedSchedulePicker from 'src/components/scheduling/FixedSchedulePicker.vue';
@@ -1152,6 +1164,7 @@ import { withClientPricingState } from 'src/utils/invitation-discount-detail';
 // banner CTA. Lazy import to avoid a circular ref (MemberFormDialog does not
 // import AssignPlanDialog, but the parent pages do — keep this localized).
 import MemberFormDialog from 'src/components/MemberFormDialog.vue';
+import DebtManagementOnChargeFields from 'src/components/DebtManagementOnChargeFields.vue';
 
 const log = createLogger('AssignPlanDialog');
 const $q = useQuasar();
@@ -1735,6 +1748,28 @@ const pendingBalance = computed<number>(() =>
   Math.max(0, chargeBase.value - (amountReceived.value ?? 0))
 );
 
+// Gestión de la deuda al cargar/cambiar plan (promesa de pago y modo de pago del
+// saldo), igual que al renovar. Queda deuda con un cobro parcial o con un cobro
+// suelto imputado menor al precio (el saldo lo calcula el API en los dos casos).
+const authStore = useAuthStore();
+const canManageDebt = computed(() => canManageDebtOnCharge(authStore.user?.role));
+const leavesDebt = computed(() =>
+  isMiscApplied.value ? miscBelowPrice.value : isPartialCharge.value
+);
+const debtPaymentMethod = ref<DebtPaymentMethod | null>(null);
+const promisedPaymentDate = ref<string | null>(null);
+
+function resetDebtFields() {
+  debtPaymentMethod.value = null;
+  promisedPaymentDate.value = null;
+}
+
+// Si deja de quedar deuda (se subió el monto al total) se vacían, para que no
+// queden valores ocultos cargados.
+watch(leavesDebt, (debt) => {
+  if (!debt) resetDebtFields();
+});
+
 // Validación del bloque Cobro — bloquea Confirmar cuando inválido (D-04).
 // chargeBase === 0 (plan gratuito): el bloque queda deshabilitado y NO bloquea Confirmar.
 const isCobroInvalid = computed<boolean>(() => {
@@ -2286,6 +2321,14 @@ async function executeConfirm() {
       appliedMiscChargeId: isMiscApplied.value
         ? (selectedMiscChargeId.value ?? undefined)
         : undefined,
+      // Promesa de pago y modo de pago del saldo: solo si queda deuda, rol de
+      // caja y valor cargado (la decisión vive en buildDebtManagementFields).
+      ...buildDebtManagementFields({
+        isPartialCharge: leavesDebt.value,
+        canManageDebt: canManageDebt.value,
+        debtPaymentMethod: debtPaymentMethod.value,
+        promisedPaymentDate: promisedPaymentDate.value,
+      }),
     };
 
     let trialBookings: TrialBookingChange[] | undefined;
@@ -2365,6 +2408,7 @@ watch(
       // Phase 107 D-02: reset del cobro al reabrir el dialog. Se pre-llena
       // automáticamente al entrar al step Confirmar mediante el watch debajo.
       amountReceived.value = null;
+      resetDebtFields();
       // Phase 146: reset + recarga de cobros sueltos pendientes del socio.
       selectedMiscChargeId.value = null;
       pendingMiscItems.value = [];

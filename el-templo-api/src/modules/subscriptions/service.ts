@@ -38,6 +38,7 @@ import type {
   ScheduledRenewalShift,
   AssignPlanInput,
   RenewSubscriptionInput,
+  DebtManagementOnChargeInput,
   RenewalBaseSource,
   RenewalPreview,
   RenewalPreviewOptions,
@@ -851,6 +852,53 @@ export class SubscriptionService {
       priceAfterFilter,
       invitationDetail,
     };
+  }
+
+  /**
+   * Gestión de la deuda que deja un cobro parcial (promesa de pago / modo de
+   * pago del saldo) al renovar, cargar plan o cambiar plan. Se llama DESPUÉS de
+   * `recordAssignmentCharge` y en la MISMA tx: si algo falla no queda ni la sub
+   * ni la gestión. El permiso (solo roles de caja) ya lo cortó la ruta.
+   * Si la operación NO dejó saldo pendiente (cobro total o precio 0) no hay
+   * deuda que gestionar: los campos se ignoran en silencio y NO se crea fila en
+   * `debt_management`.
+   */
+  private async applyDebtManagementOnCharge(
+    ctx: TenantContext,
+    tx: TxHandle,
+    args: {
+      userId: number;
+      subscriptionId: number;
+      input: DebtManagementOnChargeInput;
+      adminId: number;
+    },
+  ): Promise<void> {
+    const { promisedPaymentDate, debtPaymentMethod } = args.input;
+    if (promisedPaymentDate == null && debtPaymentMethod == null) return;
+    const [pendingBalance] = await tx
+      .select({ id: schema.balances.id })
+      .from(schema.balances)
+      .where(
+        and(
+          tenantWhere(schema.balances, ctx),
+          eq(schema.balances.memberId, args.userId),
+          eq(schema.balances.targetKind, "subscription"),
+          eq(schema.balances.targetId, args.subscriptionId),
+          gt(schema.balances.amount, 0),
+        ),
+      )
+      .limit(1);
+    if (!pendingBalance) return;
+    await upsertDebtManagement(
+      ctx,
+      tx,
+      pendingBalance.id,
+      {
+        promisedPaymentDate: promisedPaymentDate ?? undefined,
+        paymentMethod: debtPaymentMethod ?? undefined,
+      },
+      args.adminId,
+    );
   }
 
   /**
@@ -3082,6 +3130,14 @@ export class SubscriptionService {
           });
           effectiveAmountReceived = input.amountReceived ?? pricePaid;
         }
+
+        // Promesa de pago / modo de pago del saldo, si el alta dejó deuda.
+        await this.applyDebtManagementOnCharge(ctx, tx, {
+          userId,
+          subscriptionId: newSubscriptionId,
+          input,
+          adminId,
+        });
 
         // Fase 194 D-05/D-13 (T-194-53): el vínculo de descuento del invitado nace
         // CON el primer cobro pago de un plan con flag, en la MISMA tx.
@@ -5515,6 +5571,14 @@ export class SubscriptionService {
           flow: "change-now",
         });
 
+        // Promesa de pago / modo de pago del saldo, si el cambio dejó deuda.
+        await this.applyDebtManagementOnCharge(ctx, tx, {
+          userId,
+          subscriptionId: subId,
+          input,
+          adminId,
+        });
+
         // Fase 194 D-05/D-13 (T-194-53): vínculo del invitado con el cobro, en la tx
         // (raro acá: el cambio exige membresía vigente, que no es la de invitación).
         linkedInviterId = await materializeSettlementLink(
@@ -5945,6 +6009,14 @@ export class SubscriptionService {
         effectiveDate: today,
         adminId,
         flow: "change-after-current",
+      });
+
+      // Promesa de pago / modo de pago del saldo, si el cambio dejó deuda.
+      await this.applyDebtManagementOnCharge(ctx, tx, {
+        userId,
+        subscriptionId: subId,
+        input,
+        adminId,
       });
 
       // Fase 194 D-05/D-13 (T-194-53): vínculo del invitado con el cobro, en la tx
@@ -6841,42 +6913,12 @@ export class SubscriptionService {
         cashRegisterId: suggestedCajaId,
       });
 
-      // Gestión de la deuda al renovar (promesa de pago / modo de pago del saldo).
-      // Va en la MISMA tx que el cobro: si algo falla no queda ni la sub ni la
-      // gestión. El permiso (solo roles de caja) ya lo cortó la ruta.
-      // Si la renovación NO dejó saldo pendiente (cobro total o precio 0) no hay
-      // deuda que gestionar: los campos se ignoran en silencio y NO se crea fila
-      // en `debt_management`.
-      if (
-        input.promisedPaymentDate != null ||
-        input.debtPaymentMethod != null
-      ) {
-        const [pendingBalance] = await tx
-          .select({ id: schema.balances.id })
-          .from(schema.balances)
-          .where(
-            and(
-              tenantWhere(schema.balances, ctx),
-              eq(schema.balances.memberId, userId),
-              eq(schema.balances.targetKind, "subscription"),
-              eq(schema.balances.targetId, subId),
-              gt(schema.balances.amount, 0),
-            ),
-          )
-          .limit(1);
-        if (pendingBalance) {
-          await upsertDebtManagement(
-            ctx,
-            tx,
-            pendingBalance.id,
-            {
-              promisedPaymentDate: input.promisedPaymentDate ?? undefined,
-              paymentMethod: input.debtPaymentMethod ?? undefined,
-            },
-            adminId,
-          );
-        }
-      }
+      await this.applyDebtManagementOnCharge(ctx, tx, {
+        userId,
+        subscriptionId: subId,
+        input,
+        adminId,
+      });
 
       // Fase 194 D-05/D-13 (T-194-53): vínculo del invitado con el cobro, en la tx (si el
       // cobro falla no queda vínculo). Casi siempre ya nació en el alta; solo si el alta
