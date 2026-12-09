@@ -2200,6 +2200,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // en una fecha (branchId + requireBranchAccess) para mostrar su check-in.
   // Datos de un solo gimnasio → tenant-scoped, igual que /anniversaries.
   "GET /api/admin/check-ins/roster": { categoria: "tenant-scoped" },
+  // Fase 223 (D-16): cuenta de Instagram por sede. assertTenant + tenantWhere en
+  // share/instagram.ts.
+  "GET /api/admin/share/instagram": { categoria: "tenant-scoped" },
+  "PUT /api/admin/share/instagram/:branchId": { categoria: "tenant-scoped" },
   "GET /api/check-ins/today": {
     categoria: "templo-module",
     modulo: "templo-training",

@@ -67,6 +67,7 @@ import { sponsorsAdminRoutes, sponsorsMemberRoutes } from "./modules/sponsors";
 import { encuentrosAdminRoutes } from "./modules/encuentros/admin-routes";
 import { encuentrosMemberRoutes } from "./modules/encuentros/member-routes";
 import { comienzoMemberRoutes } from "./modules/comienzo/routes";
+import { shareAdminRoutes } from "./modules/share/admin-routes";
 import { campaignRoutes } from "./modules/campaigns/routes";
 import { wellhubWebhookRoutes } from "./modules/wellhub/routes";
 import { wellhubOccupancyListener } from "./modules/wellhub/occupancy-listener";
@@ -335,6 +336,10 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   await app.register(comienzoMemberRoutes, {
     prefix: "/api/members/comienzo",
   });
+
+  // Compartir (fase 223, D-16): cuenta de Instagram de cada sede, la carga el
+  // dueño o un admin desde el admin.
+  await app.register(shareAdminRoutes, { prefix: "/api/admin/share" });
 
   // Scheduling management routes (activities, schedules, bookings, holidays)
   await app.register(schedulingAdminRoutes, {

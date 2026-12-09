@@ -555,7 +555,8 @@ import {
 // 2026-12-07: 641 -> 643 por el título del bloque de alumnos sin grupo de los accionables: PUT y DELETE /api/admin/attendance/accionables/rest-title, tenant-scoped (assertTenant + tenantValues/tenantWhere en accionables/settings.ts).
 // 2026-12-08: 646 -> 647 por el desglose del Aura de una fila del Olimpo: GET /api/members/aura/olimpo/desglose, templo-module de templo-gamification (assertTenant + tenantWhere en aura/olimpo-breakdown.ts).
 // 2026-12-08: 647 -> 648 por la pestaña Comunidad de Analíticas: GET /api/admin/analytics/community, tenant-scoped (assertTenant + tenantWhere en analytics/community-service.ts).
-const ENTRADAS_BASELINE = 648;
+// 2026-12-09: 648 -> 650 por la cuenta de Instagram de cada sede (fase 223, plan 04): GET /api/admin/share/instagram y PUT /api/admin/share/instagram/:branchId, tenant-scoped (assertTenant + tenantWhere en share/instagram.ts).
+const ENTRADAS_BASELINE = 650;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -698,7 +699,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 648 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 650 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(
