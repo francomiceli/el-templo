@@ -13,6 +13,7 @@ import {
   inviteeDiscountNote,
   activeInviteesText,
   shareMessage,
+  shareMessageLead,
   inviterDisplayName,
   inviteeDisplayName,
   HIDDEN_PERSON_LABEL,
@@ -115,6 +116,29 @@ describe('invitation-view (Fase 194-27)', () => {
     expect(anon).toContain(url)
     expect(anon).not.toContain('null')
     expect(anon.toLowerCase()).not.toContain('referid')
+  })
+
+  it('shareMessage devuelve exactamente el texto de siempre', () => {
+    const url = 'https://app.eltemplo.org/invitacion/ABC123'
+    expect(shareMessage('Valen', url)).toBe(
+      `Soy Valen y te invito a entrenar en El Templo. Activá tu invitación y probá gratis: ${url}`,
+    )
+    expect(shareMessage(null, url)).toBe(
+      `Te invito a entrenar en El Templo. Activá tu invitación y probá gratis: ${url}`,
+    )
+  })
+
+  it('shareMessageLead es la frase sin el link, terminada en dos puntos', () => {
+    expect(shareMessageLead('Franco')).toBe(
+      'Soy Franco y te invito a entrenar en El Templo. Activá tu invitación y probá gratis:',
+    )
+    expect(shareMessageLead(null).startsWith('Te invito a entrenar')).toBe(true)
+    expect(shareMessageLead(null)).not.toContain('null')
+  })
+
+  it('shareMessage es el lead más un espacio y el link', () => {
+    const url = 'https://x.test/invitacion/A'
+    expect(shareMessage('Ana', url)).toBe(`${shareMessageLead('Ana')} ${url}`)
   })
 
   it('shareMessage no hardcodea cantidades de accesos ni de días', () => {

@@ -35,7 +35,7 @@
                 class="invitados-cta quota__cta"
                 :disabled="!canInvite || sharing"
                 :aria-busy="sharing"
-                @click="shareInvitation"
+                @click="inviteSomeone"
               >
                 <q-icon name="share" size="20px" aria-hidden="true" />
                 <span>Invitar a alguien</span>
@@ -170,12 +170,21 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
+import { useRouter } from 'vue-router'
 import { api } from 'src/boot/axios'
 import { createLogger } from 'src/utils/logger'
 import { copyWithFallback } from 'src/utils/clipboard'
 import { isShareCanceled } from 'src/utils/share-canceled'
 import { extractError } from 'src/utils/extract-error'
 import { useUserStore } from 'src/stores/useUserStore'
+import { useSharePieceStore } from 'src/stores/useSharePieceStore'
+import { fetchShareContext } from 'src/modules/share/share-api'
+import {
+  buildInvitePiece,
+  inviteAccesses,
+  INVITE_PIECE_KEY,
+} from 'src/modules/share/build-invite-piece'
+import { withTimeout } from 'src/utils/with-timeout'
 import CardSkeleton from 'src/components/CardSkeleton.vue'
 import InvitationRules from 'src/components/InvitationRules.vue'
 import {
@@ -244,6 +253,12 @@ interface ReferralsResponse {
 const log = createLogger('MisInvitadosPage')
 const $q = useQuasar()
 const userStore = useUserStore()
+const router = useRouter()
+const sharePieceStore = useSharePieceStore()
+
+// Fase 223 (plan 13): tope para saber si la pieza corresponde. Pasado este tiempo se sigue con el
+// link de texto de siempre, así una red caída nunca deja al alumno sin poder invitar.
+const INVITE_CONTEXT_TIMEOUT_MS = 6000
 
 const loading = ref(true)
 const loadError = ref(false)
@@ -323,6 +338,45 @@ async function fetchOverview() {
   } finally {
     loading.value = false
   }
+}
+
+// Fase 223 (plan 13, D-08, D-20): "Invitar a alguien" abre la pantalla de compartir con la pieza de
+// invitación. Los menores de 18 (el servidor dice `eligible: false`), una invitación sin sesiones
+// configuradas, un servidor que no responde o una pantalla que no se puede abrir siguen con el
+// camino de siempre: `shareInvitation`, texto + link. Nadie se queda sin poder invitar.
+async function inviteSomeone() {
+  if (!overview.value || sharing.value) return
+  sharing.value = true
+  let accesses: number | null = null
+  try {
+    const context = await withTimeout(
+      fetchShareContext(INVITE_PIECE_KEY),
+      INVITE_CONTEXT_TIMEOUT_MS,
+    )
+    accesses = inviteAccesses(context)
+  } catch (err: unknown) {
+    log.warn('share context unavailable → plain text share', {
+      err: err instanceof Error ? err.message : String(err),
+    })
+  }
+  if (accesses !== null) {
+    sharePieceStore.open(buildInvitePiece(userStore.profile?.firstName ?? null, accesses))
+    try {
+      const failure = await router.push({ name: 'compartir' })
+      if (!failure) {
+        sharing.value = false
+        return
+      }
+      log.warn('share page navigation failed → plain text share')
+    } catch (err: unknown) {
+      log.warn('share page could not open → plain text share', {
+        err: err instanceof Error ? err.message : String(err),
+      })
+    }
+    sharePieceStore.clear()
+  }
+  sharing.value = false
+  await shareInvitation()
 }
 
 async function shareInvitation() {

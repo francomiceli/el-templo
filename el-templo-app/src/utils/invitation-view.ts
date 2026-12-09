@@ -150,8 +150,16 @@ export function activeInviteesText(activeInvitees: number): string {
 
 /** Mensaje para compartir (share sheet). Sin cantidades: el detalle lo muestra la app al activar. */
 export function shareMessage(firstName: string | null, url: string): string {
+  return `${shareMessageLead(firstName)} ${url}`
+}
+
+/**
+ * Fase 223 (plan 13): la frase de `shareMessage` sin el link, terminada en dos puntos. Es el texto
+ * que acompaña a la imagen de la pieza de invitación (la pantalla de compartir le agrega el link).
+ */
+export function shareMessageLead(firstName: string | null): string {
   const intro = firstName ? `Soy ${firstName} y te invito` : 'Te invito'
-  return `${intro} a entrenar en El Templo. Activá tu invitación y probá gratis: ${url}`
+  return `${intro} a entrenar en El Templo. Activá tu invitación y probá gratis:`
 }
 
 /**
