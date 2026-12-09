@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { api } from 'src/boot/axios'
 import { useUserStore } from 'src/stores/useUserStore'
 import { toAvatarJpeg } from 'src/utils/avatar-image'
+import { ensureCameraPermission } from 'src/utils/camera-permission'
 import { photoFailureCause } from 'src/utils/photo-failure'
 import { photoErrorMessage } from 'src/utils/photo-messages'
 import { photoUploadLockFromError } from 'src/utils/photo-upload-lock'
@@ -97,25 +98,6 @@ export function useProfilePhoto() {
     }
   }
 
-  /** Permiso de cámara (solo nativo). `false` si quedó denegado. */
-  async function ensureCameraPermission(Camera: CameraModule['Camera']): Promise<boolean> {
-    try {
-      const state = await Camera.checkPermissions()
-      if (state.camera === 'granted') return true
-      if (state.camera === 'prompt' || state.camera === 'prompt-with-rationale') {
-        const requested = await Camera.requestPermissions({ permissions: ['camera'] })
-        return requested.camera === 'granted'
-      }
-      return false
-    } catch (err: unknown) {
-      // Best-effort: que getPhoto lo intente y maneje el error.
-      log.warn('camera permission check failed', {
-        error: err instanceof Error ? err.name : 'unknown',
-      })
-      return true
-    }
-  }
-
   /**
    * Cámara o galería del sistema (solo nativo). `true` si quedó una foto preparada; `false` si la
    * persona canceló (sin error) o si algo falló (con `error`). Nunca el selector "Prompt": su
@@ -138,7 +120,7 @@ export function useProfilePhoto() {
     }
     const { Camera, CameraResultType, CameraSource } = cam
 
-    if (which === 'camera' && !(await ensureCameraPermission(Camera))) {
+    if (which === 'camera' && !(await ensureCameraPermission(Camera, log))) {
       error.value = photoErrorMessage({ code: 'PERMISSION' })
       return false
     }
