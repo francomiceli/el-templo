@@ -1,4 +1,4 @@
-# Milestone: Compartir logros y resumen del año (fases 223-226)
+# Milestone: Compartir logros y resumen del año (fases 223-227)
 
 Origen: conversación con Franco del 2026-12-09, sobre el prompt por etapas propuesto la semana anterior. Corre fuera de v6.1, igual que Comunidad 2. No se tocó `STATE.md` ni `REQUIREMENTS.md`, que siguen siendo de v6.1.
 
@@ -15,6 +15,19 @@ Que los alumnos puedan compartir sus logros de El Templo en redes, y que eso sea
 - El botón de compartir logros está disponible al mismo tiempo que el resumen del año, no después.
 - Son cuatro fases. Medir antes de diseñar y leer el resultado después no son fases: lo primero se reparte en los discuss y lo segundo es una consulta en la fecha que se fije.
 - Todo lo demás se resuelve en el discuss de cada fase.
+
+Sumadas en el discuss de la 223 (2026-12-09):
+
+- No hay fecha de estreno ni fecha de corte: "lo vamos a ir haciendo y cuando esté listo estará listo". No armar cronogramas.
+- Se suma la fase 227, "Mi semana en El Templo" y "Mi mes en El Templo": resumen de sesiones, minutos entrenados, ejercicios más realizados y zonas entrenadas, con una foto propia y los datos encima, al estilo de Strava.
+- Ese resumen aparece a pantalla completa al abrir la app, para incentivar el uso, y además vive en un lugar fijo (Franco sugirió alguna parte de Ágora).
+- Compartirlo suma Aura, una sola vez por cada semana o mes compartido.
+- Compartir suma +2 de Aura en todas las piezas, una vez por pieza, con un ícono tipo pickup.
+- El código de invitación pasa a ser NOMBRE-APELLIDO, con -2, -3 si se repite, y mostrarlo en la imagen es opcional.
+- En la historia de Instagram todo pasa por la cuenta de la sede (@eltemplomdp, @eltemplobcn); en WhatsApp, por el link. Un solo camino por canal, para no cargar la pieza.
+- Los menores de 18 no tienen piezas para compartir.
+
+El detalle de la 223 está en `.planning/phases/223-la-funci-n-de-compartir-y-sus-piezas-por-canal/223-CONTEXT.md`.
 
 ## Datos de partida (producción, solo lectura, 2026-12-09)
 
@@ -48,10 +61,11 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 
 | Fase | Tanda | Estado |
 |---|---|---|
-| 223 | La función de compartir y sus piezas por canal | Sin discutir. Requiere sketch |
+| 223 | La función de compartir y sus piezas por canal | Discutida el 2026-12-09 (`223-CONTEXT.md`). Falta sketch |
 | 224 | La llegada del invitado | Sin discutir |
 | 225 | El resumen del año | Sin discutir. Requiere sketch |
 | 226 | Logros para compartir en cualquier momento | Sin discutir. Requiere sketch |
+| 227 | Mi semana y Mi mes en El Templo | Sumada el 2026-12-09 en el discuss de la 223. Sin discutir. Requiere sketch |
 
 ## Decisiones que resuelve cada discuss
 
@@ -72,6 +86,7 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 - Cómo convive con el cupo de 2 invitaciones por mes: una historia la ven cientos.
 - Qué muestra la página de llegada según la pieza que lo trajo.
 - Con qué números se considera que funcionó, contra el embudo de Invitaciones de hoy.
+- Heredadas de la 223: escribir el código a mano en la app, qué responde el staff por Instagram y cómo carga la invitación con el código, botones de descarga en la página de llegada, y qué pasa con el cupo si alguien adivina un código NOMBRE-APELLIDO.
 
 ### 225 — El resumen del año
 
@@ -90,6 +105,24 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 - Qué pasa con lo ya ganado por los alumnos antiguos.
 - Si el centro de logros reemplaza la barra de nombre, antigüedad y Aura.
 - Nombres de los logros.
+
+### 227 — Mi semana y Mi mes en El Templo
+
+Datos relevados en el código el 2026-12-09 (sin consultar producción):
+
+- Sesiones: se pueden contar para todos desde `completed_sessions`, que es lo que usa Mi Templo. Las visitas de Wellhub no generan fila.
+- Minutos, ejercicios y zonas: solo existen para quien hace la sesión con la app abierta y marca ejercicios. Quien solo pasa el QR tiene la sesión contada con 0 minutos y sin ejercicios.
+- La silueta del cuerpo ya existe (`el-templo-app/src/components/anatomy/BodyFigure.vue`). El cálculo de zonas por alumno y por período no existe.
+- Ya hay un push "Tu resumen semanal" los sábados a las 15:00, con texto fijo y sin números, y un endpoint `GET /progression/weekly-summary` que nadie usa en la app.
+
+Decisiones del discuss:
+
+- Qué se muestra a quien solo pasa el QR: lo que se dio en la sesión a la que fue (planificación del día y duración del horario) o solo lo que la app registró.
+- Medir antes en producción qué parte de las sesiones son de QR y qué parte se hacen con la app.
+- Cuándo cierra la semana y cuándo salta la pantalla; qué pasa con el push del sábado.
+- Desde cuántas sesiones hay resumen, y qué ve quien no llega.
+- El lugar fijo es una tarjeta arriba de todo en Ágora, con la opción semanal y la mensual (decidido por Franco en el discuss de la 223).
+- Si el resumen compartido lo ven otros alumnos dentro de Ágora (idea de Franco, "tal vez").
 
 ## Después del estreno
 

@@ -15,7 +15,7 @@
 - ✅ **Fuera de milestone** — 203 Carga sin parpadeos EN MASTER 2026-10-28 (app 1.9.2)
 - 📦 **Archivada / en espera** — 196 Personalizados + Conquer v1 (archivada, reemplazada por 201; tag `archive/196-personalizados`); 198 AURA configurable por fuente (en espera, sin planificar)
 - 🆕 **Comunidad 2 (fuera de v6.1)** — Phases 218-222: cimientos de visibilidad, Encuentros, barra de abajo con Oráculo, pestaña Ágora con el Olimpo y accionables para el profe. Creado el 2026-11-26, sin discutir. Rama `feat/comunidad-2` (worktree `et-comunidad-2`). Detalle al final de este documento y en `.planning/comunidad-2/`
-- 🆕 **Compartir logros y resumen del año (fuera de v6.1)** — Phases 223-226: función de compartir, llegada del invitado, resumen del año y logros compartibles. Creado el 2026-12-09, sin discutir. Rama `feat/compartir-logros` (worktree `et-compartir-logros`). Detalle al final de este documento y en `.planning/compartir-logros/MILESTONE.md`
+- 🆕 **Compartir logros y resumen del año (fuera de v6.1)** — Phases 223-227: función de compartir, llegada del invitado, resumen del año, logros compartibles y Mi semana / Mi mes. Creado el 2026-12-09. La 223 está discutida (falta sketch); el resto sin discutir. Rama `feat/compartir-logros` (worktree `et-compartir-logros`). Detalle al final de este documento y en `.planning/compartir-logros/MILESTONE.md`
 
 > El detalle de las fases 1-178 vive en los archivos de milestone (`milestones/v6.0-ROADMAP.md`, `milestones/v5.8-ROADMAP.md`) y en `MILESTONES.md`. Este documento arranca en la fase 181 e incluye las fases 193-204, que corren fuera del milestone v6.1.
 
@@ -1692,7 +1692,7 @@ Plans:
 
 ---
 
-## Milestone: Compartir logros y resumen del año (fases 223-226, fuera de v6.1)
+## Milestone: Compartir logros y resumen del año (fases 223-227, fuera de v6.1)
 
 Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida de producción, método y la lista de decisiones que resuelve cada discuss en `.planning/compartir-logros/MILESTONE.md`. Rama `feat/compartir-logros` (worktree `et-compartir-logros`), fases secuenciales. Los nombres que ve el alumno se deciden en los discuss. Las cuatro fases salen juntas: el botón de compartir y el resumen del año se estrenan al mismo tiempo.
 
@@ -1708,7 +1708,8 @@ Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida d
 3. Al pegar el link en WhatsApp aparece la imagen como vista previa, verificado con el depurador de Meta y en teléfono real
 4. Queda registrado que el alumno abrió la pieza, que la compartió y por qué canal, sabiendo qué pieza era
 5. Un menor de 18 o un alumno oculto de la comunidad no publica nombre ni foto sin lo que decida el discuss
-6. Franco fijó en el discuss la fecha de estreno y la fecha de corte de los datos, con los días que lleva cada camino de entrega a la vista
+
+Sin fecha de estreno: Franco decidió en el discuss (2026-12-09) que sale cuando esté listo. Los datos de cada pieza se cuentan hasta el momento en que se arma.
 
 **Plans:** sin planificar
 
@@ -1724,6 +1725,8 @@ Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida d
 3. Queda registrado quién abrió el link, con qué pieza y canal, y si después activó, vino y compró
 4. El cupo de invitaciones se comporta como decida el discuss cuando una misma pieza la abren muchas personas
 5. Está medido el embudo de Invitaciones de hoy (compartió, activó, primera sesión, primera compra), como número a superar
+
+Heredado del discuss de la 223 (2026-12-09), a resolver en el discuss de esta fase: el invitado puede escribir el código a mano en la app; qué responde el staff a quien escribe a la cuenta de Instagram de la sede con un código; botones de descarga de la app en la página de llegada; los códigos NOMBRE-APELLIDO se pueden adivinar y gastan el cupo de otro. Detalle en `.planning/phases/223-la-funci-n-de-compartir-y-sus-piezas-por-canal/223-CONTEXT.md`.
 
 **Plans:** sin planificar
 
@@ -1753,5 +1756,24 @@ Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida d
 1. Los logros elegidos en el discuss se ven en un lugar propio de la app y cada uno se comparte con la función de la fase 223
 2. Los alumnos antiguos ven desde el primer día lo que ya ganaron, según decida el discuss
 3. Está disponible el mismo día que el resumen del año
+
+**Plans:** sin planificar
+
+### Phase 227: Mi semana y Mi mes en El Templo
+
+Sumada el 2026-12-09 en el discuss de la 223, a pedido de Franco. "Mi semana en El Templo" y "Mi mes en El Templo" son los nombres que usó él.
+
+**Goal**: Al cerrar cada semana y cada mes, el alumno ve un resumen de lo que entrenó en El Templo y lo comparte con una foto suya
+**Depends on**: 223
+**Requirements**: se definen en el discuss
+**Success Criteria**:
+
+1. Al abrir la app después del cierre de la semana o del mes, el alumno ve su resumen a pantalla completa, una sola vez por período
+2. El resumen también se encuentra en una tarjeta arriba de todo en Ágora, con la opción semanal y la mensual
+3. Cada dato que se muestra (sesiones, minutos entrenados, ejercicios más realizados, zonas entrenadas) es verdadero también para quien solo pasa el QR en la sede, según decida el discuss
+4. El alumno puede poner una foto propia con los datos encima y compartirla con la función de la fase 223
+5. Compartir suma +2 de Aura una sola vez por cada semana o mes compartido, mostrado con un ícono tipo pickup
+
+A resolver en el discuss: en qué momento salta la pantalla para que cada alumno la vea al menos una vez por semana, y la idea de Franco ("tal vez") de que el resumen compartido lo vean otros alumnos dentro de Ágora.
 
 **Plans:** sin planificar
