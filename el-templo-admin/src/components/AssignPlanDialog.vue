@@ -2260,6 +2260,9 @@ async function executeConfirm() {
           : assignForm.value.useOverride
             ? (assignForm.value.priceOverrideAmount ?? undefined)
             : undefined,
+      // OJO: la API reconoce este texto (prefijo "Cambio de plan", ver
+      // `isPlanChangeSettlement` en renewal-base.ts) para saber que el precio
+      // guardado es la diferencia y renovar al precio del plan. No cambiarlo.
       priceOverrideReason: isKeepMode.value
         ? 'Cambio de plan manteniendo vencimiento'
         : assignForm.value.useOverride && !assignForm.value.prorateToMonthEnd

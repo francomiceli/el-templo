@@ -386,8 +386,21 @@
               }}</q-item-section>
             </q-item>
           </q-list>
+          <!-- Caso Paoloni (2026-12-09): el plan actual nació de un cambio de plan y
+               guardó solo la diferencia (o el neto del crédito). Se renueva al
+               precio del plan, no a ese monto. -->
           <div
-            v-if="renewalPreview && renewalPreview.source !== 'inherited'"
+            v-if="renewalPreview && renewalPreview.source === 'plan_change'"
+            class="text-caption text-grey-7 q-mt-xs"
+          >
+            El plan actual se cargó como cambio de plan ({{
+              formatPrice(renewTarget.pricePaid ?? 0, renewTarget.currency ?? 'ARS')
+            }}
+            cobrados en el cambio). Se renueva al precio del plan:
+            {{ formatPrice(renewalPreview.base, renewTarget.currency ?? 'ARS') }}.
+          </div>
+          <div
+            v-else-if="renewalPreview && renewalPreview.source !== 'inherited'"
             class="text-caption text-grey-7 q-mt-xs"
           >
             El período actual fue prorrateado ({{

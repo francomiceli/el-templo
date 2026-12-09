@@ -80,6 +80,35 @@ export function reconstructRenewalBase(
 }
 
 /**
+ * Motivo con el que `changePlanNow` persiste el precio de la sub nueva cuando ese precio
+ * es la LIQUIDACIÓN del cambio y no el precio del plan:
+ *  - "Cambio de plan manteniendo vencimiento" → `pricePaid` es solo la DIFERENCIA entre
+ *    planes (lo manda el admin, `AssignPlanDialog.vue`),
+ *  - "Cambio de plan: credito $X (...)" / "Cambio de plan (boarding pass): credito ..." →
+ *    `pricePaid` es el neto tras el crédito por lo no usado, más la deuda arrastrada.
+ * Un cambio con precio ACORDADO por el staff lleva el motivo que el staff escribió
+ * ("PROMO", "desc familiar"...) y no entra acá: ese precio sí es el del plan.
+ */
+export const PLAN_CHANGE_SETTLEMENT_REASON_PREFIX = "Cambio de plan";
+
+/**
+ * ¿El `pricePaid` de esta sub es la liquidación de un cambio de plan (diferencia o neto
+ * del crédito) en vez del precio del plan? Caso Paoloni (2026-12-09): programa de 195.000
+ * cargado como cambio manteniendo vencimiento (165.000 ya pagos + 30.000 de diferencia) →
+ * la sub guardó 30.000 y la renovación ofrecía 30.000 por el programa entero.
+ */
+export function isPlanChangeSettlement(sub: {
+  priceOverrideReason: string | null;
+  previousSubscriptionId: number | null;
+}): boolean {
+  return (
+    sub.previousSubscriptionId !== null &&
+    sub.priceOverrideReason !== null &&
+    sub.priceOverrideReason.startsWith(PLAN_CHANGE_SETTLEMENT_REASON_PREFIX)
+  );
+}
+
+/**
  * Tope de saltos hacia atrás por `previousSubscriptionId` al buscar el último
  * período completo (resolveRenewalBase). Dos períodos parciales seguidos ya son
  * raros; el tope solo acota el peor caso de una cadena corrupta.
@@ -93,6 +122,8 @@ export interface RenewalBaseSub extends RenewalBaseInput {
   endDate: string | null;
   priceTypeApplied: string;
   previousSubscriptionId: number | null;
+  /** Motivo del precio guardado: distingue la liquidación de un cambio de plan. */
+  priceOverrideReason: string | null;
 }
 
 /**
@@ -109,6 +140,12 @@ export interface RenewalBaseSub extends RenewalBaseInput {
  * Ahí se busca hacia atrás el último período COMPLETO del mismo plan y tipo de
  * precio (preserva el negociado de quien pasó por una renovación prorrateada);
  * si no hay (el parcial fue el alta), el precio de lista del plan.
+ *
+ * Segunda excepción (caso Paoloni, 2026-12-09): si el período actual nació de un
+ * CAMBIO DE PLAN inmediato, su `pricePaid` es la liquidación del cambio (la
+ * diferencia entre planes, o el neto tras el crédito), no el precio del plan →
+ * precio de lista del plan nuevo (`plan_change`). Un precio acordado por el staff
+ * al cambiar sí se hereda (ver `isPlanChangeSettlement`).
  */
 export async function resolveRenewalBase(
   deps: { db: DbInstance; log: FastifyBaseLogger },
@@ -128,6 +165,13 @@ export async function resolveRenewalBase(
         "renovación: no se pudo reconstruir la base pre-AURA, se hereda el neto sin AURA",
       ),
     );
+
+  if (isPlanChangeSettlement(currentSub)) {
+    return {
+      base: basePriceOf(currentSub.priceTypeApplied as PriceType),
+      source: "plan_change",
+    };
+  }
 
   if (
     !isMonthEndProratedPeriod(
@@ -152,6 +196,7 @@ export async function resolveRenewalBase(
         partnerDiscountAmount: schema.subscriptions.partnerDiscountAmount,
         auraDiscountPercent: schema.subscriptions.auraDiscountPercent,
         previousSubscriptionId: schema.subscriptions.previousSubscriptionId,
+        priceOverrideReason: schema.subscriptions.priceOverrideReason,
       })
       .from(schema.subscriptions)
       .where(
@@ -163,11 +208,13 @@ export async function resolveRenewalBase(
       )
       .limit(1);
     // Otro plan u otro tipo de precio: lo que pagaba ahí no es la base de
-    // este plan → precio de lista.
+    // este plan → precio de lista. Lo mismo si ese período nació de un cambio
+    // de plan: su `pricePaid` es la liquidación del cambio, no el precio.
     if (
       !previous ||
       previous.planId !== currentSub.planId ||
-      previous.priceTypeApplied !== currentSub.priceTypeApplied
+      previous.priceTypeApplied !== currentSub.priceTypeApplied ||
+      isPlanChangeSettlement(previous)
     ) {
       break;
     }

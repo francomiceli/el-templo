@@ -619,8 +619,15 @@ export interface AssignPlanInput {
  *    mes) → lo que pagó en el último período completo del mismo plan.
  *  - `plan_price`: el período actual fue parcial y no hay período completo
  *    anterior (fue el alta prorrateada) → precio de lista del plan.
+ *  - `plan_change`: el período actual nació de un cambio de plan y su precio
+ *    guardado es la liquidación del cambio (diferencia o neto del crédito) →
+ *    precio de lista del plan nuevo.
  */
-export type RenewalBaseSource = "inherited" | "previous_period" | "plan_price";
+export type RenewalBaseSource =
+  | "inherited"
+  | "previous_period"
+  | "plan_price"
+  | "plan_change";
 
 /**
  * Preview de la base de una renovación, PRE-descuento de referido y PRE

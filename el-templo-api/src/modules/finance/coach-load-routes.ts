@@ -36,7 +36,11 @@ import {
 } from ".";
 import { SubscriptionService } from "../subscriptions/service";
 import { notifyMemberPlanLoaded } from "../subscriptions/plan-loaded-notification";
-import type { PriceType, SubscriptionDetail } from "../subscriptions/types";
+import type {
+  PriceType,
+  RenewalBaseSource,
+  SubscriptionDetail,
+} from "../subscriptions/types";
 import { MemberService } from "../members/service";
 import { EnrollmentService } from "../programs/enrollment-service";
 import { BookingService } from "../scheduling/booking-service";
@@ -1085,7 +1089,7 @@ export const coachLoadRoutes: FastifyPluginAsync = async (fastify) => {
     ctx: TenantContext,
     userId: number,
     pricePaid: number,
-  ): Promise<number> {
+  ): Promise<{ amount: number; source: RenewalBaseSource }> {
     try {
       // Solo necesita el monto: sin el detalle de invitación (ahorra sus queries).
       const preview = await subscriptionService.getRenewalPreview(
@@ -1094,10 +1098,12 @@ export const coachLoadRoutes: FastifyPluginAsync = async (fastify) => {
         undefined,
         { omitInvitationDetail: true },
       );
-      return preview.finalPrice;
+      // `source` viaja a la PoS para que el precio diga de dónde sale (caso
+      // Paoloni 2026-12-09: el profe veía un monto sin saber que era heredado).
+      return { amount: preview.finalPrice, source: preview.source };
     } catch (err: unknown) {
       if (err instanceof NotFoundError || err instanceof BadRequestError) {
-        return pricePaid;
+        return { amount: pricePaid, source: "inherited" };
       }
       throw err;
     }
@@ -1140,6 +1146,7 @@ export const coachLoadRoutes: FastifyPluginAsync = async (fastify) => {
             hasRenewable: false,
             planName: null,
             amount: null,
+            amountSource: null,
             currency: null,
             intent: null,
             outstanding: 0,
@@ -1153,14 +1160,17 @@ export const coachLoadRoutes: FastifyPluginAsync = async (fastify) => {
         const settle = await findSettleTarget(ctx, request.params.userId);
         const shown = settle?.sub ?? sub;
         const outstanding = settle?.outstanding ?? 0;
+        const renewal =
+          outstanding > 0
+            ? null
+            : await renewAmountFor(ctx, request.params.userId, sub.pricePaid);
         return reply.send({
           hasRenewable: true,
           planName: shown.planName,
           // Pre-fill the debt when there is one, else the renewal price.
-          amount:
-            outstanding > 0
-              ? outstanding
-              : await renewAmountFor(ctx, request.params.userId, sub.pricePaid),
+          amount: renewal ? renewal.amount : outstanding,
+          // De dónde sale el precio de la renovación (null cuando se cobra deuda).
+          amountSource: renewal ? renewal.source : null,
           currency: shown.currency,
           intent: outstanding > 0 ? "settle" : "renew",
           outstanding,

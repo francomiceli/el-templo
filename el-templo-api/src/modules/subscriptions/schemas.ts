@@ -1124,7 +1124,7 @@ export const renewalPreviewSchema = {
         base: { type: "integer" },
         source: {
           type: "string",
-          enum: ["inherited", "previous_period", "plan_price"],
+          enum: ["inherited", "previous_period", "plan_price", "plan_change"],
         },
         basePrice: { type: "integer" },
         invitationDiscountPercent: { type: "number" },

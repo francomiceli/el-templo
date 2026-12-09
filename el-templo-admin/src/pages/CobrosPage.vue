@@ -681,9 +681,9 @@
                     <q-icon name="warning" color="warning" />
                   </template>
                   <div class="text-body2">
-                    Estás en jornada en <strong>{{ jornadaSede.branchName }}</strong>, pero este
-                    cobro se carga en <strong>{{ resumenSede ?? 'otra sede' }}</strong>. Si la plata
-                    queda en {{ jornadaSede.branchName }}, cambiá la sede del cobro.
+                    Estás en jornada en <strong>{{ jornadaSede.branchName }}</strong
+                    >, pero este cobro se carga en <strong>{{ resumenSede ?? 'otra sede' }}</strong
+                    >. Si la plata queda en {{ jornadaSede.branchName }}, cambiá la sede del cobro.
                   </div>
                   <template v-if="puedeCobrarEnSedeDeJornada" #action>
                     <q-btn
@@ -712,21 +712,44 @@
                   />
                 </div>
 
+                <!-- Caso Paoloni (2026-12-09): el precio no se veía en ningún lado
+                     (solo como valor inicial del monto) y el profe quiso subirlo
+                     escribiendo el total en el monto. Ahora el precio se muestra
+                     como precio, con su origen. -->
+                <q-banner
+                  v-if="montoTope !== null"
+                  dense
+                  rounded
+                  class="bg-grey-2 text-dark q-mt-md"
+                >
+                  <div class="text-weight-bold">
+                    {{ montoTopeEtiqueta }}:
+                    {{ formatPrice(montoTope, autocompletar?.currency ?? 'ARS') }}
+                  </div>
+                  <div v-if="montoTopeOrigen" class="text-caption text-grey-8">
+                    {{ montoTopeOrigen }}
+                  </div>
+                </q-banner>
+
                 <q-input
                   v-model.number="amount"
                   type="number"
                   inputmode="numeric"
-                  label="Monto"
+                  :label="mode === 'misc' ? 'Monto' : 'Monto recibido'"
                   outlined
                   class="q-mt-md"
                   :suffix="montoSymbol"
+                  :error="montoExcedeTope"
+                  :error-message="montoExcedeMensaje"
                   :hint="
                     mode === 'alta'
                       ? 'Por defecto se cobra el total. Editá si el cobro es parcial.'
                       : mode === 'renew'
-                        ? precioAcordado
-                          ? 'Monto recibido. Si es menor al precio acordado, la diferencia queda como deuda.'
-                          : 'Si cobrás menos que el precio del plan queda deuda. Para un descuento usá Precio acordado.'
+                        ? autocompletar?.intent === 'settle'
+                          ? 'Lo que recibís ahora. No puede superar la deuda.'
+                          : precioAcordado
+                            ? 'Si recibís menos que el precio acordado, la diferencia queda como deuda.'
+                            : 'Si recibís menos, la diferencia queda como deuda. Para cobrar otro precio usá Precio acordado.'
                         : ''
                   "
                 />
@@ -769,7 +792,7 @@
                   <q-toggle
                     v-if="!renewProrate"
                     v-model="precioAcordado"
-                    label="Precio acordado (distinto al de lista)"
+                    label="Precio acordado (distinto al propuesto)"
                     class="q-mt-sm"
                     @update:model-value="onPrecioAcordadoToggle"
                   />
@@ -807,7 +830,7 @@
                     rounded
                     class="bg-blue-1 text-grey-9 q-mt-sm"
                   >
-                    Precio de lista
+                    Precio propuesto
                     {{ formatPrice(autocompletar.amount, autocompletar.currency ?? 'ARS') }} →
                     acordado
                     {{ formatPrice(precioAcordadoMonto, autocompletar.currency ?? 'ARS') }}. No
@@ -1572,7 +1595,8 @@ const canConfirm = computed(() => {
     return (
       autocompletar.value?.hasRenewable === true &&
       precioAcordadoValido.value &&
-      renewProrateValido.value
+      renewProrateValido.value &&
+      !montoExcedeTope.value
     );
   }
   if (mode.value === 'misc') {
@@ -2256,6 +2280,59 @@ const renewProrateValido = computed(() => {
   if (typeof renewProratedPrice.value !== 'number' || renewProratedPrice.value < 0) return false;
   if (renewProratedPrice.value > renewFullMonthPrice.value) return false;
   return (amount.value ?? 0) <= renewProratedPrice.value;
+});
+
+// ─── Precio a cobrar y tope del monto recibido (caso Paoloni, 2026-12-09) ────
+// En "Pago de plan" el monto recibido nunca puede superar lo que se cobra: la
+// deuda (si hay), el precio acordado, el prorrateado o el precio de la
+// renovación. El server lo rechaza igual; acá se muestra el precio como precio
+// y se avisa en pantalla antes de enviar. null = no aplica (alta / cobro suelto
+// / todavía sin datos).
+const montoTope = computed<number | null>(() => {
+  if (mode.value !== 'renew' || !autocompletar.value?.hasRenewable) return null;
+  if (autocompletar.value.intent === 'settle') return autocompletar.value.outstanding;
+  if (precioAcordado.value) return precioAcordadoMonto.value;
+  if (renewProrate.value) return renewProratedPrice.value;
+  return autocompletar.value.amount;
+});
+
+const montoTopeEtiqueta = computed(() => {
+  if (autocompletar.value?.intent === 'settle') return 'Deuda a cobrar';
+  if (precioAcordado.value) return 'Precio acordado';
+  if (renewProrate.value) return 'Precio prorrateado';
+  return 'Precio a cobrar';
+});
+
+// De dónde sale el precio de la renovación. Solo cuando es el que propone el
+// sistema: con precio acordado o prorrateo el operador ya lo eligió.
+const montoTopeOrigen = computed(() => {
+  const a = autocompletar.value;
+  if (!a || a.intent !== 'renew' || precioAcordado.value || renewProrate.value) return '';
+  switch (a.amountSource) {
+    case 'plan_change':
+      return 'El plan actual se cargó como cambio de plan: se renueva al precio del plan.';
+    case 'previous_period':
+      return 'El período actual fue prorrateado: se renueva a lo que pagaba antes, por el mes completo.';
+    case 'plan_price':
+      return 'El período actual fue prorrateado: se renueva al precio del plan.';
+    case 'inherited':
+      return 'Es lo que pagó por el período anterior.';
+    default:
+      return '';
+  }
+});
+
+const montoExcedeTope = computed(
+  () => montoTope.value !== null && (amount.value ?? 0) > montoTope.value
+);
+
+const montoExcedeMensaje = computed(() => {
+  if (!montoExcedeTope.value || montoTope.value === null) return '';
+  const tope = formatPrice(montoTope.value, autocompletar.value?.currency ?? 'ARS');
+  if (autocompletar.value?.intent === 'settle') return `No puede superar la deuda (${tope}).`;
+  if (precioAcordado.value) return `No puede superar el precio acordado (${tope}).`;
+  if (renewProrate.value) return `No puede superar el precio prorrateado (${tope}).`;
+  return `No puede superar el precio a cobrar (${tope}). Para cobrar otro precio usá Precio acordado.`;
 });
 
 function onRenewProrateToggle(on: boolean) {

@@ -157,6 +157,13 @@ export interface AutocompletarResult {
   hasRenewable: boolean;
   planName: string | null;
   amount: number | null;
+  /**
+   * De dónde sale el precio de la renovación (null cuando se cobra deuda o no hay
+   * plan): `inherited` = lo que pagó el período anterior; `previous_period` /
+   * `plan_price` = el período actual fue prorrateado; `plan_change` = el plan
+   * actual nació de un cambio de plan y se renueva al precio de lista.
+   */
+  amountSource?: 'inherited' | 'previous_period' | 'plan_price' | 'plan_change' | null;
   currency: string | null;
   /**
    * Server-side decision the confirm will take: 'settle' when the current sub

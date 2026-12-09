@@ -927,11 +927,15 @@ export class SubscriptionService {
     const amountReceived = params.amountReceived ?? params.chargeBase;
 
     if (amountReceived < 0) {
-      throw new BadRequestError("amountReceived no puede ser negativo");
+      throw new BadRequestError("El monto recibido no puede ser negativo");
     }
     if (amountReceived > params.chargeBase) {
+      // Caso Paoloni (2026-12-09): el profe quiso subir el precio escribiendo el
+      // total en "monto recibido". El mensaje dice qué pasó y qué hacer, sin
+      // nombres de campos internos.
+      const fmt = (n: number) => n.toLocaleString("es-AR");
       throw new BadRequestError(
-        `amountReceived no puede exceder el monto a cobrar ($${params.chargeBase})`,
+        `El monto recibido ($${fmt(amountReceived)}) no puede exceder el precio a cobrar ($${fmt(params.chargeBase)}). Si el precio es otro, cambiá el precio, no el monto recibido.`,
       );
     }
 
@@ -6031,6 +6035,7 @@ export class SubscriptionService {
       auraDiscountPercent: schema.subscriptions.auraDiscountPercent,
       membershipKind: schema.subscriptions.membershipKind,
       previousSubscriptionId: schema.subscriptions.previousSubscriptionId,
+      priceOverrideReason: schema.subscriptions.priceOverrideReason,
     };
     let currentSub;
     if (subscriptionId !== undefined) {

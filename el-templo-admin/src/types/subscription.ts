@@ -446,7 +446,11 @@ export interface RenewalPreview {
   /** Variante prorrateada hasta fin de mes, desde el primer día no pago. */
   monthEnd: { endDate: string; daysCharged: number; daysInMonth: number };
   base: number;
-  source: 'inherited' | 'previous_period' | 'plan_price';
+  /**
+   * `plan_change`: el período actual nació de un cambio de plan y guardó la
+   * liquidación del cambio (diferencia o neto del crédito) → precio de lista.
+   */
+  source: 'inherited' | 'previous_period' | 'plan_price' | 'plan_change';
   basePrice: number;
   /** % NOMINAL si la invitación ganó, si no 0. */
   invitationDiscountPercent: number;
