@@ -1,0 +1,110 @@
+# Milestone: Compartir logros y resumen del año (fases 223-226)
+
+Origen: conversación con Franco del 2026-12-09, sobre el prompt por etapas propuesto la semana anterior. Corre fuera de v6.1, igual que Comunidad 2. No se tocó `STATE.md` ni `REQUIREMENTS.md`, que siguen siendo de v6.1.
+
+"Compartir logros", "resumen del año" y "cucardas" son nombres de trabajo. Los nombres que ve el alumno se deciden en el discuss de las fases 223, 225 y 226, con palabras de la narrativa de El Templo (nada de "Wrapped", "ranking", "clase", "promo").
+
+## Objetivo
+
+Que los alumnos puedan compartir sus logros de El Templo en redes, y que eso sea el principal canal de invitación. El botón de compartir y el resumen del año de cada alumno se estrenan juntos; después el alumno puede compartir otros logros en cualquier momento.
+
+## Decisiones ya tomadas por Franco (2026-12-09)
+
+- El resumen del año es simple y compartible en redes.
+- No se muestran datos por meses a quien tiene membresía desde antes de que la app contara las asistencias.
+- El botón de compartir logros está disponible al mismo tiempo que el resumen del año, no después.
+- Son cuatro fases. Medir antes de diseñar y leer el resultado después no son fases: lo primero se reparte en los discuss y lo segundo es una consulta en la fecha que se fije.
+- Todo lo demás se resuelve en el discuss de cada fase.
+
+## Datos de partida (producción, solo lectura, 2026-12-09)
+
+Refrescar antes de usarlos; no hace falta medirlos de cero.
+
+- Las asistencias con fecha empiezan el 4 de mayo de 2026 (antes hay 5 filas sueltas). Las sesiones completadas y los movimientos de Aura arrancan igual. Un documento interno dice "desde el 18/03"; la base dice 4 de mayo.
+- Enero a abril de 2026 no existe para nadie. De 916 alumnos activos, 429 ya estaban antes de mayo y 487 entraron desde mayo.
+- La fecha de ingreso (`users.created_at`) es la real y llega hasta 2022, salvo 367 importados el 2026-03-16 sin fecha real, de los que 5 siguen activos.
+- No se guarda historial de rachas (solo la actual y la más larga), ni historial de niveles, ni marcas con números. `conquer_sessions` tiene 0 filas.
+- Asistencias desde mayo entre los activos: 10 con ninguna, 189 con 1 a 9, 168 con 10 a 24, 229 con 25 a 49, 253 con 50 a 99, 67 con 100 o más.
+- 23 activos tienen menos de 18 años y 12 no tienen fecha de nacimiento.
+- En mayo hay 4.719 asistencias y 4.799 sesiones completadas: son dos conteos distintos de "sesión". Las visitas de Wellhub no generan sesión completada.
+
+## Lo que ya existe en el sistema
+
+- Invitaciones (fase 194): link por alumno `app.eltemplo.org/invitacion/CÓDIGO`, 3 accesos gratis en 10 días hábiles, cupo de 2 invitaciones por mes. El link no registra quién lo abre y no muestra imagen al pegarlo en WhatsApp. En Android no abre la app (falta la huella de Play).
+- Piezas sueltas de logro: sello de veterano a los 3, 6 y 12 meses, hitos de racha, antigüedad, niveles, peldaños de Conquer. No existe el concepto "logro".
+- Única imagen compartible: la del Desafío de la Barra, armada dentro de la app (`el-templo-app/src/modules/bar-challenge/composables/useImageComposer.ts`, canvas de 1080x1920) y compartida con `@capacitor/share` (`pages/Resultado.vue`). No lleva código ni link.
+
+## Método
+
+- Una fase GSD por tanda. Rama única `feat/compartir-logros` en el worktree `/home/franco/projects/et-compartir-logros` (base `origin/master` `679eebd6e`, 2026-12-09). Fases secuenciales.
+- Cada fase pasa por discuss antes de planificar. Las decisiones de cada discuss están listadas abajo: se preguntan una por una, en lenguaje llano y con ejemplo.
+- Las fases 223, 225 y 226 llevan sketch (`/gsd-sketch`) con direcciones de arte distintas, vistas dentro del marco real de una historia.
+- Planifica el modelo caro; ejecutan `gsd-executor` en `model: sonnet`, secuenciales. El orquestador verifica tras cada plan.
+- Sin push sin OK de Franco. Staging-first. Sin bump de versión de la app dentro de las fases.
+- Migraciones: `origin/master` y `origin/staging` llegan a la **0381** (2026-12-09). Re-verificar contra ambos y contra los worktrees con trabajo sin subir antes de escribir cada migración y antes de cada push.
+- Las cuatro fases salen juntas: el botón de compartir no se publica sin el resumen del año, ni al revés.
+
+## Fases
+
+| Fase | Tanda | Estado |
+|---|---|---|
+| 223 | La función de compartir y sus piezas por canal | Sin discutir. Requiere sketch |
+| 224 | La llegada del invitado | Sin discutir |
+| 225 | El resumen del año | Sin discutir. Requiere sketch |
+| 226 | Logros para compartir en cualquier momento | Sin discutir. Requiere sketch |
+
+## Decisiones que resuelve cada discuss
+
+### 223 — La función de compartir
+
+- Fecha de estreno y fecha de corte de los datos. El milestone se creó el 9 de diciembre: hay que ver qué camino de entrega llega (versión nueva en las tiendas o link) y cuántos días lleva cada uno.
+- Cómo es el gesto: uno solo para cualquier pieza (el resumen, un logro).
+- Dónde vive el botón en la app.
+- Qué lleva la pieza: código de invitación, link, nombre, foto.
+- Diferencia por canal: en una historia de Instagram la imagen no se toca; en WhatsApp lo que se toca es un link con vista previa. Probarlo en teléfono real antes de decidir.
+- Privacidad: menores, nombre y foto en una imagen pública.
+- Nombre de la función.
+- Material que aporta Franco: capturas de lo que los alumnos ya publican por su cuenta, incluidos los resúmenes de fin de año de otras apps.
+
+### 224 — La llegada del invitado
+
+- Qué recibe el desconocido que llega por una pieza compartida.
+- Cómo convive con el cupo de 2 invitaciones por mes: una historia la ven cientos.
+- Qué muestra la página de llegada según la pieza que lo trajo.
+- Con qué números se considera que funcionó, contra el embudo de Invitaciones de hoy.
+
+### 225 — El resumen del año
+
+- Cómo se dice el período ("desde mayo") sin que parezca un año incompleto.
+- Una sola pieza para todos, sin meses y con la antigüedad, o dos versiones. Con dos versiones, los alumnos más antiguos reciben la más pobre.
+- Qué datos lleva, entre los que se pueden calcular igual para todos. Para cada candidato, mirar qué le sale al que menos vino, al del medio y al que más.
+- Qué definición de "sesión" se usa, para que coincida con Mi Templo. Comprobarlo con el resumen de 20 alumnos reales.
+- Piso: desde cuántas sesiones se recibe resumen, y qué ve quien no llega (199 de 916 tienen menos de 10).
+- Qué pasa con alumnos de Wellhub, con pausa o que cambiaron de sede.
+- A quiénes se les manda primero como ensayo y cómo se avisa el estreno.
+- Nombre del resumen.
+
+### 226 — Logros para compartir en cualquier momento
+
+- Qué logros se pueden compartir en el estreno, según cuántos alumnos los tienen y según lo que la gente ya publica.
+- Qué pasa con lo ya ganado por los alumnos antiguos.
+- Si el centro de logros reemplaza la barra de nombre, antigüedad y Aura.
+- Nombres de los logros.
+
+## Después del estreno
+
+No es una fase. En la fecha que se fije en el discuss de la 224, Claude corre las consultas y arma el informe: qué parte abrió su resumen, qué parte lo compartió y por qué canal, cuántos reclamaron un número, y cuántos desconocidos abrieron, activaron y vinieron, contra el embudo de Invitaciones medido en la 224.
+
+## Qué muestra que salió bien, fuera de Franco y de Claude
+
+- Alumnos: qué parte de quienes abren su resumen lo comparte, y cuántos reclaman un número mal.
+- Instagram: historias que etiquetan a El Templo esa semana contra una semana normal.
+- Desconocidos: aperturas del link, accesos activados y primera sesión, contra el embudo de Invitaciones de hoy.
+- Terceros: el depurador de vista previa de Meta/WhatsApp y teléfonos reales.
+- Recepción: gente que llega diciendo "vi la historia de tal".
+
+## Fuera de este milestone
+
+- Datos por meses para alumnos anteriores a mayo de 2026.
+- Importar asistencias de la app vieja.
+- Cobros, tickets o cambios al plan Invitación más allá de lo que decida la fase 224 sobre el cupo.

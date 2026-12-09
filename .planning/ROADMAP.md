@@ -15,6 +15,7 @@
 - ✅ **Fuera de milestone** — 203 Carga sin parpadeos EN MASTER 2026-10-28 (app 1.9.2)
 - 📦 **Archivada / en espera** — 196 Personalizados + Conquer v1 (archivada, reemplazada por 201; tag `archive/196-personalizados`); 198 AURA configurable por fuente (en espera, sin planificar)
 - 🆕 **Comunidad 2 (fuera de v6.1)** — Phases 218-222: cimientos de visibilidad, Encuentros, barra de abajo con Oráculo, pestaña Ágora con el Olimpo y accionables para el profe. Creado el 2026-11-26, sin discutir. Rama `feat/comunidad-2` (worktree `et-comunidad-2`). Detalle al final de este documento y en `.planning/comunidad-2/`
+- 🆕 **Compartir logros y resumen del año (fuera de v6.1)** — Phases 223-226: función de compartir, llegada del invitado, resumen del año y logros compartibles. Creado el 2026-12-09, sin discutir. Rama `feat/compartir-logros` (worktree `et-compartir-logros`). Detalle al final de este documento y en `.planning/compartir-logros/MILESTONE.md`
 
 > El detalle de las fases 1-178 vive en los archivos de milestone (`milestones/v6.0-ROADMAP.md`, `milestones/v5.8-ROADMAP.md`) y en `MILESTONES.md`. Este documento arranca en la fase 181 e incluye las fases 193-204, que corren fuera del milestone v6.1.
 
@@ -1688,3 +1689,69 @@ Plans:
 **Wave 10** *(blocked on Wave 9 completion)*
 
 - [x] 222.1-10-PLAN.md — Convivencia con Empezá acá en el layout, verificación final y `222.1-UAT.md`
+
+---
+
+## Milestone: Compartir logros y resumen del año (fases 223-226, fuera de v6.1)
+
+Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida de producción, método y la lista de decisiones que resuelve cada discuss en `.planning/compartir-logros/MILESTONE.md`. Rama `feat/compartir-logros` (worktree `et-compartir-logros`), fases secuenciales. Los nombres que ve el alumno se deciden en los discuss. Las cuatro fases salen juntas: el botón de compartir y el resumen del año se estrenan al mismo tiempo.
+
+### Phase 223: La función de compartir y sus piezas por canal
+
+**Goal**: El alumno comparte cualquier pieza de El Templo con un mismo gesto, y cada canal recibe la pieza que le sirve
+**Depends on**: nada
+**Requirements**: se definen en el discuss
+**Success Criteria**:
+
+1. Un único generador de imagen sirve para el resumen del año, para los logros y para la vista previa del link
+2. Al compartir en una historia, la imagen lleva el código de invitación legible
+3. Al pegar el link en WhatsApp aparece la imagen como vista previa, verificado con el depurador de Meta y en teléfono real
+4. Queda registrado que el alumno abrió la pieza, que la compartió y por qué canal, sabiendo qué pieza era
+5. Un menor de 18 o un alumno oculto de la comunidad no publica nombre ni foto sin lo que decida el discuss
+6. Franco fijó en el discuss la fecha de estreno y la fecha de corte de los datos, con los días que lleva cada camino de entrega a la vista
+
+**Plans:** sin planificar
+
+### Phase 224: La llegada del invitado
+
+**Goal**: El desconocido que toca una pieza compartida llega a un lugar que entiende en segundos y puede activar su invitación
+**Depends on**: 223
+**Requirements**: se definen en el discuss
+**Success Criteria**:
+
+1. La página de llegada muestra de quién viene la invitación y qué pieza la trajo
+2. El link abre la app en Android y en iPhone cuando está instalada, incluido `/invitacion/*`
+3. Queda registrado quién abrió el link, con qué pieza y canal, y si después activó, vino y compró
+4. El cupo de invitaciones se comporta como decida el discuss cuando una misma pieza la abren muchas personas
+5. Está medido el embudo de Invitaciones de hoy (compartió, activó, primera sesión, primera compra), como número a superar
+
+**Plans:** sin planificar
+
+### Phase 225: El resumen del año
+
+**Goal**: Cada alumno que supere el piso recibe un resumen de su año en El Templo, verdadero y que dan ganas de publicar
+**Depends on**: 223
+**Requirements**: se definen en el discuss
+**Success Criteria**:
+
+1. Ningún alumno anterior a mayo de 2026 ve datos por meses
+2. La pieza dice su período de forma que no parece un año incompleto
+3. Cada número del resumen coincide con lo que el alumno ve en Mi Templo, con una sola definición de "sesión"
+4. Quien no llega al piso ve lo que decida el discuss, y conoce igual la función de compartir
+5. El resumen se comparte con la función de la fase 223 y lleva el código de invitación del alumno
+6. Antes de enviarlo a todos se revisaron a ojo 30 resúmenes generados, incluidos casos raros, y lo recibió primero un grupo chico de alumnos reales
+
+**Plans:** sin planificar
+
+### Phase 226: Logros para compartir en cualquier momento
+
+**Goal**: Además del resumen del año, el alumno puede compartir sus logros cuando quiera, desde un lugar propio en la app
+**Depends on**: 223
+**Requirements**: se definen en el discuss
+**Success Criteria**:
+
+1. Los logros elegidos en el discuss se ven en un lugar propio de la app y cada uno se comparte con la función de la fase 223
+2. Los alumnos antiguos ven desde el primer día lo que ya ganaron, según decida el discuss
+3. Está disponible el mismo día que el resumen del año
+
+**Plans:** sin planificar
