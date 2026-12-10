@@ -87,3 +87,12 @@ Dichos de Franco (2026-12-10):
 - De la ronda 2 le gusta la 1 (crema corregida). Ajustes pedidos y aplicados: más aire entre los datos y la franja oscura; con el código oculto dice «ESCRIBÍ A» (no «escribile»), el arroba más chico y «1 sesión gratis de prueba», porque sin código no es una invitación.
 - Esta ronda es solo para el resumen del año: la foto propia del alumno acá no importa tanto.
 - Para «Mi semana» (fase 227): si el alumno quiere compartir sin foto propia, ofrecerle algunos fondos por defecto de El Templo, por ejemplo los de la ronda 1 adaptados.
+
+## Ronda 4 (2026-12-10): la C completa
+
+Franco pidió opinión; Claude recomendó la C (la crema). Franco agregó que no se espera que nadie comparta más de una tarjeta, así que no hace falta que se distingan entre sí: van todas en la crema, sin alternar con la oscura y sin medallón. Se ve con «Ronda: 4» (abre por defecto):
+
+- «Una tarjeta, tres alumnos»: la tarjeta elegida con los datos del alumno del medio, del antiguo y del que está justo en el piso.
+- «Las tarjetas de un alumno»: las cinco y la de bienvenida.
+
+Comprobado en captura: entran la hora de cinco caracteres (19:00), el Aura de tres cifras con su estrella, la tarjeta 4 con cuatro datos y la general con tres o cuatro. Al alumno justo en el piso no le aparecen la 2 ni la 4.

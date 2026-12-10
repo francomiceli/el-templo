@@ -131,6 +131,7 @@ Sin push hasta que el milestone esté completo. Sin bump de versión dentro de l
 - **D-19:** En el resumen del año la foto propia del alumno no es prioridad (Franco: "lo de la foto no nos importa tanto"). Las tarjetas se sostienen con un fondo fijo de El Templo.
 - **D-20:** Con el código oculto la línea deja de ser una invitación: dice «Escribí a @eltemplomdp» y ofrece 1 sesión gratis de prueba, no 3 (Franco). Revisar al planificar si esto también cambia la línea sin código de las piezas de la 223.
 - **D-21:** La paleta es la cálida de la app y las TV (carbón, crema, terracota). El navy que pedía un brief externo no es de la marca (Franco).
+- **D-22:** No se espera que nadie comparta más de una tarjeta (Franco). Cada tarjeta se diseña para valer sola; no hace falta que se distingan entre sí.
 - Dirección de arte: sin elegir todavía. A Franco le gusta la pieza 1 de la ronda 2 (crema corregida) y pidió ver las ideas del brief sobre las tres direcciones originales (ronda 3).
 
 </post_discuss>

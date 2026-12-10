@@ -233,6 +233,20 @@
   .r2.fb .med span { margin-top: 9px; font-size: 10px; letter-spacing: .2em; color: var(--acc); }
   .r2.fb .st { margin-top: 16px; }
   .r2.fb .greca { position: absolute; left: 24px; right: 24px; top: 428px; height: 14px; background: var(--cream); opacity: .5; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M0 1h16M0 13h16M2 13V4h10v6H6V7h3' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M0 1h16M0 13h16M2 13V4h10v6H6V7h3' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; }
+
+  /* ═════════ Ronda 4 · la C completa: las cinco tarjetas y la bienvenida ═════════ */
+  .r2 .au { color: #b08a35; }
+  .r2 .num .au { font-size: .5em; vertical-align: .32em; margin-right: .08em; }
+  .r2 .num.l5 { font-size: 92px; }
+  .r2 .st .w b { font-size: 19px; line-height: 26px; letter-spacing: 0; }
+  .r2 .st .lg span { white-space: normal; }
+  .r2 .st.n3 { gap: 16px; }
+  .r2 .st.n4 { gap: 10px; justify-content: space-between; margin-top: 7px; padding-top: 8px; }
+  .r2 .st.n4 span { margin-top: 2px; line-height: 1.15; }
+  .r2 .st.n3 span, .r2 .st.n4 span { white-space: normal; font-size: 11px; }
+  .r2 .st.n3 .it { max-width: 100px; }
+  .r2 .st.n4 .it { max-width: 72px; }
+  .r2 .st.n4 b { font-size: 22px; }
   /* zonas seguras */
   .zs { position: absolute; left: 0; right: 0; z-index: 30; background: repeating-linear-gradient(135deg, rgba(200, 40, 40, .26) 0 6px, rgba(200, 40, 40, .1) 6px 12px); font: 600 10px system-ui; color: #fff; text-shadow: 0 1px 2px #000; display: grid; place-items: center; }
   .zs.t { top: 0; height: 83px; border-bottom: 1px dashed #c82828; }
@@ -285,10 +299,10 @@ const TIT = {
 const KINDS = ['constancia', 'momento', 'camino', 'mas', 'general']
 const KICK = 'MI AÑO EN EL TEMPLO'
 
-const S = { ronda: '3', v2: 'ig', datos: 'medio', pal: 'calida', zs: '0', vista: 'ig', tarjeta: 'constancia', alumno: 'medio', foto: '0', tit: '1', cod: '1', marco: '1', aura: '2' }
+const S = { ronda: '4', v2: 'ig', datos: 'medio', pal: 'calida', zs: '0', vista: 'ig', tarjeta: 'constancia', alumno: 'medio', foto: '0', tit: '1', cod: '1', marco: '1', aura: '2' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v) S[k] = v })
 
-const RONDA = ['ronda', 'Ronda', [['1', '1 · Tres direcciones de arte'], ['2', '2 · Rediseño del brief'], ['3', '3 · Las tres con las ideas del brief']]]
+const RONDA = ['ronda', 'Ronda', [['1', '1 · Tres direcciones de arte'], ['2', '2 · Rediseño del brief'], ['3', '3 · Las tres con las ideas del brief'], ['4', '4 · La C completa']]]
 const CTL2 = [
   ['v2', 'Vista', [['ig', 'Historia de Instagram'], ['set', 'Las 9 piezas']]],
   ['datos', 'Datos', [['bajo', 'Bajo (9 · 6 · 3)'], ['medio', 'Medio (36 · 23 · 4)'], ['alto', 'Alto (184 · 48 · 6)']]],
@@ -298,6 +312,7 @@ const CTL2 = [
   ['marco', 'Marco de Instagram', [['1', 'Sí'], ['0', 'No']]],
 ]
 const APLICA2 = { datos: ['ig'], zs: ['ig'], marco: ['ig'] }
+const APLICA4 = { tarjeta: ['ig'], alumno: ['set'], zs: ['ig'], marco: ['ig'] }
 const CTL = [
   ['vista', 'Vista', [['ig', 'Historia de Instagram'], ['set', 'Las tarjetas juntas'], ['app', 'En la app (con el Aura)']]],
   ['tarjeta', 'Tarjeta', [['constancia', '1'], ['momento', '2'], ['camino', '3'], ['mas', '4'], ['general', '5 · General'], ['bienvenida', 'Bienvenida']]],
@@ -310,8 +325,10 @@ const CTL = [
 ]
 const APLICA = { tarjeta: ['ig', 'app'], marco: ['ig'], aura: ['app'] }
 function drawCtl() {
-  const r2 = S.ronda !== '1', ap = r2 ? APLICA2 : APLICA, v = r2 ? S.v2 : S.vista
-  document.getElementById('ctl').innerHTML = [RONDA, ...(r2 ? CTL2 : CTL)].map(([k, label, opts]) =>
+  const r2 = S.ronda !== '1', r4 = S.ronda === '4', ap = r4 ? APLICA4 : r2 ? APLICA2 : APLICA, v = r2 ? S.v2 : S.vista
+  const de = (k) => CTL.find((c) => c[0] === k)
+  const CTL4 = [['v2', 'Vista', [['ig', 'Una tarjeta, tres alumnos'], ['set', 'Las tarjetas de un alumno']]], de('tarjeta'), de('alumno'), de('tit'), CTL2[3], de('cod'), de('marco')]
+  document.getElementById('ctl').innerHTML = [RONDA, ...(r4 ? CTL4 : r2 ? CTL2 : CTL)].map(([k, label, opts]) =>
     `<div class="grp ${ap[k] && !ap[k].includes(v) ? 'off' : ''}"><span>${label}:</span>${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('')
 }
 document.getElementById('ctl').addEventListener('click', (e) => {
@@ -520,8 +537,40 @@ function draw2() {
     `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${card(k, dat, S.datos === 'bajo', zonas() + ig())}</div>${cambios.length ? `<ul class="cambios">${cambios.map((c) => `<li>${c}</li>`).join('')}</ul>` : ''}</div>`).join('')
 }
 
+/* ───────── Ronda 4 · la C completa ───────── */
+const ALIAS = { 'sesiones en mi semana más fuerte': 'en mi semana más fuerte', 'mi hora de entrenar': 'mi hora' }
+function r4card(m, chrome) {
+  const top = `<div class="rel" style="background-image:url(${RELIEVE})"></div>`
+  const its = (arr) => arr.map((x) => { const t = ALIAS[x.t] || x.t; return `<div class="it ${x.w ? 'w' : ''} ${t.length > 24 ? 'lg' : ''}"><b>${au(x)}${x.n}</b><span>${t}</span></div>` }).join('')
+  if (m.kind === 'bienvenida') return `<div class="story r2 pal-calida frase">${top}<div class="cu"><i class="lk"></i><div class="kick">${KICK}</div><div class="tit">Mi camino recién empieza</div><div class="st n1">${its([{ n: m.big.n, t: m.big.u }])}</div></div>${banda()}${chrome}</div>`
+  return `<div class="story r2 pal-calida">${top}<div class="cu"><i class="lk"></i><div class="kick">${m.kick}</div><div class="tit">${m.title}</div>
+    <div class="num ${largo(m.big.n)}">${au(m.big)}${m.big.n}</div><div class="uni">${m.big.u}</div>
+    <div class="st n${m.sec.length}">${its(m.sec)}</div></div>${banda()}${chrome}</div>`
+}
+const NOMBRE_AL = { medio: 'Del medio (36 sesiones)', veterano: 'Antiguo (91 sesiones, dos sedes)', justo: 'Justo en el piso (12 sesiones)' }
+function draw4() {
+  const stage = document.getElementById('stage')
+  if (S.v2 === 'set') {
+    const a = ALUMNOS[S.alumno]
+    const minis = [...KINDS, 'bienvenida'].map((kind, i) => {
+      const m = model(kind, a)
+      const rot = kind === 'bienvenida' ? 'Bienvenida (menos de 10 sesiones)' : `${i + 1} · ${TIT[S.tit][kind]}`
+      return `<div class="mini g">${m ? `<div class="box">${r4card(m, '')}</div>` : `<div class="box no">No le aparece a este alumno</div>`}<p>${rot}</p></div>`
+    }).join('')
+    stage.innerHTML = `<div class="fila"><h3>Las tarjetas de un alumno: ${NOMBRE_AL[S.alumno]}</h3><small>Cada una tiene que valer sola: no se espera que nadie comparta más de una.</small><div class="minis">${minis}</div></div>`
+    return
+  }
+  const cols = S.tarjeta === 'bienvenida' ? ['medio'] : Object.keys(ALUMNOS)
+  stage.innerHTML = cols.map((k) => {
+    const m = model(S.tarjeta, ALUMNOS[k])
+    const t = S.tarjeta === 'bienvenida' ? 'Alumno con menos de 10 sesiones' : NOMBRE_AL[k]
+    return `<div class="col"><h3>${t}</h3><div class="phone">${m ? r4card(m, zonas() + ig()) : nada(NO_APARECE)}</div></div>`
+  }).join('')
+}
+
 function draw() {
   drawCtl()
+  if (S.ronda === '4') return draw4()
   if (S.ronda !== '1') return draw2()
   const a = ALUMNOS[S.alumno]
   const stage = document.getElementById('stage')
