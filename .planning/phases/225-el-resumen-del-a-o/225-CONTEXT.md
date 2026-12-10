@@ -138,6 +138,8 @@ Sin push hasta que el milestone esté completo. Sin bump de versión dentro de l
 - **D-26:** Dirección de arte: la C del sketch 057 en su versión de la ronda 4 (crema con el relieve de las anillas, número y títulos en Montserrat pesada, datos en Geologica, código en franja oscura propia, márgenes de Instagram de 250 y 340 px sobre 1920). Igual para las cinco tarjetas y la de bienvenida. Títulos: Mi entrenamiento · Mi momento · Mi camino · Más que entrenar · Mi 2026 en El Templo.
 - **D-27:** Textos de presentación y cierre aprobados por Franco: sobretítulo «TU 2026 EN EL TEMPLO», «Este 2026 lograste más de lo que creés.», «Clase a clase fuiste armando tu camino en El Templo. Te presentamos este resumen para que compartas tus logros.»; cierre «Que el 2027 nos encuentre entrenando.», «Por más entrenamientos, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.». Referencia visual: `.planning/sketches/057-mi-ano-en-el-templo/` (ronda 4).
 
+- **D-28 (Franco, 2026-12-10, antes de ejecutar):** «Mi momento» se muestra a todo el que tenga hora clara o franja, y suma el dato «sesiones a esa hora» (ej. «142 sesiones a las 19»; con franja, «sesiones a la noche»). Medido en prod (solo lectura): con la regla anterior (hora + día claro o madrugador/nocturno) la veían 352 de 998 alumnos con 10+ sesiones; así la ven ~920. Si la hora grande ya es antes de las 8 o desde las 20, no se repite la línea de madrugador/nocturno (daría el mismo número). Medición de cortes: las clases empiezan en punto (7 a 10 y 17 a 20); hora exacta pasa el 40% en 885 de 998; madrugador (antes de las 8 = la de las 7) 77; nocturno (desde las 20) 114: los cortes de `YEAR_SUMMARY_RULES` quedan como estaban.
+
 </post_discuss>
 
 ---
