@@ -2,7 +2,7 @@
 sketch: 057
 name: mi-ano-en-el-templo
 question: "¿Qué dirección de arte tienen las tarjetas de «Mi año en El Templo», vistas dentro de una historia de Instagram, y cómo se ve la suma de Aura en la pantalla desde donde se comparten?"
-winner: null
+winner: "C"
 tags: [app, compartir, resumen-del-ano, historia, instagram, aura, fase-225]
 ---
 
@@ -104,3 +104,11 @@ Comprobado en captura: entran la hora de cinco caracteres (19:00), el Aura de tr
 - Vista nueva «En la app: presentación, tarjetas y cierre»: el resumen abre con una pantalla de presentación y termina con una de cierre que mira al 2027. Textos propuestos por Claude, sin confirmar:
   - Presentación: sobretítulo «TU 2026 EN EL TEMPLO» (Franco) / «Este 2026 lograste más de lo que creés.» (Claude, sin confirmar) / «Clase a clase fuiste armando tu camino en El Templo. Te presentamos este resumen para que compartas tus logros.» (Franco) / botón «Ver mi 2026».
   - Cierre: «Que el 2027 nos encuentre entrenando.» / «Por más entrenamientos, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.» (la primera frase es de Franco) / botón «Compartir mi 2026» y «Volver a Mi Templo».
+
+## Cierre del sketch (2026-12-10)
+
+**Dirección que queda: la C de la ronda 4** (crema con el relieve de las anillas, número y títulos en Montserrat pesada, código en franja oscura propia), igual para las cinco tarjetas y la de bienvenida. Franco trabajó sobre ella y dio por buenos los textos de presentación y cierre ("está bien así"): sobretítulo «TU 2026 EN EL TEMPLO», título «Este 2026 lograste más de lo que creés.» y «Clase a clase…» tal cual.
+
+Títulos de las tarjetas: juego 1 (Mi entrenamiento · Mi momento · Mi camino · Más que entrenar · Mi 2026 en El Templo). Franco corrigió solo el primero; los otros no los objetó.
+
+Sin ver en un teléfono. Pendiente al construir: dar contraste a la barrita de avance sobre el relieve claro.

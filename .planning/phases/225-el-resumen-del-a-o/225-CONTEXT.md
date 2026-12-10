@@ -1,7 +1,7 @@
 # Phase 225: El resumen del año - Context
 
 **Gathered:** 2026-12-10
-**Status:** Ready for planning (antes lleva sketch: ver D-16)
+**Status:** Ready for planning (sketch 057 cerrado: ver D-18 a D-27)
 
 <domain>
 
@@ -135,7 +135,8 @@ Sin push hasta que el milestone esté completo. Sin bump de versión dentro de l
 - **D-23:** Se llama «Mi 2026 en El Templo» (Franco). Reemplaza el nombre de D-10. El sobretítulo de cada tarjeta es «MI 2026 EN EL TEMPLO».
 - **D-24:** En la tarjeta del tiempo, la palabra MESES o AÑOS va a un tamaño similar al del número («7 MESES», «3 AÑOS»), no como etiqueta chica (Franco).
 - **D-25:** En la app el resumen abre con una pantalla de presentación y termina con una de cierre que mira al 2027: más aventuras, entrenamientos y encuentros al aire libre (Franco). Textos propuestos por Claude en el sketch 057, ronda 4, sin confirmar.
-- Dirección de arte: sin elegir todavía. A Franco le gusta la pieza 1 de la ronda 2 (crema corregida) y pidió ver las ideas del brief sobre las tres direcciones originales (ronda 3).
+- **D-26:** Dirección de arte: la C del sketch 057 en su versión de la ronda 4 (crema con el relieve de las anillas, número y títulos en Montserrat pesada, datos en Geologica, código en franja oscura propia, márgenes de Instagram de 250 y 340 px sobre 1920). Igual para las cinco tarjetas y la de bienvenida. Títulos: Mi entrenamiento · Mi momento · Mi camino · Más que entrenar · Mi 2026 en El Templo.
+- **D-27:** Textos de presentación y cierre aprobados por Franco: sobretítulo «TU 2026 EN EL TEMPLO», «Este 2026 lograste más de lo que creés.», «Clase a clase fuiste armando tu camino en El Templo. Te presentamos este resumen para que compartas tus logros.»; cierre «Que el 2027 nos encuentre entrenando.», «Por más entrenamientos, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.». Referencia visual: `.planning/sketches/057-mi-ano-en-el-templo/` (ronda 4).
 
 </post_discuss>
 
