@@ -1,8 +1,9 @@
 // Fase 223, plan 07 — la pieza lista para compartir en la cola de pop-ups
 // (GET /api/communications/me/prompt?pieces=1) contra MySQL real.
 //
-// Hoy NO hay piezas reales que disparen el aviso: cada caso registra un proveedor de prueba y lo
-// quita en el `afterEach`.
+// Los casos 1 a 13 registran proveedores de prueba (`week` y `month`) y los quitan en el `afterEach`.
+// Desde la fase 225 el proveedor REAL de `year` está registrado siempre (lo carga `prompt-service`):
+// con alumnos sin sesiones de 2026 devuelve null y no cambia esos casos.
 //
 // Casos:
 //   (1)  Sin proveedores y con `?pieces=1`: la misma respuesta que sin el parámetro.
@@ -18,6 +19,11 @@
 //   (11) Una pieza que no se llegó a presentar (ganó otro aviso) sigue esperando.
 //   (12) Staff (coach) con `?pieces=1`: nunca recibe la pieza.
 //   (13) Otra pieza distinta del mismo tipo sí se ofrece después de presentar la primera.
+//   (14) Fase 225: adulto con 10 sesiones de 2026 recibe `share_piece` year/20260 (proveedor REAL, el
+//        que registra `share/year-splash.ts` al cargar la app: ya no hay un registro vacío).
+//   (15) Fase 225: tras el evento `presented` de year/20260 el aviso no vuelve a salir.
+//   (16) Fase 225: con 9 sesiones no recibe el aviso.
+//   (17) Fase 225: un menor con 10 sesiones tampoco.
 //
 // COMO CORRERLO
 // -------------
@@ -62,6 +68,8 @@ import {
 
 const PROMPT = "/api/communications/me/prompt";
 const EVENTS = "/api/members/share/events";
+const YEAR_ENTRY = 20260;
+const YEAR_FIRST_DAY = "2026-02-01";
 
 interface PromptBody {
   prompt: {
@@ -235,9 +243,34 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     });
   }
 
+  let dayIdSeq = 0;
+
+  /** `count` sesiones de 2026 en fechas distintas (una cada dos días). */
+  async function seedYearSessions(
+    userId: number,
+    count: number,
+  ): Promise<void> {
+    const at = new Date("2026-02-01T15:00:00Z");
+    await app.db.insert(schema.completedSessions).values(
+      Array.from({ length: count }, (_, i) =>
+        tenantValues(SHARE_CTX, {
+          userId,
+          branchId: 1,
+          dayId: `year-splash-${(dayIdSeq += 1)}`,
+          sessionLevel: "sigma" as const,
+          date: addDays(YEAR_FIRST_DAY, i * 2),
+          startedAt: at,
+          completedAt: at,
+          blocksCompleted: ["NUCLEUS"],
+          goalPlanType: "presencial",
+        }),
+      ),
+    );
+  }
+
   // ─── (1) sin proveedores ──────────────────────────────────────────────────
 
-  it("(1) sin proveedores, ?pieces=1 da la misma respuesta que sin el parámetro", async () => {
+  it("(1) sin piezas listas, ?pieces=1 da la misma respuesta que sin el parámetro", async () => {
     const a = await adult();
     const sin = await getPrompt(a.token);
     const con = await getPrompt(a.token, "?pieces=1");
@@ -474,6 +507,57 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     offered = ref;
     const next = await getPrompt(a.token, "?pieces=1");
     expect(next.body.prompt?.piece?.ref).toBe(ref);
+  });
+
+  // ─── (14) a (17) el aviso del resumen del año (fase 225) ──────────────────
+
+  it("(14) un adulto con 10 sesiones de 2026 recibe el aviso year/20260", async () => {
+    const a = await adult();
+    await seedYearSessions(a.id, 10);
+
+    const res = await getPrompt(a.token, "?pieces=1");
+    expect(res.status).toBe(200);
+    expect(res.body.prompt?.kind).toBe("share_piece");
+    expect(res.body.prompt?.piece?.kind).toBe("year");
+    expect(res.body.prompt?.piece?.ref).toBe(YEAR_ENTRY);
+
+    // Sin ?pieces=1 (app vieja) no se ofrece.
+    const sin = await getPrompt(a.token);
+    expect(sin.body.prompt).toBeNull();
+  });
+
+  it("(15) tras presentarlo, el aviso del año no vuelve a salir", async () => {
+    const a = await adult();
+    await seedYearSessions(a.id, 10);
+
+    const first = await getPrompt(a.token, "?pieces=1");
+    expect(first.body.prompt?.piece?.ref).toBe(YEAR_ENTRY);
+
+    const ev = await presented(a.token, "year", YEAR_ENTRY);
+    expect(ev.statusCode).toBe(200);
+
+    const second = await getPrompt(a.token, "?pieces=1");
+    expect(second.status).toBe(200);
+    expect(second.body.prompt).toBeNull();
+  });
+
+  it("(16) con 9 sesiones no recibe el aviso del año", async () => {
+    const a = await adult();
+    await seedYearSessions(a.id, 9);
+
+    const res = await getPrompt(a.token, "?pieces=1");
+    expect(res.status).toBe(200);
+    expect(res.body.prompt).toBeNull();
+  });
+
+  it("(17) un menor con 10 sesiones no recibe el aviso del año", async () => {
+    const a = await adult();
+    await seedYearSessions(a.id, 10);
+    await makeMinor(app, a.id);
+
+    const res = await getPrompt(a.token, "?pieces=1");
+    expect(res.status).toBe(200);
+    expect(res.body.prompt).toBeNull();
   });
 });
 
