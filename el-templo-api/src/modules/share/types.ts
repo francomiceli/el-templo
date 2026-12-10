@@ -18,7 +18,7 @@ export type PieceKind = (typeof PIECE_KINDS)[number];
  * - invite: siempre 0 (una sola invitación por alumno).
  * - week: el lunes de esa semana como entero YYYYMMDD.
  * - month: el mes como entero YYYYMM.
- * - year: año * 10 + n (fase 225): n = 0 es la entrada, 1 a 5 son las tarjetas.
+ * - year: año * 10 + n (fase 225): n = 0 es la entrada, 1 a 6 son las tarjetas.
  * - achievement: el id del logro.
  */
 export interface PieceKey {
