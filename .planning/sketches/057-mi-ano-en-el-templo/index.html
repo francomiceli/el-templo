@@ -180,7 +180,8 @@
   .r2 .uni { margin-top: 10px; font: 800 13px 'Montserrat', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--acc); }
   .r2 .st { display: flex; gap: 24px; margin-top: 12px; padding-top: 10px; border-top: 1.5px solid var(--tan); }
   .r2 .st b { display: block; font: 900 26px/1 'Montserrat', sans-serif; letter-spacing: -.02em; }
-  .r2 .st span { display: block; margin-top: 3px; font: 600 12px/1.2 'Geologica', sans-serif; color: var(--lab); }
+  .r2 .st span { display: block; margin-top: 3px; font: 600 12px/1.2 'Geologica', sans-serif; color: var(--lab); white-space: nowrap; }
+  .r2.frase .st span { white-space: normal; }
   .r2 .st.lin { display: block; text-align: center; font: 600 12.5px 'Geologica', sans-serif; color: var(--lab); }
   .r2 .st.lin b { display: inline; font-size: 17px; color: var(--ink); }
   .r2 .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; padding: 10px 24px 0; background: var(--ink); color: var(--cream); }
@@ -206,6 +207,32 @@
   .r2 .med::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1.5px dotted var(--tan); }
   .r2 .med b { display: block; font: 900 74px/.8 'Montserrat', sans-serif; letter-spacing: -.04em; }
   .r2 .med span { display: block; margin: 7px auto 0; max-width: 96px; font: 800 8px/1.25 'Montserrat', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tan); }
+
+  /* ═════════ Ronda 3 · las ideas del brief sobre las tres direcciones ═════════ */
+  .r2.fa { background: #2a160c; color: var(--cream); }
+  .r2.fa .ph { position: absolute; inset: 0; background-size: cover; filter: sepia(.55) saturate(.7) contrast(1.05); }
+  .r2.fa .veil { position: absolute; inset: 0; background: linear-gradient(170deg, rgba(150, 89, 58, .7) 0%, rgba(126, 69, 41, .84) 40%, rgba(58, 30, 16, .96) 76%); }
+  .r2.fa .lk { position: absolute; left: 24px; top: 92px; background: var(--cream); }
+  .r2.fa .cu { top: auto; bottom: 211px; }
+  .r2.fa .kick { margin-top: 0; }
+  .r2.fa .kick, .r2.fa .uni { color: #f3c9ae; }
+  .r2.fa .num { text-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+  .r2.fa .st, .r2.fb .st { border-top-color: rgba(242, 237, 229, .5); }
+  .r2.fa .st span, .r2.fb .st span { color: rgba(242, 237, 229, .94); }
+  .r2.fa .cod, .r2.fb .cod { background: var(--cream); color: var(--ink); }
+  .r2.fa .cod i, .r2.fa .cod .gr, .r2.fb .cod i, .r2.fb .cod .gr { color: var(--acc); }
+  .r2.fb { background: radial-gradient(120% 80% at 15% 0%, rgba(255, 222, 184, .16), transparent 60%), radial-gradient(90% 70% at 100% 70%, rgba(60, 20, 0, .22), transparent 62%), #96593a; color: var(--cream); }
+  .r2.fb .cu { top: 90px; }
+  .r2.fb.frase .cu { top: 150px; }
+  .r2.fb .lk { background: var(--cream); }
+  .r2.fb .kick { color: #f8e0c9; }
+  .r2.fb .med { width: 150px; height: 150px; margin-top: 16px; background: var(--cream); color: var(--ink); box-shadow: 0 0 0 4px #96593a, 0 0 0 6px var(--cream), 0 12px 22px rgba(40, 15, 0, .3); }
+  .r2.fb .med::before { border-color: var(--acc); }
+  .r2.fb .med b { font-size: 80px; }
+  .r2.fb .med.d3 b { font-size: 58px; }
+  .r2.fb .med span { margin-top: 9px; font-size: 10px; letter-spacing: .2em; color: var(--acc); }
+  .r2.fb .st { margin-top: 16px; }
+  .r2.fb .greca { position: absolute; left: 24px; right: 24px; top: 428px; height: 14px; background: var(--cream); opacity: .5; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M0 1h16M0 13h16M2 13V4h10v6H6V7h3' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M0 1h16M0 13h16M2 13V4h10v6H6V7h3' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; }
   /* zonas seguras */
   .zs { position: absolute; left: 0; right: 0; z-index: 30; background: repeating-linear-gradient(135deg, rgba(200, 40, 40, .26) 0 6px, rgba(200, 40, 40, .1) 6px 12px); font: 600 10px system-ui; color: #fff; text-shadow: 0 1px 2px #000; display: grid; place-items: center; }
   .zs.t { top: 0; height: 83px; border-bottom: 1px dashed #c82828; }
@@ -258,10 +285,10 @@ const TIT = {
 const KINDS = ['constancia', 'momento', 'camino', 'mas', 'general']
 const KICK = 'MI AÑO EN EL TEMPLO'
 
-const S = { ronda: '2', v2: 'ig', datos: 'medio', pal: 'calida', zs: '0', vista: 'ig', tarjeta: 'constancia', alumno: 'medio', foto: '0', tit: '1', cod: '1', marco: '1', aura: '2' }
+const S = { ronda: '3', v2: 'ig', datos: 'medio', pal: 'calida', zs: '0', vista: 'ig', tarjeta: 'constancia', alumno: 'medio', foto: '0', tit: '1', cod: '1', marco: '1', aura: '2' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v) S[k] = v })
 
-const RONDA = ['ronda', 'Ronda', [['1', '1 · Tres direcciones de arte'], ['2', '2 · Rediseño del brief']]]
+const RONDA = ['ronda', 'Ronda', [['1', '1 · Tres direcciones de arte'], ['2', '2 · Rediseño del brief'], ['3', '3 · Las tres con las ideas del brief']]]
 const CTL2 = [
   ['v2', 'Vista', [['ig', 'Historia de Instagram'], ['set', 'Las 9 piezas']]],
   ['datos', 'Datos', [['bajo', 'Bajo (9 · 6 · 3)'], ['medio', 'Medio (36 · 23 · 4)'], ['alto', 'Alto (184 · 48 · 6)']]],
@@ -283,7 +310,7 @@ const CTL = [
 ]
 const APLICA = { tarjeta: ['ig', 'app'], marco: ['ig'], aura: ['app'] }
 function drawCtl() {
-  const r2 = S.ronda === '2', ap = r2 ? APLICA2 : APLICA, v = r2 ? S.v2 : S.vista
+  const r2 = S.ronda !== '1', ap = r2 ? APLICA2 : APLICA, v = r2 ? S.v2 : S.vista
   document.getElementById('ctl').innerHTML = [RONDA, ...(r2 ? CTL2 : CTL)].map(([k, label, opts]) =>
     `<div class="grp ${ap[k] && !ap[k].includes(v) ? 'off' : ''}"><span>${label}:</span>${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('')
 }
@@ -422,7 +449,7 @@ const D2 = { bajo: { ses: 9, sem: 6, rec: 3 }, medio: { ses: 36, sem: 23, rec: 4
 function banda() {
   return S.cod === '1'
     ? `<div class="cod"><div class="fl"><div><i>USÁ EL CÓDIGO</i><b>${COD}</b></div><div class="gr">3 sesiones gratis<br>de prueba</div></div><p>En la app, o envialo a <strong>${CUENTA}</strong></p></div>`
-    : `<div class="cod"><div class="fl"><div><i>ESCRIBILE A</i><b style="font-size:23px">${CUENTA}</b></div><div class="gr">3 sesiones gratis<br>de prueba</div></div><p>Y vení a probar El Templo</p></div>`
+    : `<div class="cod"><div class="fl"><div><i>ESCRIBÍ A</i><b style="font-size:19px;margin-top:6px">${CUENTA}</b></div><div class="gr">1 sesión gratis<br>de prueba</div></div><p>Y vení a probar El Templo</p></div>`
 }
 function zonas() { return S.zs === '1' ? '<div class="zs t">Instagram: nombre de usuario (250 px)</div><div class="zs b">Instagram: barra de respuesta (340 px)</div>' : '' }
 /* pieza: 'pri' crema · 'osc' oscura · 'log' medallón */
@@ -440,7 +467,7 @@ function r2card(pieza, d, bajo, chrome) {
   }
   return `<div class="${cls}">${top}<div class="cu"><i class="lk"></i><div class="kick">${KICK}</div><div class="tit">${TIT[1].constancia}</div>
     <div class="num">${d.ses}</div><div class="uni">sesiones</div>
-    <div class="st"><div class="it"><b>${d.sem}</b><span>semanas entrenando</span></div><div class="it"><b>${d.rec}</b><span>sesiones en mi semana más fuerte</span></div></div></div>${banda()}${chrome}</div>`
+    <div class="st"><div class="it"><b>${d.sem}</b><span>semanas entrenando</span></div><div class="it"><b>${d.rec}</b><span>en mi semana más fuerte</span></div></div></div>${banda()}${chrome}</div>`
 }
 const PIEZAS = [
   ['pri', '1 · Principal: crema corregida', 'Parte de la C. Número con peso, el logo completo y el código en su propia franja.', [
@@ -459,23 +486,43 @@ const PIEZAS = [
     'Mismo logo, mismo título y misma franja de código que las otras dos: se reconoce como parte de la serie.',
   ]],
 ]
+
+/* ───────── Ronda 3 · las ideas del brief sobre A, B y C ───────── */
+function r3card(k, d, bajo, chrome) {
+  if (k === 'pri') return r2card('pri', d, bajo, chrome)
+  const st2 = `<div class="st"><div class="it"><b>${d.sem}</b><span>semanas entrenando</span></div><div class="it"><b>${d.rec}</b><span>en mi semana más fuerte</span></div></div>`
+  const st3 = `<div class="st"><div class="it"><b>${d.ses}</b><span>sesiones</span></div><div class="it"><b>${d.sem}</b><span>semanas entrenando</span></div><div class="it"><b>${d.rec}</b><span>en mi semana más fuerte</span></div></div>`
+  const cls = `story r2 ${k} pal-${S.pal} ${bajo ? 'frase' : ''}`, kick = `<div class="kick">${KICK}</div>`
+  if (k === 'fa') {
+    const cuerpo = bajo ? `<div class="tit">Mi camino recién empieza</div>${st3}` : `<div class="tit">${TIT[1].constancia}</div><div class="num">${d.ses}</div><div class="uni">sesiones</div>${st2}`
+    return `<div class="${cls}"><div class="ph" style="background-image:url(${SOUNION});background-position:22% 38%"></div><div class="veil"></div><i class="lk"></i><div class="cu">${kick}${cuerpo}</div>${banda()}${chrome}</div>`
+  }
+  const cuerpo = bajo ? `<div class="tit">Mi camino recién empieza</div>${st3}` : `<div class="tit">${TIT[1].constancia}</div><div class="med ${String(d.ses).length > 2 ? 'd3' : ''}"><div><b>${d.ses}</b><span>sesiones</span></div></div>${st2}`
+  return `<div class="${cls}"><div class="cu"><i class="lk"></i>${kick}${cuerpo}</div><div class="greca"></div>${banda()}${chrome}</div>`
+}
+const PIEZAS3 = [
+  ['fa', 'A · Sobre la foto, con las ideas del brief', 'El templo en terracota de fondo. Mismo esqueleto: logo completo, «sesiones» debajo del número y el código en su franja.', []],
+  ['fb', 'B · La vasija, con las ideas del brief', 'Terracota plana y el número en un medallón crema. Sin negro y con una sola greca, apagada.', []],
+  ['pri', 'C · La inscripción, con las ideas del brief', 'Es la 1 de la ronda 2, con los ajustes de hoy: más aire sobre la franja y el texto sin código.', []],
+]
 function draw2() {
+  const L = S.ronda === '3' ? PIEZAS3 : PIEZAS, card = S.ronda === '3' ? r3card : r2card
   const stage = document.getElementById('stage')
   if (S.v2 === 'set') {
-    stage.innerHTML = PIEZAS.map(([k, t, d]) => {
-      const minis = Object.entries(D2).map(([caso, dat]) => `<div class="mini g"><div class="box">${r2card(k, dat, caso === 'bajo', '')}</div><p>${caso[0].toUpperCase() + caso.slice(1)}: ${dat.ses} · ${dat.sem} · ${dat.rec}</p></div>`).join('')
+    stage.innerHTML = L.map(([k, t, d]) => {
+      const minis = Object.entries(D2).map(([caso, dat]) => `<div class="mini g"><div class="box">${card(k, dat, caso === 'bajo', '')}</div><p>${caso[0].toUpperCase() + caso.slice(1)}: ${dat.ses} · ${dat.sem} · ${dat.rec}</p></div>`).join('')
       return `<div class="fila"><h3>${t}</h3><small>${d}</small><div class="minis">${minis}</div></div>`
     }).join('')
     return
   }
   const dat = D2[S.datos]
-  stage.innerHTML = PIEZAS.map(([k, t, d, cambios]) =>
-    `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${r2card(k, dat, S.datos === 'bajo', zonas() + ig())}</div><ul class="cambios">${cambios.map((c) => `<li>${c}</li>`).join('')}</ul></div>`).join('')
+  stage.innerHTML = L.map(([k, t, d, cambios]) =>
+    `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${card(k, dat, S.datos === 'bajo', zonas() + ig())}</div>${cambios.length ? `<ul class="cambios">${cambios.map((c) => `<li>${c}</li>`).join('')}</ul>` : ''}</div>`).join('')
 }
 
 function draw() {
   drawCtl()
-  if (S.ronda === '2') return draw2()
+  if (S.ronda !== '1') return draw2()
   const a = ALUMNOS[S.alumno]
   const stage = document.getElementById('stage')
   if (S.vista === 'set') {

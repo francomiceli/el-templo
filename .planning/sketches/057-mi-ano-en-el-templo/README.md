@@ -71,3 +71,19 @@ Lo que no cerró del brief:
 - **Tipografía:** Montserrat para número, títulos y código, Geologica para los datos; las dos ya están en la app. Una serif con peso obligaría a sumar una tipografía.
 - **Título:** el brief dice «Mi constancia»; va «Mi entrenamiento» por pedido de Franco.
 - El brief solo cubre la tarjeta 1. Si gana este sistema, falta llevarlo a las otras cuatro y a la foto propia del alumno (que en la 223 es opcional).
+
+## Ronda 3 (2026-12-10): las ideas del brief sobre las tres direcciones
+
+Pedido de Franco: probar las ideas del brief en las tres direcciones originales. Se ve con «Ronda: 3» (es la que abre por defecto). Las tres comparten el esqueleto: logo completo, título y número en Montserrat pesada, «sesiones» debajo del número, datos con etiquetas más grandes, el código en su propia franja y los márgenes de Instagram de 250 y 340 px.
+
+- **A · Sobre la foto** — el templo en terracota de fondo, datos en crema, franja del código en crema.
+- **B · La vasija** — terracota plana, el número en un medallón crema, sin negro y con una sola greca apagada sobre la franja.
+- **C · La inscripción** — es la 1 de la ronda 2 (crema con el relieve de las anillas y franja oscura).
+
+Lo que cambia entre las tres ya es solo el fondo y dónde vive el número (suelto o en medallón).
+
+Dichos de Franco (2026-12-10):
+
+- De la ronda 2 le gusta la 1 (crema corregida). Ajustes pedidos y aplicados: más aire entre los datos y la franja oscura; con el código oculto dice «ESCRIBÍ A» (no «escribile»), el arroba más chico y «1 sesión gratis de prueba», porque sin código no es una invitación.
+- Esta ronda es solo para el resumen del año: la foto propia del alumno acá no importa tanto.
+- Para «Mi semana» (fase 227): si el alumno quiere compartir sin foto propia, ofrecerle algunos fondos por defecto de El Templo, por ejemplo los de la ronda 1 adaptados.

@@ -115,12 +115,25 @@ Sin push hasta que el milestone esté completo. Sin bump de versión dentro de l
 
 ## Deferred Ideas
 
+- **Fondos por defecto para «Mi semana»** (idea de Franco, 2026-12-10): si el alumno quiere compartir sin foto propia, ofrecerle algunos fondos de El Templo para elegir, por ejemplo los templos de la ronda 1 del sketch 057 adaptados. Llevarla al discuss de la 227.
 - **Aura por racha de asistencia en la semana** (idea de Franco, 2026-12-10): función nueva. Llevarla al discuss de la 227 ("Mi semana"). Hoy la racha solo la mueve completar una sesión en la app y el QR no cuenta: una racha por asistencia arreglaría eso.
 - El profe con el que más entrenó: el sistema no guarda quién dio cada sesión, solo las puntuaciones (desde julio, 572 alumnos).
 - Rutas más trabajadas y mapa de músculos en el resumen del año: depende del cálculo de la 227.
 - Eventos y encuentros como dato propio: hoy hay un solo encuentro cargado (2026-12-03).
 
 </deferred>
+
+<post_discuss>
+
+## Cambios posteriores al discuss (sketch 057, 2026-12-10)
+
+- **D-18:** La tarjeta 1 se llama «Mi entrenamiento» (Franco cambió «Mi constancia»).
+- **D-19:** En el resumen del año la foto propia del alumno no es prioridad (Franco: "lo de la foto no nos importa tanto"). Las tarjetas se sostienen con un fondo fijo de El Templo.
+- **D-20:** Con el código oculto la línea deja de ser una invitación: dice «Escribí a @eltemplomdp» y ofrece 1 sesión gratis de prueba, no 3 (Franco). Revisar al planificar si esto también cambia la línea sin código de las piezas de la 223.
+- **D-21:** La paleta es la cálida de la app y las TV (carbón, crema, terracota). El navy que pedía un brief externo no es de la marca (Franco).
+- Dirección de arte: sin elegir todavía. A Franco le gusta la pieza 1 de la ronda 2 (crema corregida) y pidió ver las ideas del brief sobre las tres direcciones originales (ronda 3).
+
+</post_discuss>
 
 ---
 
