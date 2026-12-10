@@ -67,7 +67,7 @@ Dos tablas nuevas con tenant_id y strict en `referrals` (aperturas del link sin 
 - Prettier `--check` sobre todos los archivos tocados: sin diferencias.
 - Guards del SQL: 0 líneas `--` con `;` en 0385 y 0386; 0 `INSERT/UPDATE/DELETE` de datos; 0 `NOT NULL` en 0386.
 - Tipos de los tests nuevos y de `tenant-tables.test.ts` con tsconfig acotado (scratchpad `tsconfig.224-03.json`): errores solo en `src/app.ts` (3), `src/modules/campaigns/templates.ts` (2), `src/modules/members/photo-reencode.ts` (1), `src/modules/shared/per-user-rate-limit.ts` (1) y `test/helpers.ts` (2), todos previos y ajenos (faltan `@fastify/rate-limit`, `sharp`, `@types/mjml`). Cero errores en los archivos del plan.
-- Tests de migración y de tenancy: escritos, NO corridos (necesitan MySQL; `vitest run test/db/tenant-tables.test.ts` falla en el globalSetup con `ER_ACCESS_DENIED_ERROR`, esperado en local). Quedan para CI. Tests nuevos: 13 en el de 0385 y 5 en el de 0386.
+- Tests de migración y de tenancy: escritos, NO corridos (necesitan MySQL; `vitest run test/db/tenant-tables.test.ts` falla en el globalSetup con `ER_ACCESS_DENIED_ERROR`, esperado en local). Quedan para CI. Tests nuevos: 12 en el de 0385 y 5 en el de 0386.
 
 ## Supuestos
 
