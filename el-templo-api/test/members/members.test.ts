@@ -170,11 +170,14 @@ describe("Members Management Routes", () => {
         email: "tel-uno@test.com",
         firstName: "Telma",
         phone: "+54 9 223 987-6543",
+        // DNI propio: el de getBaseMember choca entre los dos (409)
+        dni: "41111000",
       });
       await createMember({
         email: "tel-dos@test.com",
         firstName: "Otilia",
         phone: "11 4455 0099",
+        dni: "41555000",
       });
 
       const buscar = async (search: string) => {

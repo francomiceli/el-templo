@@ -78,6 +78,8 @@ export function buildMemberNameSearchCondition(
       // Teléfono: dígitos contra dígitos, así no importa cómo esté escrito
       // (espacios, guiones, +54). Solo para tokens numéricos.
       const digits = phoneSearchDigits(token);
+      /* tenant-safe: fragmento OR (teléfono) que solo viaja dentro de la
+         condición de abajo, que acota users con tenantWhere. */
       const phoneMatch =
         digits === null
           ? sql.empty()
