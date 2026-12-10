@@ -61,7 +61,7 @@ export function fontSizeOf(font: string): number {
 }
 
 /** Medida de texto sobre `ctx.measureText`, con el espaciado entre letras incluido. */
-function makeMeasure(ctx: CanvasRenderingContext2D): Measure {
+export function makeMeasure(ctx: CanvasRenderingContext2D): Measure {
   const spacingCtx: SpacingContext = ctx
   return (text, font, letterSpacingEm) => {
     const spacing = letterSpacingEm * fontSizeOf(font)
@@ -88,7 +88,7 @@ interface TextStyle {
  * Dibuja un texto con espaciado entre letras (con `ctx.letterSpacing` si existe, o letra por letra
  * si no) y garantiza que no pase de `maxWidth`.
  */
-function drawSpaced(
+export function drawSpaced(
   ctx: CanvasRenderingContext2D,
   measure: Measure,
   text: string,

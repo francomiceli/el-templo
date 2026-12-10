@@ -49,7 +49,7 @@ class FakeCtx {
   fillStyle: unknown = ''
   font = ''
   textAlign = 'start'
-  textBaseline = 'alphabetic'
+  textBaseline = 'top'
   globalAlpha = 1
   globalCompositeOperation = 'source-over'
   letterSpacing: string | undefined = '0px'
@@ -337,16 +337,20 @@ describe('composeYearCard: orden de dibujo', () => {
 
   it('la franja oscura se pinta antes que sus textos y la regla antes que los datos', async () => {
     const order: string[] = []
-    const rectSpy = vi
-      .spyOn(FakeCtx.prototype, 'fillRect')
-      .mockImplementation(function (this: FakeCtx, _x: number, y: number, w: number) {
-        order.push(w === 1080 && y === 1347 ? 'banda' : w === 936 ? 'regla' : 'otro')
-      })
-    const textSpy = vi
-      .spyOn(FakeCtx.prototype, 'fillText')
-      .mockImplementation(function (this: FakeCtx, text: string) {
-        order.push(`texto:${text}`)
-      })
+    const rectSpy = vi.spyOn(FakeCtx.prototype, 'fillRect').mockImplementation(function (
+      this: FakeCtx,
+      _x: number,
+      y: number,
+      w: number,
+    ) {
+      order.push(w === 1080 && y === 1347 ? 'banda' : w === 936 ? 'regla' : 'otro')
+    })
+    const textSpy = vi.spyOn(FakeCtx.prototype, 'fillText').mockImplementation(function (
+      this: FakeCtx,
+      text: string,
+    ) {
+      order.push(`texto:${text}`)
+    })
     try {
       await composeYearCard(FIRST, INVITE)
     } finally {
@@ -422,7 +426,12 @@ describe('composeYearCard: logo', () => {
     expect(image?.args).toEqual([0, 0, YEAR_LAYOUT.logo.width, YEAR_LAYOUT.logo.height])
     const tint = logoCanvas.ctx.rects.find((r) => r.composite === 'source-in')
     expect(tint?.fillStyle).toBe(YEAR_PALETTE.ink)
-    expect(tint).toMatchObject({ x: 0, y: 0, w: YEAR_LAYOUT.logo.width, h: YEAR_LAYOUT.logo.height })
+    expect(tint).toMatchObject({
+      x: 0,
+      y: 0,
+      w: YEAR_LAYOUT.logo.width,
+      h: YEAR_LAYOUT.logo.height,
+    })
   })
 })
 
@@ -434,7 +443,7 @@ describe('composeYearCard: textos', () => {
         await composeYearCard(spec, invite)
         for (const t of main().ctx.texts) {
           expect(t.baseline).toBe('alphabetic')
-          expect(t.align).toBe('start')
+          expect(t.align).toBe('left')
           expect(t.x).toBeGreaterThanOrEqual(0)
           expect(t.x + t.width).toBeLessThanOrEqual(1080 + 1e-6)
           expect(t.y).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
@@ -479,7 +488,12 @@ describe('composeYearCard: franja del código (D-20)', () => {
   })
 
   it('sin código ni cuenta no hay franja y la tarjeta igual sale', async () => {
-    const blob = await composeYearCard(FIRST, { code: null, handle: null, accesses: null, compact: false })
+    const blob = await composeYearCard(FIRST, {
+      code: null,
+      handle: null,
+      accesses: null,
+      compact: false,
+    })
     expect(blob.size).toBeGreaterThan(0)
     expect(main().ctx.rects.some((r) => r.y === 1347)).toBe(false)
   })
@@ -526,7 +540,8 @@ describe('composeYearCard: liberación', () => {
     await expect(composeYearCard(FIRST, INVITE)).rejects.toThrow()
     expect(main().width).toBe(0)
     expect(main().height).toBe(0)
-    expect(state.images.every((i) => i.released)).toBe(true)
+    // El relieve va primero: el logo ni se llegó a pedir.
+    expect(state.images.map((i) => i.src_)).toEqual([YEAR_LAYOUT.relief.src])
   })
 
   it('si el dibujo del texto lanza, igual libera imágenes y canvas y vuelve a lanzar', async () => {
