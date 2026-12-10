@@ -15,6 +15,12 @@ function seg(text: string, strong = false): CopySegment {
   return { text, strong }
 }
 
+/**
+ * D-20 de la 225: sin código no es una invitación; se apoya en la sesión de prueba que tiene
+ * cualquiera que se registra. Es solo texto: no toca ninguna lógica de cupos ni de sesiones.
+ */
+export const NO_CODE_TRIAL_SESSIONS = 1
+
 /** " para tener 3 sesiones gratis de prueba" (singular con 1, sin número si no hay dato). */
 function accessesTail(accesses: number | null): string {
   if (accesses === null || accesses <= 0) return ' para tener sesiones gratis de prueba'
@@ -29,7 +35,8 @@ function accessesTail(accesses: number | null): string {
 export function inviteLineSegments(invite: PieceInvite): CopySegment[] {
   const code = invite.code?.trim() || null
   const handle = invite.handle?.trim().replace(/^@+/, '') || null
-  const tail = invite.compact ? '' : accessesTail(invite.accesses)
+  // Sin código el número es fijo (D-20): no depende de los accesos de la configuración.
+  const tail = invite.compact ? '' : accessesTail(code ? invite.accesses : NO_CODE_TRIAL_SESSIONS)
 
   if (code && handle) {
     return [
@@ -45,7 +52,7 @@ export function inviteLineSegments(invite: PieceInvite): CopySegment[] {
   }
   if (handle) {
     return [
-      seg('Escribile a '),
+      seg('Escribí a '),
       seg(`@${handle}`, true),
       seg(invite.compact ? ' y vení a probar' : tail),
     ]
