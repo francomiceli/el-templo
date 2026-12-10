@@ -1372,6 +1372,11 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/members/referrals/invitations/activate": {
     categoria: "tenant-scoped",
   },
+  // Fase 224 (D-11): anota la llegada por un alumno sin cupo o sin membresía.
+  // El invitado es el token, el ctx sale de su fila (`attachCountryScope`).
+  "POST /api/members/referrals/invitations/fallback": {
+    categoria: "tenant-scoped",
+  },
 
   // ── /api/members/scheduling ───────────────────────────────────────────────
   "DELETE /api/members/scheduling/bookings/:bookingId": {

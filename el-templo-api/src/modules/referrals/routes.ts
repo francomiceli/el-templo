@@ -14,13 +14,17 @@ import { ReferralService } from "./service";
 import { buildInvitationService } from "./invitation-factory";
 import {
   INVITATION_ACTIVATE_BODY_KEYS,
+  INVITATION_FALLBACK_BODY_KEYS,
   rejectUnknownBodyKeys,
   invitationActivateBodySchema,
+  invitationFallbackBodySchema,
   invitationEligibilityQuerySchema,
   type InvitationActivateBody,
+  type InvitationFallbackBody,
   type InvitationEligibilityQuery,
 } from "./invitation-schemas";
 import { sendInvitationError } from "./invitation-errors";
+import { recordInvitationFallback } from "./invitation-fallback";
 import { normalizeActivationPiece } from "./public-invitation-rules";
 import { attachCountryScope } from "../shared/country-scope";
 import { assertTenant } from "../shared/tenant";
@@ -161,6 +165,46 @@ export const referralMemberRoutes: FastifyPluginAsync = async (fastify) => {
           reply,
           request.log,
           "POST /members/referrals/invitations/activate",
+          "invitee",
+        );
+      }
+    },
+  );
+
+  // POST /api/members/referrals/invitations/fallback
+  // Fase 224 (D-11, sin puerta cerrada): la app la llama UNA vez cuando le
+  // muestra a la persona la oferta de primera sesión porque quien la invitó no
+  // tiene cupo o membresía. Anota por quién llegó y el motivo. El invitado es
+  // SIEMPRE el token (el body solo trae el código). Idempotente: repetirla no
+  // duplica. No toca el cupo ni la elegibilidad.
+  fastify.post<{ Body: InvitationFallbackBody }>(
+    "/invitations/fallback",
+    {
+      onRequest: [fastify.authenticate, requireMemberRole],
+      preValidation: [rejectUnknownBodyKeys(INVITATION_FALLBACK_BODY_KEYS)],
+      schema: { body: invitationFallbackBodySchema },
+    },
+    async (request, reply) => {
+      const { userId } = request.user;
+      try {
+        await attachCountryScope(request, fastify.db);
+        const ctx = assertTenant(
+          request.scope,
+          "referrals.invitation-fallback",
+        );
+        const result = await recordInvitationFallback(
+          fastify.db,
+          request.log,
+          ctx,
+          { code: request.body.code, inviteeUserId: userId },
+        );
+        return reply.code(200).send(result);
+      } catch (err: unknown) {
+        sendInvitationError(
+          err,
+          reply,
+          request.log,
+          "POST /members/referrals/invitations/fallback",
           "invitee",
         );
       }

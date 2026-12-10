@@ -49,6 +49,25 @@ export const invitationActivateBodySchema = {
   additionalProperties: false,
 } as const;
 
+/**
+ * POST /invitations/fallback (fase 224, D-11): solo el código. Quien llega es
+ * SIEMPRE el usuario del token.
+ */
+export const invitationFallbackBodySchema = {
+  type: "object",
+  required: ["code"],
+  properties: { code: codeProperty },
+  additionalProperties: false,
+} as const;
+
+export const INVITATION_FALLBACK_BODY_KEYS = Object.keys(
+  invitationFallbackBodySchema.properties,
+);
+
+export interface InvitationFallbackBody {
+  code: string;
+}
+
 // ─── Canal asistido (Fase 194-12, D-16) ──────────────────────────────────────
 //
 // T-194-43: ni `createdBy` ni `voidedBy` ni `tenantId` están en el body: salen
