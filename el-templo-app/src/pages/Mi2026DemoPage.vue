@@ -12,7 +12,7 @@
        paso    paso de la pantalla (solo en `app`): 0 presentación, 1..n tarjetas, n+1 cierre
        hechas  tarjetas (n) con el Aura ya cobrada, separadas por coma (solo en `app`) -->
 <template>
-  <div class="yd" data-testid="mi-2026-demo">
+  <div class="yd" :class="{ 'yd--bare': vista === 'aviso' }" data-testid="mi-2026-demo">
     <template v-if="vista === 'tarjetas'">
       <p v-if="error" class="yd__err" role="alert">{{ error }}</p>
       <p v-else-if="cards.length === 0" class="yd__err" role="status">Armando las tarjetas…</p>
@@ -188,6 +188,14 @@ onBeforeUnmount(() => {
   z-index: 9000;
   overflow: auto;
   background: #14100d;
+
+  // El aviso es un diálogo de Quasar (z-index 6000): el fondo de la demo no puede taparlo.
+  &--bare {
+    position: static;
+    z-index: auto;
+    overflow: visible;
+    background: none;
+  }
 
   &__phone {
     position: absolute;
