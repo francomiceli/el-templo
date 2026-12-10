@@ -13,7 +13,16 @@
 //   (10) Sin token: 401.
 //   (11) Aura dada y recibida salen como números y nunca el nombre del compañero.
 //   (12) D-28: la tarjeta 2 trae `atHeroCount` (el esquema no lo pierde) y `earlyLate` en null.
-//   (13) Las claves de la respuesta: presentación y bienvenida.
+//   (13) Las claves de la respuesta: presentación y bienvenida, y ninguna tarjeta trae antigüedad.
+//   (14) D-29: sin `tenure`, `startedMonth` ni `branches` en ninguna tarjeta (alumno de 3 años y dos sedes).
+//   (15) D-34: tarjeta 5 con solo Aura ganada; sin Aura y con registros no hay tarjeta 5.
+//   (16) D-30, una sede: tarjeta 3 con `branch` (3 %, nombre público de la sede) y `all` null.
+//   (17) D-30, dos sedes: `branch` 3 % y `all` 20 %.
+//   (18) D-30, población chica y aislamiento: 9 personas + otro gimnasio con 40 → sin tarjeta 3.
+//   (19) D-31/32/33: ejercicios de punta a punta (General sí, especiales no, mobility no, cooperativo a la mitad).
+//   (20) Cruce del nivel y del día: kairos→alfa, sábado ROM→delta, fechas antes del 23-02 afuera.
+//   (21) Una sola familia: sin tarjeta 4.
+//   (22) Bloques ALT y Deuteros: cuenta lo que el alumno hace, no todo lo que hay en la plani.
 //
 // Todo con `tenantValues` / `tenantWhere`. Ningún id de `users` hardcodeado: los alumnos salen de
 // `createTestMember`. Las fechas son de 2026 a propósito (el año del resumen es una constante del
@@ -36,16 +45,35 @@ import {
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
+import { weekDayToDate } from "../../src/modules/shared/week-dates";
+import { resetTrainingDistributionCache } from "../../src/modules/share/year-percent";
 import {
   TENANT_DOS,
   limpiarSegundoGimnasio,
   seedSecondTenant,
   type SegundoGimnasio,
 } from "../fixtures/second-tenant";
-import { SHARE_CTX, clearDob, makeAdultWithDob, makeMinor } from "./_helpers";
+import {
+  SHARE_CTX,
+  clearDayModes,
+  clearDob,
+  makeAdultWithDob,
+  makeMinor,
+  planActivitySchedule,
+  seedAttendanceDays,
+  seedPlanAttendance,
+  seedPlanSession,
+  seedTrainingPopulation,
+  setDayModes,
+  trainingDates,
+  type PlanBlockSeed,
+  type SessionLevel,
+} from "./_helpers";
 
 const URL_YEAR = "/api/members/share/year";
 const FIRST_DAY = "2026-02-01";
+/** Claves de tarjeta que D-29 sacó. */
+const FORBIDDEN_CARD_KEYS = ["tenure", "startedMonth", "branches"];
 
 interface YearCardBody {
   n: number;
@@ -63,6 +91,9 @@ interface YearCardBody {
   checkIns?: number | null;
   auraGiven?: number | null;
   auraReceived?: number | null;
+  branch?: { percent: number; name: string } | null;
+  all?: number | null;
+  lines?: Array<{ family: string; unit: string; atLeast: number }>;
 }
 
 interface YearBody {
@@ -90,6 +121,8 @@ describe("Compartir: resumen del año (HTTP)", () => {
 
   beforeEach(async () => {
     await cleanAllTestData(app);
+    // La distribución del gimnasio vive en una caché del proceso (10 minutos).
+    resetTrainingDistributionCache();
     gym2 = await seedSecondTenant(app);
     const [branch] = await app.db
       .select({ id: schema.branches.id })
@@ -108,6 +141,8 @@ describe("Compartir: resumen del año (HTTP)", () => {
 
   afterAll(async () => {
     await cleanAllTestData(app);
+    // `day_modes` no está en `cleanAllTestData`: se deja en el estado neutro (sin filas).
+    await clearDayModes(app, SHARE_CTX);
     await limpiarSegundoGimnasio(app);
     await app.close();
   });
@@ -401,7 +436,7 @@ describe("Compartir: resumen del año (HTTP)", () => {
     const mate = await adult("CompaneroSecreto");
     await seedSessions(a.id, datesOf(12));
 
-    // Cinco días con registro (cuentan para llegar a la tarjeta 4).
+    // Cinco días con registro (los lee la tarjeta 5, «Más que entrenar»).
     await app.db.insert(schema.checkInResponses).values(
       datesOf(5).map((date) =>
         tenantValues(SHARE_CTX, {
@@ -472,7 +507,7 @@ describe("Compartir: resumen del año (HTTP)", () => {
     const res = await call(a.token);
     expect(res.statusCode).toBe(200);
     const body = bodyOf(res);
-    const card = body.cards?.find((c) => c.n === 4);
+    const card = body.cards?.find((c) => c.n === 5);
     expect(card).toBeDefined();
     expect(card?.auraGiven).toBe(3);
     expect(card?.auraReceived).toBe(4);
@@ -531,6 +566,13 @@ describe("Compartir: resumen del año (HTTP)", () => {
       "year",
     ]);
 
+    // D-29: ninguna tarjeta trae antigüedad ni sedes (la antigüedad solo vive en la bienvenida).
+    for (const card of bodyOf(await call(a.token)).cards ?? []) {
+      for (const key of FORBIDDEN_CARD_KEYS) {
+        expect(Object.keys(card), `tarjeta ${card.n}`).not.toContain(key);
+      }
+    }
+
     const b = await adult();
     await seedSessions(b.id, datesOf(3));
     const welcome = JSON.parse((await call(b.token)).body) as object;
@@ -543,5 +585,438 @@ describe("Compartir: resumen del año (HTTP)", () => {
       "tenure",
       "year",
     ]);
+  });
+
+  // ─── ayudas de los casos 14 a 22 ──────────────────────────────────────────
+
+  /** Otra sede activa y física del gimnasio 1 (distinta de `branchId`). */
+  async function otherBranchId(): Promise<number> {
+    const rows = await app.db
+      .select({ id: schema.branches.id })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, SHARE_CTX),
+          eq(schema.branches.isActive, true),
+          eq(schema.branches.isVirtual, false),
+        ),
+      );
+    const other = rows.find((row) => row.id !== branchId);
+    expect(
+      other,
+      "el gimnasio 1 necesita una segunda sede activa",
+    ).toBeDefined();
+    return other?.id ?? branchId;
+  }
+
+  /** `COALESCE(public_name, name)`: el nombre que muestra la tarjeta. */
+  async function branchLabel(id: number): Promise<string> {
+    const [row] = await app.db
+      .select({
+        name: schema.branches.name,
+        publicName: schema.branches.publicName,
+      })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, SHARE_CTX),
+          eq(schema.branches.id, id),
+        ),
+      )
+      .limit(1);
+    return row.publicName ?? row.name;
+  }
+
+  async function seedAuraEarned(
+    userId: number,
+    amount: number,
+    referenceId: number,
+  ): Promise<void> {
+    // `streak_bonus` suma Aura ganada pero NO es una «actividad con Aura» (D-07).
+    await app.db.insert(schema.auraTransactions).values(
+      tenantValues(SHARE_CTX, {
+        userId,
+        sourceType: "streak_bonus" as const,
+        amount,
+        referenceType: "year_test",
+        referenceId,
+        createdAt: new Date("2026-05-05T15:00:00Z"),
+      }),
+    );
+  }
+
+  /** Alumno con 12 sesiones y `days` días de asistencia en `branch` (el piso y la asistencia). */
+  async function runner(
+    days: number,
+    branch: number = branchId,
+  ): Promise<{ id: number; token: string }> {
+    const a = await adult();
+    await seedSessions(a.id, datesOf(12));
+    await seedAttendanceDays(app, SHARE_CTX, {
+      userId: a.id,
+      branchId: branch,
+      dates: trainingDates(days),
+    });
+    return a;
+  }
+
+  function cardOf(body: YearBody, n: number): YearCardBody | undefined {
+    return body.cards?.find((c) => c.n === n);
+  }
+
+  // ─── (14) D-29: sin antigüedad ────────────────────────────────────────────
+
+  it("(14) ninguna tarjeta trae antigüedad ni sedes, aunque el alumno tenga 3 años y dos sedes", async () => {
+    const a = await adult();
+    const other = await otherBranchId();
+    const dates = datesOf(12);
+    await seedSessions(a.id, dates.slice(0, 6));
+    await seedSessions(a.id, dates.slice(6), { branch: other });
+    const evening = await makeSchedule("18:00");
+    await seedAttendance(a.id, evening, dates.slice(0, 8));
+    await app.db
+      .update(schema.users)
+      .set({ createdAt: new Date("2023-06-15T12:00:00Z") })
+      .where(
+        and(tenantWhere(schema.users, SHARE_CTX), eq(schema.users.id, a.id)),
+      );
+
+    const body = bodyOf(await call(a.token));
+    expect(body.entry).toBe("presentation");
+    const general = cardOf(body, 6);
+    expect(general, "la 6 existe con semanas y hora").toBeDefined();
+    for (const card of body.cards ?? []) {
+      for (const key of FORBIDDEN_CARD_KEYS) {
+        expect(Object.keys(card), `tarjeta ${card.n}`).not.toContain(key);
+      }
+    }
+  });
+
+  // ─── (15) D-34: Más que entrenar con solo Aura ────────────────────────────
+
+  it("(15) la tarjeta 5 sale con solo Aura ganada y no sale sin Aura aunque haya registros", async () => {
+    const onlyAura = await adult();
+    await seedSessions(onlyAura.id, datesOf(12));
+    await seedAuraEarned(onlyAura.id, 4, 15);
+    const card = cardOf(bodyOf(await call(onlyAura.token)), 5);
+    expect(card).toBeDefined();
+    expect(card?.aura).toBe(4);
+    // Los otros datos se omiten o van en null: nunca un 0.
+    expect(card?.activities ?? null).toBeNull();
+    expect(card?.checkIns ?? null).toBeNull();
+    expect(card?.auraGiven ?? null).toBeNull();
+    expect(card?.auraReceived ?? null).toBeNull();
+
+    const onlyCheckIns = await adult();
+    await seedSessions(onlyCheckIns.id, datesOf(12));
+    await app.db.insert(schema.checkInResponses).values(
+      datesOf(6).map((date) =>
+        tenantValues(SHARE_CTX, {
+          userId: onlyCheckIns.id,
+          questionType: "energy" as const,
+          value: "alta",
+          date,
+        }),
+      ),
+    );
+    expect(cardOf(bodyOf(await call(onlyCheckIns.token)), 5)).toBeUndefined();
+  });
+
+  // ─── (16) D-30: una sola sede ─────────────────────────────────────────────
+
+  it("(16) con una sola sede la tarjeta 3 trae `branch` (3 %, nombre de la sede) y `all` en null", async () => {
+    const a = await runner(40);
+    await seedTrainingPopulation(app, SHARE_CTX, {
+      branchId,
+      days: Array.from({ length: 39 }, (_, i) => i + 1),
+    });
+    const card = cardOf(bodyOf(await call(a.token)), 3);
+    expect(card, "40 personas en la sede").toBeDefined();
+    // 1 de 40 = 2,5 %: el escalón es 3.
+    expect(card?.branch).toEqual({
+      percent: 3,
+      name: await branchLabel(branchId),
+    });
+    expect(card?.all ?? null).toBeNull();
+    expect(card?.ref).toBe(20263);
+  });
+
+  // ─── (17) D-30: dos sedes ─────────────────────────────────────────────────
+
+  it("(17) con dos sedes la tarjeta 3 trae `branch` (3 %) y `all` (20 %)", async () => {
+    const other = await otherBranchId();
+    // Sede principal del alumno: A (35 días). A tiene 34 personas más con 1..34 días.
+    const a = await runner(35);
+    await seedTrainingPopulation(app, SHARE_CTX, {
+      branchId,
+      days: Array.from({ length: 34 }, (_, i) => i + 1),
+    });
+    // Sede B: 35 personas con 11..45 días.
+    await seedTrainingPopulation(app, SHARE_CTX, {
+      branchId: other,
+      days: Array.from({ length: 35 }, (_, i) => i + 11),
+    });
+    const card = cardOf(bodyOf(await call(a.token)), 3);
+    expect(card).toBeDefined();
+    // En A: 1 de 35 (2,9 %) → 3. En total: 12 de 70 (17,1 %) → 20.
+    expect(card?.branch).toEqual({
+      percent: 3,
+      name: await branchLabel(branchId),
+    });
+    expect(card?.all).toBe(20);
+  });
+
+  // ─── (18) D-30: población chica y otro gimnasio ───────────────────────────
+
+  it("(18) con una población chica no hay tarjeta 3 y las personas de otro gimnasio no la completan", async () => {
+    const a = await runner(10);
+    await seedTrainingPopulation(app, SHARE_CTX, {
+      branchId,
+      days: Array.from({ length: 9 }, (_, i) => i + 1),
+    });
+    // Si el porcentaje mezclara gimnasios, estas 40 harían una población de 50 y habría tarjeta.
+    await seedTrainingPopulation(
+      app,
+      { tenantId: TENANT_DOS },
+      {
+        branchId: gym2.branchId,
+        days: Array.from({ length: 40 }, (_, i) => (i % 10) + 1),
+      },
+    );
+    const body = bodyOf(await call(a.token));
+    expect(body.entry).toBe("presentation");
+    expect(cardOf(body, 1)).toBeDefined();
+    expect(cardOf(body, 3)).toBeUndefined();
+  });
+
+  // ─── ejercicios (19 a 22) ─────────────────────────────────────────────────
+
+  describe("ejercicios del año (cruce con la plani)", () => {
+    beforeEach(async () => {
+      // `day_modes` persiste entre archivos: cada caso arranca sin filas (todos los días regulares).
+      await clearDayModes(app, SHARE_CTX);
+    });
+
+    function dateOf(week: number, dayName: string): string {
+      const date = weekDayToDate(week, dayName);
+      if (date === null) throw new Error(`sin fecha para W${week}-${dayName}`);
+      return date;
+    }
+
+    /** Dominadas y plancha de una sesión (sin acentos en el `dayId`). */
+    function pullAndPlank(
+      pullReps: number,
+      plankSeconds: number,
+    ): PlanBlockSeed {
+      return {
+        prescriptions: [
+          { name: "PL.UP RACK", contraction: "EXC", reps: pullReps },
+          {
+            name: "PLANK FLOOR",
+            contraction: "ISO",
+            seconds: plankSeconds,
+            category: "CORE",
+          },
+        ],
+      };
+    }
+
+    async function student(): Promise<{ id: number; token: string }> {
+      const a = await adult();
+      // Piso de la tarjeta 1: >= 10 fechas en `completed_sessions`.
+      await seedSessions(a.id, datesOf(10));
+      return a;
+    }
+
+    async function attend(
+      userId: number,
+      scheduleId: number,
+      date: string,
+      level: SessionLevel,
+    ): Promise<void> {
+      await seedPlanAttendance(app, SHARE_CTX, {
+        userId,
+        branchId,
+        scheduleId,
+        date,
+        level,
+      });
+    }
+
+    const general = (): Promise<number> =>
+      planActivitySchedule(app, SHARE_CTX, {
+        branchId,
+        name: "General",
+        isSpecial: false,
+        startTime: "19:00",
+      });
+
+    it("(19) General cuenta; verticales, mobility y la mitad del cooperativo se aplican de punta a punta", async () => {
+      const a = await student();
+      const generalId = await general();
+      const specialId = await planActivitySchedule(app, SHARE_CTX, {
+        branchId,
+        name: "Verticales",
+        isSpecial: true,
+        startTime: "19:00",
+      });
+      await attend(a.id, generalId, dateOf(40, "lunes"), "alfa");
+      await attend(a.id, generalId, dateOf(40, "martes"), "alfa");
+      await attend(a.id, specialId, dateOf(40, "miercoles"), "alfa");
+
+      const dayBlocks: PlanBlockSeed[] = [
+        {
+          prescriptions: [
+            { name: "PL.UP RACK", contraction: "EXC", reps: 30 },
+            {
+              name: "PLANK FLOOR",
+              contraction: "ISO",
+              seconds: 200,
+              category: "CORE",
+            },
+            { name: "PULL OVER STRICT", contraction: "CON", reps: 500 },
+            {
+              name: "PL.UP RACK",
+              contraction: "EXC",
+              reps: 500,
+              exerciseType: "mobility",
+            },
+          ],
+        },
+        {
+          formatName: "Circuito cooperativo",
+          prescriptions: [
+            {
+              name: "SISSY SQ",
+              contraction: "EXC",
+              reps: 100,
+              route: "PS",
+              category: "PUSH SQ",
+            },
+          ],
+        },
+      ];
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W40-lunes-alfa",
+        blocks: dayBlocks,
+      });
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W40-martes-alfa",
+        blocks: dayBlocks,
+      });
+      // La asistencia a la clase especial no entra: si entrara, las dominadas serían 1060 → 1000.
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W40-miercoles-alfa",
+        blocks: [
+          {
+            prescriptions: [
+              { name: "PL.UP RACK", contraction: "EXC", reps: 1000 },
+            ],
+          },
+        ],
+      });
+
+      const card = cardOf(bodyOf(await call(a.token)), 4);
+      expect(card).toBeDefined();
+      expect(card?.ref).toBe(20264);
+      // 2 × 30 = 60 → 50. Plancha 2 × 200 s = 6,7 min → 5. Sentadillas: cooperativo a la mitad, 2 × 50 = 100.
+      expect(card?.lines).toEqual([
+        { family: "pullUps", unit: "reps", atLeast: 50 },
+        { family: "plank", unit: "minutes", atLeast: 5 },
+        { family: "squats", unit: "reps", atLeast: 100 },
+      ]);
+    });
+
+    it("(20) el nivel kairos cae a alfa, el sábado ROM a delta y una fecha anterior al 23-02 no cuenta", async () => {
+      const generalId = await general();
+      const expected = [
+        { family: "pullUps", unit: "reps", atLeast: 50 },
+        { family: "plank", unit: "minutes", atLeast: 5 },
+      ];
+      const load = pullAndPlank(60, 360);
+
+      // kairos: solo está cargada la sesión alfa del lunes.
+      const kairos = await student();
+      await attend(kairos.id, generalId, dateOf(41, "lunes"), "kairos");
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W41-lunes-alfa",
+        blocks: [load],
+      });
+
+      // sigma en un sábado ROM: lee la sesión delta (la sigma de ese sábado no está cargada).
+      const sigma = await student();
+      await setDayModes(app, SHARE_CTX, [{ dayOfWeek: 6, sessionMode: "rom" }]);
+      await attend(sigma.id, generalId, dateOf(41, "sabado"), "sigma");
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W41-sabado-delta",
+        blocks: [load],
+      });
+
+      // alfa: asiste el 2026-02-17 (martes de la «semana 0», antes del ancla) y un miércoles válido.
+      const alfa = await student();
+      await attend(alfa.id, generalId, "2026-02-17", "alfa");
+      await attend(alfa.id, generalId, dateOf(41, "miercoles"), "alfa");
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W1-martes-alfa",
+        blocks: [pullAndPlank(1000, 3600)],
+      });
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W41-miercoles-alfa",
+        blocks: [load],
+      });
+
+      for (const who of [kairos, sigma, alfa]) {
+        const card = cardOf(bodyOf(await call(who.token)), 4);
+        expect(card?.lines).toEqual(expected);
+      }
+    });
+
+    it("(21) con una sola familia no hay tarjeta 4", async () => {
+      const a = await student();
+      await attend(a.id, await general(), dateOf(41, "lunes"), "alfa");
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W41-lunes-alfa",
+        blocks: [
+          {
+            prescriptions: [
+              { name: "PL.UP RACK", contraction: "EXC", reps: 60 },
+            ],
+          },
+        ],
+      });
+      const body = bodyOf(await call(a.token));
+      expect(body.entry).toBe("presentation");
+      expect(cardOf(body, 4)).toBeUndefined();
+    });
+
+    it("(22) suma lo que el alumno hace: el bloque alternativo afuera y un solo Deuteros", async () => {
+      const a = await student();
+      const generalId = await general();
+      await attend(a.id, generalId, dateOf(41, "martes"), "alfa");
+      await attend(a.id, generalId, dateOf(41, "jueves"), "alfa");
+      // Combos: el bloque ALT es la otra opción de ese día, no se hace además del principal.
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W41-martes-alfa",
+        blocks: [
+          { role: "COMBOS_II", ...pullAndPlank(50, 300) },
+          { role: "COMBOS_II_ALT", ...pullAndPlank(50, 300) },
+        ],
+      });
+      // Deuteros: el alumno elige uno de los dos, cuenta el menor.
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: "W41-jueves-alfa",
+        blocks: [
+          { role: "DEUTEROS_1", ...pullAndPlank(100, 600) },
+          { role: "DEUTEROS_2", ...pullAndPlank(50, 300) },
+        ],
+      });
+      const card = cardOf(bodyOf(await call(a.token)), 4);
+      // Dominadas 50 + 50 = 100 (con el ALT serían 150, con el Deuteros mayor 150).
+      // Plancha 300 + 300 = 600 s = 10 min (con el ALT 15, con el Deuteros mayor 15).
+      expect(card?.lines).toEqual([
+        { family: "pullUps", unit: "reps", atLeast: 100 },
+        { family: "plank", unit: "minutes", atLeast: 10 },
+      ]);
+    });
   });
 });
