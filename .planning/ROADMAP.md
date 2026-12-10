@@ -1751,25 +1751,25 @@ Heredado del discuss de la 223 (2026-12-09), a resolver en el discuss de esta fa
 
 Discutida el 2026-12-10 (`224-CONTEXT.md`, 17 decisiones). Ejecución secuencial: un plan por ola, los ejecutores comparten worktree.
 
-**Plans:** 16 plans
+**Plans:** 16 plans, ejecutados los 16 el 2026-12-10. Falta la prueba en teléfono (`224-UAT.md`) y lo que depende de Franco para que el link abra la app.
 
 Plans:
-- [ ] 224-01-PLAN.md — Deshacer el código NOMBRE-APELLIDO de la 223 (5 reverts) y alinear los docs de la 223
-- [ ] 224-02-PLAN.md — API: sufijo del código con `crypto.randomInt` y canal `referido` para las altas que vienen de una pieza
-- [ ] 224-03-PLAN.md — API: migraciones 0385 (`invitation_link_opens`, `invitation_fallbacks`) y 0386 (pieza en `invitations`), con los conteos de tenancy
-- [ ] 224-04-PLAN.md — API: reglas y servicio público de la invitación (quién invita, sede por calle, accesos, conteo de aperturas)
-- [ ] 224-05-PLAN.md — API: rutas públicas `GET /:code` y `POST /:code/opens`, con límite de pedidos
-- [ ] 224-06-PLAN.md — API: la activación guarda la pieza; texto nuevo cuando quien invita no tiene cupo
-- [ ] 224-07-PLAN.md — API: registro de quien llega sin cupo (`POST /invitations/fallback`)
-- [ ] 224-08-PLAN.md — API: búsqueda por código para el staff, con el link listo
-- [ ] 224-09-PLAN.md — App: el link de invitación abre la app (manifest de Android, archivo de iOS, nginx), sin tocar el entitlement de iOS
-- [ ] 224-10-PLAN.md — App: funciones puras (pieza del link, marca de "ya contada hoy", invitación pendiente con pieza, cliente público)
-- [ ] 224-11-PLAN.md — App: página de llegada nueva (quién invita, código inexistente, sin cupo, conteo de apertura)
-- [ ] 224-12-PLAN.md — App: Activar con el camino sin cupo (primera sesión gratis o planes) y botones de tiendas solo en el navegador
-- [ ] 224-13-PLAN.md — App: "Tengo un código de invitación" en Mi Templo y Planes
-- [ ] 224-14-PLAN.md — App: vista previa fija del link (metatags e imagen)
-- [ ] 224-15-PLAN.md — Admin: "Buscar código" con "Copiar link"
-- [ ] 224-16-PLAN.md — Verificación del conjunto, `224-VERIFICATION.md` y `224-UAT.md`
+- [x] 224-01-PLAN.md — Deshacer el código NOMBRE-APELLIDO de la 223 (5 reverts) y alinear los docs de la 223
+- [x] 224-02-PLAN.md — API: sufijo del código con `crypto.randomInt` y canal `referido` para las altas que vienen de una pieza
+- [x] 224-03-PLAN.md — API: migraciones 0385 (`invitation_link_opens`, `invitation_fallbacks`) y 0386 (pieza en `invitations`), con los conteos de tenancy
+- [x] 224-04-PLAN.md — API: reglas y servicio público de la invitación (quién invita, sede por calle, accesos, conteo de aperturas)
+- [x] 224-05-PLAN.md — API: rutas públicas `GET /:code` y `POST /:code/opens`, con límite de pedidos
+- [x] 224-06-PLAN.md — API: la activación guarda la pieza; texto nuevo cuando quien invita no tiene cupo
+- [x] 224-07-PLAN.md — API: registro de quien llega sin cupo (`POST /invitations/fallback`)
+- [x] 224-08-PLAN.md — API: búsqueda por código para el staff, con el link listo
+- [x] 224-09-PLAN.md — App: el link de invitación abre la app (manifest de Android, archivo de iOS, nginx), sin tocar el entitlement de iOS
+- [x] 224-10-PLAN.md — App: funciones puras (pieza del link, marca de "ya contada hoy", invitación pendiente con pieza, cliente público)
+- [x] 224-11-PLAN.md — App: página de llegada nueva (quién invita, código inexistente, sin cupo, conteo de apertura)
+- [x] 224-12-PLAN.md — App: Activar con el camino sin cupo (primera sesión gratis o planes) y botones de tiendas solo en el navegador
+- [x] 224-13-PLAN.md — App: "Tengo un código de invitación" en Mi Templo y Planes
+- [x] 224-14-PLAN.md — App: vista previa fija del link (metatags e imagen)
+- [x] 224-15-PLAN.md — Admin: "Buscar código" con "Copiar link"
+- [x] 224-16-PLAN.md — Verificación del conjunto, `224-VERIFICATION.md` y `224-UAT.md`
 
 ### Phase 225: El resumen del año
 
