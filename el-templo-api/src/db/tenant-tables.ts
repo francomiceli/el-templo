@@ -159,6 +159,10 @@ export const GYM_OWNED_TABLES = [
   "holidays",
   "improvement_proposals",
   "intensity_rules",
+  // Aperturas del link y llegadas sin cupo (fase 224, mig 0385): nacen con
+  // tenant_id y strict (ver TENANT_STRICT_MODULES.referrals más abajo).
+  "invitation_fallbacks",
+  "invitation_link_opens",
   "invitations",
   "member_logins",
   "member_notes",
@@ -795,7 +799,11 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
     "notification_templates",
     "pending_notifications",
   ],
+  // 2026-12-10 (mig 0385, fase 224): invitation_fallbacks e invitation_link_opens
+  // nacen strict.
   referrals: [
+    "invitation_fallbacks",
+    "invitation_link_opens",
     "invitations",
     "referral_credits",
     "referral_cta_clicks",

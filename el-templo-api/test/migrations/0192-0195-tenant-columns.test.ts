@@ -203,7 +203,8 @@ describe("Migraciones 0192-0195 — tenant_id en las 87 tablas gym-owned", () =>
     // + encuentro_borradores (hotfix avisos de encuentros, 2026-12-03, mig 0374, nace strict en encuentros) = 144.
     // + aura_grants (Aura que da el gimnasio, 2026-12-08, mig 0381, nace strict en aura-gifts) = 145.
     // + share_pieces (fase 223, 2026-12-09, mig 0383, nace strict en share) = 146.
-    expect(report.gymOwnedChecked).toBe(146);
+    // + invitation_link_opens e invitation_fallbacks (fase 224, 2026-12-10, mig 0385, nacen strict en referrals) = 148.
+    expect(report.gymOwnedChecked).toBe(148);
   });
 
   // ─── 3. Exclusiones de diseño ───────────────────────────────────────────

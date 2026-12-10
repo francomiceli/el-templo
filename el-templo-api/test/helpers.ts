@@ -255,6 +255,9 @@ const TABLES_TO_CLEAN = [
   schema.auraGrants,
   // Piezas compartibles (0383): FK a users, sale antes que users.
   schema.sharePieces,
+  // Fase 224 (0385): FK a users, salen antes que users.
+  schema.invitationLinkOpens,
+  schema.invitationFallbacks,
   // Bandeja de avisos (0350): FK a users, sale antes que users.
   schema.memberNotifications,
   // Encuentros (0364): FK a users, branches y schedules, salen antes que ellos.
