@@ -1785,7 +1785,7 @@ Plans:
 5. El resumen se comparte con la función de la fase 223 y lleva el código de invitación del alumno
 6. Antes de enviarlo a todos se revisaron a ojo 30 resúmenes generados, incluidos casos raros, y lo recibió primero un grupo chico de alumnos reales
 
-**Plans:** sin planificar
+**Plans:** 12 planes (225-01 a 225-12), secuenciales, planificados el 2026-12-10. Sin ejecutar.
 
 ### Phase 226: Logros para compartir en cualquier momento
 
