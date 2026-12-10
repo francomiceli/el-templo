@@ -96,3 +96,11 @@ Franco pidió opinión; Claude recomendó la C (la crema). Franco agregó que no
 - «Las tarjetas de un alumno»: las cinco y la de bienvenida.
 
 Comprobado en captura: entran la hora de cinco caracteres (19:00), el Aura de tres cifras con su estrella, la tarjeta 4 con cuatro datos y la general con tres o cuatro. Al alumno justo en el piso no le aparecen la 2 ni la 4.
+
+### Cambios de Franco sobre la ronda 4 (2026-12-10)
+
+- El nombre pasa a «Mi 2026 en El Templo» (sobretítulo de cada tarjeta y título de la general).
+- En la tarjeta del tiempo, MESES o AÑOS va al tamaño del número: «7 MESES», «3 AÑOS», con «en El Templo» debajo.
+- Vista nueva «En la app: presentación, tarjetas y cierre»: el resumen abre con una pantalla de presentación y termina con una de cierre que mira al 2027. Textos propuestos por Claude, sin confirmar:
+  - Presentación: «Este 2026 lograste más de lo que creés.» / «Sesión por sesión fuiste armando tu camino en El Templo. Lo juntamos todo para que lo veas.» / botón «Ver mi 2026».
+  - Cierre: «Que el 2027 nos encuentre entrenando.» / «Por más sesiones, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.» / botón «Compartir mi 2026» y «Volver a Mi Templo».

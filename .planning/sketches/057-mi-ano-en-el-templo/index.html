@@ -247,6 +247,22 @@
   .r2 .st.n3 .it { max-width: 100px; }
   .r2 .st.n4 .it { max-width: 72px; }
   .r2 .st.n4 b { font-size: 22px; }
+
+  .r2 .num.tm { margin-top: 16px; letter-spacing: -.03em; white-space: nowrap; }
+  /* presentación y cierre dentro de la app */
+  .r2.pres .rel { height: 300px; }
+  .r2.pres .cu { top: 232px; }
+  .r2.pres .tit { margin-top: 10px; font: 900 35px/1.02 'Montserrat', sans-serif; letter-spacing: -.02em; }
+  .r2.pres .txt { margin-top: 14px; font: 500 14px/1.45 'Geologica', sans-serif; color: var(--lab); }
+  .r2.pres.osc .txt { color: rgba(242, 237, 229, .9); }
+  .r2.pres .pasos { position: absolute; top: 14px; left: 12px; right: 12px; z-index: 3; display: flex; gap: 4px; }
+  .r2.pres .pasos i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .5); box-shadow: 0 0 2px rgba(0, 0, 0, .3); }
+  .r2.pres .pasos i.on { background: #fff; }
+  .r2.pres .pie2 { position: absolute; left: 24px; right: 24px; bottom: 24px; text-align: center; }
+  .r2.pres .btn { height: 50px; border-radius: 26px; background: var(--ink); color: var(--cream); font: 800 15px 'Montserrat', sans-serif; display: grid; place-items: center; }
+  .r2.pres.osc .btn { background: var(--cream); color: var(--ink); }
+  .r2.pres .sub { margin-top: 10px; font: 500 11.5px 'Geologica', sans-serif; color: var(--lab); }
+  .r2.pres.osc .sub { color: rgba(242, 237, 229, .85); text-decoration: underline; }
   /* zonas seguras */
   .zs { position: absolute; left: 0; right: 0; z-index: 30; background: repeating-linear-gradient(135deg, rgba(200, 40, 40, .26) 0 6px, rgba(200, 40, 40, .1) 6px 12px); font: 600 10px system-ui; color: #fff; text-shadow: 0 1px 2px #000; display: grid; place-items: center; }
   .zs.t { top: 0; height: 83px; border-bottom: 1px dashed #c82828; }
@@ -293,11 +309,11 @@ const ALUMNOS = {
   justo: { ses: 12, sem: 6, record: 3, hora: null, dia: null, extra: null, tiempo: { n: 2, u: 'meses' }, desde: 'Oct 2026', sedes: ['Constitución'], aura: 60, act: 0, reg: 2, di: 0, rec: 0 },
 }
 const TIT = {
-  1: { constancia: 'Mi entrenamiento', momento: 'Mi momento', camino: 'Mi camino', mas: 'Más que entrenar', general: 'Mi año en El Templo', bienvenida: 'Mi camino en El Templo recién empieza' },
-  2: { constancia: 'Mis sesiones', momento: 'Mi hora', camino: 'Mi camino', mas: 'Mi Aura', general: 'Mi año en El Templo', bienvenida: 'Mi camino en El Templo recién empieza' },
+  1: { constancia: 'Mi entrenamiento', momento: 'Mi momento', camino: 'Mi camino', mas: 'Más que entrenar', general: 'Mi 2026 en El Templo', bienvenida: 'Mi camino en El Templo recién empieza' },
+  2: { constancia: 'Mis sesiones', momento: 'Mi hora', camino: 'Mi camino', mas: 'Mi Aura', general: 'Mi 2026 en El Templo', bienvenida: 'Mi camino en El Templo recién empieza' },
 }
 const KINDS = ['constancia', 'momento', 'camino', 'mas', 'general']
-const KICK = 'MI AÑO EN EL TEMPLO'
+const KICK = 'MI 2026 EN EL TEMPLO'
 
 const S = { ronda: '4', v2: 'ig', datos: 'medio', pal: 'calida', zs: '0', vista: 'ig', tarjeta: 'constancia', alumno: 'medio', foto: '0', tit: '1', cod: '1', marco: '1', aura: '2' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v) S[k] = v })
@@ -312,7 +328,7 @@ const CTL2 = [
   ['marco', 'Marco de Instagram', [['1', 'Sí'], ['0', 'No']]],
 ]
 const APLICA2 = { datos: ['ig'], zs: ['ig'], marco: ['ig'] }
-const APLICA4 = { tarjeta: ['ig'], alumno: ['set'], zs: ['ig'], marco: ['ig'] }
+const APLICA4 = { tarjeta: ['ig', 'app'], alumno: ['set', 'app'], zs: ['ig'], marco: ['ig'], aura: ['app'] }
 const CTL = [
   ['vista', 'Vista', [['ig', 'Historia de Instagram'], ['set', 'Las tarjetas juntas'], ['app', 'En la app (con el Aura)']]],
   ['tarjeta', 'Tarjeta', [['constancia', '1'], ['momento', '2'], ['camino', '3'], ['mas', '4'], ['general', '5 · General'], ['bienvenida', 'Bienvenida']]],
@@ -327,7 +343,7 @@ const APLICA = { tarjeta: ['ig', 'app'], marco: ['ig'], aura: ['app'] }
 function drawCtl() {
   const r2 = S.ronda !== '1', r4 = S.ronda === '4', ap = r4 ? APLICA4 : r2 ? APLICA2 : APLICA, v = r2 ? S.v2 : S.vista
   const de = (k) => CTL.find((c) => c[0] === k)
-  const CTL4 = [['v2', 'Vista', [['ig', 'Una tarjeta, tres alumnos'], ['set', 'Las tarjetas de un alumno']]], de('tarjeta'), de('alumno'), de('tit'), CTL2[3], de('cod'), de('marco')]
+  const CTL4 = [['v2', 'Vista', [['ig', 'Una tarjeta, tres alumnos'], ['set', 'Las tarjetas de un alumno'], ['app', 'En la app: presentación, tarjetas y cierre']]], de('tarjeta'), de('alumno'), de('tit'), CTL2[3], de('cod'), de('marco'), de('aura')]
   document.getElementById('ctl').innerHTML = [RONDA, ...(r4 ? CTL4 : r2 ? CTL2 : CTL)].map(([k, label, opts]) =>
     `<div class="grp ${ap[k] && !ap[k].includes(v) ? 'off' : ''}"><span>${label}:</span>${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('')
 }
@@ -362,7 +378,7 @@ function model(kind, a) {
   const sec = [{ n: a.sem, t: 'semanas entrenando' }]
   if (a.hora) sec.push({ n: a.hora, t: 'mi hora de entrenar' })
   sec.push({ n: a.tiempo.n, t: a.tiempo.u + ' en El Templo' }, { n: a.aura, t: 'de Aura', aura: 1 })
-  return { kind, kick: '2026', title: T.general, big: { n: a.ses, u: 'sesiones' }, sec }
+  return { kind, kick: '', title: T.general, big: { n: a.ses, u: 'sesiones' }, sec }
 }
 const largo = (n) => { const l = String(n).length; return l >= 5 ? 'l5' : l === 4 ? 'l4' : l === 3 ? 'l3' : 'l2' }
 const au = (x) => (x.aura ? '<i class="au">✦</i>' : '')
@@ -438,9 +454,10 @@ function appScreen(dir, a) {
   const cur = kinds.includes(S.tarjeta) ? S.tarjeta : null
   if (!cur) return nada(NO_APARECE)
   const m = model(cur, a), i = kinds.indexOf(cur)
+  const pinta = (mm, ii) => (typeof dir === 'function' ? dir(mm) : CARD[dir](mm, fotoDe(ii), ''))
   if (cur === 'bienvenida') {
-    return `<div class="story app"><div class="abar"><span class="x">×</span><b>Mi año en El Templo</b><span style="width:62px"></span></div>
-      <div class="prev">${CARD[dir](m, fotoDe(0), '')}</div>
+    return `<div class="story app"><div class="abar"><span class="x">×</span><b>Mi 2026 en El Templo</b><span style="width:62px"></span></div>
+      <div class="prev">${pinta(m, 0)}</div>
       <div class="nom" style="top:486px">Todavía no llegás a las 10 sesiones del resumen</div>
       <div class="comp" style="top:520px">Invitar a entrenar</div>
       <div class="pie" style="top:582px">Cuando llegues a 10 sesiones vas a tener tu resumen del año, con una tarjeta por cada cosa que hiciste.</div></div>`
@@ -454,8 +471,8 @@ function appScreen(dir, a) {
   const pie = hechas.size === kinds.length ? `Compartiste todas tus tarjetas. Sumaste <b>✦${hechas.size * 2}</b> de Aura.`
     : hecha && !recien ? `Con esta tarjeta ya sumaste <b>✦2</b>. Te quedan <b>✦${(kinds.length - hechas.size) * 2}</b> en las otras.`
     : `Cada tarjeta suma <b>✦2</b> de Aura la primera vez que la compartís. Llevás <b>✦${hechas.size * 2}</b> de ${kinds.length * 2}.`
-  return `<div class="story app"><div class="abar"><span class="x">×</span><b>Mi año en El Templo</b><span class="tot">✦ ${hechas.size * 2}<small> / ${kinds.length * 2}</small></span></div>
-    <div class="prev">${CARD[dir](m, fotoDe(i), '')}</div>
+  return `<div class="story app"><div class="abar"><span class="x">×</span><b>Mi 2026 en El Templo</b><span class="tot">✦ ${hechas.size * 2}<small> / ${kinds.length * 2}</small></span></div>
+    <div class="prev">${pinta(m, i)}</div>
     <div class="fichas">${fichas}</div>
     <div class="nom">${m.title} · ${i + 1} de ${kinds.length}</div>
     ${boton}<div class="pie">${pie}</div></div>`
@@ -543,13 +560,26 @@ function r4card(m, chrome) {
   const top = `<div class="rel" style="background-image:url(${RELIEVE})"></div>`
   const its = (arr) => arr.map((x) => { const t = ALIAS[x.t] || x.t; return `<div class="it ${x.w ? 'w' : ''} ${t.length > 24 ? 'lg' : ''}"><b>${au(x)}${x.n}</b><span>${t}</span></div>` }).join('')
   if (m.kind === 'bienvenida') return `<div class="story r2 pal-calida frase">${top}<div class="cu"><i class="lk"></i><div class="kick">${KICK}</div><div class="tit">Mi camino recién empieza</div><div class="st n1">${its([{ n: m.big.n, t: m.big.u }])}</div></div>${banda()}${chrome}</div>`
+  let num = `<div class="num ${largo(m.big.n)}">${au(m.big)}${m.big.n}</div><div class="uni">${m.big.u}</div>`
+  if (m.kind === 'camino') {
+    const linea = `${m.big.n} ${m.big.u.split(' en ')[0].toUpperCase()}`
+    num = `<div class="num tm" style="font-size:${linea.length <= 6 ? 72 : linea.length === 7 ? 66 : 56}px">${linea}</div><div class="uni">en El Templo</div>`
+  }
   return `<div class="story r2 pal-calida">${top}<div class="cu"><i class="lk"></i><div class="kick">${m.kick}</div><div class="tit">${m.title}</div>
-    <div class="num ${largo(m.big.n)}">${au(m.big)}${m.big.n}</div><div class="uni">${m.big.u}</div>
+    ${num}
     <div class="st n${m.sec.length}">${its(m.sec)}</div></div>${banda()}${chrome}</div>`
 }
 const NOMBRE_AL = { medio: 'Del medio (36 sesiones)', veterano: 'Antiguo (91 sesiones, dos sedes)', justo: 'Justo en el piso (12 sesiones)' }
 function draw4() {
   const stage = document.getElementById('stage')
+  if (S.v2 === 'app') {
+    const a = ALUMNOS[S.alumno], n = kindsDe(a).length, top = `<div class="rel" style="background-image:url(${RELIEVE})"></div>`
+    const pasos = (on) => `<div class="pasos">${Array.from({ length: n + 2 }, (_, i) => `<i class="${i <= on ? 'on' : ''}"></i>`).join('')}</div>`
+    const intro = `<div class="story r2 pal-calida pres">${top}${pasos(0)}<div class="cu"><i class="lk"></i><div class="kick">${KICK}</div><div class="tit">Este 2026 lograste más de lo que creés.</div><div class="txt">Sesión por sesión fuiste armando tu camino en El Templo. Lo juntamos todo para que lo veas.</div></div><div class="pie2"><div class="btn">Ver mi 2026</div><div class="sub">${n} ${n === 1 ? 'tarjeta' : 'tarjetas'} · compartí la que más te guste y sumá ✦2 de Aura</div></div></div>`
+    const fin = `<div class="story r2 pal-calida osc pres">${top}${pasos(n + 1)}<div class="cu"><i class="lk"></i><div class="kick">HACIA EL 2027</div><div class="tit">Que el 2027 nos encuentre entrenando.</div><div class="txt">Por más sesiones, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.</div></div><div class="pie2"><div class="btn">Compartir mi 2026</div><div class="sub">Volver a Mi Templo</div></div></div>`
+    stage.innerHTML = [['1 · Presentación', intro], ['2 · Las tarjetas, de a una', appScreen((m) => r4card(m, ''), a)], ['3 · Cierre', fin]].map(([t, h]) => `<div class="col"><h3>${t}</h3><div class="phone">${h}</div></div>`).join('')
+    return
+  }
   if (S.v2 === 'set') {
     const a = ALUMNOS[S.alumno]
     const minis = [...KINDS, 'bienvenida'].map((kind, i) => {

@@ -132,6 +132,9 @@ Sin push hasta que el milestone esté completo. Sin bump de versión dentro de l
 - **D-20:** Con el código oculto la línea deja de ser una invitación: dice «Escribí a @eltemplomdp» y ofrece 1 sesión gratis de prueba, no 3 (Franco). Revisar al planificar si esto también cambia la línea sin código de las piezas de la 223.
 - **D-21:** La paleta es la cálida de la app y las TV (carbón, crema, terracota). El navy que pedía un brief externo no es de la marca (Franco).
 - **D-22:** No se espera que nadie comparta más de una tarjeta (Franco). Cada tarjeta se diseña para valer sola; no hace falta que se distingan entre sí.
+- **D-23:** Se llama «Mi 2026 en El Templo» (Franco). Reemplaza el nombre de D-10. El sobretítulo de cada tarjeta es «MI 2026 EN EL TEMPLO».
+- **D-24:** En la tarjeta del tiempo, la palabra MESES o AÑOS va a un tamaño similar al del número («7 MESES», «3 AÑOS»), no como etiqueta chica (Franco).
+- **D-25:** En la app el resumen abre con una pantalla de presentación y termina con una de cierre que mira al 2027: más aventuras, entrenamientos y encuentros al aire libre (Franco). Textos propuestos por Claude en el sketch 057, ronda 4, sin confirmar.
 - Dirección de arte: sin elegir todavía. A Franco le gusta la pieza 1 de la ronda 2 (crema corregida) y pidió ver las ideas del brief sobre las tres direcciones originales (ronda 3).
 
 </post_discuss>
