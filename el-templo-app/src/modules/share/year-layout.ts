@@ -67,7 +67,9 @@ export const YEAR_LAYOUT = {
     sizeFiveChars: 276,
     minSize: 60,
     lineHeight: 0.8,
-    letterSpacingEm: -0.05,
+    // El sketch usaba -.05em, pero en Montserrat 900 a este tamaño los dígitos se funden
+    // («142», «19:00»): -.02em los mantiene juntos sin que se toquen (orquestador, 225-11).
+    letterSpacingEm: -0.02,
     marginTop: 33,
   },
   /** `.num.tm`: línea del tiempo o de la franja, margen 16, -.03em. */

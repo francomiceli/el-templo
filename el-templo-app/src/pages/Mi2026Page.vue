@@ -502,6 +502,8 @@ $ink-gold: #3a2a08;
     justify-content: center;
     gap: 4px;
     padding: 4px 6px 10px;
+    // Contenedor de tamaño para que el marco calce 9:16 en las dos medidas sin medir el layout.
+    container-type: size;
   }
 
   &__arrow {
@@ -528,6 +530,14 @@ $ink-gold: #3a2a08;
     box-shadow:
       0 10px 30px rgba(0, 0, 0, 0.6),
       0 0 0 1px rgba(242, 237, 229, 0.16);
+
+    // Con `height: 100%` y `max-width` a la vez, cuando el ancho limita el marco queda más alto
+    // que 9:16 y la imagen deja franjas vacías. Donde hay unidades de contenedor, el marco toma
+    // la menor de las dos medidas posibles (88px = las dos flechas y sus separaciones).
+    @supports (width: 1cqw) {
+      height: auto;
+      width: min(calc(100cqw - 88px), calc(100cqh * 9 / 16));
+    }
   }
 
   &__img {
