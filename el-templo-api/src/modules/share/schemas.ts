@@ -41,6 +41,94 @@ export const shareContextResponseSchema = {
   },
 } as const;
 
+/**
+ * Una tarjeta del resumen del año. Las cinco tarjetas comparten un solo objeto con todas las
+ * propiedades opcionales (una unión `oneOf` serializa mal en Fastify): cada tarjeta trae solo las
+ * suyas y `additionalProperties: false` quita cualquier otra. Todo campo nuevo de una tarjeta
+ * tiene que declararse acá o se pierde en silencio.
+ */
+export const shareYearCardSchema = {
+  type: "object",
+  required: ["n", "ref"],
+  additionalProperties: false,
+  properties: {
+    n: { type: "integer" },
+    ref: { type: "integer" },
+    // 1 y 5
+    sessions: { type: "integer" },
+    weeks: { type: "integer" },
+    // 1
+    recordWeek: { type: ["integer", "null"] },
+    // 2 y 5
+    hour: { type: ["string", "null"] },
+    // 2
+    band: { type: ["string", "null"] },
+    atHeroCount: { type: "integer" },
+    weekday: { type: ["integer", "null"] },
+    earlyLate: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      properties: {
+        kind: { type: "string", enum: ["early", "late"] },
+        count: { type: "integer" },
+      },
+    },
+    // 3 (con months) y 5 (sin months, o null)
+    tenure: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      properties: {
+        months: { type: "integer" },
+        unit: { type: "string", enum: ["meses", "años"] },
+        value: { type: "integer" },
+      },
+    },
+    startedMonth: { type: "string" },
+    branches: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      properties: {
+        count: { type: "integer" },
+        names: { type: "array", items: { type: "string" } },
+      },
+    },
+    // 4 y 5
+    aura: { type: ["integer", "null"] },
+    activities: { type: ["integer", "null"] },
+    checkIns: { type: ["integer", "null"] },
+    auraGiven: { type: ["integer", "null"] },
+    auraReceived: { type: ["integer", "null"] },
+  },
+} as const;
+
+/** Respuesta de `GET /year`: `{ eligible: false }` o `{ eligible: true, ...hechos }`. */
+export const shareYearResponseSchema = {
+  type: "object",
+  required: ["eligible"],
+  additionalProperties: false,
+  properties: {
+    eligible: { type: "boolean" },
+    year: { type: "integer" },
+    sessions: { type: "integer" },
+    reachedFloor: { type: "boolean" },
+    entry: { type: "string", enum: ["presentation", "welcome"] },
+    tenure: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      properties: {
+        months: { type: "integer" },
+        weeks: { type: "integer" },
+      },
+    },
+    cards: { type: "array", items: shareYearCardSchema },
+  },
+} as const;
+
+/** `GET /year`: sin parámetros, el alumno sale del token. */
+export const getShareYearSchema = {
+  response: { 200: shareYearResponseSchema },
+} as const;
+
 /** `GET /context`: `kind` y `ref` juntos o ninguno (lo comprueba la ruta). */
 export const getShareContextSchema = {
   querystring: {

@@ -127,7 +127,7 @@ export async function resolveShareViewer(
 }
 
 /** El alumno puede compartir: rol `member`, adulto. Si no, `null`. */
-async function resolveEligibleViewer(
+export async function resolveEligibleViewer(
   db: DbInstance,
   ctx: TenantContext,
   requester: ShareRequester,

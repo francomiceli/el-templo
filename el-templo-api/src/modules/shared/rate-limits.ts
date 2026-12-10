@@ -97,6 +97,11 @@ export const RATE_LIMITS = {
   shareEvents: { max: 60, timeWindow: "1 minute" },
   shareEventsPerUser: { max: 30, timeWindow: "1 minute" },
   /**
+   * Fase 225: el resumen del año se calcula al vuelo (siete consultas), así que tiene su propio
+   * tope por IP. La app lo pide una vez al abrir la entrada.
+   */
+  shareYear: { max: 60, timeWindow: "1 minute" },
+  /**
    * Fase 224: página pública de invitación, por IP. Un visitante real hace 1
    * GET y 1 POST más alguna recarga; el tope frena probar códigos en masa
    * (T-224-14).

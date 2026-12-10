@@ -2,6 +2,7 @@
 //
 // Registradas bajo `/api/members/share`:
 //   GET  /context   lo que la app necesita para armar una pieza
+//   GET  /year      los hechos del resumen del año (fase 225)
 //   POST /events    se presentó, se abrió, tocó Compartir, a qué app fue
 //
 // El servidor decide todo (D-20 menores fuera, D-22/D-31 Aura una vez por pieza,
@@ -20,11 +21,17 @@ import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
 import {
   getShareContextSchema,
+  getShareYearSchema,
   postShareEventSchema,
   type ShareContextQuery,
   type ShareEventBody,
 } from "./schemas";
-import { getShareContext, recordShareEvent } from "./service";
+import {
+  getShareContext,
+  recordShareEvent,
+  resolveEligibleViewer,
+} from "./service";
+import { branchToday, loadYearSummary } from "./year-summary";
 
 export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook("onRequest", async (request, reply) => {
@@ -62,6 +69,38 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
         );
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "share.member.context");
+      }
+    },
+  );
+
+  // GET /year — los hechos de «Mi 2026 en El Templo», calculados al vuelo. Quien no es un alumno
+  // adulto recibe `{ eligible: false }` sin ningún dato (D-14). Ningún parámetro: el alumno y el
+  // rol salen de `request.user`.
+  fastify.get(
+    "/year",
+    {
+      schema: getShareYearSchema,
+      config: { rateLimit: RATE_LIMITS.shareYear },
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "share.member.year");
+        const requester = {
+          userId: request.user.userId,
+          role: request.user.role,
+        };
+        const viewer = await resolveEligibleViewer(fastify.db, ctx, requester);
+        if (viewer === null) return { eligible: false };
+        const today = await branchToday(fastify.db, ctx, requester.userId);
+        const facts = await loadYearSummary(
+          fastify.db,
+          ctx,
+          requester.userId,
+          today,
+        );
+        return { eligible: true, ...facts };
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "share.member.year");
       }
     },
   );
