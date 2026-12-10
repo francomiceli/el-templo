@@ -30,7 +30,7 @@ Sin fecha de estreno ni cronogramas (decisión de Franco del 2026-12-09). La ram
 - **D-02:** Un código que no existe se avisa en la misma página, antes de que la persona cree la cuenta. Hoy se entera recién después de registrarse.
 - **D-03:** La página es igual para todas las piezas (invitación simple, semana, mes, año, logro). No cambia el texto según la pieza ni muestra números de entrenamiento del alumno. Qué pieza trajo a la persona queda anotado por dentro, para medir (D-13). Esto ajusta el criterio 1 del ROADMAP: "qué pieza la trajo" se registra, no se muestra.
 - **D-04:** Cuenta primero, app después. El botón principal sigue siendo "Crear cuenta" en el navegador. Los botones de App Store y Google Play aparecen cuando la persona terminó de activar sus accesos. Así no hay código que se pierda entre el link y la tienda. Confirma D-19 de la 223 (los botones de descarga van en la llegada, no en la pieza).
-- **D-05:** Vista previa del link al pegarlo solo en WhatsApp: una imagen fija y un texto fijo, iguales para todos los links. Ejemplo de texto: "Te invitaron a entrenar en El Templo. 3 sesiones gratis". No dice quién invita y no se arman imágenes por alumno. Cierra D-32 de la 223.
+- **D-05:** Vista previa del link al pegarlo solo en WhatsApp: una imagen fija y un texto fijo, iguales para todos los links. Texto exacto, fijado por Franco el 2026-12-10: "Te invitaron a entrenar en El Templo. Tenés sesiones gratis para probar". Va sin el número de accesos, porque el texto es fijo y el número se cambia desde el admin. No dice quién invita y no se arman imágenes por alumno. Cierra D-32 de la 223.
 - **D-06:** El link de invitación abre la app en Android y en iPhone cuando está instalada, incluido `/invitacion/*` (criterio 2 del ROADMAP, sin cambios). Para Android hace falta que Franco saque la huella de firma de Play Console. Para iPhone hay que reactivar Associated Domains, que se sacó para destrabar un build.
 
 ### El código de invitación
@@ -139,7 +139,7 @@ Sin fecha de estreno ni cronogramas (decisión de Franco del 2026-12-09). La ram
 
 Supuestos de Claude sin confirmar por Franco:
 
-- La "primera clase gratis" de D-11 es el flujo que ya existe (`/r/trial` y la página de la web). Verificar al investigar que sirve para quien llega con un código sin cupo.
+- Corregido por la investigación: la "primera clase gratis" de D-11 NO es `/r/trial`. Es el registro como freemium y después la sesión de prueba desde Reservas. Sirve para cuentas nuevas. Al ex alumno o a quien ya usó su prueba se le ofrecen los planes, con un texto que no promete una sesión gratis. Franco fue avisado el 2026-12-10 y no objetó.
 - Con el link abriendo la app (D-06): con sesión de alumno va a activar; sin sesión muestra la misma página de llegada dentro de la app.
 - El conteo de aperturas (D-15) se hace también cuando el código no existe o el alumno no tiene cupo.
 
