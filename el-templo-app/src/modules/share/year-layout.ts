@@ -1,0 +1,861 @@
+/**
+ * Medidas de las tarjetas del resumen del año y ubicación de cada texto (fase 225, plan 07).
+ *
+ * Puro: sin DOM, sin canvas y sin Vue. El dibujo (plan 08) inyecta `measure` con `ctx.measureText`;
+ * los tests usan una medida falsa. `layoutYearCard` solo calcula una lista ordenada de elementos
+ * que el dibujo pinta tal cual, sin decidir nada.
+ *
+ * Todas las medidas salen del sketch 057, ronda 4 (clase `.r2`, paleta cálida). El sketch está
+ * dibujado sobre un lienzo de 360 x 640: el factor para llegar a 1080 x 1920 es 3.
+ *
+ * Las posiciones `y` de los textos son la LÍNEA BASE (el dibujo usa `textBaseline = 'alphabetic'`).
+ * Se calculan como en CSS: el renglón mide `altura de línea`, la tipografía ocupa 1,219 em
+ * (Montserrat y Geologica tienen métricas parecidas) y el texto se centra en el renglón.
+ */
+import { wrapSegments } from './piece-layout'
+import type { Measure, WrapStyle } from './piece-layout'
+import { NO_CODE_TRIAL_SESSIONS } from './share-copy'
+import type { PieceInvite } from './types'
+import type { YearCardSpec, YearFact } from './year-types'
+
+const MONTSERRAT = "'Montserrat', sans-serif"
+const GEOLOGICA = "'Geologica', sans-serif"
+
+/** Paleta cálida (D-21), sin azul. */
+export const YEAR_PALETTE = {
+  cream: '#f2ede5',
+  ink: '#3d3732',
+  dark: '#2e2a26',
+  accent: '#96593a',
+  tan: '#c9a57c',
+  label: '#4d463f',
+  aura: '#b08a35',
+  /** Texto del pie de la franja: crema al 92% (`.cod p` tiene opacity .92). */
+  creamSoft: 'rgba(242, 237, 229, .92)',
+} as const
+
+export const YEAR_LAYOUT = {
+  canvas: { width: 1080, height: 1920 },
+  /** Instagram tapa arriba el nombre de usuario (250 px) y abajo la barra de respuesta. */
+  safeTop: 250,
+  safeBottom: 1580,
+  /** `.r2 .cu`: left/right 24, top 162. */
+  content: { x: 72, width: 936, y: 486 },
+  /** `.rel`: alto 200, fondo al 170%, posición 4% 0%, fundido desde el 66%. */
+  relief: {
+    src: '/bars-open.webp',
+    clipHeight: 600,
+    width: 1836,
+    x: (1080 - 1836) * 0.04,
+    fadeFrom: 0.66,
+    filter: 'grayscale(.6) sepia(.28) brightness(1.06) contrast(.96)',
+  },
+  /** `.lk`: 110 x 25, teñido de tinta. */
+  logo: { src: '/desafio-aura/el-templo.png', width: 330, height: 75 },
+  /** `.kick`: 10.5 px, .2em, margen 11. */
+  kicker: { weight: 800, size: 31.5, letterSpacingEm: 0.2, marginTop: 33 },
+  /** `.tit`: 24 px / 1.05, margen 5. */
+  title: { weight: 800, size: 72, lineHeight: 1.05, letterSpacingEm: -0.01, marginTop: 15 },
+  /** `.frase .tit` de la bienvenida: 37 px / 1, margen 10. */
+  welcomeTitle: { weight: 900, size: 111, lineHeight: 1, letterSpacingEm: -0.02, marginTop: 30 },
+  /** Si no hay sobretítulo el título toma el lugar (margen del sobretítulo). */
+  titleMarginNoKicker: 33,
+  /** `.num`: 112 px / .8, -.05em, margen 11 (`.l5`: 92 px con cinco caracteres). */
+  number: {
+    weight: 900,
+    size: 336,
+    sizeFiveChars: 276,
+    minSize: 60,
+    lineHeight: 0.8,
+    letterSpacingEm: -0.05,
+    marginTop: 33,
+  },
+  /** `.num.tm`: línea del tiempo o de la franja, margen 16, -.03em. */
+  line: {
+    sizeShort: 216,
+    sizeSeven: 198,
+    sizeLong: 168,
+    letterSpacingEm: -0.03,
+    marginTop: 48,
+  },
+  /** `.num .au`: «✦» a la mitad, elevado .32em, margen .08em. */
+  star: { ratio: 0.5, raiseEm: 0.32, marginEm: 0.08 },
+  /** `.uni`: 13 px, .22em, mayúsculas, margen 10. */
+  unit: { weight: 800, size: 39, letterSpacingEm: 0.22, marginTop: 30, minSize: 20 },
+  /** `.st`: borde 1,5 px tostado y datos. */
+  facts: {
+    ruleHeight: 4.5,
+    normal: {
+      marginTop: 36,
+      padTop: 30,
+      gap: 72,
+      valueSize: 78,
+      labelSize: 36,
+      labelMargin: 9,
+      labelLineHeight: 1.2,
+    },
+    three: {
+      marginTop: 36,
+      padTop: 30,
+      gap: 48,
+      valueSize: 78,
+      labelSize: 33,
+      labelMargin: 9,
+      labelLineHeight: 1.2,
+      labelMax: 300,
+    },
+    four: {
+      marginTop: 21,
+      padTop: 24,
+      gap: 30,
+      valueSize: 66,
+      labelSize: 33,
+      labelMargin: 6,
+      labelLineHeight: 1.15,
+      labelMax: 216,
+    },
+    welcome: {
+      marginTop: 54,
+      padTop: 30,
+      gap: 54,
+      valueSize: 78,
+      labelSize: 36,
+      labelMargin: 9,
+      labelLineHeight: 1.2,
+      labelMax: 324,
+    },
+    valueWeight: 900,
+    valueLetterSpacingEm: -0.02,
+    /** `.w b`: valor de texto («Miércoles»), 19 px / 26 px, sin espaciado. */
+    wideSize: 57,
+    wideLineHeight: 78,
+    labelWeight: 600,
+    /** Una etiqueta de más de 24 caracteres puede ir en dos renglones (`.lg`). */
+    longLabelChars: 24,
+  },
+  /** `.cod`: franja del código de y 1347 hasta abajo. */
+  band: {
+    top: 1347,
+    padTop: 30,
+    labelWeight: 800,
+    labelSize: 25.5,
+    labelLetterSpacingEm: 0.2,
+    mainWeight: 900,
+    mainSize: 81,
+    mainSizeNoCode: 57,
+    mainMargin: 9,
+    mainMarginNoCode: 18,
+    mainMinSize: 36,
+    mainLetterSpacingEm: 0.02,
+    rightWeight: 800,
+    rightSize: 36,
+    rightLineHeight: 1.15,
+    rightLetterSpacingEm: 0.05,
+    rightPadBottom: 3,
+    footWeight: 500,
+    footSize: 31.5,
+    footMargin: 18,
+    gap: 30,
+  },
+  /** Alto de línea de una tipografía sin `line-height` (1,219 em) y su ascenso. */
+  lineNormal: 1.219,
+  ascent: 0.968,
+} as const
+
+export type YearTextRole =
+  | 'kicker'
+  | 'title'
+  | 'hero'
+  | 'heroStar'
+  | 'unit'
+  | 'factValue'
+  | 'factStar'
+  | 'factLabel'
+  | 'bandLabel'
+  | 'bandMain'
+  | 'bandRight'
+  | 'bandFoot'
+
+/** Un texto ya ubicado. `y` es la línea base; `width` es el ancho medido. */
+export interface YearTextElement {
+  kind: 'text'
+  role: YearTextRole
+  text: string
+  x: number
+  y: number
+  font: string
+  size: number
+  color: string
+  align: 'left' | 'right'
+  letterSpacingEm: number
+  width: number
+}
+
+export interface YearRuleElement {
+  kind: 'rule'
+  x: number
+  y: number
+  width: number
+  height: number
+  color: string
+}
+
+export interface YearBandElement {
+  kind: 'band'
+  x: number
+  y: number
+  width: number
+  height: number
+  color: string
+}
+
+export interface YearLogoElement {
+  kind: 'logo'
+  src: string
+  x: number
+  y: number
+  width: number
+  height: number
+  /** El PNG se tiñe de este color. */
+  color: string
+}
+
+export interface YearReliefElement {
+  kind: 'relief'
+  src: string
+  /** Esquina superior izquierda de la imagen ya escalada (queda cortada por el lienzo). */
+  x: number
+  y: number
+  width: number
+  /** Alto de la zona visible: arriba de esto no se dibuja nada. */
+  clipHeight: number
+  /** Fracción de `clipHeight` desde la que se funde a transparente. */
+  fadeFrom: number
+  filter: string
+}
+
+export type YearElement =
+  | YearTextElement
+  | YearRuleElement
+  | YearBandElement
+  | YearLogoElement
+  | YearReliefElement
+
+export interface YearCardLayout {
+  background: string
+  /** En orden de dibujo. */
+  elements: YearElement[]
+  /** Borde inferior del último renglón de datos (debe quedar sobre la franja). */
+  contentBottom: number
+}
+
+const fontOf = (weight: number, size: number, family: string): string =>
+  `${weight} ${size}px ${family}`
+
+/** Línea base de un renglón de `lineHeight` px que empieza en `top`. */
+function baselineIn(top: number, lineHeight: number, size: number): number {
+  const { lineNormal, ascent } = YEAR_LAYOUT
+  return top + (lineHeight - lineNormal * size) / 2 + ascent * size
+}
+
+/** Mayor tamaño (hasta `start`) con el que `widthAt(size)` entra en `maxWidth`. */
+function fitSize(
+  widthAt: (size: number) => number,
+  start: number,
+  maxWidth: number,
+  min: number,
+): number {
+  let size = start
+  for (let i = 0; i < 40; i += 1) {
+    const width = widthAt(size)
+    if (width <= maxWidth || size <= min) return size
+    const next = Math.floor((size * maxWidth) / width)
+    size = Math.max(min, next < size ? next : size - 1)
+  }
+  return size
+}
+
+/** Fuentes que pide el layout, para que `ensureFonts` espere a todos los pesos. */
+export function yearFontSpecs(): string[] {
+  const { kicker, title, welcomeTitle, number, unit, facts, band } = YEAR_LAYOUT
+  return [
+    ...new Set([
+      fontOf(number.weight, number.size, MONTSERRAT),
+      fontOf(welcomeTitle.weight, welcomeTitle.size, MONTSERRAT),
+      fontOf(title.weight, title.size, MONTSERRAT),
+      fontOf(kicker.weight, kicker.size, MONTSERRAT),
+      fontOf(unit.weight, unit.size, MONTSERRAT),
+      fontOf(facts.valueWeight, facts.normal.valueSize, MONTSERRAT),
+      fontOf(facts.labelWeight, facts.normal.labelSize, GEOLOGICA),
+      fontOf(band.mainWeight, band.mainSize, MONTSERRAT),
+      fontOf(band.rightWeight, band.rightSize, MONTSERRAT),
+      fontOf(band.footWeight, band.footSize, GEOLOGICA),
+    ]),
+  ]
+}
+
+/** Reparte `text` en renglones de hasta `maxWidth` (una palabra más ancha queda sola). */
+function wrapText(
+  text: string,
+  maxWidth: number,
+  measure: Measure,
+  font: string,
+  letterSpacingEm: number,
+): string[] {
+  if (text === '') return []
+  const style: WrapStyle = {
+    font,
+    letterSpacingEm,
+    strongFont: font,
+    strongLetterSpacingEm: letterSpacingEm,
+  }
+  return wrapSegments([{ text, strong: false }], maxWidth, measure, style).map((line) =>
+    line.map((run) => run.text).join(''),
+  )
+}
+
+interface TextInput {
+  role: YearTextRole
+  text: string
+  x: number
+  y: number
+  weight: number
+  size: number
+  family: string
+  color: string
+  letterSpacingEm: number
+  align?: 'left' | 'right'
+}
+
+function makeText(input: TextInput, measure: Measure): YearTextElement {
+  const font = fontOf(input.weight, input.size, input.family)
+  return {
+    kind: 'text',
+    role: input.role,
+    text: input.text,
+    x: input.x,
+    y: input.y,
+    font,
+    size: input.size,
+    color: input.color,
+    align: input.align ?? 'left',
+    letterSpacingEm: input.letterSpacingEm,
+    width: measure(input.text, font, input.letterSpacingEm),
+  }
+}
+
+// ─── datos chicos ────────────────────────────────────────────────────────────
+
+interface FactVariant {
+  marginTop: number
+  padTop: number
+  gap: number
+  valueSize: number
+  labelSize: number
+  labelMargin: number
+  labelLineHeight: number
+}
+
+interface FactItem {
+  fact: YearFact
+  valueSize: number
+  valueLetterSpacingEm: number
+  valueLineHeight: number
+  valueFont: string
+  starWidth: number
+  valueWidth: number
+  labelFont: string
+  labelLines: string[]
+  width: number
+}
+
+function buildFactItems(
+  facts: readonly YearFact[],
+  variant: FactVariant,
+  labelMax: (fact: YearFact) => number,
+  measure: Measure,
+): FactItem[] {
+  const f = YEAR_LAYOUT.facts
+  return facts.map((fact) => {
+    const wide = fact.wide === true
+    const valueSize = wide ? Math.min(f.wideSize, variant.valueSize) : variant.valueSize
+    const valueLetterSpacingEm = wide ? 0 : f.valueLetterSpacingEm
+    const valueFont = fontOf(f.valueWeight, valueSize, MONTSERRAT)
+    const starWidth = fact.aura ? measure('✦', valueFont, valueLetterSpacingEm) : 0
+    const valueWidth = starWidth + measure(fact.value, valueFont, valueLetterSpacingEm)
+    const labelFont = fontOf(f.labelWeight, variant.labelSize, GEOLOGICA)
+    const max = labelMax(fact)
+    const labelLines = wrapText(fact.label, max, measure, labelFont, 0)
+    const labelWidth = Math.max(0, ...labelLines.map((line) => measure(line, labelFont, 0)))
+    return {
+      fact,
+      valueSize,
+      valueLetterSpacingEm,
+      valueLineHeight: wide ? f.wideLineHeight : valueSize,
+      valueFont,
+      starWidth,
+      valueWidth,
+      labelFont,
+      labelLines,
+      width: Math.max(valueWidth, labelWidth),
+    }
+  })
+}
+
+interface FactsResult {
+  elements: YearElement[]
+  bottom: number
+}
+
+/** Raya, valores y etiquetas de los datos chicos, a partir de `top` (borde inferior de lo anterior). */
+function layoutFacts(
+  facts: readonly YearFact[],
+  welcome: boolean,
+  top: number,
+  measure: Measure,
+): FactsResult {
+  if (facts.length === 0) return { elements: [], bottom: top }
+  const f = YEAR_LAYOUT.facts
+  const { x: left, width: columnWidth } = YEAR_LAYOUT.content
+  const count = facts.length
+  const variant: FactVariant = welcome
+    ? f.welcome
+    : count >= 4
+      ? f.four
+      : count === 3
+        ? f.three
+        : f.normal
+  const spread = !welcome && count >= 4
+  const share = Math.floor((columnWidth - (count - 1) * variant.gap) / count)
+
+  // Ancho máximo de la etiqueta de cada dato antes de partirla en renglones.
+  const firstMax = (fact: YearFact): number => {
+    if (welcome) return f.welcome.labelMax
+    if (count >= 4) return f.four.labelMax
+    if (count === 3) return f.three.labelMax
+    return fact.label.length > f.longLabelChars ? share : columnWidth
+  }
+  const total = (items: FactItem[]): number =>
+    items.reduce((sum, item) => sum + item.width, 0) + (count - 1) * variant.gap
+
+  // Si todo junto no entra en 936, se angostan las etiquetas de a poco (se parten más). Un valor
+  // de texto («Miércoles») o una palabra larga no se parten: el recorte se detiene en 96 px.
+  let items = buildFactItems(facts, variant, firstMax, measure)
+  for (let cut = 12; total(items) > columnWidth && columnWidth - cut >= 96; cut += 12) {
+    items = buildFactItems(
+      facts,
+      variant,
+      (fact) => Math.min(firstMax(fact), columnWidth - cut),
+      measure,
+    )
+  }
+
+  const gap = spread
+    ? Math.max(
+        variant.gap,
+        (columnWidth - items.reduce((sum, item) => sum + item.width, 0)) / (count - 1),
+      )
+    : variant.gap
+
+  const ruleY = top + variant.marginTop
+  const rowTop = ruleY + f.ruleHeight + variant.padTop
+  const elements: YearElement[] = [
+    {
+      kind: 'rule',
+      x: left,
+      y: ruleY,
+      width: columnWidth,
+      height: f.ruleHeight,
+      color: YEAR_PALETTE.tan,
+    },
+  ]
+  let bottom = rowTop
+  let x = left
+  for (const item of items) {
+    const valueBaseline = baselineIn(rowTop, item.valueLineHeight, item.valueSize)
+    let valueX = x
+    if (item.fact.aura) {
+      elements.push(
+        makeText(
+          {
+            role: 'factStar',
+            text: '✦',
+            x,
+            y: valueBaseline,
+            weight: f.valueWeight,
+            size: item.valueSize,
+            family: MONTSERRAT,
+            color: YEAR_PALETTE.aura,
+            letterSpacingEm: item.valueLetterSpacingEm,
+          },
+          measure,
+        ),
+      )
+      valueX = x + item.starWidth
+    }
+    elements.push(
+      makeText(
+        {
+          role: 'factValue',
+          text: item.fact.value,
+          x: valueX,
+          y: valueBaseline,
+          weight: f.valueWeight,
+          size: item.valueSize,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.ink,
+          letterSpacingEm: item.valueLetterSpacingEm,
+        },
+        measure,
+      ),
+    )
+    const labelLineHeight = variant.labelSize * variant.labelLineHeight
+    const labelTop = rowTop + item.valueLineHeight + variant.labelMargin
+    item.labelLines.forEach((line, index) => {
+      const lineTop = labelTop + index * labelLineHeight
+      elements.push(
+        makeText(
+          {
+            role: 'factLabel',
+            text: line,
+            x,
+            y: baselineIn(lineTop, labelLineHeight, variant.labelSize),
+            weight: f.labelWeight,
+            size: variant.labelSize,
+            family: GEOLOGICA,
+            color: YEAR_PALETTE.label,
+            letterSpacingEm: 0,
+          },
+          measure,
+        ),
+      )
+    })
+    bottom = Math.max(bottom, labelTop + item.labelLines.length * labelLineHeight)
+    x += item.width + gap
+  }
+  return { elements, bottom }
+}
+
+// ─── franja del código ───────────────────────────────────────────────────────
+
+/** Cuenta sin arroba y sin espacios; null si no hay. */
+function cleanHandle(handle: string | null): string | null {
+  return handle?.trim().replace(/^@+/, '') || null
+}
+
+function sessionsLine(sessions: number | null): string {
+  if (sessions === null || sessions <= 0) return 'SESIONES GRATIS'
+  return sessions === 1 ? '1 SESIÓN GRATIS' : `${sessions} SESIONES GRATIS`
+}
+
+/** Franja de abajo. Sin código ni cuenta no hay nada que mostrar: lista vacía. */
+function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
+  const b = YEAR_LAYOUT.band
+  const code = invite.code?.trim() || null
+  const handle = cleanHandle(invite.handle)
+  if (code === null && handle === null) return []
+
+  const withCode = code !== null
+  const label = withCode ? 'USÁ EL CÓDIGO' : 'ESCRIBÍ A'
+  const main = withCode ? code : `@${handle ?? ''}`
+  const foot = withCode
+    ? handle !== null
+      ? `En la app, o envialo a @${handle}`
+      : 'En la app'
+    : 'Y vení a probar El Templo'
+  const rightLines = [
+    sessionsLine(withCode ? invite.accesses : NO_CODE_TRIAL_SESSIONS),
+    'DE PRUEBA',
+  ]
+
+  const rightFont = fontOf(b.rightWeight, b.rightSize, MONTSERRAT)
+  const rightWidth = Math.max(
+    ...rightLines.map((line) => measure(line, rightFont, b.rightLetterSpacingEm)),
+  )
+  const startSize = withCode ? b.mainSize : b.mainSizeNoCode
+  const mainSize = fitSize(
+    (size) => measure(main, fontOf(b.mainWeight, size, MONTSERRAT), b.mainLetterSpacingEm),
+    startSize,
+    YEAR_LAYOUT.content.width - rightWidth - b.gap,
+    b.mainMinSize,
+  )
+
+  const { x: left, width } = YEAR_LAYOUT.content
+  const rightEdge = left + width
+  const labelHeight = b.labelSize * YEAR_LAYOUT.lineNormal
+  const mainMargin = withCode ? b.mainMargin : b.mainMarginNoCode
+  const leftHeight = labelHeight + mainMargin + mainSize
+  const rightLineHeight = b.rightSize * b.rightLineHeight
+  const rightHeight = rightLines.length * rightLineHeight + b.rightPadBottom
+  const rowTop = b.top + b.padTop
+  const rowHeight = Math.max(leftHeight, rightHeight)
+  const rowBottom = rowTop + rowHeight
+
+  const leftTop = rowBottom - leftHeight
+  const mainTop = leftTop + labelHeight + mainMargin
+  const rightTop = rowBottom - rightHeight
+
+  const elements: YearElement[] = [
+    {
+      kind: 'band',
+      x: 0,
+      y: b.top,
+      width: YEAR_LAYOUT.canvas.width,
+      height: YEAR_LAYOUT.canvas.height - b.top,
+      color: YEAR_PALETTE.ink,
+    },
+    makeText(
+      {
+        role: 'bandLabel',
+        text: label,
+        x: left,
+        y: baselineIn(leftTop, labelHeight, b.labelSize),
+        weight: b.labelWeight,
+        size: b.labelSize,
+        family: MONTSERRAT,
+        color: YEAR_PALETTE.tan,
+        letterSpacingEm: b.labelLetterSpacingEm,
+      },
+      measure,
+    ),
+    makeText(
+      {
+        role: 'bandMain',
+        text: main,
+        x: left,
+        y: baselineIn(mainTop, mainSize, mainSize),
+        weight: b.mainWeight,
+        size: mainSize,
+        family: MONTSERRAT,
+        color: YEAR_PALETTE.cream,
+        letterSpacingEm: b.mainLetterSpacingEm,
+      },
+      measure,
+    ),
+  ]
+  rightLines.forEach((line, index) => {
+    elements.push(
+      makeText(
+        {
+          role: 'bandRight',
+          text: line,
+          x: rightEdge,
+          y: baselineIn(rightTop + index * rightLineHeight, rightLineHeight, b.rightSize),
+          weight: b.rightWeight,
+          size: b.rightSize,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.tan,
+          letterSpacingEm: b.rightLetterSpacingEm,
+          align: 'right',
+        },
+        measure,
+      ),
+    )
+  })
+  const footHeight = b.footSize * YEAR_LAYOUT.lineNormal
+  elements.push(
+    makeText(
+      {
+        role: 'bandFoot',
+        text: foot,
+        x: left,
+        y: baselineIn(rowBottom + b.footMargin, footHeight, b.footSize),
+        weight: b.footWeight,
+        size: b.footSize,
+        family: GEOLOGICA,
+        color: YEAR_PALETTE.creamSoft,
+        letterSpacingEm: 0,
+      },
+      measure,
+    ),
+  )
+  return elements
+}
+
+// ─── tarjeta completa ────────────────────────────────────────────────────────
+
+/** Tamaño de la línea del tiempo o de la franja según su largo (216, 198 o 168). */
+function lineStartSize(text: string): number {
+  const l = YEAR_LAYOUT.line
+  if (text.length <= 6) return l.sizeShort
+  return text.length === 7 ? l.sizeSeven : l.sizeLong
+}
+
+/**
+ * Ubica todos los elementos de una tarjeta de 1080 x 1920: relieve, logo, sobretítulo, título,
+ * número (o línea), unidad, datos y franja del código. La bienvenida (`spec.welcome`, sin
+ * `hero`) lleva título grande y un solo dato.
+ */
+export function layoutYearCard(
+  spec: YearCardSpec,
+  invite: PieceInvite,
+  measure: Measure,
+): YearCardLayout {
+  const L = YEAR_LAYOUT
+  const { x: left, width: columnWidth } = L.content
+  const welcome = spec.welcome === true || spec.hero === null
+
+  const elements: YearElement[] = [
+    {
+      kind: 'relief',
+      src: L.relief.src,
+      x: L.relief.x,
+      y: 0,
+      width: L.relief.width,
+      clipHeight: L.relief.clipHeight,
+      fadeFrom: L.relief.fadeFrom,
+      filter: L.relief.filter,
+    },
+    {
+      kind: 'logo',
+      src: L.logo.src,
+      x: left,
+      y: L.content.y,
+      width: L.logo.width,
+      height: L.logo.height,
+      color: YEAR_PALETTE.ink,
+    },
+  ]
+  let cursor = L.content.y + L.logo.height
+
+  const kicker = spec.kicker.trim()
+  if (kicker !== '') {
+    const k = L.kicker
+    const top = cursor + k.marginTop
+    const height = k.size * L.lineNormal
+    elements.push(
+      makeText(
+        {
+          role: 'kicker',
+          text: kicker,
+          x: left,
+          y: baselineIn(top, height, k.size),
+          weight: k.weight,
+          size: k.size,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.accent,
+          letterSpacingEm: k.letterSpacingEm,
+        },
+        measure,
+      ),
+    )
+    cursor = top + height
+  }
+
+  const t = welcome ? L.welcomeTitle : L.title
+  const titleTop = cursor + (kicker !== '' ? t.marginTop : L.titleMarginNoKicker)
+  const titleFont = fontOf(t.weight, t.size, MONTSERRAT)
+  const titleLineHeight = t.size * t.lineHeight
+  const titleLines = wrapText(spec.title, columnWidth, measure, titleFont, t.letterSpacingEm)
+  titleLines.forEach((line, index) => {
+    elements.push(
+      makeText(
+        {
+          role: 'title',
+          text: line,
+          x: left,
+          y: baselineIn(titleTop + index * titleLineHeight, titleLineHeight, t.size),
+          weight: t.weight,
+          size: t.size,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.ink,
+          letterSpacingEm: t.letterSpacingEm,
+        },
+        measure,
+      ),
+    )
+  })
+  cursor = titleTop + titleLines.length * titleLineHeight
+
+  const hero = spec.hero
+  if (hero !== null && !welcome) {
+    const n = L.number
+    const isLine = hero.mode === 'line'
+    const text = isLine ? hero.value.toUpperCase() : hero.value
+    const letterSpacingEm = isLine ? L.line.letterSpacingEm : n.letterSpacingEm
+    const hasStar = hero.aura === true && !isLine
+    const startSize = isLine ? lineStartSize(text) : text.length >= 5 ? n.sizeFiveChars : n.size
+    const starFont = (size: number): string => fontOf(n.weight, size * L.star.ratio, MONTSERRAT)
+    const widthAt = (size: number): number => {
+      const body = measure(text, fontOf(n.weight, size, MONTSERRAT), letterSpacingEm)
+      if (!hasStar) return body
+      const starSize = size * L.star.ratio
+      return measure('✦', starFont(size), 0) + starSize * L.star.marginEm + body
+    }
+    const size = fitSize(widthAt, startSize, columnWidth, n.minSize)
+    const top = cursor + (isLine ? L.line.marginTop : n.marginTop)
+    const height = size * n.lineHeight
+    const baseline = baselineIn(top, height, size)
+    let numberX = left
+    if (hasStar) {
+      const starSize = size * L.star.ratio
+      const star = makeText(
+        {
+          role: 'heroStar',
+          text: '✦',
+          x: left,
+          y: baseline - L.star.raiseEm * starSize,
+          weight: n.weight,
+          size: starSize,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.aura,
+          letterSpacingEm: 0,
+        },
+        measure,
+      )
+      elements.push(star)
+      numberX = left + star.width + starSize * L.star.marginEm
+    }
+    elements.push(
+      makeText(
+        {
+          role: 'hero',
+          text,
+          x: numberX,
+          y: baseline,
+          weight: n.weight,
+          size,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.ink,
+          letterSpacingEm,
+        },
+        measure,
+      ),
+    )
+    cursor = top + height
+
+    const u = L.unit
+    const unitText = hero.unit.toUpperCase()
+    const unitSize = fitSize(
+      (s) => measure(unitText, fontOf(u.weight, s, MONTSERRAT), u.letterSpacingEm),
+      u.size,
+      columnWidth,
+      u.minSize,
+    )
+    const unitTop = cursor + u.marginTop
+    const unitHeight = unitSize * L.lineNormal
+    elements.push(
+      makeText(
+        {
+          role: 'unit',
+          text: unitText,
+          x: left,
+          y: baselineIn(unitTop, unitHeight, unitSize),
+          weight: u.weight,
+          size: unitSize,
+          family: MONTSERRAT,
+          color: YEAR_PALETTE.accent,
+          letterSpacingEm: u.letterSpacingEm,
+        },
+        measure,
+      ),
+    )
+    cursor = unitTop + unitHeight
+  }
+
+  const facts = layoutFacts(spec.facts.slice(0, 4), welcome, cursor, measure)
+  elements.push(...facts.elements)
+  elements.push(...layoutBand(invite, measure))
+
+  return { background: YEAR_PALETTE.cream, elements, contentBottom: facts.bottom }
+}

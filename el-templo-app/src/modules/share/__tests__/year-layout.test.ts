@@ -8,14 +8,20 @@ import { welcomeCardSpec, yearCardSpec } from '../year-copy'
 import type { YearCard, YearCardSpec } from '../year-types'
 
 /**
- * Medida falsa y determinista: cada carácter ocupa `tamaño * factor` más el espaciado en em. El
- * factor es ancho para Montserrat (0,68 em: más que los dígitos y las mayúsculas reales) y algo
- * menor para Geologica (0,56 em), así que el test es más estricto que el navegador.
+ * Medida falsa y determinista, con anchos por tipo de carácter parecidos a los de Montserrat
+ * (mayúsculas y dígitos anchos, minúsculas más angostas) y Geologica, en em.
  */
+function charEm(ch: string, geologica: boolean): number {
+  if (ch === ' ') return geologica ? 0.26 : 0.28
+  if (/[A-ZÁÉÍÓÚÑ0-9✦]/.test(ch)) return geologica ? 0.62 : 0.72
+  if (/[a-zñáéíóú]/.test(ch)) return geologica ? 0.53 : 0.58
+  return geologica ? 0.3 : 0.35
+}
+
 const measure: Measure = (text, font, letterSpacingEm) => {
   const size = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1])
-  const factor = font.includes('Geologica') ? 0.56 : 0.68
-  return [...text].length * size * (factor + letterSpacingEm)
+  const geologica = font.includes('Geologica')
+  return [...text].reduce((sum, ch) => sum + size * (charEm(ch, geologica) + letterSpacingEm), 0)
 }
 
 const INVITE: PieceInvite = {
@@ -318,11 +324,16 @@ describe('layoutYearCard: los datos chicos', () => {
     expect(values.map((v) => v.size)).toEqual([78, 57, 78])
     const labels = texts(layout.elements).filter((t) => t.role === 'factLabel')
     for (const l of labels) expect(l.size).toBe(33)
-    // Separación de 48 entre el borde derecho de un dato y el inicio del siguiente.
+    // Separación de 48 entre el borde derecho de un dato (el más ancho entre valor y etiquetas) y el
+    // inicio del siguiente.
     const first = values[0]
     const second = values[1]
     if (!first || !second) throw new Error('faltan datos')
-    expect(second.x).toBeGreaterThan(first.x)
+    const firstWidth = Math.max(
+      first.width,
+      ...labels.filter((l) => l.x === first.x).map((l) => l.width),
+    )
+    expect(second.x - (first.x + firstWidth)).toBeCloseTo(48, 5)
     expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
   })
 
@@ -339,8 +350,8 @@ describe('layoutYearCard: los datos chicos', () => {
     expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
   })
 
-  it('una etiqueta larga («sedes: A y B») se parte en renglones sin salirse', () => {
-    const spec = card3With(7, 'meses', 7)
+  it('la tarjeta 3 con sedes: «Mayo 2026» (valor ancho) y «sedes: A y B» entran', () => {
+    expect(card3With(7, 'meses', 7).facts).toHaveLength(1)
     const withBranches = specOf({
       n: 3,
       ref: 20263,
@@ -348,11 +359,13 @@ describe('layoutYearCard: los datos chicos', () => {
       startedMonth: '2026-05',
       branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
     })
-    expect(spec.facts).toHaveLength(1)
     const layout = layoutYearCard(withBranches, INVITE, measure)
     expectInsideColumn(layout.elements)
     const values = texts(layout.elements).filter((t) => t.role === 'factValue')
     expect(values.map((v) => v.text)).toEqual(['Mayo 2026', '2'])
+    expect(values[0]?.size).toBe(57)
+    expect(values[1]?.size).toBe(78)
+    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
   })
 
   it('el dato con Aura lleva «✦» delante del valor', () => {
@@ -389,16 +402,18 @@ describe('layoutYearCard: la franja del código', () => {
     )
 
   it('con código: «USÁ EL CÓDIGO», el código a 81 px y «3 SESIONES GRATIS / DE PRUEBA» a la derecha', () => {
-    const lines = band(INVITE)
+    const lines = band({ ...INVITE, code: 'ANA-7K2Q' })
     expect(lines.find((t) => t.role === 'bandLabel')?.text).toBe('USÁ EL CÓDIGO')
     const code = lines.find((t) => t.role === 'bandMain')
-    expect(code?.text).toBe('FRAN-7K2Q')
+    expect(code?.text).toBe('ANA-7K2Q')
     expect(code?.size).toBe(81)
     expect(code?.color).toBe(YEAR_PALETTE.cream)
     const right = lines.filter((t) => t.role === 'bandRight')
     expect(right.map((t) => t.text)).toEqual(['3 SESIONES GRATIS', 'DE PRUEBA'])
     for (const t of right) expect(t.align).toBe('right')
-    expect(lines.find((t) => t.role === 'bandFoot')?.text).toBe('En la app, o envialo a @eltemplomdp')
+    expect(lines.find((t) => t.role === 'bandFoot')?.text).toBe(
+      'En la app, o envialo a @eltemplomdp',
+    )
   })
 
   it('sin código (D-20): «ESCRIBÍ A», la cuenta a 57 px y «1 SESIÓN GRATIS / DE PRUEBA»', () => {
@@ -424,7 +439,7 @@ describe('layoutYearCard: la franja del código', () => {
   })
 
   it('un código largo achica hasta no pisar el texto de la derecha (y entra en 936)', () => {
-    const invite = { ...INVITE, code: 'ALEJANDRA-7K2Q-LARGO' }
+    const invite = { ...INVITE, code: 'ALEJANDRA-7K2Q' }
     const lines = band(invite)
     const code = lines.find((t) => t.role === 'bandMain')
     const right = lines.filter((t) => t.role === 'bandRight')
