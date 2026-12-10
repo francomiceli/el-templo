@@ -55,7 +55,7 @@ withDefaults(
   }>(),
   {
     label: 'Invitado por',
-    hint: 'Buscá por nombre o DNI al socio que lo invitó',
+    hint: 'Buscá por nombre, DNI o código al socio que lo invitó',
     disable: false,
   }
 );

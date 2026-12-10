@@ -44,6 +44,19 @@
           <q-tooltip>Exportar domiciliación (socios activos)</q-tooltip>
         </q-btn>
         <q-btn
+          v-if="canLookupInvitationCodes(authStore.user?.role)"
+          label="Buscar código"
+          icon="qr_code_2"
+          color="primary"
+          outline
+          dense
+          no-caps
+          class="q-px-md"
+          @click="showCodeLookupDialog = true"
+        >
+          <q-tooltip>Ver de quién es un código de invitación y copiar su link</q-tooltip>
+        </q-btn>
+        <q-btn
           label="Nuevo en Prueba"
           icon="fact_check"
           color="warning"
@@ -354,6 +367,11 @@
       @saved="onMemberSaved"
     />
 
+    <InvitationCodeLookupDialog
+      v-if="canLookupInvitationCodes(authStore.user?.role)"
+      v-model="showCodeLookupDialog"
+    />
+
     <!-- Soft-register dialog for SP (sesión de prueba) — 4-field flow -->
     <TrialMemberFormDialog
       v-model="showCreateTrialDialog"
@@ -404,6 +422,8 @@ import { todayInTz } from 'src/utils/tz';
 import { levelColor } from 'src/constants/levels';
 import MemberFormDialog from 'src/components/MemberFormDialog.vue';
 import TrialMemberFormDialog from 'src/components/TrialMemberFormDialog.vue';
+import InvitationCodeLookupDialog from 'src/components/InvitationCodeLookupDialog.vue';
+import { canLookupInvitationCodes } from 'src/utils/invitation-code-lookup-view';
 import AssignPlanDialog from 'src/components/AssignPlanDialog.vue';
 import { TEMPLO_GREEK_LEVELS, isFinanceBlindRole } from 'src/config/templo-config';
 
@@ -490,6 +510,7 @@ const canExportSepa = computed(() => {
 });
 const showCreateDialog = ref(false);
 const showCreateTrialDialog = ref(false);
+const showCodeLookupDialog = ref(false);
 
 // Selection state
 
