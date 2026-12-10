@@ -2,7 +2,7 @@
 sketch: 058
 name: fondos-sin-foto
 question: "¿Qué fondo llevan «Mi semana», «Mi mes» y la invitación, en el formato crema de la 225, cuando el alumno no pone foto propia?"
-winner: null
+winner: "A"
 tags: [app, compartir, historia, instagram, fondos, fase-223, fase-225]
 ---
 
@@ -20,7 +20,9 @@ Abrir `.planning/sketches/058-fondos-sin-foto/index.html` en el navegador (neces
 
 Botones de arriba: pieza (Mi semana, Mi mes, Invitación), fondo (diseño o foto del alumno), diseño 1/2/3, código a la vista u oculto, marco de Instagram y las zonas que tapa Instagram.
 
-Sin abrir el navegador: las capturas están en `capturas/` (1 a 3 son «Mi semana» con cada diseño; 4 el mes; 5 y 6 la invitación con y sin código; 7 la semana sin código; 8 con foto del alumno).
+El sketch abre en la vista «Con foto del alumno (ronda 2)»; los fondos sin foto están en el botón «Sin foto: los fondos».
+
+Sin abrir el navegador: las capturas están en `capturas/` (1 a 3 son «Mi semana» sin foto con cada diseño; 4 el mes; 5 y 6 la invitación con y sin código; 7 la semana sin código; 8 a 12 la versión con foto a pantalla completa: oscura, clara, persona al medio, a color y sin código con las zonas que tapa Instagram).
 
 ## Variants
 
@@ -33,7 +35,6 @@ Sin abrir el navegador: las capturas están en `capturas/` (1 a 3 son «Mi seman
 - Cuál se reconoce como El Templo de un vistazo, entre otras historias.
 - Si dentro de una misma dirección los tres diseños se sienten de la misma familia y a la vez vale la pena elegir entre ellos.
 - Cómo convive cada fondo con el nombre de usuario de Instagram, que tapa los primeros 83 px (botón «Zonas que tapa Instagram»).
-- **Con foto del alumno** (botón «Fondo»): la foto queda en una franja baja, no a pantalla completa como en la 223 de hoy. La cara tiene que caer entre el nombre de usuario de Instagram y el logo. Conviene mirarlo antes de dar por cerrado que la foto va en el lugar del relieve.
 - La franja del código: con código («USÁ EL CÓDIGO FRAN-7K2Q · 3 sesiones gratis de prueba») y sin código («ESCRIBÍ A @eltemplomdp · 1 sesión gratis de prueba»).
 
 ## Notas
@@ -46,6 +47,36 @@ Sin abrir el navegador: las capturas están en `capturas/` (1 a 3 son «Mi seman
 - **Fotos de templos de la C:** «Sunión» es de Franco. «El pórtico» (`temple2.webp`) y «El santuario» (`temple1.webp`) ya están en la app pero no sé de dónde salieron; `temple1.webp` y `temple4.webp` traen marca de agua de banco de imágenes en un borde (acá queda fuera del encuadre). Si gana la C, conviene usar fotos propias o confirmar el origen antes de que salgan en historias de alumnos.
 - **Relieves de la A:** los tres son imágenes que ya usa la app (`bars-open.webp`, `bar-train2.webp`, `bar-train3.webp`).
 - **Con 4 rutas** el renglón se parte en dos y queda un punto al inicio del segundo; al construir, el corte tiene que quedar sin punto colgando.
-- La foto del alumno de ejemplo es una de la web de El Templo. Con foto, A y B se ven igual (la foto se deshace en la crema); en C la foto va en el bloque de borde neto.
 - El logo va teñido con un filtro; en la pieza real se tiñe como en la 225.
 - Sin ver en un teléfono.
+
+## Decisión sobre los fondos (Franco, 2026-12-10)
+
+**Sin foto queda la A · El relieve**, con sus tres diseños (las anillas, la barra, el atleta).
+
+## Ronda 2 (2026-12-10): con foto del alumno, la foto a pantalla completa
+
+La primera versión ponía la foto en el lugar del relieve (una franja baja arriba) y Franco la descartó. Lo que pidió:
+
+- La foto ocupa toda la pieza: la parte del medio, que era crema, pasa a ser transparente.
+- El código baja un poco y va sobre un fundido al color oscuro, sin franja de borde neto.
+- Los datos del medio se achican para que la foto se aprecie, y cambian de color o llevan contorno para que se lean sobre cualquier foto.
+
+Cómo quedó dibujado (igual en los tres tratamientos):
+
+- Logo en crema arriba, debajo de lo que tapa Instagram.
+- Datos abajo a la izquierda, apoyados sobre el código: número de 80 px (era 112), letras en crema y rótulos en durazno. El mapa de músculos va en blanco translúcido con lo entrenado en durazno.
+- El fundido oscuro arranca a media altura de los datos de abajo y queda sólido donde va el código. El código baja 17 px respecto de la tarjeta crema y termina justo sobre la barra de respuesta de Instagram.
+- La foto va sin teñir.
+
+Lo que se elige es cómo se asegura la lectura:
+
+- **1 · Sombra** — letras con sombra y la foto un poco oscurecida detrás de los datos. Es la más limpia; sobre una foto muy clara depende del oscurecido.
+- **2 · Contorno** — letras con borde oscuro grueso y la foto sin tocar. Se lee siempre, pero las letras chicas quedan cargadas.
+- **3 · Contorno fino y velo suave** — borde fino y un oscurecido leve. Recomendación de Claude: se lee sobre la foto clara sin el peso de la 2.
+
+Se prueba con cuatro fotos (botón «Foto»): oscura, clara, con la persona en el medio y a color con cielo claro. Las tres primeras son fotos de la web de El Templo (en blanco y negro); la cuarta es Sunión, la única a color que había a mano.
+
+Para mirar: si el número y las rutas se leen sobre la foto clara; si los datos tapan demasiado a la persona cuando está en el medio; si el código sigue teniendo el protagonismo de la tarjeta crema.
+
+Queda una diferencia a propósito entre las dos versiones: sin foto la pieza es crema con franja oscura de borde neto; con foto es la foto entera con fundido oscuro.
