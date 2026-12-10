@@ -269,14 +269,15 @@ export const EXCEPCIONES_NOMBRADAS: Readonly<Record<string, string>> = {
 // 2026-12-08: 65 -> 66 por la pestaña Comunidad de Analíticas: `GET
 // /api/admin/analytics/community`, con su caso + control en
 // iso-03-analytics.test.ts.
-const CASOS_BASELINE = 66;
+// 2026-12-10: 66 -> 67 por la llegada sin cupo (fase 224, plan 07): POST /api/members/referrals/invitations/fallback, con su caso + control en iso-03-referrals.test.ts.
+const CASOS_BASELINE = 67;
 
 /** Los seis archivos de la batería ISO-03 de analytics + resto del core. */
 const ARCHIVOS_BATERIA = [
   "iso-03-analytics.test.ts", // plan 175.1-02 — 22 rutas (+1 Comunidad, 2026-12-08)
   "iso-03-campaigns.test.ts", // plan 175.1-03 — 11 rutas (+1 fase 180: POST /exchange)
   "iso-03-notifications.test.ts", // plan 175.1-04 — 8 rutas
-  "iso-03-referrals.test.ts", // plan 175.1-05 — 3 rutas (+2 Invitaciones, fase 194-10; +2 reporte/bandeja, fase 194-20; +3 seguimiento de invitados; 2 más ya cubiertas por members, ver EXCEPCIONES_NOMBRADAS)
+  "iso-03-referrals.test.ts", // plan 175.1-05 — 3 rutas (+2 Invitaciones, fase 194-10; +2 reporte/bandeja, fase 194-20; +3 seguimiento de invitados; +1 llegada sin cupo, fase 224; 2 más ya cubiertas por members, ver EXCEPCIONES_NOMBRADAS)
   "iso-03-improvement-proposals.test.ts", // plan 175.1-05 — 4 rutas
   "iso-03-auth.test.ts", // plan 175.1-05 — 4 rutas (+1 "Empezá acá": POST /me/intro-stories; +1 PUT /me/address)
 ] as const;

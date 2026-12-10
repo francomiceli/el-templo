@@ -23,6 +23,9 @@
  *     194-10): un código de OTRO gimnasio no resuelve (404, nunca 403).
  *   - `POST /api/members/referrals/invitations/activate` — socio (fase
  *     194-10): idem, y no escribe ninguna fila en ningún gimnasio.
+ *   - `POST /api/members/referrals/invitations/fallback` — socio (fase 224,
+ *     D-11): un código de OTRO gimnasio no resuelve (404) y no escribe ninguna
+ *     fila de `invitation_fallbacks` en ningún gimnasio.
  *   - `GET /api/admin/referrals/invitations/report` — staff (fase 194-20):
  *     KPIs y descuentos del PROPIO gimnasio, nunca la suma de los dos.
  *   - `GET /api/admin/referrals/invitations` — staff (fase 194-20): la bandeja
@@ -67,10 +70,12 @@ import { createTestApp, cleanAllTestData, getAuthToken } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { todayInTz } from "../../src/modules/shared/date-utils";
+import { setInvitationSettings } from "../../src/modules/referrals/invitation-settings";
 import {
   createActiveSub,
   createInvitationRow,
   createInvitedUser,
+  createMemberInPhysicalBranch,
   createMembershipPlan,
   createTrialPlan,
   ensurePhysicalBranch,
@@ -176,21 +181,22 @@ function porQueImportaElAislamiento(ruta: string, detalle: string): string {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("precondiciones de la batería", () => {
-  it("las 10 rutas de este archivo son las que faltan del manifiesto (las otras 2 ya las cubre iso-03-members-ficha.test.ts:490,692)", () => {
+  it("las 11 rutas de este archivo son las que faltan del manifiesto (las otras 2 ya las cubre iso-03-members-ficha.test.ts:490,692)", () => {
     const RUTAS_NUEVAS_DE_ESTE_ARCHIVO = [
       "GET /api/admin/referrals/ab-results",
       "GET /api/members/referrals",
       "POST /api/members/referrals/cta-click",
       "GET /api/members/referrals/invitations/eligibility",
       "POST /api/members/referrals/invitations/activate",
+      "POST /api/members/referrals/invitations/fallback",
       "GET /api/admin/referrals/invitations/report",
       "GET /api/admin/referrals/invitations",
       "GET /api/admin/referrals/invitations/pending-count",
       "PATCH /api/admin/referrals/invitations/:invitationId/followup",
       "POST /api/admin/referrals/invitations/:invitationId/notes",
     ];
-    expect(RUTAS_NUEVAS_DE_ESTE_ARCHIVO.length).toBe(10);
-    expect(new Set(RUTAS_NUEVAS_DE_ESTE_ARCHIVO).size).toBe(10);
+    expect(RUTAS_NUEVAS_DE_ESTE_ARCHIVO.length).toBe(11);
+    expect(new Set(RUTAS_NUEVAS_DE_ESTE_ARCHIVO).size).toBe(11);
   });
 
   it("el referrer de El Templo y el del gimnasio 2 comparten el MISMO apellido a propósito (insumo del caso de colisión de nombre)", async () => {
@@ -534,6 +540,91 @@ describe("invitaciones: activación — POST /api/members/referrals/invitations/
       );
     expect(fila?.tenantId).toBe(TENANT_TEMPLO);
     expect(fila?.invitedUserId).toBe(templo.referredId);
+  });
+});
+
+describe("invitaciones: llegada sin cupo — POST /api/members/referrals/invitations/fallback", () => {
+  const RUTA = "POST /api/members/referrals/invitations/fallback";
+  const URL_FALLBACK = "/api/members/referrals/invitations/fallback";
+
+  function anotarLlegada(token: string, code: string) {
+    return app.inject({
+      method: "POST",
+      url: URL_FALLBACK,
+      payload: { code },
+      headers: { authorization: `Bearer ${token}` },
+    });
+  }
+
+  /** Filas de `invitation_fallbacks` de AMBOS gimnasios: la ruta no tiene que escribir en ninguno. */
+  async function filasDeLlegadas(): Promise<number> {
+    let total = 0;
+    for (const tenantId of [TENANT_TEMPLO, TENANT_DOS]) {
+      const filas = await app.db
+        .select({ id: schema.invitationFallbacks.id })
+        .from(schema.invitationFallbacks)
+        .where(tenantWhere(schema.invitationFallbacks, { tenantId }));
+      total += filas.length;
+    }
+    return total;
+  }
+
+  it("aislamiento: el socio del gimnasio 2 con el código de un invitador de El Templo recibe 404 (no 403) y NO se escribe ninguna fila en ningún gimnasio", async () => {
+    // Sin membresía: si el código resolviera cruzado, la ruta anotaría la llegada.
+    await darCodigoDeInvitacion(
+      templo.referrerId,
+      TENANT_TEMPLO,
+      "ISO03INV-TEMPLO",
+    );
+    const antes = await filasDeLlegadas();
+
+    const res = await anotarLlegada(dos.referredToken, "ISO03INV-TEMPLO");
+    expect(
+      res.statusCode,
+      porQueImportaElAislamiento(
+        RUTA,
+        `el código de El Templo resolvió desde el gimnasio ${TENANT_DOS} (status ${res.statusCode}): ${res.body}`,
+      ),
+    ).toBe(404);
+    expect(res.body).not.toContain(APELLIDO_COLISION);
+    expect(await filasDeLlegadas()).toBe(antes);
+  });
+
+  it("control: el socio de El Templo con el código de un invitador de SU gimnasio sin cupo recibe 200 y la fila queda con TENANT_TEMPLO", async () => {
+    const ctxTemplo = await sembrarInvitadorConMembresiaTemplo();
+    // Cupo de 1 al mes y ya gastado con otro invitado del mismo gimnasio.
+    await setInvitationSettings(app.db, ctxTemplo.tenant, { monthlyQuota: 1 });
+    const otro = await createMemberInPhysicalBranch(ctxTemplo, {
+      status: "freemium",
+    });
+    await createInvitationRow(ctxTemplo, {
+      inviterId: templo.referrerId,
+      invitedUserId: otro.id,
+      branchId: templo.branchId,
+    });
+
+    const res = await anotarLlegada(templo.referredToken, "ISO03INV-TEMPLO");
+    expect(res.statusCode, `${RUTA} falló: ${res.body}`).toBe(200);
+    expect(JSON.parse(res.body) as { recorded: boolean }).toMatchObject({
+      recorded: true,
+    });
+
+    const [fila] = await app.db
+      .select({
+        tenantId: schema.invitationFallbacks.tenantId,
+        inviterId: schema.invitationFallbacks.inviterId,
+        reason: schema.invitationFallbacks.reason,
+      })
+      .from(schema.invitationFallbacks)
+      .where(
+        and(
+          tenantWhere(schema.invitationFallbacks, ctxTemplo.tenant),
+          eq(schema.invitationFallbacks.inviteeUserId, templo.referredId),
+        ),
+      );
+    expect(fila?.tenantId).toBe(TENANT_TEMPLO);
+    expect(fila?.inviterId).toBe(templo.referrerId);
+    expect(fila?.reason).toBe("inviter_quota_exhausted");
   });
 });
 
