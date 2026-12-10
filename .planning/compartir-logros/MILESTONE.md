@@ -63,7 +63,7 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 |---|---|---|
 | 223 | La función de compartir y sus piezas por canal | Ejecutada 17 de 17 planes (2026-12-10). Falta la prueba en teléfono real (`223-UAT.md`) |
 | 224 | La llegada del invitado | Ejecutada 16 de 16 planes (2026-12-10). Falta la prueba en teléfono (`224-UAT.md`), los tests de integración en CI y, para que el link abra la app, la huella de Play, el perfil de Apple, nginx y un build |
-| 225 | El resumen del año | Sin discutir. Requiere sketch |
+| 225 | El resumen del año | Discutida el 2026-12-10 (`225-CONTEXT.md`): "Mi año en El Templo", hasta 5 tarjetas compartibles. Falta sketch |
 | 226 | Logros para compartir en cualquier momento | Sin discutir. Requiere sketch |
 | 227 | Mi semana y Mi mes en El Templo | Sumada el 2026-12-09 en el discuss de la 223. Sin discutir. Requiere sketch |
 

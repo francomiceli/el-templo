@@ -1,0 +1,128 @@
+# Phase 225: El resumen del año - Context
+
+**Gathered:** 2026-12-10
+**Status:** Ready for planning (antes lleva sketch: ver D-16)
+
+<domain>
+
+## Phase Boundary
+
+Cada alumno adulto que llega al piso recibe "Mi año en El Templo": hasta 5 tarjetas con datos verdaderos de su año, cada una compartible por separado con la función de la fase 223, más una tarjeta general. Quien no llega al piso ve una tarjeta de bienvenida y conoce igual la función de compartir.
+
+No entra: datos por meses, rutas más trabajadas y mapa de músculos (son de la 227), el profe con el que más entrenó, rachas, comparaciones entre alumnos, ni una fecha de estreno.
+
+Sin push hasta que el milestone esté completo. Sin bump de versión dentro de la fase.
+
+</domain>
+
+<decisions>
+
+## Implementation Decisions
+
+### Formato
+
+- **D-01:** El resumen son varias tarjetas, cada una con sus datos y cada una compartible por separado, más una tarjeta general que también se comparte. Máximo 5 tarjetas en total, contando la general (Franco).
+- **D-02:** Un dato que no aplica al alumno no aparece. Una tarjeta que queda casi vacía no se muestra. Nadie ve un dato en cero.
+- **D-03:** Cada tarjeta se comparte con el botón de la 223 y lleva el código de invitación (con el interruptor para sacarlo), como cualquier pieza.
+
+### Las tarjetas (títulos de trabajo: los definitivos salen del sketch)
+
+- **D-04, "Constancia":** sesiones totales como protagonista, semanas en las que vino y su semana récord (la semana con más sesiones). Ejemplo: "35 sesiones · 17 semanas · tu semana más fuerte: 6".
+- **D-05, "Tu momento":** horario preferido (franja u hora), día de la semana favorito solo si hay uno claro (a 1 de cada 4 le sale empate), y madrugador o nocturno solo si el número vale la pena. Ejemplo: "Sos de la mañana · tu día es el martes · 22 sesiones antes de las 8".
+- **D-06, "Tu camino":** tiempo en El Templo (sale de la fecha de ingreso, así el antiguo luce sus años) y las sedes donde entrenó si fueron más de una. Las sedes se nombran por su calle.
+- **D-07, "Más que entrenar":** Aura del año, actividades con Aura (todo lo que el alumno hizo en El Templo además de entrenar y que le dio Aura: Franco pidió tomar "las actividades con Aura" como los eventos especiales), veces que usó el registro del día, y el Aura que dio y que recibió de compañeros y profes (Franco). Claude: se muestran cantidades, sin nombres de otras personas.
+- **D-08, la general:** lo principal de las otras cuatro en una sola tarjeta.
+- **D-09:** Descartadas por Franco: el profe con el que más entrenó (ex 8) y las rutas más trabajadas con el mapa de músculos (ex 13). Descartadas por Claude sin objeción: racha (el dato guardado está en 0 para 876 de 926), "tu mes más fuerte" (rompe la regla de los meses), comparaciones con otros (es un ranking) y compañeros con los que más coincidió (expone a otros).
+
+### Nombre y período
+
+- **D-10:** Se llama "Mi año en El Templo", en línea con "Mi semana en El Templo" y "Mi mes en El Templo".
+- **D-11:** Sin aclaración del período: los números van a secas, sin "desde mayo". Franco eligió la opción más limpia sabiendo que la app cuenta desde el 4 de mayo de 2026.
+- **D-12:** Los números no tienen que ser estrictamente exactos (Franco: "si los números no son estrictamente exactos no pasa nada"). Se usa una sola definición de sesión, la de Mi Templo (`completed_sessions`), por simplicidad.
+
+### Quién lo recibe
+
+- **D-13:** Piso de 10 sesiones. Lo reciben unos 700 adultos de 926 activos. Quien no llega ve una sola tarjeta de bienvenida ("Tu camino en El Templo recién empieza"), con su tiempo en El Templo y el botón para invitar.
+- **D-14:** Los menores de 18 no tienen piezas (D-20 de la 223). Los alumnos en pausa cuentan como activos y lo reciben (supuesto de Claude).
+
+### Aura y estreno
+
+- **D-15:** Compartir suma +2 de Aura por tarjeta, la primera vez que se comparte cada una (hasta 10 con las 5). Franco: en el diseño la suma de Aura tiene que estar bien señalizada.
+- **D-16:** La fase lleva sketch antes de planificar (método del milestone): direcciones de arte distintas, vistas en el marco real de una historia, con los títulos definitivos de las tarjetas y la señal del Aura bien visible.
+- **D-17:** Sale para todos de una, sin grupo de ensayo. Antes de publicar, Claude hace una revisión liviana de algunos resúmenes generados, sin exigir coincidencia exacta. Reemplaza el criterio 6 del ROADMAP (30 resúmenes a ojo y un grupo chico primero). Franco preguntó por qué se insistía con el ensayo y decidió que no hace falta.
+
+### Claude's Discretion
+
+- Umbrales de "dato claro": cuándo hay un día favorito, cuándo vale mostrar madrugador o nocturno, cuántos registros del día justifican la línea, cuándo una tarjeta está "casi vacía".
+- Qué tipos de movimiento de Aura cuentan como "actividad" en D-07 y cómo se nombran.
+- Cómo se avisa el estreno (el aviso a pantalla completa de la 223) y dónde queda el resumen después.
+- Cómo se identifica cada tarjeta para compartir y para el Aura (una pieza por tarjeta).
+- Texto de la tarjeta de bienvenida y de cada dato.
+
+</decisions>
+
+<canonical_refs>
+
+## Canonical References
+
+**Downstream agents MUST read these before planning or implementing.**
+
+- `.planning/compartir-logros/RESEARCH-resumen-del-ano.md` — relevamiento del 2026-12-10: definición de sesión, datos candidatos con p10/p50/p90, casos raros, tres resúmenes de ejemplo, qué reutiliza de la 223 y las consultas SQL
+- `.planning/compartir-logros/MILESTONE.md` — objetivo, método y datos de partida
+- `.planning/ROADMAP.md` §"Phase 225: El resumen del año" — criterios (el 2 queda ajustado por D-11, el 3 por D-12 y el 6 por D-17)
+- `.planning/phases/223-la-funci-n-de-compartir-y-sus-piezas-por-canal/223-CONTEXT.md` — la función de compartir, Aura por pieza, privacidad, splash
+- `.planning/phases/224-la-llegada-del-invitado/224-CONTEXT.md` — código de invitación y llegada del invitado
+- `.planning/sketches/055-pieza-en-una-historia/` y `.planning/sketches/056-pantalla-de-compartir/` — dirección de arte ya elegida para la pieza y la pantalla de compartir
+
+</canonical_refs>
+
+<code_context>
+
+## Existing Code Insights
+
+### Reusable Assets
+
+- `year` ya está en `PIECE_KINDS` y la tabla `share_pieces` no necesita migración para un tipo nuevo. Ver si varias tarjetas del mismo año entran como `piece_ref` distintos o hace falta otro tipo.
+- `registerPieceKind`, `registerSplashProvider` (hoy vacío), el lienzo de 1080x1920, `SharePage.vue` y el flujo de compartir de la 223.
+- Mi Templo cuenta todas las filas de `completed_sessions` (`progression/routes.ts:87-96,221`). Cada check-in crea una fila espejo (`attendance/service.ts:433`).
+- `check_in_responses` (registro del día): 572 de 926 alumnos lo usaron, 338 cinco veces o más, datos desde el 2026-03-29.
+
+### Established Patterns
+
+- `PieceContent` tiene un solo número grande: hay que ampliarlo para 2 o 3 datos secundarios por tarjeta.
+- Tabla o ruta nueva dispara los gates de tenancy y los conteos fijos (ver SUMMARYs de la 224).
+- Herramientas de la cadena en el worktree: `.docs/tools/check.sh`, `reglas-ejecutor-224.md`, `prompt-ejecutor-224.md` (adaptar para la 225) y `prodq.sh` (consultas de solo lectura a producción).
+
+### Integration Points
+
+- Datos medidos: sesiones p10/p50/p90 = 4 / 35 / 91. Semanas 3 / 17 / 30. Antigüedad 0 / 6 / 28 meses. 230 alumnos entrenaron en más de una sede. 202 tienen menos de 10 sesiones.
+- Rarezas: 60 días con doble fila de asistencia, 17 alumnos con conteos que difieren en más de 2, 20 con pausa desde mayo, 5 importados el 2026-03-16 sin fecha real de ingreso, las visitas de Wellhub no generan sesión.
+- El Aura es casi 5 por sesión (90% del total): en D-07 interesa lo que NO es de sesiones.
+
+</code_context>
+
+<specifics>
+
+## Specific Ideas
+
+- Franco listó los datos que imaginaba: sesiones totales, eventos especiales, profes, horario preferido y veces que usó el registro del día, y pidió más ideas "así". De la preselección de 13 salió el agrupado en 4 tarjetas más la general.
+- "No digo que vayan a quedar todas pero para preseleccionar, que todas sean compartibles y que haya una más general también compartible."
+- La suma de Aura tiene que estar bien señalizada en el diseño.
+
+</specifics>
+
+<deferred>
+
+## Deferred Ideas
+
+- **Aura por racha de asistencia en la semana** (idea de Franco, 2026-12-10): función nueva. Llevarla al discuss de la 227 ("Mi semana"). Hoy la racha solo la mueve completar una sesión en la app y el QR no cuenta: una racha por asistencia arreglaría eso.
+- El profe con el que más entrenó: el sistema no guarda quién dio cada sesión, solo las puntuaciones (desde julio, 572 alumnos).
+- Rutas más trabajadas y mapa de músculos en el resumen del año: depende del cálculo de la 227.
+- Eventos y encuentros como dato propio: hoy hay un solo encuentro cargado (2026-12-03).
+
+</deferred>
+
+---
+
+_Phase: 225-El resumen del año_
+_Context gathered: 2026-12-10_
