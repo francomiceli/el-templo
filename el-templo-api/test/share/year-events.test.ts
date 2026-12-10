@@ -3,15 +3,20 @@
 // Casos:
 //   (1)  Con 12 sesiones: shared en 20261 acredita 2 la primera vez y 0 la segunda.
 //   (2)  Dos shared a la vez en la misma tarjeta: los dos 200 y un solo movimiento en el libro.
-//   (3)  Cada tarjeta es su propia pieza: 20261 y 20262 suman 2 cada una (cuatro de Aura entre las dos).
+//   (3)  Cada tarjeta es su propia pieza: 20261, 20262, 20265 y 20266 suman 2 cada una (ocho entre las cuatro).
 //   (4)  La entrada (20260) no suma Aura: shared da 0, no hay libro y /share/context no ofrece nada.
-//   (5)  Una tarjeta que el alumno no tiene (20264, 20263) da 400, sin fila y sin Aura.
-//   (6)  Otro año (20271, 20251) y n mayor que 5 (20266, 20269) dan 400.
+//   (5)  Una tarjeta que el alumno no tiene (20262 a 20266) da 400, sin fila y sin Aura.
+//   (6)  Otro año (20271, 20251) y n mayor que 6 (20267, 20269) dan 400.
 //   (7)  /share/context?kind=year&ref=20261 ofrece 2 antes de compartir y nada después; 20264 da 400.
 //   (8)  Con el Aura apagada shared da 0, queda la marca y el libro vacío.
 //   (9)  Un alumno con la bienvenida (menos de 10 sesiones) comparte la entrada pero no tiene tarjetas.
 //   (10) Un menor recibe 403 y no deja ninguna fila.
 //   (11) El monto no lo manda el cliente: un campo extra en el body no cambia el crédito.
+//   (12) D-30: con población sembrada, compartir 20263 acredita 2 la primera vez y 0 la segunda;
+//        (la población chica se prueba en 12b).
+//   (12b) Con una población chica la tarjeta 3 no existe: 400, sin fila y sin Aura.
+//   (13) D-34: un alumno con solo Aura ganada comparte 20265 y acredita 2.
+//   (14) D-35: con las seis tarjetas, compartir las seis suma 12 y 20267 da 400.
 //
 // Todo con `tenantValues` / `tenantWhere`. Ningún id de `users` hardcodeado: los alumnos salen de
 // `createTestMember`. Las fechas son de 2026 a propósito (el año del resumen es una constante del
@@ -36,6 +41,8 @@ import { cleanAllTestData, createTestApp, createTestMember } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
+import { weekDayToDate } from "../../src/modules/shared/week-dates";
+import { resetTrainingDistributionCache } from "../../src/modules/share/year-percent";
 import { yearRef } from "../../src/modules/share/year-summary-rules";
 import {
   TENANT_TEMPLO,
@@ -45,11 +52,18 @@ import {
 import { restoreTemploFlags, setModuleFlag } from "../fixtures/module-flags";
 import {
   SHARE_CTX,
+  clearDayModes,
   countSharePieces,
   makeAdultWithDob,
   makeMinor,
+  planActivitySchedule,
   readShareLedger,
   readSharePiece,
+  seedAttendanceDays,
+  seedPlanAttendance,
+  seedPlanSession,
+  seedTrainingPopulation,
+  trainingDates,
 } from "./_helpers";
 
 const BASE = "/api/members/share";
@@ -78,6 +92,10 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
 
   beforeEach(async () => {
     await cleanAllTestData(app);
+    // La distribución del gimnasio vive en una caché del proceso (10 minutos).
+    resetTrainingDistributionCache();
+    // `day_modes` no está en `cleanAllTestData` y persiste entre archivos: sin filas, todo regular.
+    await clearDayModes(app, SHARE_CTX);
     await seedSecondTenant(app);
     const [branch] = await app.db
       .select({ id: schema.branches.id })
@@ -100,6 +118,7 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
 
   afterAll(async () => {
     await cleanAllTestData(app);
+    await clearDayModes(app, SHARE_CTX);
     await limpiarSegundoGimnasio(app);
     await restoreTemploFlags(app);
     await app.close();
@@ -210,7 +229,81 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
     );
   }
 
-  /** Alumno con 12 sesiones: tiene la tarjeta 1 y no tiene las 2, 3, 4 ni 5. */
+  /** Aura ganada del año que NO es una «actividad con Aura» (alcanza para la tarjeta 5). */
+  async function seedAuraEarned(
+    userId: number,
+    amount: number,
+    referenceId: number,
+  ): Promise<void> {
+    await app.db.insert(schema.auraTransactions).values(
+      tenantValues(SHARE_CTX, {
+        userId,
+        sourceType: "streak_bonus" as const,
+        amount,
+        referenceType: "year_test_aura",
+        referenceId,
+        createdAt: new Date("2026-05-05T15:00:00Z"),
+      }),
+    );
+  }
+
+  /** Alumno con 12 sesiones y 40 días de asistencia en una sede de 40 personas: tiene la tarjeta 3. */
+  async function withPercent(): Promise<{ id: number; token: string }> {
+    const a = await withTwelve();
+    await seedAttendanceDays(app, SHARE_CTX, {
+      userId: a.id,
+      branchId,
+      dates: trainingDates(40),
+    });
+    await seedTrainingPopulation(app, SHARE_CTX, {
+      branchId,
+      days: Array.from({ length: 39 }, (_, i) => i + 1),
+    });
+    return a;
+  }
+
+  /** Alumno con las seis tarjetas: 1 y 6 (sesiones), 2 (hora), 3 (porcentaje), 4 (plani), 5 (Aura). */
+  async function withSixCards(): Promise<{ id: number; token: string }> {
+    const a = await withPercent();
+    await seedClassHour(a.id, datesOf(12).slice(0, 8));
+    const general = await planActivitySchedule(app, SHARE_CTX, {
+      branchId,
+      name: "General",
+      isSpecial: false,
+      startTime: "18:00",
+    });
+    for (const dayName of ["lunes", "martes"]) {
+      const date = weekDayToDate(40, dayName);
+      if (date === null) throw new Error(`sin fecha para W40-${dayName}`);
+      await seedPlanAttendance(app, SHARE_CTX, {
+        userId: a.id,
+        branchId,
+        scheduleId: general,
+        date,
+        level: "alfa",
+      });
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: `W40-${dayName}-alfa`,
+        blocks: [
+          {
+            prescriptions: [
+              { name: "PL.UP RACK", contraction: "EXC", reps: 30 },
+              {
+                name: "PLANK FLOOR",
+                contraction: "ISO",
+                seconds: 200,
+                category: "CORE",
+              },
+            ],
+          },
+        ],
+      });
+    }
+    await seedAuraEarned(a.id, 4, 14);
+    return a;
+  }
+
+  /** Alumno con 12 sesiones: tiene la tarjeta 1 y no tiene las 2, 3, 4, 5 ni 6. */
   async function withTwelve(): Promise<{ id: number; token: string }> {
     const a = await adult();
     await seedSessions(a.id, datesOf(12));
@@ -259,29 +352,20 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
     const dates = datesOf(12);
     await seedSessions(a.id, dates);
     await seedClassHour(a.id, dates.slice(0, 8));
+    await seedAuraEarned(a.id, 4, 3);
 
-    const one = await post(a.token, {
-      kind: "year",
-      ref: yearRef(1),
-      event: "shared",
-    });
-    const two = await post(a.token, {
-      kind: "year",
-      ref: yearRef(2),
-      event: "shared",
-    });
-    expect(one.statusCode).toBe(200);
-    expect(
-      two.statusCode,
-      "la tarjeta 2 existe con 8 asistencias a las 18",
-    ).toBe(200);
-    expect(awarded(one)).toBe(2);
-    expect(awarded(two)).toBe(2);
+    // 1 (sesiones), 2 (hora), 5 (Aura) y 6 (general: semanas, hora y Aura).
+    const refs = [1, 2, 5, 6].map((n) => yearRef(n));
+    for (const ref of refs) {
+      const res = await post(a.token, { kind: "year", ref, event: "shared" });
+      expect(res.statusCode, `ref ${ref}`).toBe(200);
+      expect(awarded(res), `ref ${ref}`).toBe(2);
+    }
 
     const ledger = await readShareLedger(app, a.id);
-    expect(ledger).toHaveLength(2);
-    expect(ledger.reduce((sum, row) => sum + row.amount, 0)).toBe(4);
-    expect(await countSharePieces(app, a.id)).toBe(2);
+    expect(ledger).toHaveLength(4);
+    expect(ledger.reduce((sum, row) => sum + row.amount, 0)).toBe(8);
+    expect(await countSharePieces(app, a.id)).toBe(4);
   });
 
   // ─── (4) la entrada no suma ───────────────────────────────────────────────
@@ -308,8 +392,10 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
   // ─── (5) tarjeta que el alumno no tiene ───────────────────────────────────
 
   it("(5) una tarjeta que el alumno no tiene da 400 sin fila y sin Aura", async () => {
+    // Solo sesiones: sin hora (2), sin población (3), sin plani (4), sin Aura (5) y con un solo
+    // dato extra (6).
     const a = await withTwelve();
-    for (const n of [2, 3, 4, 5]) {
+    for (const n of [2, 3, 4, 5, 6]) {
       const res = await post(a.token, {
         kind: "year",
         ref: yearRef(n),
@@ -323,9 +409,9 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
 
   // ─── (6) refs mal formados ────────────────────────────────────────────────
 
-  it("(6) otro año o una n mayor que 5 dan 400", async () => {
+  it("(6) otro año o una n mayor que 6 dan 400", async () => {
     const a = await withTwelve();
-    for (const ref of [20271, 20251, 20266, 20269, 2026, 1]) {
+    for (const ref of [20271, 20251, 20267, 20269, 2026, 1]) {
       const res = await post(a.token, { kind: "year", ref, event: "shared" });
       expect(res.statusCode, String(ref)).toBe(400);
     }
@@ -420,5 +506,93 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
     const ledger = await readShareLedger(app, a.id);
     expect(ledger).toHaveLength(1);
     expect(ledger[0].amount).toBe(2);
+  });
+
+  // ─── (12) D-30: porcentaje ────────────────────────────────────────────────
+
+  it("(12) compartir la tarjeta 3 acredita 2 la primera vez y 0 la segunda; sin población no hay tarjeta", async () => {
+    const a = await withPercent();
+    const ref = yearRef(3);
+    expect(ref).toBe(20263);
+
+    const first = await post(a.token, { kind: "year", ref, event: "shared" });
+    expect(first.statusCode).toBe(200);
+    expect(awarded(first)).toBe(2);
+    const second = await post(a.token, { kind: "year", ref, event: "shared" });
+    expect(second.statusCode).toBe(200);
+    expect(awarded(second)).toBe(0);
+    const ledger = await readShareLedger(app, a.id);
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0].amount).toBe(2);
+  });
+
+  it("(12b) con una población chica la tarjeta 3 no existe: 400, sin fila y sin Aura", async () => {
+    const a = await withTwelve();
+    await seedAttendanceDays(app, SHARE_CTX, {
+      userId: a.id,
+      branchId,
+      dates: trainingDates(10),
+    });
+    await seedTrainingPopulation(app, SHARE_CTX, {
+      branchId,
+      days: Array.from({ length: 9 }, (_, i) => i + 1),
+    });
+    const res = await post(a.token, {
+      kind: "year",
+      ref: yearRef(3),
+      event: "shared",
+    });
+    expect(res.statusCode).toBe(400);
+    expect(await countSharePieces(app, a.id)).toBe(0);
+    expect(await readShareLedger(app, a.id)).toHaveLength(0);
+  });
+
+  // ─── (13) D-34: solo Aura ─────────────────────────────────────────────────
+
+  it("(13) un alumno con solo Aura ganada comparte la tarjeta 5 y acredita 2", async () => {
+    const a = await withTwelve();
+    await seedAuraEarned(a.id, 4, 13);
+    const ref = yearRef(5);
+    expect(ref).toBe(20265);
+
+    const res = await post(a.token, { kind: "year", ref, event: "shared" });
+    expect(res.statusCode).toBe(200);
+    expect(awarded(res)).toBe(2);
+    const ledger = await readShareLedger(app, a.id);
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0].amount).toBe(2);
+    expect((await readSharePiece(app, a.id, "year", ref))?.shareCount).toBe(1);
+  });
+
+  // ─── (14) D-35: las seis tarjetas ─────────────────────────────────────────
+
+  it("(14) con las seis tarjetas, compartirlas todas suma 12 y la séptima da 400", async () => {
+    const a = await withSixCards();
+
+    let total = 0;
+    for (let n = 1; n <= 6; n += 1) {
+      const res = await post(a.token, {
+        kind: "year",
+        ref: yearRef(n),
+        event: "shared",
+      });
+      expect(res.statusCode, `tarjeta ${n}`).toBe(200);
+      expect(awarded(res), `tarjeta ${n}`).toBe(2);
+      total += awarded(res);
+    }
+    expect(total).toBe(12);
+
+    const ledger = await readShareLedger(app, a.id);
+    expect(ledger).toHaveLength(6);
+    expect(ledger.reduce((sum, row) => sum + row.amount, 0)).toBe(12);
+    expect(await countSharePieces(app, a.id)).toBe(6);
+
+    const beyond = await post(a.token, {
+      kind: "year",
+      ref: 20267,
+      event: "shared",
+    });
+    expect(beyond.statusCode).toBe(400);
+    expect(await readShareLedger(app, a.id)).toHaveLength(6);
   });
 });
