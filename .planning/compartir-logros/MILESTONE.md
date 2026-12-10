@@ -23,7 +23,7 @@ Sumadas en el discuss de la 223 (2026-12-09):
 - Ese resumen aparece a pantalla completa al abrir la app, para incentivar el uso, y además vive en un lugar fijo (Franco sugirió alguna parte de Ágora).
 - Compartirlo suma Aura, una sola vez por cada semana o mes compartido.
 - Compartir puede sumar Aura en cualquier pieza, una vez por pieza, con un ícono tipo pickup. Fijado: +2 la semana y +2 el mes. El resumen del año, los logros y la invitación simple se deciden en su fase.
-- El código de invitación pasa a ser NOMBRE-APELLIDO, con -2, -3 si se repite, y mostrarlo en la imagen es opcional.
+- El código de invitación pasa a ser NOMBRE-APELLIDO, con -2, -3 si se repite, y mostrarlo en la imagen es opcional. Deshecho en la 224 (D-07): vuelve el código anterior, por ejemplo FRAN-7K2Q.
 - En la historia de Instagram todo pasa por la cuenta de la sede (@eltemplomdp, @eltemplobcn); en WhatsApp, por el link. Un solo camino por canal, para no cargar la pieza.
 - Los menores de 18 no tienen piezas para compartir.
 

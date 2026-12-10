@@ -81,8 +81,11 @@ No entra: qué datos lleva cada pieza y cuándo aparece (fases 225, 226, 227), n
 ### Código de invitación
 
 - **D-26:** El código pasa a ser NOMBRE-APELLIDO, con -2, -3 si se repite (ej. FRANCO-MICELI, FRANCO-MICELI-2). Reemplaza al formato actual `PREFIJO-XXXX` para todos los alumnos, incluidos los que ya tienen código.
+  > Deshecho el 2026-12-10 por D-07 de la fase 224: vuelve el código PREFIJO-XXXX.
 - **D-27:** Las invitaciones ya activadas no se tocan: se atan al alumno por `invitations.inviter_id`, no por el texto del código (verificado en `el-templo-api/src/db/schema/invitations.ts:43`).
+  > Deshecho el 2026-12-10 por D-07 de la fase 224: vuelve el código PREFIJO-XXXX.
 - **D-28:** El código viejo se guarda por detrás para que un link ya enviado y todavía sin abrir siga entrando. Franco preguntó si se podía reemplazar sin más; esto es lo único que se conserva y no lo ve nadie.
+  > Deshecho el 2026-12-10 por D-07 de la fase 224: vuelve el código PREFIJO-XXXX.
 
 ### Claude's Discretion
 
