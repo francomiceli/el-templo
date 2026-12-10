@@ -461,7 +461,7 @@ export function clearFavoriteWeekday(counts: readonly number[]): number | null {
 | A14 | El aviso se ofrece hasta fines de enero de 2027; el resumen queda en Mi Templo | Q5 | Sin decisión de Franco sobre hasta cuándo se muestra |
 | A15 | Cuántos alumnos pasan cada umbral | Q4 | Hay que medirlo antes de fijar (Wave 0) |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **¿"1 sesión gratis de prueba" es una promesa real?**
    - Sabemos: D-20 lo pide; la carga asistida de la 224 usa los accesos de la configuración (3), y el link del código también.
