@@ -14,6 +14,13 @@
 /** Año que resume la pieza `year`. Constante del servidor: no crece solo en 2027. */
 export const YEAR_SUMMARY_YEAR = 2026;
 
+/** Ventana del año como fechas de texto 'YYYY-MM-DD' (columnas `date` y `varchar`). */
+export const YEAR_FIRST_DAY = `${YEAR_SUMMARY_YEAR}-01-01`;
+export const YEAR_LAST_DAY = `${YEAR_SUMMARY_YEAR}-12-31`;
+/** Ventana del año para columnas `timestamp`: [desde, hasta). */
+export const YEAR_FROM = `${YEAR_SUMMARY_YEAR}-01-01 00:00:00`;
+export const YEAR_TO = `${YEAR_SUMMARY_YEAR + 1}-01-01 00:00:00`;
+
 /** Ref de la pieza `year`: año*10 + n (n = 0 es la entrada, 1 a 5 son las tarjetas). */
 export function yearRef(n: number): number {
   return YEAR_SUMMARY_YEAR * 10 + n;

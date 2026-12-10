@@ -15,20 +15,21 @@
 //   `service`: evita el ciclo). Todas las consultas llevan `tenantWhere`.
 
 import { and, eq, gte, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
-import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { earnedRowsFilter } from "../aura/earned";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
+import { toNumber, type DbInstance } from "./year-db";
 import {
   AURA_ACTIVITY_TYPES,
   YEAR_ENTRY_REF,
-  YEAR_SUMMARY_YEAR,
+  YEAR_FIRST_DAY,
+  YEAR_FROM,
+  YEAR_LAST_DAY,
+  YEAR_TO,
   buildYearSummary,
   type YearSummaryFacts,
 } from "./year-summary-rules";
-
-type DbInstance = MySql2Database<typeof schema>;
 
 const {
   users,
@@ -41,19 +42,6 @@ const {
   checkInResponses,
   sharePieces,
 } = schema;
-
-/** Ventana del año como fechas de texto 'YYYY-MM-DD' (columnas `date` y `varchar`). */
-const YEAR_FIRST_DAY = `${YEAR_SUMMARY_YEAR}-01-01`;
-const YEAR_LAST_DAY = `${YEAR_SUMMARY_YEAR}-12-31`;
-/** Ventana del año para columnas `timestamp`: [desde, hasta). */
-const YEAR_FROM = `${YEAR_SUMMARY_YEAR}-01-01 00:00:00`;
-const YEAR_TO = `${YEAR_SUMMARY_YEAR + 1}-01-01 00:00:00`;
-
-/** Los `SUM`/`COUNT` de MySQL vuelven como string: se normalizan a número. */
-function toNumber(raw: unknown): number {
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : 0;
-}
 
 /**
  * 'YYYY-MM-DD' de «hoy» en la zona de la sede del alumno (`branches.timezone`); sin sede o sin
