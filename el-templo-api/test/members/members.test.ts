@@ -165,6 +165,48 @@ describe("Members Management Routes", () => {
       expect(bodyByDni.members[0].firstName).toBe("Maria");
     });
 
+    it("filters by search (teléfono, sin importar cómo esté escrito)", async () => {
+      await createMember({
+        email: "tel-uno@test.com",
+        firstName: "Telma",
+        phone: "+54 9 223 987-6543",
+      });
+      await createMember({
+        email: "tel-dos@test.com",
+        firstName: "Otilia",
+        phone: "11 4455 0099",
+      });
+
+      const buscar = async (search: string) => {
+        const res = await app.inject({
+          method: "GET",
+          url: `/api/admin/members?search=${encodeURIComponent(search)}`,
+          headers: { authorization: `Bearer ${adminToken}` },
+        });
+        expect(res.statusCode).toBe(200);
+        const body = JSON.parse(res.body) as {
+          members: Array<{ firstName: string }>;
+        };
+        return body.members.map((m) => m.firstName);
+      };
+
+      // Todo junto, aunque esté guardado con espacios, guion y +54
+      expect(await buscar("2239876543")).toEqual(["Telma"]);
+      // Con espacios: cada tramo tiene que estar en el teléfono
+      expect(await buscar("223 987 6543")).toEqual(["Telma"]);
+      // Con guion, tal como se lo dictan
+      expect(await buscar("987-6543")).toEqual(["Telma"]);
+      // Con código de país
+      expect(await buscar("+5492239876543")).toEqual(["Telma"]);
+      // El otro alumno, por el final del número
+      expect(await buscar("44550099")).toEqual(["Otilia"]);
+      // Nombre y teléfono combinados
+      expect(await buscar("Telma 6543")).toEqual(["Telma"]);
+      expect(await buscar("Otilia 6543")).toEqual([]);
+      // Un número que no es de nadie
+      expect(await buscar("2230001112")).toEqual([]);
+    });
+
     it("search matches full name across firstName + lastName tokens", async () => {
       await createMember({
         email: "mf@test.com",
@@ -811,7 +853,9 @@ describe("Members Management Routes", () => {
         payload: { ...getBaseMember(), dateOfBirth: `${thisYear}-01-01` },
       });
       expect(res.statusCode).toBe(400);
-      expect(JSON.parse(res.body).message).toContain("Revisá el año de nacimiento");
+      expect(JSON.parse(res.body).message).toContain(
+        "Revisá el año de nacimiento",
+      );
     });
 
     it("la edición rechaza una fecha imposible, una futura, una de más de 110 años y una que no existe, sin tocar la ficha", async () => {
@@ -831,9 +875,13 @@ describe("Members Management Routes", () => {
 
     it("una fecha plausible y null se guardan", async () => {
       const member = await createMember();
-      expect((await put(member.id, { dateOfBirth: "2012-03-04" })).statusCode).toBe(200);
+      expect(
+        (await put(member.id, { dateOfBirth: "2012-03-04" })).statusCode,
+      ).toBe(200);
       expect(await storedDob(member.id)).toBe("2012-03-04");
-      expect((await put(member.id, { dateOfBirth: null })).statusCode).toBe(200);
+      expect((await put(member.id, { dateOfBirth: null })).statusCode).toBe(
+        200,
+      );
       expect(await storedDob(member.id)).toBeNull();
     });
   });
@@ -1323,7 +1371,10 @@ describe("Members Management Routes", () => {
         .select({ status: bookings.status })
         .from(bookings)
         .where(
-          and(tenantWhere(bookings, TEMPLO_CTX), eq(bookings.memberId, coachId)),
+          and(
+            tenantWhere(bookings, TEMPLO_CTX),
+            eq(bookings.memberId, coachId),
+          ),
         );
       expect(book.status).toBe("reservado");
 
@@ -2380,7 +2431,13 @@ describe("Members Management Routes", () => {
 
     /** Crea un staff con password conocida y devuelve su id (sin hardcodear ids). */
     async function createStaffTarget(
-      role: "coach" | "recepcion" | "gestion" | "admin_sede" | "admin" | "owner",
+      role:
+        | "coach"
+        | "recepcion"
+        | "gestion"
+        | "admin_sede"
+        | "admin"
+        | "owner",
       email: string,
       password: string,
     ): Promise<number> {

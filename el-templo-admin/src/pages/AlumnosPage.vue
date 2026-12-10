@@ -74,7 +74,7 @@
       <div class="col-12 col-sm-6 col-md-6">
         <q-input
           v-model="filters.search"
-          label="Buscar por nombre, email o DNI"
+          label="Buscar por nombre, email, DNI o teléfono"
           dense
           outlined
           clearable

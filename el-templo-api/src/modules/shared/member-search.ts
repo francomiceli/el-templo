@@ -3,16 +3,21 @@ import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "./tenant";
 
 /**
- * Build a robust SQL condition to search members by name/email/DNI.
+ * Build a robust SQL condition to search members by name/email/DNI/phone.
  *
  * Rules:
  *  - Whitespace-separated tokens are combined with AND.
  *  - Each token matches if it appears in firstName, lastName, email, dni,
  *    or the concatenated "firstName lastName".
+ *  - A token made of digits also matches the phone (2026-12-10, pedido de
+ *    Franco), comparing digits against digits: "2235551234" finds
+ *    "+54 9 223 555-1234", and so does "223 555 1234" (three tokens, AND).
+ *    Phone goes together with DNI: `includeDni: false` (searches for roles
+ *    that must not look people up by personal data) leaves both out.
  *
  * This lets admins find members by first name alone ("Martin"), last name
  * alone ("Figueras"), full name in either order ("Martin Figueras" /
- * "Figueras Martin"), email, or DNI.
+ * "Figueras Martin"), email, DNI, or phone.
  *
  * Returns null if the search string has no meaningful tokens.
  *
@@ -33,6 +38,21 @@ import { tenantWhere, type TenantContext } from "./tenant";
  * lo dupliques en el llamador — el mismo statement con el filtro dos veces
  * es ruido, no defensa.
  */
+/** Mínimo de dígitos para que un token se compare contra el teléfono. */
+const PHONE_SEARCH_MIN_DIGITS = 3;
+
+/**
+ * Dígitos de un token de búsqueda si parece (parte de) un teléfono: solo
+ * dígitos y los separadores usuales (+ - ( ) .), con al menos
+ * `PHONE_SEARCH_MIN_DIGITS` dígitos. Si no, null: una palabra o un mail
+ * nunca se comparan contra el teléfono.
+ */
+export function phoneSearchDigits(token: string): string | null {
+  if (!/^[\d+\-().]+$/.test(token)) return null;
+  const digits = token.replace(/\D/g, "");
+  return digits.length >= PHONE_SEARCH_MIN_DIGITS ? digits : null;
+}
+
 export function buildMemberNameSearchCondition(
   ctx: TenantContext,
   search: string,
@@ -55,11 +75,18 @@ export function buildMemberNameSearchCondition(
   const tokenConditions = tokens.map((token) => {
     const pattern = `%${token}%`;
     if (includeDni) {
+      // Teléfono: dígitos contra dígitos, así no importa cómo esté escrito
+      // (espacios, guiones, +54). Solo para tokens numéricos.
+      const digits = phoneSearchDigits(token);
+      const phoneMatch =
+        digits === null
+          ? sql.empty()
+          : sql` OR REGEXP_REPLACE(COALESCE(${schema.users.phone}, ''), '[^0-9]', '') LIKE ${`%${digits}%`}`;
       return sql`(${tenantWhere(schema.users, ctx)} AND (${schema.users.firstName} LIKE ${pattern}
         OR ${schema.users.lastName} LIKE ${pattern}
         OR ${schema.users.email} LIKE ${pattern}
         OR ${schema.users.dni} LIKE ${pattern}
-        OR CONCAT_WS(' ', ${schema.users.firstName}, ${schema.users.lastName}) LIKE ${pattern}))`;
+        OR CONCAT_WS(' ', ${schema.users.firstName}, ${schema.users.lastName}) LIKE ${pattern}${phoneMatch}))`;
     }
     return sql`(${tenantWhere(schema.users, ctx)} AND (${schema.users.firstName} LIKE ${pattern}
       OR ${schema.users.lastName} LIKE ${pattern}
