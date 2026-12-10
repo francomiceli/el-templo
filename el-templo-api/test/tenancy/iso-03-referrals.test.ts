@@ -26,6 +26,8 @@
  *   - `POST /api/members/referrals/invitations/fallback` — socio (fase 224,
  *     D-11): un código de OTRO gimnasio no resuelve (404) y no escribe ninguna
  *     fila de `invitation_fallbacks` en ningún gimnasio.
+ *   - `GET /api/admin/referrals/code-lookup` — staff (fase 224, D-13): el código
+ *     de OTRO gimnasio da `found: false`, igual que uno inexistente.
  *   - `GET /api/admin/referrals/invitations/report` — staff (fase 194-20):
  *     KPIs y descuentos del PROPIO gimnasio, nunca la suma de los dos.
  *   - `GET /api/admin/referrals/invitations` — staff (fase 194-20): la bandeja
@@ -181,9 +183,10 @@ function porQueImportaElAislamiento(ruta: string, detalle: string): string {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("precondiciones de la batería", () => {
-  it("las 11 rutas de este archivo son las que faltan del manifiesto (las otras 2 ya las cubre iso-03-members-ficha.test.ts:490,692)", () => {
+  it("las 12 rutas de este archivo son las que faltan del manifiesto (las otras 2 ya las cubre iso-03-members-ficha.test.ts:490,692)", () => {
     const RUTAS_NUEVAS_DE_ESTE_ARCHIVO = [
       "GET /api/admin/referrals/ab-results",
+      "GET /api/admin/referrals/code-lookup",
       "GET /api/members/referrals",
       "POST /api/members/referrals/cta-click",
       "GET /api/members/referrals/invitations/eligibility",
@@ -195,8 +198,8 @@ describe("precondiciones de la batería", () => {
       "PATCH /api/admin/referrals/invitations/:invitationId/followup",
       "POST /api/admin/referrals/invitations/:invitationId/notes",
     ];
-    expect(RUTAS_NUEVAS_DE_ESTE_ARCHIVO.length).toBe(11);
-    expect(new Set(RUTAS_NUEVAS_DE_ESTE_ARCHIVO).size).toBe(11);
+    expect(RUTAS_NUEVAS_DE_ESTE_ARCHIVO.length).toBe(12);
+    expect(new Set(RUTAS_NUEVAS_DE_ESTE_ARCHIVO).size).toBe(12);
   });
 
   it("el referrer de El Templo y el del gimnasio 2 comparten el MISMO apellido a propósito (insumo del caso de colisión de nombre)", async () => {
@@ -926,6 +929,52 @@ async function seguimientoDe(
     );
   return fila;
 }
+
+describe("consulta de código del staff — GET /api/admin/referrals/code-lookup (acotado al gimnasio)", () => {
+  const RUTA = "GET /api/admin/referrals/code-lookup";
+  const url = (code: string) =>
+    `/api/admin/referrals/code-lookup?code=${encodeURIComponent(code)}`;
+
+  it("aislamiento: el staff del gimnasio 2 con el código de un socio de El Templo recibe 200 found false (igual que uno inexistente) y sin el apellido de El Templo", async () => {
+    await sembrarInvitadorConMembresiaTemplo();
+
+    const res = await getComo(url("ISO03INV-TEMPLO"), gym2.adminToken);
+    expect(
+      res.statusCode,
+      porQueImportaElAislamiento(
+        RUTA,
+        `el staff del gimnasio ${TENANT_DOS} recibió ${res.statusCode} con un código de El Templo: ${res.body}`,
+      ),
+    ).toBe(200);
+    expect(
+      JSON.parse(res.body),
+      porQueImportaElAislamiento(
+        RUTA,
+        `el código de El Templo resolvió desde el gimnasio ${TENANT_DOS}: ${res.body}`,
+      ),
+    ).toEqual({ found: false });
+    expect(res.body).not.toContain(APELLIDO_COLISION);
+
+    const inexistente = await getComo(
+      url("ISO03INV-NOEXISTE"),
+      gym2.adminToken,
+    );
+    expect(JSON.parse(inexistente.body)).toEqual(JSON.parse(res.body));
+  });
+
+  it("control: el staff de El Templo con ese código de SU gimnasio recibe found true y el invitador correcto", async () => {
+    await sembrarInvitadorConMembresiaTemplo();
+
+    const res = await getComo(url("ISO03INV-TEMPLO"), templeAdminToken);
+    expect(res.statusCode, `${RUTA} falló: ${res.body}`).toBe(200);
+    const body = JSON.parse(res.body) as {
+      found: boolean;
+      inviter?: { id: number };
+    };
+    expect(body.found).toBe(true);
+    expect(body.inviter?.id).toBe(templo.referrerId);
+  });
+});
 
 describe("contador del aviso rojo — GET /api/admin/referrals/invitations/pending-count (acotado al gimnasio)", () => {
   const RUTA = "GET /api/admin/referrals/invitations/pending-count";

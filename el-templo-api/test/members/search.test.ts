@@ -18,6 +18,7 @@ import { subscriptionPlans } from "../../src/db/schema/subscription-plans";
 import { subscriptions } from "../../src/db/schema/subscriptions";
 import { and, eq } from "drizzle-orm";
 import { TENANT_TEMPLO } from "../fixtures/second-tenant";
+import { tenantWhere } from "../../src/modules/shared/tenant";
 
 describe("GET /api/admin/members/search", () => {
   let app: FastifyInstance;
@@ -318,6 +319,65 @@ describe("GET /api/admin/members/search", () => {
 
     const { members } = await search("search=Kindall");
     expect(members.map((m) => m.id).sort()).toEqual([staff, paga].sort());
+  });
+
+  // Fase 224 (D-13): el buscador también encuentra por código de invitación EXACTO.
+  async function giveReferralCode(userId: number, code: string): Promise<void> {
+    await app.db
+      .update(users)
+      .set({ referralCode: code })
+      .where(
+        and(
+          tenantWhere(users, { tenantId: TENANT_TEMPLO }),
+          eq(users.id, userId),
+        ),
+      );
+  }
+
+  it("finds a member by their exact referral code (fase 224)", async () => {
+    const id = await makeMember({ firstName: "Zulema", lastName: "Quiroga" });
+    await giveReferralCode(id, "ZULE-7K2Q");
+
+    const { members } = await search("search=ZULE-7K2Q");
+    expect(members.map((m) => m.id)).toEqual([id]);
+  });
+
+  it("finds the member by a lowercase referral code (fase 224)", async () => {
+    const id = await makeMember({ firstName: "Zulema", lastName: "Quiroga" });
+    await giveReferralCode(id, "ZULE-7K2Q");
+
+    const { members } = await search("search=zule-7k2q");
+    expect(members.map((m) => m.id)).toEqual([id]);
+  });
+
+  it("does not find by a partial referral code (fase 224)", async () => {
+    const id = await makeMember({ firstName: "Zulema", lastName: "Quiroga" });
+    await giveReferralCode(id, "ZULE-7K2Q");
+
+    const { members } = await search("search=ZULE-7K");
+    expect(members.map((m) => m.id)).not.toContain(id);
+  });
+
+  it("another member's referral code does not bring this member (fase 224)", async () => {
+    const a = await makeMember({ firstName: "Zulema", lastName: "Quiroga" });
+    const b = await makeMember({ firstName: "Bernardo", lastName: "Salas" });
+    await giveReferralCode(a, "ZULE-7K2Q");
+    await giveReferralCode(b, "BERN-9X3W");
+
+    const { members } = await search("search=BERN-9X3W");
+    expect(members.map((m) => m.id)).toEqual([b]);
+  });
+
+  it("a coach's referral code does not return the coach (fase 224)", async () => {
+    const coach = await makeMember({
+      firstName: "Coachy",
+      lastName: "Profe",
+      role: "coach",
+    });
+    await giveReferralCode(coach, "COAC-4M8N");
+
+    const { members } = await search("search=COAC-4M8N");
+    expect(members.map((m) => m.id)).not.toContain(coach);
   });
 
   it("returns 400 for an unknown membershipKind", async () => {
