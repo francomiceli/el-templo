@@ -138,13 +138,13 @@ export interface YearFact {
 export interface YearHero {
   value: string
   unit: string
-  /** Texto corto ANTES del número grande («Estoy dentro del»). Solo la tarjeta 3. */
+  /** Texto corto ANTES del número grande («Dentro del»). Solo la tarjeta 3. */
   lead?: string
   aura?: boolean
   mode: 'number' | 'line'
 }
 
-/** Una fila de la tarjeta de ejercicios: «+ de» / «200» / «dominadas». */
+/** Una celda de la tarjeta de ejercicios: «+ de» / «200» / «dominadas». */
 export interface YearListRow {
   prefix: string
   value: string
@@ -154,7 +154,7 @@ export interface YearListRow {
 /**
  * Tarjeta lista para dibujar. `n` 1..6 son las tarjetas; `n` 0 es la bienvenida (`welcome`), que
  * no tiene número grande (`hero` null): solo el título y un dato. La tarjeta de ejercicios tampoco
- * lleva número grande: trae `list` (1 a 4 filas), `hero` null, `facts` vacío y no es `welcome`.
+ * lleva número grande: trae `list` (1 a 4 celdas), `hero` null, `facts` vacío y no es `welcome`.
  */
 export interface YearCardSpec {
   ref: number
@@ -164,6 +164,9 @@ export interface YearCardSpec {
   hero: YearHero | null
   /** 0 a 4 datos. */
   facts: YearFact[]
+  /** Celdas de la grilla de ejercicios (1 a 4, de a dos por fila). */
   list?: YearListRow[]
+  /** La imagen no dibuja el título (queda como nombre de la pantalla). Solo la tarjeta 3 (D-37). */
+  hideTitle?: true
   welcome?: boolean
 }

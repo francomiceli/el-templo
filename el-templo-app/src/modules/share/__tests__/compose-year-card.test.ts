@@ -491,8 +491,8 @@ describe('composeYearCard: franja del código (D-20)', () => {
   })
 })
 
-describe('composeYearCard: la lista de ejercicios y el porcentaje (plan 18)', () => {
-  it('la tarjeta 4 con cuatro filas dibuja «+ DE», cada número y cada etiqueta en mayúsculas', async () => {
+describe('composeYearCard: la grilla de ejercicios y el porcentaje (plan 18, D-36, D-37)', () => {
+  it('la tarjeta 4 con cuatro celdas dibuja «+ DE», cada número y cada etiqueta en mayúsculas', async () => {
     const spec = specOf({
       n: 4,
       ref: 20264,
@@ -523,12 +523,42 @@ describe('composeYearCard: la lista de ejercicios y el porcentaje (plan 18)', ()
     }
   })
 
-  it('la tarjeta 3 dibuja «ESTOY DENTRO DEL», «10%» y los dos renglones de una unidad larga', async () => {
+  it('la tarjeta 4 con dos celdas dibuja cada «+ DE»', async () => {
+    const spec = specOf({
+      n: 4,
+      ref: 20264,
+      lines: [
+        { family: 'pullUps', unit: 'reps', atLeast: 200 },
+        { family: 'vertical', unit: 'minutes', atLeast: 120 },
+      ],
+    })
+    await composeYearCard({ ...spec, list: spec.list?.slice(0, 2) }, INVITE)
+    expect(main().ctx.texts.filter((t) => t.text === '+ DE')).toHaveLength(2)
+  })
+
+  it('la tarjeta 4 con tres celdas dibuja cada «+ DE» y cada número', async () => {
+    const spec = specOf({
+      n: 4,
+      ref: 20264,
+      lines: [
+        { family: 'pullUps', unit: 'reps', atLeast: 200 },
+        { family: 'vertical', unit: 'minutes', atLeast: 120 },
+        { family: 'squats', unit: 'reps', atLeast: 5000 },
+      ],
+    })
+    await composeYearCard(spec, INVITE)
+    const calls = main().ctx.texts
+    expect(calls.filter((t) => t.text === '+ DE')).toHaveLength(3)
+    for (const n of ['200', '120', '5000']) expect(calls.some((t) => t.text === n)).toBe(true)
+  })
+
+  it('la tarjeta 3 dibuja «DENTRO DEL», «10%» y la unidad partida, y no dibuja el título', async () => {
     const spec = specOf({ n: 3, ref: 20263, branch: null, all: 10 })
     await composeYearCard(spec, INVITE)
     const calls = main().ctx.texts
-    expect(calls.some((t) => t.text === 'ESTOY DENTRO DEL')).toBe(true)
+    expect(calls.some((t) => t.text === 'DENTRO DEL')).toBe(true)
     expect(calls.some((t) => t.text === '10%')).toBe(true)
+    expect(calls.some((t) => t.text === 'Mi constancia')).toBe(false)
     // La unidad larga sale partida en renglones: unidos dicen la frase completa.
     const unit = calls.filter(
       (t) => t.font.startsWith('800 ') && t.fillStyle === YEAR_PALETTE.accent,

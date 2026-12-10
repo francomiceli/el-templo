@@ -38,9 +38,12 @@ const TITLES = {
   [YEAR_CARD_N.general]: 'Mi 2026 en El Templo',
 } as const
 
-/** Tarjeta 3: se lee de arriba abajo como una frase («Estoy dentro del / 10% / que más entrenó en…»). */
-const PERCENT_LEAD = 'Estoy dentro del'
-const PERCENT_UNIT = 'que más entrenó en'
+/**
+ * Tarjeta 3: se lee de arriba abajo como una frase («Dentro del / 10% / que más entrenó en su sede»).
+ * La imagen no lleva título ni calle (D-37): «Mi constancia» es solo el nombre de la pantalla.
+ */
+const PERCENT_LEAD = 'Dentro del'
+const PERCENT_UNIT = 'que más entrenó en su sede'
 const PERCENT_UNIT_ALL = 'que más entrenó en todas las sedes'
 const PERCENT_ALL_LABEL = 'de todas las sedes'
 
@@ -187,19 +190,16 @@ function percentShown(n: number | null | undefined): n is number {
 }
 
 function card3(card: CardOf<3>): YearCardSpec | null {
-  const branch =
-    card.branch !== null && percentShown(card.branch.percent) && card.branch.name.trim() !== ''
-      ? card.branch
-      : null
+  const branch = card.branch !== null && percentShown(card.branch.percent) ? card.branch : null
   const all = percentShown(card.all) ? card.all : null
   if (branch === null && all === null) return null
   const heroData =
     branch !== null
-      ? hero(`${branch.percent}%`, `${PERCENT_UNIT} ${branch.name}`, { lead: PERCENT_LEAD })
+      ? hero(`${branch.percent}%`, PERCENT_UNIT, { lead: PERCENT_LEAD })
       : hero(`${all}%`, PERCENT_UNIT_ALL, { lead: PERCENT_LEAD })
   const facts: YearFact[] = []
   if (branch !== null && all !== null) facts.push({ value: `${all}%`, label: PERCENT_ALL_LABEL })
-  return make(card, TITLES[YEAR_CARD_N.percent], heroData, facts)
+  return { ...make(card, TITLES[YEAR_CARD_N.percent], heroData, facts), hideTitle: true }
 }
 
 function exerciseRow(line: ExerciseLine): YearListRow | null {

@@ -192,7 +192,7 @@ describe('numeración (D-35)', () => {
 })
 
 describe('tarjeta 3 · Mi constancia (D-30)', () => {
-  it('sede y gimnasio: lead, número, unidad con la calle y un dato', () => {
+  it('sede y gimnasio: lead, número, unidad sin calle y un dato; la imagen no lleva título', () => {
     expect(spec(MEDIO.c3)).toEqual({
       ref: 20263,
       n: 3,
@@ -200,18 +200,20 @@ describe('tarjeta 3 · Mi constancia (D-30)', () => {
       title: 'Mi constancia',
       hero: {
         value: '10%',
-        unit: 'que más entrenó en Moreno',
+        unit: 'que más entrenó en su sede',
         mode: 'number',
-        lead: 'Estoy dentro del',
+        lead: 'Dentro del',
       },
       facts: [{ value: '15%', label: 'de todas las sedes' }],
+      hideTitle: true,
     })
   })
 
-  it('solo sede: sin datos', () => {
+  it('solo sede: sin datos y sin la calle en ningún texto', () => {
     const s = spec({ ...MEDIO.c3, branch: { percent: 5, name: 'Mario Bravo' }, all: null })
     expect(s.hero?.value).toBe('5%')
-    expect(s.hero?.unit).toBe('que más entrenó en Mario Bravo')
+    expect(s.hero?.unit).toBe('que más entrenó en su sede')
+    expect(JSON.stringify(s)).not.toContain('Mario Bravo')
     expect(s.facts).toEqual([])
   })
 
@@ -219,8 +221,14 @@ describe('tarjeta 3 · Mi constancia (D-30)', () => {
     const s = spec({ ...MEDIO.c3, branch: null, all: 25 })
     expect(s.hero?.value).toBe('25%')
     expect(s.hero?.unit).toBe('que más entrenó en todas las sedes')
-    expect(s.hero?.lead).toBe('Estoy dentro del')
+    expect(s.hero?.lead).toBe('Dentro del')
     expect(s.facts).toEqual([])
+  })
+
+  it('el título «Mi constancia» queda como nombre de pantalla y la imagen no lo dibuja', () => {
+    const s = spec(MEDIO.c3)
+    expect(s.title).toBe('Mi constancia')
+    expect(s.hideTitle).toBe(true)
   })
 
   it('sin sede ni gimnasio, o con valores ilegibles, no hay tarjeta', () => {

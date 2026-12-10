@@ -94,31 +94,32 @@ export const YEAR_LAYOUT = {
     maxLines: 2,
   },
   /**
-   * D-31: la tarjeta de ejercicios, filas «+ DE / 1000 / DOMINADAS». `startSize` es el tamaño del
-   * número según la cantidad de filas; se achica de a 6 px hasta `minSize`.
+   * D-36: la tarjeta de ejercicios es una grilla de 2 columnas (1 a 4 celdas, de a dos por fila):
+   * «+ DE» chico, el número y la etiqueta debajo. `startSize` es el tamaño del número según la
+   * cantidad de celdas; se achica de a `step` px hasta `minSize` si no entra en la media columna
+   * o si pisa la franja del código.
    */
-  list: {
-    marginTop: 48,
-    startSize: { 1: 168, 2: 168, 3: 138, 4: 114 },
+  grid: {
+    columns: 2,
+    columnGap: 48,
+    marginTop: 42,
+    rowGap: 42,
+    startSize: { 1: 168, 2: 168, 3: 132, 4: 132 },
     minSize: 60,
+    step: 6,
     valueWeight: 900,
-    prefixRatio: 0.36,
+    prefixSize: 36,
     prefixWeight: 800,
     prefixLetterSpacingEm: 0.06,
-    prefixGapEm: 0.12,
+    prefixGap: 6,
     labelWeight: 800,
     labelSize: 36,
     labelMinSize: 26,
     labelLetterSpacingEm: 0.22,
     labelLineHeight: 1.15,
     labelMaxLines: 2,
-    labelGap: 36,
-    rulePad: 24,
+    labelGap: 18,
     bottomClearance: 36,
-    /** Pasos con los que se achica el número. */
-    step: 6,
-    /** Cuánto sube la cima del prefijo respecto del número (fracción de la diferencia de tamaños). */
-    prefixRaise: 0.7,
   },
   /** `.st`: borde 1,5 px tostado y datos. */
   facts: {
@@ -207,9 +208,9 @@ export type YearTextRole =
   | 'hero'
   | 'heroStar'
   | 'unit'
-  | 'listPrefix'
-  | 'listValue'
-  | 'listLabel'
+  | 'gridPrefix'
+  | 'gridValue'
+  | 'gridLabel'
   | 'factValue'
   | 'factStar'
   | 'factLabel'
@@ -788,7 +789,11 @@ export function layoutYearCard(
   const titleTop = cursor + (kicker !== '' ? t.marginTop : L.titleMarginNoKicker)
   const titleFont = fontOf(t.weight, t.size, MONTSERRAT)
   const titleLineHeight = t.size * t.lineHeight
-  const titleLines = wrapText(spec.title, columnWidth, measure, titleFont, t.letterSpacingEm)
+  // D-37: la tarjeta del porcentaje no dibuja título (el nombre es solo de la pantalla).
+  const titleLines =
+    spec.hideTitle === true
+      ? []
+      : wrapText(spec.title, columnWidth, measure, titleFont, t.letterSpacingEm)
   titleLines.forEach((line, index) => {
     elements.push(
       makeText(
@@ -807,14 +812,14 @@ export function layoutYearCard(
       ),
     )
   })
-  cursor = titleTop + titleLines.length * titleLineHeight
+  if (titleLines.length > 0) cursor = titleTop + titleLines.length * titleLineHeight
 
-  const list = spec.list ?? []
-  if (list.length > 0 && !welcome) {
-    const rows = layoutList(list.slice(0, 4), cursor, measure)
-    elements.push(...rows.elements)
+  const cells = spec.list ?? []
+  if (cells.length > 0 && !welcome) {
+    const grid = layoutGrid(cells.slice(0, 4), cursor, measure)
+    elements.push(...grid.elements)
     elements.push(...layoutBand(invite, measure))
-    return { background: YEAR_PALETTE.cream, elements, contentBottom: rows.bottom }
+    return { background: YEAR_PALETTE.cream, elements, contentBottom: grid.bottom }
   }
 
   // El número grande se achica de a 6 px si, con el `lead` y la unidad en dos renglones, los datos
@@ -822,7 +827,7 @@ export function layoutYearCard(
   let sizeCap = Number.POSITIVE_INFINITY
   let body = layoutHeroAndFacts(spec, welcome, cursor, sizeCap, measure)
   while (body.bottom > L.band.top && body.heroSize !== null && body.heroSize > L.number.minSize) {
-    sizeCap = Math.max(L.number.minSize, body.heroSize - L.list.step)
+    sizeCap = Math.max(L.number.minSize, body.heroSize - L.grid.step)
     body = layoutHeroAndFacts(spec, welcome, cursor, sizeCap, measure)
   }
   elements.push(...body.elements)
@@ -995,156 +1000,134 @@ function layoutHeroAndFacts(
   return { elements, bottom: facts.bottom, heroSize }
 }
 
-// ─── lista de ejercicios (tarjeta 4) ─────────────────────────────────────────
+// ─── grilla de ejercicios (tarjeta 4) ────────────────────────────────────────
 
-interface ListBuild {
+interface GridBuild {
   elements: YearElement[]
   bottom: number
-  /** Cada etiqueta entra en `labelMaxLines` renglones y ninguna palabra se sale del ancho. */
+  /** Cada etiqueta entra en `labelMaxLines` renglones y ninguna palabra se sale de la columna. */
   labelsFit: boolean
+  /** Cada número entra en la media columna. */
+  valuesFit: boolean
 }
 
-/** Filas «+ DE / número / etiqueta» a partir de `top`, con el número a `size` y la etiqueta a `labelSize`. */
-function buildList(
-  rows: readonly YearListRow[],
+/** Celdas «+ DE / número / etiqueta» a partir de `top`, con el número a `size` y la etiqueta a `labelSize`. */
+function buildGrid(
+  cells: readonly YearListRow[],
   top: number,
   size: number,
   labelSize: number,
   measure: Measure,
-): ListBuild {
-  const li = YEAR_LAYOUT.list
+): GridBuild {
+  const g = YEAR_LAYOUT.grid
   const { x: left, width: columnWidth } = YEAR_LAYOUT.content
-  const right = left + columnWidth
-  const prefixSize = size * li.prefixRatio
-  const prefixFont = fontOf(li.prefixWeight, prefixSize, MONTSERRAT)
-  const valueFont = fontOf(li.valueWeight, size, MONTSERRAT)
-  const labelFont = fontOf(li.labelWeight, labelSize, MONTSERRAT)
-  const prefixes = rows.map((row) => row.prefix.toUpperCase())
-  const prefixWidth = Math.max(
-    ...prefixes.map((p) => measure(p, prefixFont, li.prefixLetterSpacingEm)),
-  )
-  const valueX = left + prefixWidth + li.prefixGapEm * size
-  const valueWidth = Math.max(
-    ...rows.map((row) => measure(row.value, valueFont, YEAR_LAYOUT.number.letterSpacingEm)),
-  )
-  const labelX = valueX + valueWidth + li.labelGap
-  const labelMax = right - labelX
-
+  const cellWidth = (columnWidth - g.columnGap * (g.columns - 1)) / g.columns
+  const valueFont = fontOf(g.valueWeight, size, MONTSERRAT)
+  const labelFont = fontOf(g.labelWeight, labelSize, MONTSERRAT)
+  const prefixHeight = g.prefixSize * YEAR_LAYOUT.lineNormal
   const numberHeight = size * YEAR_LAYOUT.number.lineHeight
-  const labelLineHeight = labelSize * li.labelLineHeight
-  let labelsFit = labelMax > 0
+  const labelLineHeight = labelSize * g.labelLineHeight
+
+  let labelsFit = true
+  let valuesFit = true
   const elements: YearElement[] = []
-  let cursor = top + li.marginTop
-  rows.forEach((row, index) => {
-    const label = row.label.toUpperCase()
-    const lines = wrapText(
-      label,
-      Math.max(labelMax, 1),
-      measure,
-      labelFont,
-      li.labelLetterSpacingEm,
+  let cursor = top + g.marginTop
+  for (let start = 0; start < cells.length; start += g.columns) {
+    const row = cells.slice(start, start + g.columns)
+    const wrapped = row.map((cell) =>
+      wrapText(cell.label.toUpperCase(), cellWidth, measure, labelFont, g.labelLetterSpacingEm),
     )
-    if (
-      lines.length > li.labelMaxLines ||
-      lines.some((line) => measure(line, labelFont, li.labelLetterSpacingEm) > labelMax)
-    ) {
-      labelsFit = false
-    }
-    const blockHeight = lines.length * labelLineHeight
-    const rowHeight = Math.max(numberHeight, blockHeight)
-    if (index > 0) {
-      elements.push({
-        kind: 'rule',
-        x: left,
-        y: cursor + li.rulePad,
-        width: columnWidth,
-        height: YEAR_LAYOUT.facts.ruleHeight,
-        color: YEAR_PALETTE.tan,
-      })
-      cursor += li.rulePad * 2 + YEAR_LAYOUT.facts.ruleHeight
-    }
-    const numberTop = cursor + (rowHeight - numberHeight) / 2
-    const baseline = baselineIn(numberTop, numberHeight, size)
-    elements.push(
-      makeText(
-        {
-          role: 'listPrefix',
-          text: prefixes[index] ?? '',
-          x: left,
-          y: baseline - li.prefixRaise * (size - prefixSize),
-          weight: li.prefixWeight,
-          size: prefixSize,
-          family: MONTSERRAT,
-          color: YEAR_PALETTE.accent,
-          letterSpacingEm: li.prefixLetterSpacingEm,
-        },
-        measure,
-      ),
-      makeText(
-        {
-          role: 'listValue',
-          text: row.value,
-          x: valueX,
-          y: baseline,
-          weight: li.valueWeight,
-          size,
-          family: MONTSERRAT,
-          color: YEAR_PALETTE.ink,
-          letterSpacingEm: YEAR_LAYOUT.number.letterSpacingEm,
-        },
-        measure,
-      ),
-    )
-    const blockTop = numberTop + (numberHeight - blockHeight) / 2
-    lines.forEach((line, lineIndex) => {
+    const rowLines = Math.max(...wrapped.map((lines) => lines.length))
+    const numberTop = cursor + prefixHeight + g.prefixGap
+    const labelTop = numberTop + numberHeight + g.labelGap
+    row.forEach((cell, col) => {
+      const x = left + col * (cellWidth + g.columnGap)
+      const lines = wrapped[col] ?? []
+      if (
+        lines.length > g.labelMaxLines ||
+        lines.some((line) => measure(line, labelFont, g.labelLetterSpacingEm) > cellWidth)
+      ) {
+        labelsFit = false
+      }
+      if (measure(cell.value, valueFont, YEAR_LAYOUT.number.letterSpacingEm) > cellWidth) {
+        valuesFit = false
+      }
       elements.push(
         makeText(
           {
-            role: 'listLabel',
-            text: line,
-            x: labelX,
-            y: baselineIn(blockTop + lineIndex * labelLineHeight, labelLineHeight, labelSize),
-            weight: li.labelWeight,
-            size: labelSize,
+            role: 'gridPrefix',
+            text: cell.prefix.toUpperCase(),
+            x,
+            y: baselineIn(cursor, prefixHeight, g.prefixSize),
+            weight: g.prefixWeight,
+            size: g.prefixSize,
             family: MONTSERRAT,
             color: YEAR_PALETTE.accent,
-            letterSpacingEm: li.labelLetterSpacingEm,
+            letterSpacingEm: g.prefixLetterSpacingEm,
+          },
+          measure,
+        ),
+        makeText(
+          {
+            role: 'gridValue',
+            text: cell.value,
+            x,
+            y: baselineIn(numberTop, numberHeight, size),
+            weight: g.valueWeight,
+            size,
+            family: MONTSERRAT,
+            color: YEAR_PALETTE.ink,
+            letterSpacingEm: YEAR_LAYOUT.number.letterSpacingEm,
           },
           measure,
         ),
       )
+      lines.forEach((line, lineIndex) => {
+        elements.push(
+          makeText(
+            {
+              role: 'gridLabel',
+              text: line,
+              x,
+              y: baselineIn(labelTop + lineIndex * labelLineHeight, labelLineHeight, labelSize),
+              weight: g.labelWeight,
+              size: labelSize,
+              family: MONTSERRAT,
+              color: YEAR_PALETTE.accent,
+              letterSpacingEm: g.labelLetterSpacingEm,
+            },
+            measure,
+          ),
+        )
+      })
     })
-    cursor += rowHeight
-  })
-  return { elements, bottom: cursor, labelsFit }
+    cursor = labelTop + rowLines * labelLineHeight + g.rowGap
+  }
+  return { elements, bottom: cursor - g.rowGap, labelsFit, valuesFit }
 }
 
 /**
- * Tarjeta de ejercicios: de 1 a 4 filas. Si una etiqueta no entra se achica el número (de a 6 px) y,
- * en último caso, la etiqueta; si el conjunto pisa la franja del código se achica el número.
+ * Tarjeta de ejercicios: de 1 a 4 celdas en dos columnas. Primero se achica la etiqueta si no entra
+ * en su media columna; después el número (de a 6 px) si no entra o si el conjunto pisa la franja.
  */
-function layoutList(
-  rows: readonly YearListRow[],
+function layoutGrid(
+  cells: readonly YearListRow[],
   top: number,
   measure: Measure,
 ): { elements: YearElement[]; bottom: number } {
-  const li = YEAR_LAYOUT.list
-  const count = Math.min(4, Math.max(1, rows.length)) as 1 | 2 | 3 | 4
-  let size: number = li.startSize[count]
-  let labelSize: number = li.labelSize
-  let built = buildList(rows, top, size, labelSize, measure)
-  while (!built.labelsFit && size > li.minSize) {
-    size = Math.max(li.minSize, size - li.step)
-    built = buildList(rows, top, size, labelSize, measure)
-  }
-  while (!built.labelsFit && labelSize > li.labelMinSize) {
+  const g = YEAR_LAYOUT.grid
+  const count = Math.min(4, Math.max(1, cells.length)) as 1 | 2 | 3 | 4
+  let size: number = g.startSize[count]
+  let labelSize: number = g.labelSize
+  let built = buildGrid(cells, top, size, labelSize, measure)
+  while (!built.labelsFit && labelSize > g.labelMinSize) {
     labelSize -= 1
-    built = buildList(rows, top, size, labelSize, measure)
+    built = buildGrid(cells, top, size, labelSize, measure)
   }
-  const limit = YEAR_LAYOUT.band.top - li.bottomClearance
-  while (built.bottom > limit && size > li.minSize) {
-    size = Math.max(li.minSize, size - li.step)
-    built = buildList(rows, top, size, labelSize, measure)
+  const limit = YEAR_LAYOUT.band.top - g.bottomClearance
+  while ((!built.valuesFit || built.bottom > limit) && size > g.minSize) {
+    size = Math.max(g.minSize, size - g.step)
+    built = buildGrid(cells, top, size, labelSize, measure)
   }
   return { elements: built.elements, bottom: built.bottom }
 }
