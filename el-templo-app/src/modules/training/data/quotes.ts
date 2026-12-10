@@ -1,6 +1,6 @@
 /**
- * Frases del día (fase 199, D-12): copia de las 10 frases ACTIVAS del TV
- * (`el-templo-admin/src/utils/pdf/quotes.ts` `QUOTES`, tanda vigente desde 2026-08).
+ * Frases del día (fase 199, D-12): copia de las frases ACTIVAS del TV
+ * (`el-templo-admin/src/utils/pdf/quotes.ts` `QUOTES`, tanda vigente desde 2026-12, once frases).
  * NO incluye `RETIRED_QUOTES`. Si cambian en el TV, copiar de nuevo (fuente única
  * vía API diferida).
  *
@@ -50,27 +50,6 @@ export const SESSION_QUOTES: SessionQuote[] = [
     author: 'Virgilio.',
   },
   {
-    segments: [
-      { text: '\u201CQUIEN MUEVE UNA MONTAÑA ' },
-      { text: 'COMIENZA MOVIENDO PEQUEÑAS PIEDRAS.\u201D', gold: true },
-    ],
-    author: 'Confucio.',
-  },
-  {
-    segments: [
-      { text: '\u201CLA CREATIVIDAD REQUIERE TENER EL VALOR ' },
-      { text: 'DE DESPRENDERSE DE LAS CERTEZAS.\u201D', gold: true },
-    ],
-    author: 'Erich Fromm.',
-  },
-  {
-    segments: [
-      { text: '\u201CHASTA QUE LO INCONSCIENTE SE HAGA CONSCIENTE, ' },
-      { text: 'DIRIGIRÁ TU VIDA Y LO LLAMARÁS DESTINO.\u201D', gold: true },
-    ],
-    author: 'Carl Jung.',
-  },
-  {
     segments: [{ text: '\u201C¿ME ATREVO A ' }, { text: 'ALTERAR EL UNIVERSO?\u201D', gold: true }],
     author: 'T. S. Eliot.',
   },
@@ -80,20 +59,6 @@ export const SESSION_QUOTES: SessionQuote[] = [
       { text: 'FALLA MEJOR.\u201D', gold: true },
     ],
     author: 'Samuel Beckett.',
-  },
-  {
-    segments: [
-      { text: '\u201CES EL CUERPO EL QUE SEÑALA Y ' },
-      { text: 'EL CUERPO EL QUE COMPRENDE.\u201D', gold: true },
-    ],
-    author: 'Maurice Merleau-Ponty.',
-  },
-  {
-    segments: [
-      { text: '\u201CMI PROPÓSITO ERA BUSCAR ' },
-      { text: 'UN LENGUAJE DEL CUERPO.\u201D', gold: true },
-    ],
-    author: 'Yukio Mishima.',
   },
   {
     segments: [
@@ -108,6 +73,48 @@ export const SESSION_QUOTES: SessionQuote[] = [
       { text: 'QUIEN SE VENCE A SÍ MISMO ES PODEROSO.\u201D', gold: true },
     ],
     author: 'Lao-Tsé.',
+  },
+  {
+    segments: [
+      { text: '\u201CHAY MÁS RAZÓN EN TU CUERPO ' },
+      { text: 'QUE EN TU MEJOR SABIDURÍA.\u201D', gold: true },
+    ],
+    author: 'Friedrich Nietzsche.',
+  },
+  {
+    segments: [
+      { text: '\u201CDELANTE DE LA EXCELENCIA, ' },
+      { text: 'LOS DIOSES PUSIERON EL SUDOR.\u201D', gold: true },
+    ],
+    author: 'Hesíodo.',
+  },
+  {
+    segments: [
+      { text: '\u201CEL FUEGO PRUEBA EL ORO; ' },
+      { text: 'LA ADVERSIDAD, A LOS FUERTES.\u201D', gold: true },
+    ],
+    author: 'Séneca.',
+  },
+  {
+    segments: [
+      { text: '\u201CMIL DÍAS DE PRÁCTICA PARA FORJAR, ' },
+      { text: 'DIEZ MIL PARA PULIR.\u201D', gold: true },
+    ],
+    author: 'Miyamoto Musashi.',
+  },
+  {
+    segments: [
+      { text: '\u201CQUE ALGO SEA DIFÍCIL ' },
+      { text: 'DEBE SER UNA RAZÓN MÁS PARA HACERLO.\u201D', gold: true },
+    ],
+    author: 'Rainer Maria Rilke.',
+  },
+  {
+    segments: [
+      { text: '\u201CCUANTO MÁS DÉBIL ES EL CUERPO, MÁS MANDA; ' },
+      { text: 'CUANTO MÁS FUERTE, MÁS OBEDECE.\u201D', gold: true },
+    ],
+    author: 'Jean-Jacques Rousseau.',
   },
 ]
 

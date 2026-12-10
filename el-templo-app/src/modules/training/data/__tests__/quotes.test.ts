@@ -11,9 +11,9 @@ import {
 } from '../quotes'
 
 describe('tanda de frases (copia de las activas del TV)', () => {
-  it('tiene 10 frases en ambos formatos', () => {
-    expect(SESSION_QUOTES).toHaveLength(10)
-    expect(QUOTES).toHaveLength(10)
+  it('tiene 11 frases en ambos formatos', () => {
+    expect(SESSION_QUOTES).toHaveLength(11)
+    expect(QUOTES).toHaveLength(11)
   })
 
   it('cada frase adaptada tiene texto y autor', () => {
@@ -35,6 +35,11 @@ describe('tanda de frases (copia de las activas del TV)', () => {
     const all = SESSION_QUOTES.map((s) => s.segments.map((seg) => seg.text).join('')).join('|')
     expect(all).not.toContain('LAS CADENAS DE LA DISCIPLINA')
     expect(all).not.toContain('VENI, VIDI, VICI')
+    // Retiradas en 2026-12
+    expect(all).not.toContain('QUIEN MUEVE UNA MONTAÑA')
+    expect(all).not.toContain('UN LENGUAJE DEL CUERPO')
+    // Entraron en 2026-12
+    expect(all).toContain('LOS DIOSES PUSIERON EL SUDOR.')
     expect(all).toContain('LA FORTUNA FAVORECE A LOS AUDACES.')
   })
 })
@@ -74,7 +79,7 @@ describe('autor sin punto final (UAT D9)', () => {
 
   it('quoteOfTheDay conserva el texto literal y solo cambia el autor', () => {
     const q = quoteOfTheDay('1970-01-01')
-    const literal = SESSION_QUOTES[rotationIndex(0, 10)]!
+    const literal = SESSION_QUOTES[rotationIndex(0, SESSION_QUOTES.length)]!
     expect(q.segments).toEqual(literal.segments)
     expect(q.author).toBe(displayAuthor(literal.author))
   })
@@ -159,19 +164,19 @@ describe('quoteOfTheDay', () => {
     expect(quoteOfTheDay('2026-10-15')).not.toBe(quoteOfTheDay('2026-10-16'))
   })
 
-  it('en 10 días seguidos pasan las 10 frases (permutación)', () => {
+  it('en 11 días seguidos pasan las 11 frases (permutación)', () => {
     const seen = new Set<unknown>()
-    for (let d = 1; d <= 10; d++) seen.add(quoteOfTheDay(`2026-11-${String(d).padStart(2, '0')}`))
-    expect(seen.size).toBe(10)
+    for (let d = 1; d <= 11; d++) seen.add(quoteOfTheDay(`2026-11-${String(d).padStart(2, '0')}`))
+    expect(seen.size).toBe(11)
   })
 
   it('cruza cambio de mes y año sin saltos (paso = días desde 1970)', () => {
     // 1970-01-01 es el paso 0
     expect(quoteOfTheDay('1970-01-01').segments).toBe(
-      SESSION_QUOTES[rotationIndex(0, 10)]!.segments,
+      SESSION_QUOTES[rotationIndex(0, SESSION_QUOTES.length)]!.segments,
     )
     expect(quoteOfTheDay('1970-01-02').segments).toBe(
-      SESSION_QUOTES[rotationIndex(1, 10)]!.segments,
+      SESSION_QUOTES[rotationIndex(1, SESSION_QUOTES.length)]!.segments,
     )
     expect(quoteOfTheDay('2026-12-31')).not.toBe(quoteOfTheDay('2027-01-01'))
   })
