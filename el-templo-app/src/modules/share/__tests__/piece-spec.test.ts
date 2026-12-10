@@ -58,6 +58,42 @@ describe('buildPieceSpec', () => {
     expect(spec.invite.accesses).toBe(3)
   })
 
+  it('invitación con el código oculto: el número grande dice 1 sesión, no 3 (D-20)', () => {
+    const invitation = piece({
+      key: { kind: 'invite', ref: 0 },
+      content: {
+        kicker: 'TE INVITO A EL TEMPLO',
+        hero: { value: '3', unit: 'sesiones\ngratis\nde prueba' },
+        routes: [],
+        messageLead: 'Mirá',
+      },
+      compact: true,
+    })
+    const spec = buildPieceSpec(invitation, context(), false)
+    expect(spec.content.hero).toEqual({ value: '1', unit: 'sesión\ngratis\nde prueba' })
+    expect(spec.content.kicker).toBe('TE INVITO A EL TEMPLO')
+  })
+
+  it('invitación con el código visible: el número grande sigue siendo el de la configuración', () => {
+    const invitation = piece({
+      key: { kind: 'invite', ref: 0 },
+      content: {
+        kicker: 'TE INVITO A EL TEMPLO',
+        hero: { value: '3', unit: 'sesiones\ngratis\nde prueba' },
+        routes: [],
+        messageLead: 'Mirá',
+      },
+      compact: true,
+    })
+    const spec = buildPieceSpec(invitation, context(), true)
+    expect(spec.content.hero).toEqual({ value: '3', unit: 'sesiones\ngratis\nde prueba' })
+  })
+
+  it('otras piezas con el código oculto no tocan su número grande', () => {
+    const spec = buildPieceSpec(piece(), context(), false)
+    expect(spec.content.hero).toEqual({ value: '12', unit: 'sesiones' })
+  })
+
   it('con un contexto sin cuenta deja invite.handle en null', () => {
     const spec = buildPieceSpec(piece(), context({ instagramHandle: null }), true)
     expect(spec.invite.handle).toBeNull()

@@ -63,14 +63,40 @@ describe('inviteLineSegments', () => {
     expect(joined({ handle: null, compact: true })).toBe('Usá el código FRAN-7K2Q en la app')
   })
 
-  it('sin código y con cuenta: Escribile a @cuenta', () => {
+  it('sin código y con cuenta: Escribí a @cuenta + 1 sesión gratis de prueba (D-20)', () => {
     expect(joined({ code: null })).toBe(
-      'Escribile a @eltemplomdp para tener 3 sesiones gratis de prueba',
+      'Escribí a @eltemplomdp para tener 1 sesión gratis de prueba',
     )
   })
 
+  it('sin código el 1 es fijo: no depende de los accesos de la configuración (D-20)', () => {
+    for (const accesses of [3, 5, 1, null]) {
+      expect(joined({ code: null, accesses })).toBe(
+        'Escribí a @eltemplomdp para tener 1 sesión gratis de prueba',
+      )
+    }
+  })
+
   it('sin código y con cuenta, compactado: vení a probar', () => {
-    expect(joined({ code: null, compact: true })).toBe('Escribile a @eltemplomdp y vení a probar')
+    expect(joined({ code: null, compact: true })).toBe('Escribí a @eltemplomdp y vení a probar')
+  })
+
+  it('sin código solo la cuenta es tramo destacado', () => {
+    const strong = inviteLineSegments(invite({ code: null }))
+      .filter((s) => s.strong)
+      .map((s) => s.text)
+    expect(strong).toEqual([`@${HANDLE}`])
+  })
+
+  it('ninguna variante dice "Escribile"', () => {
+    for (const v of [{}, { compact: true }, { code: null }, { code: null, compact: true }]) {
+      expect(joined(v)).not.toContain('Escribile')
+    }
+  })
+
+  it('con código no cambia nada: sigue el número de la configuración (no regresión)', () => {
+    expect(joined({ accesses: 3 })).toContain('para tener 3 sesiones gratis de prueba')
+    expect(joined({ accesses: 1 })).toContain('para tener 1 sesión gratis de prueba')
   })
 
   it('sin código y sin cuenta no hay línea', () => {
