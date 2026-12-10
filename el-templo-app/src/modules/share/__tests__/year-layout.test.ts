@@ -5,7 +5,7 @@ import type { PieceInvite } from '../types'
 import { YEAR_LAYOUT, YEAR_PALETTE, layoutYearCard, yearFontSpecs } from '../year-layout'
 import type { YearElement, YearTextElement } from '../year-layout'
 import { welcomeCardSpec, yearCardSpec } from '../year-copy'
-import type { YearCard, YearCardSpec } from '../year-types'
+import type { YearCard, YearCardSpec, YearListRow } from '../year-types'
 
 /**
  * Medida falsa y determinista, con anchos por tipo de carácter parecidos a los de Montserrat
@@ -494,6 +494,238 @@ describe('layoutYearCard: la bienvenida', () => {
       expect(t.y).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
       expect(t.y).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
     }
+  })
+})
+
+describe('lista de ejercicios (D-31)', () => {
+  const ROWS = {
+    dominadas: { prefix: '+ de', value: '200', label: 'dominadas' },
+    vertical: { prefix: '+ de', value: '120', label: 'minutos de vertical' },
+    plancha: { prefix: '+ de', value: '120', label: 'minutos de plancha' },
+    sentadillas: { prefix: '+ de', value: '5000', label: 'sentadillas' },
+  }
+  const listSpec = (rows: YearListRow[], title = 'Lo que entrené'): YearCardSpec => ({
+    ref: 20264,
+    n: 4,
+    kicker: 'MI 2026 EN EL TEMPLO',
+    title,
+    hero: null,
+    facts: [],
+    list: rows,
+  })
+  const ALL_ROWS = [ROWS.sentadillas, ROWS.vertical, ROWS.plancha, ROWS.sentadillas]
+  const rowsOf = (n: number): YearListRow[] => ALL_ROWS.slice(0, n)
+  const byRole = (elements: YearElement[], role: YearTextElement['role']): YearTextElement[] =>
+    texts(elements).filter((t) => t.role === role)
+
+  it('de 1 a 4 filas: todo dentro de 72..1008, línea base entre 250 y 1580 y fin antes de la franja', () => {
+    for (const count of [1, 2, 3, 4]) {
+      const layout = layoutYearCard(listSpec(rowsOf(count)), INVITE, measure)
+      expectInsideColumn(layout.elements)
+      for (const t of texts(layout.elements)) {
+        expect(t.y, `${count}: ${t.text}`).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
+        expect(t.y, `${count}: ${t.text}`).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+      }
+      expect(layout.contentBottom, String(count)).toBeLessThanOrEqual(
+        YEAR_LAYOUT.band.top - YEAR_LAYOUT.list.bottomClearance,
+      )
+      expect(byRole(layout.elements, 'listValue')).toHaveLength(count)
+    }
+  })
+
+  it('con 4 filas y los valores y etiquetas más largos entra con 1 o 2 renglones por etiqueta', () => {
+    const layout = layoutYearCard(listSpec(rowsOf(4)), INVITE, measure)
+    expectInsideColumn(layout.elements)
+    const values = byRole(layout.elements, 'listValue')
+    expect(values.map((v) => v.text)).toEqual(['5000', '120', '120', '5000'])
+    const labels = byRole(layout.elements, 'listLabel')
+    const joined = labels.map((l) => l.text).join(' ')
+    for (const word of ['SENTADILLAS', 'MINUTOS', 'VERTICAL', 'PLANCHA'])
+      expect(joined).toContain(word)
+    // 4 filas: cada fila tiene 1 o 2 renglones de etiqueta (entre 4 y 8 en total).
+    expect(labels.length).toBeGreaterThanOrEqual(4)
+    expect(labels.length).toBeLessThanOrEqual(8)
+    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+  })
+
+  it('las filas bajan en orden y comparten columnas de números y de etiquetas', () => {
+    const { elements } = layoutYearCard(listSpec(rowsOf(4)), INVITE, measure)
+    const values = byRole(elements, 'listValue')
+    for (let i = 1; i < values.length; i += 1) {
+      expect(values[i]?.y ?? 0).toBeGreaterThan(values[i - 1]?.y ?? 0)
+    }
+    expect(new Set(values.map((v) => v.x)).size).toBe(1)
+    const labels = byRole(elements, 'listLabel')
+    expect(new Set(labels.map((l) => l.x)).size).toBe(1)
+    const numbersRight = Math.max(...values.map((v) => v.x + v.width))
+    expect(labels[0]?.x ?? 0).toBeGreaterThan(numbersRight)
+  })
+
+  it('la etiqueta va en mayúsculas y en acento, el número en tinta y «+ DE» chico en acento', () => {
+    const { elements } = layoutYearCard(listSpec(rowsOf(2)), INVITE, measure)
+    for (const l of byRole(elements, 'listLabel')) {
+      expect(l.text).toBe(l.text.toUpperCase())
+      expect(l.color).toBe(YEAR_PALETTE.accent)
+    }
+    const values = byRole(elements, 'listValue')
+    for (const v of values) expect(v.color).toBe(YEAR_PALETTE.ink)
+    const prefixes = byRole(elements, 'listPrefix')
+    expect(prefixes).toHaveLength(2)
+    prefixes.forEach((p, i) => {
+      expect(p.text).toBe('+ DE')
+      expect(p.color).toBe(YEAR_PALETTE.accent)
+      expect(p.size).toBeLessThan(values[i]?.size ?? 0)
+      // La cima del prefijo se alinea con la del número: su línea base queda más arriba.
+      expect(p.y).toBeLessThan(values[i]?.y ?? 0)
+    })
+  })
+
+  it('con 2 filas el número es más grande que con 4', () => {
+    const size = (n: number): number =>
+      byRole(layoutYearCard(listSpec(rowsOf(n)), INVITE, measure).elements, 'listValue')[0]?.size ??
+      0
+    expect(size(2)).toBeGreaterThan(size(4))
+    expect(size(1)).toBeGreaterThanOrEqual(size(2))
+  })
+
+  it('no tiene número grande, unidad ni datos, y su título usa 72 (no los 111 de la bienvenida)', () => {
+    const { elements } = layoutYearCard(listSpec(rowsOf(3)), INVITE, measure)
+    const roles = new Set(texts(elements).map((t) => t.role))
+    for (const role of ['hero', 'unit', 'factValue', 'heroLead'] as const) {
+      expect(roles.has(role), role).toBe(false)
+    }
+    const titles = byRole(elements, 'title')
+    expect(titles.length).toBeGreaterThanOrEqual(1)
+    for (const t of titles) expect(t.size).toBe(72)
+  })
+
+  it('hay una raya tan entre filas y ninguna antes de la primera', () => {
+    for (const count of [1, 2, 3, 4]) {
+      const { elements } = layoutYearCard(listSpec(rowsOf(count)), INVITE, measure)
+      const rules = elements.filter((e) => e.kind === 'rule')
+      expect(rules, String(count)).toHaveLength(count - 1)
+      for (const rule of rules) expect(rule).toMatchObject({ color: YEAR_PALETTE.tan, height: 4.5 })
+      const firstValue = byRole(elements, 'listValue')[0]?.y ?? 0
+      for (const rule of rules) {
+        if (rule.kind === 'rule') expect(rule.y).toBeGreaterThan(firstValue)
+      }
+    }
+  })
+
+  it('con el título partido en dos renglones y 4 filas igual termina antes de la franja', () => {
+    const title = 'Todo lo que entrené durante este año larguísimo en El Templo'
+    const layout = layoutYearCard(listSpec(rowsOf(4), title), INVITE, measure)
+    expect(byRole(layout.elements, 'title').length).toBeGreaterThanOrEqual(2)
+    expect(layout.contentBottom).toBeLessThanOrEqual(
+      YEAR_LAYOUT.band.top - YEAR_LAYOUT.list.bottomClearance,
+    )
+    expectInsideColumn(layout.elements)
+    const alone = byRole(layoutYearCard(listSpec(rowsOf(4)), INVITE, measure).elements, 'listValue')
+    const squeezed = byRole(layout.elements, 'listValue')
+    expect(squeezed[0]?.size ?? 0).toBeLessThan(alone[0]?.size ?? 0)
+  })
+
+  it('una etiqueta que no entra achica el número y luego la etiqueta, pero nunca se sale', () => {
+    const rows = [
+      { prefix: '+ de', value: '5000', label: 'anillaspararealizarmovimientos' },
+      ROWS.dominadas,
+    ]
+    const { elements } = layoutYearCard(listSpec(rows), INVITE, measure)
+    const labels = byRole(elements, 'listLabel')
+    expect(labels.length).toBeGreaterThanOrEqual(2)
+    for (const l of labels) expect(l.size).toBeGreaterThanOrEqual(YEAR_LAYOUT.list.labelMinSize)
+    const first = byRole(elements, 'listValue')[0]
+    expect(first?.size ?? 0).toBeLessThan(YEAR_LAYOUT.list.startSize[2])
+  })
+
+  it('una tarjeta en lista no se confunde con la bienvenida', () => {
+    const list = layoutYearCard(listSpec(rowsOf(2)), INVITE, measure)
+    const titles = byRole(list.elements, 'title')
+    for (const t of titles) expect(t.size).not.toBe(YEAR_LAYOUT.welcomeTitle.size)
+    expect(byRole(list.elements, 'listValue').length).toBeGreaterThan(0)
+  })
+})
+
+describe('tarjeta del porcentaje (D-30)', () => {
+  const percentSpec = (name: string | null, percent = 50, all: number | null = null) =>
+    specOf({
+      n: 3,
+      ref: 20263,
+      branch: name === null ? null : { percent, name },
+      all,
+    })
+  const unitLines = (elements: YearElement[]): YearTextElement[] =>
+    texts(elements).filter((t) => t.role === 'unit')
+
+  it('se lee «ESTOY DENTRO DEL» arriba, el número y la unidad abajo', () => {
+    const { elements } = layoutYearCard(percentSpec('Juan B. Justo'), INVITE, measure)
+    const lead = texts(elements).find((t) => t.role === 'heroLead')
+    const hero = heroText(elements)
+    expect(lead?.text).toBe('ESTOY DENTRO DEL')
+    expect(lead?.color).toBe(YEAR_PALETTE.accent)
+    expect(lead?.size ?? 0).toBeGreaterThanOrEqual(YEAR_LAYOUT.unit.wrapMinSize)
+    expect(lead?.y ?? 0).toBeLessThan(hero.y - hero.size * 0.8 + 1)
+    expect(hero.text).toBe('50%')
+    expect(hero.size).toBe(336)
+    expect(unitLines(elements)[0]?.y ?? 0).toBeGreaterThan(hero.y)
+    expectInsideColumn(elements)
+  })
+
+  it('la unidad larga se parte en hasta 2 renglones de >= 33 px dentro de 936', () => {
+    const cases = ['Juan B. Justo', 'Constitución', 'Av. Libertad y San Lorenzo del Sur']
+    for (const name of cases) {
+      const { elements } = layoutYearCard(percentSpec(name), INVITE, measure)
+      const unit = unitLines(elements)
+      expect(unit.length, name).toBeGreaterThanOrEqual(1)
+      expect(unit.length, name).toBeLessThanOrEqual(2)
+      for (const line of unit) {
+        expect(line.size, name).toBeGreaterThanOrEqual(33)
+        expect(line.width, name).toBeLessThanOrEqual(WIDTH)
+      }
+      expect(unit.map((u) => u.text).join(' '), name).toBe(
+        `QUE MÁS ENTRENÓ EN ${name.toUpperCase()}`,
+      )
+    }
+  })
+
+  it('«todas las sedes» y una calle larga salen en 2 renglones sin bajar de 33', () => {
+    const all = layoutYearCard(percentSpec(null, 0, 25), INVITE, measure).elements
+    const long = layoutYearCard(percentSpec('Juan B. Justo y Av. Constitución'), INVITE, measure)
+    for (const elements of [all, long.elements]) {
+      const unit = unitLines(elements)
+      expect(unit).toHaveLength(2)
+      for (const line of unit) {
+        expect(line.size).toBeGreaterThanOrEqual(33)
+        expect(line.width).toBeLessThanOrEqual(WIDTH)
+      }
+    }
+  })
+
+  it('con el dato «2% / DE TODAS LAS SEDES» termina antes de la franja y entra en 936', () => {
+    for (const name of ['Juan B. Justo', 'Constitución', 'Moreno']) {
+      const spec = percentSpec(name, 2, 2)
+      expect(spec.facts).toHaveLength(1)
+      const layout = layoutYearCard(spec, INVITE, measure)
+      expect(layout.contentBottom, name).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+      expectInsideColumn(layout.elements)
+      for (const t of texts(layout.elements)) {
+        expect(t.y, `${name}: ${t.text}`).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
+        expect(t.y, `${name}: ${t.text}`).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+      }
+    }
+  })
+
+  it('sin dato, el número queda a 336; con unidad corta nunca baja de 33', () => {
+    const { elements } = layoutYearCard(percentSpec('Moreno'), INVITE, measure)
+    expect(heroText(elements).size).toBe(336)
+    for (const line of unitLines(elements)) expect(line.size).toBeGreaterThanOrEqual(33)
+  })
+
+  it('una unidad de otra tarjeta que entra en un renglón sigue igual (39 px, un renglón)', () => {
+    const { elements } = layoutYearCard(card1(36), INVITE, measure)
+    expect(unitLines(elements)).toHaveLength(1)
+    expect(unitLines(elements)[0]?.size).toBe(39)
+    expect(texts(elements).some((t) => t.role === 'heroLead')).toBe(false)
   })
 })
 
