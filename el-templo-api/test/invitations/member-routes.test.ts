@@ -823,4 +823,88 @@ describe("Fase 194 D-06 — rutas de invitaciones del socio (app)", () => {
       );
     });
   });
+
+  describe("Fase 224 — activate con pieza por HTTP", () => {
+    async function activateWith(extra: Record<string, unknown>) {
+      const inviter = await createInviterWithCode(ctx);
+      const invitee = await createInvitee();
+      const res = await post(
+        ACTIVATE,
+        activateBody(inviter.code, extra),
+        invitee.token,
+      );
+      return { res, rows: await invitationRows() };
+    }
+
+    it("pieza válida (invite, 0): 201 y la fila guarda invite/0", async () => {
+      const { res, rows } = await activateWith({
+        pieceKind: "invite",
+        pieceRef: 0,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].pieceKind).toBe("invite");
+      expect(rows[0].pieceRef).toBe(0);
+    });
+
+    it("tipo de pieza desconocido: 201 y NULL en las dos columnas", async () => {
+      const { res, rows } = await activateWith({
+        pieceKind: "foo",
+        pieceRef: 5,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].pieceKind).toBeNull();
+      expect(rows[0].pieceRef).toBeNull();
+    });
+
+    it("referencia negativa: 201 y NULL en las dos columnas", async () => {
+      const { res, rows } = await activateWith({
+        pieceKind: "week",
+        pieceRef: -3,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].pieceKind).toBeNull();
+      expect(rows[0].pieceRef).toBeNull();
+    });
+
+    it("body sin los campos de pieza (app vieja): 201 igual que antes", async () => {
+      const { res, rows } = await activateWith({});
+      expect(res.statusCode, res.body).toBe(201);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].pieceKind).toBeNull();
+      expect(rows[0].pieceRef).toBeNull();
+    });
+
+    it("clave desconocida sigue dando 400 y no crea invitación", async () => {
+      const { res, rows } = await activateWith({ pieza: "x" });
+      expect(res.statusCode).toBe(400);
+      expect(rows).toHaveLength(0);
+    });
+
+    it("cupo agotado: 409 con el texto de la constante para el invitado", async () => {
+      await setInvitationSettings(app.db, ctx.tenant, { monthlyQuota: 1 });
+      const inviter = await createInviterWithCode(ctx);
+      const primero = await createInvitee();
+      const segundo = await createInvitee();
+      const ok = await post(
+        ACTIVATE,
+        activateBody(inviter.code, { pieceKind: "invite", pieceRef: 0 }),
+        primero.token,
+      );
+      expect(ok.statusCode, ok.body).toBe(201);
+
+      const res = await post(
+        ACTIVATE,
+        activateBody(inviter.code, { pieceKind: "invite", pieceRef: 0 }),
+        segundo.token,
+      );
+
+      expect(res.statusCode).toBe(409);
+      const out = JSON.parse(res.body) as { reason: string; message: string };
+      expect(out.reason).toBe("inviter_quota_exhausted");
+      expect(out.message).toBe(INVITEE_MESSAGES.inviter_quota_exhausted);
+    });
+  });
 });

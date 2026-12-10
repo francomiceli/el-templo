@@ -1031,4 +1031,56 @@ describe("Fase 194 D-06 — activación de invitaciones", () => {
     expect((await readSub(retry.subscriptionId)).status).toBe("active");
     expect((await readUser(invitee.id)).status).toBe("prueba");
   });
+
+  // ─── Fase 224 D-03: pieza que trajo al invitado ────────────────────────
+
+  describe("Fase 224 D-03 — pieza que trajo al invitado", () => {
+    it("con pieza: la invitación guarda pieceKind y pieceRef", async () => {
+      const inviter = await createInviterWithCode(ctx);
+      const invitee = await createMemberInVirtualBranch(ctx);
+
+      const result = await service.activate(ctx.tenant, {
+        channel: "self_service",
+        code: inviter.code,
+        invitedUserId: invitee.id,
+        branchId: arBranch.id,
+        phone: uniquePhone10(),
+        createdBy: null,
+        piece: { pieceKind: "week", pieceRef: 20261207 },
+      });
+
+      const invitation = await readInvitation(result.invitationId);
+      expect(invitation.pieceKind).toBe("week");
+      expect(invitation.pieceRef).toBe(20261207);
+    });
+
+    it("sin pieza: pieceKind y pieceRef quedan en NULL", async () => {
+      const inviter = await createInviterWithCode(ctx);
+      const invitee = await createMemberInVirtualBranch(ctx);
+
+      const result = await activateSelfService(inviter, invitee, arBranch.id);
+
+      const invitation = await readInvitation(result.invitationId);
+      expect(invitation.pieceKind).toBeNull();
+      expect(invitation.pieceRef).toBeNull();
+    });
+
+    it("canal asistido sin pieza: NULL en las dos columnas", async () => {
+      const inviter = await createInviterWithCode(ctx);
+      const invitee = await createMemberInVirtualBranch(ctx);
+
+      const result = await service.activate(ctx.tenant, {
+        channel: "assisted",
+        inviterId: inviter.id,
+        invitedUserId: invitee.id,
+        branchId: arBranch.id,
+        phone: uniquePhone10(),
+        createdBy: adminId,
+      });
+
+      const invitation = await readInvitation(result.invitationId);
+      expect(invitation.pieceKind).toBeNull();
+      expect(invitation.pieceRef).toBeNull();
+    });
+  });
 });
