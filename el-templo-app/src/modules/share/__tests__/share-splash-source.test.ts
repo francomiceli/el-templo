@@ -125,4 +125,79 @@ describe('SharePieceSplash.vue (fuente)', () => {
     expect(TEMPLATE).not.toMatch(/\bclase/i)
     expect(SOURCE).not.toMatch(/console\./)
   })
+
+  // Fase 225, plan 10 (D-25, D-27): el aviso del resumen del año.
+  describe('rama year (225)', () => {
+    const prepare = between('async function prepare', 'watch(')
+    const yearBranch = prepare.slice(
+      prepare.indexOf("if (piece.kind === 'year')"),
+      prepare.indexOf('} else {'),
+    )
+    const elseBranch = prepare.slice(prepare.indexOf('} else {'), prepare.indexOf('show.value = true'))
+
+    it('ramifica por kind === year en prepare, antes de armar cualquier imagen', () => {
+      expect(prepare).toContain("piece.kind === 'year'")
+      expect(prepare.indexOf("piece.kind === 'year'")).toBeLessThan(prepare.indexOf('buildImage('))
+    })
+
+    it('en la rama year no compone imagen ni pide el contexto de compartir', () => {
+      expect(yearBranch.length).toBeGreaterThan(0)
+      expect(yearBranch).toContain('loadYearCardCount()')
+      expect(yearBranch).not.toContain('buildImage')
+      expect(yearBranch).not.toContain('composePiece')
+      expect(yearBranch).not.toContain('createObjectURL')
+      // La imagen sigue saliendo del generador único para las demás piezas.
+      expect(elseBranch).toContain('buildImage(piece)')
+      expect(elseBranch).toContain('URL.createObjectURL')
+    })
+
+    it('el contenido mínimo del servidor no se dibuja: solo se cuentan las tarjetas del resumen', () => {
+      const load = between('async function loadYearCardCount', 'async function prepare')
+      expect(load).toContain('fetchYearSummary()')
+      expect(load).toContain('yearCardSpecs(')
+      expect(load).toContain("summary.entry !== 'presentation'")
+      expect(load).not.toContain('composePiece')
+      expect(load).not.toContain('piece.content')
+    })
+
+    it('si el resumen no se puede preparar, la pieza se omite como cualquier otra', () => {
+      expect(prepare).toContain('omit(key, err)')
+      // Mismo tope de espera para las dos ramas.
+      expect(prepare.match(/withTimeout\(/g) ?? []).toHaveLength(2)
+    })
+
+    it('muestra la presentación de la 225 con el componente compartido y textos de YEAR_SCREEN_COPY', () => {
+      expect(TEMPLATE).toContain('<YearIntroScreen')
+      expect(TEMPLATE).toContain('variant="presentation"')
+      expect(TEMPLATE).toContain('v-if="isYear"')
+      expect(SOURCE).toContain("from 'src/modules/share/components/YearIntroScreen.vue'")
+      // Los textos de la presentación no se escriben acá: los pone YearIntroScreen desde el copy.
+      expect(TEMPLATE + SCRIPT).not.toContain('Ver mi 2026')
+      expect(TEMPLATE + SCRIPT).not.toContain('TU 2026 EN EL TEMPLO')
+      const intro = read('../components/YearIntroScreen.vue')
+      expect(intro).toContain('YEAR_SCREEN_COPY')
+    })
+
+    it('«Ver mi 2026» cierra el aviso y lleva a /mi-2026 con paso=1', () => {
+      expect(TEMPLATE).toContain('@primary="onOpenYear"')
+      const open = between('function onOpenYear', 'function onDismiss')
+      expect(open).toContain('show.value = false')
+      expect(open).toContain("name: 'mi-2026'")
+      expect(open).toContain("paso: '1'")
+      expect(open).not.toContain('pieceStore.open')
+      expect(open).not.toContain('markPresented')
+    })
+
+    it('la «×» descarta igual que «Ahora no» y la presentada se manda una sola vez', () => {
+      expect(TEMPLATE).toContain('data-testid="splash-year-dismiss"')
+      expect(TEMPLATE).toMatch(/data-testid="splash-year-dismiss"[^>]*@click="onDismiss"/)
+      expect(TEMPLATE).toContain('SHARE_COPY.close')
+      expect(SCRIPT.match(/void sendPresented\(/g) ?? []).toHaveLength(1)
+    })
+
+    it('respeta las áreas seguras sin sumarlas dos veces', () => {
+      // El componente compartido ya las suma: el contenedor del aviso de año no.
+      expect(SOURCE).toMatch(/&--year \{[^}]*padding: 0;/)
+    })
+  })
 })

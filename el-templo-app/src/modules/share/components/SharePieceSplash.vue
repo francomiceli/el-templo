@@ -2,7 +2,28 @@
   <!-- Fase 223 (D-09): pieza lista para compartir, a pantalla completa. Salteable: "Ahora no" o el
        botón atrás la cierran, y ya no vuelve porque quedó presentada. -->
   <q-dialog v-model="show" maximized transition-show="fade" transition-hide="fade" @hide="onHide">
-    <div class="splash" data-testid="share-splash">
+    <!-- Fase 225 (D-25): el aviso del resumen del año no es una imagen para compartir: muestra la
+         presentación y lleva a la pantalla de las tarjetas. -->
+    <div v-if="isYear" class="splash splash--year" data-testid="share-splash-year">
+      <YearIntroScreen
+        variant="presentation"
+        :steps="cardCount + 2"
+        :current="0"
+        :card-count="cardCount"
+        @primary="onOpenYear"
+      />
+      <button
+        class="splash__x"
+        type="button"
+        :aria-label="SHARE_COPY.close"
+        data-testid="splash-year-dismiss"
+        @click="onDismiss"
+      >
+        <q-icon name="close" size="24px" />
+      </button>
+    </div>
+
+    <div v-else class="splash" data-testid="share-splash">
       <div class="splash__stage">
         <div class="splash__frame">
           <img v-if="imageUrl" class="splash__img" :src="imageUrl" :alt="SHARE_COPY.pieceAlt" />
@@ -45,6 +66,9 @@ import { fetchShareContext } from 'src/modules/share/share-api'
 import { sendPresented, withTimeout } from 'src/modules/share/present-piece'
 import { SHARE_COPY } from 'src/modules/share/share-copy'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'
+import { fetchYearSummary } from 'src/modules/share/year-api'
+import { yearCardSpecs } from 'src/modules/share/year-copy'
 import type { PieceKey, SplashPiece } from 'src/modules/share/types'
 
 // Fase 223 (plan 14, D-09, D-10): la pieza lista que el servidor ofrece al abrir la app. El servidor
@@ -55,6 +79,9 @@ import type { PieceKey, SplashPiece } from 'src/modules/share/types'
 //   nada y se manda igual, para que una pieza rota no se repita en cada apertura.
 // - Al cerrar con "Ahora no" el pop-up queda marcado en el store: así el pop-up de dirección (que
 //   espera a que "no haya salido ninguno") no se encadena con este en la misma apertura.
+// - Fase 225: para `year` no se compone ninguna imagen (el `content` que manda la API es mínimo y
+//   no se dibuja): se pide el resumen solo para contar las tarjetas y se muestra la presentación;
+//   «Ver mi 2026» lleva a `/mi-2026?paso=1` y la «×» la descarta como «Ahora no».
 // - Tamaños solo con CSS: nada de medir el layout desde JavaScript (riesgo de bucle en iOS).
 
 const log = createLogger('share-splash')
@@ -70,6 +97,8 @@ const show = ref(false)
 const imageUrl = ref<string | null>(null)
 const auraOffer = ref(0)
 const active = shallowRef<SplashPiece | null>(null)
+/** Tarjetas del resumen del año (solo para `year`: el renglón y las barras de la presentación). */
+const cardCount = ref(0)
 
 /** Una pieza se atiende una sola vez por apertura aunque el `watch` vuelva a correr. */
 let handledId: string | null = null
@@ -77,6 +106,7 @@ let disposed = false
 /** Descarta una preparación vieja que termina después de una nueva o del desmontaje. */
 let turn = 0
 
+const isYear = computed(() => active.value?.kind === 'year')
 const titleText = computed(() => active.value?.title || active.value?.content.kicker || '')
 const subtitleText = computed(() => active.value?.subtitle || SHARE_COPY.splashSubtitle)
 
@@ -115,6 +145,17 @@ async function buildImage(piece: SplashPiece): Promise<{ blob: Blob; auraOffer: 
   return { blob, auraOffer: context.auraOffer ?? 0 }
 }
 
+/** Cuántas tarjetas tiene el resumen; si ya no corresponde la presentación, rechaza (no se muestra). */
+async function loadYearCardCount(): Promise<number> {
+  const summary = await fetchYearSummary()
+  if (!summary.eligible || summary.entry !== 'presentation') {
+    throw new Error('El alumno no tiene presentación del resumen del año')
+  }
+  const count = yearCardSpecs(summary.cards).length
+  if (count === 0) throw new Error('El resumen del año no tiene tarjetas')
+  return count
+}
+
 async function prepare(piece: SplashPiece): Promise<void> {
   const key: PieceKey = { kind: piece.kind, ref: piece.ref }
   const id = pieceId(key)
@@ -122,11 +163,19 @@ async function prepare(piece: SplashPiece): Promise<void> {
   handledId = id
   const myTurn = ++turn
   try {
-    const built = await withTimeout(buildImage(piece), PREPARE_TIMEOUT_MS)
-    if (disposed || myTurn !== turn) return
-    active.value = piece
-    auraOffer.value = built.auraOffer
-    imageUrl.value = URL.createObjectURL(built.blob)
+    if (piece.kind === 'year') {
+      const count = await withTimeout(loadYearCardCount(), PREPARE_TIMEOUT_MS)
+      if (disposed || myTurn !== turn) return
+      active.value = piece
+      cardCount.value = count
+      auraOffer.value = 0
+    } else {
+      const built = await withTimeout(buildImage(piece), PREPARE_TIMEOUT_MS)
+      if (disposed || myTurn !== turn) return
+      active.value = piece
+      auraOffer.value = built.auraOffer
+      imageUrl.value = URL.createObjectURL(built.blob)
+    }
     show.value = true
     // Al MOSTRAR, sin esperar la respuesta.
     markPresented(key)
@@ -154,6 +203,12 @@ function onShare(): void {
   })
   show.value = false
   void router.push({ name: 'compartir' })
+}
+
+/** «Ver mi 2026»: cierra el aviso y entra a la primera tarjeta (la presentación ya se vio). */
+function onOpenYear(): void {
+  show.value = false
+  void router.push({ name: 'mi-2026', query: { paso: '1' } })
 }
 
 function onDismiss(): void {
@@ -192,6 +247,29 @@ $terracotta: #7e4529;
   font-family: 'Geologica', sans-serif;
 
   // La pieza ocupa lo que sobra; su tamaño lo resuelve solo CSS (flex + aspect-ratio).
+  // Presentación del año: la pantalla de `YearIntroScreen` ocupa todo el diálogo.
+  &--year {
+    position: relative;
+    padding: 0;
+    background: #f2ede5;
+  }
+
+  &__x {
+    position: absolute;
+    z-index: 5;
+    top: calc(26px + env(safe-area-inset-top, 0px));
+    left: 6px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: #3d3732;
+    cursor: pointer;
+  }
+
   &__stage {
     flex: 1;
     min-height: 0;
