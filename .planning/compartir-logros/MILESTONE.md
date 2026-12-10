@@ -61,8 +61,8 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 
 | Fase | Tanda | Estado |
 |---|---|---|
-| 223 | La función de compartir y sus piezas por canal | Discutida el 2026-12-09 (`223-CONTEXT.md`). Falta sketch |
-| 224 | La llegada del invitado | Sin discutir |
+| 223 | La función de compartir y sus piezas por canal | Ejecutada 17 de 17 planes (2026-12-10). Falta la prueba en teléfono real (`223-UAT.md`) |
+| 224 | La llegada del invitado | Discutida el 2026-12-10 (`224-CONTEXT.md`). Vuelve el código anterior (`FRAN-7K2Q`): se deshace el NOMBRE-APELLIDO de la 223 |
 | 225 | El resumen del año | Sin discutir. Requiere sketch |
 | 226 | Logros para compartir en cualquier momento | Sin discutir. Requiere sketch |
 | 227 | Mi semana y Mi mes en El Templo | Sumada el 2026-12-09 en el discuss de la 223. Sin discutir. Requiere sketch |
