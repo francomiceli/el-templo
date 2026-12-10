@@ -9,19 +9,19 @@ import { buildPieceShareUrl } from "../../src/modules/share/share-url";
 
 describe("buildPieceShareUrl (fase 223)", () => {
   it("sin pieza es el link base de invitación, sin query", () => {
-    const url = buildPieceShareUrl("FRANCO-MICELI", null);
-    expect(url.endsWith("/invitacion/FRANCO-MICELI")).toBe(true);
+    const url = buildPieceShareUrl("FRAN-7K2Q", null);
+    expect(url.endsWith("/invitacion/FRAN-7K2Q")).toBe(true);
     expect(url).not.toContain("?");
   });
 
   it("con pieza agrega exactamente los cuatro utm en orden", () => {
-    const url = buildPieceShareUrl("FRANCO-MICELI", {
+    const url = buildPieceShareUrl("FRAN-7K2Q", {
       kind: "week",
       ref: 20261130,
     });
     expect(
       url.endsWith(
-        "/invitacion/FRANCO-MICELI?utm_source=app&utm_medium=compartir&utm_campaign=week&utm_content=week-20261130",
+        "/invitacion/FRAN-7K2Q?utm_source=app&utm_medium=compartir&utm_campaign=week&utm_content=week-20261130",
       ),
     ).toBe(true);
   });
@@ -34,7 +34,7 @@ describe("buildPieceShareUrl (fase 223)", () => {
   it("nunca apunta a una tienda de apps (D-19)", () => {
     const kinds = ["invite", "week", "month", "year", "achievement"] as const;
     for (const kind of kinds) {
-      const url = buildPieceShareUrl("FRANCO-MICELI", { kind, ref: 1 });
+      const url = buildPieceShareUrl("FRAN-7K2Q", { kind, ref: 1 });
       expect(url).not.toContain("apps.apple.com");
       expect(url).not.toContain("play.google.com");
     }

@@ -10,7 +10,7 @@ import {
 // Fase 223, plan 10: la cadena imagen -> solo texto con el link -> descarga, y la cancelación
 // en cada plataforma. Dependencias falsas: nada toca el teléfono ni el navegador.
 
-const TEXT = 'Entrená conmigo en El Templo https://eltemplo.example/i/JUAN-PEREZ'
+const TEXT = 'Entrená conmigo en El Templo https://eltemplo.example/i/JUAN-4M8P'
 const DATA_URL = 'data:image/jpeg;base64,AAAA'
 const BASE64 = 'AAAA'
 

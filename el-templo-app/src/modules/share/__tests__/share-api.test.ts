@@ -14,8 +14,8 @@ import type { ShareContext } from '../types'
 
 const CONTEXT: ShareContext = {
   eligible: true,
-  code: 'FRANCO-MICELI',
-  shareUrl: 'https://example.test/invitacion/FRANCO-MICELI',
+  code: 'FRAN-7K2Q',
+  shareUrl: 'https://example.test/invitacion/FRAN-7K2Q',
   instagramHandle: 'eltemplomdp',
   accessesPerInvitation: 3,
   auraOffer: 2,

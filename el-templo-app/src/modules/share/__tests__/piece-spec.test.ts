@@ -31,8 +31,8 @@ function piece(overrides: Partial<PendingPiece> = {}): PendingPiece {
 function context(overrides: Partial<ShareContext> = {}): ShareContext {
   return {
     eligible: true,
-    code: 'FRANCO-MICELI',
-    shareUrl: 'https://example.test/invitacion/FRANCO-MICELI',
+    code: 'FRAN-7K2Q',
+    shareUrl: 'https://example.test/invitacion/FRAN-7K2Q',
     instagramHandle: 'eltemplomdp',
     accessesPerInvitation: 3,
     auraOffer: 2,
@@ -44,7 +44,7 @@ describe('buildPieceSpec', () => {
   it('con el interruptor prendido copia código, cuenta y accesos a invite', () => {
     const spec = buildPieceSpec(piece(), context(), true)
     expect(spec.invite).toEqual({
-      code: 'FRANCO-MICELI',
+      code: 'FRAN-7K2Q',
       handle: 'eltemplomdp',
       accesses: 3,
       compact: false,
@@ -61,7 +61,7 @@ describe('buildPieceSpec', () => {
   it('con un contexto sin cuenta deja invite.handle en null', () => {
     const spec = buildPieceSpec(piece(), context({ instagramHandle: null }), true)
     expect(spec.invite.handle).toBeNull()
-    expect(spec.invite.code).toBe('FRANCO-MICELI')
+    expect(spec.invite.code).toBe('FRAN-7K2Q')
   })
 
   it('con un contexto sin accesos deja invite.accesses en null (sin número inventado)', () => {

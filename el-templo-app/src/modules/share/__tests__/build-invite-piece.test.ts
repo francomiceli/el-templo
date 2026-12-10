@@ -6,11 +6,11 @@ import { shareMessageLead } from 'src/utils/invitation-view'
 
 describe('inviteAccesses (D-20: quién ve la pieza)', () => {
   it('un adulto con código y sesiones configuradas ve la pieza', () => {
-    expect(inviteAccesses({ eligible: true, code: 'ANA-PEREZ', accessesPerInvitation: 3 })).toBe(3)
+    expect(inviteAccesses({ eligible: true, code: 'ANA-2X9L', accessesPerInvitation: 3 })).toBe(3)
   })
 
   it('un menor (eligible false) sigue con el link de texto', () => {
-    expect(inviteAccesses({ eligible: false, code: 'ANA-PEREZ', accessesPerInvitation: 3 })).toBe(
+    expect(inviteAccesses({ eligible: false, code: 'ANA-2X9L', accessesPerInvitation: 3 })).toBe(
       null,
     )
     expect(inviteAccesses({ eligible: false, code: null, accessesPerInvitation: null })).toBe(null)

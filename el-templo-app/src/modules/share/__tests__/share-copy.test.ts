@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SHARE_COPY, inviteLineSegments, shareText, tagHint } from '../share-copy'
 import type { PieceInvite } from '../types'
 
-const CODE = 'FRANCO-MICELI'
+const CODE = 'FRAN-7K2Q'
 const HANDLE = 'eltemplomdp'
 
 function invite(over: Partial<PieceInvite> = {}): PieceInvite {
@@ -18,7 +18,7 @@ function joined(over: Partial<PieceInvite> = {}): string {
 describe('inviteLineSegments', () => {
   it('con código, cuenta y 3 accesos arma el texto exacto del dueño', () => {
     expect(joined()).toBe(
-      'Usá el código FRANCO-MICELI en la app o envialo a @eltemplomdp para tener 3 sesiones gratis de prueba',
+      'Usá el código FRAN-7K2Q en la app o envialo a @eltemplomdp para tener 3 sesiones gratis de prueba',
     )
   })
 
@@ -46,21 +46,21 @@ describe('inviteLineSegments', () => {
 
   it('compactado no lleva la cola "para tener ..."', () => {
     expect(joined({ compact: true })).toBe(
-      'Usá el código FRANCO-MICELI en la app o envialo a @eltemplomdp',
+      'Usá el código FRAN-7K2Q en la app o envialo a @eltemplomdp',
     )
   })
 
   it('con código y sin cuenta no deja un "@" vacío ni "undefined"', () => {
     const text = joined({ handle: null })
     expect(text).toBe(
-      'Usá el código FRANCO-MICELI en la app para tener 3 sesiones gratis de prueba',
+      'Usá el código FRAN-7K2Q en la app para tener 3 sesiones gratis de prueba',
     )
     expect(text).not.toContain('@')
     expect(text).not.toContain('undefined')
   })
 
   it('con código y sin cuenta, compactado, queda sin cola', () => {
-    expect(joined({ handle: null, compact: true })).toBe('Usá el código FRANCO-MICELI en la app')
+    expect(joined({ handle: null, compact: true })).toBe('Usá el código FRAN-7K2Q en la app')
   })
 
   it('sin código y con cuenta: Escribile a @cuenta', () => {

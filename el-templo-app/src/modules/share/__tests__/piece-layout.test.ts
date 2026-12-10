@@ -28,7 +28,7 @@ function spec(
     key: { kind: 'week', ref: 20261130 },
     content: content(over.content),
     invite: {
-      code: 'FRANCO-MICELI',
+      code: 'FRAN-7K2Q',
       handle: 'eltemplomdp',
       accesses: 3,
       compact: false,
@@ -104,12 +104,12 @@ describe('wrapSegments', () => {
 
   it('nunca parte un tramo destacado', () => {
     const lines = wrapSegments(
-      [text('Usá el código '), strong('FRANCO-MICELI'), text(' en la app')],
+      [text('Usá el código '), strong('FRAN-7K2Q'), text(' en la app')],
       150,
       measureAt(10),
     )
     const pieces = lines.flat().filter((s) => s.strong)
-    expect(pieces.map((s) => s.text)).toEqual(['FRANCO-MICELI'])
+    expect(pieces.map((s) => s.text)).toEqual(['FRAN-7K2Q'])
   })
 
   it('un destacado más ancho que el renglón queda solo y no entra en bucle', () => {
@@ -172,7 +172,7 @@ describe('layoutPiece', () => {
         .flat()
         .map((s) => s.text)
         .join('') ?? ''
-    expect(text).toContain('FRANCO-MICELI')
+    expect(text).toContain('FRAN-7K2Q')
     expect(text).not.toMatch(/@|undefined/)
   })
 
