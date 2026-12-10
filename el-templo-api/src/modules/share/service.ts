@@ -195,7 +195,8 @@ export async function getShareContext(
 
   let auraOffer: number | null = null;
   if (piece !== null && def !== null) {
-    const amount = pieceAuraAmount(def.kind);
+    const amount =
+      def.awardsAura?.(piece.ref) === false ? null : pieceAuraAmount(def.kind);
     if (
       amount !== null &&
       (await isModuleEnabled(ctx.tenantId, "templo-gamification", db))
@@ -321,7 +322,8 @@ export async function recordShareEvent(
     .values(tenantValues(ctx, pieceKey))
     .onDuplicateKeyUpdate({ set: { userId } });
 
-  const amount = pieceAuraAmount(def.kind);
+  const amount =
+    def.awardsAura?.(input.ref) === false ? null : pieceAuraAmount(def.kind);
   const gamification =
     amount !== null &&
     (await isModuleEnabled(ctx.tenantId, "templo-gamification", db));

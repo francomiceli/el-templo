@@ -48,14 +48,16 @@ export const AURA_AMOUNTS = {
  * APARTE de `AURA_AMOUNTS`: ese objeto lo espejan la app y el admin y lo vigila
  * `aura-amounts-sync.test.ts`.
  *
- * D-23: +2 la semana y +2 el mes, fijados por Franco. Los `null` los deciden
- * el discuss de las fases 225 y 226: null = compartir esa pieza no suma Aura.
+ * D-23: +2 la semana y +2 el mes, fijados por Franco. Fase 225, D-15: +2 por
+ * cada tarjeta del resumen del año, la primera vez (la entrada, ref 20260, no
+ * suma: lo decide `awardsAura` del tipo). Los `null` restantes los deciden las
+ * fases 226 y 227: null = compartir esa pieza no suma Aura.
  */
 export const SHARE_PIECE_AURA: Record<PieceKind, number | null> = {
   invite: null,
   week: 2,
   month: 2,
-  year: null,
+  year: 2,
   achievement: null,
 };
 

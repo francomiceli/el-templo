@@ -4,14 +4,15 @@
 // endpoint aceptara cualquier `(kind, ref)`, un alumno cobraría Aura con
 // referencias inventadas (T-223-10). Cada tipo declara cómo comprobar que el
 // `ref` es real y del alumno que lo pide. En la 223 queda registrado SOLO
-// `invite`; las fases 225 a 227 registran `week`, `month`, `year` y
-// `achievement` con `registerPieceKind`.
+// `invite`; la 225 suma `year` (year-piece.ts) y las fases 226 y 227 registran
+// `week`, `month` y `achievement` con `registerPieceKind`.
 
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import type * as schema from "../../db/schema";
 import type { TenantContext } from "../shared/tenant";
 import { SHARE_PIECE_AURA } from "../aura/amounts";
 import type { PieceKind } from "./types";
+import { registerYearPiece } from "./year-piece";
 
 type DbInstance = MySql2Database<typeof schema>;
 
@@ -22,6 +23,12 @@ export interface PieceKindDefinition {
   kind: PieceKind;
   /** Texto del movimiento de Aura ("Compartiste tu ..."). */
   ledgerDescription: string;
+  /**
+   * Si compartir ESA pieza suma Aura. Opcional: sin definirla, el monto de
+   * `pieceAuraAmount(kind)` rige para todos los `ref` (fase 225: la entrada del
+   * resumen del año, ref 20260, no suma).
+   */
+  awardsAura?: (ref: number) => boolean;
   /** true solo si el `ref` existe y pertenece a ese alumno en ese gimnasio. */
   validateRef(
     db: DbInstance,
@@ -62,3 +69,8 @@ registerPieceKind({
   ledgerDescription: "Compartiste tu invitación",
   validateRef: async (_db, _ctx, _userId, ref) => ref === INVITE_PIECE_REF,
 });
+
+// El tipo `year` vive en su archivo. Se registra con una función llamada desde acá
+// (no con un efecto de importación): `year-piece.ts` importa este módulo y un
+// registro en su cuerpo chocaría con el ciclo de inicialización.
+registerYearPiece();
