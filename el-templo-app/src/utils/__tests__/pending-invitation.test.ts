@@ -11,6 +11,7 @@ import {
   isDefinitiveInvitationReason,
   normalizeInvitationCode,
   readPendingInvitation,
+  readPendingInvitationPiece,
   rememberPhoneForActivation,
   savePendingInvitation,
   takeRememberedPhone,
@@ -82,6 +83,83 @@ describe('pending-invitation (Fase 194-28)', () => {
 
     storage.setItem(PENDING_INVITATION_KEY, JSON.stringify({ code: 'ABC' }))
     expect(readPendingInvitation(storage)).toBeNull()
+  })
+
+  describe('pieza del pendiente (fase 224-10, D-03)', () => {
+    const week = { kind: 'week' as const, ref: 1 }
+
+    it('guarda código y pieza, y la lee con el mismo código', () => {
+      savePendingInvitation(storage, 'fran-7k2q', 1_000, week)
+      expect(readPendingInvitation(storage, 1_000)).toBe('FRAN-7K2Q')
+      expect(readPendingInvitationPiece(storage, 1_000, 'FRAN-7K2Q')).toEqual(week)
+      expect(readPendingInvitationPiece(storage, 1_000, 'fran-7k2q')).toEqual(week)
+    })
+
+    it('guardar el mismo código sin pieza conserva la pieza', () => {
+      savePendingInvitation(storage, 'FRAN-7K2Q', 1_000, week)
+      savePendingInvitation(storage, 'FRAN-7K2Q', 2_000)
+      expect(readPendingInvitationPiece(storage, 2_000, 'FRAN-7K2Q')).toEqual(week)
+    })
+
+    it('guardar con null borra la pieza', () => {
+      savePendingInvitation(storage, 'FRAN-7K2Q', 1_000, week)
+      savePendingInvitation(storage, 'FRAN-7K2Q', 2_000, null)
+      expect(readPendingInvitationPiece(storage, 2_000, 'FRAN-7K2Q')).toBeNull()
+      expect(readPendingInvitation(storage, 2_000)).toBe('FRAN-7K2Q')
+    })
+
+    it('guardar otro código sin pieza no hereda la anterior', () => {
+      savePendingInvitation(storage, 'FRAN-7K2Q', 1_000, week)
+      savePendingInvitation(storage, 'OTRO-1234', 2_000)
+      expect(readPendingInvitationPiece(storage, 2_000, 'OTRO-1234')).toBeNull()
+      expect(readPendingInvitationPiece(storage, 2_000, 'FRAN-7K2Q')).toBeNull()
+    })
+
+    it('otro código, vencido o sin pendiente da null', () => {
+      expect(readPendingInvitationPiece(storage, 0, 'FRAN-7K2Q')).toBeNull()
+      savePendingInvitation(storage, 'FRAN-7K2Q', 0, week)
+      expect(readPendingInvitationPiece(storage, 0, 'OTRO-1234')).toBeNull()
+      expect(readPendingInvitationPiece(storage, 0, 'mal código!')).toBeNull()
+      expect(readPendingInvitationPiece(storage, PENDING_INVITATION_MAX_AGE_MS, 'FRAN-7K2Q')).toEqual(
+        week,
+      )
+      expect(
+        readPendingInvitationPiece(storage, PENDING_INVITATION_MAX_AGE_MS + 1, 'FRAN-7K2Q'),
+      ).toBeNull()
+    })
+
+    it('una pieza corrupta o inventada da null, pero el código se sigue leyendo', () => {
+      for (const piece of [{ kind: 'story', ref: 1 }, { kind: 'week', ref: -3 }, 'week', 7, null]) {
+        storage.setItem(
+          PENDING_INVITATION_KEY,
+          JSON.stringify({ code: 'FRAN-7K2Q', savedAt: 1_000, piece }),
+        )
+        expect(readPendingInvitationPiece(storage, 1_000, 'FRAN-7K2Q')).toBeNull()
+        expect(readPendingInvitation(storage, 1_000)).toBe('FRAN-7K2Q')
+      }
+    })
+
+    it('lo guardado antes de la fase (code y savedAt) se lee igual, sin pieza', () => {
+      storage.setItem(PENDING_INVITATION_KEY, JSON.stringify({ code: 'FRAN-7K2Q', savedAt: 1_000 }))
+      expect(readPendingInvitation(storage, 1_000)).toBe('FRAN-7K2Q')
+      expect(readPendingInvitationPiece(storage, 1_000, 'FRAN-7K2Q')).toBeNull()
+    })
+
+    it('guardar sobre un valor viejo sin pieza no inventa una', () => {
+      storage.setItem(PENDING_INVITATION_KEY, JSON.stringify({ code: 'FRAN-7K2Q', savedAt: 1_000 }))
+      savePendingInvitation(storage, 'FRAN-7K2Q', 2_000)
+      expect(readPendingInvitationPiece(storage, 2_000, 'FRAN-7K2Q')).toBeNull()
+      expect(JSON.parse(storage.getItem(PENDING_INVITATION_KEY) ?? '{}')).toEqual({
+        code: 'FRAN-7K2Q',
+        savedAt: 2_000,
+      })
+    })
+
+    it('una pieza inválida pasada a save no se guarda', () => {
+      savePendingInvitation(storage, 'FRAN-7K2Q', 1_000, { kind: 'week', ref: -1 })
+      expect(readPendingInvitationPiece(storage, 1_000, 'FRAN-7K2Q')).toBeNull()
+      expect(readPendingInvitation(storage, 1_000)).toBe('FRAN-7K2Q')
+    })
   })
 
   it('normalizeInvitationCode acepta el formato PREFIJO-XXXX', () => {
