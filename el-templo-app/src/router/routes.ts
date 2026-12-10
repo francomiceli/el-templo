@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+// El tsconfig de la app no trae los tipos de Vite: sin esta línea `import.meta.env` no tiene tipo.
 import { RouteRecordRaw } from 'vue-router'
 
 const routes: RouteRecordRaw[] = [
@@ -169,6 +171,19 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
+
+  // Fase 225 (plan 11): el resumen del año con alumnos de MENTIRA, SOLO desarrollo. Sin layout y sin
+  // sesión (`router/index.ts` la deja pasar también solo en desarrollo). Vite reemplaza
+  // `import.meta.env.DEV` por `false` en el build de producción: ni la ruta ni la página existen.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/mi-2026-demo',
+          name: 'mi-2026-demo',
+          component: () => import('pages/Mi2026DemoPage.vue'),
+        },
+      ]
+    : []),
 
   // Catch-all
   {

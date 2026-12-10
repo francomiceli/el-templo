@@ -29,8 +29,11 @@ export const publicRoutes = ['login', 'register', 'forgot-password']
  * Rutas que se saltean AMBOS `if` de auth — ni login ni home (D-03/D-04).
  * Fase 194 (D-06): `invitacion` (`/invitacion/:code`) se abre con o sin sesión; la propia
  * landing decide (sin sesión → crear cuenta / ya tengo cuenta; con sesión → activar).
+ * Fase 225 (plan 11): `mi-2026-demo` es la página de ejemplo del resumen del año, que no pide sesión.
+ * Esa ruta solo se registra con `import.meta.env.DEV` (router/routes.ts): en producción el nombre
+ * no existe, así que listarlo acá no abre nada.
  */
-export const authAgnosticRoutes = ['magic-link', 'invitacion']
+export const authAgnosticRoutes = ['magic-link', 'invitacion', 'mi-2026-demo']
 
 /**
  * Fase 194 (D-06): "Activar invitación" requiere sesión (protegida como cualquier otra) pero NO la
