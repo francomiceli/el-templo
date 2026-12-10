@@ -1704,7 +1704,7 @@ Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida d
 **Success Criteria**:
 
 1. Un único generador arma la imagen de cualquier pieza (invitación, semana, mes, año, logro) con el mismo contrato de datos, con foto del alumno o sin foto
-2. La imagen lleva el código de invitación legible, con el formato NOMBRE-APELLIDO, y el alumno lo puede sacar con un interruptor en la pantalla de compartir
+2. La imagen lleva el código de invitación legible, con el formato anterior (`FRAN-7K2Q`: el NOMBRE-APELLIDO se deshizo por D-07 de la fase 224), y el alumno lo puede sacar con un interruptor en la pantalla de compartir
 3. "Compartir" es un solo botón que abre el menú del teléfono con la imagen y un texto con el link de invitación: sin botones por canal y sin entrada directa a Instagram, verificado en teléfono real (en Android, la imagen en el menú depende del plugin de archivos del plan 223-16, que requiere el OK de Franco; sin el plugin el menú se abre con el texto y el link, así que nadie pierde la posibilidad de invitar que tiene hoy)
 4. Queda registrado que el alumno abrió la pieza y que tocó Compartir, sabiendo qué pieza era (la app no sabe qué canal eligió)
 5. Un menor de 18 no tiene piezas para compartir y sigue invitando con el link de texto; un adulto oculto de la comunidad comparte como cualquiera; la imagen no lleva el nombre del alumno y la foto no sale del teléfono
@@ -1741,15 +1741,35 @@ Plans:
 **Requirements**: se definen en el discuss
 **Success Criteria**:
 
-1. La página de llegada muestra de quién viene la invitación y qué pieza la trajo
+1. La página de llegada muestra de quién viene la invitación; qué pieza la trajo queda registrado, no se muestra (D-03)
 2. El link abre la app en Android y en iPhone cuando está instalada, incluido `/invitacion/*`
-3. Queda registrado quién abrió el link, con qué pieza y canal, y si después activó, vino y compró
+3. Queda registrado cada apertura del link, de qué alumno y con qué pieza (sin canal ni datos del visitante, D-15), y si después activó, vino y compró
 4. El cupo de invitaciones se comporta como decida el discuss cuando una misma pieza la abren muchas personas
 5. Está medido el embudo de Invitaciones de hoy (compartió, activó, primera sesión, primera compra), como número a superar
 
 Heredado del discuss de la 223 (2026-12-09), a resolver en el discuss de esta fase: el invitado puede escribir el código a mano en la app; qué responde el staff a quien escribe a la cuenta de Instagram de la sede con un código; botones de descarga de la app en la página de llegada; los códigos NOMBRE-APELLIDO se pueden adivinar y gastan el cupo de otro. Heredado de la planificación de la 223 (2026-12-09): la vista previa del link al pegarlo en WhatsApp (D-32, ex criterio 3 de la 223), que necesita una página con metatags por link porque hoy `app.eltemplo.org` no muestra imagen en ningún link. Detalle en `.planning/phases/223-la-funci-n-de-compartir-y-sus-piezas-por-canal/223-CONTEXT.md`.
 
-**Plans:** sin planificar
+Discutida el 2026-12-10 (`224-CONTEXT.md`, 17 decisiones). Ejecución secuencial: un plan por ola, los ejecutores comparten worktree.
+
+**Plans:** 16 plans
+
+Plans:
+- [ ] 224-01-PLAN.md — Deshacer el código NOMBRE-APELLIDO de la 223 (5 reverts) y alinear los docs de la 223
+- [ ] 224-02-PLAN.md — API: sufijo del código con `crypto.randomInt` y canal `referido` para las altas que vienen de una pieza
+- [ ] 224-03-PLAN.md — API: migraciones 0385 (`invitation_link_opens`, `invitation_fallbacks`) y 0386 (pieza en `invitations`), con los conteos de tenancy
+- [ ] 224-04-PLAN.md — API: reglas y servicio público de la invitación (quién invita, sede por calle, accesos, conteo de aperturas)
+- [ ] 224-05-PLAN.md — API: rutas públicas `GET /:code` y `POST /:code/opens`, con límite de pedidos
+- [ ] 224-06-PLAN.md — API: la activación guarda la pieza; texto nuevo cuando quien invita no tiene cupo
+- [ ] 224-07-PLAN.md — API: registro de quien llega sin cupo (`POST /invitations/fallback`)
+- [ ] 224-08-PLAN.md — API: búsqueda por código para el staff, con el link listo
+- [ ] 224-09-PLAN.md — App: el link de invitación abre la app (manifest de Android, archivo de iOS, nginx), sin tocar el entitlement de iOS
+- [ ] 224-10-PLAN.md — App: funciones puras (pieza del link, marca de "ya contada hoy", invitación pendiente con pieza, cliente público)
+- [ ] 224-11-PLAN.md — App: página de llegada nueva (quién invita, código inexistente, sin cupo, conteo de apertura)
+- [ ] 224-12-PLAN.md — App: Activar con el camino sin cupo (primera sesión gratis o planes) y botones de tiendas solo en el navegador
+- [ ] 224-13-PLAN.md — App: "Tengo un código de invitación" en Mi Templo y Planes
+- [ ] 224-14-PLAN.md — App: vista previa fija del link (metatags e imagen)
+- [ ] 224-15-PLAN.md — Admin: "Buscar código" con "Copiar link"
+- [ ] 224-16-PLAN.md — Verificación del conjunto, `224-VERIFICATION.md` y `224-UAT.md`
 
 ### Phase 225: El resumen del año
 

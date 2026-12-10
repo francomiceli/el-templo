@@ -681,13 +681,13 @@ Notas: `share_count` es acumulado, por eso el bloque 1 cuenta alumnos y no veces
 | A11 | Algunos escáneres que ejecutan JS pueden sumar aperturas | Pattern 3 | Inflado menor |
 | A12 | El efecto lateral de los `og:*` en todos los links de la app es aceptable | Pattern 10 | Franco prefiere el ajuste de nginx por ruta (necesita SSH) |
 
-## Open Questions (con recomendación, para no bloquear la cadena)
+## Open Questions (RESOLVED)
 
-1. **¿Texto de la vista previa con o sin el "3"?** Se sabe que D-05 lo pone de ejemplo y D-01 dice que el número no va fijo. Recomendación: sin número; Franco lo confirma en la UAT.
-2. **¿Imagen A o B?** Recomendación: A. El planner suma un paso de "Franco mira la imagen" antes del commit del JPG, como texto en el resumen y sin bloquear la cadena: se commitea A y se cambia si dice que no.
-3. **¿Fallback con tabla propia?** Recomendación: sí (Pattern 5). Si el planner quiere achicar, la alternativa (c) queda escrita.
-4. **¿Huella de staging?** Se sabe que el handoff del 11-19 dice "si no la tiene, se saca esa entrada". No está claro si Franco la tiene. Recomendación: checklist con las dos ramas, incluido el ajuste de `REQUIRED_PACKAGES` en `check-well-known.mjs`.
-5. **¿El alumno abriendo su propio link cuenta?** Recomendación: no contarlo si la app sabe el código propio sin otra llamada; si no, aceptar el ruido.
+1. **¿Texto de la vista previa con o sin el "3"?** Se sabe que D-05 lo pone de ejemplo y D-01 dice que el número no va fijo. Recomendación: sin número; Franco lo confirma en la UAT. RESOLVED: sin número. Texto fijado por Franco el 2026-12-10: "Te invitaron a entrenar en El Templo. Tenés sesiones gratis para probar" (plan 14).
+2. **¿Imagen A o B?** Recomendación: A. El planner suma un paso de "Franco mira la imagen" antes del commit del JPG, como texto en el resumen y sin bloquear la cadena: se commitea A y se cambia si dice que no. RESOLVED: imagen A (plan 14). Franco la mira en la UAT.
+3. **¿Fallback con tabla propia?** Recomendación: sí (Pattern 5). Si el planner quiere achicar, la alternativa (c) queda escrita. RESOLVED: sí, tabla `invitation_fallbacks` (planes 03 y 07).
+4. **¿Huella de staging?** Se sabe que el handoff del 11-19 dice "si no la tiene, se saca esa entrada". No está claro si Franco la tiene. Recomendación: checklist con las dos ramas, incluido el ajuste de `REQUIRED_PACKAGES` en `check-well-known.mjs`. RESOLVED: checklist con las dos ramas en `224-UAT.md` (plan 16).
+5. **¿El alumno abriendo su propio link cuenta?** Recomendación: no contarlo si la app sabe el código propio sin otra llamada; si no, aceptar el ruido. RESOLVED: se acepta el ruido, la app no conoce su código sin otra llamada (plan 11, T-224-45).
 
 ## Environment Availability
 
