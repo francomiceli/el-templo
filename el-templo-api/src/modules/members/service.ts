@@ -27,6 +27,7 @@ import { revokeAllRefreshTokensFor } from "../auth/refresh-token-service";
 
 /** Temporary password assigned by admin-driven member creation and password reset. */
 export const MEMBER_TEMP_PASSWORD = "eltemplo2026";
+import { referralCodeSearchTerm } from "./referral-code-search";
 import {
   buildMemberNameSearchCondition,
   normalizePhone,
@@ -698,7 +699,14 @@ export class MemberService {
       includeOtherBranches,
     } = params;
 
-    const searchCondition = buildMemberNameSearchCondition(ctx, search);
+    const nameCondition = buildMemberNameSearchCondition(ctx, search);
+    // Fase 224 D-13: lo escrito con forma de código (`FRAN-7K2Q`) también
+    // encuentra al socio por IGUALDAD EXACTA contra `users.referral_code` (UNIQUE),
+    // sin LIKE: un código parcial no trae a nadie por código.
+    const codeTerm = referralCodeSearchTerm(search);
+    const searchCondition = codeTerm
+      ? or(nameCondition ?? sql`0`, eq(schema.users.referralCode, codeTerm))
+      : nameCondition;
     // No meaningful tokens (e.g. only whitespace) → nothing to search for.
     if (!searchCondition) return [];
 
