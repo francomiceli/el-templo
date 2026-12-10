@@ -73,6 +73,8 @@ import {
   hasSplashProviders,
   resolveSplashPiece,
 } from "../share/splash-providers";
+// Registra el proveedor del aviso del resumen del año (225-04), después de que existe el registro.
+import "../share/year-splash";
 import type { SplashPiece } from "../share/types";
 
 type DbInstance = MySql2Database<typeof schema>;
