@@ -140,6 +140,14 @@ Sin push hasta que el milestone esté completo. Sin bump de versión dentro de l
 
 - **D-28 (Franco, 2026-12-10, antes de ejecutar):** «Mi momento» se muestra a todo el que tenga hora clara o franja, y suma el dato «sesiones a esa hora» (ej. «142 sesiones a las 19»; con franja, «sesiones a la noche»). Medido en prod (solo lectura): con la regla anterior (hora + día claro o madrugador/nocturno) la veían 352 de 998 alumnos con 10+ sesiones; así la ven ~920. Si la hora grande ya es antes de las 8 o desde las 20, no se repite la línea de madrugador/nocturno (daría el mismo número). Medición de cortes: las clases empiezan en punto (7 a 10 y 17 a 20); hora exacta pasa el 40% en 885 de 998; madrugador (antes de las 8 = la de las 7) 77; nocturno (desde las 20) 114: los cortes de `YEAR_SUMMARY_RULES` quedan como estaban.
 
+- **D-29 (Franco, 2026-12-10, después de ejecutar la 225):** sale la tarjeta 3 «Mi camino» (meses/años en El Templo) y la antigüedad sale también de la tarjeta general. Las sedes, si hacen falta, pasan a la tarjeta del porcentaje.
+- **D-30 (Franco):** tarjeta nueva del porcentaje: «Estás dentro del X% que más entrenó en <sede por calle> · y del Y% de todas las sedes». Sesiones = días distintos de 2026 (como la tarjeta 1); sede = donde más entrenó; se compara contra TODOS los que entrenaron al menos una vez en 2026 en el gimnasio (2.391 al 10-12). Porcentaje redondeado hacia ARRIBA a 1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50 (nunca dice más de lo que es). Sin la palabra «ranking» ni puestos.
+- **D-31 (Franco):** tarjeta nueva de ejercicios, UNA sola con hasta cuatro líneas «+ de N»: dominadas (negativas incluidas), minutos de vertical, minutos de plancha y sentadillas (ruta pistol + sentadillas). Sale de cruzar cada asistencia con la plani de su nivel ese día; es un piso (mínimo prescripto, una pasada). Detalle, clasificación y cobertura (100%) en `.planning/compartir-logros/RESEARCH-ejercicios-y-porcentaje-del-ano.md`.
+- **D-32 (Franco):** el circuito cooperativo del cierre cuenta a la MITAD (sus filas parecen metas del grupo).
+- **D-33 (propuesta de Claude, aceptada en bloque):** redondeo con escala fina (repeticiones 50…5000; minutos 5…120, ver el relevamiento §7); una línea aparece desde 50 repeticiones o 5 minutos; la tarjeta aparece con al menos 2 líneas. Clases especiales (Verticales, Yoga, Open Gym) no cuentan; días sin plani cargada se saltean.
+- **D-34 (Franco):** «Más que entrenar» aparece siempre que haya Aura ganada en el año: Aura como número grande, el resto solo si existe (reemplaza el mínimo de 5 actividades + registros del día).
+- **D-35:** quedan 6 tarjetas posibles: Mi entrenamiento · Mi momento · porcentaje · ejercicios · Más que entrenar · general. El Aura por compartir llega hasta 12 (+2 por tarjeta, D-15). Los `ref` siguen siendo `2026*10+n`: hay que decidir al planificar si se renumeran o si la 3 queda libre (nada salió a producción, se puede renumerar).
+
 </post_discuss>
 
 ---
