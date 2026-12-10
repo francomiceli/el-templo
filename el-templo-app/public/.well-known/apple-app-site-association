@@ -4,7 +4,7 @@
     "details": [
       {
         "appID": "6D9R97DGAK.com.eltemplo.app",
-        "paths": ["/r/trial", "/r/trial*"]
+        "paths": ["/r/trial", "/r/trial*", "/invitacion/*"]
       }
     ]
   }

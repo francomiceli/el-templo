@@ -11,6 +11,12 @@ server {
     root /var/www/member-app/spa;
     index index.html;
 
+    # Fase 224 (D-06): Apple exige application/json. Lo aplica Franco en el servidor
+    # (CI no despliega nginx). El archivo no tiene extension, por eso va por location exacta.
+    location = /.well-known/apple-app-site-association {
+        default_type application/json;
+    }
+
     # SPA fallback - all routes serve index.html, Vue Router handles the rest
     location / {
         try_files $uri $uri/ /index.html;
