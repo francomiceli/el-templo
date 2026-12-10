@@ -29,7 +29,7 @@
               ref="inviterSelect"
               v-model="form.inviterId"
               label="Lo invita *"
-              hint="Buscá por nombre o DNI al socio que invita"
+              hint="Buscá por nombre, DNI o código al socio que invita"
               :disable="submitting"
             />
 
