@@ -1,0 +1,54 @@
+---
+sketch: 057
+name: mi-ano-en-el-templo
+question: "¿Qué dirección de arte tienen las tarjetas de «Mi año en El Templo», vistas dentro de una historia de Instagram, y cómo se ve la suma de Aura en la pantalla desde donde se comparten?"
+winner: null
+tags: [app, compartir, resumen-del-ano, historia, instagram, aura, fase-225]
+---
+
+# Sketch 057: Mi año en El Templo
+
+## Design Question
+
+¿Qué dirección de arte tienen las tarjetas del resumen del año (fase 225, D-16)? Se ven dentro del marco real de una historia de Instagram, como conjunto completo y en la pantalla de la app desde donde se comparten, con la señal del Aura.
+
+## How to View
+
+Abrir `.planning/sketches/057-mi-ano-en-el-templo/index.html` en el navegador. Los botones de arriba cambian las tres direcciones a la vez. Tres vistas: «Historia de Instagram» (una tarjeta a tamaño real), «Las tarjetas juntas» (el conjunto de cada dirección) y «En la app (con el Aura)».
+
+## Variants
+
+- **A · Sobre la foto** — la hermana de «Mi semana» (sketch 055 B): la foto manda y los números van sueltos encima, en blanco. Sin foto, cada tarjeta lleva un templo distinto en terracota; la del Aura va en dorado oscuro. Es la que menos trabajo pide: usa el mismo armado que ya existe.
+- **B · La vasija** — cerámica griega: dos tintas planas, guarda de grecas arriba y abajo y el número dentro de un disco. Cada tarjeta invierte los colores (arcilla, negro, crema) y la del Aura es una moneda de oro. Con foto, la foto entra al disco en dos tintas y el número pasa a una cartela.
+- **C · La inscripción** — mármol tallado: el relieve real de la app arriba (`bars-open.webp`), el número grabado y pintado en terracota, los datos en columnas y la invitación en el zócalo. Con foto, la foto ocupa el lugar del relieve, en tono piedra.
+
+## What to Look For
+
+- En «Las tarjetas juntas»: si las cinco se reconocen como una serie y a la vez se distinguen entre sí. En A y B cada tarjeta cambia de fondo; en C son casi iguales.
+- Cuál se reconoce como El Templo sin leer nada, en medio de otras historias (A y B oscuras o de color, C clara).
+- Si el número principal se lee de un vistazo y los datos chicos no se pierden (la tarjeta 4 y la general llevan cuatro).
+- Cómo queda cada una con foto propia y sin foto.
+- La tarjeta de bienvenida, para quien no llega a 10 sesiones.
+- En «En la app»: si la suma de Aura se entiende sin leer el texto de abajo.
+
+## La señal del Aura (igual en las tres)
+
+Va en la pantalla de la app, no en la imagen que se publica. Tres avisos a la vez, sobre la pantalla oscura del sketch 056 A:
+
+- Una fila de fichas doradas debajo de la tarjeta, una por tarjeta: dice «+2» mientras no se compartió y pasa a un tilde cuando sí. Sirve también para saber en qué tarjeta estás.
+- La ficha «+2 ✦» apoyada sobre el botón «Compartir». Al compartir, el botón se vuelve dorado y dice «Sumaste ✦2».
+- El contador arriba a la derecha («✦ 4 / 10») y una línea al pie que lo explica con palabras.
+
+Estados para probar con «Ya compartidas»: ninguna, dos, recién compartí esta, todas.
+
+## Notas
+
+- **Títulos (propuestas de Claude, a elegir):** Juego 1: Mi constancia · Mi momento · Mi camino · Más que entrenar · Mi año en El Templo. Juego 2: Mis sesiones · Mi hora · Mi camino · Mi Aura · Mi año en El Templo. Van en primera persona porque la tarjeta la publica el alumno, como «Mi semana de entrenamiento». «Mi camino» sale de «Comenzá tu camino» y «sesiones» de la regla de marca; el resto no sale de ninguna fuente de la marca.
+- **Textos de los datos en primera persona** («mi hora de entrenar», «sesiones en mi semana más fuerte», «de Aura que di»): decisión de Claude, sin revisar por Franco.
+- **Agregados de Claude que no están en el CONTEXT:** «cuando empecé» (mes y año de ingreso) en la tarjeta 3, para que no quede con un solo dato en los alumnos de una sola sede (3 de cada 4); y el «2026» chico en la tarjeta general. Franco decidió que los números van sin aclaración de período (D-11): si el «2026» molesta, se saca.
+- **Alumnos de ejemplo:** armados con los percentiles medidos en producción (36 sesiones el del medio, 91 el antiguo). El «justo en el piso» (12 sesiones) muestra la regla D-02: no le aparecen la tarjeta 2 ni la 4 porque no tiene datos para llenarlas. Los cortes exactos se definen al planificar.
+- **La tarjeta de bienvenida** no suma Aura en el boceto: su botón es «Invitar a entrenar» (la invitación simple no suma, supuesto de la 223).
+- La línea de la invitación es la de Franco de la 223, con el código nuevo de la 224 (`FRAN-7K2Q`).
+- Fotos: las de la web de El Templo, como ejemplo de foto del alumno. Sedes nombradas por calle.
+- Fuera del boceto: el aviso a pantalla completa del estreno (usa el de la 223) y dónde queda el resumen después.
+- El logo va incrustado en el archivo como máscara para poder teñirlo; las tipografías vienen de Google Fonts, hace falta conexión.
