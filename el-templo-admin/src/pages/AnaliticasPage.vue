@@ -248,54 +248,15 @@
       active-color="primary"
       indicator-color="primary"
     >
+      <q-tab name="miembros" label="Miembros" icon="people" />
       <q-tab name="conversion" label="Conversión" icon="filter_alt" />
       <q-tab name="retencion-gestion" label="Retención" icon="replay" />
       <q-tab name="frecuencia" label="Asistencia" icon="event_available" />
-      <q-tab name="ingresos" label="Ingresos" icon="payments" />
-      <q-tab name="miembros" label="Miembros" icon="people" />
       <q-tab name="finanzas" label="Finanzas" icon="payments" />
-      <!-- Programas: 403 para el admin_sede (ANALYTICS_ADMIN_ROLES no incluye
-           esta superficie, PROGRAMAS_ROLES es dueño-only) — se oculta en vez
-           de mostrarle un error. -->
-      <q-tab v-if="!branchScoped" name="programas" label="Programas" icon="school" />
-      <q-tab name="retencion" label="Retención (ciclos)" icon="timeline" />
-      <!-- Invitaciones A/B: agregado gym-wide sin dimensión de sede
-           (REFERRAL_AB_RESULTS_ROLES excluye al admin_sede, 403). -->
-      <q-tab v-if="!branchScoped" name="referidos-ab" label="Invitaciones A/B" icon="science" />
-      <q-tab name="especiales" label="Especiales" icon="auto_awesome" />
       <q-tab name="comunidad" label="Comunidad" icon="diversity_3" />
     </q-tabs>
 
     <q-tab-panels v-model="activeTab" animated>
-      <!-- Conversión — Funnel de sesiones de prueba (Phase 132, D-06) -->
-      <q-tab-panel name="conversion">
-        <ConversionTab :data="trialFunnelData" :loading="loadingTrialFunnel" />
-      </q-tab-panel>
-
-      <!-- Retención — Churn + Renovación (Phase 132, D-02/D-03) -->
-      <q-tab-panel name="retencion-gestion">
-        <RetencionGestionTab
-          :churn="churnData"
-          :renewal="renewalData"
-          :loading="loadingRetencionGestion"
-        />
-      </q-tab-panel>
-
-      <!-- Comunidad — participación, Aura, encuentros y Ágora -->
-      <q-tab-panel name="comunidad">
-        <ComunidadTab :data="communityData" :loading="loadingComunidad" :error="errorComunidad" />
-      </q-tab-panel>
-
-      <!-- Asistencia — Frecuencia (Phase 132, D-04) -->
-      <q-tab-panel name="frecuencia">
-        <FrecuenciaTab :data="frequencyData" :loading="loadingFrecuencia" />
-      </q-tab-panel>
-
-      <!-- Ingresos — Ticket + LTV (Phase 132, D-01/D-05) -->
-      <q-tab-panel name="ingresos">
-        <IngresosTab :ticket="ticketData" :ltv="ltvData" :loading="loadingIngresos" />
-      </q-tab-panel>
-
       <q-tab-panel name="miembros">
         <MiembrosTab
           :data="memberData"
@@ -306,6 +267,49 @@
           :date-to="dateTo"
         />
       </q-tab-panel>
+
+      <!-- Conversión — Funnel de sesiones de prueba (Phase 132, D-06) -->
+      <q-tab-panel name="conversion">
+        <ConversionTab :data="trialFunnelData" :loading="loadingTrialFunnel" />
+      </q-tab-panel>
+
+      <!-- Retención — Churn + Renovación (Phase 132, D-02/D-03) y, debajo, la
+           curva por ciclos (Phase 118), que antes era la pestaña "Retención (ciclos)". -->
+      <q-tab-panel name="retencion-gestion">
+        <RetencionGestionTab
+          :churn="churnData"
+          :renewal="renewalData"
+          :loading="loadingRetencionGestion"
+        />
+        <q-separator class="q-my-lg" />
+        <div class="text-h6 q-mb-md">Retención por ciclos</div>
+        <RetencionTab
+          v-model:plan-id="retentionPlanId"
+          :data="retentionData"
+          :loading="loadingRetention"
+          @update:plan-id="onRetentionFilterChange"
+        />
+      </q-tab-panel>
+
+      <!-- Asistencia — Frecuencia (Phase 132, D-04) y, debajo, el reporte de
+           reparto de "Especiales" (REP-01, Phase 162-06), que antes era pestaña
+           propia: asistencias del mes por actividad especial separadas
+           socio/externo + KPIs D-05, con su selector de mes y export XLSX. Sin
+           montos (D-04). El filtro de turno y el rango de fechas no lo alcanzan. -->
+      <q-tab-panel name="frecuencia">
+        <FrecuenciaTab :data="frequencyData" :loading="loadingFrecuencia" />
+        <q-separator class="q-my-lg" />
+        <div class="text-h6 q-mb-md">Especiales</div>
+        <EspecialesTab
+          :data="especialesData"
+          :loading="loadingEspeciales"
+          :branch-id="selectedBranchId"
+          :country="currentFilters.country"
+          v-model:month="especialesMonth"
+          @change="fetchEspeciales"
+        />
+      </q-tab-panel>
+
       <q-tab-panel name="finanzas">
         <FinanzasTab
           :data="financialData"
@@ -317,88 +321,15 @@
         <q-separator class="q-my-lg" />
         <div class="text-h6 q-mb-md">Finanzas avanzadas</div>
         <FinanzasAvanzadasTab :data="advancedFinanceData" :loading="loadingAdvancedFinance" />
+        <!-- Ingresos — Ticket + LTV (Phase 132, D-01/D-05), antes pestaña propia. -->
+        <q-separator class="q-my-lg" />
+        <div class="text-h6 q-mb-md">Ingresos</div>
+        <IngresosTab :ticket="ticketData" :ltv="ltvData" :loading="loadingIngresos" />
       </q-tab-panel>
 
-      <!-- Programas Tab -->
-      <q-tab-panel v-if="!branchScoped" name="programas">
-        <div class="text-h6 q-mb-md">Programas — Resumen de Inscripciones</div>
-
-        <div v-if="loadingProgramAnalytics" class="row q-col-gutter-md">
-          <div v-for="n in 3" :key="n" class="col-12 col-sm-4">
-            <q-card flat bordered>
-              <q-card-section>
-                <q-skeleton type="text" width="60%" />
-                <q-skeleton type="text" width="40%" class="q-mt-sm" />
-              </q-card-section>
-            </q-card>
-          </div>
-        </div>
-
-        <div v-else class="row q-col-gutter-md">
-          <div class="col-12 col-sm-4">
-            <q-card flat bordered>
-              <q-card-section>
-                <div class="row items-center no-wrap q-mb-xs">
-                  <q-icon name="people" size="24px" class="q-mr-sm" color="primary" />
-                  <span class="text-caption text-grey-7">Total Inscripciones</span>
-                </div>
-                <div class="text-h5">{{ programAnalytics?.totalEnrollments ?? 0 }}</div>
-              </q-card-section>
-            </q-card>
-          </div>
-          <div class="col-12 col-sm-4">
-            <q-card flat bordered>
-              <q-card-section>
-                <div class="row items-center no-wrap q-mb-xs">
-                  <q-icon name="play_circle" size="24px" class="q-mr-sm" color="positive" />
-                  <span class="text-caption text-grey-7">Inscripciones Activas</span>
-                </div>
-                <div class="text-h5">{{ programAnalytics?.activeEnrollments ?? 0 }}</div>
-              </q-card-section>
-            </q-card>
-          </div>
-          <div class="col-12 col-sm-4">
-            <q-card flat bordered>
-              <q-card-section>
-                <div class="row items-center no-wrap q-mb-xs">
-                  <q-icon name="check_circle" size="24px" class="q-mr-sm" color="info" />
-                  <span class="text-caption text-grey-7">Completados</span>
-                </div>
-                <div class="text-h5">{{ programAnalytics?.completedCount ?? 0 }}</div>
-              </q-card-section>
-            </q-card>
-          </div>
-        </div>
-      </q-tab-panel>
-
-      <!-- Retención Tab (Phase 118) -->
-      <q-tab-panel name="retencion">
-        <RetencionTab
-          v-model:plan-id="retentionPlanId"
-          :data="retentionData"
-          :loading="loadingRetention"
-          @update:plan-id="onRetentionFilterChange"
-        />
-      </q-tab-panel>
-
-      <!-- Invitaciones A/B — copy test de la card de invitaciones (v5.5 follow-up).
-           Métricas gym-wide, no dependen de los filtros globales. -->
-      <q-tab-panel v-if="!branchScoped" name="referidos-ab">
-        <ReferidosAbTab :data="referralAbData" :loading="loadingReferralAb" />
-      </q-tab-panel>
-
-      <!-- Especiales — reporte de reparto "Actividades con Aura" (REP-01, Phase 162-06).
-           Asistencias del mes por actividad especial separadas socio/externo + KPIs
-           D-05, con selector de mes y export XLSX. Sin montos (D-04). -->
-      <q-tab-panel name="especiales">
-        <EspecialesTab
-          :data="especialesData"
-          :loading="loadingEspeciales"
-          :branch-id="selectedBranchId"
-          :country="currentFilters.country"
-          v-model:month="especialesMonth"
-          @change="fetchEspeciales"
-        />
+      <!-- Comunidad — participación, Aura, encuentros y Ágora -->
+      <q-tab-panel name="comunidad">
+        <ComunidadTab :data="communityData" :loading="loadingComunidad" :error="errorComunidad" />
       </q-tab-panel>
     </q-tab-panels>
   </q-page>
@@ -408,7 +339,6 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useAnalyticsApi } from 'src/composables/useAnalyticsApi';
 import { useMembersApi } from 'src/composables/useMembersApi';
-import { useProgramsApi } from 'src/composables/useProgramsApi';
 import { useAuthStore } from 'src/stores/useAuthStore';
 import { isBranchScopedRole } from 'src/utils/branch-scope';
 import { createLogger } from 'src/utils/logger';
@@ -421,7 +351,6 @@ import ConversionTab from 'src/components/analytics/ConversionTab.vue';
 import RetencionGestionTab from 'src/components/analytics/RetencionGestionTab.vue';
 import FrecuenciaTab from 'src/components/analytics/FrecuenciaTab.vue';
 import IngresosTab from 'src/components/analytics/IngresosTab.vue';
-import ReferidosAbTab from 'src/components/analytics/ReferidosAbTab.vue';
 import EspecialesTab from 'src/components/analytics/EspecialesTab.vue';
 import ComunidadTab from 'src/components/analytics/ComunidadTab.vue';
 import type {
@@ -438,19 +367,16 @@ import type {
   FrequencyAnalytics,
   TicketAnalytics,
   LtvAnalytics,
-  ReferralAbResults,
   EspecialesReport,
   CommunityAnalytics,
 } from 'src/types/analytics';
 import type { BranchOption } from 'src/types/member';
-import type { ProgramAnalytics } from 'src/types/program';
 
 // -- Setup ---------------------------------------------------------------
 
 const log = createLogger('AnaliticasPage');
 const analyticsApi = useAnalyticsApi();
 const membersApi = useMembersApi();
-const programsApi = useProgramsApi();
 const authStore = useAuthStore();
 
 // -- Country selector (owner-only per D-06 / D-10) -----------------------
@@ -660,13 +586,9 @@ const currentFilters = computed<AnalyticsFilters>(() => ({
 const activeTab = ref('miembros');
 
 // Rol de alcance forzado por sede (admin_sede, 2026-09-09 feedback UAT): sin
-// "Todas las sedes" en el selector (preseleccionada la suya) y sin las tabs
-// sin dimensión de sede (Programas → 403 ANALYTICS_ADMIN_ROLES; Invitaciones A/B
-// → gym-wide, REFERRAL_AB_RESULTS_ROLES lo excluye).
+// "Todas las sedes" en el selector (preseleccionada la suya). Las pestañas sin
+// dimensión de sede (Programas, Invitaciones A/B) se retiraron en 2026-12.
 const branchScoped = computed(() => isBranchScopedRole(authStore.user?.role));
-if (branchScoped.value && (activeTab.value === 'programas' || activeTab.value === 'referidos-ab')) {
-  activeTab.value = 'miembros';
-}
 
 // -- Data refs -----------------------------------------------------------
 
@@ -677,8 +599,6 @@ const financialData = ref<FinancialAnalytics | null>(null);
 const loadingKpis = ref(false);
 const loadingMembers = ref(false);
 const loadingFinancial = ref(false);
-const programAnalytics = ref<ProgramAnalytics | null>(null);
-const loadingProgramAnalytics = ref(false);
 
 // Phase 118 — retención / finanzas avanzadas
 const retentionData = ref<RetentionAnalytics | null>(null);
@@ -704,10 +624,6 @@ const errorComunidad = ref(false);
 const loadingIngresos = ref(false);
 
 // Clases — puntuación de clase (tab)
-
-// Invitaciones A/B — copy test (v5.5 follow-up). Métricas gym-wide, sin filtros.
-const referralAbData = ref<ReferralAbResults | null>(null);
-const loadingReferralAb = ref(false);
 
 // Especiales — reporte de reparto REP-01 (Phase 162-06). Fetch por mes (default
 // mes en curso, YYYY-MM); el tab emite `change` al cambiar el mes → re-fetch.
@@ -821,18 +737,6 @@ async function fetchFinancialData() {
     log.error('Error fetching financial analytics', { error: message });
   } finally {
     loadingFinancial.value = false;
-  }
-}
-
-async function fetchProgramAnalytics() {
-  loadingProgramAnalytics.value = true;
-  try {
-    programAnalytics.value = await programsApi.getAnalytics();
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error desconocido';
-    log.error('Error fetching program analytics', { error: message });
-  } finally {
-    loadingProgramAnalytics.value = false;
   }
 }
 
@@ -952,19 +856,6 @@ async function fetchIngresos() {
   }
 }
 
-async function fetchReferralAb() {
-  loadingReferralAb.value = true;
-  try {
-    referralAbData.value = await analyticsApi.getReferralAbResults();
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error desconocido';
-    log.error('Error fetching referral A/B results', { error: message });
-    referralAbData.value = null;
-  } finally {
-    loadingReferralAb.value = false;
-  }
-}
-
 async function fetchEspeciales() {
   loadingEspeciales.value = true;
   try {
@@ -988,41 +879,23 @@ function onRetentionFilterChange() {
 
 async function fetchTabData() {
   switch (activeTab.value) {
+    case 'miembros':
+      await fetchMemberData();
+      break;
     case 'conversion':
       await fetchConversion();
       break;
     case 'retencion-gestion':
-      await fetchRetencionGestion();
+      // La curva por ciclos vive debajo de churn/renovación → se cargan juntas.
+      await Promise.all([fetchRetencionGestion(), fetchRetentionData()]);
       break;
     case 'frecuencia':
-      await fetchFrecuencia();
-      break;
-    case 'ingresos':
-      await fetchIngresos();
-      break;
-    case 'miembros':
-      await fetchMemberData();
+      // El reporte de Especiales vive debajo de la frecuencia → se cargan juntos.
+      await Promise.all([fetchFrecuencia(), fetchEspeciales()]);
       break;
     case 'finanzas':
-      // Finanzas avanzadas now lives in the Finanzas tab → fetch both.
-      await Promise.all([fetchFinancialData(), fetchAdvancedFinanceData()]);
-      break;
-    case 'programas':
-      // 403 ANALYTICS_ADMIN_ROLES para el admin_sede — la tab está oculta
-      // (branchScoped) y el mount la redirige, pero se guarda igual acá por
-      // si algo la deja seleccionada.
-      if (!branchScoped.value) await fetchProgramAnalytics();
-      break;
-    case 'retencion':
-      await fetchRetentionData();
-      break;
-    case 'referidos-ab':
-      // Gym-wide, sin dimensión de sede — REFERRAL_AB_RESULTS_ROLES excluye
-      // al admin_sede (403). Misma guarda que 'programas'.
-      if (!branchScoped.value) await fetchReferralAb();
-      break;
-    case 'especiales':
-      await fetchEspeciales();
+      // Finanzas avanzadas e Ingresos (ticket + LTV) viven en esta pestaña.
+      await Promise.all([fetchFinancialData(), fetchAdvancedFinanceData(), fetchIngresos()]);
       break;
     case 'comunidad':
       await fetchComunidad();
