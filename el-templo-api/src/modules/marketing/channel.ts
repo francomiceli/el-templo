@@ -233,6 +233,10 @@ export function classifyChannel(input: ChannelInput): Channel {
   }
   if (hasGclid) return "google_ads";
   if (hasFbclid && source === "") return "meta_ads";
+  // Fase 224 (Pitfall 1): los links de las piezas de la 223 llevan
+  // utm_source=app y utm_medium=compartir (share-url.ts): son invitaciones de
+  // un alumno.
+  if (source === "app" && medium === "compartir") return "referido";
   if (source !== "" || medium !== "") return "otro";
 
   // 3. ref, 4. promo.

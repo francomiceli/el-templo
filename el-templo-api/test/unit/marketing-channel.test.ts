@@ -333,3 +333,64 @@ describe("classifyChannel — origen manual del admin", () => {
     expect(classifyChannel({ manualOrigin: "inventado" })).toBe("directo");
   });
 });
+
+describe("classifyChannel — piezas compartidas (fase 224)", () => {
+  it("app + compartir -> referido, con o sin refCode", () => {
+    expect(classifyChannel({ utmSource: "app", utmMedium: "compartir" })).toBe(
+      "referido",
+    );
+    expect(
+      classifyChannel({
+        utmSource: "app",
+        utmMedium: "compartir",
+        refCode: "FRAN-7K2Q",
+      }),
+    ).toBe("referido");
+  });
+
+  it("con la campaña que arma share-url.ts -> referido", () => {
+    expect(
+      classifyChannel({
+        utmSource: "app",
+        utmMedium: "compartir",
+        utmCampaign: "invitacion",
+      }),
+    ).toBe("referido");
+  });
+
+  it("mayúsculas o espacios -> referido", () => {
+    expect(
+      classifyChannel({ utmSource: "APP", utmMedium: " Compartir " }),
+    ).toBe("referido");
+  });
+
+  it("app con otro medio sigue siendo otro", () => {
+    expect(classifyChannel({ utmSource: "app", utmMedium: "push" })).toBe(
+      "otro",
+    );
+    expect(classifyChannel({ utmSource: "app" })).toBe("otro");
+  });
+
+  it("compartir con otra fuente sigue siendo otro", () => {
+    expect(
+      classifyChannel({ utmSource: "boletin", utmMedium: "compartir" }),
+    ).toBe("otro");
+  });
+
+  it("un referrer de IA o un click id de anuncios siguen ganando", () => {
+    expect(
+      classifyChannel({
+        utmSource: "app",
+        utmMedium: "compartir",
+        referrerHost: "chatgpt.com",
+      }),
+    ).toBe("ia");
+    expect(
+      classifyChannel({
+        utmSource: "app",
+        utmMedium: "compartir",
+        gclid: "abc",
+      }),
+    ).toBe("google_ads");
+  });
+});
