@@ -120,6 +120,20 @@
         <p class="planes-error__text">No pudimos cargar los planes.</p>
         <button type="button" class="planes-error__retry" @click="retryPlans">Reintentar</button>
       </div>
+
+      <!-- Fase 224 (D-12): quien no tiene membresía puede escribir el código de una invitación. Va al final y solo
+           cuando ya se sabe que no hay membresía vigente (no depende de ninguna carga nueva). -->
+      <q-btn
+        v-if="userStore.subscriptionLoaded && !userStore.hasActiveSubscription"
+        flat
+        no-caps
+        dense
+        class="planes-code-link"
+        label="Tengo un código de invitación"
+        data-test="invitation-code-link"
+        @click="invitationCodeOpen = true"
+      />
+      <InvitationCodeDialog v-model="invitationCodeOpen" />
     </div>
   </q-page>
 </template>
@@ -138,6 +152,7 @@ import { formatPrice } from 'src/utils/format-price'
 import { buildWhatsAppUrl } from 'src/utils/whatsapp'
 import { useProgramsApi } from 'src/modules/programs/composables/useProgramsApi'
 import type { MemberProgramCatalogItem } from 'src/modules/programs/types'
+import InvitationCodeDialog from 'src/components/InvitationCodeDialog.vue'
 import TuPlanCard from '../components/TuPlanCard.vue'
 import TuPlanCardSkeleton from '../components/TuPlanCardSkeleton.vue'
 import PlanHistoryCard from '../components/PlanHistoryCard.vue'
@@ -171,6 +186,7 @@ const PLAN_TIER_LABELS: Record<string, string> = {
 }
 
 const userStore = useUserStore()
+const invitationCodeOpen = ref(false)
 const planSummaryStore = usePlanSummaryStore()
 const plans = ref<MemberPlan[]>([])
 
@@ -409,6 +425,17 @@ onBeforeUnmount(() => {
     outline: 2px solid $pd-terra-ink;
     outline-offset: 2px;
   }
+}
+
+// Fase 224 (D-12): link discreto al final de la página.
+.planes-code-link {
+  align-self: center;
+  min-height: 44px;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: $pd-kicker-ink;
+  text-decoration: underline;
 }
 
 .planes-empty {

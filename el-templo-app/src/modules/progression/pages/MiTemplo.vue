@@ -22,6 +22,22 @@
         @open-gift="giftSheetOpen = true"
       />
 
+      <!-- Fase 224 (D-12): quien no tiene membresía puede escribir el código de una invitación. Va FUERA de la
+           card (admite un solo link y tiene alto fijo) y depende solo de `todayCard.kind`, que ya está resuelto
+           cuando se pinta la card: no agrega esqueletos ni cargas. Las reglas de quién puede ser invitado las
+           aplica el servidor en Activar. -->
+      <q-btn
+        v-if="showInvitationCodeEntry(todayCard.kind)"
+        flat
+        no-caps
+        dense
+        class="mi-templo__code-link"
+        label="Tengo un código de invitación"
+        data-test="invitation-code-link"
+        @click="invitationCodeOpen = true"
+      />
+      <InvitationCodeDialog v-model="invitationCodeOpen" />
+
       <!-- El comienzo (fase 222.1, D-01, DP-9): entre la card de hoy y el próximo encuentro. Reserva el lugar
            con esqueleto solo si la última vez hubo tarjeta. Quien no es elegible o ya la cerró no ve nada,
            ni esqueleto. "Leer" abre la sección que le toca (visor de la Guía, ficha de Tus músculos o marca). -->
@@ -238,6 +254,8 @@ import { getRouteName } from 'src/modules/training/utils/routeNames'
 import { mainBlock } from 'src/modules/training/utils/blockMeta'
 import type { Session } from 'src/modules/training/types/session'
 import TodayCard from '../components/TodayCard.vue'
+import InvitationCodeDialog from 'src/components/InvitationCodeDialog.vue'
+import { showInvitationCodeEntry } from 'src/utils/invitation-code-entry'
 import ProgramSheet from '../components/ProgramSheet.vue'
 import GiveAuraSheet from 'src/components/GiveAuraSheet.vue'
 import { requestAuraBump } from 'src/composables/useAuraBump'
@@ -334,6 +352,7 @@ const {
 // en el store (`ensureMemberState`); la página no los pide por su cuenta.
 const programProgress = computed(() => userStore.myProgress)
 const programSheetOpen = ref(false)
+const invitationCodeOpen = ref(false)
 const giftSheetOpen = ref(false)
 
 // Fase 215 (D-14, UI-SPEC Pantalla 1): fila de regalo de la card. El servidor decide qué hay para
@@ -849,6 +868,17 @@ onUnmounted(() => {
       padding-bottom: 88px;
     }
   }
+}
+
+// Fase 224 (D-12): link discreto debajo de la card de hoy. Terracota oscuro sobre la página (6.5:1).
+.mi-templo__code-link {
+  align-self: center;
+  min-height: 44px;
+  font-family: 'Geologica', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: #7e4529;
+  text-decoration: underline;
 }
 
 // Mi Árbol entry-point card (Phase 127)
