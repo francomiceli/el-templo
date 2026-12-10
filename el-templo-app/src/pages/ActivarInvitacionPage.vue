@@ -1,5 +1,8 @@
 <!-- Pantalla "Activar invitación" (Fase 194, D-06). Requiere sesión: llegan acá el registro y el login
      con código, y la landing `/invitacion/:code` cuando ya hay sesión.
+     Fase 224: si quien invita no tiene lugar, ofrece la primera sesión gratis o los planes y lo anota
+     (D-11); al activar manda la pieza que trajo a la persona (D-03); y recién al terminar muestra las
+     tiendas, solo en el navegador (D-04).
      TODO el contenido (nombre del invitador, accesos, días hábiles, motivos de rechazo, sedes) lo decide el
      servidor: la app no hardcodea cantidades ni reglas (T-194-86). -->
 <template>
@@ -25,6 +28,22 @@
       <q-btn color="primary" unelevated no-caps label="Ir al inicio" @click="goHome" />
     </div>
 
+    <!-- Quien invita no tiene lugar (D-11): primera sesión gratis o planes -->
+    <div v-else-if="stage === 'fallback' && fallback" class="activar-center">
+      <q-icon name="card_giftcard" size="44px" color="primary" />
+      <p class="activar-headline" data-test="fallback-headline">{{ fallback.headline }}</p>
+      <p class="activar-text" data-test="fallback-note">{{ fallback.note }}</p>
+      <q-btn
+        color="primary"
+        unelevated
+        no-caps
+        :label="fallback.primary.label"
+        data-test="fallback-primary"
+        @click="goFallbackPrimary"
+      />
+      <q-btn flat no-caps color="primary" label="Ir al inicio" @click="goHome" />
+    </div>
+
     <!-- Activada -->
     <div v-else-if="stage === 'done' && activation" class="activar-center">
       <q-icon name="check_circle" size="48px" color="positive" />
@@ -34,9 +53,33 @@
         unelevated
         no-caps
         icon="event_available"
-        label="Reservar mi primera clase"
+        label="Reservar mi primera sesión"
         @click="goReservas"
       />
+      <div v-if="storeButtons" class="activar-stores" data-test="store-buttons">
+        <p class="activar-text">
+          Tus accesos ya están activos. Para reservar más cómodo, bajá la app y entrá con la misma
+          cuenta.
+        </p>
+        <q-btn
+          outline
+          no-caps
+          color="primary"
+          label="Bajar la app en App Store"
+          :href="APP_STORE_URL"
+          target="_blank"
+          rel="noopener"
+        />
+        <q-btn
+          outline
+          no-caps
+          color="primary"
+          label="Bajar la app en Google Play"
+          :href="GOOGLE_PLAY_URL"
+          target="_blank"
+          rel="noopener"
+        />
+      </div>
       <q-btn flat no-caps color="primary" label="Ir al inicio" @click="goHome" />
     </div>
 
@@ -99,9 +142,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
+import { Capacitor } from '@capacitor/core'
 import { api } from 'src/boot/axios'
 import { createLogger } from 'src/utils/logger'
 import { extractError } from 'src/utils/extract-error'
@@ -114,6 +158,9 @@ import {
   takeRememberedPhone,
 } from 'src/utils/pending-invitation'
 import { formatLongDate } from 'src/utils/invitation-view'
+import { useSchedulingApi } from 'src/composables/useSchedulingApi'
+import { isFallbackReason, fallbackView, type FallbackView } from 'src/utils/invitation-fallback'
+import { APP_STORE_URL, GOOGLE_PLAY_URL, showStoreButtons } from 'src/utils/store-links'
 
 // Contrato de GET/POST /api/members/referrals/invitations/* (194-10).
 interface BranchOption {
@@ -140,12 +187,13 @@ interface ActivationResponse {
   branchId: number
 }
 
-type Stage = 'loading' | 'loadError' | 'blocked' | 'form' | 'done'
+type Stage = 'loading' | 'loadError' | 'blocked' | 'form' | 'fallback' | 'done'
 
 const log = createLogger('ActivarInvitacionPage')
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const scheduling = useSchedulingApi()
 
 const stage = ref<Stage>('loading')
 const code = ref<string | null>(null)
@@ -154,6 +202,11 @@ const activation = ref<ActivationResponse | null>(null)
 const blockedMessage = ref('')
 const submitError = ref('')
 const submitting = ref(false)
+const fallback = ref<FallbackView | null>(null)
+// La llamada que anota la llegada sin cupo se hace una sola vez por visita a la pantalla.
+let fallbackRecorded = false
+// Las tiendas aparecen recién al activar y solo en el navegador (D-04).
+const storeButtons = showStoreButtons(Capacitor.isNativePlatform())
 
 const branchId = ref<number | null>(null)
 const phone = ref('')
@@ -246,6 +299,10 @@ async function loadEligibility(selectedBranchId?: number): Promise<void> {
     })
     if (seq !== eligibilitySeq) return
     eligibility.value = res.data
+    if (!res.data.eligible && isFallbackReason(res.data.reason)) {
+      void enterFallback()
+      return
+    }
     if (!res.data.eligible) {
       block(res.data.message ?? 'No podés activar esta invitación.', res.data.reason)
       return
@@ -276,6 +333,42 @@ async function loadEligibility(selectedBranchId?: number): Promise<void> {
   }
 }
 
+// Quien invita no tiene lugar (cupo o membresía, sin distinguirlo: ME-03). Se anota la llegada en el
+// servidor (solo medición: si falla no cambia lo que ve la persona) y se ofrece la primera sesión
+// gratis si la prueba de Reservas la puede tomar, o los planes si no (D-11, T-224-49/50).
+async function enterFallback(): Promise<void> {
+  stage.value = 'loading'
+  if (!fallbackRecorded && code.value) {
+    fallbackRecorded = true
+    try {
+      await api.post('/members/referrals/invitations/fallback', { code: code.value })
+    } catch (err: unknown) {
+      log.warn('No se pudo anotar la llegada sin cupo', {
+        err: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  let trial: { eligible: boolean; alreadyBooked: boolean } | null = null
+  try {
+    trial = await scheduling.getTrialEligibility()
+  } catch (err: unknown) {
+    log.warn('No se pudo consultar la sesión de prueba', {
+      err: err instanceof Error ? err.message : String(err),
+    })
+  }
+  fallback.value = fallbackView({
+    inviterFirstName: eligibility.value?.inviterFirstName ?? null,
+    trial,
+  })
+  stage.value = 'fallback'
+}
+
+function goFallbackPrimary(): void {
+  if (!fallback.value) return
+  pendingInvitation.clear()
+  void router.push(fallback.value.primary.to)
+}
+
 // Al elegir sede se vuelve a consultar: el servidor informa los accesos del país de esa sede.
 function onBranchChange(value: number | null): void {
   if (value) void loadEligibility(value)
@@ -300,11 +393,15 @@ async function onSubmit(): Promise<void> {
   submitting.value = true
   submitError.value = ''
   try {
+    // La pieza se lee ANTES de limpiar el pendiente. Sin pieza no se mandan las claves: una API vieja
+    // rechaza las que no conoce.
+    const piece = pendingInvitation.readPiece(code.value)
     const res = await api.post<ActivationResponse>('/members/referrals/invitations/activate', {
       code: code.value,
       branchId: branchId.value,
       phone: phone.value.trim(),
       ...(dni.value.trim() ? { dni: dni.value.trim() } : {}),
+      ...(piece ? { pieceKind: piece.kind, pieceRef: piece.ref } : {}),
     })
     activation.value = res.data
     pendingInvitation.clear()
@@ -316,11 +413,15 @@ async function onSubmit(): Promise<void> {
       blockNotMember(failure)
       return
     }
+    if (isFallbackReason(failure.reason)) {
+      void enterFallback()
+      return
+    }
     if (isDefinitiveInvitationReason(failure.reason)) {
       block(failure.message, failure.reason)
       return
     }
-    // phone_taken / dni_taken / cupo del invitador / sede inválida: se muestra el mensaje del servidor
+    // phone_taken / dni_taken / sede inválida: se muestra el mensaje del servidor
     // y la persona puede corregir el dato o salir.
     log.warn('Invitation activation rejected', { reason: failure.reason, status: failure.status })
     submitError.value = failure.message
@@ -338,6 +439,10 @@ function goHome(): void {
 function goReservas(): void {
   void router.push({ name: 'reservas' })
 }
+
+onUnmounted(() => {
+  scheduling.cleanup()
+})
 
 onMounted(() => {
   const fromQuery = normalizeInvitationCode(route.query.code)
@@ -394,6 +499,14 @@ onMounted(() => {
   line-height: 1.3;
   font-weight: 700;
   color: $primary;
+}
+
+.activar-stores {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .info-card {
