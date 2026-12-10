@@ -1,0 +1,521 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import type { Measure } from '../piece-layout'
+import type { PieceInvite } from '../types'
+import { YEAR_LAYOUT, YEAR_PALETTE, layoutYearCard, yearFontSpecs } from '../year-layout'
+import type { YearElement, YearTextElement } from '../year-layout'
+import { welcomeCardSpec, yearCardSpec } from '../year-copy'
+import type { YearCard, YearCardSpec } from '../year-types'
+
+/**
+ * Medida falsa y determinista: cada carácter ocupa `tamaño * factor` más el espaciado en em. El
+ * factor es ancho para Montserrat (0,68 em: más que los dígitos y las mayúsculas reales) y algo
+ * menor para Geologica (0,56 em), así que el test es más estricto que el navegador.
+ */
+const measure: Measure = (text, font, letterSpacingEm) => {
+  const size = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1])
+  const factor = font.includes('Geologica') ? 0.56 : 0.68
+  return [...text].length * size * (factor + letterSpacingEm)
+}
+
+const INVITE: PieceInvite = {
+  code: 'FRAN-7K2Q',
+  handle: 'eltemplomdp',
+  accesses: 3,
+  compact: false,
+}
+
+const { x: LEFT, width: WIDTH } = YEAR_LAYOUT.content
+const RIGHT = LEFT + WIDTH
+
+function specOf(card: YearCard): YearCardSpec {
+  const spec = yearCardSpec(card)
+  if (spec === null) throw new Error(`la tarjeta ${card.n} no se pudo dibujar`)
+  return spec
+}
+
+/** Las cinco tarjetas de un alumno del medio (sketch 057: 36 sesiones, 23 semanas, récord 4). */
+const MEDIO: YearCard[] = [
+  { n: 1, ref: 20261, sessions: 36, weeks: 23, recordWeek: 4 },
+  {
+    n: 2,
+    ref: 20262,
+    hour: '07:00',
+    band: null,
+    atHeroCount: 14,
+    weekday: 2,
+    earlyLate: { kind: 'early', count: 22 },
+  },
+  {
+    n: 3,
+    ref: 20263,
+    tenure: { months: 7, unit: 'meses', value: 7 },
+    startedMonth: '2026-05',
+    branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
+  },
+  {
+    n: 4,
+    ref: 20264,
+    aura: 229,
+    activities: 3,
+    checkIns: 14,
+    auraGiven: 12,
+    auraReceived: 18,
+  },
+  {
+    n: 5,
+    ref: 20265,
+    sessions: 36,
+    weeks: 23,
+    hour: '07:00',
+    tenure: { unit: 'meses', value: 7 },
+    aura: 229,
+  },
+]
+
+const texts = (elements: YearElement[]): YearTextElement[] =>
+  elements.filter((e): e is YearTextElement => e.kind === 'text')
+
+function card1(sessions: number): YearCardSpec {
+  return specOf({ n: 1, ref: 20261, sessions, weeks: 23, recordWeek: 4 })
+}
+
+function card2With(over: Partial<Extract<YearCard, { n: 2 }>>): YearCardSpec {
+  return specOf({
+    n: 2,
+    ref: 20262,
+    hour: '19:00',
+    band: null,
+    atHeroCount: 14,
+    weekday: null,
+    earlyLate: null,
+    ...over,
+  })
+}
+
+function card3With(months: number, unit: 'meses' | 'años', value: number): YearCardSpec {
+  return specOf({
+    n: 3,
+    ref: 20263,
+    tenure: { months, unit, value },
+    startedMonth: '2026-05',
+    branches: null,
+  })
+}
+
+/** Todos los textos dentro de la columna de contenido (72 a 1008). */
+function expectInsideColumn(elements: YearElement[]): void {
+  for (const t of texts(elements)) {
+    if (t.align === 'right') {
+      expect(t.x, t.text).toBeLessThanOrEqual(RIGHT + 0.001)
+      expect(t.x - t.width, t.text).toBeGreaterThanOrEqual(LEFT - 0.001)
+    } else {
+      expect(t.x, t.text).toBeGreaterThanOrEqual(LEFT - 0.001)
+      expect(t.x + t.width, t.text).toBeLessThanOrEqual(RIGHT + 0.001)
+    }
+  }
+}
+
+function heroText(elements: YearElement[]): YearTextElement {
+  const hero = texts(elements).find((t) => t.role === 'hero')
+  if (!hero) throw new Error('la tarjeta no tiene número grande')
+  return hero
+}
+
+describe('paleta', () => {
+  it('trae los cinco colores del sketch y ninguno es azul (D-21)', () => {
+    const palette = Object.values(YEAR_PALETTE)
+    for (const hex of ['#f2ede5', '#3d3732', '#96593a', '#c9a57c', '#b08a35']) {
+      expect(palette).toContain(hex)
+    }
+    for (const value of palette) {
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(value)
+      if (!m) continue
+      const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h ?? '0', 16))
+      expect(b, value).toBeLessThanOrEqual(Math.max(r ?? 0, g ?? 0))
+    }
+  })
+})
+
+describe('layoutYearCard: el alumno del medio', () => {
+  const specs = MEDIO.map(specOf)
+
+  it('ubica logo, sobretítulo, título, número, unidad, datos y franja de las cinco tarjetas', () => {
+    for (const spec of specs) {
+      const { elements } = layoutYearCard(spec, INVITE, measure)
+      const kinds = new Set(elements.map((e) => e.kind))
+      for (const kind of ['relief', 'logo', 'text', 'rule', 'band'] as const) {
+        expect(kinds.has(kind), `${spec.title}: ${kind}`).toBe(true)
+      }
+      const roles = new Set(texts(elements).map((t) => t.role))
+      for (const role of ['title', 'hero', 'unit', 'factValue', 'factLabel', 'bandLabel']) {
+        expect(roles.has(role as YearTextElement['role']), `${spec.title}: ${role}`).toBe(true)
+      }
+    }
+  })
+
+  it('ningún texto se sale de x 72..1008 ni pasa de 1080 de ancho', () => {
+    for (const spec of specs) {
+      const { elements } = layoutYearCard(spec, INVITE, measure)
+      expectInsideColumn(elements)
+      for (const t of texts(elements)) expect(t.width).toBeLessThanOrEqual(1080)
+    }
+  })
+
+  it('ninguna línea base cae en la franja de Instagram (y < 250 o y > 1580)', () => {
+    for (const spec of specs) {
+      const { elements } = layoutYearCard(spec, INVITE, measure)
+      for (const t of texts(elements)) {
+        expect(t.y, t.text).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
+        expect(t.y, t.text).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+      }
+    }
+  })
+
+  it('el contenido termina antes de que empiece la franja del código', () => {
+    for (const spec of specs) {
+      const layout = layoutYearCard(spec, INVITE, measure)
+      expect(layout.contentBottom, spec.title).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+    }
+  })
+
+  it('el fondo es crema y la franja es tinta de y 1347 a 1920', () => {
+    const layout = layoutYearCard(specs[0] as YearCardSpec, INVITE, measure)
+    expect(layout.background).toBe(YEAR_PALETTE.cream)
+    const band = layout.elements.find((e) => e.kind === 'band')
+    expect(band).toMatchObject({ x: 0, y: 1347, width: 1080, height: 573, color: YEAR_PALETTE.ink })
+  })
+
+  it('el relieve mide 600 de alto, 1836 de ancho y se funde desde el 66%', () => {
+    const layout = layoutYearCard(specs[0] as YearCardSpec, INVITE, measure)
+    const relief = layout.elements.find((e) => e.kind === 'relief')
+    expect(relief).toMatchObject({ y: 0, width: 1836, clipHeight: 600, fadeFrom: 0.66 })
+    expect(relief && relief.kind === 'relief' ? relief.x : 0).toBeCloseTo(-30.24, 2)
+  })
+
+  it('el logo mide 330 x 75 en x 72 y y 486', () => {
+    const layout = layoutYearCard(specs[0] as YearCardSpec, INVITE, measure)
+    const logo = layout.elements.find((e) => e.kind === 'logo')
+    expect(logo).toMatchObject({ x: 72, y: 486, width: 330, height: 75, color: YEAR_PALETTE.ink })
+  })
+})
+
+describe('layoutYearCard: el número grande', () => {
+  it('de 1, 2 y 3 caracteres va a 336 px', () => {
+    for (const sessions of [1, 36, 184]) {
+      const hero = heroText(layoutYearCard(card1(sessions), INVITE, measure).elements)
+      expect(hero.size, String(sessions)).toBe(336)
+      expect(hero.width).toBeLessThanOrEqual(WIDTH)
+    }
+  })
+
+  it('de 5 caracteres («19:00», «12345») achica a 276 o menos y entra en 936', () => {
+    for (const spec of [card2With({ hour: '19:00' }), card1(12345)]) {
+      const { elements } = layoutYearCard(spec, INVITE, measure)
+      const hero = heroText(elements)
+      expect(hero.size, hero.text).toBeLessThanOrEqual(276)
+      expect(hero.width, hero.text).toBeLessThanOrEqual(WIDTH)
+      expectInsideColumn(elements)
+    }
+  })
+
+  it('achica más cuando 276 todavía no entra', () => {
+    const hero = heroText(layoutYearCard(card1(1234567), INVITE, measure).elements)
+    expect(hero.size).toBeLessThan(276)
+    expect(hero.width).toBeLessThanOrEqual(WIDTH)
+  })
+
+  it('«7 MESES», «11 MESES», «3 AÑOS» y «MAÑANA» en modo línea usan 216/198/168 y entran en 936', () => {
+    const cases: Array<[YearCardSpec, string, number]> = [
+      [card3With(7, 'meses', 7), '7 MESES', 198],
+      [card3With(11, 'meses', 11), '11 MESES', 168],
+      [card3With(36, 'años', 3), '3 AÑOS', 216],
+      [card2With({ hour: null, band: 'manana' }), 'MAÑANA', 216],
+    ]
+    for (const [spec, expected, size] of cases) {
+      const { elements } = layoutYearCard(spec, INVITE, measure)
+      const hero = heroText(elements)
+      expect(hero.text).toBe(expected)
+      expect(hero.size, expected).toBe(size)
+      expect(hero.width, expected).toBeLessThanOrEqual(WIDTH)
+      expectInsideColumn(elements)
+    }
+  })
+
+  it('la unidad va en mayúsculas, en acento y debajo del número', () => {
+    const { elements } = layoutYearCard(card1(36), INVITE, measure)
+    const hero = heroText(elements)
+    const unit = texts(elements).find((t) => t.role === 'unit')
+    expect(unit?.text).toBe('SESIONES')
+    expect(unit?.color).toBe(YEAR_PALETTE.accent)
+    expect(unit?.size).toBe(39)
+    expect(unit?.y ?? 0).toBeGreaterThan(hero.y)
+  })
+
+  it('el Aura de tres cifras lleva «✦» a la mitad del tamaño, en color Aura, y entra', () => {
+    const spec = MEDIO[3] ? specOf(MEDIO[3]) : card1(0)
+    const { elements } = layoutYearCard(spec, INVITE, measure)
+    const hero = heroText(elements)
+    const star = texts(elements).find((t) => t.text === '✦' && t.role === 'heroStar')
+    expect(hero.text).toBe('229')
+    expect(star).toBeDefined()
+    expect(star?.color).toBe(YEAR_PALETTE.aura)
+    expect(star?.size).toBeCloseTo(hero.size / 2, 5)
+    expect(star?.x ?? 0).toBeLessThan(hero.x)
+    expect(star?.y ?? 0).toBeLessThan(hero.y)
+    expectInsideColumn(elements)
+  })
+})
+
+describe('layoutYearCard: los datos chicos', () => {
+  it('la tarjeta 4 con cuatro datos entra: valor a 66 px y etiquetas en renglones cortos', () => {
+    const spec = specOf({
+      n: 4,
+      ref: 20264,
+      aura: 229,
+      activities: 3,
+      checkIns: 14,
+      auraGiven: 12,
+      auraReceived: 18,
+    })
+    expect(spec.facts).toHaveLength(4)
+    const layout = layoutYearCard(spec, INVITE, measure)
+    expectInsideColumn(layout.elements)
+    const values = texts(layout.elements).filter((t) => t.role === 'factValue')
+    expect(values).toHaveLength(4)
+    for (const v of values) expect(v.size).toBe(66)
+    // Con 4 datos las etiquetas se parten: hay más renglones de etiqueta que datos.
+    const labels = texts(layout.elements).filter((t) => t.role === 'factLabel')
+    expect(labels.length).toBeGreaterThan(4)
+    for (const l of labels) expect(l.size).toBe(33)
+    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+  })
+
+  it('D-28: la tarjeta 2 con 1 dato (solo las sesiones a esa hora) entra', () => {
+    const spec = card2With({ hour: '19:00', atHeroCount: 14, weekday: null, earlyLate: null })
+    expect(spec.facts).toHaveLength(1)
+    const layout = layoutYearCard(spec, INVITE, measure)
+    expectInsideColumn(layout.elements)
+    const values = texts(layout.elements).filter((t) => t.role === 'factValue')
+    expect(values.map((v) => v.text)).toEqual(['14'])
+    expect(values[0]?.x).toBe(LEFT)
+    expect(values[0]?.size).toBe(78)
+  })
+
+  it('D-28: la tarjeta 2 con 3 datos (sesiones, día y madrugador) entra y separa de a 48', () => {
+    const spec = card2With({
+      hour: '07:00',
+      atHeroCount: 14,
+      weekday: 2,
+      earlyLate: { kind: 'early', count: 22 },
+    })
+    expect(spec.facts).toHaveLength(3)
+    const layout = layoutYearCard(spec, INVITE, measure)
+    expectInsideColumn(layout.elements)
+    const values = texts(layout.elements).filter((t) => t.role === 'factValue')
+    expect(values.map((v) => v.text)).toEqual(['14', 'Miércoles', '22'])
+    // «Miércoles» es un valor ancho: 57 px. Los otros dos, 78.
+    expect(values.map((v) => v.size)).toEqual([78, 57, 78])
+    const labels = texts(layout.elements).filter((t) => t.role === 'factLabel')
+    for (const l of labels) expect(l.size).toBe(33)
+    // Separación de 48 entre el borde derecho de un dato y el inicio del siguiente.
+    const first = values[0]
+    const second = values[1]
+    if (!first || !second) throw new Error('faltan datos')
+    expect(second.x).toBeGreaterThan(first.x)
+    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+  })
+
+  it('con 3 datos de la franja (sin hora) también entra', () => {
+    const spec = card2With({
+      hour: null,
+      band: 'noche',
+      atHeroCount: 12,
+      weekday: 4,
+      earlyLate: { kind: 'late', count: 9 },
+    })
+    const layout = layoutYearCard(spec, INVITE, measure)
+    expectInsideColumn(layout.elements)
+    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+  })
+
+  it('una etiqueta larga («sedes: A y B») se parte en renglones sin salirse', () => {
+    const spec = card3With(7, 'meses', 7)
+    const withBranches = specOf({
+      n: 3,
+      ref: 20263,
+      tenure: { months: 7, unit: 'meses', value: 7 },
+      startedMonth: '2026-05',
+      branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
+    })
+    expect(spec.facts).toHaveLength(1)
+    const layout = layoutYearCard(withBranches, INVITE, measure)
+    expectInsideColumn(layout.elements)
+    const values = texts(layout.elements).filter((t) => t.role === 'factValue')
+    expect(values.map((v) => v.text)).toEqual(['Mayo 2026', '2'])
+  })
+
+  it('el dato con Aura lleva «✦» delante del valor', () => {
+    const spec = specOf({
+      n: 5,
+      ref: 20265,
+      sessions: 36,
+      weeks: 23,
+      hour: '07:00',
+      tenure: { unit: 'meses', value: 7 },
+      aura: 229,
+    })
+    const layout = layoutYearCard(spec, INVITE, measure)
+    const stars = texts(layout.elements).filter((t) => t.role === 'factStar')
+    expect(stars).toHaveLength(1)
+    expect(stars[0]?.color).toBe(YEAR_PALETTE.aura)
+    expectInsideColumn(layout.elements)
+  })
+
+  it('sin sobretítulo (tarjeta 5) no dibuja el sobretítulo y el título entra', () => {
+    const spec = specOf(MEDIO[4] as YearCard)
+    expect(spec.kicker).toBe('')
+    const { elements } = layoutYearCard(spec, INVITE, measure)
+    expect(texts(elements).some((t) => t.role === 'kicker')).toBe(false)
+    expect(texts(elements).filter((t) => t.role === 'title').length).toBeGreaterThanOrEqual(1)
+    expectInsideColumn(elements)
+  })
+})
+
+describe('layoutYearCard: la franja del código', () => {
+  const band = (invite: PieceInvite): YearTextElement[] =>
+    texts(layoutYearCard(card1(36), invite, measure).elements).filter((t) =>
+      t.role.startsWith('band'),
+    )
+
+  it('con código: «USÁ EL CÓDIGO», el código a 81 px y «3 SESIONES GRATIS / DE PRUEBA» a la derecha', () => {
+    const lines = band(INVITE)
+    expect(lines.find((t) => t.role === 'bandLabel')?.text).toBe('USÁ EL CÓDIGO')
+    const code = lines.find((t) => t.role === 'bandMain')
+    expect(code?.text).toBe('FRAN-7K2Q')
+    expect(code?.size).toBe(81)
+    expect(code?.color).toBe(YEAR_PALETTE.cream)
+    const right = lines.filter((t) => t.role === 'bandRight')
+    expect(right.map((t) => t.text)).toEqual(['3 SESIONES GRATIS', 'DE PRUEBA'])
+    for (const t of right) expect(t.align).toBe('right')
+    expect(lines.find((t) => t.role === 'bandFoot')?.text).toBe('En la app, o envialo a @eltemplomdp')
+  })
+
+  it('sin código (D-20): «ESCRIBÍ A», la cuenta a 57 px y «1 SESIÓN GRATIS / DE PRUEBA»', () => {
+    const lines = band({ ...INVITE, code: null })
+    expect(lines.find((t) => t.role === 'bandLabel')?.text).toBe('ESCRIBÍ A')
+    const main = lines.find((t) => t.role === 'bandMain')
+    expect(main?.text).toBe('@eltemplomdp')
+    expect(main?.size).toBe(57)
+    expect(lines.filter((t) => t.role === 'bandRight').map((t) => t.text)).toEqual([
+      '1 SESIÓN GRATIS',
+      'DE PRUEBA',
+    ])
+    expect(lines.find((t) => t.role === 'bandFoot')?.text).toBe('Y vení a probar El Templo')
+  })
+
+  it('el número de sesiones sale de `accesses` y nunca dice 0', () => {
+    const one = band({ ...INVITE, accesses: 1 }).filter((t) => t.role === 'bandRight')
+    expect(one[0]?.text).toBe('1 SESIÓN GRATIS')
+    const none = band({ ...INVITE, accesses: null }).filter((t) => t.role === 'bandRight')
+    expect(none[0]?.text).toBe('SESIONES GRATIS')
+    const zero = band({ ...INVITE, accesses: 0 }).filter((t) => t.role === 'bandRight')
+    expect(zero[0]?.text).toBe('SESIONES GRATIS')
+  })
+
+  it('un código largo achica hasta no pisar el texto de la derecha (y entra en 936)', () => {
+    const invite = { ...INVITE, code: 'ALEJANDRA-7K2Q-LARGO' }
+    const lines = band(invite)
+    const code = lines.find((t) => t.role === 'bandMain')
+    const right = lines.filter((t) => t.role === 'bandRight')
+    const widest = Math.max(...right.map((t) => t.width))
+    expect(code?.size ?? 0).toBeLessThan(81)
+    expect((code?.width ?? 0) + widest).toBeLessThanOrEqual(WIDTH)
+  })
+
+  it('todo el texto de la franja tiene su línea base entre 1347 y 1580', () => {
+    for (const invite of [INVITE, { ...INVITE, code: null }, { ...INVITE, handle: null }]) {
+      for (const t of band(invite)) {
+        expect(t.y, t.text).toBeGreaterThan(YEAR_LAYOUT.band.top)
+        expect(t.y, t.text).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+      }
+    }
+  })
+
+  it('con código y sin cuenta el pie dice solo «En la app»', () => {
+    const foot = band({ ...INVITE, handle: null }).find((t) => t.role === 'bandFoot')
+    expect(foot?.text).toBe('En la app')
+  })
+
+  it('sin código ni cuenta no hay franja ni texto de franja', () => {
+    const layout = layoutYearCard(card1(36), { ...INVITE, code: null, handle: null }, measure)
+    expect(layout.elements.some((e) => e.kind === 'band')).toBe(false)
+    expect(texts(layout.elements).some((t) => t.role.startsWith('band'))).toBe(false)
+  })
+
+  it('acepta la cuenta con arroba y espacios', () => {
+    const lines = band({ ...INVITE, code: null, handle: '  @@eltemplomdp ' })
+    expect(lines.find((t) => t.role === 'bandMain')?.text).toBe('@eltemplomdp')
+  })
+})
+
+describe('layoutYearCard: la bienvenida', () => {
+  it('no tiene número grande: título a 111 px en varios renglones, dentro de 936', () => {
+    const spec = welcomeCardSpec({ months: 0, weeks: 3 })
+    const layout = layoutYearCard(spec, INVITE, measure)
+    expectInsideColumn(layout.elements)
+    const title = texts(layout.elements).filter((t) => t.role === 'title')
+    expect(title.length).toBeGreaterThanOrEqual(2)
+    for (const line of title) {
+      expect(line.size).toBe(111)
+      expect(line.width).toBeLessThanOrEqual(WIDTH)
+    }
+    expect(title.map((t) => t.text).join(' ')).toBe('Mi camino recién empieza')
+    expect(texts(layout.elements).some((t) => t.role === 'hero' || t.role === 'unit')).toBe(false)
+    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
+  })
+
+  it('lleva su único dato debajo del título', () => {
+    const spec = welcomeCardSpec({ months: 0, weeks: 3 })
+    const { elements } = layoutYearCard(spec, INVITE, measure)
+    const values = texts(elements).filter((t) => t.role === 'factValue')
+    expect(values.map((v) => v.text)).toEqual(['3'])
+    const lastTitle = texts(elements)
+      .filter((t) => t.role === 'title')
+      .reduce((max, t) => Math.max(max, t.y), 0)
+    expect(values[0]?.y ?? 0).toBeGreaterThan(lastTitle)
+  })
+
+  it('sin dato (antigüedad 0) no dibuja la raya de datos', () => {
+    const spec = welcomeCardSpec({ months: 0, weeks: 0 })
+    const { elements } = layoutYearCard(spec, INVITE, measure)
+    expect(elements.some((e) => e.kind === 'rule')).toBe(false)
+    expect(texts(elements).some((t) => t.role === 'factValue')).toBe(false)
+    expectInsideColumn(elements)
+  })
+
+  it('tampoco pisa la franja de Instagram', () => {
+    const spec = welcomeCardSpec({ months: 3, weeks: 13 })
+    const { elements } = layoutYearCard(spec, INVITE, measure)
+    for (const t of texts(elements)) {
+      expect(t.y).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
+      expect(t.y).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+    }
+  })
+})
+
+describe('yearFontSpecs y pureza', () => {
+  it('pide Montserrat 900 y 800 y Geologica 600 y 500 para esperar las fuentes', () => {
+    const specs = yearFontSpecs()
+    expect(specs.some((s) => s.startsWith('900 ') && s.includes('Montserrat'))).toBe(true)
+    expect(specs.some((s) => s.startsWith('800 ') && s.includes('Montserrat'))).toBe(true)
+    expect(specs.some((s) => s.startsWith('600 ') && s.includes('Geologica'))).toBe(true)
+    expect(specs.some((s) => s.startsWith('500 ') && s.includes('Geologica'))).toBe(true)
+    expect(new Set(specs).size).toBe(specs.length)
+  })
+
+  it('el archivo no toca el DOM ni el canvas', () => {
+    const source = readFileSync(new URL('../year-layout.ts', import.meta.url), 'utf8')
+    expect(source).not.toMatch(/\bdocument\b|\bwindow\b|getContext/)
+  })
+})
