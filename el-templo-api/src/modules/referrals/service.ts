@@ -2,14 +2,10 @@
 //
 // El corazón "de la plata" del sistema de referidos. Cinco piezas puras que los
 // planes 03 (atribución) y 04 (cobro) consumen sin reimplementar nada:
-//   1. generateReferralCode — código legible único. Fase 223 (D-26): los adultos
-//      con nombre y apellido usan NOMBRE-APELLIDO (-2, -3 ante homónimos) y el
-//      renombre es perezoso (la primera vez que se pide el código). El formato
-//      viejo PREFIJO-XXXX queda para menores y alumnos sin apellido. Unicidad
-//      por constraint DB + retry, NO por entropía (Security V6). Idempotente y
-//      lazy (D-16/D-17/D-25).
-//   2. resolveReferralCode — code → userId del dueño, o null. Fase 223 (D-28):
-//      también resuelve el alias `referral_code_legacy` (el vigente gana).
+//   1. generateReferralCode — código legible único (PREFIJO-XXXX), unicidad por
+//      constraint DB + retry, NO por entropía (Security V6). Idempotente y lazy
+//      (D-16/D-17/D-25).
+//   2. resolveReferralCode — code → userId del dueño, o null.
 //   3. getReferralConfig — % por vínculo (aura_config) + tope (system_settings)
 //      con fallback 10/40 (D-12/AURA-02).
 //   4. computeReferralDiscountPercent — descuento simétrico condicional topeado.
@@ -23,13 +19,11 @@
 
 import {
   and,
-  desc,
   eq,
   gt,
   inArray,
   isNotNull,
   isNull,
-  like,
   ne,
   or,
   sql,
@@ -39,8 +33,6 @@ import type { FastifyBaseLogger } from "fastify";
 import type * as schema from "../../db/schema";
 import {
   users,
-  branches,
-  referralPartners,
   referrals,
   referralCredits,
   referralCtaClicks,
@@ -58,10 +50,7 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
-import { isMinor } from "../scheduling/community-visibility";
-import { todayInTz } from "../shared/date-utils";
 import { referralCopyVariant } from "./ab-variant";
-import { buildNameCodeBase, nextFreeNameCode } from "./name-code";
 import { isDuplicateKeyError } from "./duplicate-key";
 import { getReferralConfig } from "./referral-config";
 import { getInvitationSettings } from "./invitation-settings";
@@ -116,8 +105,6 @@ const MAX_CODE_ATTEMPTS = 10;
 /** Alfabeto del sufijo aleatorio (sin ambigüedad O/0 no requerida acá). */
 const SUFFIX_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const SUFFIX_LENGTH = 4;
-/** Zona del default de `branches.timezone`, para alumnos sin sede. */
-const DEFAULT_TIMEZONE = "America/Argentina/Buenos_Aires";
 
 export class ReferralService {
   constructor(
@@ -132,256 +119,49 @@ export class ReferralService {
   /**
    * Genera (o devuelve, si ya existe) el referralCode legible del socio.
    *
-   * Fase 223 (D-26): un adulto con nombre y apellido usa `NOMBRE-APELLIDO`
-   * (`name-code.ts`), con `-2`, `-3` ante homónimos del mismo gimnasio. El
-   * renombre es PEREZOSO: cada alumno pasa al código nuevo la primera vez que
-   * se pide su código, no hay UPDATE masivo. El código que tenía queda en
-   * `referral_code_legacy` y sigue resolviendo (D-28), así las invitaciones ya
-   * activadas (atadas por id) y los links ya enviados no cambian de dueño (D-27).
+   * Formato `PREFIJO-XXXX`: prefijo = primeras 4 letras del firstName en
+   * mayúsculas (fallback estable si es null/sin letras); sufijo alfanumérico
+   * corto. La unicidad la impone el UNIQUE de users.referral_code: ante colisión
+   * se reintenta con nuevo sufijo hasta MAX_CODE_ATTEMPTS. Idempotente: si el
+   * socio ya tiene código lo devuelve sin tocar la DB (lazy, D-17/D-25).
    *
-   * Menores de 18 (con la fecha local de la sede) y alumnos sin apellido usable
-   * conservan el formato `PREFIJO-XXXX` (primeras 4 letras del firstName + sufijo
-   * alfanumérico), que se guarda también en `referral_code_legacy` como marca de
-   * "pendiente": cuando cumpla 18 o tenga apellido, el siguiente pedido lo renombra.
+   * Tras agotar los reintentos lanza — la política de fallo del alta la decide el
+   * llamador (plan 03, best-effort), no este método.
    *
-   * La unicidad la impone el UNIQUE `(tenant_id, referral_code)` con reintento,
-   * más un chequeo de las dos columnas al elegir candidato (el UNIQUE no cubre el
-   * alias) y de los códigos de partner del gimnasio (sin contar guiones).
-   * Idempotente. Tras agotar los reintentos del formato viejo lanza: la política
-   * de fallo del alta la decide el llamador (best-effort), no este método.
-   *
-   * T-175-04: `users` es tabla strict — `ctx` PRIMERO (D-01/D-02). Sus
-   * llamadores (`auth/routes.ts`, `members/service.ts`, `getReferralOverview`,
-   * `scripts/backfill-referral-codes.ts`) ya resuelven `ctx` real.
+   * T-175-04: `users` es tabla strict — `ctx` PRIMERO (D-01/D-02), reemplaza el
+   * guard provisional `isNotNull(tenantId)` (T-173-08). Sus 3 call sites
+   * (`auth/routes.ts` autorregistro público, `members/service.ts` alta admin,
+   * `scripts/backfill-referral-codes.ts`) YA resuelven `ctx` real en su propio
+   * scope (el `ctx` único del handler / el `ctx` del tx / el flag `--tenant`
+   * obligatorio del script) — threadearlo acá cierra la deuda sin inventar una
+   * quinta fuente.
    */
   async generateReferralCode(
     ctx: TenantContext,
     userId: number,
   ): Promise<string> {
     const [row] = await this.db
-      .select({
-        code: users.referralCode,
-        legacy: users.referralCodeLegacy,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        dateOfBirth: users.dateOfBirth,
-        timezone: branches.timezone,
-      })
+      .select({ code: users.referralCode, firstName: users.firstName })
       .from(users)
-      .leftJoin(
-        branches,
-        and(eq(branches.id, users.branchId), tenantWhere(branches, ctx)),
-      )
       .where(and(tenantWhere(users, ctx), eq(users.id, userId)))
       .limit(1);
 
     if (!row) {
       throw new Error(`referral: user ${userId} not found`);
     }
-
-    const minor = isMinor(
-      row.dateOfBirth,
-      todayInTz(row.timezone ?? DEFAULT_TIMEZONE),
-    );
-    // null = no le toca código por nombre (menor, o sin nombre/apellido usable).
-    const base = minor ? null : buildNameCodeBase(row.firstName, row.lastName);
-    // Un código igual a su alias es de formato viejo, pendiente de renombre.
-    const hasNameCode = row.code !== null && row.code !== row.legacy;
-
-    // Caso 1: ya tiene código por nombre (idempotente, sin tocar la base).
-    // Caso 4: adulto que se quedó sin apellido usable, conserva el que tiene.
-    if (hasNameCode && !minor) {
-      return row.code as string;
+    if (row.code) {
+      return row.code;
     }
 
-    // Caso 2: le toca código por nombre.
-    if (base !== null) {
-      const assigned = await this.assignNameCode(ctx, userId, base);
-      if (assigned !== null) return assigned;
-      // Más de 99 homónimos o reintentos agotados: cae al formato viejo (caso 5).
-    }
-
-    // Caso 3: menor al que se le cargó la fecha de nacimiento DESPUÉS de recibir
-    // un código por nombre. Vuelve al formato viejo para que su nombre completo
-    // no viaje en un link. El código por nombre deja de resolver: privacidad
-    // antes que continuidad.
-    if (hasNameCode && minor) {
-      if (row.legacy !== null) {
-        const reverted = await this.revertToLegacyCode(
-          ctx,
-          userId,
-          row.code as string,
-          row.legacy,
-        );
-        if (reverted) return row.legacy;
-      }
-      return this.generateLegacyFormatCode(
-        ctx,
-        userId,
-        row.firstName,
-        row.code,
-      );
-    }
-
-    // Caso 5: formato viejo (sin código, o ya tiene uno viejo pendiente).
-    if (row.code !== null) return row.code;
-    return this.generateLegacyFormatCode(ctx, userId, row.firstName, null);
-  }
-
-  /**
-   * Caso 2: asigna `NOMBRE-APELLIDO[-N]`. Devuelve null si no queda sufijo libre
-   * o se agotan los reintentos (el llamador cae al formato viejo).
-   */
-  private async assignNameCode(
-    ctx: TenantContext,
-    userId: number,
-    base: string,
-  ): Promise<string | null> {
-    // Códigos del gimnasio que empiezan con la base en CUALQUIERA de las dos
-    // columnas: el UNIQUE solo cubre la vigente, el alias lo cubre este Set.
-    const others = await this.db
-      .select({ code: users.referralCode, legacy: users.referralCodeLegacy })
-      .from(users)
-      .where(
-        and(
-          tenantWhere(users, ctx),
-          ne(users.id, userId),
-          or(
-            like(users.referralCode, `${base}%`),
-            like(users.referralCodeLegacy, `${base}%`),
-          ),
-        ),
-      );
-    const taken = new Set<string>();
-    for (const other of others) {
-      if (other.code) taken.add(other.code);
-      if (other.legacy) taken.add(other.legacy);
-    }
-
-    for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
-      const candidate = nextFreeNameCode(base, taken);
-      if (candidate === null) return null;
-      if (await this.collidesWithPartner(ctx, candidate)) {
-        taken.add(candidate);
-        continue;
-      }
-      try {
-        // Solo pisa si sigue sin código por nombre (no pisa una carrera).
-        await this.db
-          .update(users)
-          .set({ referralCode: candidate })
-          .where(
-            and(
-              tenantWhere(users, ctx),
-              eq(users.id, userId),
-              or(
-                isNull(users.referralCode),
-                eq(users.referralCode, users.referralCodeLegacy),
-              ),
-            ),
-          );
-      } catch (err: unknown) {
-        if (isDuplicateKeyError(err)) {
-          this.log.warn(
-            { userId, code: candidate },
-            "referral name code collision, trying the next one",
-          );
-          taken.add(candidate);
-          continue;
-        }
-        throw err;
-      }
-      // mysql2 cuenta filas encontradas, no cambiadas: se relee lo guardado.
-      const [saved] = await this.db
-        .select({ code: users.referralCode, legacy: users.referralCodeLegacy })
-        .from(users)
-        .where(and(tenantWhere(users, ctx), eq(users.id, userId)))
-        .limit(1);
-      if (saved?.code && saved.code !== saved.legacy) return saved.code;
-    }
-    return null;
-  }
-
-  /**
-   * Caso 3 (con alias): vuelve al código de formato viejo guardado en
-   * `referral_code_legacy`. Devuelve false si ese valor ya lo tiene otro como
-   * vigente (UNIQUE) y hay que generar uno nuevo.
-   */
-  private async revertToLegacyCode(
-    ctx: TenantContext,
-    userId: number,
-    currentCode: string,
-    legacy: string,
-  ): Promise<boolean> {
-    try {
-      await this.db
-        .update(users)
-        .set({ referralCode: legacy })
-        .where(
-          and(
-            tenantWhere(users, ctx),
-            eq(users.id, userId),
-            eq(users.referralCode, currentCode),
-          ),
-        );
-      return true;
-    } catch (err: unknown) {
-      if (isDuplicateKeyError(err)) return false;
-      throw err;
-    }
-  }
-
-  /**
-   * Casos 3 y 5: genera `PREFIJO-XXXX` y lo guarda en `referralCode` y en
-   * `referralCodeLegacy` con el MISMO valor (marca de pendiente). `currentCode`
-   * es el vigente que se reemplaza (null si no tiene). Descarta el candidato que
-   * ya usa OTRO alumno del gimnasio en cualquiera de las dos columnas, o que
-   * coincide con un partner: el UNIQUE no cubre el alias y un código nuevo no
-   * puede quedarse con los links ya enviados de otro.
-   */
-  private async generateLegacyFormatCode(
-    ctx: TenantContext,
-    userId: number,
-    firstName: string | null,
-    currentCode: string | null,
-  ): Promise<string> {
-    const prefix = derivePrefix(firstName);
+    const prefix = derivePrefix(row.firstName);
     for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
       const code = `${prefix}-${this.suffixFn()}`;
-      const [taken] = await this.db
-        .select({ id: users.id })
-        .from(users)
-        .where(
-          and(
-            tenantWhere(users, ctx),
-            ne(users.id, userId),
-            or(
-              eq(users.referralCode, code),
-              eq(users.referralCodeLegacy, code),
-            ),
-          ),
-        )
-        .limit(1);
-      if (taken || (await this.collidesWithPartner(ctx, code))) {
-        this.log.warn(
-          { userId, code },
-          "referral code collision, retrying with a new suffix",
-        );
-        continue;
-      }
       try {
         await this.db
           .update(users)
-          .set({ referralCode: code, referralCodeLegacy: code })
-          .where(
-            and(
-              tenantWhere(users, ctx),
-              eq(users.id, userId),
-              currentCode === null
-                ? isNull(users.referralCode)
-                : eq(users.referralCode, currentCode),
-            ),
-          );
+          .set({ referralCode: code })
+          .where(and(tenantWhere(users, ctx), eq(users.id, userId)));
+        return code;
       } catch (err: unknown) {
         if (isDuplicateKeyError(err)) {
           this.log.warn(
@@ -392,12 +172,6 @@ export class ReferralService {
         }
         throw err;
       }
-      const [saved] = await this.db
-        .select({ code: users.referralCode })
-        .from(users)
-        .where(and(tenantWhere(users, ctx), eq(users.id, userId)))
-        .limit(1);
-      if (saved?.code) return saved.code;
     }
 
     throw new Error(
@@ -406,40 +180,16 @@ export class ReferralService {
   }
 
   /**
-   * Un código de partner es solo `[A-Z0-9]` (`normalizeCode`) y el resolver del
-   * registro le quita los guiones a lo que se escribe. Un código de alumno con
-   * guion cuyo texto sin guiones coincide con un partner del gimnasio es
-   * ambiguo para quien lo teclea: no se asigna.
-   */
-  private async collidesWithPartner(
-    ctx: TenantContext,
-    candidate: string,
-  ): Promise<boolean> {
-    const [partner] = await this.db
-      .select({ id: referralPartners.id })
-      .from(referralPartners)
-      .where(
-        and(
-          tenantWhere(referralPartners, ctx),
-          eq(referralPartners.code, candidate.replace(/[^A-Z0-9]/g, "")),
-        ),
-      )
-      .limit(1);
-    return partner !== undefined;
-  }
-
-  /**
-   * Devuelve el userId dueño del code, o null si no existe. Acepta el código
-   * vigente y el alias `referral_code_legacy` (fase 223, D-28: los links viejos
-   * siguen llevando al mismo alumno; reemplaza la prohibición de tocar este
-   * método que dejó la fase 179). Ante un empate gana el vigente.
+   * Devuelve el userId dueño del code, o null si no existe.
    *
-   * T-173-08: `referral_code` es UNIQUE COMPUESTO `(tenant_id, referral_code)` y
-   * el alias no es único — el mismo código puede existir en DOS gimnasios. Sin
-   * `tenantWhere` acá, un code que colisione entre gimnasios podría resolver al
-   * socio del gimnasio EQUIVOCADO (bug de atribución real). Los llamadores
-   * (autorregistro público, resolver del registro, invitaciones) resuelven
-   * `ctx` de la sede elegida o del scope, nunca del body.
+   * T-173-08: `referral_code` es UNIQUE COMPUESTO `(tenant_id, referral_code)`
+   * (`uq_users_tenant_referral_code`) — el mismo código puede existir en DOS
+   * gimnasios distintos. Sin `tenantWhere` acá, un code que colisione entre
+   * gimnasios podría resolver al socio del gimnasio EQUIVOCADO (no es solo
+   * un gate: es un bug de atribución real). El único llamador es el
+   * autorregistro público (`auth/routes.ts`), que ya resuelve `branchTenantId`
+   * de la sede elegida antes de esta llamada (trampa (f): ruta pública sin
+   * `request.scope`, el ctx sale de la fila de sede leída, nunca del body).
    */
   async resolveReferralCode(
     ctx: TenantContext,
@@ -448,13 +198,7 @@ export class ReferralService {
     const [row] = await this.db
       .select({ id: users.id })
       .from(users)
-      .where(
-        and(
-          tenantWhere(users, ctx),
-          or(eq(users.referralCode, code), eq(users.referralCodeLegacy, code)),
-        ),
-      )
-      .orderBy(desc(sql`${users.referralCode} <=> ${code}`))
+      .where(and(tenantWhere(users, ctx), eq(users.referralCode, code)))
       .limit(1);
     return row?.id ?? null;
   }

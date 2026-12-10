@@ -30,8 +30,7 @@ let app: FastifyInstance;
 let adminToken: string;
 let adminId: number;
 const branchId = 1;
-// Fase 223: NOMBRE-APELLIDO, con -2, -3 ante homónimos (o PREFIJO-XXXX).
-const CODE_RE = /^[A-Z0-9]+-[A-Z0-9]+(-\d+)?$/;
+const CODE_RE = /^[A-Z]+-[A-Z0-9]+$/;
 
 beforeAll(async () => {
   app = await createTestApp();

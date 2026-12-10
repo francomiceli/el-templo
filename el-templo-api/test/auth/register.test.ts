@@ -291,8 +291,7 @@ describe("POST /api/auth/register — referral attribution + eager code (157-03)
     return row.id;
   }
 
-  // Fase 223: NOMBRE-APELLIDO, con -2, -3 ante homónimos (o PREFIJO-XXXX).
-  const CODE_RE = /^[A-Z0-9]+-[A-Z0-9]+(-\d+)?$/;
+  const CODE_RE = /^[A-Z]+-[A-Z0-9]+$/;
 
   it("un ?ref válido NO crea vínculo ni referred_by: devuelve invitation.code (194 D-26b)", async () => {
     await seedReferrer("FRAN-A3B2");

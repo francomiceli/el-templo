@@ -268,13 +268,7 @@ export const users = mysqlTable(
     // backfill idempotente para los ~2000 existentes (no en la migración).
     // Fase 168 (CON-01): dejó de ser único global — la unique vive en el callback
     // de tabla como uq_users_tenant_referral_code (tenant_id, referral_code).
-    // Fase 223 (D-26): ensanchado a 24 para el código NOMBRE-APELLIDO-N
-    // (migración 0382). Mismo tope que ya aceptan el servidor y la app.
-    referralCode: varchar("referral_code", { length: 24 }),
-    // Fase 223 (D-28): código anterior del alumno. Sirve de alias para que un
-    // link ya enviado siga entrando. Si es igual a `referral_code`, el alumno
-    // todavía no pasó al código NOMBRE-APELLIDO.
-    referralCodeLegacy: varchar("referral_code_legacy", { length: 16 }),
+    referralCode: varchar("referral_code", { length: 16 }),
     // Phase 157 (REF-01/D-08): quién lo refirió (self-FK a users). Lo escriben
     // ambos canales de atribución. Clona el patrón de createdBy (AnyMySqlColumn +
     // ON DELETE SET NULL). El vínculo canónico vive en la tabla referrals; esto
@@ -344,12 +338,6 @@ export const users = mysqlTable(
     index("idx_users_email").on(table.email),
     index("idx_users_dni").on(table.dni),
     index("idx_users_referral_code").on(table.referralCode),
-    // Fase 223 (D-28): lookup del alias. No es único a propósito: la unicidad
-    // sigue en uq_users_tenant_referral_code. Byte-for-byte con la migración 0382.
-    index("idx_users_tenant_referral_code_legacy").on(
-      table.tenantId,
-      table.referralCodeLegacy,
-    ),
     // Fase 173 (ADO-07, D-05b/D-18): índice compuesto que respalda la FK de
     // abajo — sin él, MySQL igual crea uno automático para la FK, pero lo
     // declaramos explícito para que el schema Drizzle documente la intención
