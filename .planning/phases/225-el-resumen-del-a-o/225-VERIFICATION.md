@@ -2,7 +2,7 @@
 phase: 225-el-resumen-del-a-o
 verified: 2026-12-10
 status: human_needed
-score: 25/27 + D-29..D-35 (ver sección 3)
+score: 25/27 + D-29..D-37 (ver sección 3)
 base: d603e5578
 head: 59a58fd5b
 ---
@@ -61,7 +61,7 @@ capturas con la ronda 4 del sketch; hay capturas nuevas del plan 19) y D-17 (rev
 | D-27 | Hecha | Los textos de presentación y cierre están en `YEAR_SCREEN_COPY` (`year-copy.ts:347-357`) y un test los compara carácter a carácter. Los `.vue` no tienen ninguno escrito a mano. |
 | D-28 | Hecha | «Mi momento» existe con hora clara o franja y suma `atHeroCount` («sesiones a las 19», «sesiones a la noche»); `earlyLate` en null si la hora grande ya es extrema. Tests de 225-01 y caso 12 de `year.test.ts` (integración, no corrida). |
 
-## 3. Decisiones D-29 a D-35 (planes 13-19, después de ejecutar)
+## 3. Decisiones D-29 a D-37 (planes 13-19, después de ejecutar)
 
 Decididas por Franco el 2026-12-10, con la fase ya ejecutada y nada en producción: mandan sobre los planes 01-12.
 Chequeos sobre `59a58fd5b` (último commit de código, plan 18); el plan 19 no toca código.
@@ -70,11 +70,13 @@ Chequeos sobre `59a58fd5b` (último commit de código, plan 18); el plan 19 no t
 |---|---|---|
 | D-29 | Hecha | Sale «Mi camino» y la antigüedad de la general. `share/year-summary-rules.ts` ya no arma tarjeta de antigüedad (`tenureOf` solo para la bienvenida, `facts.tenure`); `shareYearCardSchema` ya no declara `tenure`/`startedMonth`/`branches` (plan 15). App: `year-copy.ts` general = tarjeta 6 sin «en El Templo» (plan 17). Capturas `medio-6`, `antiguo-6`: sin «MESES/AÑOS»; solo la bienvenida los muestra. Tests: 467 unit share API (plan 15), 523 vitest app (plan 17). |
 | D-30 | Hecha | Tarjeta 3 «Mi constancia»: `share/year-percent-rules.ts` (`topPercentBucket`, escala 1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50 redondeando hacia arriba, empates en contra, mínimos de 30) y `share/year-percent.ts` (distribución por gimnasio). Dibujo (plan 18): «ESTOY DENTRO DEL / 10% / QUE MÁS ENTRENÓ EN MORENO» y dato «15% / de todas las sedes»; sin «ranking» ni puestos (grep en código de `year-copy.ts` = 0). Capturas `medio-3`, `antiguo-3`, `una-sede-3`, `tres-cifras-3`. Tests: 33 de reglas + 8 de distribución (plan 13), 16 de layout nuevos (plan 18). |
-| D-31 | Hecha | Tarjeta 4 «Lo que entrené»: `share/year-exercise-lines.ts`, `year-exercise-rules.ts` (`EXERCISE_FAMILIES`), `year-exercises.ts` (`loadYearExerciseTotals`). Lista de 2 a 4 filas «+ DE / número / etiqueta» (`layoutList`, plan 18). Capturas `medio-4` y `antiguo-4` (4 filas), `tres-cifras-4` (3), `justo-4` (2). Tests: 289 de reglas de ejercicios (plan 14, con 6 mutaciones). |
+| D-31 | Hecha | Tarjeta 4 «Lo que entrené»: `share/year-exercise-lines.ts`, `year-exercise-rules.ts` (`EXERCISE_FAMILIES`), `year-exercises.ts` (`loadYearExerciseTotals`). Celdas «+ DE / número / etiqueta» (plan 18; grilla desde D-36). Capturas `medio-4` y `antiguo-4` (4 filas), `tres-cifras-4` (3), `justo-4` (2). Tests: 289 de reglas de ejercicios (plan 14, con 6 mutaciones). |
 | D-32 | Hecha | Circuito cooperativo a la mitad: `cooperativeFactor` (mutación en 1 hace caer 4 tests, plan 14). |
 | D-33 | Hecha | Escalas finas (repeticiones 50..5000; minutos 5..120) y mínimo 50 repeticiones / 5 minutos por línea en `year-exercise-lines.ts` (`floorToScale`); la tarjeta exige >= 2 líneas (`YEAR_EXERCISE_LINE_RULES.minLines`, aplicado en `buildYearSummary`; mutación `>` cae 3 tests, plan 15). Clases especiales y días sin plani se saltean. |
 | D-34 | Hecha | «Más que entrenar» (tarjeta 5) aparece con Aura ganada > 0 (mutación `>= 0` cae 1 test, plan 15). Captura `una-cifra-5`: solo «✦4 / DE AURA». |
 | D-35 | Hecha | `YEAR_CARD_N` y `YEAR_CARD_COUNT = 6` en la API y en la app (test que fija el mismo literal), refs `20261`..`20266` (renumerados: nada salió a producción). `20260` sigue siendo la entrada. Aura por compartir hasta ✦12 (`app-tarjeta-*`: «✦ 0 / 12», seis fichas). `app-presentacion`: «6 tarjetas». |
+| D-36 | Hecha | Tarjeta 4 en grilla 2x2 (`layoutGrid`, `YEAR_LAYOUT.grid`, roles `gridPrefix/gridValue/gridLabel`; sale `layoutList`). Tests con 1, 2, 3 y 4 celdas, etiquetas largas, número ancho y título partido: fin del contenido a >= 24 px de la franja, todo en 72..1008. Capturas `medio-4`, `antiguo-4` (1500, 120, 30, 5000), `tres-cifras-4` (3 celdas), `justo-4` (2): la última etiqueta termina en y ~1305 contra la franja en 1347. |
+| D-37 | Hecha | Tarjeta 3 sin título en la imagen (`YearCardSpec.hideTitle`), «DENTRO DEL» y «QUE MÁS ENTRENÓ EN SU SEDE» sin calle (`year-copy.ts`); «Mi constancia» queda como nombre de pantalla (`spec.title`, mutación sin `hideTitle` hace caer 2 tests de layout). «de todas las sedes» termina en y ~1285 contra la franja en 1347 (~62 px; antes ~9 px). Capturas `medio-3`, `antiguo-3`, `tres-cifras-3`, `una-sede-3`, `app-tarjeta-porcentaje` («Mi constancia · 3 de 6» sigue en la pantalla). |
 
 Decisiones del planificador que Franco todavía tiene que confirmar (están como preguntas en `225-UAT.md`):
 
