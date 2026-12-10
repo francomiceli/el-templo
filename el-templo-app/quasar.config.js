@@ -10,7 +10,15 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 const nodeModulesReal = existsSync('node_modules') ? [realpathSync('node_modules')] : []
 
 export default defineConfig((/* ctx */) => {
+  // Fase 224 (D-05): los og:* de index.html necesitan URLs absolutas por entorno
+  const appOrigin =
+    process.env.VITE_APP_ENVIRONMENT === 'staging'
+      ? 'https://app-staging.eltemplo.org'
+      : 'https://app.eltemplo.org'
+
   return {
+    htmlVariables: { appOrigin },
+
     // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
     // preFetch: true,
 
