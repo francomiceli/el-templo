@@ -490,7 +490,7 @@ const monthColumns: QTableColumn[] = [
   { name: 'activated', label: 'Activadas', field: 'activated', align: 'right' },
   { name: 'converted', label: 'Compraron', field: 'converted', align: 'right' },
   { name: 'conversionRate', label: 'Conversión', field: 'conversionRate', align: 'right' },
-  { name: 'discounts', label: 'Descuentos del mes', field: 'discounts', align: 'right' },
+  { name: 'discounts', label: 'Descuentos del mes por invitaciones', field: 'discounts', align: 'right' },
 ];
 
 // -- Lista de seguimiento (D-18) -----------------------------------------------
