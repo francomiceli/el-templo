@@ -102,5 +102,5 @@ Comprobado en captura: entran la hora de cinco caracteres (19:00), el Aura de tr
 - El nombre pasa a «Mi 2026 en El Templo» (sobretítulo de cada tarjeta y título de la general).
 - En la tarjeta del tiempo, MESES o AÑOS va al tamaño del número: «7 MESES», «3 AÑOS», con «en El Templo» debajo.
 - Vista nueva «En la app: presentación, tarjetas y cierre»: el resumen abre con una pantalla de presentación y termina con una de cierre que mira al 2027. Textos propuestos por Claude, sin confirmar:
-  - Presentación: «Este 2026 lograste más de lo que creés.» / «Sesión por sesión fuiste armando tu camino en El Templo. Lo juntamos todo para que lo veas.» / botón «Ver mi 2026».
-  - Cierre: «Que el 2027 nos encuentre entrenando.» / «Por más sesiones, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.» / botón «Compartir mi 2026» y «Volver a Mi Templo».
+  - Presentación: sobretítulo «TU 2026 EN EL TEMPLO» (Franco) / «Este 2026 lograste más de lo que creés.» (Claude, sin confirmar) / «Clase a clase fuiste armando tu camino en El Templo. Te presentamos este resumen para que compartas tus logros.» (Franco) / botón «Ver mi 2026».
+  - Cierre: «Que el 2027 nos encuentre entrenando.» / «Por más entrenamientos, más aventuras y más encuentros al aire libre. Gracias por ser parte de esta comunidad.» (la primera frase es de Franco) / botón «Compartir mi 2026» y «Volver a Mi Templo».
