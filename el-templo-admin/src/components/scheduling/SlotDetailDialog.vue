@@ -351,6 +351,9 @@
                 v-for="{ row: booking, detail } in block.rows"
                 :key="rosterRowKey(block.key, booking.memberId, booking.id)"
               >
+                <q-item-section avatar class="roster-avatar-col">
+                  <RosterAvatar :photo-url="booking.photoUrl" :name="booking.memberName" />
+                </q-item-section>
                 <q-item-section>
                   <q-item-label
                     :class="{ 'member-name-link': !isVisitorBooking(booking) }"
@@ -415,6 +418,9 @@
             <template v-if="waitlistBookings.length > 0">
               <q-item-label header> Lista de Espera ({{ waitlistBookings.length }}) </q-item-label>
               <q-item v-for="booking in waitlistBookings" :key="booking.id">
+                <q-item-section avatar class="roster-avatar-col">
+                  <RosterAvatar :photo-url="booking.photoUrl" :name="booking.memberName" />
+                </q-item-section>
                 <q-item-section>
                   <q-item-label
                     :class="{ 'member-name-link': !isVisitorBooking(booking) }"
@@ -505,10 +511,10 @@
                 :class="member.attendanceId ? 'bg-green-1' : ''"
               >
                 <q-item-section avatar>
-                  <q-icon
-                    :name="member.attendanceId ? 'check_circle' : 'radio_button_unchecked'"
-                    :color="member.attendanceId ? 'positive' : 'grey-4'"
-                    size="md"
+                  <RosterAvatar
+                    :photo-url="member.photoUrl"
+                    :name="member.memberName"
+                    :attended="Boolean(member.attendanceId)"
                   />
                 </q-item-section>
                 <q-item-section>
@@ -930,6 +936,7 @@ import { extractError, isExpectedClientError } from 'src/utils/extract-error';
 import TrialMemberFormDialog from 'src/components/TrialMemberFormDialog.vue';
 import MemberTags from 'src/components/scheduling/MemberTags.vue';
 import RosterAura from 'src/components/scheduling/RosterAura.vue';
+import RosterAvatar from 'src/components/scheduling/RosterAvatar.vue';
 import InvitationTag from 'src/components/scheduling/InvitationTag.vue';
 import AccionableGroup from 'src/components/scheduling/AccionableGroup.vue';
 import AttendanceGiftAction from 'src/components/scheduling/AttendanceGiftAction.vue';
@@ -2136,6 +2143,12 @@ watch(
 </script>
 
 <style scoped>
+/* Columna de la foto en las reservas a futuro: más angosta que el avatar
+   estándar de Quasar (56px) para no quitarle lugar al nombre. */
+.roster-avatar-col {
+  min-width: 0;
+  padding-right: 12px;
+}
 .slot-dialog__close {
   position: absolute;
   top: 8px;

@@ -77,6 +77,8 @@ export interface SlotAttendanceItem {
   invitation: RosterInvitation | null;
   /** Aura ganada del alumno; null si es 0 o si el gimnasio no tiene Aura. */
   aura?: number | null;
+  /** Foto del alumno para el staff (la de la ficha o la propia aprobada); null sin foto. */
+  photoUrl?: string | null;
 }
 
 export type SlotGiftState = 'disponible' | 'dado' | 'anulado' | 'no_participa';

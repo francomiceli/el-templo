@@ -117,6 +117,7 @@ import {
   setDerivedLabelDescription,
   type DerivedLabelMode,
 } from "./label-descriptions";
+import { resolveStaffListPhotos } from "../members/profile-photo-service";
 
 // =============================================================================
 // Admin Routes (registered at /api/admin/scheduling)
@@ -567,7 +568,20 @@ export const schedulingAdminRoutes: FastifyPluginAsync = async (fastify) => {
           request.query.date,
           { includeCheckIns },
         );
-        return detail;
+        // Foto de cada alumno para reconocerlo en la lista (misma regla que la
+        // ficha del admin y que la lista de asistencia de hoy).
+        const photos = await resolveStaffListPhotos(
+          fastify,
+          ctx,
+          detail.bookings.map((booking) => booking.memberId),
+        );
+        return {
+          ...detail,
+          bookings: detail.bookings.map((booking) => ({
+            ...booking,
+            photoUrl: photos.get(booking.memberId) ?? null,
+          })),
+        };
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "slot detail");
       }

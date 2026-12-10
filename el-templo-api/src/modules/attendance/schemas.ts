@@ -192,6 +192,9 @@ const slotAttendanceItemSchema = {
     // Aura ganada del alumno, para el profe. Null si es 0 o si el gimnasio no tiene
     // `templo-gamification`. Declarado acá porque fast-json-stringify descarta lo no declarado.
     aura: { type: ["integer", "null"] },
+    // Foto del alumno para el staff (la de la ficha o, si no hay, la propia aprobada,
+    // ver `resolveStaffListPhotos`). Null sin foto. La agrega la ruta, no el servicio.
+    photoUrl: { type: ["string", "null"] },
   },
 } as const;
 

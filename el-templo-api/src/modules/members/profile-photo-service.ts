@@ -1255,31 +1255,104 @@ export async function getApprovedOwnPhotoUrl(
   ctx: TenantContext,
   userId: number,
 ): Promise<string | null> {
-  const [approved] = await fastify.db
-    .select({ storageKey: schema.memberPhotos.storageKey })
+  const urls = await getApprovedOwnPhotoUrls(fastify, ctx, [userId]);
+  return urls.get(userId) ?? null;
+}
+
+/**
+ * `getApprovedOwnPhotoUrl` para varios alumnos a la vez (listas del staff): la
+ * propia aprobada más reciente de cada uno, firmada y estable por hora. Sin
+ * foto, sin storage o si el storage falla para alguien, ese alumno no va en el
+ * Map: una lista nunca se cae por esto.
+ */
+export async function getApprovedOwnPhotoUrls(
+  fastify: FastifyInstance,
+  ctx: TenantContext,
+  userIds: readonly number[],
+): Promise<Map<number, string>> {
+  const urls = new Map<number, string>();
+  if (userIds.length === 0) return urls;
+
+  const approved = await fastify.db
+    .select({
+      userId: schema.memberPhotos.userId,
+      storageKey: schema.memberPhotos.storageKey,
+    })
     .from(schema.memberPhotos)
     .where(
       and(
         tenantWhere(schema.memberPhotos, ctx),
-        eq(schema.memberPhotos.userId, userId),
+        inArray(schema.memberPhotos.userId, [...new Set(userIds)]),
         eq(schema.memberPhotos.origin, "alumno"),
         eq(schema.memberPhotos.status, "aprobada"),
       ),
     )
-    .orderBy(desc(schema.memberPhotos.id))
-    .limit(1);
-  if (!approved) return null;
+    .orderBy(schema.memberPhotos.id);
+  if (approved.length === 0) return urls;
 
   const store = tryResolveStore(fastify);
-  if (store === null) return null;
-  try {
-    return await callStore(fastify, { userId }, () =>
-      store.presignGet(approved.storageKey, AVATAR_LIST_GET_EXPIRES_SEC, {
-        stableHourly: true,
-      }),
+  if (store === null) return urls;
+
+  // Entre varias aprobadas del mismo alumno gana la última (orden por id).
+  const latestKey = new Map<number, string>();
+  for (const row of approved) latestKey.set(row.userId, row.storageKey);
+
+  await Promise.all(
+    [...latestKey.entries()].map(async ([userId, storageKey]) => {
+      try {
+        const url = await callStore(fastify, { userId }, () =>
+          store.presignGet(storageKey, AVATAR_LIST_GET_EXPIRES_SEC, {
+            stableHourly: true,
+          }),
+        );
+        urls.set(userId, url);
+      } catch (err: unknown) {
+        if (err instanceof ProfilePhotoStorageUnavailableError) return;
+        throw err;
+      }
+    }),
+  );
+  return urls;
+}
+
+/**
+ * Foto que el STAFF ve de cada alumno en una lista (lista de la clase en
+ * Horarios, pedido de Franco 2026-12-10). Misma regla que la ficha del admin:
+ * la que cargó el staff (`users.photo_url`) y, si no hay, la propia aprobada
+ * del alumno, firmada. NO es la regla de la comunidad (`pickCommunityPhotos`):
+ * el staff ya ve estas dos fotos en la ficha, así que acá no depende del
+ * "Acepto" ni del "Quitar", que deciden lo que ven los compañeros. Las cuentas
+ * borradas no llevan foto. Sin foto, el alumno no va en el Map.
+ */
+export async function resolveStaffListPhotos(
+  fastify: FastifyInstance,
+  ctx: TenantContext,
+  userIds: readonly number[],
+): Promise<Map<number, string>> {
+  const photos = new Map<number, string>();
+  if (userIds.length === 0) return photos;
+
+  const users = await fastify.db
+    .select({ id: schema.users.id, photoUrl: schema.users.photoUrl })
+    .from(schema.users)
+    .where(
+      and(
+        tenantWhere(schema.users, ctx),
+        inArray(schema.users.id, [...new Set(userIds)]),
+        isNull(schema.users.deletedAt),
+      ),
     );
-  } catch (err: unknown) {
-    if (err instanceof ProfilePhotoStorageUnavailableError) return null;
-    throw err;
+
+  const withoutFichaPhoto: number[] = [];
+  for (const user of users) {
+    if (user.photoUrl !== null && user.photoUrl !== "") {
+      photos.set(user.id, user.photoUrl);
+    } else {
+      withoutFichaPhoto.push(user.id);
+    }
   }
+
+  const own = await getApprovedOwnPhotoUrls(fastify, ctx, withoutFichaPhoto);
+  for (const [userId, url] of own) photos.set(userId, url);
+  return photos;
 }
