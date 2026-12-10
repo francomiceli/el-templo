@@ -359,6 +359,11 @@ export const YEAR_SCREEN_COPY = {
     button: 'Compartir mi 2026',
     back: 'Volver a Mi Templo',
   },
+  /** Entrada fija en Mi Templo (plan 10): el título es `barTitle`, o `welcome.entryTitle` sin piso. */
+  entry: {
+    line: (cards: number): string =>
+      `${cards} ${plural(cards, 'tarjeta', 'tarjetas')} para compartir`,
+  },
   /** Barra de la pantalla de las tarjetas. */
   barTitle: 'Mi 2026 en El Templo',
   /** Nombres accesibles de las flechas (plan 09: se pasa de tarjeta sin deslizar). */

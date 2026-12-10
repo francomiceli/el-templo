@@ -140,6 +140,10 @@
         @request-evaluation="handleRequestEvaluation"
       />
 
+      <!-- Fase 225 (plan 10): «Mi 2026 en El Templo», siempre a mano mientras el alumno sea elegible. Se
+           muestra sola o no (la API decide) y va debajo de Tus sesiones para no mover lo de arriba. -->
+      <Mi2026Entry />
+
       <!-- Mi Árbol — entry point into the skill-tree advancement view (Phase 127).
            Gated off for members until the v5.1 training-data rollout runs (featureFlags). -->
       <button v-if="MEMBER_TREE_ENABLED" class="mi-arbol-card" @click="goToMiArbol">
@@ -272,6 +276,7 @@ import SponsorsCarousel from '../components/SponsorsCarousel.vue'
 import SponsorSheet from '../components/SponsorSheet.vue'
 import MemberCard from '../components/MemberCard.vue'
 import ReferralCtaCard from '../components/ReferralCtaCard.vue'
+import Mi2026Entry from '../components/Mi2026Entry.vue'
 import UpsellBadge from '../components/UpsellBadge.vue'
 import AvisoCard from '../components/AvisoCard.vue'
 import { useAvisosStore } from 'src/stores/useAvisosStore'

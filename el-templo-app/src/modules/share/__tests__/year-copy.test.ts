@@ -464,6 +464,12 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
     expect(c.presentation.button).toBe('Ver mi 2026')
   })
 
+  it('la entrada de Mi Templo cuenta las tarjetas en singular y plural', () => {
+    expect(c.entry.line(1)).toBe('1 tarjeta para compartir')
+    expect(c.entry.line(5)).toBe('5 tarjetas para compartir')
+    expect(c.entry.line(5).toLowerCase()).not.toContain('clase')
+  })
+
   it('la presentación cuenta las tarjetas en singular y plural', () => {
     expect(c.presentation.sub(1)).toBe('1 tarjeta · compartí la que más te guste y sumá ✦2 de Aura')
     expect(c.presentation.sub(5)).toBe(
