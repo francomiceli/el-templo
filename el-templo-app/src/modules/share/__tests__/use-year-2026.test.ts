@@ -47,20 +47,30 @@ const CARD_2: YearCard = {
   weekday: 2,
   earlyLate: null,
 }
-const CARD_3: YearCard = {
-  n: 3,
-  ref: 20263,
-  tenure: { months: 7, unit: 'meses', value: 7 },
-  startedMonth: '2026-05',
-  branches: null,
+const CARD_3: YearCard = { n: 3, ref: 20263, branch: { percent: 10, name: 'Moreno' }, all: 15 }
+const CARD_4: YearCard = {
+  n: 4,
+  ref: 20264,
+  lines: [
+    { family: 'plank', unit: 'minutes', atLeast: 10 },
+    { family: 'squats', unit: 'reps', atLeast: 1000 },
+  ],
 }
 const CARD_5: YearCard = {
   n: 5,
   ref: 20265,
+  aura: 229,
+  activities: 3,
+  checkIns: null,
+  auraGiven: null,
+  auraReceived: null,
+}
+const CARD_6: YearCard = {
+  n: 6,
+  ref: 20266,
   sessions: 36,
   weeks: 23,
   hour: '07:00',
-  tenure: { unit: 'meses', value: 7 },
   aura: null,
 }
 
@@ -293,6 +303,45 @@ describe('useYear2026: Aura (D-15)', () => {
     year.cleanup()
   })
 
+  it('con las seis tarjetas: seis pasos entre presentación y cierre, Aura máxima 12 y título «3 de 6»', async () => {
+    mocks.fetchYearSummary.mockResolvedValue(
+      presentation([CARD_1, CARD_2, CARD_3, CARD_4, CARD_5, CARD_6]),
+    )
+    const year = useYear2026({ startAt: 3 })
+    await year.load()
+    expect(year.steps.value).toHaveLength(8)
+    expect(year.steps.value.filter((s) => s.kind === 'card')).toHaveLength(6)
+    expect(year.auraMax.value).toBe(12)
+    expect(year.screenTitle.value).toBe('Mi constancia · 3 de 6')
+    year.cleanup()
+  })
+
+  it('con las tarjetas 1, 2 y 6 la general es la tercera y el cierre usa su imagen', async () => {
+    mocks.fetchYearSummary.mockResolvedValue(presentation([CARD_1, CARD_2, CARD_6]))
+    const year = useYear2026({ startAt: 4 })
+    await year.load()
+    await settle()
+    expect(year.step.value.kind).toBe('closing')
+    expect(year.cards.value[2]?.spec.n).toBe(6)
+    expect(year.cards.value[2]?.status).toBe('ready')
+    year.prev()
+    year.goToGeneral()
+    expect(year.step.value).toEqual({ kind: 'card', index: 2 })
+    year.cleanup()
+  })
+
+  it('con las seis tarjetas la general es la de n 6 (índice 5), no la de n 5', async () => {
+    mocks.fetchYearSummary.mockResolvedValue(
+      presentation([CARD_1, CARD_2, CARD_3, CARD_4, CARD_5, CARD_6]),
+    )
+    const year = useYear2026()
+    await year.load()
+    year.goToGeneral()
+    expect(year.step.value).toEqual({ kind: 'card', index: 5 })
+    expect(year.current.value?.spec.n).toBe(6)
+    year.cleanup()
+  })
+
   it('compartir una tarjeta acredita lo que devuelve el servidor: ficha, contador y pie', async () => {
     mocks.fetchYearSummary.mockResolvedValue(presentation([CARD_1, CARD_2]))
     const year = useYear2026({ startAt: 1 })
@@ -362,7 +411,7 @@ describe('useYear2026: imágenes (T-225-21)', () => {
   })
 
   it('al recorrer todas las tarjetas nunca hay más de 2 URLs vivas y las que salen se revocan', async () => {
-    mocks.fetchYearSummary.mockResolvedValue(presentation([CARD_1, CARD_2, CARD_3, CARD_5]))
+    mocks.fetchYearSummary.mockResolvedValue(presentation([CARD_1, CARD_2, CARD_3, CARD_6]))
     const year = useYear2026({ startAt: 1 })
     await year.load()
     await settle()
@@ -510,8 +559,8 @@ describe('useYear2026: interruptor del código (D-03)', () => {
 })
 
 describe('useYear2026: pasos y tarjeta general', () => {
-  it('`goToGeneral` va a la tarjeta 5 si existe, y si no a la primera', async () => {
-    mocks.fetchYearSummary.mockResolvedValue(presentation([CARD_1, CARD_2, CARD_5]))
+  it('`goToGeneral` va a la tarjeta 6 si existe, y si no a la primera', async () => {
+    mocks.fetchYearSummary.mockResolvedValue(presentation([CARD_1, CARD_2, CARD_6]))
     const year = useYear2026()
     await year.load()
     year.goToGeneral()

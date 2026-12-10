@@ -10,7 +10,7 @@ import type { RunShareResult } from './share-flow'
 import type { PieceInvite, PieceKey, ShareContext } from './types'
 import { fetchYearSummary } from './year-api'
 import { YEAR_SCREEN_COPY, welcomeCardSpec, yearCardSpecs } from './year-copy'
-import { YEAR_CARD_AURA, YEAR_ENTRY_REF } from './year-types'
+import { YEAR_CARD_AURA, YEAR_CARD_N, YEAR_ENTRY_REF } from './year-types'
 import type { YearCardSpec } from './year-types'
 
 // Fase 225 (plan 09, D-03, D-13, D-15, D-25): el estado de la pantalla /mi-2026 sin tocar el DOM.
@@ -91,9 +91,9 @@ export function useYear2026(options: UseYear2026Options = {}) {
 
   const step = computed<YearStep>(() => steps.value[stepIndex.value] ?? { kind: 'presentation' })
 
-  /** Índice de la tarjeta general (la 5) o, si no hay, de la primera. */
+  /** Índice de la tarjeta general (la 6) o, si no hay, de la primera. */
   const generalIndex = computed(() => {
-    const found = cards.value.findIndex((c) => c.spec.n === 5)
+    const found = cards.value.findIndex((c) => c.spec.n === YEAR_CARD_N.general)
     return found === -1 ? 0 : found
   })
 
