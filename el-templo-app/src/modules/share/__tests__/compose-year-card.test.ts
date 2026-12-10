@@ -491,6 +491,52 @@ describe('composeYearCard: franja del código (D-20)', () => {
   })
 })
 
+describe('composeYearCard: la lista de ejercicios y el porcentaje (plan 18)', () => {
+  it('la tarjeta 4 con cuatro filas dibuja «+ DE», cada número y cada etiqueta en mayúsculas', async () => {
+    const spec = specOf({
+      n: 4,
+      ref: 20264,
+      lines: [
+        { family: 'pullUps', unit: 'reps', atLeast: 5000 },
+        { family: 'vertical', unit: 'minutes', atLeast: 120 },
+        { family: 'plank', unit: 'minutes', atLeast: 120 },
+        { family: 'squats', unit: 'reps', atLeast: 5000 },
+      ],
+    })
+    expect(spec.list).toHaveLength(4)
+    const blob = await composeYearCard(spec, INVITE)
+    expect(blob.type).toBe('image/jpeg')
+    expect(main().ctx.rects[0]).toMatchObject({ x: 0, y: 0, w: 1080, h: 1920 })
+    const calls = main().ctx.texts
+    expect(calls.filter((t) => t.text === '+ DE')).toHaveLength(4)
+    expect(calls.filter((t) => t.text === '5000')).toHaveLength(2)
+    expect(calls.filter((t) => t.text === '120')).toHaveLength(2)
+    const drawn = calls.map((t) => t.text).join(' ')
+    for (const word of ['DOMINADAS', 'MINUTOS', 'VERTICAL', 'PLANCHA', 'SENTADILLAS']) {
+      expect(drawn).toContain(word)
+    }
+    // Todo con línea base alfabética y dentro de la zona segura.
+    for (const t of calls) {
+      expect(t.baseline).toBe('alphabetic')
+      expect(t.y).toBeGreaterThanOrEqual(YEAR_LAYOUT.safeTop)
+      expect(t.y).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+    }
+  })
+
+  it('la tarjeta 3 dibuja «ESTOY DENTRO DEL», «10%» y los dos renglones de una unidad larga', async () => {
+    const spec = specOf({ n: 3, ref: 20263, branch: null, all: 10 })
+    await composeYearCard(spec, INVITE)
+    const calls = main().ctx.texts
+    expect(calls.some((t) => t.text === 'ESTOY DENTRO DEL')).toBe(true)
+    expect(calls.some((t) => t.text === '10%')).toBe(true)
+    // La unidad larga sale partida en renglones: unidos dicen la frase completa.
+    const unit = calls.filter(
+      (t) => t.font.startsWith('800 ') && t.fillStyle === YEAR_PALETTE.accent,
+    )
+    expect(unit.map((t) => t.text).join(' ')).toContain('QUE MÁS ENTRENÓ EN TODAS LAS SEDES')
+  })
+})
+
 describe('composeYearCard: sin datos personales (D-19)', () => {
   it('solo carga el relieve y el logo: ninguna foto ni mapa del cuerpo', async () => {
     await composeYearCard(FIRST, INVITE)
