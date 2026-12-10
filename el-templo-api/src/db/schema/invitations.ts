@@ -81,6 +81,9 @@ export const invitations = mysqlTable(
       onDelete: "set null",
     }),
     voidReason: varchar("void_reason", { length: 64 }),
+    // Fase 224 (D-03): pieza que trajo al invitado; NULL sin pieza.
+    pieceKind: varchar("piece_kind", { length: 20 }),
+    pieceRef: int("piece_ref"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
   },
