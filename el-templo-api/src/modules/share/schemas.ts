@@ -42,7 +42,7 @@ export const shareContextResponseSchema = {
 } as const;
 
 /**
- * Una tarjeta del resumen del año. Las cinco tarjetas comparten un solo objeto con todas las
+ * Una tarjeta del resumen del año. Las seis tarjetas comparten un solo objeto con todas las
  * propiedades opcionales (una unión `oneOf` serializa mal en Fastify): cada tarjeta trae solo las
  * suyas y `additionalProperties: false` quita cualquier otra. Todo campo nuevo de una tarjeta
  * tiene que declararse acá o se pierde en silencio.
@@ -54,12 +54,12 @@ export const shareYearCardSchema = {
   properties: {
     n: { type: "integer" },
     ref: { type: "integer" },
-    // 1 y 5
+    // 1 y 6
     sessions: { type: "integer" },
     weeks: { type: "integer" },
     // 1
     recordWeek: { type: ["integer", "null"] },
-    // 2 y 5
+    // 2 y 6
     hour: { type: ["string", "null"] },
     // 2
     band: { type: ["string", "null"] },
@@ -73,26 +73,34 @@ export const shareYearCardSchema = {
         count: { type: "integer" },
       },
     },
-    // 3 (con months) y 5 (sin months, o null)
-    tenure: {
+    // 3: porcentaje de la sede principal y del gimnasio (D-30)
+    branch: {
       type: ["object", "null"],
       additionalProperties: false,
       properties: {
-        months: { type: "integer" },
-        unit: { type: "string", enum: ["meses", "años"] },
-        value: { type: "integer" },
+        percent: { type: "integer" },
+        name: { type: "string" },
       },
     },
-    startedMonth: { type: "string" },
-    branches: {
-      type: ["object", "null"],
-      additionalProperties: false,
-      properties: {
-        count: { type: "integer" },
-        names: { type: "array", items: { type: "string" } },
+    all: { type: ["integer", "null"] },
+    // 4: líneas «+ de N» de ejercicios (D-31, D-33)
+    lines: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["family", "unit", "atLeast"],
+        properties: {
+          family: {
+            type: "string",
+            enum: ["pullUps", "vertical", "plank", "squats"],
+          },
+          unit: { type: "string", enum: ["reps", "minutes"] },
+          atLeast: { type: "integer" },
+        },
       },
     },
-    // 4 y 5
+    // 5 y 6
     aura: { type: ["integer", "null"] },
     activities: { type: ["integer", "null"] },
     checkIns: { type: ["integer", "null"] },

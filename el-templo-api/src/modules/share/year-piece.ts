@@ -1,7 +1,7 @@
 // Module: share — tipo de pieza `year` (fase 225, plan 03)
 //
 // Cada tarjeta del resumen del año es una pieza propia: `ref = 2026 * 10 + n`. La n = 0 es la
-// entrada (presentación o bienvenida) y no suma Aura; 1 a 5 son las tarjetas (D-15: +2 la
+// entrada (presentación o bienvenida) y no suma Aura; 1 a 6 son las tarjetas (D-15: +2 la
 // primera vez que se comparte cada una).
 //
 // Seguridad (T-225-08): el `ref` lo manda el cliente. `validateRef` recalcula con
@@ -15,12 +15,13 @@
 
 import { branchToday, loadYearSummary } from "./year-summary";
 import { registerPieceKind } from "./piece-kinds";
-import { YEAR_ENTRY_REF, YEAR_SUMMARY_YEAR } from "./year-summary-rules";
+import {
+  YEAR_CARD_COUNT,
+  YEAR_ENTRY_REF,
+  YEAR_SUMMARY_YEAR,
+} from "./year-summary-rules";
 
-/** Cantidad de tarjetas del resumen (la entrada, n = 0, no cuenta). */
-const YEAR_CARD_COUNT = 5;
-
-/** `ref` bien formado: el año del resumen y n entre 0 y 5. */
+/** `ref` bien formado: el año del resumen y n entre 0 y 6. */
 function isWellFormedYearRef(ref: number): boolean {
   if (!Number.isInteger(ref) || ref < 0) return false;
   if (Math.floor(ref / 10) !== YEAR_SUMMARY_YEAR) return false;
@@ -39,7 +40,11 @@ export function registerYearPiece(): () => void {
       // La entrada existe para todo alumno elegible (lo garantiza el servicio).
       if (ref === YEAR_ENTRY_REF) return true;
       const today = await branchToday(db, ctx, userId);
-      const facts = await loadYearSummary(db, ctx, userId, today);
+      // `only`: cada evento de compartir solo paga la lectura cara de la tarjeta que valida
+      // (porcentaje para la 3, ejercicios para la 4); las demás tarjetas no dependen de ellas.
+      const facts = await loadYearSummary(db, ctx, userId, today, {
+        only: ref % 10,
+      });
       return facts.cards.some((card) => card.ref === ref);
     },
   });

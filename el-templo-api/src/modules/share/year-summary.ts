@@ -8,6 +8,12 @@
 // Reglas:
 // - D-12: las sesiones salen SOLO de `completed_sessions` (la misma definición que Mi Templo).
 //   Las horas de clase salen de las asistencias y solo sirven para la tarjeta «Mi momento».
+//   El porcentaje (tarjeta 3) y los ejercicios (tarjeta 4) salen de la ASISTENCIA (plan 13 y 14):
+//   es la base que comparte todo el gimnasio, no la de `completed_sessions` (que es del alumno).
+// - `only` (validación del Aura de una tarjeta): solo paga la lectura cara de ESA tarjeta; sin piso
+//   no hay lecturas caras (`yearLoadPlan`, T-225-39).
+// - Privacidad: el porcentaje usa datos agregados de otros alumnos pero solo devuelve escalones
+//   propios y el nombre de la sede; ningún dato ajeno sale de acá.
 // - D-12: se acepta que el +2 de Aura por compartir mueva el número entre dos lecturas.
 // - Privacidad (T-225-05): de los regalos de Aura solo se leen dos SUMAS. Nunca quién dio ni
 //   quién recibió: esta capa no selecciona ningún dato de otra persona.
@@ -20,6 +26,10 @@ import { earnedRowsFilter } from "../aura/earned";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { toNumber, type DbInstance } from "./year-db";
+import type { LevelRow } from "./year-exercise-rules";
+import { loadYearExerciseTotals } from "./year-exercises";
+import { loadTrainingDistribution } from "./year-percent";
+import { yearPercentOf } from "./year-percent-rules";
 import {
   AURA_ACTIVITY_TYPES,
   YEAR_ENTRY_REF,
@@ -28,6 +38,8 @@ import {
   YEAR_LAST_DAY,
   YEAR_TO,
   buildYearSummary,
+  reachesFloor,
+  yearLoadPlan,
   type YearSummaryFacts,
 } from "./year-summary-rules";
 
@@ -118,23 +130,17 @@ export async function loadYearSummary(
   ctx: TenantContext,
   userId: number,
   today: string,
+  options?: { only?: number },
 ): Promise<YearSummaryFacts> {
-  // (a) Sesiones del año con la sede por calle.
+  // (a) Sesiones del año: fecha, nivel y día de cada check-in (el nivel y el día alimentan los
+  // ejercicios). Las sedes ya no se leen acá (D-29): la del porcentaje sale de la asistencia.
   const sessionRows = await db
     .select({
       date: completedSessions.date,
-      branchName: sql<
-        string | null
-      >`COALESCE(${branches.publicName}, ${branches.name})`,
+      level: completedSessions.sessionLevel,
+      dayId: completedSessions.dayId,
     })
     .from(completedSessions)
-    .leftJoin(
-      branches,
-      and(
-        eq(branches.id, completedSessions.branchId),
-        tenantWhere(branches, ctx),
-      ),
-    )
     .where(
       and(
         tenantWhere(completedSessions, ctx),
@@ -262,9 +268,25 @@ export async function loadYearSummary(
       )
     : null;
 
+  // (h) Lecturas caras, solo las que hacen falta (T-225-39).
+  const plan = yearLoadPlan(
+    reachesFloor(sessionRows.map((r) => r.date)),
+    options?.only,
+  );
+  const percent = plan.percent
+    ? yearPercentOf(userId, await loadTrainingDistribution(db, ctx))
+    : null;
+  const levelRows: LevelRow[] = sessionRows.map((r) => ({
+    date: r.date,
+    level: r.level,
+    dayId: r.dayId,
+  }));
+  const exerciseTotals = plan.exercises
+    ? await loadYearExerciseTotals(db, ctx, userId, levelRows)
+    : null;
+
   return buildYearSummary({
     sessionDates: sessionRows.map((r) => r.date),
-    sessionBranches: sessionRows.map((r) => r.branchName ?? ""),
     classStarts: startRows.map((r) => ({ date: r.date, start: r.start })),
     joinedAt,
     today,
@@ -273,5 +295,7 @@ export async function loadYearSummary(
     checkInDays: toNumber(checkInRow?.days),
     auraGiven: toNumber(givenRow?.total),
     auraReceived: toNumber(receivedRow?.total),
+    percent,
+    exerciseTotals,
   });
 }

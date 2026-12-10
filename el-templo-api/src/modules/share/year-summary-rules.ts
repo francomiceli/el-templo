@@ -6,10 +6,23 @@
  * (números, nunca textos: los textos los arma la app). Sin base de datos, sin zona horaria:
  * todas las fechas son texto 'YYYY-MM-DD' y la aritmética usa `Date.UTC`.
  *
- * Todos los umbrales viven en `YEAR_SUMMARY_RULES`: es el único lugar que hay que tocar para
- * ajustarlos. La ruta, la validación del Aura de cada tarjeta y el aviso llaman a esta misma
- * función (`buildYearSummary`), así no pueden divergir.
+ * Los umbrales viven en `YEAR_SUMMARY_RULES`, `YEAR_PERCENT_RULES` (porcentaje, en
+ * `year-percent-rules.ts`) y `YEAR_EXERCISE_LINE_RULES` / `YEAR_EXERCISE_RULES` (ejercicios); el
+ * número de cada tarjeta, en `YEAR_CARD_N`. La ruta, la validación del Aura de cada tarjeta y el
+ * aviso llaman a esta misma función (`buildYearSummary`), así no pueden divergir.
+ *
+ * Este archivo sigue puro: de porcentaje y ejercicios importa SOLO las dos hojas sin imports
+ * (`year-percent-rules.ts`, `year-exercise-lines.ts`). Nada de base de datos, ni de las
+ * lecturas de sesiones y semanas del módulo de sesiones.
  */
+
+import {
+  exerciseLinesOf,
+  YEAR_EXERCISE_LINE_RULES,
+  type ExerciseLine,
+  type YearExerciseTotals,
+} from "./year-exercise-lines";
+import type { YearPercentFacts } from "./year-percent-rules";
 
 /** Año que resume la pieza `year`. Constante del servidor: no crece solo en 2027. */
 export const YEAR_SUMMARY_YEAR = 2026;
@@ -21,7 +34,23 @@ export const YEAR_LAST_DAY = `${YEAR_SUMMARY_YEAR}-12-31`;
 export const YEAR_FROM = `${YEAR_SUMMARY_YEAR}-01-01 00:00:00`;
 export const YEAR_TO = `${YEAR_SUMMARY_YEAR + 1}-01-01 00:00:00`;
 
-/** Ref de la pieza `year`: año*10 + n (n = 0 es la entrada, 1 a 5 son las tarjetas). */
+/**
+ * Número de cada tarjeta = orden de pantalla (D-35). El ÚNICO lugar donde se escribe: la validación
+ * del Aura y la ruta leen de acá, y la app lo espeja (plan 17) con un test que lo fija.
+ */
+export const YEAR_CARD_N = {
+  training: 1,
+  moment: 2,
+  percent: 3,
+  exercises: 4,
+  moreThanTraining: 5,
+  general: 6,
+} as const;
+
+/** Cantidad de tarjetas (la entrada, n = 0, no cuenta). */
+export const YEAR_CARD_COUNT = 6;
+
+/** Ref de la pieza `year`: año*10 + n (n = 0 es la entrada, 1 a 6 son las tarjetas). */
 export function yearRef(n: number): number {
   return YEAR_SUMMARY_YEAR * 10 + n;
 }
@@ -61,17 +90,9 @@ export const YEAR_SUMMARY_RULES = {
   earlyLateMinSessions: 10,
   /** Madrugador/nocturno: peso mínimo sobre las sesiones con hora. */
   earlyLateMinShare: 0.4,
-  /** Antigüedad: meses mínimos para mostrarla. */
-  tenureMinMonths: 2,
-  /** Antigüedad: desde estos meses la unidad pasa a años. */
-  tenureYearsFromMonths: 24,
   /** Día en que se importaron los alumnos viejos: su fecha de ingreso no sirve. */
   importDate: "2026-03-16",
-  /** Sedes: se nombran hasta esta cantidad; con más solo el número. */
-  branchNamesMax: 3,
-  /** Tarjeta 4: actividades con Aura + registros del día mínimos para existir. */
-  moreThanTrainingMin: 5,
-  /** Tarjeta 5: datos extra (además de las sesiones) mínimos para existir. */
+  /** Tarjeta general (6): datos extra (además de las sesiones) mínimos para existir. */
   generalMinExtraFacts: 2,
 } as const;
 
@@ -101,8 +122,6 @@ export interface ClassStart {
 export interface YearSummaryInput {
   /** 'YYYY-MM-DD' de `completed_sessions` del año; pueden repetirse. */
   sessionDates: string[];
-  /** Nombre por calle de la sede de cada sesión, mismo orden que `sessionDates`; '' si no hay. */
-  sessionBranches: string[];
   /** Hora de inicio de la clase de cada asistencia; puede traer dos filas el mismo día. */
   classStarts: ClassStart[];
   /** 'YYYY-MM-DD' de `users.created_at`. */
@@ -114,10 +133,13 @@ export interface YearSummaryInput {
   checkInDays: number;
   auraGiven: number;
   auraReceived: number;
+  /** Porcentaje que más entrenó (plan 13); null si no hay nada que decir o no se leyó. */
+  percent: YearPercentFacts | null;
+  /** Totales de ejercicios (plan 14); null si no se leyeron. */
+  exerciseTotals: YearExerciseTotals | null;
 }
 
 export type YearBand = "manana" | "tarde" | "noche";
-export type TenureUnit = "meses" | "años";
 
 export interface EarlyLate {
   kind: "early" | "late";
@@ -146,27 +168,29 @@ export type YearCard =
   | {
       n: 3;
       ref: number;
-      tenure: { months: number; unit: TenureUnit; value: number };
-      /** 'YYYY-MM' */
-      startedMonth: string;
-      branches: { count: number; names: string[] } | null;
+      branch: { percent: number; name: string } | null;
+      all: number | null;
     }
   | {
       n: 4;
       ref: number;
-      aura: number | null;
+      lines: ExerciseLine[];
+    }
+  | {
+      n: 5;
+      ref: number;
+      aura: number;
       activities: number | null;
       checkIns: number | null;
       auraGiven: number | null;
       auraReceived: number | null;
     }
   | {
-      n: 5;
+      n: 6;
       ref: number;
       sessions: number;
       weeks: number;
       hour: string | null;
-      tenure: { unit: TenureUnit; value: number } | null;
       aura: number | null;
     };
 
@@ -373,50 +397,39 @@ export function tenureOf(
   return { months, weeks };
 }
 
-function tenureUnit(months: number): { unit: TenureUnit; value: number } {
-  if (months >= YEAR_SUMMARY_RULES.tenureYearsFromMonths) {
-    return { unit: "años", value: Math.floor(months / 12) };
-  }
-  return { unit: "meses", value: months };
-}
-
-// ─── sedes ────────────────────────────────────────────────────────────────────
-
-function branchesOf(
-  dates: readonly string[],
-  branches: readonly string[],
-): { count: number; names: string[] } | null {
-  const seen = new Set<string>();
-  const perBranch = new Map<string, number>();
-  for (let i = 0; i < dates.length; i += 1) {
-    const name = branches[i] ?? "";
-    if (name === "") continue;
-    const key = `${dates[i]}|${name}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    perBranch.set(name, (perBranch.get(name) ?? 0) + 1);
-  }
-  if (perBranch.size <= 1) return null;
-  const names = [...perBranch.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
-    .map(([name]) => name);
-  return {
-    count: names.length,
-    names: names.length <= YEAR_SUMMARY_RULES.branchNamesMax ? names : [],
-  };
-}
-
 // ─── armado ───────────────────────────────────────────────────────────────────
 
 function positiveOrNull(n: number): number | null {
   return n > 0 ? n : null;
 }
 
+/** El alumno llega al piso: fechas distintas válidas >= `floorSessions` (la cuenta de `buildYearSummary`). */
+export function reachesFloor(sessionDates: readonly string[]): boolean {
+  return distinctDates(sessionDates).length >= YEAR_SUMMARY_RULES.floorSessions;
+}
+
+/**
+ * Qué lecturas caras hacen falta (T-225-39). Debajo del piso ninguna: no hay tarjetas. Sin `only`
+ * (la ruta) las dos. Con `only` (la validación del Aura de UNA tarjeta) solo la de esa tarjeta: las
+ * tarjetas 1, 2, 5 y 6 no dependen de ninguna de las dos.
+ */
+export function yearLoadPlan(
+  reachedFloor: boolean,
+  only?: number,
+): { percent: boolean; exercises: boolean } {
+  if (!reachedFloor) return { percent: false, exercises: false };
+  if (only === undefined) return { percent: true, exercises: true };
+  return {
+    percent: only === YEAR_CARD_N.percent,
+    exercises: only === YEAR_CARD_N.exercises,
+  };
+}
+
 export function buildYearSummary(input: YearSummaryInput): YearSummaryFacts {
   const dates = distinctDates(input.sessionDates);
   const sessions = dates.length;
   const tenure = tenureOf(input.joinedAt, input.today);
-  const reachedFloor = sessions >= YEAR_SUMMARY_RULES.floorSessions;
+  const reachedFloor = reachesFloor(input.sessionDates);
 
   if (!reachedFloor) {
     return {
@@ -434,8 +447,8 @@ export function buildYearSummary(input: YearSummaryInput): YearSummaryFacts {
 
   // Tarjeta 1: constancia. Existe siempre que haya piso.
   cards.push({
-    n: 1,
-    ref: yearRef(1),
+    n: YEAR_CARD_N.training,
+    ref: yearRef(YEAR_CARD_N.training),
     sessions,
     weeks,
     recordWeek: record >= YEAR_SUMMARY_RULES.recordWeekMin ? record : null,
@@ -456,8 +469,8 @@ export function buildYearSummary(input: YearSummaryInput): YearSummaryFacts {
       (moment.hour < YEAR_SUMMARY_RULES.earlyBefore ||
         moment.hour >= YEAR_SUMMARY_RULES.lateFrom);
     cards.push({
-      n: 2,
-      ref: yearRef(2),
+      n: YEAR_CARD_N.moment,
+      ref: yearRef(YEAR_CARD_N.moment),
       hour: moment.hour,
       band: moment.band,
       atHeroCount: moment.atHeroCount,
@@ -467,32 +480,34 @@ export function buildYearSummary(input: YearSummaryInput): YearSummaryFacts {
     });
   }
 
-  // Tarjeta 3: mi camino. Existe con antigüedad (D-06).
-  let tenureHero: { unit: TenureUnit; value: number } | null = null;
-  if (
-    tenure &&
-    input.joinedAt &&
-    tenure.months >= YEAR_SUMMARY_RULES.tenureMinMonths
-  ) {
-    tenureHero = tenureUnit(tenure.months);
+  // Tarjeta 3: porcentaje que más entrenó. Existe si hay algún porcentaje dentro del 50% (D-30).
+  if (input.percent) {
     cards.push({
-      n: 3,
-      ref: yearRef(3),
-      tenure: { months: tenure.months, ...tenureHero },
-      startedMonth: input.joinedAt.slice(0, 7),
-      branches: branchesOf(input.sessionDates, input.sessionBranches),
+      n: YEAR_CARD_N.percent,
+      ref: yearRef(YEAR_CARD_N.percent),
+      branch: input.percent.branch,
+      all: input.percent.all,
     });
   }
 
-  // Tarjeta 4: más que entrenar. Cada campo en cero no aparece (D-02, D-07).
-  if (
-    input.auraActivities + input.checkInDays >=
-    YEAR_SUMMARY_RULES.moreThanTrainingMin
-  ) {
+  // Tarjeta 4: ejercicios. Existe con al menos dos líneas (D-33).
+  if (input.exerciseTotals) {
+    const lines = exerciseLinesOf(input.exerciseTotals);
+    if (lines.length >= YEAR_EXERCISE_LINE_RULES.minLines) {
+      cards.push({
+        n: YEAR_CARD_N.exercises,
+        ref: yearRef(YEAR_CARD_N.exercises),
+        lines,
+      });
+    }
+  }
+
+  // Tarjeta 5: más que entrenar. Existe con Aura ganada; los demás datos solo si existen (D-34).
+  if (input.auraEarned > 0) {
     cards.push({
-      n: 4,
-      ref: yearRef(4),
-      aura: positiveOrNull(input.auraEarned),
+      n: YEAR_CARD_N.moreThanTraining,
+      ref: yearRef(YEAR_CARD_N.moreThanTraining),
+      aura: input.auraEarned,
       activities: positiveOrNull(input.auraActivities),
       checkIns: positiveOrNull(input.checkInDays),
       auraGiven: positiveOrNull(input.auraGiven),
@@ -500,22 +515,18 @@ export function buildYearSummary(input: YearSummaryInput): YearSummaryFacts {
     });
   }
 
-  // Tarjeta 5: la general. Sesiones + al menos 2 datos de las otras (D-08).
+  // Tarjeta 6: la general. Sesiones + al menos 2 datos entre semanas, hora y Aura (D-08, D-29).
   const aura = positiveOrNull(input.auraEarned);
-  const extras = [
-    weeks >= 1,
-    heroHour !== null,
-    tenureHero !== null,
-    aura !== null,
-  ].filter(Boolean).length;
+  const extras = [weeks >= 1, heroHour !== null, aura !== null].filter(
+    Boolean,
+  ).length;
   if (extras >= YEAR_SUMMARY_RULES.generalMinExtraFacts) {
     cards.push({
-      n: 5,
-      ref: yearRef(5),
+      n: YEAR_CARD_N.general,
+      ref: yearRef(YEAR_CARD_N.general),
       sessions,
       weeks,
       hour: heroHour,
-      tenure: tenureHero,
       aura,
     });
   }
