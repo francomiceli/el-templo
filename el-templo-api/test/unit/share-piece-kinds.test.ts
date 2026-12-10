@@ -4,7 +4,7 @@
  * Puros, sin DB: el validador de `invite` no consulta la base.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   INVITE_PIECE_REF,
   getPieceKind,
@@ -14,12 +14,45 @@ import {
 } from "../../src/modules/share/piece-kinds";
 import { PIECE_PERIOD_RANK } from "../../src/modules/share/types";
 import { SHARE_PIECE_AURA } from "../../src/modules/aura/amounts";
-import { yearRef } from "../../src/modules/share/year-summary-rules";
+import {
+  YEAR_CARD_COUNT,
+  yearRef,
+  type YearSummaryFacts,
+} from "../../src/modules/share/year-summary-rules";
+import {
+  branchToday,
+  loadYearSummary,
+} from "../../src/modules/share/year-summary";
+
+// La validación del `year` recalcula con el resumen: se mockea la lectura (el resto es real).
+vi.mock("../../src/modules/share/year-summary", () => ({
+  branchToday: vi.fn(async () => "2026-12-10"),
+  loadYearSummary: vi.fn(),
+}));
+
+function factsWithCards(ns: number[]): YearSummaryFacts {
+  return {
+    year: 2026,
+    sessions: 40,
+    reachedFloor: true,
+    entry: "presentation",
+    tenure: null,
+    cards: ns.map((n) => ({
+      n,
+      ref: 20260 + n,
+    })) as unknown as YearSummaryFacts["cards"],
+  };
+}
 
 const noDb = null as never;
 const noCtx = null as never;
 
 describe("registro de tipos de pieza (fase 223)", () => {
+  beforeEach(() => {
+    vi.mocked(loadYearSummary).mockReset();
+    vi.mocked(branchToday).mockClear();
+  });
+
   it("invite esta registrado y acepta solo el ref 0", async () => {
     const def = getPieceKind("invite");
     expect(def).not.toBeNull();
@@ -43,11 +76,11 @@ describe("registro de tipos de pieza (fase 223)", () => {
     expect(def?.ledgerDescription).toBe("Compartiste tu resumen del año");
   });
 
-  it("year: la entrada (ref 20260) no suma Aura y las cinco tarjetas si", () => {
+  it("year: la entrada (ref 20260) no suma Aura y las seis tarjetas si", () => {
     const awards = getPieceKind("year")?.awardsAura;
     expect(awards).toBeDefined();
     expect(awards?.(yearRef(0))).toBe(false);
-    for (const n of [1, 2, 3, 4, 5]) {
+    for (const n of [1, 2, 3, 4, 5, 6]) {
       expect(awards?.(yearRef(n)), `tarjeta ${n}`).toBe(true);
     }
     expect(yearRef(0)).toBe(20260);
@@ -55,15 +88,45 @@ describe("registro de tipos de pieza (fase 223)", () => {
 
   it("year: un ref mal formado se rechaza sin tocar la base", async () => {
     const def = getPieceKind("year");
-    // Otro año, n mayor que 5, negativo y no entero: ninguno llega a consultar la base
-    // (noDb lanzaria si lo hiciera).
-    for (const ref of [2025 * 10 + 1, 20266, 20269, 20271, -1, 1, 20261.5]) {
+    // Otro año, n mayor que 6, negativo y no entero: ninguno llega a consultar la base.
+    for (const ref of [2025 * 10 + 1, 20267, 20269, 20271, -1, 1, 20261.5]) {
       expect(await def?.validateRef(noDb, noCtx, 1, ref), String(ref)).toBe(
         false,
       );
     }
+    expect(loadYearSummary).not.toHaveBeenCalled();
     // La entrada es valida para todo alumno elegible, sin consultar nada.
     expect(await def?.validateRef(noDb, noCtx, 1, yearRef(0))).toBe(true);
+  });
+
+  it("year: acepta 20261 a 20266 si el alumno tiene esa tarjeta y rechaza la que no tiene", async () => {
+    const def = getPieceKind("year");
+    expect(YEAR_CARD_COUNT).toBe(6);
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      vi.mocked(loadYearSummary).mockResolvedValue(factsWithCards([n]));
+      expect(
+        await def?.validateRef(noDb, noCtx, 1, yearRef(n)),
+        `ref ${n}`,
+      ).toBe(true);
+      const other = n === 6 ? 5 : n + 1;
+      expect(
+        await def?.validateRef(noDb, noCtx, 1, yearRef(other)),
+        `ref ${other} sin tarjeta`,
+      ).toBe(false);
+    }
+  });
+
+  it("year: la validación pide solo la lectura cara de la tarjeta validada (only)", async () => {
+    const def = getPieceKind("year");
+    vi.mocked(loadYearSummary).mockResolvedValue(factsWithCards([3, 4]));
+    for (const n of [1, 3, 4, 6]) {
+      vi.mocked(loadYearSummary).mockClear();
+      await def?.validateRef(noDb, noCtx, 1, yearRef(n));
+      expect(loadYearSummary).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(loadYearSummary).mock.calls[0]?.[4], `n ${n}`).toEqual({
+        only: n,
+      });
+    }
   });
 
   it("invite y el resto de tipos sin awardsAura usan el monto del tipo", () => {

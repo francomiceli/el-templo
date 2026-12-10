@@ -5,9 +5,13 @@
  * Un caso de borde por cada umbral de YEAR_SUMMARY_RULES.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   AURA_ACTIVITY_TYPES,
+  YEAR_CARD_COUNT,
+  YEAR_CARD_N,
   YEAR_ENTRY_REF,
   YEAR_SUMMARY_RULES,
   YEAR_SUMMARY_YEAR,
@@ -16,13 +20,16 @@ import {
   earlyLateOf,
   isoWeekKey,
   preferredHour,
+  reachesFloor,
   tenureOf,
   weeksAndRecord,
+  yearLoadPlan,
   yearRef,
   type YearCard,
   type YearSummaryFacts,
   type YearSummaryInput,
 } from "../../src/modules/share/year-summary-rules";
+import type { YearExerciseTotals } from "../../src/modules/share/year-exercise-lines";
 
 // ─── helpers del test ─────────────────────────────────────────────────────────
 
@@ -63,14 +70,9 @@ function startsFor(
   return out;
 }
 
-function rep(value: string, n: number): string[] {
-  return Array.from({ length: n }, () => value);
-}
-
 function input(over: Partial<YearSummaryInput> = {}): YearSummaryInput {
   return {
     sessionDates: consecutiveDates(12),
-    sessionBranches: [],
     classStarts: [],
     joinedAt: null,
     today: TODAY,
@@ -79,6 +81,8 @@ function input(over: Partial<YearSummaryInput> = {}): YearSummaryInput {
     checkInDays: 0,
     auraGiven: 0,
     auraReceived: 0,
+    percent: null,
+    exerciseTotals: null,
     ...over,
   };
 }
@@ -96,7 +100,7 @@ describe("constantes del resumen del año", () => {
   it("el ref de cada tarjeta es año*10 + n y la entrada es el 20260", () => {
     expect(YEAR_SUMMARY_YEAR).toBe(2026);
     expect(yearRef(1)).toBe(20261);
-    expect(yearRef(5)).toBe(20265);
+    expect(yearRef(6)).toBe(20266);
     expect(YEAR_ENTRY_REF).toBe(20260);
   });
 
@@ -574,224 +578,345 @@ describe("antigüedad en meses completos (D-06, D-24)", () => {
     expect(tenureOf("2026-03-16", TODAY)).toBeNull();
   });
 
-  it("la tarjeta 3 no existe con 0 o 1 mes, y existe desde 2", () => {
-    const cards = (joinedAt: string) => buildYearSummary(input({ joinedAt }));
-    expect(cardOf(cards("2026-12-10"), 3)).toBeUndefined();
-    expect(cardOf(cards("2026-11-10"), 3)).toBeUndefined();
-    expect(cardOf(cards("2026-10-10"), 3)).toMatchObject({
+  it("la antigüedad ya no sale en ninguna tarjeta (D-29)", () => {
+    const f = buildYearSummary(
+      input({ joinedAt: "2023-12-10", auraEarned: 120 }),
+    );
+    const keys = f.cards.flatMap((c) => Object.keys(c));
+    expect(keys).not.toContain("tenure");
+    expect(keys).not.toContain("startedMonth");
+    expect(keys).not.toContain("branches");
+    // la bienvenida y `facts.tenure` la conservan (D-13)
+    expect(f.tenure).toEqual({ months: 36, weeks: 156 });
+  });
+});
+
+// ─── numeración de las tarjetas (D-35) ────────────────────────────────────────
+
+describe("numeración única de las tarjetas (D-35)", () => {
+  it("YEAR_CARD_N es la tabla acordada y son seis", () => {
+    expect(YEAR_CARD_N).toEqual({
+      training: 1,
+      moment: 2,
+      percent: 3,
+      exercises: 4,
+      moreThanTraining: 5,
+      general: 6,
+    });
+    expect(YEAR_CARD_COUNT).toBe(6);
+  });
+
+  it("ninguna tarjeta sale fuera de 1..6 y cada ref es 20260 + n", () => {
+    const f = fullStudent();
+    expect(f.cards.length).toBeGreaterThan(0);
+    for (const card of f.cards) {
+      expect(card.n).toBeGreaterThanOrEqual(1);
+      expect(card.n).toBeLessThanOrEqual(6);
+      expect(card.ref).toBe(20260 + card.n);
+    }
+  });
+
+  it("con todo, las tarjetas salen en orden 1 a 6", () => {
+    expect(fullStudent().cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+// ─── tarjeta 3: porcentaje ────────────────────────────────────────────────────
+
+describe("tarjeta 3 «porcentaje» (D-30)", () => {
+  it("existe con porcentaje de sede y de gimnasio", () => {
+    const f = buildYearSummary(
+      input({ percent: { branch: { percent: 5, name: "Moreno" }, all: 10 } }),
+    );
+    expect(cardOf(f, 3)).toEqual({
       n: 3,
       ref: 20263,
-      tenure: { months: 2, unit: "meses", value: 2 },
-      startedMonth: "2026-10",
+      branch: { percent: 5, name: "Moreno" },
+      all: 10,
     });
   });
 
-  it("23 meses se dicen meses y 24 pasan a años (floor)", () => {
-    const c23 = cardOf(buildYearSummary(input({ joinedAt: "2025-01-10" })), 3);
-    expect(c23?.tenure).toEqual({ months: 23, unit: "meses", value: 23 });
-    const c24 = cardOf(buildYearSummary(input({ joinedAt: "2024-12-10" })), 3);
-    expect(c24?.tenure).toEqual({ months: 24, unit: "años", value: 2 });
-    const c36 = cardOf(buildYearSummary(input({ joinedAt: "2023-12-10" })), 3);
-    expect(c36?.tenure).toEqual({ months: 36, unit: "años", value: 3 });
-    const c35 = cardOf(buildYearSummary(input({ joinedAt: "2023-12-11" })), 3);
-    expect(c35?.tenure).toEqual({ months: 35, unit: "años", value: 2 });
-  });
-
-  it("los importados del 2026-03-16 y los sin fecha no tienen tarjeta 3", () => {
-    expect(
-      cardOf(buildYearSummary(input({ joinedAt: "2026-03-16" })), 3),
-    ).toBeUndefined();
-    expect(
-      cardOf(buildYearSummary(input({ joinedAt: null })), 3),
-    ).toBeUndefined();
-  });
-});
-
-// ─── sedes (tarjeta 3) ────────────────────────────────────────────────────────
-
-describe("sedes en la tarjeta 3 (D-06)", () => {
-  const joinedAt = "2025-06-01";
-
-  function withBranches(names: string[]): YearSummaryInput {
-    // 12 sesiones, la sede i % names.length, pero la primera tiene más peso si hace falta
-    const sessionBranches = consecutiveDates(12).map(
-      (_, i) => names[i % names.length],
-    );
-    return input({ joinedAt, sessionBranches });
-  }
-
-  it("con una sola sede no hay línea de sedes", () => {
-    expect(
-      cardOf(buildYearSummary(withBranches(["Calle Uno"])), 3)?.branches,
-    ).toBeNull();
-  });
-
-  it("las sedes vacías no cuentan", () => {
-    const sessionBranches = consecutiveDates(12).map((_, i) =>
-      i === 0 ? "" : "Calle Uno",
-    );
-    const f = buildYearSummary(input({ joinedAt, sessionBranches }));
-    expect(cardOf(f, 3)?.branches).toBeNull();
-  });
-
-  it("con 2 o 3 sedes trae los nombres, la de más sesiones primero y desempate alfabético", () => {
-    const sessionBranches = [
-      ...rep("Calle Dos", 6),
-      ...rep("Calle Uno", 4),
-      ...rep("Calle Cero", 2),
-    ];
-    const f = buildYearSummary(input({ joinedAt, sessionBranches }));
-    expect(cardOf(f, 3)?.branches).toEqual({
-      count: 3,
-      names: ["Calle Dos", "Calle Uno", "Calle Cero"],
+  it("existe con solo el porcentaje del gimnasio", () => {
+    const f = buildYearSummary(input({ percent: { branch: null, all: 25 } }));
+    expect(cardOf(f, 3)).toEqual({
+      n: 3,
+      ref: 20263,
+      branch: null,
+      all: 25,
     });
-    const tie = buildYearSummary(
+  });
+
+  it("sin porcentaje no existe", () => {
+    expect(cardOf(buildYearSummary(input({ percent: null })), 3)).toBe(
+      undefined,
+    );
+  });
+
+  it("debajo del piso no hay tarjetas aunque venga el porcentaje", () => {
+    const f = buildYearSummary(
       input({
-        joinedAt,
-        sessionBranches: [...rep("Calle B", 6), ...rep("Calle A", 6)],
+        sessionDates: consecutiveDates(9),
+        percent: { branch: null, all: 5 },
       }),
     );
-    expect(cardOf(tie, 3)?.branches?.names).toEqual(["Calle A", "Calle B"]);
-  });
-
-  it("con 4 sedes solo el número", () => {
-    const f = buildYearSummary(withBranches(["A", "B", "C", "D"]));
-    expect(cardOf(f, 3)?.branches).toEqual({ count: 4, names: [] });
+    expect(f.cards).toEqual([]);
   });
 });
 
-// ─── tarjeta 4 ────────────────────────────────────────────────────────────────
+// ─── tarjeta 4: ejercicios ────────────────────────────────────────────────────
 
-describe("tarjeta 4 «Más que entrenar» (D-07)", () => {
-  it("con 4 entre actividades y registros del día no existe", () => {
+function totals(over: Partial<YearExerciseTotals> = {}): YearExerciseTotals {
+  return {
+    pullUps: 0,
+    verticalSeconds: 0,
+    plankSeconds: 0,
+    squats: 0,
+    daysCounted: 20,
+    ...over,
+  };
+}
+
+describe("tarjeta 4 «ejercicios» (D-31, D-33)", () => {
+  it("con dominadas y plancha existe con dos líneas en orden", () => {
     const f = buildYearSummary(
-      input({ auraActivities: 2, checkInDays: 2, auraEarned: 900 }),
+      input({ exerciseTotals: totals({ pullUps: 225, plankSeconds: 750 }) }),
+    );
+    expect(cardOf(f, 4)).toEqual({
+      n: 4,
+      ref: 20264,
+      lines: [
+        { family: "pullUps", unit: "reps", atLeast: 200 },
+        { family: "plank", unit: "minutes", atLeast: 10 },
+      ],
+    });
+  });
+
+  it("con una sola línea no existe (D-33)", () => {
+    const f = buildYearSummary(
+      input({ exerciseTotals: totals({ pullUps: 900 }) }),
     );
     expect(cardOf(f, 4)).toBeUndefined();
   });
 
-  it("con 5 existe y trae todos los campos con dato", () => {
-    const f = buildYearSummary(
-      input({
-        auraActivities: 3,
-        checkInDays: 2,
-        auraEarned: 410,
-        auraGiven: 20,
-        auraReceived: 15,
-      }),
-    );
-    expect(cardOf(f, 4)).toEqual({
-      n: 4,
-      ref: 20264,
-      aura: 410,
-      activities: 3,
-      checkIns: 2,
-      auraGiven: 20,
-      auraReceived: 15,
-    });
+  it("sin totales no existe", () => {
+    expect(
+      cardOf(buildYearSummary(input({ exerciseTotals: null })), 4),
+    ).toBeUndefined();
   });
 
-  it("cada campo en cero va en null", () => {
-    const f = buildYearSummary(input({ auraActivities: 5 }));
-    expect(cardOf(f, 4)).toEqual({
-      n: 4,
-      ref: 20264,
-      aura: null,
-      activities: 5,
+  it("con las cuatro familias trae cuatro líneas", () => {
+    const f = buildYearSummary(
+      input({
+        exerciseTotals: totals({
+          pullUps: 60,
+          verticalSeconds: 600,
+          plankSeconds: 900,
+          squats: 1100,
+        }),
+      }),
+    );
+    expect(cardOf(f, 4)?.lines.map((l) => l.family)).toEqual([
+      "pullUps",
+      "vertical",
+      "plank",
+      "squats",
+    ]);
+  });
+
+  it("debajo del piso no hay tarjetas aunque vengan los totales", () => {
+    const f = buildYearSummary(
+      input({
+        sessionDates: consecutiveDates(9),
+        exerciseTotals: totals({ pullUps: 225, plankSeconds: 750 }),
+      }),
+    );
+    expect(f.cards).toEqual([]);
+  });
+});
+
+// ─── tarjeta 5: más que entrenar ──────────────────────────────────────────────
+
+describe("tarjeta 5 «Más que entrenar» (D-34)", () => {
+  it("existe con solo Aura ganada y el resto va en null", () => {
+    const f = buildYearSummary(input({ auraEarned: 4 }));
+    expect(cardOf(f, 5)).toEqual({
+      n: 5,
+      ref: 20265,
+      aura: 4,
+      activities: null,
       checkIns: null,
       auraGiven: null,
       auraReceived: null,
     });
   });
-});
 
-// ─── tarjeta 5 ────────────────────────────────────────────────────────────────
-
-describe("tarjeta 5 general (D-08)", () => {
-  it("con solo sesiones y semanas no existe", () => {
-    const f = buildYearSummary(input());
+  it("sin Aura ganada no existe aunque haya actividades y registros", () => {
+    const f = buildYearSummary(
+      input({ auraEarned: 0, auraActivities: 9, checkInDays: 20 }),
+    );
     expect(cardOf(f, 5)).toBeUndefined();
   });
 
-  it("con sesiones, semanas y Aura existe y no trae lo que falta", () => {
-    const f = buildYearSummary(input({ auraEarned: 120 }));
+  it("trae todos los campos con dato y un cero va en null", () => {
+    const f = buildYearSummary(
+      input({
+        auraEarned: 410,
+        auraActivities: 3,
+        checkInDays: 2,
+        auraGiven: 20,
+        auraReceived: 0,
+      }),
+    );
     expect(cardOf(f, 5)).toEqual({
       n: 5,
       ref: 20265,
+      aura: 410,
+      activities: 3,
+      checkIns: 2,
+      auraGiven: 20,
+      auraReceived: null,
+    });
+  });
+});
+
+// ─── tarjeta 6: la general ────────────────────────────────────────────────────
+
+describe("tarjeta 6 general (D-08, D-29)", () => {
+  it("con solo sesiones y semanas no existe", () => {
+    expect(cardOf(buildYearSummary(input()), 6)).toBeUndefined();
+  });
+
+  it("con semanas y Aura existe, sin antigüedad", () => {
+    const f = buildYearSummary(input({ auraEarned: 120 }));
+    expect(cardOf(f, 6)).toEqual({
+      n: 6,
+      ref: 20266,
       sessions: 12,
       weeks: 2,
       hour: null,
-      tenure: null,
       aura: 120,
     });
   });
 
-  it("de la hora solo entra la hora, no la franja", () => {
-    const f = buildYearSummary(
-      input({
-        classStarts: startsFor([
-          ["07:00", 4],
-          ["09:00", 3],
-          ["10:00", 3],
-        ]),
-      }),
-    );
-    expect(cardOf(f, 2)?.band).toBe("manana");
-    // sin aura ni antigüedad solo suma la semana: la general no existe
-    expect(cardOf(f, 5)).toBeUndefined();
-    const f2 = buildYearSummary(
-      input({
-        auraEarned: 10,
-        classStarts: startsFor([
-          ["07:00", 4],
-          ["09:00", 3],
-          ["10:00", 3],
-        ]),
-      }),
-    );
-    expect(cardOf(f2, 5)?.hour).toBeNull();
+  it("la antigüedad no cuenta como dato extra: solo semanas no alcanza", () => {
+    const f = buildYearSummary(input({ joinedAt: "2023-12-10" }));
+    expect(cardOf(f, 6)).toBeUndefined();
   });
 
-  it("con antigüedad en años la trae con su unidad", () => {
-    const f = buildYearSummary(input({ joinedAt: "2023-12-10" }));
-    expect(cardOf(f, 5)?.tenure).toEqual({ unit: "años", value: 3 });
+  it("de la hora solo entra la hora, no la franja", () => {
+    const starts = startsFor([
+      ["07:00", 4],
+      ["09:00", 3],
+      ["10:00", 3],
+    ]);
+    const f = buildYearSummary(input({ classStarts: starts }));
+    expect(cardOf(f, 2)?.band).toBe("manana");
+    expect(cardOf(f, 6)).toBeUndefined();
+    const f2 = buildYearSummary(input({ auraEarned: 10, classStarts: starts }));
+    expect(cardOf(f2, 6)?.hour).toBeNull();
+  });
+});
+
+// ─── piso y lecturas caras ────────────────────────────────────────────────────
+
+describe("reachesFloor", () => {
+  it("9 fechas distintas no llegan y 10 sí", () => {
+    expect(reachesFloor(consecutiveDates(9))).toBe(false);
+    expect(reachesFloor(consecutiveDates(10))).toBe(true);
+  });
+
+  it("12 filas con 9 fechas distintas no llegan", () => {
+    const nine = consecutiveDates(9);
+    expect(reachesFloor([...nine, nine[0], nine[1], nine[2]])).toBe(false);
+  });
+});
+
+describe("yearLoadPlan: qué lecturas caras hacen falta (T-225-39)", () => {
+  const none = { percent: false, exercises: false };
+  const both = { percent: true, exercises: true };
+
+  it("sin piso no hay lecturas, con o sin `only`", () => {
+    expect(yearLoadPlan(false, undefined)).toEqual(none);
+    expect(yearLoadPlan(false, 3)).toEqual(none);
+    expect(yearLoadPlan(false, 4)).toEqual(none);
+  });
+
+  it("sin `only` (la ruta) con piso van las dos", () => {
+    expect(yearLoadPlan(true, undefined)).toEqual(both);
+  });
+
+  it("con `only` solo la lectura de esa tarjeta", () => {
+    expect(yearLoadPlan(true, 3)).toEqual({ percent: true, exercises: false });
+    expect(yearLoadPlan(true, 4)).toEqual({ percent: false, exercises: true });
+  });
+
+  it("las tarjetas 1, 2, 5, 6 y la entrada no piden ninguna", () => {
+    for (const only of [0, 1, 2, 5, 6]) {
+      expect(yearLoadPlan(true, only), `only ${only}`).toEqual(none);
+    }
+  });
+});
+
+// ─── pureza ───────────────────────────────────────────────────────────────────
+
+describe("year-summary-rules.ts sigue puro", () => {
+  it("no importa base de datos ni lecturas de otros módulos", () => {
+    const source = readFileSync(
+      resolve(__dirname, "../../src/modules/share/year-summary-rules.ts"),
+      "utf8",
+    );
+    const imports = source
+      .split("\n")
+      .filter(
+        (line) => /^\s*(import|} from)\b/.test(line) || /from "/.test(line),
+      )
+      .join("\n");
+    for (const banned of [
+      "drizzle-orm",
+      "db/schema",
+      "session-view",
+      "week-dates",
+      "year-exercise-rules",
+    ]) {
+      expect(imports, banned).not.toContain(banned);
+    }
   });
 });
 
 // ─── el alumno del medio del sketch ───────────────────────────────────────────
 
-describe("alumno del medio (36 sesiones, 7:00, miércoles)", () => {
-  it("tiene las 5 tarjetas con sus refs y sus hechos", () => {
-    const sessionDates = [
-      ...onWeekday(2, 18),
-      ...onWeekday(0, 9),
-      ...onWeekday(4, 9),
-    ];
-    expect(sessionDates).toHaveLength(36);
-    const sessionBranches = sessionDates.map((_, i) =>
-      i % 4 === 0 ? "Calle Dos" : "Calle Uno",
-    );
-    const f = buildYearSummary({
-      sessionDates,
-      sessionBranches,
-      classStarts: startsFor([
-        ["07:00", 25],
-        ["18:00", 11],
-      ]),
-      joinedAt: "2026-01-02",
-      today: TODAY,
-      auraEarned: 410,
-      auraActivities: 4,
-      checkInDays: 6,
-      auraGiven: 20,
-      auraReceived: 0,
-    });
+function fullStudent(): YearSummaryFacts {
+  const sessionDates = [
+    ...onWeekday(2, 18),
+    ...onWeekday(0, 9),
+    ...onWeekday(4, 9),
+  ];
+  return buildYearSummary({
+    sessionDates,
+    classStarts: startsFor([
+      ["07:00", 25],
+      ["18:00", 11],
+    ]),
+    joinedAt: "2026-01-02",
+    today: TODAY,
+    auraEarned: 410,
+    auraActivities: 4,
+    checkInDays: 6,
+    auraGiven: 20,
+    auraReceived: 0,
+    percent: { branch: { percent: 10, name: "Calle Uno" }, all: 15 },
+    exerciseTotals: totals({ pullUps: 330, plankSeconds: 1900 }),
+  });
+}
 
+describe("alumno del medio (36 sesiones, 7:00, miércoles)", () => {
+  it("tiene las seis tarjetas con sus refs y sus hechos", () => {
+    const f = fullStudent();
     expect(f.entry).toBe("presentation");
     expect(f.sessions).toBe(36);
-    expect(f.cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(f.cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(f.cards.map((c) => c.ref)).toEqual([
-      20261, 20262, 20263, 20264, 20265,
+      20261, 20262, 20263, 20264, 20265, 20266,
     ]);
     expect(cardOf(f, 2)).toMatchObject({
       hour: "07:00",
@@ -801,21 +926,23 @@ describe("alumno del medio (36 sesiones, 7:00, miércoles)", () => {
       earlyLate: null,
     });
     expect(cardOf(f, 3)).toMatchObject({
-      tenure: { months: 11, unit: "meses", value: 11 },
-      startedMonth: "2026-01",
-      branches: { count: 2, names: ["Calle Uno", "Calle Dos"] },
+      branch: { percent: 10, name: "Calle Uno" },
+      all: 15,
     });
-    expect(cardOf(f, 4)).toMatchObject({
+    expect(cardOf(f, 4)?.lines).toEqual([
+      { family: "pullUps", unit: "reps", atLeast: 300 },
+      { family: "plank", unit: "minutes", atLeast: 30 },
+    ]);
+    expect(cardOf(f, 5)).toMatchObject({
       aura: 410,
       activities: 4,
       checkIns: 6,
       auraReceived: null,
     });
-    expect(cardOf(f, 5)).toMatchObject({
+    expect(cardOf(f, 6)).toMatchObject({
       sessions: 36,
       weeks: 18,
       hour: "07:00",
-      tenure: { unit: "meses", value: 11 },
       aura: 410,
     });
   });
