@@ -43,7 +43,7 @@ Estados para probar con «Ya compartidas»: ninguna, dos, recién compartí esta
 
 ## Notas
 
-- **Títulos (propuestas de Claude, a elegir):** Juego 1: Mi constancia · Mi momento · Mi camino · Más que entrenar · Mi año en El Templo. Juego 2: Mis sesiones · Mi hora · Mi camino · Mi Aura · Mi año en El Templo. Van en primera persona porque la tarjeta la publica el alumno, como «Mi semana de entrenamiento». «Mi camino» sale de «Comenzá tu camino» y «sesiones» de la regla de marca; el resto no sale de ninguna fuente de la marca.
+- **Títulos (propuestas de Claude, a elegir):** Juego 1: Mi entrenamiento (Franco cambió «Mi constancia» el 2026-12-10) · Mi momento · Mi camino · Más que entrenar · Mi año en El Templo. Juego 2: Mis sesiones · Mi hora · Mi camino · Mi Aura · Mi año en El Templo. Van en primera persona porque la tarjeta la publica el alumno, como «Mi semana de entrenamiento». «Mi camino» sale de «Comenzá tu camino» y «sesiones» de la regla de marca; el resto no sale de ninguna fuente de la marca.
 - **Textos de los datos en primera persona** («mi hora de entrenar», «sesiones en mi semana más fuerte», «de Aura que di»): decisión de Claude, sin revisar por Franco.
 - **Agregados de Claude que no están en el CONTEXT:** «cuando empecé» (mes y año de ingreso) en la tarjeta 3, para que no quede con un solo dato en los alumnos de una sola sede (3 de cada 4); y el «2026» chico en la tarjeta general. Franco decidió que los números van sin aclaración de período (D-11): si el «2026» molesta, se saca.
 - **Alumnos de ejemplo:** armados con los percentiles medidos en producción (36 sesiones el del medio, 91 el antiguo). El «justo en el piso» (12 sesiones) muestra la regla D-02: no le aparecen la tarjeta 2 ni la 4 porque no tiene datos para llenarlas. Los cortes exactos se definen al planificar.
@@ -52,3 +52,22 @@ Estados para probar con «Ya compartidas»: ninguna, dos, recién compartí esta
 - Fotos: las de la web de El Templo, como ejemplo de foto del alumno. Sedes nombradas por calle.
 - Fuera del boceto: el aviso a pantalla completa del estreno (usa el de la 223) y dónde queda el resumen después.
 - El logo va incrustado en el archivo como máscara para poder teñirlo; las tipografías vienen de Google Fonts, hace falta conexión.
+
+## Ronda 2 (2026-12-10): rediseño a partir de un brief externo
+
+Franco trajo un brief de rediseño escrito por otro agente sobre la captura de la ronda 1. Se ve con el botón «Ronda: 2». Pide un sistema de tres piezas de la misma familia, probado con tres juegos de datos (9 · 6 · 3, 36 · 23 · 4, 184 · 48 · 6):
+
+- **1 · Principal: crema corregida** — parte de la C. Número y títulos en Montserrat pesada, «sesiones» debajo del número, logo completo, todo alineado a la izquierda y el código en una franja propia como segundo nivel de lectura.
+- **2 · Alternativa oscura** — el mismo armado con fondo oscuro, número en crema y la franja del código en crema.
+- **3 · Tarjeta de logro: el medallón** — el disco de la B sin negro ni grecas, para un récord («Mi semana más fuerte»), con el mismo logo, título y franja.
+
+Vistas: «Historia de Instagram» (con el botón de zonas seguras: 250 px arriba y 340 px abajo sobre 1920) y «Las 9 piezas».
+
+Lo que no cerró del brief:
+
+- **El navy no es de El Templo.** La paleta de la app y de las TV es cálida y sin azul (`el-templo-app/src/css/quasar.variables.scss`: "no blue anywhere", "charcoal-based, NOT navy-based"). Franco, 2026-12-10: quien armó el brief no tuvo en cuenta esos colores. La serie va en carbón cálido, crema y terracota. El botón «Paleta» deja el navy solo para comparar.
+- **El caso de 9 sesiones** no recibe resumen (piso de 10, D-13). En el caso bajo la protagonista es la frase «Mi camino recién empieza» y los tres datos van chicos e iguales.
+- **La racha** está descartada (D-09): el medallón queda para la semana más fuerte.
+- **Tipografía:** Montserrat para número, títulos y código, Geologica para los datos; las dos ya están en la app. Una serif con peso obligaría a sumar una tipografía.
+- **Título:** el brief dice «Mi constancia»; va «Mi entrenamiento» por pedido de Franco.
+- El brief solo cubre la tarjeta 1. Si gana este sistema, falta llevarlo a las otras cuatro y a la foto propia del alumno (que en la 223 es opcional).
