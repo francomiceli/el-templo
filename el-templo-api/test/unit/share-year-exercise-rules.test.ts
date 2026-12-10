@@ -37,7 +37,7 @@ import {
 // ─── helpers del test ─────────────────────────────────────────────────────────
 
 interface Case {
-  name: string;
+  exerciseName: string;
   contraction: string;
   route: string | null;
   category: string | null;
@@ -47,7 +47,7 @@ function parse(line: string): Case {
   const [name, contraction, route, category] = line.split(" | ");
   const orNull = (v: string): string | null => (v === "—" ? null : v);
   return {
-    name,
+    exerciseName: name,
     contraction: orNull(contraction) ?? "",
     route: orNull(route),
     category: orNull(category),
