@@ -1,27 +1,38 @@
 // Módulo: referrals — reporte del programa de Invitaciones (Fase 194-20, D-19)
 //
-// KPIs por mes de cohorte de activación, para gestión:
-//   - invitaciones activadas y conversiones (compraron) por mes de activación y la
-//     tasa = compran / activan (por COHORTE: una compra de hoy suma al mes en que se
-//     activó la invitación, no al de la compra);
-//   - invitados activos totales (hoy con cobertura de MEMBRESÍA, D-10d);
-//   - monto de descuentos por mes Y por moneda, de `referral_credits`, incluidos los
-//     vínculos heredados (es el "monto del programa"). NUNCA se suman monedas
-//     distintas (ARS con EUR): la salida trae una fila por (mes, moneda).
+// KPIs por mes de cohorte, para gestión:
+//   - INVITADOS: toda persona que llegó invitada por otro socio, con pase de invitado
+//     o sin pase (anotada "invitado por" en el alta, o asignada después desde la
+//     ficha). Se cuenta UNA vez por persona: quien usó un pase y después compró
+//     tiene las dos filas (`invitations` + `referrals`) y sigue siendo un invitado.
+//     Compraron = la persona pagó un plan (pase convertido o vínculo `qualified`).
+//     Tasa = compraron / invitados, por COHORTE (una compra de hoy suma al mes en
+//     que la persona llegó, no al de la compra);
+//   - PASES: el mismo corte pero solo de los pases de invitado (una fila por pase),
+//     con su propia conversión: los invitados sin pase se anotan casi siempre al
+//     pagar, así que mezclarlos en una sola tasa taparía si los pases funcionan;
+//   - invitados activos totales (hoy con cobertura de MEMBRESÍA, D-10d), con pase o
+//     sin pase;
+//   - monto de descuentos por mes Y por moneda, de `referral_credits` (el "monto del
+//     programa"). NUNCA se suman monedas distintas (ARS con EUR): la salida trae una
+//     fila por (mes, moneda).
 //
-// MES DE ACTIVACIÓN = `invitations.quota_month` ('YYYY-MM' en la tz de la sede del
-// invitador, el mismo mes que consume el cupo). Es más correcto que
-// `DATE_FORMAT(activated_at)` (que dependería de la zona horaria del servidor MySQL)
-// y es la columna indexada. Las anuladas (`voided`) no cuentan en ningún KPI.
+// MES DE UN PASE = `invitations.quota_month` ('YYYY-MM' en la tz de la sede del
+// invitador, el mismo mes que consume el cupo; columna indexada). MES DE UN
+// VÍNCULO SIN PASE = mes de `referrals.created_at` (cuándo el sistema se enteró del
+// vínculo, igual criterio que el `qualified_at` de la atribución retroactiva), con
+// el mismo DATE_FORMAT que los descuentos. MES DE UNA PERSONA = el más viejo de los
+// suyos (el pase va antes que el vínculo que nace al comprar). Las invitaciones
+// anuladas (`voided`) no cuentan en ningún KPI.
 //
 // ALCANCE: agregado de todo el gimnasio. Un rol de alcance por país (admin/gestión)
-// recibe `country` y ve solo las invitaciones de sedes de su país y los créditos de
-// subs de sedes de su país; el owner no pasa país y ve ambos (ya separados por
-// moneda).
+// recibe `country` y ve solo lo de sedes de su país: el pase por la sede del pase,
+// el invitado sin pase por la sede del socio, los créditos por la sede de la sub.
+// El owner no pasa país y ve ambos (los montos ya separados por moneda).
 //
 // AISLAMIENTO: `tenantWhere` en cada tabla de cada statement; `tenant_id` sale del
 // `ctx` del servidor.
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import {
@@ -52,10 +63,18 @@ export interface InvitationReportFilters {
 
 export interface InvitationReportMonth {
   month: string;
-  activated: number;
+  /** Personas invitadas (con pase o sin pase) cuyo mes de cohorte es este. */
+  invited: number;
+  /** De `invited`, las que compraron un plan. */
   converted: number;
-  /** converted / activated (0 si no hubo activaciones), 4 decimales. */
+  /** converted / invited (0 si no hubo invitados), 4 decimales. */
   conversionRate: number;
+  /** Pases de invitado activados en el mes (una fila por pase). */
+  passes: number;
+  /** De `passes`, los convertidos. */
+  passesConverted: number;
+  /** passesConverted / passes (0 si no hubo pases), 4 decimales. */
+  passConversionRate: number;
 }
 
 export interface InvitationReportDiscount {
@@ -73,7 +92,7 @@ export interface InvitationReport {
   /** Un elemento por mes del rango (con ceros), del más viejo al más nuevo. */
   months: InvitationReportMonth[];
   totals: Omit<InvitationReportMonth, "month">;
-  /** Invitados distintos (invitación activa) con membresía vigente hoy. */
+  /** Invitados distintos (con pase o sin pase) con membresía vigente hoy. */
   activeInvitees: number;
   /** Una fila por (mes, moneda) con descuentos, sin sumar monedas distintas. */
   discounts: InvitationReportDiscount[];
@@ -96,8 +115,66 @@ export function monthsBetween(from: string, to: string): string[] {
   return result;
 }
 
-function rate(converted: number, activated: number): number {
-  return activated === 0 ? 0 : Math.round((converted / activated) * 1e4) / 1e4;
+function rate(converted: number, total: number): number {
+  return total === 0 ? 0 : Math.round((converted / total) * 1e4) / 1e4;
+}
+
+type MonthCounts = Pick<
+  InvitationReportMonth,
+  "invited" | "converted" | "passes" | "passesConverted"
+>;
+
+/** Agrega las dos tasas a los conteos de un mes (o del total). */
+function withRates(counts: MonthCounts): Omit<InvitationReportMonth, "month"> {
+  return {
+    ...counts,
+    conversionRate: rate(counts.converted, counts.invited),
+    passConversionRate: rate(counts.passesConverted, counts.passes),
+  };
+}
+
+/** Una fila de origen: un pase de invitado o un vínculo de invitación. */
+export interface InviteeRow {
+  userId: number;
+  /** 'YYYY-MM' de cohorte de la fila. */
+  month: string;
+  converted: boolean;
+  /** País de la sede de la fila (null = socio sin sede). */
+  country: string | null;
+}
+
+/** Una persona invitada: sus filas ya fusionadas. */
+export interface Invitee extends InviteeRow {
+  hasPass: boolean;
+}
+
+/**
+ * Fusiona pases y vínculos en UNA entrada por persona. Mes = el más viejo de sus
+ * filas; compró = alguna fila convertida; país = el del pase más viejo si tuvo pase
+ * (es donde la trajeron a probar), si no el de su vínculo.
+ */
+export function mergeInvitees(
+  passes: InviteeRow[],
+  links: InviteeRow[],
+): Invitee[] {
+  const byUser = new Map<number, Invitee>();
+  const add = (row: InviteeRow, isPass: boolean): void => {
+    const current = byUser.get(row.userId);
+    if (!current) {
+      byUser.set(row.userId, { ...row, hasPass: isPass });
+      return;
+    }
+    current.converted = current.converted || row.converted;
+    if (row.month < current.month) current.month = row.month;
+  };
+  // Pases primero y del más viejo al más nuevo: así el país de la persona queda
+  // el de su primer pase; el vínculo solo lo pone si nunca tuvo pase.
+  const passesByMonth = [...passes].sort((a, b) =>
+    a.month.localeCompare(b.month),
+  );
+  for (const row of passesByMonth) add(row, true);
+  for (const row of links) add(row, false);
+  return [...byUser.values()];
 }
 
 export class InvitationReportService {
@@ -110,33 +187,41 @@ export class InvitationReportService {
   ): Promise<InvitationReport> {
     const { from, to } = this.resolveRange(filters);
 
-    const cohorts = await this.loadCohorts(ctx, from, to, filters.country);
+    const { passes, people } = await this.loadInvitees(ctx, filters.country);
+
     const months = monthsBetween(from, to).map(
       (month): InvitationReportMonth => {
-        const cohort = cohorts.get(month);
-        const activated = cohort?.activated ?? 0;
-        const converted = cohort?.converted ?? 0;
+        const peopleOfMonth = people.filter((p) => p.month === month);
+        const passesOfMonth = passes.filter((p) => p.month === month);
         return {
           month,
-          activated,
-          converted,
-          conversionRate: rate(converted, activated),
+          ...withRates({
+            invited: peopleOfMonth.length,
+            converted: peopleOfMonth.filter((p) => p.converted).length,
+            passes: passesOfMonth.length,
+            passesConverted: passesOfMonth.filter((p) => p.converted).length,
+          }),
         };
       },
     );
-    const activated = months.reduce((sum, m) => sum + m.activated, 0);
-    const converted = months.reduce((sum, m) => sum + m.converted, 0);
+    const sum = (key: keyof MonthCounts): number =>
+      months.reduce((total, m) => total + m[key], 0);
+    const totals = withRates({
+      invited: sum("invited"),
+      converted: sum("converted"),
+      passes: sum("passes"),
+      passesConverted: sum("passesConverted"),
+    });
 
     return {
       from,
       to,
       months,
-      totals: {
-        activated,
-        converted,
-        conversionRate: rate(converted, activated),
-      },
-      activeInvitees: await this.countActiveInvitees(ctx, filters.country),
+      totals,
+      activeInvitees: await this.countActiveInvitees(
+        ctx,
+        people.map((p) => p.userId),
+      ),
       discounts: await this.loadDiscounts(ctx, from, to, filters.country),
     };
   }
@@ -161,19 +246,24 @@ export class InvitationReportService {
     return { from, to };
   }
 
-  /** Activadas y convertidas por mes de cohorte (`quota_month`). */
-  private async loadCohorts(
+  /**
+   * Todos los pases (activos) y todas las personas invitadas del gimnasio, ya con su
+   * mes de cohorte y si compraron. SIN acotar al rango: el mes de una persona es el
+   * más viejo de sus filas, y una fila fuera del rango puede correrla de mes.
+   * Dos queries (pases y vínculos), el cruce por persona se hace en memoria: son
+   * decenas o cientos de filas por gimnasio.
+   */
+  private async loadInvitees(
     ctx: TenantContext,
-    from: string,
-    to: string,
     country?: CountryCode,
-  ): Promise<Map<string, { activated: number; converted: number }>> {
+  ): Promise<{ passes: InviteeRow[]; people: Invitee[] }> {
     const i = schema.invitations;
-    const rows = await this.db
+    const passRows = await this.db
       .select({
+        userId: i.invitedUserId,
         month: i.quotaMonth,
-        activated: sql<number>`COUNT(*)`,
-        converted: sql<number>`COUNT(${i.convertedAt})`,
+        convertedAt: i.convertedAt,
+        country: schema.branches.country,
       })
       .from(i)
       .innerJoin(
@@ -183,53 +273,69 @@ export class InvitationReportService {
           eq(schema.branches.id, i.branchId),
         ),
       )
-      .where(
-        and(
-          tenantWhere(i, ctx),
-          eq(i.status, "active"),
-          gte(i.quotaMonth, from),
-          lte(i.quotaMonth, to),
-          country ? eq(schema.branches.country, country) : undefined,
-        ),
-      )
-      .groupBy(i.quotaMonth);
-    return new Map(
-      rows.map((row) => [
-        row.month,
-        { activated: Number(row.activated), converted: Number(row.converted) },
-      ]),
-    );
-  }
+      .where(and(tenantWhere(i, ctx), eq(i.status, "active")));
 
-  /**
-   * Invitados DISTINTOS con invitación activa y cobertura de membresía hoy (no
-   * acotado al rango: es un total). Batch: una query de ids + una de coberturas.
-   */
-  private async countActiveInvitees(
-    ctx: TenantContext,
-    country?: CountryCode,
-  ): Promise<number> {
-    const i = schema.invitations;
-    const rows = await this.db
-      .selectDistinct({ userId: i.invitedUserId })
-      .from(i)
+    const r = schema.referrals;
+    // Mismo texto en SELECT y sin parámetros (ver `loadDiscounts`).
+    /* tenant-safe: fragmento de expresión (mes del vínculo) que solo viaja dentro
+       de la query de abajo, que acota referrals con tenantWhere. */
+    const linkMonth = sql<string>`DATE_FORMAT(${r.createdAt}, '%Y-%m')`;
+    const linkRows = await this.db
+      .select({
+        userId: r.referredId,
+        month: linkMonth,
+        status: r.status,
+        country: schema.branches.country,
+      })
+      .from(r)
       .innerJoin(
+        schema.users,
+        and(tenantWhere(schema.users, ctx), eq(schema.users.id, r.referredId)),
+      )
+      // LEFT: un socio sin sede igual es un invitado (solo queda afuera si se
+      // filtra por país, porque no se sabe de cuál es).
+      .leftJoin(
         schema.branches,
         and(
           tenantWhere(schema.branches, ctx),
-          eq(schema.branches.id, i.branchId),
+          eq(schema.branches.id, schema.users.branchId),
         ),
       )
-      .where(
-        and(
-          tenantWhere(i, ctx),
-          eq(i.status, "active"),
-          country ? eq(schema.branches.country, country) : undefined,
-        ),
-      );
+      .where(tenantWhere(r, ctx));
+
+    const passes: InviteeRow[] = passRows.map((row) => ({
+      userId: row.userId,
+      month: row.month,
+      converted: row.convertedAt !== null,
+      country: row.country,
+    }));
+    const links: InviteeRow[] = linkRows.map((row) => ({
+      userId: row.userId,
+      month: row.month,
+      converted: row.status === "qualified",
+      country: row.country,
+    }));
+    const people = mergeInvitees(passes, links).filter(
+      (p) => !country || p.country === country,
+    );
+    return {
+      passes: passes.filter((p) => !country || p.country === country),
+      people,
+    };
+  }
+
+  /**
+   * Invitados DISTINTOS (con pase o sin pase) con cobertura de membresía hoy. No
+   * acotado al rango: es un total. Una query de coberturas para todos los ids.
+   */
+  private async countActiveInvitees(
+    ctx: TenantContext,
+    userIds: number[],
+  ): Promise<number> {
+    if (userIds.length === 0) return 0;
     const covered = await deriveMembershipCoveredUntilBatch(
       this.db,
-      rows.map((row) => row.userId),
+      userIds,
       ctx,
     );
     const today = todayInTz(DEFAULT_TENANT_TIMEZONE);

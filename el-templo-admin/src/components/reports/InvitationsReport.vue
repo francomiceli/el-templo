@@ -234,7 +234,8 @@
       <!-- ================================================================== -->
       <div class="row items-center q-col-gutter-sm q-mb-md">
         <div class="col text-caption text-grey-7">
-          Rendimiento del programa de invitaciones por mes de activación
+          Rendimiento del programa de invitaciones por mes en que llegó cada invitado (con pase o
+          sin pase)
         </div>
         <div class="col-auto" style="min-width: 150px">
           <q-select
@@ -269,7 +270,7 @@
       <!-- KPIs del rango -->
       <!-- ================================================================== -->
       <div class="row q-col-gutter-sm q-mb-md">
-        <div v-for="card in kpiCards" :key="card.key" class="col-6 col-md-3">
+        <div v-for="card in kpiCards" :key="card.key" class="col-6 col-md">
           <KpiCard
             :label="card.label"
             :value="card.value"
@@ -301,6 +302,20 @@
         </template>
         <template #body-cell-conversionRate="props">
           <q-td :props="props">{{ formatPercent(props.row.conversionRate) }}</q-td>
+        </template>
+        <!-- Pases de invitado del mes, con su propia conversión. -->
+        <template #body-cell-passes="props">
+          <q-td :props="props">
+            <template v-if="props.row.passes > 0">
+              {{ props.row.passes }}
+              <span class="text-caption text-grey-7">
+                · {{ passesConvertedLabel(props.row.passesConverted) }} ({{
+                  formatPercent(props.row.passConversionRate)
+                }})
+              </span>
+            </template>
+            <span v-else class="text-grey-5">-</span>
+          </q-td>
         </template>
         <!-- Una línea por moneda: ARS y EUR nunca se suman. -->
         <template #body-cell-discounts="props">
@@ -442,25 +457,32 @@ const kpiCards = computed(() => {
   const totals = report.value?.totals;
   return [
     {
-      key: 'activated',
-      label: 'Activadas',
-      value: totals?.activated ?? 0,
-      hint: 'Invitaciones activadas en el rango',
+      key: 'invited',
+      label: 'Invitados',
+      value: totals?.invited ?? 0,
+      hint: 'Llegaron invitados en el rango, con pase o sin pase',
       icon: 'how_to_reg',
     },
     {
       key: 'converted',
       label: 'Compraron',
       value: totals?.converted ?? 0,
-      hint: 'De las activadas, las que compraron un plan',
+      hint: 'De los invitados, los que compraron un plan',
       icon: 'shopping_cart',
     },
     {
       key: 'conversion',
       label: 'Conversión',
       value: formatPercent(totals?.conversionRate ?? 0),
-      hint: 'Compraron / activadas',
+      hint: 'Compraron / invitados',
       icon: 'trending_up',
+    },
+    {
+      key: 'passes',
+      label: 'Pases de invitado',
+      value: totals?.passes ?? 0,
+      hint: `${passesConvertedLabel(totals?.passesConverted ?? 0)} (${formatPercent(totals?.passConversionRate ?? 0)})`,
+      icon: 'confirmation_number',
     },
     {
       key: 'activeInvitees',
@@ -471,6 +493,11 @@ const kpiCards = computed(() => {
     },
   ];
 });
+
+/** "1 compró" / "3 compraron". */
+function passesConvertedLabel(count: number): string {
+  return `${count} ${count === 1 ? 'compró' : 'compraron'}`;
+}
 
 // Descuentos agrupados por mes: una entrada por moneda, nunca sumadas entre sí.
 const monthRows = computed(() => {
@@ -487,10 +514,16 @@ const monthRows = computed(() => {
 
 const monthColumns: QTableColumn[] = [
   { name: 'month', label: 'Mes', field: 'month', align: 'left' },
-  { name: 'activated', label: 'Activadas', field: 'activated', align: 'right' },
+  { name: 'invited', label: 'Invitados', field: 'invited', align: 'right' },
   { name: 'converted', label: 'Compraron', field: 'converted', align: 'right' },
   { name: 'conversionRate', label: 'Conversión', field: 'conversionRate', align: 'right' },
-  { name: 'discounts', label: 'Descuentos del mes por invitaciones', field: 'discounts', align: 'right' },
+  { name: 'passes', label: 'Con pase', field: 'passes', align: 'right' },
+  {
+    name: 'discounts',
+    label: 'Descuentos del mes por invitaciones',
+    field: 'discounts',
+    align: 'right',
+  },
 ];
 
 // -- Lista de seguimiento (D-18) -----------------------------------------------
