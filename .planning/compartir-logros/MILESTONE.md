@@ -110,6 +110,8 @@ Refrescar antes de usarlos; no hace falta medirlos de cero.
 
 ### 227 — Mi semana y Mi mes en El Templo
 
+- **Decidido por Franco (2026-12-10):** «Mi semana» y «Mi mes» también llevan los ejercicios estimados de la 225 (dominadas, minutos de vertical, minutos de plancha, sentadillas, «+ de N»). Reutilizar `el-templo-api/src/modules/share/year-exercises.ts` + `year-exercise-rules.ts` + `year-exercise-lines.ts`: hoy la ventana está fija en el año (`YEAR_FIRST_DAY`/`YEAR_LAST_DAY`); hay que pasarla como parámetro (desde, hasta) y revisar las escalas y mínimos para una semana o un mes (una semana da números chicos: probablemente sin «+ de» y con otros mínimos). Relevamiento en `RESEARCH-ejercicios-y-porcentaje-del-ano.md`.
+
 Datos relevados en el código el 2026-12-09 (sin consultar producción):
 
 - Sesiones: se pueden contar para todos desde `completed_sessions`, que es lo que usa Mi Templo. Las visitas de Wellhub no generan fila.
