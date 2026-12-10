@@ -14,10 +14,38 @@
     </div>
 
     <template v-else>
-      <!-- 225-09 Task 2b -->
+      <!-- Presentación y cierre (D-25, D-27): pantallas completas con su barra de avance. -->
+      <YearIntroScreen
+        v-if="step.kind === 'presentation'"
+        variant="presentation"
+        :steps="steps.length"
+        :current="stepIndex"
+        :card-count="cards.length"
+        @primary="next"
+      />
+      <YearIntroScreen
+        v-else-if="step.kind === 'closing'"
+        variant="closing"
+        :steps="steps.length"
+        :current="stepIndex"
+        :card-count="cards.length"
+        @primary="goToGeneral"
+        @secondary="goToMiTemplo"
+      />
+      <button
+        v-if="step.kind === 'presentation' || step.kind === 'closing'"
+        class="m26__x m26__x--over"
+        :class="{ 'm26__x--light': step.kind === 'closing' }"
+        type="button"
+        :aria-label="SHARE_COPY.close"
+        data-testid="m26-close-intro"
+        @click="leave"
+      >
+        <q-icon name="close" size="24px" />
+      </button>
 
       <!-- Vista de tarjeta: la imagen tal como va a salir, con su Aura a la vista. -->
-      <template v-if="step.kind === 'card' && current">
+      <template v-if="(step.kind === 'card' || step.kind === 'welcome') && current">
         <header class="m26__bar">
           <button
             class="m26__x"
@@ -37,6 +65,7 @@
 
         <div class="m26__stage">
           <button
+            v-if="!isWelcome"
             class="m26__arrow"
             type="button"
             :aria-label="YEAR_SCREEN_COPY.nav.prev"
@@ -76,6 +105,7 @@
           </div>
 
           <button
+            v-if="!isWelcome"
             class="m26__arrow"
             type="button"
             :aria-label="YEAR_SCREEN_COPY.nav.next"
@@ -108,7 +138,10 @@
             </button>
           </div>
 
-          <p class="m26__name" data-testid="m26-name">{{ screenTitle }}</p>
+          <p v-if="isWelcome" class="m26__name" data-testid="m26-welcome-notice">
+            {{ YEAR_SCREEN_COPY.welcome.notice }}
+          </p>
+          <p v-else class="m26__name" data-testid="m26-name">{{ screenTitle }}</p>
 
           <button
             v-if="hasCode"
@@ -164,6 +197,9 @@
           </div>
 
           <p v-if="showAura" class="m26__foot" data-testid="m26-footer">{{ footer }}</p>
+          <p v-else-if="isWelcome" class="m26__foot" data-testid="m26-welcome-footer">
+            {{ YEAR_SCREEN_COPY.welcome.footer }}
+          </p>
         </div>
       </template>
     </template>
@@ -181,6 +217,7 @@ import { useYear2026 } from 'src/modules/share/useYear2026'
 import { YEAR_SCREEN_COPY } from 'src/modules/share/year-copy'
 import { YEAR_CARD_AURA } from 'src/modules/share/year-types'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'
 
 // Fase 225 (plan 09, D-03, D-15, D-25): «Mi 2026 en El Templo». Una pantalla con el resumen del
 // año del alumno: presentación, sus tarjetas de a una y el cierre (o solo la bienvenida si no
@@ -211,6 +248,9 @@ const year = useYear2026({
 const {
   phase,
   cards,
+  isWelcome,
+  steps,
+  stepIndex,
   step,
   current,
   currentIndex,
@@ -225,6 +265,7 @@ const {
   footer,
   isDone,
   goTo,
+  goToGeneral,
   next,
   prev,
   setWithCode,
@@ -246,6 +287,7 @@ const showPickup = computed(() => {
 })
 const pickupAmount = computed(() => current.value?.context?.auraOffer ?? YEAR_CARD_AURA)
 const shareLabel = computed(() => {
+  if (isWelcome.value) return YEAR_SCREEN_COPY.welcome.button
   const idx = currentIndex.value
   if (justSharedHere.value) return YEAR_SCREEN_COPY.buttons.earned
   if (idx !== null && isDone(idx)) return YEAR_SCREEN_COPY.buttons.shareAgain
@@ -277,6 +319,11 @@ function leave(): void {
     typeof (state as { back: unknown }).back === 'string'
   if (hasHistory) router.back()
   else void router.replace('/mi-templo')
+}
+
+/** «Volver a Mi Templo» del cierre. */
+function goToMiTemplo(): void {
+  void router.replace('/mi-templo')
 }
 
 function reload(): void {
@@ -396,6 +443,18 @@ $ink-gold: #3a2a08;
     background: none;
     color: $cream;
     cursor: pointer;
+  }
+
+  // Cerrar sobre la presentación o el cierre (por encima de la pantalla completa).
+  &__x--over {
+    z-index: 5;
+    top: calc(26px + env(safe-area-inset-top, 0px));
+    left: 6px;
+    color: #3d3732;
+  }
+
+  &__x--light {
+    color: $cream;
   }
 
   &__title {
