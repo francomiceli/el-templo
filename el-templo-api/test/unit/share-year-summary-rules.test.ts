@@ -295,6 +295,21 @@ describe("hora o franja (D-05, D-28)", () => {
     expect(m).toEqual({ hour: null, band: "tarde", atHeroCount: 18 });
   });
 
+  it("una franja que pesa 55% no alcanza (el corte es 60%)", () => {
+    // 11 de 20 a la tarde, el resto repartido entre mañana y noche sin que ninguna hora llegue a 5
+    const m = preferredHour(
+      startsFor([
+        ["16:00", 4],
+        ["17:00", 4],
+        ["18:00", 3],
+        ["07:00", 3],
+        ["09:00", 3],
+        ["20:00", 3],
+      ]),
+    );
+    expect(m).toBeNull();
+  });
+
   it("dos horas empatadas arriba no son «la» hora: se usa la franja", () => {
     const m = preferredHour(
       startsFor([
