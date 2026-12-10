@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 058 · Fondos sin foto</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e2d6; color: #3d3732; font-family: system-ui, sans-serif; padding: 18px 18px 40px; }
+  h1 { font: 800 19px 'Montserrat', sans-serif; }
+  .sub { font: 13px/1.4 system-ui; color: #6b6459; margin-top: 2px; }
+  #ctl { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0 20px; }
+  .grp { display: flex; align-items: center; gap: 5px; font: 12.5px system-ui; }
+  .grp span { color: #6b6459; margin-right: 2px; }
+  .grp button { font: 600 12.5px system-ui; padding: 6px 11px; border-radius: 999px; border: 1px solid #c9bda9; background: #f7f3ec; color: #3d3732; cursor: pointer; }
+  .grp button.on { background: #3d3732; border-color: #3d3732; color: #f2ede5; }
+  #stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+  .col { width: 384px; }
+  .col h3 { font: 800 15px 'Montserrat', sans-serif; text-align: center; margin-bottom: 2px; }
+  .col small { display: block; font: 12px/1.4 system-ui; color: #6b6459; text-align: center; margin-bottom: 10px; }
+  .phone { width: 384px; padding: 12px; border-radius: 40px; background: #16130f; box-shadow: 0 18px 40px rgba(40, 28, 16, .35); }
+  .story { position: relative; width: 360px; height: 640px; border-radius: 28px; overflow: hidden; background: #111; isolation: isolate; }
+
+  /* ── Marco de Instagram (no es parte de la pieza) ── */
+  .ig { position: absolute; inset: 0; z-index: 20; pointer-events: none; font-family: system-ui, sans-serif; color: #fff; }
+  .ig::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 84px; background: linear-gradient(180deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, 0)); }
+  .ig::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: linear-gradient(0deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, 0)); }
+  .ig .bars { position: absolute; top: 10px; left: 8px; right: 8px; display: flex; gap: 3px; z-index: 1; }
+  .ig .bars i { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .42); }
+  .ig .bars i.on { background: #fff; }
+  .ig .who { position: absolute; top: 22px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; z-index: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+  .ig .who .av { width: 30px; height: 30px; border-radius: 50%; background: #c9a98a; display: grid; place-items: center; font: 700 12px system-ui; color: #3d3732; text-shadow: none; }
+  .ig .who b { font-weight: 600; }
+  .ig .who span { opacity: .8; }
+  .ig .who .x { margin-left: auto; font-size: 24px; font-weight: 300; }
+  .ig .reply { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; align-items: center; gap: 14px; z-index: 1; }
+  .ig .reply .in { flex: 1; height: 42px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 22px; padding: 0 16px; display: flex; align-items: center; font-size: 13.5px; }
+  .ig .reply svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; }
+
+  /* ═════════ La tarjeta crema (formato de la 225), a 1/3 de 1080 x 1920 ═════════ */
+  .card { --cream: #f2ede5; --ink: #3d3732; --dark: #2e2a26; --acc: #96593a; --tan: #c9a57c; --lab: #4d463f;
+    position: absolute; left: 0; top: 0; width: 360px; height: 640px; background: var(--cream); color: var(--ink); overflow: hidden; font-family: 'Geologica', sans-serif; }
+  .card .top { position: absolute; left: 0; right: 0; top: 0; }
+  .card .cu { position: absolute; left: 24px; right: 24px; }
+  .card .lk { display: block; width: 110px; height: 25px; filter: brightness(0) invert(.235) sepia(.25); }
+  .card .kick { font: 800 10.5px/1.25 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acc); margin-top: 11px; }
+  .card .numrow { position: relative; margin-top: 11px; }
+  .card .num { font: 900 112px/.8 'Montserrat', sans-serif; letter-spacing: -.02em; }
+  .card .uni { font: 800 13px/1.25 'Montserrat', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--acc); margin-top: 10px; }
+  .card .fig { position: absolute; right: 0; top: 0; }
+  .card .st { margin-top: 12px; padding-top: 10px; border-top: 1.5px solid var(--tan); }
+  .card .st .l { font: 800 8.5px/1.2 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acc); }
+  .card .st .r { font: 800 14.5px/1.3 'Montserrat', sans-serif; margin-top: 4px; }
+  .card .st .r span { white-space: nowrap; }
+  .card .st .r i { font-style: normal; color: var(--tan); margin: 0 1px; }
+
+  /* Franja del código (igual a la 225) */
+  .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
+  .card .cod .l { font: 800 8.5px/1.2 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--tan); }
+  .card .cod .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 3px; }
+  .card .cod .main { font: 900 27px/1.05 'Montserrat', sans-serif; letter-spacing: .02em; white-space: nowrap; }
+  .card .cod .main.nc { font-size: 19px; margin-top: 3px; }
+  .card .cod .rt { font: 800 12px/1.15 'Montserrat', sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--tan); text-align: right; padding-bottom: 1px; white-space: nowrap; }
+  .card .cod p { font: 500 10.5px/1.3 'Geologica', sans-serif; opacity: .92; margin-top: 6px; }
+
+  /* ── A · El relieve: piedra tallada que se deshace en la crema ── */
+  .vA .top .im { position: absolute; inset: 0; background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 60%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 60%, transparent 100%); }
+  .vA.fot .top .im { background-size: cover; filter: grayscale(.45) sepia(.22) brightness(1.04) contrast(.98); }
+
+  /* ── B · La lámina: dibujo a tinta terracota sobre la crema, sin imagen ── */
+  .vB { background: #f4efe7; }
+  .vB .top svg { position: absolute; left: 0; top: 0; }
+  .vB .top svg * { vector-effect: non-scaling-stroke; }
+  .vB .top .im { position: absolute; inset: 0; background-size: cover;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 60%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 60%, transparent 100%); }
+  .vB .marco { position: absolute; left: 10px; right: 10px; top: 92px; bottom: 201px; border: 1px solid rgba(150, 89, 58, .0); pointer-events: none; }
+
+  /* ── C · La terracota: foto de templo en dos tintas, bloque de color con borde neto ── */
+  .vC .top { overflow: hidden; background: #6e3d24; }
+  .vC .top .im { position: absolute; inset: 0; background-repeat: no-repeat; filter: grayscale(1) contrast(1.12) brightness(1.02); }
+  .vC .top .t1 { position: absolute; inset: 0; background: #713e25; mix-blend-mode: lighten; }
+  .vC .top .t2 { position: absolute; inset: 0; background: #f0c7a2; mix-blend-mode: multiply; }
+  .vC .top .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(60, 28, 12, .0) 45%, rgba(60, 28, 12, .55) 100%); }
+  .vC .top .fil { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--tan); }
+  .vC .lk { filter: brightness(0) invert(.94) sepia(.12); }
+  .vC.fot .top .im { background-size: cover; filter: grayscale(.2) contrast(1.02); }
+  .vC.fot .top .t1, .vC.fot .top .t2 { display: none; }
+
+  /* Minis: así elige el alumno el fondo */
+  .pick { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+  .mini { width: 78px; cursor: pointer; text-align: center; font: 600 11px/1.3 system-ui; color: #6b6459; }
+  .mini .box { position: relative; width: 78px; height: 138.67px; border-radius: 8px; overflow: hidden; outline: 2px solid transparent; outline-offset: 2px; background: #ddd; margin-bottom: 6px; }
+  .mini .box .card { transform: scale(.21667); transform-origin: 0 0; }
+  .mini.on { color: #3d3732; }
+  .mini.on .box { outline-color: #96593a; }
+  .mini .foto { display: grid; place-items: center; background: #2e2a26; color: #f2ede5; font: 300 30px system-ui; }
+
+  .zonas::before, .zonas::after { content: ''; position: absolute; left: 0; right: 0; z-index: 19; background: rgba(200, 30, 30, .16); pointer-events: none; }
+  .zonas::before { top: 0; height: 83px; border-bottom: 1px dashed rgba(200, 30, 30, .7); }
+  .zonas::after { bottom: 0; height: 113px; border-top: 1px dashed rgba(200, 30, 30, .7); }
+</style>
+</head>
+<body>
+<h1>Sketch 058 · Fondos sin foto para «Mi semana», «Mi mes» y la invitación</h1>
+<p class="sub">El formato crema de «Mi 2026 en El Templo» llevado a las piezas de la 223. Tres direcciones para el fondo cuando el alumno no pone foto; cada una trae tres diseños para elegir.</p>
+<div id="ctl"></div>
+<div id="stage"></div>
+
+<script src="../054-lo-nuevo-222-y-222-1/figura-frente.js"></script>
+<script>
+const WEB = '../../../el-templo-web/public/images/photos/'
+const APP = '../../../el-templo-app/public/'
+const LOCKUP = APP + 'desafio-aura/el-templo.png'
+const FOTO = { src: WEB + 'nivel-sigma.webp', pos: '30% 0%' }
+
+const S = { pieza: 'semana', n: '1', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v !== undefined) S[k] = v })
+
+const CTL = [
+  ['pieza', 'Pieza', [['semana', 'Mi semana'], ['mes', 'Mi mes'], ['invitacion', 'Invitación']]],
+  ['fondo', 'Fondo', [['dis', 'Diseño de El Templo'], ['foto', 'Foto del alumno']]],
+  ['n', 'Diseño', [['1', '1'], ['2', '2'], ['3', '3']]],
+  ['cod', 'Código', [['1', 'Se muestra'], ['0', 'Oculto']]],
+  ['marco', 'Marco de Instagram', [['1', 'Sí'], ['0', 'No']]],
+  ['zonas', 'Zonas que tapa Instagram', [['0', 'No'], ['1', 'Sí']]],
+]
+function drawCtl() {
+  document.getElementById('ctl').innerHTML = CTL.map(([k, label, opts]) =>
+    `<div class="grp"><span>${label}:</span>${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${S[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('')
+}
+function setState(k, v) {
+  S[k] = v
+  history.replaceState(null, '', '#' + Object.entries(S).filter(([, x]) => x !== '').map(([a, b]) => a + '=' + b).join('&'))
+  draw()
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-k]'); if (!b) return
+  if (b.dataset.k2) S[b.dataset.k2] = b.dataset.v2
+  setState(b.dataset.k, b.dataset.v)
+})
+
+/* ── Datos de ejemplo de cada pieza ── */
+const PIEZAS = {
+  semana: { kick: 'Mi semana de entrenamiento', num: '4', uni: 'Sesiones', rutas: ['Muscle up', 'Front lever', 'Handstand'], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 222 },
+  mes: { kick: 'Mi mes de entrenamiento', num: '14', uni: 'Sesiones', rutas: ['Muscle up', 'Front lever', 'Handstand', 'Pistol'], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 222 },
+  invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', rutas: null, lit: null, top: 262 },
+}
+
+/* Silueta real de la app (anatomia.json, frente), en tinta sobre crema */
+function fig(h, lit) {
+  const F = window.FIGURA_FRENTE
+  const LIT = new Set(lit)
+  const NON = new Set(['hair', 'head', 'neck', 'hands', 'feet', 'ankles', 'knees'])
+  const P = { base: '#f5eee2', line: '#9c8a72', mu: '#e3d6c2', lit: '#96593a' }
+  const groups = F.groups.map((g) => {
+    const fill = NON.has(g.slug) ? P.base : LIT.has(g.slug) ? P.lit : P.mu
+    return g.p.map((d) => `<path d="${d}" fill="${fill}" stroke="${P.line}" stroke-width=".7"/>`).join('')
+  }).join('')
+  return `<svg class="fig" height="${h}" style="overflow:visible"><g><path d="${F.outline}" fill="${P.base}" stroke="${P.line}" stroke-width="1.4"/>${groups}</g></svg>`
+}
+function fitFigs() {
+  document.querySelectorAll('svg.fig').forEach((svg) => {
+    const bb = svg.querySelector('g').getBBox(), h = +svg.getAttribute('height')
+    svg.setAttribute('viewBox', `${bb.x - 2} ${bb.y - 2} ${bb.width + 4} ${bb.height + 4}`)
+    svg.setAttribute('width', Math.round(h * (bb.width + 4) / (bb.height + 4)))
+  })
+}
+
+/* ═════════ A · El relieve ═════════ */
+const RELIEVES = [
+  { t: 'Las anillas', src: APP + 'bars-open.webp', size: '170% auto', pos: '4% 0%', filter: 'grayscale(.6) sepia(.28) brightness(1.06) contrast(.96)' },
+  { t: 'La barra', src: APP + 'bar-train2.webp', size: '150% auto', pos: '50% 4%', filter: 'grayscale(.55) sepia(.3) brightness(1.5) contrast(.82)' },
+  { t: 'El atleta', src: APP + 'bar-train3.webp', size: '150% auto', pos: '66% 2%', filter: 'grayscale(.55) sepia(.3) brightness(1.5) contrast(.82)' },
+]
+function topA(n, h, foto) {
+  if (foto) return `<div class="top" style="height:${h}px"><div class="im" style="background-image:url(${FOTO.src});background-position:${FOTO.pos}"></div></div>`
+  const r = RELIEVES[n]
+  return `<div class="top" style="height:${h}px"><div class="im" style="background-image:url(${r.src});background-size:${r.size};background-position:${r.pos};filter:${r.filter}"></div></div>`
+}
+
+/* ═════════ B · La lámina (dibujo a línea, se genera acá) ═════════ */
+const INK = '#96593a'
+function svgWrap(h, inner, fadeFrom, fadeTo) {
+  return `<svg width="360" height="${h}" viewBox="0 0 360 ${h}" fill="none" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round">
+    <defs><linearGradient id="fd${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="${fadeFrom}" stop-color="#fff"/><stop offset="${fadeTo}" stop-color="#000"/></linearGradient>
+    <mask id="mk${h}" maskUnits="userSpaceOnUse" x="-20" y="0" width="400" height="${h}"><rect x="-20" y="0" width="400" height="${h}" fill="url(#fd${h})" stroke="none"/></mask></defs>
+    <g mask="url(#mk${h})">${inner}</g></svg>`
+}
+/* 1 · El frontón: el templo de frente, en alzado */
+function laminaFronton(h) {
+  const o = []
+  const L = (x1, y1, x2, y2, w = 1, op = .8) => o.push(`<path d="M${x1} ${y1}L${x2} ${y2}" stroke-width="${w}" opacity="${op}"/>`)
+  const top = 48, base = 106
+  o.push(`<path d="M-6 ${base}L180 ${top}L366 ${base}Z" stroke-width="1.6" opacity=".9" fill="rgba(150,89,58,.05)"/>`)
+  o.push(`<path d="M34 ${base - 7}L180 ${top + 12}L326 ${base - 7}Z" stroke-width="1" opacity=".7"/>`)
+  o.push(`<circle cx="180" cy="${base - 22}" r="10" stroke-width="1.2" opacity=".85"/><circle cx="180" cy="${base - 22}" r="5.5" stroke-width="1" opacity=".7"/>`)
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; o.push(`<path d="M${180 + Math.cos(a) * 12.5} ${base - 22 + Math.sin(a) * 12.5}L${180 + Math.cos(a) * 16} ${base - 22 + Math.sin(a) * 16}" stroke-width="1" opacity=".7"/>`) }
+  L(-6, base + 4, 366, base + 4, 1.4, .9)
+  L(-6, base + 9, 366, base + 9, 1, .6)
+  const fr = base + 9, frB = fr + 17
+  for (let x = 6; x < 360; x += 29) {
+    for (const d of [0, 4, 8]) L(x + d, fr + 2.5, x + d, frB - 2.5, 1, .75)
+  }
+  L(-6, frB, 366, frB, 1.4, .9)
+  L(-6, frB + 5, 366, frB + 5, 1, .6)
+  const cap = frB + 5
+  for (const cx of [26, 88, 150, 210, 272, 334]) {
+    o.push(`<path d="M${cx - 21} ${cap + 1}h42v5h-42z" stroke-width="1.1" opacity=".85"/>`)
+    o.push(`<path d="M${cx - 21} ${cap + 6}Q${cx - 19} ${cap + 13} ${cx - 14} ${cap + 14}H${cx + 14}Q${cx + 19} ${cap + 13} ${cx + 21} ${cap + 6}" stroke-width="1.1" opacity=".85"/>`)
+    for (const d of [-14, -8.5, -3, 3, 8.5, 14]) L(cx + d, cap + 14, cx + d * 1.06, h, d === -14 || d === 14 ? 1.2 : .8, d === -14 || d === 14 ? .85 : .5)
+  }
+  return svgWrap(h, o.join(''), .64, .86)
+}
+/* 2 · La columnata: tres capiteles de cerca */
+function laminaColumnata(h) {
+  const o = []
+  const L = (x1, y1, x2, y2, w = 1, op = .8) => o.push(`<path d="M${x1} ${y1}L${x2} ${y2}" stroke-width="${w}" opacity="${op}"/>`)
+  L(-6, 62, 366, 62, 1.6, .9); L(-6, 70, 366, 70, 1, .6); L(-6, 96, 366, 96, 1.4, .9)
+  for (let x = -4; x < 366; x += 14) o.push(`<path d="M${x} 96v5h7v-5" stroke-width="1" opacity=".65"/>`)
+  L(-6, 101, 366, 101, 1, .6)
+  for (const cx of [48, 180, 312]) {
+    o.push(`<path d="M${cx - 56} 103h112v11h-112z" stroke-width="1.3" opacity=".9" fill="rgba(150,89,58,.05)"/>`)
+    o.push(`<path d="M${cx - 56} 114Q${cx - 52} 134 ${cx - 38} 138H${cx + 38}Q${cx + 52} 134 ${cx + 56} 114" stroke-width="1.3" opacity=".9"/>`)
+    for (const y of [141, 144.5, 148]) L(cx - 37, y, cx + 37, y, 1, .7)
+    const xs = [-37, -28, -18.5, -9.5, 0, 9.5, 18.5, 28, 37]
+    xs.forEach((d, i) => {
+      const edge = i === 0 || i === xs.length - 1
+      L(cx + d, 148, cx + d * 1.08, h, edge ? 1.3 : .8, edge ? .9 : .5)
+      if (!edge) o.push(`<path d="M${cx + xs[i - 1] + .6} 156Q${cx + (xs[i - 1] + d) / 2} 150 ${cx + d - .6} 156" stroke-width=".8" opacity=".5"/>`)
+    })
+    o.push(`<path d="M${cx + 28.6} 156Q${cx + 32.5} 150 ${cx + 36.4} 156" stroke-width=".8" opacity=".5"/>`)
+  }
+  return svgWrap(h, o.join(''), .7, 1)
+}
+/* 3 · El laurel: la corona abierta arriba */
+function laminaLaurel(h) {
+  const o = []
+  const leaf = (x, y, ang, len, wd, op) => {
+    const c = Math.cos(ang), s = Math.sin(ang), px = -s, py = c
+    const tx = x + c * len, ty = y + s * len, mx = x + c * len * .42, my = y + s * len * .42
+    o.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}Q${(mx + px * wd).toFixed(1)} ${(my + py * wd).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${(mx - px * wd).toFixed(1)} ${(my - py * wd).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}Z" stroke-width="1" opacity="${op}" fill="rgba(150,89,58,.16)"/>`)
+  }
+  const cx = 180, cy = 116, R = 54
+  const rama = (dir) => {
+    // de abajo (el nudo) hacia arriba, por un costado
+    const N = 11, pts = []
+    for (let i = 0; i <= N; i++) { const a = Math.PI / 2 + dir * (.16 + (2.42 * i) / N); pts.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R, a]) }
+    o.push(`<path d="M${pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}" stroke-width="1.2" opacity=".85"/>`)
+    pts.forEach(([x, y, a], i) => {
+      if (i === 0) return
+      const tan = a + dir * Math.PI / 2 // sentido de avance
+      const len = 21 - i * .55
+      leaf(x, y, tan - dir * .72, len, 5.4, .9)        // hoja de afuera
+      leaf(x, y, tan + dir * .62, len * .82, 4.6, .75)  // hoja de adentro
+    })
+    const [ex, ey, ea] = pts[N]
+    leaf(ex, ey, ea + dir * Math.PI / 2, 15, 4.2, .9)
+  }
+  rama(1); rama(-1)
+  // el nudo y las cintas
+  o.push(`<path d="M${cx - 6} ${cy + R + 1}Q${cx} ${cy + R - 4} ${cx + 6} ${cy + R + 1}" stroke-width="1.3" opacity=".9"/>`)
+  o.push(`<path d="M${cx - 2} ${cy + R + 1}Q${cx - 9} ${cy + R + 9} ${cx - 15} ${cy + R + 11}M${cx + 2} ${cy + R + 1}Q${cx + 9} ${cy + R + 9} ${cx + 15} ${cy + R + 11}" stroke-width="1.1" opacity=".8"/>`)
+  // filetes a los lados, como una moldura
+  o.push(`<path d="M-6 ${cy}H${cx - R - 30}M${cx + R + 30} ${cy}H366" stroke-width="1.3" opacity=".85"/><path d="M-6 ${cy + 5}H${cx - R - 34}M${cx + R + 34} ${cy + 5}H366" stroke-width=".9" opacity=".55"/>`)
+  return svgWrap(h, o.join(''), .8, .98)
+}
+const LAMINAS = [{ t: 'El frontón', f: laminaFronton }, { t: 'La columnata', f: laminaColumnata }, { t: 'El laurel', f: laminaLaurel }]
+function topB(n, h, foto) {
+  if (foto) return `<div class="top" style="height:${h}px"><div class="im" style="background-image:url(${FOTO.src});background-position:${FOTO.pos}"></div></div>`
+  return `<div class="top" style="height:${h}px">${LAMINAS[n].f(h)}</div>`
+}
+
+/* ═════════ C · La terracota ═════════ */
+const TEMPLOS = [
+  { t: 'Sunión', src: APP + 'agora-olimpo.webp', size: 'auto 150%', pos: '22% 46%' },
+  { t: 'El pórtico', src: APP + 'temple2.webp', size: 'auto 150%', pos: '50% 70%' },
+  { t: 'El santuario', src: APP + 'temple1.webp', size: 'auto 140%', pos: '62% 40%' },
+]
+function topC(n, h, foto) {
+  const hh = h - 14
+  const im = foto
+    ? `<div class="im" style="background-image:url(${FOTO.src});background-position:${FOTO.pos}"></div>`
+    : `<div class="im" style="background-image:url(${TEMPLOS[n].src});background-size:${TEMPLOS[n].size};background-position:${TEMPLOS[n].pos}"></div><div class="t1"></div><div class="t2"></div>`
+  return `<div class="top" style="height:${hh}px">${im}<div class="sh"></div><div class="fil"></div></div>`
+}
+
+/* ── Franja del código ── */
+function franja(p, cod, esInv) {
+  if (cod) {
+    return `<div class="cod"><div class="l">Usá el código</div>
+      <div class="row"><div class="main">FRAN-7K2Q</div>${esInv ? '' : '<div class="rt">3 sesiones gratis<br>de prueba</div>'}</div>
+      <p>En la app, o envialo a @eltemplomdp</p></div>`
+  }
+  return `<div class="cod"><div class="l">Escribí a</div>
+    <div class="row"><div class="main nc">@eltemplomdp</div>${esInv ? '' : '<div class="rt">1 sesión gratis<br>de prueba</div>'}</div></div>`
+}
+
+/* ── La tarjeta ── */
+function card(v, n, extra) {
+  const p = PIEZAS[S.pieza], foto = S.fondo === 'foto', cod = S.cod === '1', esInv = S.pieza === 'invitacion'
+  const top = { A: topA, B: topB, C: topC }[v](n, p.top, foto)
+  const num = esInv && !cod ? '1' : p.num
+  const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uni
+  // En la C el logo va en crema sobre la foto; en A y B, en tinta sobre el fundido
+  const y = v === 'C' ? p.top - 14 - 39 : p.top - 38
+  const figura = p.lit ? fig(128, p.lit) : ''
+  const rutas = p.rutas ? `<div class="st"><div class="l">Con mayor intensidad</div><div class="r">${p.rutas.map((r, i) => `<span>${i ? '<i>·</i> ' : ''}${r}</span>`).join(' ')}</div></div>` : ''
+  return `<div class="card v${v}${foto ? ' fot' : ''}">${top}
+    <div class="cu" style="top:${y}px">
+      <img class="lk" src="${LOCKUP}" alt="El Templo">
+      <div class="kick" style="${v === 'C' ? 'margin-top:27px' : ''}">${p.kick}</div>
+      <div class="numrow"><div class="num">${num}</div>${figura}</div>
+      <div class="uni">${uni}</div>
+      ${rutas}
+    </div>
+    ${franja(p, cod, esInv)}${extra || ''}</div>`
+}
+const ig = () => S.marco === '1' ? `<div class="ig"><div class="bars"><i class="on"></i><i></i><i></i></div>
+  <div class="who"><div class="av">F</div><b>franco.mdp</b><span>2 h</span><span class="x">×</span></div>
+  <div class="reply"><div class="in">Enviar mensaje</div>
+    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></div></div>` : ''
+
+const DIRS = [
+  ['A', 'A · El relieve', 'Piedra tallada que se deshace en la crema', RELIEVES],
+  ['B', 'B · La lámina', 'Dibujo a tinta terracota, sin imagen', LAMINAS],
+  ['C', 'C · La terracota', 'Templo en dos tintas, bloque de color', TEMPLOS],
+]
+function draw() {
+  drawCtl()
+  const n = +S.n - 1, foto = S.fondo === 'foto'
+  document.getElementById('stage').innerHTML = DIRS.filter(([v]) => !S.solo || S.solo === v).map(([v, t, d, fam]) => {
+    const save = S.fondo
+    const minis = fam.map((f, i) => {
+      S.fondo = 'dis'
+      const h = card(v, i, '')
+      S.fondo = save
+      return `<div class="mini ${!foto && i === n ? 'on' : ''}" data-k="n" data-v="${i + 1}" data-k2="fondo" data-v2="dis"><div class="box">${h}</div>${f.t}</div>`
+    }).join('')
+    return `<div class="col"><h3>${t}</h3><small>${d}</small>
+      <div class="phone"><div class="story ${S.zonas === '1' ? 'zonas' : ''}">${card(v, n, '')}${ig()}</div></div>
+      <div class="pick"><div class="mini ${foto ? 'on' : ''}" data-k="fondo" data-v="foto"><div class="box foto">+</div>Mi foto</div>${minis}</div></div>`
+  }).join('')
+  fitFigs()
+}
+draw()
+</script>
+</body>
+</html>
