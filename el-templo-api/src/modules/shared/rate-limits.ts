@@ -96,4 +96,11 @@ export const RATE_LIMITS = {
   shareContext: { max: 60, timeWindow: "1 minute" },
   shareEvents: { max: 60, timeWindow: "1 minute" },
   shareEventsPerUser: { max: 30, timeWindow: "1 minute" },
+  /**
+   * Fase 224: página pública de invitación, por IP. Un visitante real hace 1
+   * GET y 1 POST más alguna recarga; el tope frena probar códigos en masa
+   * (T-224-14).
+   */
+  publicInvitation: { max: 30, timeWindow: "10 minutes" },
+  publicInvitationOpen: { max: 30, timeWindow: "10 minutes" },
 } as const;

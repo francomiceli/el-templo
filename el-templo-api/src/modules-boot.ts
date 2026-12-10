@@ -16,7 +16,7 @@
 // - La interfaz `ModuleDef`: la forma mínima con la que un módulo declara
 //   sus rutas HTTP (`filters`/`events` los agrega el plan 176-06, registry
 //   de hooks — no adelantados acá).
-// - Los `ModuleDef` de `templo-marketing` (6 registros) y `templo-onboarding`
+// - Los `ModuleDef` de `templo-marketing` (7 registros) y `templo-onboarding`
 //   (1 registro), declarados ACÁ MISMO porque ninguno de los dos tiene una
 //   carpeta de módulo única: marketing son 6 carpetas HTTP distintas
 //   (`franchise`, `gladius`, `blog`, `academy`, `app-landing`, `web-public`) sin service
@@ -63,6 +63,7 @@ import { blogRoutes } from "./modules/blog";
 import { franchiseRoutes } from "./modules/franchise";
 import { gladiusRoutes } from "./modules/gladius";
 import { onboardingRoutes } from "./modules/onboarding";
+import { invitationPublicRoutes } from "./modules/referrals/public-routes";
 import {
   hookRegistry,
   HookRegistry,
@@ -86,7 +87,7 @@ export interface ModuleDef {
 }
 
 /**
- * `temploMarketingModule` — 6 registros, sin carpeta de módulo única (ver
+ * `temploMarketingModule` — 7 registros, sin carpeta de módulo única (ver
  * docblock del archivo). Los comentarios que hoy documentaban cada
  * `app.register(...)` en `app.ts` viajan acá.
  */
@@ -105,6 +106,8 @@ export const temploMarketingModule: ModuleDef = {
     { plugin: appLandingRoutes, prefix: "/api/app" },
     // Web pública (fase 195): datos de sedes para el build de eltemplo.org
     { plugin: webPublicRoutes, prefix: "/api/web" },
+    // Página de llegada del invitado (fase 224): datos públicos de la invitación y contador de aperturas
+    { plugin: invitationPublicRoutes, prefix: "/api/public/invitations" },
   ],
 };
 

@@ -1500,6 +1500,18 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     modulo: "templo-marketing",
   },
 
+  // ── /api/public/invitations (Fase 224) ────────────────────────────────────
+  // Página de llegada del invitado: anónimas, el tenant sale del servidor
+  // (`DEFAULT_PUBLIC_TENANT_ID`), nunca del pedido.
+  "GET /api/public/invitations/:code": {
+    categoria: "templo-module",
+    modulo: "templo-marketing",
+  },
+  "POST /api/public/invitations/:code/opens": {
+    categoria: "templo-module",
+    modulo: "templo-marketing",
+  },
+
   // ── /api/webhooks ─────────────────────────────────────────────────────────
   "POST /api/webhooks/wellhub": {
     categoria: "global",
