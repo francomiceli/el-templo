@@ -1,11 +1,19 @@
-import { YEAR_CARD_AURA, YEAR_EARLY_BEFORE, YEAR_ENTRY_REF, YEAR_LATE_FROM } from './year-types'
+import {
+  YEAR_CARD_AURA,
+  YEAR_CARD_N,
+  YEAR_EARLY_BEFORE,
+  YEAR_ENTRY_REF,
+  YEAR_LATE_FROM,
+} from './year-types'
 import type {
-  TenureUnit,
+  ExerciseFamily,
+  ExerciseLine,
   YearBand,
   YearCard,
   YearCardSpec,
   YearFact,
   YearHero,
+  YearListRow,
   YearSummaryFacts,
 } from './year-types'
 
@@ -20,47 +28,38 @@ import type {
 
 const KICKER = 'MI 2026 EN EL TEMPLO'
 
-/** Título de cada tarjeta (D-18, D-23, D-26). */
+/** Título de cada tarjeta (D-18, D-23, D-26, D-29..D-31, D-34). A confirmar con Franco en el UAT. */
 const TITLES = {
-  1: 'Mi entrenamiento',
-  2: 'Mi momento',
-  3: 'Mi camino',
-  4: 'Más que entrenar',
-  5: 'Mi 2026 en El Templo',
+  [YEAR_CARD_N.training]: 'Mi entrenamiento',
+  [YEAR_CARD_N.moment]: 'Mi momento',
+  [YEAR_CARD_N.percent]: 'Mi constancia',
+  [YEAR_CARD_N.exercises]: 'Lo que entrené',
+  [YEAR_CARD_N.moreThanTraining]: 'Más que entrenar',
+  [YEAR_CARD_N.general]: 'Mi 2026 en El Templo',
 } as const
 
-const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+/** Tarjeta 3: se lee de arriba abajo como una frase («Estoy dentro del / 10% / que más entrenó en…»). */
+const PERCENT_LEAD = 'Estoy dentro del'
+const PERCENT_UNIT = 'que más entrenó en'
+const PERCENT_UNIT_ALL = 'que más entrenó en todas las sedes'
+const PERCENT_ALL_LABEL = 'de todas las sedes'
 
-/** Mes de 'YYYY-MM' → texto: hasta 5 letras completo, el resto en 3 sin punto (sketch 057). */
-const MONTHS = [
-  'Enero',
-  'Feb',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Ago',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dic',
-]
+/** Tarjeta 4: prefijo de cada fila y etiqueta por familia, con la unidad que le corresponde. */
+const EXERCISE_PREFIX = '+ de'
+const EXERCISE_LABELS: Record<ExerciseFamily, { label: string; unit: ExerciseLine['unit'] }> = {
+  pullUps: { label: 'dominadas', unit: 'reps' },
+  vertical: { label: 'minutos de vertical', unit: 'minutes' },
+  plank: { label: 'minutos de plancha', unit: 'minutes' },
+  squats: { label: 'sentadillas', unit: 'reps' },
+}
+
+const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 const BAND_HERO: Record<YearBand, string> = { manana: 'MAÑANA', tarde: 'TARDE', noche: 'NOCHE' }
 const BAND_FACT: Record<YearBand, string> = {
   manana: 'a la mañana',
   tarde: 'a la tarde',
   noche: 'a la noche',
-}
-
-const TENURE_HERO: Record<TenureUnit, [string, string]> = {
-  meses: ['MES', 'MESES'],
-  años: ['AÑO', 'AÑOS'],
-}
-const TENURE_LABEL: Record<TenureUnit, [string, string]> = {
-  meses: ['mes', 'meses'],
-  años: ['año', 'años'],
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -95,32 +94,24 @@ function hourInSentence(time: string): string | null {
   return parsed.mm === '00' ? String(parsed.h) : `${parsed.h}:${parsed.mm}`
 }
 
-function hero(value: string, unit: string, extra?: { aura?: boolean; line?: boolean }): YearHero {
+function hero(
+  value: string,
+  unit: string,
+  extra?: { aura?: boolean; line?: boolean; lead?: string },
+): YearHero {
   return {
     value,
     unit,
     mode: extra?.line ? 'line' : 'number',
     ...(extra?.aura ? { aura: true } : {}),
+    ...(extra?.lead !== undefined ? { lead: extra.lead } : {}),
   }
-}
-
-function monthYear(startedMonth: string): string | null {
-  const match = /^(\d{4})-(\d{2})/.exec(startedMonth)
-  if (!match) return null
-  const month = MONTHS[Number(match[2]) - 1]
-  return month ? `${month} ${match[1]}` : null
-}
-
-/** «A», «A y B», «A, B y C». */
-function joinNames(names: readonly string[]): string {
-  if (names.length <= 1) return names.join('')
-  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
 }
 
 function make(
   card: YearCard,
   title: string,
-  heroData: YearHero,
+  heroData: YearHero | null,
   facts: YearFact[],
   kicker = KICKER,
 ) {
@@ -145,7 +136,7 @@ function card1(card: CardOf<1>): YearCardSpec {
   }
   return make(
     card,
-    TITLES[1],
+    TITLES[YEAR_CARD_N.training],
     hero(String(card.sessions), plural(card.sessions, 'sesión', 'sesiones')),
     facts,
   )
@@ -187,50 +178,57 @@ function card2(card: CardOf<2>): YearCardSpec | null {
       })
     }
   }
-  return make(card, TITLES[2], heroData, facts)
+  return make(card, TITLES[YEAR_CARD_N.moment], heroData, facts)
 }
 
-function card3(card: CardOf<3>): YearCardSpec {
-  const [one, many] = TENURE_HERO[card.tenure.unit]
-  const heroData = hero(
-    `${card.tenure.value} ${card.tenure.value === 1 ? one : many}`,
-    'en El Templo',
-    { line: true },
-  )
+/** Un porcentaje que se puede mostrar: entero entre 1 y 100. */
+function percentShown(n: number | null | undefined): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 100
+}
+
+function card3(card: CardOf<3>): YearCardSpec | null {
+  const branch =
+    card.branch !== null && percentShown(card.branch.percent) && card.branch.name.trim() !== ''
+      ? card.branch
+      : null
+  const all = percentShown(card.all) ? card.all : null
+  if (branch === null && all === null) return null
+  const heroData =
+    branch !== null
+      ? hero(`${branch.percent}%`, `${PERCENT_UNIT} ${branch.name}`, { lead: PERCENT_LEAD })
+      : hero(`${all}%`, PERCENT_UNIT_ALL, { lead: PERCENT_LEAD })
   const facts: YearFact[] = []
-  const since = monthYear(card.startedMonth)
-  if (since !== null) facts.push({ value: since, label: 'cuando empecé', wide: true })
-  if (card.branches && shown(card.branches.count)) {
-    const names = joinNames(card.branches.names)
-    facts.push({
-      value: String(card.branches.count),
-      label: names === '' ? 'sedes' : `sedes: ${names}`,
-    })
-  }
-  return make(card, TITLES[3], heroData, facts)
+  if (branch !== null && all !== null) facts.push({ value: `${all}%`, label: PERCENT_ALL_LABEL })
+  return make(card, TITLES[YEAR_CARD_N.percent], heroData, facts)
+}
+
+function exerciseRow(line: ExerciseLine): YearListRow | null {
+  const copy = EXERCISE_LABELS[line.family] as (typeof EXERCISE_LABELS)[ExerciseFamily] | undefined
+  if (copy === undefined || copy.unit !== line.unit || !shown(line.atLeast)) return null
+  return { prefix: EXERCISE_PREFIX, value: String(line.atLeast), label: copy.label }
 }
 
 function card4(card: CardOf<4>): YearCardSpec | null {
+  const list: YearListRow[] = []
+  for (const line of card.lines) {
+    const row = exerciseRow(line)
+    if (row !== null) list.push(row)
+  }
+  if (list.length === 0) return null
+  return { ...make(card, TITLES[YEAR_CARD_N.exercises], null, []), list }
+}
+
+function card5(card: CardOf<5>): YearCardSpec | null {
+  // Sin Aura ganada no hay tarjeta (D-34).
+  if (!shown(card.aura)) return null
   const candidates: Array<{ value: number | null; label: [string, string]; aura?: boolean }> = [
     { value: card.activities, label: ['actividad con Aura', 'actividades con Aura'] },
     { value: card.checkIns, label: ['registro del día', 'registros del día'] },
     { value: card.auraGiven, label: ['de Aura que di', 'de Aura que di'], aura: true },
     { value: card.auraReceived, label: ['de Aura que recibí', 'de Aura que recibí'], aura: true },
   ]
-  let heroData: YearHero
-  let rest = candidates
-  if (shown(card.aura)) {
-    heroData = hero(String(card.aura), 'de Aura', { aura: true })
-  } else {
-    // Sin Aura ganada (no debería pasar: la tarjeta existe por las actividades y los registros),
-    // el número grande es la primera actividad o registro que haya.
-    const first = candidates.slice(0, 2).find((c) => shown(c.value))
-    if (!first || !shown(first.value)) return null
-    heroData = hero(String(first.value), plural(first.value, first.label[0], first.label[1]))
-    rest = candidates.filter((c) => c !== first)
-  }
   const facts: YearFact[] = []
-  for (const c of rest) {
+  for (const c of candidates) {
     if (!shown(c.value)) continue
     facts.push({
       value: String(c.value),
@@ -238,10 +236,15 @@ function card4(card: CardOf<4>): YearCardSpec | null {
       ...(c.aura ? { aura: true } : {}),
     })
   }
-  return make(card, TITLES[4], heroData, facts)
+  return make(
+    card,
+    TITLES[YEAR_CARD_N.moreThanTraining],
+    hero(String(card.aura), 'de Aura', { aura: true }),
+    facts,
+  )
 }
 
-function card5(card: CardOf<5>): YearCardSpec {
+function card6(card: CardOf<6>): YearCardSpec {
   const facts: YearFact[] = []
   if (shown(card.weeks)) {
     facts.push({
@@ -252,19 +255,12 @@ function card5(card: CardOf<5>): YearCardSpec {
   const hourText = card.hour !== null ? formatYearHour(card.hour) : null
   // Etiqueta corta del sketch (ALIAS): «mi hora de entrenar» → «mi hora».
   if (hourText !== null) facts.push({ value: hourText, label: 'mi hora' })
-  if (card.tenure && shown(card.tenure.value)) {
-    const [one, many] = TENURE_LABEL[card.tenure.unit]
-    facts.push({
-      value: String(card.tenure.value),
-      label: `${plural(card.tenure.value, one, many)} en El Templo`,
-    })
-  }
   if (shown(card.aura)) facts.push({ value: String(card.aura), label: 'de Aura', aura: true })
   return make(
     card,
-    TITLES[5],
+    TITLES[YEAR_CARD_N.general],
     hero(String(card.sessions), plural(card.sessions, 'sesión', 'sesiones')),
-    facts.slice(0, 4),
+    facts,
     '',
   )
 }
@@ -285,6 +281,8 @@ export function yearCardSpec(card: YearCard): YearCardSpec | null {
       return card4(card)
     case 5:
       return card5(card)
+    case 6:
+      return card6(card)
     default:
       return null
   }
@@ -383,7 +381,7 @@ export const YEAR_SCREEN_COPY = {
     shareAgain: 'Compartir de nuevo',
     earned: `Sumaste ✦${YEAR_CARD_AURA}`,
   },
-  /** «Mi momento · 2 de 5». */
+  /** «Mi momento · 2 de 6». */
   screenTitle: (title: string, index: number, total: number): string =>
     `${title} · ${index} de ${total}`,
   /** Pie del Aura de la pantalla de las tarjetas (las tres frases de `appScreen()` del sketch). */

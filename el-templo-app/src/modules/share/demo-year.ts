@@ -14,6 +14,7 @@ export const DEMO_CASE_IDS = [
   'una-cifra',
   'tres-cifras',
   'franja',
+  'una-sede',
   'bienvenida',
 ] as const
 
@@ -59,22 +60,20 @@ export function demoSummary(id: DemoCaseId): YearSummaryResponse {
       return presentation(36, { months: 7, weeks: 30 }, [
         card(1, { sessions: 36, weeks: 23, recordWeek: 4 }),
         card(2, { hour: '07:00', band: null, atHeroCount: 14, weekday: 2, earlyLate: null }),
-        card(3, {
-          tenure: { months: 7, unit: 'meses', value: 7 },
-          startedMonth: '2026-05',
-          branches: { count: 1, names: ['Moreno'] },
+        card(3, { branch: { percent: 10, name: 'Moreno' }, all: 15 }),
+        card(4, {
+          lines: [
+            { family: 'pullUps', unit: 'reps', atLeast: 200 },
+            { family: 'vertical', unit: 'minutes', atLeast: 10 },
+            { family: 'plank', unit: 'minutes', atLeast: 10 },
+            { family: 'squats', unit: 'reps', atLeast: 1000 },
+          ],
         }),
-        card(4, { aura: 229, activities: 3, checkIns: 14, auraGiven: 12, auraReceived: 18 }),
-        card(5, {
-          sessions: 36,
-          weeks: 23,
-          hour: '07:00',
-          tenure: { unit: 'meses', value: 7 },
-          aura: 229,
-        }),
+        card(5, { aura: 229, activities: 3, checkIns: 14, auraGiven: 12, auraReceived: 18 }),
+        card(6, { sessions: 36, weeks: 23, hour: '07:00', aura: 229 }),
       ])
     case 'antiguo':
-      // Tarjeta 2 con TRES datos: es la que más cerca queda de la franja del código.
+      // Tarjeta 2 con TRES datos y la lista de ejercicios en el tope de cada escala.
       return presentation(91, { months: 37, weeks: 160 }, [
         card(1, { sessions: 91, weeks: 31, recordWeek: 5 }),
         card(2, {
@@ -84,64 +83,55 @@ export function demoSummary(id: DemoCaseId): YearSummaryResponse {
           weekday: 3,
           earlyLate: { kind: 'late', count: 58 },
         }),
-        card(3, {
-          tenure: { months: 37, unit: 'años', value: 3 },
-          startedMonth: '2023-11',
-          branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
+        card(3, { branch: { percent: 1, name: 'Juan B. Justo' }, all: 2 }),
+        card(4, {
+          lines: [
+            { family: 'pullUps', unit: 'reps', atLeast: 1500 },
+            { family: 'vertical', unit: 'minutes', atLeast: 120 },
+            { family: 'plank', unit: 'minutes', atLeast: 30 },
+            { family: 'squats', unit: 'reps', atLeast: 5000 },
+          ],
         }),
-        card(4, { aura: 461, activities: 6, checkIns: 41, auraGiven: 30, auraReceived: 44 }),
-        card(5, {
-          sessions: 91,
-          weeks: 31,
-          hour: '19:00',
-          tenure: { unit: 'años', value: 3 },
-          aura: 461,
-        }),
+        card(5, { aura: 461, activities: 6, checkIns: 41, auraGiven: 30, auraReceived: 44 }),
+        card(6, { sessions: 91, weeks: 31, hour: '19:00', aura: 461 }),
       ])
     case 'justo':
-      // Justo en el piso: sin hora clara y con Aura baja, no existen las tarjetas 2 y 4.
+      // Justo en el piso: sin hora clara ni ejercicios, solo el porcentaje del gimnasio.
       return presentation(12, { months: 2, weeks: 9 }, [
         card(1, { sessions: 12, weeks: 6, recordWeek: 3 }),
-        card(3, {
-          tenure: { months: 2, unit: 'meses', value: 2 },
-          startedMonth: '2026-10',
-          branches: { count: 1, names: ['Constitución'] },
+        card(3, { branch: null, all: 50 }),
+        card(4, {
+          lines: [
+            { family: 'plank', unit: 'minutes', atLeast: 5 },
+            { family: 'squats', unit: 'reps', atLeast: 300 },
+          ],
         }),
-        card(5, {
-          sessions: 12,
-          weeks: 6,
-          hour: null,
-          tenure: { unit: 'meses', value: 2 },
-          aura: 60,
-        }),
+        card(6, { sessions: 12, weeks: 6, hour: null, aura: 60 }),
       ])
     case 'una-cifra':
-      // Números chicos: 10 sesiones, tarjeta 2 con UN solo dato y tarjeta 4 sin datos chicos.
+      // Números chicos: 10 sesiones, tarjeta 2 con UN solo dato y Más que entrenar solo con Aura.
       return presentation(10, { months: 3, weeks: 12 }, [
         card(1, { sessions: 10, weeks: 3, recordWeek: 2 }),
         card(2, { hour: '08:30', band: null, atHeroCount: 3, weekday: null, earlyLate: null }),
-        card(4, { aura: 4, activities: null, checkIns: null, auraGiven: null, auraReceived: null }),
-        card(5, {
-          sessions: 10,
-          weeks: 3,
-          hour: '08:30',
-          tenure: { unit: 'meses', value: 3 },
-          aura: 4,
-        }),
+        card(3, { branch: { percent: 50, name: 'Alberti' }, all: 50 }),
+        card(5, { aura: 4, activities: null, checkIns: null, auraGiven: null, auraReceived: null }),
+        card(6, { sessions: 10, weeks: 3, hour: '08:30', aura: 4 }),
       ])
     case 'tres-cifras':
       // Números de tres cifras y una hora de 5 caracteres.
       return presentation(142, { months: 14, weeks: 61 }, [
         card(1, { sessions: 142, weeks: 47, recordWeek: 12 }),
         card(2, { hour: '18:30', band: null, atHeroCount: 61, weekday: 4, earlyLate: null }),
-        card(4, { aura: 987, activities: 9, checkIns: 118, auraGiven: 105, auraReceived: 132 }),
-        card(5, {
-          sessions: 142,
-          weeks: 47,
-          hour: '18:30',
-          tenure: { unit: 'meses', value: 14 },
-          aura: 987,
+        card(3, { branch: { percent: 1, name: 'Constitución' }, all: 1 }),
+        card(4, {
+          lines: [
+            { family: 'pullUps', unit: 'reps', atLeast: 750 },
+            { family: 'plank', unit: 'minutes', atLeast: 20 },
+            { family: 'squats', unit: 'reps', atLeast: 2500 },
+          ],
         }),
+        card(5, { aura: 987, activities: 9, checkIns: 118, auraGiven: 105, auraReceived: 132 }),
+        card(6, { sessions: 142, weeks: 47, hour: '18:30', aura: 987 }),
       ])
     case 'franja':
       // El hero es una franja («NOCHE»): conserva `earlyLate`.
@@ -154,13 +144,26 @@ export function demoSummary(id: DemoCaseId): YearSummaryResponse {
           weekday: 5,
           earlyLate: { kind: 'late', count: 30 },
         }),
-        card(5, {
-          sessions: 48,
-          weeks: 30,
-          hour: null,
-          tenure: { unit: 'meses', value: 9 },
-          aura: 150,
+        card(4, {
+          lines: [
+            { family: 'pullUps', unit: 'reps', atLeast: 100 },
+            { family: 'squats', unit: 'reps', atLeast: 400 },
+          ],
         }),
+        card(6, { sessions: 48, weeks: 30, hour: null, aura: 150 }),
+      ])
+    case 'una-sede':
+      // Solo el porcentaje de la sede (sin el del gimnasio) y una lista de dos ejercicios.
+      return presentation(30, { months: 6, weeks: 26 }, [
+        card(1, { sessions: 30, weeks: 20, recordWeek: 3 }),
+        card(3, { branch: { percent: 5, name: 'Mario Bravo' }, all: null }),
+        card(4, {
+          lines: [
+            { family: 'vertical', unit: 'minutes', atLeast: 5 },
+            { family: 'plank', unit: 'minutes', atLeast: 15 },
+          ],
+        }),
+        card(6, { sessions: 30, weeks: 20, hour: null, aura: 80 }),
       ])
     case 'bienvenida':
       // Menos de 10 sesiones: solo la bienvenida, sin tarjetas.

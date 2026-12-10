@@ -114,16 +114,38 @@ describe('resúmenes de ejemplo (contrato)', () => {
     }
   })
 
-  it('el alumno justo en el piso no tiene las tarjetas 2 y 4', () => {
+  it('el alumno justo en el piso no tiene las tarjetas 2 ni 5', () => {
     const summary = demoSummary('justo')
-    expect(summary.eligible && summary.cards.map((c) => c.n)).toEqual([1, 3, 5])
+    expect(summary.eligible && summary.cards.map((c) => c.n)).toEqual([1, 3, 4, 6])
   })
 
-  it('el alumno medio y el antiguo tienen las cinco tarjetas', () => {
+  it('el alumno medio y el antiguo tienen las SEIS tarjetas', () => {
     for (const id of ['medio', 'antiguo'] as const) {
       const summary = demoSummary(id)
-      expect(summary.eligible && summary.cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5])
+      expect(summary.eligible && summary.cards.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6])
     }
+  })
+
+  it('cada caso cumple el contrato: n crecientes, ref 20260 + n y ninguna tarjeta con tenure', () => {
+    for (const id of DEMO_CASE_IDS) {
+      const summary = demoSummary(id)
+      if (!summary.eligible) continue
+      const ns = summary.cards.map((c) => c.n)
+      expect([...ns].sort((a, b) => a - b), id).toEqual(ns)
+      expect(new Set(ns).size, id).toBe(ns.length)
+      for (const c of summary.cards) {
+        expect(c.ref, id).toBe(20260 + c.n)
+        expect(Object.keys(c), id).not.toContain('tenure')
+      }
+    }
+  })
+
+  it('«una-sede» está en la lista y solo trae el porcentaje de la sede', () => {
+    expect(DEMO_CASE_IDS).toContain('una-sede')
+    const summary = demoSummary('una-sede')
+    const c3 = summary.eligible ? summary.cards.find((c) => c.n === 3) : undefined
+    expect(c3 && c3.n === 3 ? c3.all : 'falta').toBeNull()
+    expect(c3 && c3.n === 3 ? c3.branch?.name : null).toBe('Mario Bravo')
   })
 
   it('la tarjeta 2 sale con 1 dato (una-cifra) y con 3 datos (antiguo), D-28', () => {

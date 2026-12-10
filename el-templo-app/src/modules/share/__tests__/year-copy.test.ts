@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { YEAR_ENTRY_REF } from '../year-types'
-import type { YearCard, YearCardSpec } from '../year-types'
+import { YEAR_CARD_COUNT, YEAR_CARD_N, YEAR_ENTRY_REF } from '../year-types'
+import type { ExerciseLine, YearCard, YearCardSpec } from '../year-types'
 import {
   YEAR_SCREEN_COPY,
   formatYearHour,
@@ -31,31 +31,39 @@ const MEDIO = {
   c3: {
     n: 3,
     ref: 20263,
-    tenure: { months: 7, unit: 'meses', value: 7 },
-    startedMonth: '2026-05',
-    branches: null,
+    branch: { percent: 10, name: 'Moreno' },
+    all: 15,
   } as Card<3>,
   c4: {
     n: 4,
     ref: 20264,
+    lines: [
+      { family: 'pullUps', unit: 'reps', atLeast: 200 },
+      { family: 'vertical', unit: 'minutes', atLeast: 10 },
+      { family: 'plank', unit: 'minutes', atLeast: 10 },
+      { family: 'squats', unit: 'reps', atLeast: 1000 },
+    ],
+  } as Card<4>,
+  c5: {
+    n: 5,
+    ref: 20265,
     aura: 229,
     activities: 3,
     checkIns: 14,
     auraGiven: 12,
     auraReceived: 18,
-  } as Card<4>,
-  c5: {
-    n: 5,
-    ref: 20265,
+  } as Card<5>,
+  c6: {
+    n: 6,
+    ref: 20266,
     sessions: 36,
     weeks: 23,
     hour: '07:00',
-    tenure: { unit: 'meses', value: 7 },
     aura: 229,
-  } as Card<5>,
+  } as Card<6>,
 }
 
-// Alumno antiguo: 91 sesiones, 19:00, sin día, 3 años, dos sedes.
+// Alumno antiguo: 91 sesiones, 19:00, sin día.
 const ANTIGUO_C2: Card<2> = {
   n: 2,
   ref: 20262,
@@ -65,14 +73,6 @@ const ANTIGUO_C2: Card<2> = {
   weekday: null,
   earlyLate: null,
 }
-const ANTIGUO_C3: Card<3> = {
-  n: 3,
-  ref: 20263,
-  tenure: { months: 38, unit: 'años', value: 3 },
-  startedMonth: '2023-11',
-  branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
-}
-
 function spec(card: YearCard): YearCardSpec {
   const result = yearCardSpec(card)
   if (result === null) throw new Error('la tarjeta debería tener spec')
@@ -177,80 +177,105 @@ describe('tarjeta 2 · Mi momento (D-28)', () => {
   })
 })
 
-describe('tarjeta 3 · Mi camino', () => {
-  it('«7 MESES» en modo línea y «Mayo 2026» sin sedes (una sola)', () => {
+describe('numeración (D-35)', () => {
+  it('YEAR_CARD_N es el mismo literal que el de la API', () => {
+    expect(YEAR_CARD_N).toEqual({
+      training: 1,
+      moment: 2,
+      percent: 3,
+      exercises: 4,
+      moreThanTraining: 5,
+      general: 6,
+    })
+    expect(YEAR_CARD_COUNT).toBe(6)
+  })
+})
+
+describe('tarjeta 3 · Mi constancia (D-30)', () => {
+  it('sede y gimnasio: lead, número, unidad con la calle y un dato', () => {
     expect(spec(MEDIO.c3)).toEqual({
       ref: 20263,
       n: 3,
       kicker: KICKER,
-      title: 'Mi camino',
-      hero: { value: '7 MESES', unit: 'en El Templo', mode: 'line' },
-      facts: [{ value: 'Mayo 2026', label: 'cuando empecé', wide: true }],
+      title: 'Mi constancia',
+      hero: {
+        value: '10%',
+        unit: 'que más entrenó en Moreno',
+        mode: 'number',
+        lead: 'Estoy dentro del',
+      },
+      facts: [{ value: '15%', label: 'de todas las sedes' }],
     })
   })
 
-  it('antiguo: «3 AÑOS», «Nov 2023» y las dos sedes por su calle', () => {
-    const s = spec(ANTIGUO_C3)
-    expect(s.hero).toEqual({ value: '3 AÑOS', unit: 'en El Templo', mode: 'line' })
-    expect(s.facts).toEqual([
-      { value: 'Nov 2023', label: 'cuando empecé', wide: true },
-      { value: '2', label: 'sedes: Moreno y Juan B. Justo' },
-    ])
+  it('solo sede: sin datos', () => {
+    const s = spec({ ...MEDIO.c3, branch: { percent: 5, name: 'Mario Bravo' }, all: null })
+    expect(s.hero?.value).toBe('5%')
+    expect(s.hero?.unit).toBe('que más entrenó en Mario Bravo')
+    expect(s.facts).toEqual([])
   })
 
-  it('tres sedes se unen con coma y «y»; sin nombres queda solo «sedes»', () => {
-    const tres = spec({
-      ...ANTIGUO_C3,
-      branches: { count: 3, names: ['Moreno', 'Juan B. Justo', 'Constitución'] },
-    })
-    expect(tres.facts[1]).toEqual({
-      value: '3',
-      label: 'sedes: Moreno, Juan B. Justo y Constitución',
-    })
-    const sinNombres = spec({ ...ANTIGUO_C3, branches: { count: 4, names: [] } })
-    expect(sinNombres.facts[1]).toEqual({ value: '4', label: 'sedes' })
+  it('solo gimnasio: «que más entrenó en todas las sedes»', () => {
+    const s = spec({ ...MEDIO.c3, branch: null, all: 25 })
+    expect(s.hero?.value).toBe('25%')
+    expect(s.hero?.unit).toBe('que más entrenó en todas las sedes')
+    expect(s.hero?.lead).toBe('Estoy dentro del')
+    expect(s.facts).toEqual([])
   })
 
-  it('los meses de hasta 5 letras van completos y los demás en 3 sin punto', () => {
-    const mes = (startedMonth: string) => spec({ ...MEDIO.c3, startedMonth }).facts[0].value
-    expect(
-      ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) =>
-        mes(`2026-${m}`),
-      ),
-    ).toEqual([
-      'Enero 2026',
-      'Feb 2026',
-      'Marzo 2026',
-      'Abril 2026',
-      'Mayo 2026',
-      'Junio 2026',
-      'Julio 2026',
-      'Ago 2026',
-      'Sep 2026',
-      'Oct 2026',
-      'Nov 2026',
-      'Dic 2026',
-    ])
-  })
-
-  it('un mes de inicio ilegible no genera el renglón «cuando empecé»', () => {
-    expect(spec({ ...MEDIO.c3, startedMonth: 'raro' }).facts).toEqual([])
-  })
-
-  it('1 año va en singular', () => {
-    const s = spec({ ...MEDIO.c3, tenure: { months: 24, unit: 'años', value: 1 } })
-    expect(s.hero?.value).toBe('1 AÑO')
+  it('sin sede ni gimnasio, o con valores ilegibles, no hay tarjeta', () => {
+    expect(yearCardSpec({ ...MEDIO.c3, branch: null, all: null })).toBeNull()
+    expect(yearCardSpec({ ...MEDIO.c3, branch: { percent: 0, name: 'Moreno' }, all: 0 })).toBeNull()
   })
 })
 
-describe('tarjeta 4 · Más que entrenar', () => {
+describe('tarjeta 4 · Lo que entrené (D-31)', () => {
+  it('cuatro líneas: lista en orden, sin hero ni datos', () => {
+    const s = spec(MEDIO.c4)
+    expect(s.title).toBe('Lo que entrené')
+    expect(s.hero).toBeNull()
+    expect(s.facts).toEqual([])
+    expect(s.welcome).toBeUndefined()
+    expect(s.list).toEqual([
+      { prefix: '+ de', value: '200', label: 'dominadas' },
+      { prefix: '+ de', value: '10', label: 'minutos de vertical' },
+      { prefix: '+ de', value: '10', label: 'minutos de plancha' },
+      { prefix: '+ de', value: '1000', label: 'sentadillas' },
+    ])
+  })
+
+  it('dos líneas dan dos filas', () => {
+    const s = spec({ ...MEDIO.c4, lines: MEDIO.c4.lines.slice(2) })
+    expect(s.list?.map((r) => r.label)).toEqual(['minutos de plancha', 'sentadillas'])
+  })
+
+  it('una línea con la unidad que no corresponde o un monto en 0 se saltea', () => {
+    const s = spec({
+      ...MEDIO.c4,
+      lines: [
+        { family: 'vertical', unit: 'reps', atLeast: 10 },
+        { family: 'pullUps', unit: 'reps', atLeast: 0 },
+        { family: 'squats', unit: 'reps', atLeast: 300 },
+      ],
+    })
+    expect(s.list).toEqual([{ prefix: '+ de', value: '300', label: 'sentadillas' }])
+  })
+
+  it('una familia desconocida se saltea y sin filas no hay tarjeta', () => {
+    const rara = { family: 'burpees', unit: 'reps', atLeast: 100 } as unknown as ExerciseLine
+    expect(yearCardSpec({ ...MEDIO.c4, lines: [rara] })).toBeNull()
+    expect(yearCardSpec({ ...MEDIO.c4, lines: [] })).toBeNull()
+  })
+})
+
+describe('tarjeta 5 · Más que entrenar (D-34)', () => {
   it('hero con el Aura y los cuatro datos', () => {
-    expect(spec(MEDIO.c4)).toEqual({
-      ref: 20264,
-      n: 4,
+    expect(spec(MEDIO.c5)).toEqual({
+      ref: 20265,
+      n: 5,
       kicker: KICKER,
       title: 'Más que entrenar',
-      hero: { value: '229', unit: 'de Aura', aura: true, mode: 'number' },
+      hero: { value: '229', unit: 'de Aura', mode: 'number', aura: true },
       facts: [
         { value: '3', label: 'actividades con Aura' },
         { value: '14', label: 'registros del día' },
@@ -260,77 +285,49 @@ describe('tarjeta 4 · Más que entrenar', () => {
     })
   })
 
-  it('los datos en null no generan renglón', () => {
-    const s = spec({ ...MEDIO.c4, activities: null, auraGiven: null })
-    expect(s.facts.map((f) => f.label)).toEqual(['registros del día', 'de Aura que recibí'])
-  })
-
-  it('1 actividad y 1 registro van en singular', () => {
-    const s = spec({ ...MEDIO.c4, activities: 1, checkIns: 1, auraGiven: null, auraReceived: null })
-    expect(s.facts.map((f) => f.label)).toEqual(['actividad con Aura', 'registro del día'])
-  })
-
-  it('sin Aura ganada, el hero pasa a la primera actividad que haya', () => {
-    const s = spec({ ...MEDIO.c4, aura: null })
-    expect(s.hero).toEqual({ value: '3', unit: 'actividades con Aura', mode: 'number' })
-    expect(s.facts.map((f) => f.label)).toEqual([
-      'registros del día',
-      'de Aura que di',
-      'de Aura que recibí',
-    ])
-  })
-
-  it('sin nada que mostrar no hay tarjeta', () => {
-    const vacia: Card<4> = {
-      n: 4,
-      ref: 20264,
-      aura: null,
+  it('solo Aura: hero y ningún dato', () => {
+    const s = spec({
+      ...MEDIO.c5,
+      aura: 4,
       activities: null,
       checkIns: null,
       auraGiven: null,
       auraReceived: null,
-    }
-    expect(yearCardSpec(vacia)).toBeNull()
+    })
+    expect(s.hero).toEqual({ value: '4', unit: 'de Aura', mode: 'number', aura: true })
+    expect(s.facts).toEqual([])
+  })
+
+  it('1 actividad y 1 registro van en singular', () => {
+    const s = spec({ ...MEDIO.c5, activities: 1, checkIns: 1, auraGiven: null, auraReceived: null })
+    expect(s.facts.map((f) => f.label)).toEqual(['actividad con Aura', 'registro del día'])
+  })
+
+  it('sin Aura ganada no hay tarjeta aunque haya actividades', () => {
+    expect(yearCardSpec({ ...MEDIO.c5, aura: 0 })).toBeNull()
   })
 })
 
-describe('tarjeta 5 · Mi 2026 en El Templo', () => {
-  it('sin sobretítulo, hero con las sesiones y cuatro datos', () => {
-    expect(spec(MEDIO.c5)).toEqual({
-      ref: 20265,
-      n: 5,
+describe('tarjeta 6 · Mi 2026 en El Templo (D-29)', () => {
+  it('sin sobretítulo, hero con las sesiones y datos sin antigüedad', () => {
+    expect(spec(MEDIO.c6)).toEqual({
+      ref: 20266,
+      n: 6,
       kicker: '',
       title: 'Mi 2026 en El Templo',
       hero: { value: '36', unit: 'sesiones', mode: 'number' },
       facts: [
         { value: '23', label: 'semanas entrenando' },
         { value: '7:00', label: 'mi hora' },
-        { value: '7', label: 'meses en El Templo' },
         { value: '229', label: 'de Aura', aura: true },
       ],
     })
   })
 
-  it('años en El Templo y datos en null sin renglón', () => {
-    const s = spec({
-      ...MEDIO.c5,
-      weeks: 0,
-      hour: null,
-      tenure: { unit: 'años', value: 3 },
-      aura: null,
-    })
-    expect(s.facts).toEqual([{ value: '3', label: 'años en El Templo' }])
-  })
-
-  it('1 año en singular', () => {
-    const s = spec({
-      ...MEDIO.c5,
-      weeks: 0,
-      hour: null,
-      aura: null,
-      tenure: { unit: 'años', value: 1 },
-    })
-    expect(s.facts).toEqual([{ value: '1', label: 'año en El Templo' }])
+  it('nunca trae un dato «en El Templo» y los nulls no dan renglón', () => {
+    const s = spec({ ...MEDIO.c6, hour: null, aura: null })
+    expect(s.facts).toEqual([{ value: '23', label: 'semanas entrenando' }])
+    expect(spec(MEDIO.c6).facts.map((f) => f.label).join(' ')).not.toContain('en El Templo')
   })
 })
 
@@ -377,15 +374,23 @@ describe('bienvenida', () => {
 })
 
 describe('yearCardSpecs y datos inesperados', () => {
-  it('arma las cinco tarjetas en orden', () => {
-    const specs = yearCardSpecs([MEDIO.c1, MEDIO.c2, MEDIO.c3, MEDIO.c4, MEDIO.c5])
+  it('arma las seis tarjetas en orden, con n 1..6 y ref 20261..20266', () => {
+    const specs = yearCardSpecs([MEDIO.c1, MEDIO.c2, MEDIO.c3, MEDIO.c4, MEDIO.c5, MEDIO.c6])
     expect(specs.map((s) => s.title)).toEqual([
       'Mi entrenamiento',
       'Mi momento',
-      'Mi camino',
+      'Mi constancia',
+      'Lo que entrené',
       'Más que entrenar',
       'Mi 2026 en El Templo',
     ])
+    expect(specs.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(specs.map((s) => s.ref)).toEqual([20261, 20262, 20263, 20264, 20265, 20266])
+  })
+
+  it('solo la tarjeta 3 trae lead', () => {
+    const specs = yearCardSpecs([MEDIO.c1, MEDIO.c2, MEDIO.c3, MEDIO.c4, MEDIO.c5, MEDIO.c6])
+    expect(specs.filter((s) => s.hero?.lead !== undefined).map((s) => s.n)).toEqual([3])
   })
 
   it('un n desconocido no genera tarjeta', () => {
@@ -397,8 +402,9 @@ describe('yearCardSpecs y datos inesperados', () => {
 
 describe('reglas de texto de todas las tarjetas', () => {
   const todas: YearCardSpec[] = [
-    ...yearCardSpecs([MEDIO.c1, MEDIO.c2, MEDIO.c3, MEDIO.c4, MEDIO.c5]),
-    ...yearCardSpecs([MEDIO.c2, ANTIGUO_C2, ANTIGUO_C3].map((c) => c)),
+    ...yearCardSpecs([MEDIO.c1, MEDIO.c2, MEDIO.c3, MEDIO.c4, MEDIO.c5, MEDIO.c6]),
+    ...yearCardSpecs([MEDIO.c2, ANTIGUO_C2]),
+    ...yearCardSpecs([{ ...MEDIO.c3, branch: null, all: 25 }]),
     welcomeCardSpec({ months: 0, weeks: 3 }),
     welcomeCardSpec(null),
   ]
@@ -409,7 +415,9 @@ describe('reglas de texto de todas las tarjetas', () => {
       s.title,
       s.hero?.value ?? '',
       s.hero?.unit ?? '',
+      s.hero?.lead ?? '',
       ...s.facts.flatMap((f) => [f.value, f.label]),
+      ...(s.list ?? []).flatMap((r) => [r.prefix, r.value, r.label]),
     ]
   }
 
@@ -428,6 +436,7 @@ describe('reglas de texto de todas las tarjetas', () => {
       const junto = textosDe(s).join(' | ')
       expect(junto.toLowerCase()).not.toContain('clase')
       expect(junto.toLowerCase()).not.toContain('desde mayo')
+      expect(junto).not.toMatch(/ranking|puesto|posición/i)
     }
   })
 
@@ -502,7 +511,7 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
   })
 
   it('título de la pantalla de una tarjeta', () => {
-    expect(c.screenTitle('Mi momento', 2, 5)).toBe('Mi momento · 2 de 5')
+    expect(c.screenTitle('Mi momento', 2, 6)).toBe('Mi momento · 2 de 6')
   })
 
   it('pie del Aura: las tres frases del sketch con sus números', () => {

@@ -51,8 +51,8 @@ describe('fetchYearSummary', () => {
 })
 
 describe('refs del resumen del año', () => {
-  it('la entrada es 20260 y las tarjetas 20261 a 20265', () => {
+  it('la entrada es 20260 y las tarjetas 20261 a 20266', () => {
     expect(YEAR_ENTRY_REF).toBe(20260)
-    expect([1, 2, 3, 4, 5].map(yearRef)).toEqual([20261, 20262, 20263, 20264, 20265])
+    expect([1, 2, 3, 4, 5, 6].map(yearRef)).toEqual([20261, 20262, 20263, 20264, 20265, 20266])
   })
 })

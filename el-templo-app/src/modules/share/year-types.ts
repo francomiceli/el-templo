@@ -1,15 +1,19 @@
 // Fase 225 (plan 06): tipos de la respuesta de `GET /members/share/year` y de lo que la app dibuja.
 //
-// ESPEJO de `el-templo-api/src/modules/share/year-summary-rules.ts` (tipos `YearCard`, `YearBand`,
-// `TenureUnit`, `EarlyLate`, `YearSummaryFacts`) y de `shareYearCardSchema` de `schemas.ts`. La app
-// no importa del paquete de la API: si cambia un campo allá, hay que cambiarlo acá (y declararlo en
-// el esquema de la ruta, o el servidor lo descarta en silencio). Los HECHOS son números; las
-// palabras las arma `year-copy.ts`.
+// ESPEJO de la API (la app no importa de su paquete). Si cambia algo allá hay que cambiarlo acá y
+// mirar estos archivos de `el-templo-api/src/modules/share/`:
+//   - `year-summary-rules.ts`: `YEAR_CARD_N`, `YEAR_CARD_COUNT`, `YearCard`, `YearBand`, `EarlyLate`,
+//     `YearSummaryFacts`.
+//   - `year-exercise-lines.ts`: `ExerciseFamily` y `ExerciseLine`.
+//   - `schemas.ts`: `shareYearCardSchema` (`branch`, `all`, `lines`...; todo campo nuevo se declara
+//     ahí o el servidor lo descarta en silencio).
+// Un test (`year-copy.test.ts`) fija los números de `YEAR_CARD_N`, los mismos que el de la API. Los
+// HECHOS son números; las palabras las arma `year-copy.ts`.
 
 /** Año que resume la pieza `year` (constante del servidor, no crece solo en 2027). */
 export const YEAR_SUMMARY_YEAR = 2026
 
-/** Ref de la pieza `year`: año*10 + n (n = 0 es la entrada, 1 a 5 son las tarjetas). */
+/** Ref de la pieza `year`: año*10 + n (n = 0 es la entrada, 1 a 6 son las tarjetas). */
 export function yearRef(n: number): number {
   return YEAR_SUMMARY_YEAR * 10 + n
 }
@@ -27,8 +31,31 @@ export const YEAR_CARD_AURA = 2
 export const YEAR_EARLY_BEFORE = '08:00'
 export const YEAR_LATE_FROM = '20:00'
 
+/**
+ * Número de cada tarjeta = orden de pantalla (D-35). Espejo de `YEAR_CARD_N` de la API: un test
+ * fija los mismos números.
+ */
+export const YEAR_CARD_N = {
+  training: 1,
+  moment: 2,
+  percent: 3,
+  exercises: 4,
+  moreThanTraining: 5,
+  general: 6,
+} as const
+
+/** Cantidad de tarjetas (la entrada, n = 0, no cuenta). */
+export const YEAR_CARD_COUNT = 6
+
 export type YearBand = 'manana' | 'tarde' | 'noche'
-export type TenureUnit = 'meses' | 'años'
+export type ExerciseFamily = 'pullUps' | 'vertical' | 'plank' | 'squats'
+
+/** Una línea «+ de N» de la tarjeta de ejercicios (espejo de `ExerciseLine` de la API). */
+export interface ExerciseLine {
+  family: ExerciseFamily
+  unit: 'reps' | 'minutes'
+  atLeast: number
+}
 
 export interface EarlyLate {
   kind: 'early' | 'late'
@@ -57,27 +84,31 @@ export type YearCard =
   | {
       n: 3
       ref: number
-      tenure: { months: number; unit: TenureUnit; value: number }
-      /** 'YYYY-MM' */
-      startedMonth: string
-      branches: { count: number; names: string[] } | null
+      /** Porcentaje de la sede principal y su calle. */
+      branch: { percent: number; name: string } | null
+      /** Porcentaje del gimnasio entero. */
+      all: number | null
     }
   | {
       n: 4
       ref: number
-      aura: number | null
+      lines: ExerciseLine[]
+    }
+  | {
+      n: 5
+      ref: number
+      aura: number
       activities: number | null
       checkIns: number | null
       auraGiven: number | null
       auraReceived: number | null
     }
   | {
-      n: 5
+      n: 6
       ref: number
       sessions: number
       weeks: number
       hour: string | null
-      tenure: { unit: TenureUnit; value: number } | null
       aura: number | null
     }
 
@@ -107,13 +138,23 @@ export interface YearFact {
 export interface YearHero {
   value: string
   unit: string
+  /** Texto corto ANTES del número grande («Estoy dentro del»). Solo la tarjeta 3. */
+  lead?: string
   aura?: boolean
   mode: 'number' | 'line'
 }
 
+/** Una fila de la tarjeta de ejercicios: «+ de» / «200» / «dominadas». */
+export interface YearListRow {
+  prefix: string
+  value: string
+  label: string
+}
+
 /**
- * Tarjeta lista para dibujar. `n` 1..5 son las tarjetas; `n` 0 es la bienvenida (`welcome`), que
- * no tiene número grande (`hero` null): solo el título y un dato.
+ * Tarjeta lista para dibujar. `n` 1..6 son las tarjetas; `n` 0 es la bienvenida (`welcome`), que
+ * no tiene número grande (`hero` null): solo el título y un dato. La tarjeta de ejercicios tampoco
+ * lleva número grande: trae `list` (1 a 4 filas), `hero` null, `facts` vacío y no es `welcome`.
  */
 export interface YearCardSpec {
   ref: number
@@ -123,5 +164,6 @@ export interface YearCardSpec {
   hero: YearHero | null
   /** 0 a 4 datos. */
   facts: YearFact[]
+  list?: YearListRow[]
   welcome?: boolean
 }

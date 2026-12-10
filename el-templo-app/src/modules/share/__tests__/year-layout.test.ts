@@ -40,7 +40,10 @@ function specOf(card: YearCard): YearCardSpec {
   return spec
 }
 
-/** Las cinco tarjetas de un alumno del medio (sketch 057: 36 sesiones, 23 semanas, récord 4). */
+/**
+ * Las tarjetas con número grande de un alumno del medio (sketch 057: 36 sesiones, 23 semanas, récord
+ * 4): 1, 2, 5 y 6. La 3 (porcentaje, con `lead`) y la 4 (lista de ejercicios) las prueba el plan 18.
+ */
 const MEDIO: YearCard[] = [
   { n: 1, ref: 20261, sessions: 36, weeks: 23, recordWeek: 4 },
   {
@@ -53,15 +56,8 @@ const MEDIO: YearCard[] = [
     earlyLate: { kind: 'early', count: 22 },
   },
   {
-    n: 3,
-    ref: 20263,
-    tenure: { months: 7, unit: 'meses', value: 7 },
-    startedMonth: '2026-05',
-    branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
-  },
-  {
-    n: 4,
-    ref: 20264,
+    n: 5,
+    ref: 20265,
     aura: 229,
     activities: 3,
     checkIns: 14,
@@ -69,12 +65,11 @@ const MEDIO: YearCard[] = [
     auraReceived: 18,
   },
   {
-    n: 5,
-    ref: 20265,
+    n: 6,
+    ref: 20266,
     sessions: 36,
     weeks: 23,
     hour: '07:00',
-    tenure: { unit: 'meses', value: 7 },
     aura: 229,
   },
 ]
@@ -99,14 +94,16 @@ function card2With(over: Partial<Extract<YearCard, { n: 2 }>>): YearCardSpec {
   })
 }
 
-function card3With(months: number, unit: 'meses' | 'años', value: number): YearCardSpec {
-  return specOf({
-    n: 3,
+/** Spec LITERAL en modo línea («7 MESES» al tamaño del número): el modo línea sigue en uso. */
+function lineSpec(value: string): YearCardSpec {
+  return {
     ref: 20263,
-    tenure: { months, unit, value },
-    startedMonth: '2026-05',
-    branches: null,
-  })
+    n: 3,
+    kicker: 'MI 2026 EN EL TEMPLO',
+    title: 'Mi camino',
+    hero: { value, unit: 'en El Templo', mode: 'line' },
+    facts: [{ value: 'Mayo 2026', label: 'cuando empecé', wide: true }],
+  }
 }
 
 /** Todos los textos dentro de la columna de contenido (72 a 1008). */
@@ -146,7 +143,7 @@ describe('paleta', () => {
 describe('layoutYearCard: el alumno del medio', () => {
   const specs = MEDIO.map(specOf)
 
-  it('ubica logo, sobretítulo, título, número, unidad, datos y franja de las cinco tarjetas', () => {
+  it('ubica logo, sobretítulo, título, número, unidad, datos y franja de las tarjetas con número grande', () => {
     for (const spec of specs) {
       const { elements } = layoutYearCard(spec, INVITE, measure)
       const kinds = new Set(elements.map((e) => e.kind))
@@ -233,9 +230,9 @@ describe('layoutYearCard: el número grande', () => {
 
   it('«7 MESES», «11 MESES», «3 AÑOS» y «MAÑANA» en modo línea usan 216/198/168 y entran en 936', () => {
     const cases: Array<[YearCardSpec, string, number]> = [
-      [card3With(7, 'meses', 7), '7 MESES', 198],
-      [card3With(11, 'meses', 11), '11 MESES', 168],
-      [card3With(36, 'años', 3), '3 AÑOS', 216],
+      [lineSpec('7 MESES'), '7 MESES', 198],
+      [lineSpec('11 MESES'), '11 MESES', 168],
+      [lineSpec('3 AÑOS'), '3 AÑOS', 216],
       [card2With({ hour: null, band: 'manana' }), 'MAÑANA', 216],
     ]
     for (const [spec, expected, size] of cases) {
@@ -259,7 +256,7 @@ describe('layoutYearCard: el número grande', () => {
   })
 
   it('el Aura de tres cifras lleva «✦» a la mitad del tamaño, en color Aura, y entra', () => {
-    const spec = MEDIO[3] ? specOf(MEDIO[3]) : card1(0)
+    const spec = MEDIO[2] ? specOf(MEDIO[2]) : card1(0)
     const { elements } = layoutYearCard(spec, INVITE, measure)
     const hero = heroText(elements)
     const star = texts(elements).find((t) => t.text === '✦' && t.role === 'heroStar')
@@ -274,10 +271,10 @@ describe('layoutYearCard: el número grande', () => {
 })
 
 describe('layoutYearCard: los datos chicos', () => {
-  it('la tarjeta 4 con cuatro datos entra: valor a 66 px y etiquetas en renglones cortos', () => {
+  it('la tarjeta 5 con cuatro datos entra: valor a 66 px y etiquetas en renglones cortos', () => {
     const spec = specOf({
-      n: 4,
-      ref: 20264,
+      n: 5,
+      ref: 20265,
       aura: 229,
       activities: 3,
       checkIns: 14,
@@ -350,32 +347,13 @@ describe('layoutYearCard: los datos chicos', () => {
     expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
   })
 
-  it('la tarjeta 3 con sedes: «Mayo 2026» (valor ancho) y «sedes: A y B» entran', () => {
-    expect(card3With(7, 'meses', 7).facts).toHaveLength(1)
-    const withBranches = specOf({
-      n: 3,
-      ref: 20263,
-      tenure: { months: 7, unit: 'meses', value: 7 },
-      startedMonth: '2026-05',
-      branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
-    })
-    const layout = layoutYearCard(withBranches, INVITE, measure)
-    expectInsideColumn(layout.elements)
-    const values = texts(layout.elements).filter((t) => t.role === 'factValue')
-    expect(values.map((v) => v.text)).toEqual(['Mayo 2026', '2'])
-    expect(values[0]?.size).toBe(57)
-    expect(values[1]?.size).toBe(78)
-    expect(layout.contentBottom).toBeLessThanOrEqual(YEAR_LAYOUT.band.top)
-  })
-
   it('el dato con Aura lleva «✦» delante del valor', () => {
     const spec = specOf({
-      n: 5,
-      ref: 20265,
+      n: 6,
+      ref: 20266,
       sessions: 36,
       weeks: 23,
       hour: '07:00',
-      tenure: { unit: 'meses', value: 7 },
       aura: 229,
     })
     const layout = layoutYearCard(spec, INVITE, measure)
@@ -385,8 +363,8 @@ describe('layoutYearCard: los datos chicos', () => {
     expectInsideColumn(layout.elements)
   })
 
-  it('sin sobretítulo (tarjeta 5) no dibuja el sobretítulo y el título entra', () => {
-    const spec = specOf(MEDIO[4] as YearCard)
+  it('sin sobretítulo (tarjeta 6) no dibuja el sobretítulo y el título entra', () => {
+    const spec = specOf(MEDIO[3] as YearCard)
     expect(spec.kicker).toBe('')
     const { elements } = layoutYearCard(spec, INVITE, measure)
     expect(texts(elements).some((t) => t.role === 'kicker')).toBe(false)

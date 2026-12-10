@@ -4,7 +4,7 @@
      del contexto se contesta acá con datos de mentira.
 
      Se lee de la URL (ej. /mi-2026-demo?caso=medio&codigo=normal&vista=tarjetas&tarjeta=2):
-       caso    medio | antiguo | justo | una-cifra | tres-cifras | franja | bienvenida
+       caso    medio | antiguo | justo | una-cifra | tres-cifras | franja | una-sede | bienvenida
        codigo  normal (FRAN-7K2Q, también 1) | largo (ALEJANDRA-7K2Q) | sin (también 0)
        vista   tarjetas (la imagen que sale del compositor) | app (la pantalla real /mi-2026)
                | aviso (la presentación del aviso de apertura)

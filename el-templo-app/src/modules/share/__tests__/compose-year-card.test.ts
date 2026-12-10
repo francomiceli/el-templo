@@ -233,15 +233,8 @@ const CARDS: YearCard[] = [
     earlyLate: { kind: 'early', count: 22 },
   },
   {
-    n: 3,
-    ref: 20263,
-    tenure: { months: 7, unit: 'meses', value: 7 },
-    startedMonth: '2026-05',
-    branches: { count: 2, names: ['Moreno', 'Juan B. Justo'] },
-  },
-  {
-    n: 4,
-    ref: 20264,
+    n: 5,
+    ref: 20265,
     aura: 229,
     activities: 3,
     checkIns: 14,
@@ -249,12 +242,11 @@ const CARDS: YearCard[] = [
     auraReceived: 18,
   },
   {
-    n: 5,
-    ref: 20265,
+    n: 6,
+    ref: 20266,
     sessions: 36,
     weeks: 23,
     hour: '07:00',
-    tenure: { unit: 'meses', value: 7 },
     aura: 229,
   },
 ]
@@ -294,9 +286,9 @@ describe('composeYearCard: salida', () => {
     expect(first?.composite).toBe('source-over')
   })
 
-  it('las cinco tarjetas y la bienvenida se dibujan con su título', async () => {
+  it('las tarjetas con número grande (1, 2, 5, 6) y la bienvenida se dibujan con su título', async () => {
     const all = [...SPECS, welcomeCardSpec({ months: 3, weeks: 13 })]
-    expect(all).toHaveLength(6)
+    expect(all).toHaveLength(5)
     for (const spec of all) {
       state.canvases = []
       await composeYearCard(spec, INVITE)
