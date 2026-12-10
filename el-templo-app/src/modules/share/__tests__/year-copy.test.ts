@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { YEAR_ENTRY_REF } from '../year-types'
 import type { YearCard, YearCardSpec } from '../year-types'
-import { YEAR_SCREEN_COPY, formatYearHour, welcomeCardSpec, yearCardSpec, yearCardSpecs } from '../year-copy'
+import {
+  YEAR_SCREEN_COPY,
+  formatYearHour,
+  welcomeCardSpec,
+  yearCardSpec,
+  yearCardSpecs,
+} from '../year-copy'
 
 // Fase 225, plan 06: las palabras de cada tarjeta y de las pantallas del resumen del año. Alumnos
 // del sketch 057 (ronda 4): el del medio, el antiguo y el que justo llega al piso.
@@ -206,9 +212,12 @@ describe('tarjeta 3 · Mi camino', () => {
   })
 
   it('los meses de hasta 5 letras van completos y los demás en 3 sin punto', () => {
-    const mes = (startedMonth: string) =>
-      spec({ ...MEDIO.c3, startedMonth }).facts[0].value
-    expect(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => mes(`2026-${m}`))).toEqual([
+    const mes = (startedMonth: string) => spec({ ...MEDIO.c3, startedMonth }).facts[0].value
+    expect(
+      ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) =>
+        mes(`2026-${m}`),
+      ),
+    ).toEqual([
       'Enero 2026',
       'Feb 2026',
       'Marzo 2026',
@@ -314,7 +323,13 @@ describe('tarjeta 5 · Mi 2026 en El Templo', () => {
   })
 
   it('1 año en singular', () => {
-    const s = spec({ ...MEDIO.c5, weeks: 0, hour: null, aura: null, tenure: { unit: 'años', value: 1 } })
+    const s = spec({
+      ...MEDIO.c5,
+      weeks: 0,
+      hour: null,
+      aura: null,
+      tenure: { unit: 'años', value: 1 },
+    })
     expect(s.facts).toEqual([{ value: '1', label: 'año en El Templo' }])
   })
 })
@@ -451,7 +466,9 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
 
   it('la presentación cuenta las tarjetas en singular y plural', () => {
     expect(c.presentation.sub(1)).toBe('1 tarjeta · compartí la que más te guste y sumá ✦2 de Aura')
-    expect(c.presentation.sub(5)).toBe('5 tarjetas · compartí la que más te guste y sumá ✦2 de Aura')
+    expect(c.presentation.sub(5)).toBe(
+      '5 tarjetas · compartí la que más te guste y sumá ✦2 de Aura',
+    )
   })
 
   it('cierre', () => {
