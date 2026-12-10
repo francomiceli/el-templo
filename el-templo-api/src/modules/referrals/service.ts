@@ -54,6 +54,7 @@ import { referralCopyVariant } from "./ab-variant";
 import { isDuplicateKeyError } from "./duplicate-key";
 import { getReferralConfig } from "./referral-config";
 import { getInvitationSettings } from "./invitation-settings";
+import { randomReferralSuffix } from "./referral-suffix";
 import {
   InvitationOverview,
   shortCommunityName,
@@ -102,18 +103,15 @@ function daysBetween(from: string, to: string): number {
 
 /** Reintentos máximos ante colisión del UNIQUE de referral_code (Security V6). */
 const MAX_CODE_ATTEMPTS = 10;
-/** Alfabeto del sufijo aleatorio (sin ambigüedad O/0 no requerida acá). */
-const SUFFIX_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const SUFFIX_LENGTH = 4;
 
 export class ReferralService {
   constructor(
     private readonly db: DbInstance,
     private readonly log: FastifyBaseLogger,
     // Generador del sufijo inyectable para forzar colisiones en tests. En
-    // producción usa Math.random (la unicidad la garantiza el UNIQUE + retry,
-    // NO la entropía — Security V6, no hace falta crypto RNG).
-    private readonly suffixFn: () => string = defaultSuffix,
+    // producción usa crypto.randomInt (ver referral-suffix.ts, D-07 de la 224)
+    // y la unicidad la sigue garantizando el UNIQUE + retry.
+    private readonly suffixFn: () => string = () => randomReferralSuffix(),
   ) {}
 
   /**
@@ -946,13 +944,4 @@ export class ReferralService {
 function derivePrefix(firstName: string | null): string {
   const letters = (firstName ?? "").toUpperCase().replace(/[^A-Z]/g, "");
   return letters.slice(0, 4) || "REF";
-}
-
-/** Sufijo aleatorio corto A-Z0-9 (Math.random; unicidad por UNIQUE + retry). */
-function defaultSuffix(): string {
-  let out = "";
-  for (let i = 0; i < SUFFIX_LENGTH; i++) {
-    out += SUFFIX_ALPHABET[Math.floor(Math.random() * SUFFIX_ALPHABET.length)];
-  }
-  return out;
 }
