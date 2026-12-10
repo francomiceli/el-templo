@@ -215,7 +215,6 @@
   .mini.g { width: 224px; }
   .mini.g .box { width: 224px; height: 398px; }
   .mini.g .box .story { transform: scale(.622); }
-  .aviso { max-width: 900px; margin: 0 auto 18px; padding: 10px 14px; border-left: 3px solid #96593a; background: #f4eee4; font: 12.5px/1.5 system-ui; color: #4d463f; }
 
   /* ═════════ Las tarjetas juntas ═════════ */
   .fila { width: 100%; max-width: 1230px; margin: 0 auto 8px; }
@@ -460,18 +459,17 @@ const PIEZAS = [
     'Mismo logo, mismo título y misma franja de código que las otras dos: se reconoce como parte de la serie.',
   ]],
 ]
-const AVISO2 = `<div class="aviso"><b>Lo que no cerró del brief.</b> (1) El navy que pide el brief no es de El Templo: la app y las TV son cálidas, sin azul (Franco: quien armó el brief no tuvo en cuenta esos colores). La serie va en carbón cálido, crema y terracota. El botón «Paleta» deja ver el navy solo para comparar, con un valor aproximado. (2) Con 9 sesiones el alumno no recibe resumen (el piso es 10): en el caso bajo no hay número gigante, la protagonista es la frase y los tres datos van chicos e iguales. (3) La racha quedó descartada porque el dato guardado está en cero para casi todos: el medallón queda para «mi semana más fuerte». (4) Para número y títulos usé Montserrat, que ya está en la app. Una serif con peso de verdad obligaría a sumar una tipografía nueva.</div>`
 function draw2() {
   const stage = document.getElementById('stage')
   if (S.v2 === 'set') {
-    stage.innerHTML = AVISO2 + PIEZAS.map(([k, t, d]) => {
+    stage.innerHTML = PIEZAS.map(([k, t, d]) => {
       const minis = Object.entries(D2).map(([caso, dat]) => `<div class="mini g"><div class="box">${r2card(k, dat, caso === 'bajo', '')}</div><p>${caso[0].toUpperCase() + caso.slice(1)}: ${dat.ses} · ${dat.sem} · ${dat.rec}</p></div>`).join('')
       return `<div class="fila"><h3>${t}</h3><small>${d}</small><div class="minis">${minis}</div></div>`
     }).join('')
     return
   }
   const dat = D2[S.datos]
-  stage.innerHTML = AVISO2.replace('class="aviso"', 'class="aviso" style="flex:0 0 100%"') + PIEZAS.map(([k, t, d, cambios]) =>
+  stage.innerHTML = PIEZAS.map(([k, t, d, cambios]) =>
     `<div class="col"><h3>${t}</h3><small>${d}</small><div class="phone">${r2card(k, dat, S.datos === 'bajo', zonas() + ig())}</div><ul class="cambios">${cambios.map((c) => `<li>${c}</li>`).join('')}</ul></div>`).join('')
 }
 
