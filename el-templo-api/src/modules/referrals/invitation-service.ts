@@ -392,6 +392,8 @@ export class InvitationService {
             invitedPhoneLast10: phoneLast10,
             invitedDni: normalizeDni(invitee.dni) ?? dniInput,
             createdBy: input.channel === "assisted" ? input.createdBy : null,
+            pieceKind: input.piece?.pieceKind ?? null,
+            pieceRef: input.piece?.pieceRef ?? null,
           }),
         )
         .$returningId();

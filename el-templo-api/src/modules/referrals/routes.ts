@@ -21,6 +21,7 @@ import {
   type InvitationEligibilityQuery,
 } from "./invitation-schemas";
 import { sendInvitationError } from "./invitation-errors";
+import { normalizeActivationPiece } from "./public-invitation-rules";
 import { attachCountryScope } from "../shared/country-scope";
 import { assertTenant } from "../shared/tenant";
 
@@ -140,7 +141,8 @@ export const referralMemberRoutes: FastifyPluginAsync = async (fastify) => {
           request.scope,
           "referrals.invitation-activate",
         );
-        const { code, branchId, phone, dni } = request.body;
+        const { code, branchId, phone, dni, pieceKind, pieceRef } =
+          request.body;
         const activated = await invitationService.activate(ctx, {
           code,
           invitedUserId: userId,
@@ -149,6 +151,8 @@ export const referralMemberRoutes: FastifyPluginAsync = async (fastify) => {
           dni,
           channel: "self_service",
           createdBy: null,
+          // Fase 224 (D-03): una pieza inválida queda en null, nunca falla.
+          piece: normalizeActivationPiece(pieceKind, pieceRef),
         });
         return reply.code(201).send(activated);
       } catch (err: unknown) {

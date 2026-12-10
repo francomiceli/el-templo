@@ -73,6 +73,8 @@ export interface ActivateInvitationInput {
   dni?: string | null;
   channel: "self_service" | "assisted";
   createdBy: number | null;
+  /** Fase 224 (D-03): pieza que trajo al invitado. Solo canal app; el asistido no la manda. */
+  piece?: { pieceKind: string; pieceRef: number } | null;
 }
 
 /** Entrada de la consulta previa de la app (194-10). `branchId` = sede destino elegida. */
@@ -161,10 +163,11 @@ export const INELIGIBLE_MESSAGES: Record<InvitationIneligibleReason, string> = {
  * persona. Los motivos del lado del invitador (cupo, membresía) NO revelan su estado:
  * el invitado no tiene por qué saber si a quien lo invitó se le acabó el cupo o venció
  * su membresía (ME-03). El staff del canal asistido sigue viendo el detalle de
- * {@link INELIGIBLE_MESSAGES}.
+ * {@link INELIGIBLE_MESSAGES}. Fase 224 (D-11): tampoco cierra la puerta, le deja
+ * una salida para conocer El Templo igual.
  */
 const INVITER_UNAVAILABLE_FOR_INVITEE =
-  "Esta invitación no está disponible en este momento. Pedile a quien te invitó que te mande otra más adelante.";
+  "Esta invitación no tiene lugar por ahora, pero podés conocer El Templo igual: en Reservas vas a ver si tenés una primera sesión gratis, y en Planes, cómo empezar.";
 
 export const INVITEE_MESSAGES: Record<InvitationIneligibleReason, string> = {
   inviter_not_found:

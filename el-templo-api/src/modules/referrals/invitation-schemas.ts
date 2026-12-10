@@ -41,6 +41,10 @@ export const invitationActivateBodySchema = {
     branchId: { type: "integer", minimum: 1 },
     phone: { type: "string", minLength: 6, maxLength: 30 },
     dni: { type: ["string", "null"], maxLength: 20 },
+    // Fase 224 (D-03): pieza que trajo al invitado. Permisivo a propósito: una
+    // pieza rara nunca hace fallar la activación, la normaliza la ruta.
+    pieceKind: { type: ["string", "null"], maxLength: 40 },
+    pieceRef: { type: ["integer", "null"] },
   },
   additionalProperties: false,
 } as const;
@@ -194,6 +198,8 @@ export interface InvitationActivateBody {
   branchId: number;
   phone: string;
   dni?: string | null;
+  pieceKind?: string | null;
+  pieceRef?: number | null;
 }
 
 // ─── Reporte y bandeja de leads del admin (Fase 194-20, D-19 / D-18) ─────────
