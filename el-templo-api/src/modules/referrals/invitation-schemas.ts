@@ -32,6 +32,21 @@ export const invitationEligibilityQuerySchema = {
   additionalProperties: false,
 } as const;
 
+/**
+ * GET /api/admin/referrals/code-lookup?code=X (fase 224, D-13): consulta de
+ * código para el staff. Solo el código; el gimnasio sale del scope del token.
+ */
+export const invitationCodeLookupQuerySchema = {
+  type: "object",
+  required: ["code"],
+  properties: { code: codeProperty },
+  additionalProperties: false,
+} as const;
+
+export interface InvitationCodeLookupQuery {
+  code: string;
+}
+
 /** POST /invitations/activate */
 export const invitationActivateBodySchema = {
   type: "object",

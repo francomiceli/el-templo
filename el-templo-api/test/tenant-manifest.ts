@@ -811,6 +811,7 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
 
   // ── /api/admin/referrals ──────────────────────────────────────────────────
   "GET /api/admin/referrals/ab-results": { categoria: "tenant-scoped" },
+  "GET /api/admin/referrals/code-lookup": { categoria: "tenant-scoped" },
   // Fase 194-20 (D-19 / D-18): reporte del programa de Invitaciones y bandeja de
   // leads de invitación. Leen `invitations`, `referral_credits`, `subscriptions`,
   // `users` y `attendance` (gym-owned) con `tenantWhere` en cada tabla; el gate del reporte

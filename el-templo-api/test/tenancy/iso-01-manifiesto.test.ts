@@ -559,7 +559,8 @@ import {
 // 2026-12-09: 650 -> 652 por la función de compartir del alumno (fase 223, plan 06): GET /api/members/share/context y POST /api/members/share/events, tenant-scoped (assertTenant + tenantWhere en share/service.ts).
 // 2026-12-10: 652 -> 654 por la página de llegada del invitado (fase 224, plan 05): GET /api/public/invitations/:code y POST /api/public/invitations/:code/opens, templo-module de templo-marketing (registradas en temploMarketingModule).
 // 2026-12-10: 654 -> 655 por la llegada sin cupo (fase 224, plan 07): POST /api/members/referrals/invitations/fallback, tenant-scoped (assertTenant + tenantValues en referrals/invitation-fallback.ts).
-const ENTRADAS_BASELINE = 655;
+// 2026-12-10: 655 -> 656 por la consulta de código del staff (fase 224, plan 08): GET /api/admin/referrals/code-lookup, tenant-scoped (assertTenant + tenantWhere en referrals/invitation-code-lookup.ts).
+const ENTRADAS_BASELINE = 656;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;

@@ -10,6 +10,9 @@
  *       - GET /ab-results           números por variante del test A/B (tab "Referidos A/B").
  *       - GET /invitations/report   KPIs D-19 por mes de cohorte y moneda (Fase 194-20).
  *
+ *   - Consulta de código (`INVITATION_ROLES`: recepción sí, coach 403):
+ *       - GET /code-lookup          de quién es un código, si hoy puede invitar y el link (D-13).
+ *
  *   - Seguimiento de invitados (`INVITATION_FOLLOWUP_ROLES`: gestion/admin_sede/admin/owner;
  *     recepción y coach reciben 403). Es una lista de trabajo POR FILA con sede propia
  *     (`invitations.branch_id`), igual que Renovaciones, así que `admin_sede` la ve y la opera
@@ -30,12 +33,15 @@ import { ReferralService } from "./service";
 import { InvitationReportService } from "./invitation-report";
 import { InvitationLeadList } from "./invitation-lead-list";
 import { InvitationFollowupService } from "./invitation-followup";
+import { lookupInvitationCode } from "./invitation-code-lookup";
 import {
+  invitationCodeLookupQuerySchema,
   invitationFollowupRouteSchema,
   invitationLeadsRouteSchema,
   invitationNoteRouteSchema,
   invitationPendingCountRouteSchema,
   invitationReportQuerySchema,
+  type InvitationCodeLookupQuery,
   type InvitationFollowupBody,
   type InvitationFollowupParams,
   type InvitationLeadsQuery,
@@ -44,6 +50,7 @@ import {
 } from "./invitation-schemas";
 import {
   INVITATION_FOLLOWUP_ROLES,
+  INVITATION_ROLES,
   REFERRAL_PROGRAM_REPORT_ROLES,
 } from "../shared/permissions";
 import { ForbiddenError, AppError } from "../shared/errors";
@@ -121,6 +128,11 @@ const requireFollowupRole = requireRoles(
   "No tenés acceso al seguimiento de invitados",
 );
 
+const requireInvitationRole = requireRoles(
+  INVITATION_ROLES,
+  "No tenés acceso a las invitaciones",
+);
+
 export const referralAdminRoutes: FastifyPluginAsync = async (fastify) => {
   const service = new ReferralService(fastify.db, fastify.log);
 
@@ -153,6 +165,32 @@ export const referralAdminRoutes: FastifyPluginAsync = async (fastify) => {
   const followupService = new InvitationFollowupService(
     fastify.db,
     fastify.log,
+  );
+
+  // GET /api/admin/referrals/code-lookup?code=X — consulta de código para el staff (fase 224,
+  // D-13): quién invita, su sede, si hoy puede invitar, cupo usado y el link listo para copiar.
+  // Solo muestra el cupo (D-10). Un código de otro gimnasio o inexistente da `found: false`.
+  // Sin alcance por sede: quien escribe por Instagram puede venir de un alumno de cualquier sede.
+  fastify.get<{ Querystring: InvitationCodeLookupQuery }>(
+    "/code-lookup",
+    {
+      schema: { querystring: invitationCodeLookupQuerySchema },
+      preHandler: [requireInvitationRole],
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "referrals.code-lookup");
+        const result = await lookupInvitationCode(
+          fastify.db,
+          request.log,
+          ctx,
+          request.query.code,
+        );
+        return reply.code(200).send(result);
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "referrals.code-lookup");
+      }
+    },
   );
 
   // GET /api/admin/referrals/invitations/report — KPIs D-19: activadas,
