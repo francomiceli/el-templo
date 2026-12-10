@@ -402,6 +402,7 @@ export function useYear2026(options: UseYear2026Options = {}) {
     withCode,
     hasCode,
     sharing,
+    justShared,
     showAura,
     auraTotal,
     auraMax,

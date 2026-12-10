@@ -128,6 +128,13 @@ const routes: RouteRecordRaw[] = [
         name: 'compartir',
         component: () => import('pages/SharePage.vue'),
       },
+      // Fase 225: «Mi 2026 en El Templo», el resumen del año. `?paso=1` entra directo a la primera
+      // tarjeta (viene del aviso, que ya mostró la presentación). Mismo guard que `compartir`.
+      {
+        path: 'mi-2026',
+        name: 'mi-2026',
+        component: () => import('pages/Mi2026Page.vue'),
+      },
       // Fase 223 (plan 13): piezas de ejemplo, SOLO desarrollo. Vite reemplaza `import.meta.env.DEV`
       // por `false` en el build de producción y elimina el código muerto: esta ruta y su página no
       // existen en las tiendas. Es el único lugar que separa desarrollo de producción para esto.

@@ -361,6 +361,8 @@ export const YEAR_SCREEN_COPY = {
   },
   /** Barra de la pantalla de las tarjetas. */
   barTitle: 'Mi 2026 en El Templo',
+  /** Nombres accesibles de las flechas (plan 09: se pasa de tarjeta sin deslizar). */
+  nav: { prev: 'Anterior', next: 'Siguiente' },
   welcome: {
     /** En la tarjeta que publica el alumno: primera persona. */
     cardTitle: 'Mi camino recién empieza',
