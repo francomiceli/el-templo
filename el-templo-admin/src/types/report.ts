@@ -394,3 +394,18 @@ export interface InvitationLeadList {
   page: number;
   pageSize: number;
 }
+
+// -- Fase 224 D-13: GET /admin/referrals/code-lookup ---------------------------
+// Consulta del staff para un código de invitación que llega por Instagram. No toca el cupo (D-10).
+
+export type InvitationCodeLookup =
+  | { found: false }
+  | {
+      found: true;
+      code: string;
+      inviter: { id: number; firstName: string; lastName: string; branchLabel: string };
+      canInvite: boolean;
+      reason: 'inviter_quota_exhausted' | 'inviter_not_member' | null;
+      quota: { used: number; limit: number };
+      inviteUrl: string;
+    };
