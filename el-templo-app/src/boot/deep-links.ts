@@ -5,6 +5,7 @@ import { useAuthStore } from 'src/stores/useAuthStore'
 import { useNotificationStore } from 'src/stores/useNotificationStore'
 import { useMagicLink, resolveMagicLinkRoute } from 'src/composables/useMagicLink'
 import { createLogger } from 'src/utils/logger'
+import { resolveDeepLink, TRIAL_TARGET_ROUTE } from 'src/utils/deep-link-route'
 
 const log = createLogger('DeepLinksBoot')
 
@@ -25,9 +26,16 @@ const log = createLogger('DeepLinksBoot')
  * that `MagicLinkPage.vue` uses on the web. The destination is always
  * resolved from the closed `MAGIC_LINK_ROUTE_BY_DESTINATION` map (via
  * `resolveMagicLinkRoute`) — never taken verbatim from the URL.
+ *
+ * Phase 224 (D-06): `https://app.eltemplo.org/invitacion/<code>` also opens the
+ * app. The invitation goes straight to its arrival page, with or without a
+ * session and WITHOUT a token exchange or a detour through `/login`: that page
+ * is auth-agnostic and decides by itself what to show (Pitfall 7 — the old
+ * "no session ⇒ /login" rule would bury the invitee before seeing it). Only
+ * the piece (`utm_campaign`, `utm_content`) travels along, everything else in
+ * the URL is dropped (Pitfall 8 — no open redirect). The resolution itself is
+ * the pure `resolveDeepLink` in `src/utils/deep-link-route.ts`.
  */
-const TRIAL_DEEP_LINK_PATH = '/r/trial'
-const TRIAL_TARGET_ROUTE = '/reservas?trial=1'
 
 /**
  * Maps an incoming deep-link URL to an in-app route, or null if it is not a
@@ -36,15 +44,7 @@ const TRIAL_TARGET_ROUTE = '/reservas?trial=1'
  * `extractDeepLinkToken` and the `?d=` hint below.
  */
 export function resolveDeepLinkRoute(url: string): string | null {
-  try {
-    const parsed = new URL(url)
-    if (parsed.pathname.startsWith(TRIAL_DEEP_LINK_PATH)) {
-      return TRIAL_TARGET_ROUTE
-    }
-  } catch {
-    // Not a parseable URL — ignore.
-  }
-  return null
+  return resolveDeepLink(url)?.route ?? null
 }
 
 /** Extracts the magic-link token (`?t=`) from a deep-link URL, or null. */
@@ -93,12 +93,23 @@ export default boot(async ({ router }) => {
   }
 
   async function handleAppUrlOpen(url: string): Promise<void> {
-    const recognized = resolveDeepLinkRoute(url)
-    if (!recognized) {
+    const resolved = resolveDeepLink(url)
+    if (!resolved) {
       log.info('Ignoring unrecognized deep link')
       return
     }
 
+    if (resolved.kind === 'invitation') {
+      log.info('Invitation deep link opened')
+      router.push(resolved.route).catch((err: unknown) => {
+        log.warn('Invitation deep link navigation failed', {
+          err: err instanceof Error ? err.message : String(err),
+        })
+      })
+      return
+    }
+
+    const recognized = resolved.route
     log.info('Trial deep link opened')
 
     const token = extractDeepLinkToken(url)
