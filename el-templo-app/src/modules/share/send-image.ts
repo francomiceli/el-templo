@@ -1,14 +1,17 @@
 /**
  * Única salida de una imagen hacia el menú de compartir del teléfono (D-29).
  *
- * En Android el plugin de compartir rechaza un data URL ("Unsupported url"), así que ahí el menú se
- * abre con el texto y el link, sin la imagen. Regla de la fase: nadie pierde la posibilidad de
- * invitar que tiene hoy. El plan 223-16 agrega, SOLO en este archivo, el camino por archivo temporal
- * con el plugin de archivos, que es el que hace llegar la imagen en Android. Nadie más llama a
- * `Share.share` con una imagen.
+ * En nativo, el camino principal es por archivo temporal (plan 223-16): la imagen se escribe en la
+ * carpeta de caché de la app (la limpia el sistema solo) con un nombre fijo que se pisa en cada
+ * envío, y el menú del teléfono recibe ese archivo. Es lo único que funciona en Android, donde el
+ * plugin de compartir rechaza un data URL ("Unsupported url"). El camino por data URL queda para los
+ * builds instalados sin el plugin de archivos (app vieja): ahí, en Android, el menú se abre con el
+ * texto y el link, sin la imagen. Regla de la fase: nadie pierde la posibilidad de invitar que tiene
+ * hoy. Nadie más llama a `Share.share` con una imagen.
  *
  * La cadena, en este orden:
- *  1. imagen + texto con el link (nativo: data URL; web: Web Share con un File);
+ *  1. imagen + texto con el link (nativo: archivo temporal y, si no se puede, data URL; web: Web
+ *     Share con un File);
  *  2. si eso falla por algo que no es una cancelación: solo el texto con el link;
  *  3. si eso también falla: se descarga la imagen.
  * Si el alumno cierra el menú sin elegir nada, la cadena se corta: no se reintenta ni se descarga.
@@ -17,12 +20,14 @@
  */
 import { Capacitor } from '@capacitor/core'
 import { createLogger } from 'src/utils/logger'
-import { blobToDataUrl, downloadBlob } from 'src/utils/blob-io'
+import { blobToBase64, blobToDataUrl, downloadBlob } from 'src/utils/blob-io'
 import { isShareCanceled } from 'src/utils/share-canceled'
 
 const log = createLogger('send-image')
 
 export const SHARE_FILE_NAME = 'el-templo.jpg'
+/** Ruta fija dentro de la caché de la app: se pisa en cada envío, no se acumulan archivos. */
+export const SHARE_CACHE_PATH = 'share/el-templo.jpg'
 
 const SHARE_TITLE = 'El Templo'
 const SHARE_DIALOG_TITLE = 'Compartir'
@@ -35,6 +40,10 @@ export type SendOutcome =
 
 export interface SendDeps {
   isNative(): boolean
+  /** El plugin de archivos está en el build instalado (una app vieja no lo trae). */
+  canShareFile(): boolean
+  /** Escribe la imagen (base64) en la caché y abre el menú con ese archivo. */
+  nativeShareFile(opts: { text: string; base64: string }): Promise<{ activityType?: string }>
   nativeShare(opts: { text: string; dataUrl: string }): Promise<{ activityType?: string }>
   nativeShareText(opts: { text: string }): Promise<{ activityType?: string }>
   webCanShareFile(file: File): boolean
@@ -42,12 +51,30 @@ export interface SendDeps {
   webCanShareText(): boolean
   webShareText(text: string): Promise<void>
   toDataUrl(blob: Blob): Promise<string>
+  toBase64(blob: Blob): Promise<string>
   download(blob: Blob, filename: string): void
 }
 
 export function defaultSendDeps(): SendDeps {
   return {
     isNative: () => Capacitor.isNativePlatform(),
+    canShareFile: () => Capacitor.isPluginAvailable('Filesystem'),
+    nativeShareFile: async ({ text, base64 }) => {
+      const fsMod: typeof import('@capacitor/filesystem') = await import('@capacitor/filesystem')
+      const shareMod: typeof import('@capacitor/share') = await import('@capacitor/share')
+      const { uri } = await fsMod.Filesystem.writeFile({
+        path: SHARE_CACHE_PATH,
+        data: base64,
+        directory: fsMod.Directory.Cache,
+        recursive: true,
+      })
+      // Con `files` no se pasa `url`: el link ya va dentro del texto.
+      return shareMod.Share.share({
+        text,
+        files: [uri],
+        dialogTitle: SHARE_DIALOG_TITLE,
+      })
+    },
     nativeShare: async ({ text, dataUrl }) => {
       const shareMod: typeof import('@capacitor/share') = await import('@capacitor/share')
       return shareMod.Share.share({
@@ -86,6 +113,7 @@ export function defaultSendDeps(): SendDeps {
       await navigator.share({ text })
     },
     toDataUrl: blobToDataUrl,
+    toBase64: blobToBase64,
     download: downloadBlob,
   }
 }
@@ -101,11 +129,24 @@ function targetOf(result: { activityType?: string } | undefined): string | null 
 }
 
 /**
- * Paso 1: imagen + texto. `null` = no se pudo, seguir con el paso 2.
- *
- * PUNTO DE CAMBIO del plan 223-16: acá es donde se arma el archivo que recibe el menú del teléfono
- * (hoy un data URL, que Android rechaza). El resto de la cadena no cambia.
+ * Nativo, camino por archivo temporal. `null` = no se pudo (plugin ausente o falla distinta de una
+ * cancelación): seguir con el camino por data URL.
  */
+async function shareViaFile(blob: Blob, text: string, deps: SendDeps): Promise<SendOutcome | null> {
+  try {
+    if (!deps.canShareFile()) return null
+    const base64 = await deps.toBase64(blob)
+    if (!base64) throw new Error('No se pudo leer la imagen')
+    const result = await deps.nativeShareFile({ text, base64 })
+    return { kind: 'shared', target: targetOf(result), withImage: true }
+  } catch (err: unknown) {
+    if (isShareCanceled(err)) return { kind: 'canceled' }
+    log.warn('share file failed → data url', { err: errMessage(err) })
+    return null
+  }
+}
+
+/** Paso 1: imagen + texto. `null` = no se pudo, seguir con el paso 2. */
 async function shareWithImage(
   blob: Blob,
   text: string,
@@ -113,6 +154,8 @@ async function shareWithImage(
 ): Promise<SendOutcome | null> {
   try {
     if (deps.isNative()) {
+      const viaFile = await shareViaFile(blob, text, deps)
+      if (viaFile) return viaFile
       const dataUrl = await deps.toDataUrl(blob)
       if (!dataUrl) throw new Error('No se pudo leer la imagen')
       const result = await deps.nativeShare({ text, dataUrl })

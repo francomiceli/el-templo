@@ -1,11 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
-import { sendImage, sendTextOnly, SHARE_FILE_NAME, type SendDeps } from '../send-image'
+import {
+  sendImage,
+  sendTextOnly,
+  SHARE_CACHE_PATH,
+  SHARE_FILE_NAME,
+  type SendDeps,
+} from '../send-image'
 
 // Fase 223, plan 10: la cadena imagen -> solo texto con el link -> descarga, y la cancelación
 // en cada plataforma. Dependencias falsas: nada toca el teléfono ni el navegador.
 
 const TEXT = 'Entrená conmigo en El Templo https://eltemplo.example/i/JUAN-PEREZ'
 const DATA_URL = 'data:image/jpeg;base64,AAAA'
+const BASE64 = 'AAAA'
 
 function makeBlob(): Blob {
   return new Blob(['jpeg-bytes'], { type: 'image/jpeg' })
@@ -14,6 +21,9 @@ function makeBlob(): Blob {
 function makeDeps(over: Partial<SendDeps> = {}): SendDeps {
   return {
     isNative: vi.fn(() => true),
+    // Por defecto, un build sin el plugin de archivos: los casos del plan 10 siguen probando lo mismo.
+    canShareFile: vi.fn(() => false),
+    nativeShareFile: vi.fn(async () => ({})),
     nativeShare: vi.fn(async () => ({})),
     nativeShareText: vi.fn(async () => ({})),
     webCanShareFile: vi.fn(() => true),
@@ -21,6 +31,7 @@ function makeDeps(over: Partial<SendDeps> = {}): SendDeps {
     webCanShareText: vi.fn(() => true),
     webShareText: vi.fn(async () => undefined),
     toDataUrl: vi.fn(async () => DATA_URL),
+    toBase64: vi.fn(async () => BASE64),
     download: vi.fn(),
     ...over,
   }
@@ -155,6 +166,157 @@ describe('sendImage: nativo', () => {
   })
 })
 
+describe('sendImage: nativo con el plugin de archivos (plan 223-16)', () => {
+  function withFile(over: Partial<SendDeps> = {}): SendDeps {
+    return makeDeps({ canShareFile: vi.fn(() => true), ...over })
+  }
+
+  it('comparte el archivo: llama a nativeShareFile con el texto y la imagen en base64, sin data URL', async () => {
+    const deps = withFile({
+      nativeShareFile: vi.fn(async () => ({ activityType: 'com.instagram.android' })),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: 'com.instagram.android', withImage: true })
+    expect(deps.nativeShareFile).toHaveBeenCalledTimes(1)
+    expect(deps.nativeShareFile).toHaveBeenCalledWith({ text: TEXT, base64: BASE64 })
+    expect(deps.nativeShare).not.toHaveBeenCalled()
+    expect(deps.toDataUrl).not.toHaveBeenCalled()
+    expect(deps.nativeShareText).not.toHaveBeenCalled()
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('sin activityType el target es null y withImage es true', async () => {
+    const out = await sendImage(makeBlob(), TEXT, withFile())
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+  })
+
+  it('el base64 va sin el prefijo data:', async () => {
+    const deps = withFile()
+    await sendImage(makeBlob(), TEXT, deps)
+    const arg = vi.mocked(deps.nativeShareFile).mock.calls[0]?.[0]
+    expect(arg?.base64).not.toContain('data:')
+  })
+
+  it('el alumno cancela el menú con el archivo: canceled, sin data URL, sin solo texto, sin descarga', async () => {
+    const deps = withFile({
+      nativeShareFile: vi.fn(async () => {
+        throw new Error('Share canceled')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'canceled' })
+    expect(deps.nativeShare).not.toHaveBeenCalled()
+    expect(deps.nativeShareText).not.toHaveBeenCalled()
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('falla la escritura del archivo: cae al camino por data URL del plan 10', async () => {
+    const deps = withFile({
+      nativeShareFile: vi.fn(async () => {
+        throw new Error('Unable to write file')
+      }),
+      nativeShare: vi.fn(async () => ({ activityType: 'com.whatsapp' })),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: 'com.whatsapp', withImage: true })
+    expect(deps.nativeShare).toHaveBeenCalledWith({ text: TEXT, dataUrl: DATA_URL })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('falla el menú con el archivo y también la data URL: comparte solo el texto', async () => {
+    const deps = withFile({
+      nativeShareFile: vi.fn(async () => {
+        throw new Error('FileProvider error')
+      }),
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+      nativeShareText: vi.fn(async () => ({ activityType: 'com.whatsapp' })),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: 'com.whatsapp', withImage: false })
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('fallan el archivo, la data URL y el texto: descarga', async () => {
+    const blob = makeBlob()
+    const deps = withFile({
+      nativeShareFile: vi.fn(async () => {
+        throw new Error('boom')
+      }),
+      nativeShare: vi.fn(async () => {
+        throw new Error('Unsupported url')
+      }),
+      nativeShareText: vi.fn(async () => {
+        throw new Error('Share API not available')
+      }),
+    })
+    const out = await sendImage(blob, TEXT, deps)
+    expect(out).toEqual({ kind: 'downloaded' })
+    expect(deps.download).toHaveBeenCalledWith(blob, SHARE_FILE_NAME)
+  })
+
+  it('si la imagen no se puede leer en base64 (vacío) cae a la data URL sin llamar al archivo', async () => {
+    const deps = withFile({ toBase64: vi.fn(async () => '') })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+    expect(deps.nativeShareFile).not.toHaveBeenCalled()
+    expect(deps.nativeShare).toHaveBeenCalledTimes(1)
+  })
+
+  it('si la lectura en base64 lanza, cae a la data URL', async () => {
+    const deps = withFile({
+      toBase64: vi.fn(async () => {
+        throw new Error('FileReader error')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+    expect(deps.nativeShareFile).not.toHaveBeenCalled()
+  })
+
+  it('si canShareFile lanza, no lanza: sigue por el camino anterior', async () => {
+    const deps = makeDeps({
+      canShareFile: vi.fn(() => {
+        throw new Error('sin plugin')
+      }),
+    })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+    expect(deps.nativeShare).toHaveBeenCalledTimes(1)
+  })
+
+  it('un rechazo que no es un Error (string) en el archivo tampoco lanza: cae a la data URL', async () => {
+    const deps = withFile({ nativeShareFile: vi.fn(() => Promise.reject('algo raro')) })
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+  })
+
+  it('nunca recibe una URL de una tienda ni esquemas de apps de destino', async () => {
+    const deps = withFile()
+    await sendImage(makeBlob(), TEXT, deps)
+    const serialized = JSON.stringify(vi.mocked(deps.nativeShareFile).mock.calls)
+    expect(serialized).not.toMatch(/play\.google|apps\.apple|instagram:\/\/|whatsapp:\/\//)
+  })
+
+  it('la ruta del archivo en la caché es fija, dentro de share/ y sin salir de la caché', () => {
+    expect(SHARE_CACHE_PATH).toBe('share/el-templo.jpg')
+    expect(SHARE_CACHE_PATH).not.toMatch(/^\/|\.\./)
+  })
+})
+
+describe('sendImage: nativo sin el plugin de archivos (app vieja)', () => {
+  it('no escribe ningún archivo y usa la data URL como en el plan 10', async () => {
+    const deps = makeDeps()
+    const out = await sendImage(makeBlob(), TEXT, deps)
+    expect(out).toEqual({ kind: 'shared', target: null, withImage: true })
+    expect(deps.canShareFile).toHaveBeenCalled()
+    expect(deps.toBase64).not.toHaveBeenCalled()
+    expect(deps.nativeShareFile).not.toHaveBeenCalled()
+    expect(deps.nativeShare).toHaveBeenCalledWith({ text: TEXT, dataUrl: DATA_URL })
+  })
+})
+
 describe('sendImage: navegador', () => {
   it('con canShare de archivos llama a webShare con un File JPEG "el-templo.jpg" y el texto', async () => {
     const deps = makeDeps({ isNative: vi.fn(() => false) })
@@ -167,6 +329,8 @@ describe('sendImage: navegador', () => {
     expect(arg?.files[0]?.name).toBe('el-templo.jpg')
     expect(arg?.files[0]?.type).toBe('image/jpeg')
     expect(deps.nativeShare).not.toHaveBeenCalled()
+    expect(deps.canShareFile).not.toHaveBeenCalled()
+    expect(deps.nativeShareFile).not.toHaveBeenCalled()
   })
 
   it('con canShare y el alumno cancela (AbortError): canceled sin texto ni descarga', async () => {
