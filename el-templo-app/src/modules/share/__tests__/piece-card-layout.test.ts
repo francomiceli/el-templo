@@ -18,7 +18,6 @@ import type {
 } from '../piece-card-layout'
 import { periodCard, plainCard } from '../piece-copy'
 import type { PieceCard } from '../piece-copy'
-import type { Measure } from '../text-wrap'
 import type { PieceInvite } from '../types'
 import {
   RELIEF_IMAGE_ASPECT,
@@ -27,49 +26,32 @@ import {
   baselineIn,
   layoutCodeBand,
 } from '../year-layout'
-import type { YearReliefElement, YearTextRole } from '../year-layout'
-import type { ExerciseFamily, ExerciseLine } from '../year-types'
+import type { YearReliefElement } from '../year-layout'
+import type { ExerciseLine } from '../year-types'
+import {
+  FOUR,
+  GRID_ROLES,
+  INVITE,
+  NOTHING,
+  NO_CODE,
+  byRole,
+  cellsOf,
+  gapsOf,
+  leftOf,
+  lineOf,
+  measure,
+  one,
+  rightOf,
+  texts,
+  topOf,
+} from './helpers/piece-layout-helpers'
+import type { Cell } from './helpers/piece-layout-helpers'
 
-/**
- * Medida falsa y determinista, con anchos por tipo de carácter parecidos a los de Montserrat
- * (mayúsculas y dígitos anchos, minúsculas más angostas), en em. Es la del layout del año.
- */
-function charEm(ch: string, geologica: boolean): number {
-  if (ch === ' ') return geologica ? 0.26 : 0.28
-  if (/[A-ZÁÉÍÓÚÑ0-9✦]/.test(ch)) return geologica ? 0.62 : 0.72
-  if (/[a-zñáéíóú]/.test(ch)) return geologica ? 0.53 : 0.58
-  return geologica ? 0.3 : 0.35
-}
-
-const measure: Measure = (text, font, letterSpacingEm) => {
-  const size = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1])
-  const geologica = font.includes('Geologica')
-  return [...text].reduce(
-    (total, ch) => total + size * (charEm(ch, geologica) + letterSpacingEm),
-    0,
-  )
-}
-
-// Con la medida falsa, `FRAN-7K2Q` se achica junto al beneficio: la geometría nominal usa `AB-7K2Q`.
-const INVITE: PieceInvite = { code: 'AB-7K2Q', handle: 'eltemplomdp', accesses: 3, compact: false }
-const NO_CODE: PieceInvite = { code: null, handle: 'eltemplomdp', accesses: null, compact: false }
-const NOTHING: PieceInvite = { code: null, handle: null, accesses: null, compact: false }
 const SOLID: PieceSurface = { photo: false, relief: 'anillas' }
 
 const { x: LEFT, width: WIDTH } = YEAR_LAYOUT.content
 const RIGHT = LEFT + WIDTH
 const BAND_TOP = YEAR_LAYOUT.band.top
-
-function lineOf(family: ExerciseFamily, atLeast: number): ExerciseLine {
-  return { family, unit: family === 'vertical' || family === 'plank' ? 'minutes' : 'reps', atLeast }
-}
-
-const FOUR: ExerciseLine[] = [
-  lineOf('pullUps', 75),
-  lineOf('vertical', 2),
-  lineOf('plank', 3),
-  lineOf('squats', 300),
-]
 
 function layoutOf(
   card: PieceCard,
@@ -81,63 +63,11 @@ function layoutOf(
 
 const week = (lines: ExerciseLine[], sessions = 4): PieceCard => periodCard('week', sessions, lines)
 
-const texts = (layout: PieceCardLayout): PieceTextElement[] =>
-  layout.elements.filter((e): e is PieceTextElement => e.kind === 'text')
-
-const byRole = (layout: PieceCardLayout, role: YearTextRole): PieceTextElement[] =>
-  texts(layout).filter((e) => e.role === role)
-
-function one(layout: PieceCardLayout, role: YearTextRole): PieceTextElement {
-  const found = byRole(layout, role)
-  if (found.length !== 1)
-    throw new Error(`se esperaba un solo texto «${role}», hay ${found.length}`)
-  return found[0] as PieceTextElement
-}
-
 function relief(layout: PieceCardLayout): YearReliefElement {
   const found = layout.elements.find((e): e is YearReliefElement => e.kind === 'relief')
   if (found === undefined) throw new Error('la pieza no tiene relieve')
   return found
 }
-
-/** Borde derecho de un texto (los de la franja con `align: right` guardan ahí su `x`). */
-const rightOf = (e: PieceTextElement): number => (e.align === 'right' ? e.x : e.x + e.width)
-const leftOf = (e: PieceTextElement): number => (e.align === 'right' ? e.x - e.width : e.x)
-/** Borde superior estimado de un texto: línea base menos el ascenso. */
-const topOf = (e: PieceTextElement): number => e.y - e.size * YEAR_LAYOUT.ascent
-
-const GRID_ROLES: YearTextRole[] = ['gridPrefix', 'gridValue', 'gridSmall', 'gridLabel']
-
-interface Cell {
-  x: number
-  right: number
-  value: PieceTextElement
-  prefix: PieceTextElement | undefined
-  small: PieceTextElement | undefined
-  label: PieceTextElement | undefined
-}
-
-/** Agrupa los textos de la fila de ejercicios por celda, de izquierda a derecha. */
-function cellsOf(layout: PieceCardLayout): Cell[] {
-  const values = byRole(layout, 'gridValue').sort((a, b) => a.x - b.x)
-  const grid = texts(layout).filter((e) => GRID_ROLES.includes(e.role))
-  return values.map((value, index) => {
-    const next = values[index + 1]
-    const own = grid.filter((e) => e.x >= value.x && (next === undefined || e.x < next.x))
-    return {
-      x: value.x,
-      right: Math.max(...own.map(rightOf)),
-      value,
-      prefix: own.find((e) => e.role === 'gridPrefix'),
-      small: own.find((e) => e.role === 'gridSmall'),
-      label: own.find((e) => e.role === 'gridLabel'),
-    }
-  })
-}
-
-/** Separación entre una celda y la siguiente. */
-const gapsOf = (cells: Cell[]): number[] =>
-  cells.slice(1).map((cell, index) => cell.x - (cells[index] as Cell).right)
 
 const dataElements = (layout: PieceCardLayout): PieceElement[] =>
   layout.elements.filter((e) => e.kind !== 'relief' && !isBand(e))

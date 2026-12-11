@@ -139,6 +139,14 @@ export const PIECE_CARD = {
     /** `.card .kick` y `.card .uni` de la invitación: ambos con interlineado 1,25. */
     inviteLineHeight: 1.25,
   },
+  photo: {
+    /**
+     * D-08: distancia del pie del código al borde de abajo de la pieza. Si en el teléfono la barra
+     * de Instagram tapa el código, se sube este número y nada más: la franja y los datos se mueven
+     * juntos.
+     */
+    codeBottomGap: 255,
+  },
 } as const
 
 /** Juego de medidas del bloque: lo que cambia entre una superficie y otra (plan 04b). */
@@ -169,8 +177,27 @@ const SOLID_STYLE: BlockStyle = {
 
 // ─── tipos del resultado ─────────────────────────────────────────────────────
 
-/** Superficie de la pieza. El plan 04b le suma la variante con foto. */
-export type PieceSurface = { photo: false; relief: PieceRelief }
+/** Superficie de la pieza: sin foto (crema con relieve) o con la foto del alumno a pantalla completa. */
+export type PieceSurface = { photo: true } | { photo: false; relief: PieceRelief }
+
+/** La foto del alumno, cubriendo todo el lienzo y sin teñir (D-05). */
+export interface PiecePhotoElement {
+  kind: 'photo'
+  x: 0
+  y: 0
+  width: 1080
+  height: 1920
+}
+
+/** Degradé vertical dentro de su caja: `offset` va de 0 (arriba) a 1 (abajo). */
+export interface PieceGradientElement {
+  kind: 'gradient'
+  x: number
+  y: number
+  width: number
+  height: number
+  stops: { offset: number; color: string }[]
+}
 
 export type PieceTextElement = YearTextElement & { shadow: boolean }
 export type PieceLogoElement = YearLogoElement & { shadow: boolean }
@@ -181,6 +208,8 @@ export type PieceElement =
   | YearBandElement
   | PieceLogoElement
   | YearReliefElement
+  | PiecePhotoElement
+  | PieceGradientElement
 
 export interface PieceCardLayout {
   background: string
@@ -660,7 +689,13 @@ export function layoutPieceCard(
   invite: PieceInvite,
   surface: PieceSurface,
   measure: Measure,
+  overrides?: { codeBottomGap?: number },
 ): PieceCardLayout {
+  if (surface.photo) {
+    // se completa en la tarea 2 de este plan
+    void overrides
+    return { background: YEAR_PALETTE.dark, elements: [], dataTop: 0, dataBottom: 0, band: null }
+  }
   const metrics: BlockMetrics = PIECE_CARD.plain
   const style = SOLID_STYLE
   const anchor =
