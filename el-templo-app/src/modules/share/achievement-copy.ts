@@ -362,9 +362,17 @@ export function podiumTitle(item: AchievementPodiumItem): string {
   return item.kind === 'week' ? 'Podio de la semana' : 'Podio del mes'
 }
 
-/** «del 30 de noviembre al 6 de diciembre» (semana) o «de noviembre de 2026» (mes). */
+/**
+ * «del 30 de noviembre al 6 de diciembre» o, dentro del mismo mes, «del 16 al 22 de noviembre»
+ * (semana); «de noviembre de 2026» (mes).
+ */
 export function podiumPeriodText(item: AchievementPodiumItem): string {
   if (item.kind === 'week') {
+    const a = isoParts(item.start)
+    const b = isoParts(item.end)
+    if (a !== null && b !== null && a.y === b.y && a.m === b.m) {
+      return `del ${a.d} al ${dayMonthText(item.end)}`
+    }
     return `del ${dayMonthText(item.start)} al ${dayMonthText(item.end)}`
   }
   const p = isoParts(item.start)

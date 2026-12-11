@@ -120,7 +120,7 @@ const cmStyle = computed(() => (props.fluid ? {} : { fontSize: `${fontSize.value
     font-weight: 800;
     font-size: 0.78em;
     letter-spacing: 0;
-    margin-left: 0.12em;
+    margin-left: 0.25em;
   }
 }
 

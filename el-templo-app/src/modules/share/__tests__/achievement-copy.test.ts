@@ -382,6 +382,12 @@ describe('podios en palabras', () => {
     expect(podiumTitle(MONTH_PODIUM)).toBe('Podio del mes')
     expect(podiumPeriodText(WEEK_PODIUM)).toBe('del 30 de noviembre al 6 de diciembre')
     expect(podiumPeriodText(MONTH_PODIUM)).toBe('de noviembre de 2026')
+    expect(podiumPeriodText({ ...WEEK_PODIUM, start: '2026-11-16', end: '2026-11-22' })).toBe(
+      'del 16 al 22 de noviembre',
+    )
+    expect(podiumPeriodText({ ...WEEK_PODIUM, start: '2026-12-28', end: '2027-01-03' })).toBe(
+      'del 28 de diciembre al 3 de enero',
+    )
     expect(podiumPlace(1)).toBe('1.º')
     expect(podiumPlace(2)).toBe('2.º')
     expect(podiumPlace(3)).toBe('3.º')
