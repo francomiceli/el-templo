@@ -21,6 +21,17 @@ import {
   type SharePieceState,
 } from "../../src/modules/share/achievement-summary";
 
+// Hoy `SHARE_PIECE_AURA.achievement` es null (el plan 07 lo pasa a 2). Se fija un número para que
+// el caso «gamificación apagada da null» distinga de verdad el valor de la constante.
+vi.mock("../../src/modules/aura/amounts", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../src/modules/aura/amounts")>();
+  return {
+    ...original,
+    SHARE_PIECE_AURA: { ...original.SHARE_PIECE_AURA, achievement: 2 },
+  };
+});
+
 const db = {} as unknown as MySql2Database<typeof schema>;
 const ctx = { tenantId: 1 } as unknown as TenantContext;
 const BA = "America/Argentina/Buenos_Aires";
@@ -207,6 +218,7 @@ describe("loadAchievementFacts: gamificación y Aura por compartir", () => {
     expect(facts!.medals.podium.count).toBe(1);
     expect(facts!.podiums).toEqual([podium]);
     expect(facts!.auraPerShare).toBe(SHARE_PIECE_AURA.achievement);
+    expect(facts!.auraPerShare).not.toBeNull();
   });
 });
 
