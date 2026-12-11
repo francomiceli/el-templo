@@ -1,3 +1,4 @@
+// deploy: columna "Días de membresía" + tope del estiramiento, redeploy tras CI rojo por el orden de columnas del Excel en un test (paths-filter, 2026-12-11)
 /**
  * Reports API Routes
  *
