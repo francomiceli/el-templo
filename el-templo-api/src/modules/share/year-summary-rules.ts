@@ -30,6 +30,17 @@ export const YEAR_SUMMARY_YEAR = 2026;
 /** Ventana del año como fechas de texto 'YYYY-MM-DD' (columnas `date` y `varchar`). */
 export const YEAR_FIRST_DAY = `${YEAR_SUMMARY_YEAR}-01-01`;
 export const YEAR_LAST_DAY = `${YEAR_SUMMARY_YEAR}-12-31`;
+/** Ventana de fechas de texto 'YYYY-MM-DD', los dos días incluidos (semana, mes o año). */
+export interface DateWindow {
+  firstDay: string;
+  lastDay: string;
+}
+
+/** La ventana del año como `DateWindow`: el año es un caso más de las lecturas por ventana. */
+export const YEAR_WINDOW: DateWindow = {
+  firstDay: YEAR_FIRST_DAY,
+  lastDay: YEAR_LAST_DAY,
+};
 /** Ventana del año para columnas `timestamp`: [desde, hasta). */
 export const YEAR_FROM = `${YEAR_SUMMARY_YEAR}-01-01 00:00:00`;
 export const YEAR_TO = `${YEAR_SUMMARY_YEAR + 1}-01-01 00:00:00`;
@@ -237,7 +248,7 @@ function weekdayOfMs(ms: number): number {
 }
 
 /** Fechas válidas, sin repetir, en el orden en que aparecen. */
-function distinctDates(dates: readonly string[]): string[] {
+export function distinctDates(dates: readonly string[]): string[] {
   const seen = new Set<string>();
   for (const raw of dates) {
     const parts = parseDate(raw);

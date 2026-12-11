@@ -1,8 +1,10 @@
-// Module: share — líneas «+ de N» de la tarjeta de ejercicios del año (fase 225, plan 14, D-31/D-33)
+// Module: share — líneas «+ de N» de ejercicios: el año (fase 225, plan 14, D-31/D-33) y cualquier
+// otra ventana de fechas, como semana y mes (fase 225.1, plan 01, D-15/D-16)
 //
 // Archivo HOJA: no importa nada. Es lo único de ejercicios que `year-summary-rules.ts` importa
 // (plan 15), así el resumen puro no arrastra `session-view.ts` ni `db/schema`. Un test comprueba
-// que no tiene ninguna línea `import`.
+// que no tiene ninguna línea `import`. Conserva su nombre aunque sirva a cualquier ventana: la
+// función es una sola y lo único que cambia es la escala que se le pasa.
 
 export type ExerciseFamily = "pullUps" | "vertical" | "plank" | "squats";
 
@@ -27,6 +29,26 @@ export const YEAR_EXERCISE_LINE_RULES = {
   /** Cantidad mínima de líneas para que la tarjeta exista (la aplica `buildYearSummary`). */
   minLines: 2,
 } as const;
+
+/** Escalones de redondeo de una ventana: repeticiones y minutos, de menor a mayor. */
+export interface ExerciseLineScales {
+  readonly repsScale: readonly number[];
+  readonly minutesScale: readonly number[];
+}
+
+/**
+ * Escala fina de semana y mes (225.1, D-15): una sola para las dos ventanas. Una línea aparece
+ * desde 10 repeticiones o 1 minuto. Desde 150 repeticiones y desde 5 minutos coincide con la del
+ * año, hasta el tope de 1000 repeticiones y 120 minutos. SIN `minLines`: en semana y mes una sola
+ * línea alcanza y ninguna es válido (D-13).
+ */
+export const PERIOD_EXERCISE_LINE_RULES = {
+  repsScale: [
+    10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 750,
+    1000,
+  ],
+  minutesScale: [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120],
+} as const satisfies ExerciseLineScales;
 
 /**
  * Montos por sesión: repeticiones para dominadas y sentadillas, SEGUNDOS para vertical y plancha.
@@ -63,9 +85,13 @@ export function floorToScale(
 
 /**
  * Líneas que pasan su mínimo, en el orden de `EXERCISE_FAMILY_ORDER`. Devuelve TODAS: la regla
- * de «al menos 2 líneas» (`minLines`) la aplica quien arma la tarjeta.
+ * de «al menos 2 líneas» (`minLines`) la aplica quien arma la tarjeta. Sin segundo argumento usa la
+ * escala del año, igual que siempre.
  */
-export function exerciseLinesOf(totals: YearExerciseTotals): ExerciseLine[] {
+export function exerciseLinesOf(
+  totals: YearExerciseTotals,
+  scales: ExerciseLineScales = YEAR_EXERCISE_LINE_RULES,
+): ExerciseLine[] {
   const amounts: Record<
     ExerciseFamily,
     { value: number; unit: "reps" | "minutes"; scale: readonly number[] }
@@ -73,22 +99,22 @@ export function exerciseLinesOf(totals: YearExerciseTotals): ExerciseLine[] {
     pullUps: {
       value: totals.pullUps,
       unit: "reps",
-      scale: YEAR_EXERCISE_LINE_RULES.repsScale,
+      scale: scales.repsScale,
     },
     vertical: {
       value: totals.verticalSeconds / 60,
       unit: "minutes",
-      scale: YEAR_EXERCISE_LINE_RULES.minutesScale,
+      scale: scales.minutesScale,
     },
     plank: {
       value: totals.plankSeconds / 60,
       unit: "minutes",
-      scale: YEAR_EXERCISE_LINE_RULES.minutesScale,
+      scale: scales.minutesScale,
     },
     squats: {
       value: totals.squats,
       unit: "reps",
-      scale: YEAR_EXERCISE_LINE_RULES.repsScale,
+      scale: scales.repsScale,
     },
   };
   const lines: ExerciseLine[] = [];
