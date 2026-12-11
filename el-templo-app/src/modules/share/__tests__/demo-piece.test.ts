@@ -14,6 +14,7 @@ import * as yearDemo from '../demo-year'
 import { pieceCardOf } from '../piece-copy'
 import type { PeriodCard, PlainCard } from '../piece-copy'
 import { buildPieceSpec } from '../piece-spec'
+import type { AchievementCard } from '../piece-copy'
 
 // Fase 225.1, plan 09: los datos de mentira de las piezas de semana, mes e invitación y la lectura
 // de la URL de la pantalla de prueba. Todo es DE MENTIRA: ningún alumno real.
@@ -112,8 +113,16 @@ describe('parseDemoQuery: valores por defecto', () => {
     ])
   })
 
-  it('las tres piezas son semana, mes e invitación', () => {
-    expect([...DEMO_PIECE_IDS]).toEqual(['semana', 'mes', 'invitacion'])
+  it('las siete piezas son semana, mes, invitación y las cuatro hazañas', () => {
+    expect([...DEMO_PIECE_IDS]).toEqual([
+      'semana',
+      'mes',
+      'invitacion',
+      'hazana-sesiones',
+      'hazana-antiguedad',
+      'hazana-especiales',
+      'hazana-podio',
+    ])
   })
 })
 
@@ -482,5 +491,81 @@ describe('demoQueryString', () => {
   it('lo que no se pasa no aparece en la URL', () => {
     expect(demoQueryString({})).toBe('')
     expect(demoQueryString({ pieza: 'mes' })).toBe('pieza=mes')
+  })
+})
+
+describe('demoPending: las piezas de hazaña (fase 226)', () => {
+  function achievementOf(pieza: DemoPieceQuery['pieza']): AchievementCard {
+    const card = periodOf(demoPending({ ...DEFAULTS, pieza }))
+    if (card.kind !== 'achievement') throw new Error('se esperaba una tarjeta de hazaña')
+    return card
+  }
+
+  it('sesiones: pieza de hazaña con el escalón de 100 de Sofía', () => {
+    const piece = demoPending({ ...DEFAULTS, pieza: 'hazana-sesiones' })
+    expect(piece.key.kind).toBe('achievement')
+    expect(piece.key.ref).toBe(2000100)
+    expect(achievementOf('hazana-sesiones').medalKey).toBe('sessions')
+  })
+
+  it('antigüedad: el escalón de 24 meses (2 años)', () => {
+    const piece = demoPending({ ...DEFAULTS, pieza: 'hazana-antiguedad' })
+    expect(piece.key.kind).toBe('achievement')
+    expect(piece.key.ref).toBe(1000024)
+    expect(achievementOf('hazana-antiguedad').medalKey).toBe('tenure')
+  })
+
+  it('especiales: el escalón de 1 actividad', () => {
+    const piece = demoPending({ ...DEFAULTS, pieza: 'hazana-especiales' })
+    expect(piece.key.ref).toBe(3000001)
+    expect(achievementOf('hazana-especiales').medalKey).toBe('specials')
+  })
+
+  it('podio: el más nuevo de Sofía, de la familia 4 (semana)', () => {
+    const piece = demoPending({ ...DEFAULTS, pieza: 'hazana-podio' })
+    expect(piece.key.kind).toBe('achievement')
+    expect(Math.floor(piece.key.ref / 1_000_000)).toBe(4)
+    const card = achievementOf('hazana-podio')
+    expect(card.medalKey).toBe('podium')
+    expect(card.hero.sup).toBe('º')
+    expect(card.foot.period).not.toBeNull()
+  })
+
+  it('las cuatro salen del camino real sin código y con código', () => {
+    for (const pieza of [
+      'hazana-sesiones',
+      'hazana-antiguedad',
+      'hazana-especiales',
+      'hazana-podio',
+    ] as const) {
+      for (const code of ['normal', 'sin'] as const) {
+        const card = periodOf(demoPending({ ...DEFAULTS, pieza }), code)
+        expect(card.kind, `${pieza} ${code}`).toBe('achievement')
+      }
+    }
+  })
+
+  it('ignora los ejercicios, las cifras y las sesiones de la URL', () => {
+    const base = demoPending({ ...DEFAULTS, pieza: 'hazana-sesiones' })
+    const other = demoPending({
+      ...DEFAULTS,
+      pieza: 'hazana-sesiones',
+      ejercicios: 0,
+      cifras: true,
+      sesiones: 9,
+    })
+    expect(other.content).toEqual(base.content)
+    expect(other.content.exercises).toEqual([])
+  })
+
+  it('parseDemoQuery acepta los cuatro ids nuevos', () => {
+    for (const pieza of [
+      'hazana-sesiones',
+      'hazana-antiguedad',
+      'hazana-especiales',
+      'hazana-podio',
+    ] as const) {
+      expect(parseDemoQuery({ pieza }).pieza).toBe(pieza)
+    }
   })
 })

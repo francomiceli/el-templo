@@ -1,17 +1,27 @@
 import { buildInvitePiece } from './build-invite-piece'
+import { demoAchievementPiece } from './demo-hazanas'
 import { isDemoCodeMode } from './demo-shared'
 import type { DemoCodeMode } from './demo-shared'
 import type { PendingPiece } from './piece-spec'
 import type { ExerciseLine } from './year-types'
 
-// Fase 223 (plan 13) y 225.1 (plan 09): piezas de EJEMPLO, solo para desarrollo. Sirven para ver la
-// pieza de semana, la de mes y la de invitación antes de que existan para el alumno (fase 227).
+// Fase 223 (plan 13), 225.1 (plan 09) y 226 (plan 16): piezas de EJEMPLO, solo para desarrollo. Sirven
+// para ver la pieza de semana, la de mes y la de invitación antes de que existan para el alumno (fase
+// 227) y las cuatro piezas de hazaña (sesiones, antigüedad, especiales y podio) de la fase 226.
 // Nada de lo que hay acá es de un alumno: los datos son DE MENTIRA (los números son los ejemplos de
 // D-15). Solo las alcanza la ruta `compartir-demo`, que `router/routes.ts` registra únicamente con
 // `import.meta.env.DEV`. Este archivo no toca el DOM ni la red: lee la URL ya parseada y arma datos.
 
 /** DE MENTIRA: las piezas que se pueden pedir por la URL. */
-export const DEMO_PIECE_IDS = ['semana', 'mes', 'invitacion'] as const
+export const DEMO_PIECE_IDS = [
+  'semana',
+  'mes',
+  'invitacion',
+  'hazana-sesiones',
+  'hazana-antiguedad',
+  'hazana-especiales',
+  'hazana-podio',
+] as const
 export type DemoPieceId = (typeof DEMO_PIECE_IDS)[number]
 
 /** DE MENTIRA: los fondos que se pueden pedir: los tres relieves y cuatro fotos de prueba. */
@@ -173,7 +183,20 @@ export function demoInvitationPiece(): PendingPiece {
 
 /** DE MENTIRA: la pieza que pide la URL. */
 export function demoPending(query: DemoPieceQuery): PendingPiece {
-  if (query.pieza === 'invitacion') return demoInvitationPiece()
+  switch (query.pieza) {
+    case 'invitacion':
+      return demoInvitationPiece()
+    case 'hazana-sesiones':
+      return demoAchievementPiece('sesiones')
+    case 'hazana-antiguedad':
+      return demoAchievementPiece('antiguedad')
+    case 'hazana-especiales':
+      return demoAchievementPiece('especiales')
+    case 'hazana-podio':
+      return demoAchievementPiece('podio')
+    default:
+      break
+  }
   return demoPeriodPiece(query.pieza === 'mes' ? 'month' : 'week', {
     ejercicios: query.ejercicios,
     cifras: query.cifras,

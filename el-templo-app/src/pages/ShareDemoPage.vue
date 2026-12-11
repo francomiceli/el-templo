@@ -5,7 +5,8 @@
 
      Se lee de la URL. Parámetros (todos opcionales; uno inválido cae a su valor por defecto):
        vista      indice (enlaces a las variantes) | pieza (la imagen sola) | app (la pantalla real)
-       pieza      semana | mes | invitacion
+       pieza      semana | mes | invitacion | hazana-sesiones | hazana-antiguedad
+                  | hazana-especiales | hazana-podio
        ejercicios 0 a 4 (cuántos ejercicios entran; 3 es la semana típica, 1 es solo plancha)
        cifras     1 o 4: números de cuatro cifras (1000, 120)
        sesiones   0 a 999 (el dato grande; 1 prueba el singular)
@@ -125,6 +126,12 @@ function buildGroups(): DemoGroup[] {
     { id: 'foto-color', name: 'foto a color' },
     { id: 'foto-bn', name: 'foto en blanco y negro' },
   ] as const
+  const hazanas = [
+    { id: 'hazana-sesiones', name: 'Sesiones' },
+    { id: 'hazana-antiguedad', name: 'Antigüedad' },
+    { id: 'hazana-especiales', name: 'Especiales' },
+    { id: 'hazana-podio', name: 'Podio' },
+  ] as const
   const groups: DemoGroup[] = []
   for (const pieza of piezas) {
     groups.push({
@@ -171,8 +178,23 @@ function buildGroups(): DemoGroup[] {
     ],
   })
   groups.push({
+    title: 'Hazañas (fase 226)',
+    links: [
+      ...hazanas.flatMap((hazana) => [
+        link(hazana.name, { pieza: hazana.id }),
+        link(`${hazana.name} con foto oscura`, { pieza: hazana.id, fondo: 'foto-oscura' }),
+        link(`${hazana.name} sin código`, { pieza: hazana.id, codigo: 'sin' }),
+      ]),
+      ...reliefs.map((relief) =>
+        link(`Sesiones con ${relief.name}`, { pieza: 'hazana-sesiones', fondo: relief.id }),
+      ),
+    ],
+  })
+  groups.push({
     title: 'Pantalla «Compartir»',
     links: [
+      { label: 'Hazaña de sesiones en el marco', href: appHref({ pieza: 'hazana-sesiones' }) },
+      { label: 'Hazaña de podio en el marco', href: appHref({ pieza: 'hazana-podio' }) },
       { label: 'Semana en el marco', href: appHref({ pieza: 'semana' }) },
       { label: 'Mes en el marco', href: appHref({ pieza: 'mes' }) },
       { label: 'Invitación en el marco', href: appHref({ pieza: 'invitacion' }) },
