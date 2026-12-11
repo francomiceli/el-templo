@@ -51,18 +51,32 @@ describe('SharePieceSplash.vue (fuente)', () => {
     expect(SCRIPT).toContain('context.eligible')
   })
 
-  it('el aviso compone con «Las anillas» y sin el generador de la 223 ni el género (225.1)', () => {
-    expect(SCRIPT).toContain('relief: DEFAULT_PIECE_RELIEF')
+  it('el aviso compone sin foto y sin el generador de la 223 ni el género (225.1)', () => {
     expect(SCRIPT).toContain('photo: null')
     expect(SOURCE).not.toContain("compose-piece'")
     expect(SOURCE).not.toMatch(/gender/i)
   })
 
-  it('el aviso no lee la preferencia de fondo: siempre compone con el relieve por defecto (D-03)', () => {
-    expect(SOURCE).not.toContain('useShareReliefStorage')
+  it('el aviso lee el último fondo que eligió el alumno y compone con ese (UAT 3)', () => {
+    expect(SOURCE).toContain(
+      "import { useShareReliefStorage } from 'src/composables/useShareReliefStorage'",
+    )
+    expect(SCRIPT).toContain('const reliefStorage = useShareReliefStorage()')
+    const build = between('async function buildImage', 'async function loadYearCardCount')
+    // Lo lee junto con el contexto, y lo que lee es lo que le pasa al compositor.
+    expect(build).toMatch(/Promise\.all\(\[fetchShareContext\(key\), reliefStorage\.load\(\)\]\)/)
+    expect(build).toMatch(/\{ photo: null, relief \}/)
+    expect(SCRIPT).not.toContain('DEFAULT_PIECE_RELIEF')
+    // La única forma de pasar `relief` al compositor es la leída: ningún fondo escrito a mano.
+    expect(SCRIPT).not.toMatch(/relief:\s*['"`]/)
+  })
+
+  it('el aviso solo LEE la preferencia: nunca la guarda ni toca otra clave', () => {
+    expect(SCRIPT.match(/reliefStorage\./g)).toHaveLength(1)
+    expect(SCRIPT).toContain('reliefStorage.load()')
+    expect(SCRIPT).not.toMatch(/\.save\(|\bsave\b/)
     expect(SOURCE).not.toContain('shareRelief')
-    expect(SCRIPT).toContain('relief: DEFAULT_PIECE_RELIEF')
-    expect(SCRIPT).not.toMatch(/relief:\s*(?!DEFAULT_PIECE_RELIEF)\w/)
+    expect(SOURCE).not.toMatch(/localStorage|Preferences/)
   })
 
   it('si no se puede preparar no se muestra: registra el error, marca presentada y baja el pop-up', () => {

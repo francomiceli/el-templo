@@ -59,8 +59,8 @@ import { useRouter } from 'vue-router'
 import { createLogger } from 'src/utils/logger'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
+import { useShareReliefStorage } from 'src/composables/useShareReliefStorage'
 import { composePieceCard } from 'src/modules/share/compose-piece-card'
-import { DEFAULT_PIECE_RELIEF } from 'src/modules/share/piece-card-layout'
 import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext } from 'src/modules/share/share-api'
@@ -89,6 +89,8 @@ const log = createLogger('share-splash')
 const router = useRouter()
 const avisosStore = useAvisosStore()
 const pieceStore = useSharePieceStore()
+// Solo lee el último fondo que eligió el alumno en la pantalla Compartir; este aviso nunca lo guarda.
+const reliefStorage = useShareReliefStorage()
 
 /** Si preparar la imagen tarda más que esto, no se muestra nada en esta apertura. */
 const PREPARE_TIMEOUT_MS = 8000
@@ -135,14 +137,12 @@ function omit(key: PieceKey, err: unknown): void {
 
 async function buildImage(piece: SplashPiece): Promise<{ blob: Blob; auraOffer: number }> {
   const key: PieceKey = { kind: piece.kind, ref: piece.ref }
-  const context = await fetchShareContext(key)
+  // `load` nunca rechaza: sin nada guardado (o si falla) devuelve «Las anillas».
+  const [context, relief] = await Promise.all([fetchShareContext(key), reliefStorage.load()])
   if (!context.eligible) throw new Error('El alumno no puede compartir esta pieza')
   const spec = buildPieceSpec({ key, content: piece.content, compact: false }, context, true)
-  // D-03: el aviso no tiene selector ni foto, compone siempre con «Las anillas».
-  const blob = await composePieceCard(pieceCardOf(spec), spec.invite, {
-    photo: null,
-    relief: DEFAULT_PIECE_RELIEF,
-  })
+  // UAT 3: el aviso no tiene selector ni foto; compone con el último fondo que eligió el alumno.
+  const blob = await composePieceCard(pieceCardOf(spec), spec.invite, { photo: null, relief })
   return { blob, auraOffer: context.auraOffer ?? 0 }
 }
 
