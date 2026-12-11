@@ -36,6 +36,8 @@ const measure: Measure = (text, font, letterSpacingEm) => {
 const B = YEAR_LAYOUT.band
 const { x: LEFT, width: WIDTH } = YEAR_LAYOUT.content
 const LONG_CODE = 'ALEJANDRA-MARIANELA-7K2Q'
+/** Con la medida falsa, un código corto entra en la media columna y se queda en el tamaño de partida. */
+const SHORT_CODE = 'AB-7K2Q'
 
 function invite(over: Partial<PieceInvite> = {}): PieceInvite {
   return { code: 'FRAN-7K2Q', handle: 'eltemplomdp', accesses: 3, compact: false, ...over }
@@ -93,7 +95,7 @@ describe('layoutCodeBand: por defecto es la franja de las tarjetas del año', ()
   }
 
   it('arranca en 1347 y su pie queda sobre la zona segura de abajo', () => {
-    const result = band(invite())
+    const result = band(invite({ code: SHORT_CODE }))
     expect(result.top).toBe(1347)
     expect(result.bottom).toBeLessThan(YEAR_LAYOUT.safeBottom)
     expect(result.bottom).toBeCloseTo(1347 + 30 + leftRow + footBlock, 2)
@@ -125,8 +127,8 @@ describe('layoutCodeBand: invite.compact omite el beneficio (D-20)', () => {
   })
 
   it('rótulo, código y pie no cambian con un código corto', () => {
-    const full = band(invite()).elements
-    const compact = band(invite({ compact: true })).elements
+    const full = band(invite({ code: SHORT_CODE })).elements
+    const compact = band(invite({ code: SHORT_CODE, compact: true })).elements
     for (const role of ['bandLabel', 'bandMain', 'bandFoot'] as const) {
       const a = byRole(full, role)
       const b = byRole(compact, role)
@@ -191,8 +193,8 @@ describe('layoutCodeBand: superficie sobre fundido (D-07)', () => {
     expect(first?.kind === 'rule' ? first.y : null).toBe(result.top)
   })
 
-  it('el pie termina en `bottom` y la franja arranca unos 1456 con código normal', () => {
-    const result = fade()
+  it('el pie termina en `bottom` y la franja arranca unos 1456 con un código que no se achica', () => {
+    const result = fade({ code: SHORT_CODE })
     expect(result.bottom).toBeCloseTo(1665, 2)
     const foot = byRole(result.elements, 'bandFoot')[0]
     expect(foot?.y).toBeCloseTo(baselineIn(1665 - rowHeights.foot, rowHeights.foot, B.footSize), 2)
@@ -224,8 +226,8 @@ describe('layoutCodeBand: superficie sobre fundido (D-07)', () => {
   })
 
   it('mismos tamaños de letra que la franja sólida: una sola implementación', () => {
-    const solid = band(invite()).elements
-    const { elements } = fade()
+    const solid = band(invite({ code: SHORT_CODE })).elements
+    const { elements } = fade({ code: SHORT_CODE })
     for (const role of ['bandLabel', 'bandMain', 'bandRight', 'bandFoot'] as const) {
       expect(byRole(elements, role).map((t) => [t.text, t.size, t.font])).toEqual(
         byRole(solid, role).map((t) => [t.text, t.size, t.font]),
@@ -259,7 +261,7 @@ describe('layoutCodeBand: superficie sobre fundido (D-07)', () => {
   })
 
   it('un código largo se achica hasta no pisar el beneficio, sin bajar del mínimo', () => {
-    const { elements } = fade({ code: LONG_CODE })
+    const { elements } = fade({ code: 'ALEJANDRA-7K2Q' })
     const main = byRole(elements, 'bandMain')[0]
     const right = byRole(elements, 'bandRight')
     const rightWidth = Math.max(...right.map((t) => t.width))

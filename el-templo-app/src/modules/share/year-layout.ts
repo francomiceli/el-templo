@@ -18,8 +18,8 @@ import { NO_CODE_TRIAL_SESSIONS } from './share-copy'
 import type { PieceInvite } from './types'
 import type { YearCardSpec, YearFact, YearListRow } from './year-types'
 
-const MONTSERRAT = "'Montserrat', sans-serif"
-const GEOLOGICA = "'Geologica', sans-serif"
+export const MONTSERRAT = "'Montserrat', sans-serif"
+export const GEOLOGICA = "'Geologica', sans-serif"
 
 /** Paleta cálida (D-21), sin azul. */
 export const YEAR_PALETTE = {
@@ -32,6 +32,14 @@ export const YEAR_PALETTE = {
   aura: '#b08a35',
   /** Texto del pie de la franja: crema al 92% (`.cod p` tiene opacity .92). */
   creamSoft: 'rgba(242, 237, 229, .92)',
+  /** Durazno de los rótulos sobre una foto (sketch 058, `.pf`). */
+  peach: '#f3cfa8',
+  /** Crema de las letras sobre una foto (más claro que el del fondo de las tarjetas). */
+  photoCream: '#f6f1e8',
+  /** Pie de la franja sobre una foto: crema de la foto al 92%. */
+  photoCreamSoft: 'rgba(246, 241, 232, .92)',
+  /** Línea fina que separa los datos de la franja sobre una foto. */
+  photoRule: 'rgba(246, 241, 232, .6)',
 } as const
 
 export const YEAR_LAYOUT = {
@@ -195,11 +203,16 @@ export const YEAR_LAYOUT = {
     footSize: 31.5,
     footMargin: 18,
     gap: 30,
+    /** Sobre una foto no hay rectángulo: el aire entre la línea fina y la fila del código. */
+    fadePadTop: 27,
   },
   /** Alto de línea de una tipografía sin `line-height` (1,219 em) y su ascenso. */
   lineNormal: 1.219,
   ascent: 0.968,
 } as const
+
+/** Las tres imágenes de relieve miden 1536 x 1024 (medido el 2026-12-10): alto sobre ancho. */
+export const RELIEF_IMAGE_ASPECT = 1024 / 1536
 
 export type YearTextRole =
   | 'kicker'
@@ -211,6 +224,8 @@ export type YearTextRole =
   | 'gridPrefix'
   | 'gridValue'
   | 'gridLabel'
+  /** El «MIN» chico pegado al número de la pieza de semana y mes; las tarjetas del año no lo usan. */
+  | 'gridSmall'
   | 'factValue'
   | 'factStar'
   | 'factLabel'
@@ -270,6 +285,11 @@ export interface YearReliefElement {
   x: number
   y: number
   width: number
+  /**
+   * Corrimiento vertical de la imagen DENTRO de la zona visible (ausente = 0). Sirve para
+   * encuadrar relieves cuyo motivo no está arriba de la imagen.
+   */
+  imageOffsetY?: number
   /** Alto de la zona visible: arriba de esto no se dibuja nada. */
   clipHeight: number
   /** Fracción de `clipHeight` desde la que se funde a transparente. */
@@ -292,17 +312,17 @@ export interface YearCardLayout {
   contentBottom: number
 }
 
-const fontOf = (weight: number, size: number, family: string): string =>
+export const fontOf = (weight: number, size: number, family: string): string =>
   `${weight} ${size}px ${family}`
 
 /** Línea base de un renglón de `lineHeight` px que empieza en `top`. */
-function baselineIn(top: number, lineHeight: number, size: number): number {
+export function baselineIn(top: number, lineHeight: number, size: number): number {
   const { lineNormal, ascent } = YEAR_LAYOUT
   return top + (lineHeight - lineNormal * size) / 2 + ascent * size
 }
 
 /** Mayor tamaño (hasta `start`) con el que `widthAt(size)` entra en `maxWidth`. */
-function fitSize(
+export function fitSize(
   widthAt: (size: number) => number,
   start: number,
   maxWidth: number,
@@ -338,7 +358,7 @@ export function yearFontSpecs(): string[] {
 }
 
 /** Reparte `text` en renglones de hasta `maxWidth` (una palabra más ancha queda sola). */
-function wrapText(
+export function wrapText(
   text: string,
   maxWidth: number,
   measure: Measure,
@@ -357,7 +377,7 @@ function wrapText(
   )
 }
 
-interface TextInput {
+export interface TextInput {
   role: YearTextRole
   text: string
   x: number
@@ -370,7 +390,7 @@ interface TextInput {
   align?: 'left' | 'right'
 }
 
-function makeText(input: TextInput, measure: Measure): YearTextElement {
+export function makeText(input: TextInput, measure: Measure): YearTextElement {
   const font = fontOf(input.weight, input.size, input.family)
   return {
     kind: 'text',
@@ -580,6 +600,10 @@ function layoutFacts(
 }
 
 // ─── franja del código ───────────────────────────────────────────────────────
+//
+// Una sola franja para todas las piezas (fase 225.1, D-22). Superficie `solid`: la de las tarjetas
+// del año, que no cambia de aspecto. Superficie `fade`: sin rectángulo y con una línea fina arriba,
+// para ir sobre el fundido de una foto. `invite.compact` omite el beneficio de la derecha.
 
 /** Cuenta sin arroba y sin espacios; null si no hay. */
 function cleanHandle(handle: string | null): string | null {
@@ -591,12 +615,64 @@ function sessionsLine(sessions: number | null): string {
   return sessions === 1 ? '1 SESIÓN GRATIS' : `${sessions} SESIONES GRATIS`
 }
 
-/** Franja de abajo. Sin código ni cuenta no hay nada que mostrar: lista vacía. */
-function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
+export interface CodeBandOptions {
+  /**
+   * `solid` (por defecto): rectángulo de tinta desde `band.top` hasta abajo, como en las tarjetas
+   * del año. `fade`: sin rectángulo, con una línea fina arriba, para ir sobre un fundido de foto.
+   */
+  surface?: 'solid' | 'fade'
+  /** Donde termina el pie de texto. Obligatorio en `fade`; en `solid` se ignora. */
+  bottom?: number
+}
+
+export interface CodeBand {
+  elements: YearElement[]
+  /** Borde superior de la franja: el rectángulo en `solid`, la línea fina en `fade`. */
+  top: number
+  /** Borde inferior del pie de texto. */
+  bottom: number
+}
+
+/** Colores de cada superficie. Los tamaños y las posiciones son los mismos en las dos. */
+const BAND_COLORS = {
+  solid: {
+    label: YEAR_PALETTE.tan,
+    main: YEAR_PALETTE.cream,
+    right: YEAR_PALETTE.tan,
+    foot: YEAR_PALETTE.creamSoft,
+  },
+  fade: {
+    label: YEAR_PALETTE.peach,
+    main: YEAR_PALETTE.photoCream,
+    right: YEAR_PALETTE.peach,
+    foot: YEAR_PALETTE.photoCreamSoft,
+  },
+} as const
+
+/**
+ * La franja del código, única para todas las piezas. La usan las tarjetas del año (superficie
+ * sólida, con el beneficio a la derecha) y la pieza de invitación (`invite.compact`: sin el
+ * beneficio, porque el número grande ya lo dice; y, con foto, superficie `fade`).
+ *
+ * Quien pasa `bottom` decide dónde termina el pie del código: todo se ubica hacia arriba desde ahí,
+ * así que un solo valor mueve la franja entera. Sin código ni cuenta no hay nada que mostrar: null.
+ */
+export function layoutCodeBand(
+  invite: PieceInvite,
+  measure: Measure,
+  options: CodeBandOptions = {},
+): CodeBand | null {
   const b = YEAR_LAYOUT.band
   const code = invite.code?.trim() || null
   const handle = cleanHandle(invite.handle)
-  if (code === null && handle === null) return []
+  if (code === null && handle === null) return null
+
+  const surface = options.surface ?? 'solid'
+  const fadeBottom = options.bottom
+  if (surface === 'fade' && fadeBottom === undefined) {
+    throw new Error('layoutCodeBand: la superficie fade necesita `bottom`')
+  }
+  const colors = BAND_COLORS[surface]
 
   const withCode = code !== null
   const label = withCode ? 'USÁ EL CÓDIGO' : 'ESCRIBÍ A'
@@ -606,20 +682,26 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
       ? `En la app, o envialo a @${handle}`
       : 'En la app'
     : 'Y vení a probar El Templo'
-  const rightLines = [
-    sessionsLine(withCode ? invite.accesses : NO_CODE_TRIAL_SESSIONS),
-    'DE PRUEBA',
-  ]
+  // D-20: la invitación compacta no repite el beneficio (el número grande ya lo dice).
+  const rightLines =
+    invite.compact === true
+      ? []
+      : [sessionsLine(withCode ? invite.accesses : NO_CODE_TRIAL_SESSIONS), 'DE PRUEBA']
 
   const rightFont = fontOf(b.rightWeight, b.rightSize, MONTSERRAT)
-  const rightWidth = Math.max(
-    ...rightLines.map((line) => measure(line, rightFont, b.rightLetterSpacingEm)),
-  )
+  const rightWidth =
+    rightLines.length === 0
+      ? 0
+      : Math.max(...rightLines.map((line) => measure(line, rightFont, b.rightLetterSpacingEm)))
   const startSize = withCode ? b.mainSize : b.mainSizeNoCode
+  const mainRoom =
+    rightLines.length === 0
+      ? YEAR_LAYOUT.content.width
+      : YEAR_LAYOUT.content.width - rightWidth - b.gap
   const mainSize = fitSize(
     (size) => measure(main, fontOf(b.mainWeight, size, MONTSERRAT), b.mainLetterSpacingEm),
     startSize,
-    YEAR_LAYOUT.content.width - rightWidth - b.gap,
+    mainRoom,
     b.mainMinSize,
   )
 
@@ -629,24 +711,46 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
   const mainMargin = withCode ? b.mainMargin : b.mainMarginNoCode
   const leftHeight = labelHeight + mainMargin + mainSize
   const rightLineHeight = b.rightSize * b.rightLineHeight
-  const rightHeight = rightLines.length * rightLineHeight + b.rightPadBottom
-  const rowTop = b.top + b.padTop
+  const rightHeight =
+    rightLines.length === 0 ? 0 : rightLines.length * rightLineHeight + b.rightPadBottom
+  const footHeight = b.footSize * YEAR_LAYOUT.lineNormal
+  const ruleHeight = YEAR_LAYOUT.facts.ruleHeight
   const rowHeight = Math.max(leftHeight, rightHeight)
-  const rowBottom = rowTop + rowHeight
+
+  // Primero se calculan los altos; recién después, desde dónde arranca la fila.
+  let top: number
+  let rowBottom: number
+  if (surface === 'solid') {
+    top = b.top
+    rowBottom = b.top + b.padTop + rowHeight
+  } else {
+    rowBottom = (fadeBottom ?? 0) - footHeight - b.footMargin
+    top = rowBottom - rowHeight - b.fadePadTop - ruleHeight
+  }
+  const bottom = rowBottom + b.footMargin + footHeight
 
   const leftTop = rowBottom - leftHeight
   const mainTop = leftTop + labelHeight + mainMargin
   const rightTop = rowBottom - rightHeight
 
   const elements: YearElement[] = [
-    {
-      kind: 'band',
-      x: 0,
-      y: b.top,
-      width: YEAR_LAYOUT.canvas.width,
-      height: YEAR_LAYOUT.canvas.height - b.top,
-      color: YEAR_PALETTE.ink,
-    },
+    surface === 'solid'
+      ? {
+          kind: 'band',
+          x: 0,
+          y: top,
+          width: YEAR_LAYOUT.canvas.width,
+          height: YEAR_LAYOUT.canvas.height - top,
+          color: YEAR_PALETTE.ink,
+        }
+      : {
+          kind: 'rule',
+          x: left,
+          y: top,
+          width,
+          height: ruleHeight,
+          color: YEAR_PALETTE.photoRule,
+        },
     makeText(
       {
         role: 'bandLabel',
@@ -656,7 +760,7 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
         weight: b.labelWeight,
         size: b.labelSize,
         family: MONTSERRAT,
-        color: YEAR_PALETTE.tan,
+        color: colors.label,
         letterSpacingEm: b.labelLetterSpacingEm,
       },
       measure,
@@ -670,7 +774,7 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
         weight: b.mainWeight,
         size: mainSize,
         family: MONTSERRAT,
-        color: YEAR_PALETTE.cream,
+        color: colors.main,
         letterSpacingEm: b.mainLetterSpacingEm,
       },
       measure,
@@ -687,7 +791,7 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
           weight: b.rightWeight,
           size: b.rightSize,
           family: MONTSERRAT,
-          color: YEAR_PALETTE.tan,
+          color: colors.right,
           letterSpacingEm: b.rightLetterSpacingEm,
           align: 'right',
         },
@@ -695,7 +799,6 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
       ),
     )
   })
-  const footHeight = b.footSize * YEAR_LAYOUT.lineNormal
   elements.push(
     makeText(
       {
@@ -706,13 +809,13 @@ function layoutBand(invite: PieceInvite, measure: Measure): YearElement[] {
         weight: b.footWeight,
         size: b.footSize,
         family: GEOLOGICA,
-        color: YEAR_PALETTE.creamSoft,
+        color: colors.foot,
         letterSpacingEm: 0,
       },
       measure,
     ),
   )
-  return elements
+  return { elements, top, bottom }
 }
 
 // ─── tarjeta completa ────────────────────────────────────────────────────────
@@ -818,7 +921,7 @@ export function layoutYearCard(
   if (cells.length > 0 && !welcome) {
     const grid = layoutGrid(cells.slice(0, 4), cursor, measure)
     elements.push(...grid.elements)
-    elements.push(...layoutBand(invite, measure))
+    elements.push(...(layoutCodeBand(invite, measure)?.elements ?? []))
     return { background: YEAR_PALETTE.cream, elements, contentBottom: grid.bottom }
   }
 
@@ -831,7 +934,7 @@ export function layoutYearCard(
     body = layoutHeroAndFacts(spec, welcome, cursor, sizeCap, measure)
   }
   elements.push(...body.elements)
-  elements.push(...layoutBand(invite, measure))
+  elements.push(...(layoutCodeBand(invite, measure)?.elements ?? []))
 
   return { background: YEAR_PALETTE.cream, elements, contentBottom: body.bottom }
 }
