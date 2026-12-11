@@ -42,5 +42,6 @@ describe('SHARE_COPY', () => {
     expect(SHARE_COPY.addPhoto).toBe('Poné tu foto')
     expect(SHARE_COPY.changePhoto).toBe('Cambiar foto')
     expect(SHARE_COPY.showCode).toBe('Mostrar mi código')
+    expect(SHARE_COPY.reliefGroup).toBe('Fondo de la pieza')
   })
 })

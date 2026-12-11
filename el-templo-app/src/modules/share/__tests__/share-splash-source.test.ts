@@ -58,6 +58,13 @@ describe('SharePieceSplash.vue (fuente)', () => {
     expect(SOURCE).not.toMatch(/gender/i)
   })
 
+  it('el aviso no lee la preferencia de fondo: siempre compone con el relieve por defecto (D-03)', () => {
+    expect(SOURCE).not.toContain('useShareReliefStorage')
+    expect(SOURCE).not.toContain('shareRelief')
+    expect(SCRIPT).toContain('relief: DEFAULT_PIECE_RELIEF')
+    expect(SCRIPT).not.toMatch(/relief:\s*(?!DEFAULT_PIECE_RELIEF)\w/)
+  })
+
   it('si no se puede preparar no se muestra: registra el error, marca presentada y baja el pop-up', () => {
     const omit = between('function omit', 'async function buildImage')
     expect(omit).toContain('log.error(')

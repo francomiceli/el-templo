@@ -35,6 +35,7 @@ export const SHARE_COPY = {
   withCode: 'Con mi código',
   withoutCode: 'Sin mi código',
   showCode: 'Mostrar mi código',
+  reliefGroup: 'Fondo de la pieza',
   pickupGot: 'sumado',
   downloaded: 'Guardamos la imagen en tu teléfono y copiamos tu link. Compartila desde tu galería.',
   downloadedNoLink: 'Guardamos la imagen en tu teléfono. Compartila desde tu galería.',

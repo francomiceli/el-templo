@@ -44,13 +44,15 @@ describe('SharePage.vue (fuente)', () => {
     expect(SOURCE).not.toMatch(/gender/i)
   })
 
-  it('el fondo sin foto es el relieve por defecto, pasado al generador', () => {
-    expect(SCRIPT).toContain('relief: DEFAULT_PIECE_RELIEF')
+  it('el fondo sin foto es el relieve elegido, pasado al generador', () => {
+    expect(SCRIPT).toContain('relief: relief.value')
+    expect(SCRIPT).not.toContain('relief: DEFAULT_PIECE_RELIEF')
+    expect(SCRIPT).toContain('ref<PieceRelief>(DEFAULT_PIECE_RELIEF)')
     expect(SCRIPT).toContain("from 'src/modules/share/piece-card-layout'")
   })
 
-  it('vuelve a armar la imagen solo al cambiar la foto o el interruptor', () => {
-    expect(SCRIPT).toMatch(/watch\(\s*\[\s*photoState\.photo\s*,\s*withCode\s*\]/)
+  it('vuelve a armar la imagen solo al cambiar la foto, el interruptor del código o el relieve', () => {
+    expect(SCRIPT).toMatch(/watch\(\s*\[\s*photoState\.photo\s*,\s*withCode\s*,\s*relief\s*\]/)
   })
 
   it('el interruptor del código es un switch accesible', () => {
@@ -117,6 +119,71 @@ describe('SharePage.vue (fuente)', () => {
   it('no loguea la foto ni usa console', () => {
     expect(SOURCE).not.toMatch(/console\./)
     expect(SCRIPT).not.toMatch(/log\.\w+\([^)]*photo/)
+  })
+})
+
+describe('SharePage.vue: el relieve de fondo (D-02, D-03)', () => {
+  const GROUP = TEMPLATE.slice(
+    TEMPLATE.indexOf('SHARE_COPY.reliefGroup') - 200,
+    TEMPLATE.indexOf('@click="chooseRelief(id)"') + 120,
+  )
+
+  it('hay un grupo accesible con el nombre del copy, solo cuando no hay foto', () => {
+    expect(TEMPLATE).toContain(':aria-label="SHARE_COPY.reliefGroup"')
+    expect(GROUP).toContain('role="group"')
+    expect(GROUP).toContain('v-if="!photoState.photo.value"')
+  })
+
+  it('los chips recorren PIECE_RELIEF_IDS y muestran la etiqueta del relieve, sin nombres a mano', () => {
+    expect(GROUP).toContain('v-for="id in PIECE_RELIEF_IDS"')
+    expect(GROUP).toContain('PIECE_RELIEFS[id].label')
+    expect(SOURCE).not.toMatch(/Las anillas|La barra|El atleta/)
+  })
+
+  it('cada chip dice si está elegido, se puede probar por id y se frena mientras se comparte', () => {
+    expect(GROUP).toContain(':aria-pressed="relief === id"')
+    expect(GROUP).toContain(`:data-testid="'share-relief-' + id"`)
+    expect(GROUP).toContain(':disabled="sharing"')
+    expect(GROUP).toContain('@click="chooseRelief(id)"')
+  })
+
+  it('el grupo va debajo de la fila de la foto y arriba del selector de cámara o galería', () => {
+    const photoRow = TEMPLATE.indexOf('data-testid="share-photo"')
+    const group = TEMPLATE.indexOf('SHARE_COPY.reliefGroup')
+    const picker = TEMPLATE.indexOf('pickPhoto(')
+    expect(photoRow).toBeGreaterThan(-1)
+    expect(group).toBeGreaterThan(photoRow)
+    expect(picker).toBeGreaterThan(group)
+  })
+
+  it('elegir uno distinto lo asigna y lo guarda; el ya elegido (o compartiendo) no hace nada', () => {
+    const body = SCRIPT.slice(SCRIPT.indexOf('function chooseRelief'))
+    expect(body).toMatch(/id === relief\.value \|\| sharing\.value\) return/)
+    expect(body.indexOf('relief.value = id')).toBeGreaterThan(body.indexOf('return'))
+    expect(body).toContain('reliefStorage.save(id)')
+    expect(SCRIPT.match(/\.save\(/g)).toHaveLength(1)
+  })
+
+  it('la preferencia sale del composable: la página no toca el almacenamiento', () => {
+    expect(SCRIPT).toContain('useShareReliefStorage(')
+    expect(SCRIPT).toContain("from 'src/composables/useShareReliefStorage'")
+    expect(SOURCE).not.toMatch(/localStorage|Preferences/)
+  })
+
+  it('se carga junto con el contexto y el primer armado espera a los dos, una sola vez', () => {
+    const body = SCRIPT.slice(SCRIPT.indexOf('async function loadContext'))
+    expect(body).toMatch(
+      /Promise\.all\(\[\s*fetchShareContext\(piece\.key\),\s*reliefStorage\.load\(\)/,
+    )
+    const assign = body.indexOf('relief.value = savedRelief')
+    const settled = body.indexOf('await nextTick()')
+    const ready = body.indexOf('context.value = loaded')
+    const first = body.indexOf('await rebuild()')
+    expect(assign).toBeGreaterThan(-1)
+    expect(settled).toBeGreaterThan(assign)
+    expect(ready).toBeGreaterThan(settled)
+    expect(first).toBeGreaterThan(ready)
+    expect(body.match(/rebuild\(\)/g)).toHaveLength(1)
   })
 })
 

@@ -103,6 +103,28 @@
           </button>
         </div>
 
+        <!-- Sin foto, el fondo es un relieve a elegir. Con foto la foto ocupa toda la pieza: no se muestra. -->
+        <div
+          v-if="!photoState.photo.value"
+          class="share__chips"
+          role="group"
+          :aria-label="SHARE_COPY.reliefGroup"
+        >
+          <button
+            v-for="id in PIECE_RELIEF_IDS"
+            :key="id"
+            class="share__chip"
+            :class="{ 'share__chip--on': relief === id }"
+            type="button"
+            :aria-pressed="relief === id"
+            :disabled="sharing"
+            :data-testid="'share-relief-' + id"
+            @click="chooseRelief(id)"
+          >
+            {{ PIECE_RELIEFS[id].label }}
+          </button>
+        </div>
+
         <!-- Nativo: la cámara o la galería, sin menús flotantes (quedarían detrás de esta pantalla). -->
         <div v-if="pickerOpen && photoState.isNative" class="share__chips" role="group">
           <button class="share__chip" type="button" @click="pickPhoto('camera')">
@@ -175,36 +197,43 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { createLogger } from 'src/utils/logger'
 import { copyWithFallback } from 'src/utils/clipboard'
 import { useUserStore } from 'src/stores/useUserStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
 import { composePieceCard } from 'src/modules/share/compose-piece-card'
-import { DEFAULT_PIECE_RELIEF } from 'src/modules/share/piece-card-layout'
+import {
+  DEFAULT_PIECE_RELIEF,
+  PIECE_RELIEF_IDS,
+  PIECE_RELIEFS,
+  type PieceRelief,
+} from 'src/modules/share/piece-card-layout'
 import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
 import { runShare, runShareLink } from 'src/modules/share/share-flow'
 import { SHARE_COPY, shareText, tagHint } from 'src/modules/share/share-copy'
 import { useSharePhoto } from 'src/modules/share/useSharePhoto'
+import { useShareReliefStorage } from 'src/composables/useShareReliefStorage'
 import type { ShareContext } from 'src/modules/share/types'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
 
 // Fase 223 (plan 12, D-29, D-31, D-33, D-35): la pantalla de compartir, una sola para cualquier
 // pieza. Llega con una pieza cargada en `useSharePieceStore` (ruta `compartir`). Un único botón
 // "Compartir" abre el menú del teléfono; no hay botones por canal ni se abre ninguna red social
-// directo. La imagen se arma una vez por cambio real (foto o interruptor del código).
+// directo. La imagen se arma una vez por cambio real (foto, interruptor del código o relieve).
 // Fase 225.1: la imagen sale del generador nuevo (el formato del resumen del año), no del de la 223.
-// Con foto, la foto ocupa toda la pieza; sin foto, el fondo es el relieve (D-01), «Las anillas»
-// hasta que exista el selector.
+// Con foto, la foto ocupa toda la pieza; sin foto, el fondo es un relieve a elegir (D-02). Abre con
+// el último que eligió el alumno en ese teléfono, o con el primero de la lista (D-03).
 
 const log = createLogger('SharePage')
 const router = useRouter()
 const userStore = useUserStore()
 const pieceStore = useSharePieceStore()
 const photoState = useSharePhoto()
+const reliefStorage = useShareReliefStorage()
 
 /** La pieza se toma una sola vez: `pending` se limpia al salir, la pantalla no depende de él. */
 const piece = pieceStore.pending
@@ -217,6 +246,7 @@ interface Notice {
 const phase = ref<'loading' | 'ready' | 'error'>('loading')
 const context = ref<ShareContext | null>(null)
 const withCode = ref(true) // D-14: prendido por defecto, no se guarda en ningún lado
+const relief = ref<PieceRelief>(DEFAULT_PIECE_RELIEF) // D-03: se carga del teléfono antes del primer armado
 const imageBlob = shallowRef<Blob | null>(null)
 const imageUrl = ref<string | null>(null)
 const composing = ref(false)
@@ -278,7 +308,7 @@ async function rebuild(): Promise<void> {
     const spec = buildPieceSpec(piece, ctx, withCode.value)
     const blob = await composePieceCard(pieceCardOf(spec), spec.invite, {
       photo: photoState.photo.value,
-      relief: DEFAULT_PIECE_RELIEF,
+      relief: relief.value,
     })
     if (disposed || myTurn !== turn) return
     setImage(blob)
@@ -293,10 +323,17 @@ async function rebuild(): Promise<void> {
   }
 }
 
-// Una sola vez por cambio real: foto nueva o interruptor del código.
-watch([photoState.photo, withCode], () => {
+// Una sola vez por cambio real: foto nueva, interruptor del código o relieve.
+watch([photoState.photo, withCode, relief], () => {
   void rebuild()
 })
+
+/** Elegir el fondo que ya está puesto no recompone nada; el elegido queda guardado en el teléfono. */
+function chooseRelief(id: PieceRelief): void {
+  if (id === relief.value || sharing.value) return
+  relief.value = id
+  void reliefStorage.save(id)
+}
 
 // ── Contexto del servidor ────────────────────────────────────────────────────
 
@@ -314,13 +351,23 @@ async function loadContext(): Promise<void> {
   if (!piece) return
   phase.value = 'loading'
   try {
-    const loaded = await fetchShareContext(piece.key)
+    // El relieve guardado se pide junto con el contexto: el primer armado espera a los dos.
+    const [loaded, savedRelief] = await Promise.all([
+      fetchShareContext(piece.key),
+      reliefStorage.load(),
+    ])
     if (disposed) return
     if (!loaded.eligible) {
       // Menores: no llegan a esta pantalla; si entran por un link directo, se los saca sin mostrar nada.
       leave()
       return
     }
+    // El watch corre al cambiar `relief`: se asigna mientras todavía no hay contexto (`rebuild` no
+    // arma sin él) y se espera a que ese aviso pase, así el primer armado es el explícito de abajo
+    // y no hay uno extra con el relieve por defecto ni otro con el guardado.
+    relief.value = savedRelief
+    await nextTick()
+    if (disposed) return
     context.value = loaded
     phase.value = 'ready'
     sendOpened()
@@ -617,6 +664,19 @@ $terracotta: #7e4529;
     &:disabled {
       opacity: 0.5;
       cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $cream;
+      outline-offset: 2px;
+    }
+
+    // El fondo elegido: la misma familia del interruptor prendido.
+    &--on {
+      background: $cream;
+      border-color: $cream;
+      color: $terracotta;
+      font-weight: 700;
     }
   }
 
