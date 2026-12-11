@@ -378,7 +378,16 @@ describe("fuente: una sola definición en todo el módulo share", () => {
     const files = SHARE_FILES.filter((f) =>
       /\.from\(completedSessions\)/.test(code(f)),
     );
-    expect(files).toEqual(["session-rows.ts", "year-summary.ts"]);
+    // achievement-summary.ts (226-05) cuenta días distintos para las hazañas:
+    // es un COUNT, no carga filas de sesiones, así que no duplica loadSessionRows.
+    expect(files).toEqual([
+      "achievement-summary.ts",
+      "session-rows.ts",
+      "year-summary.ts",
+    ]);
+    expect(
+      count(code("achievement-summary.ts"), /\.from\(completedSessions\)/g),
+    ).toBe(1);
     expect(count(code("year-summary.ts"), /\.from\(completedSessions\)/g)).toBe(
       1,
     );
