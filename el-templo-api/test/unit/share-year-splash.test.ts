@@ -130,7 +130,7 @@ describe("proveedor del aviso del año: corte barato (fase 225, T-225-12)", () =
     expect(piece?.ref).toBe(20260);
     expect(piece?.title).toBe("Mi 2026 en El Templo");
     expect(piece?.content.kicker).toBe("TU 2026 EN EL TEMPLO");
-    expect(piece?.content.routes).toEqual([]);
+    expect(piece?.content.exercises).toEqual([]);
   });
 
   it("con muchas sesiones ofrece la misma entrada", async () => {

@@ -12,6 +12,7 @@
  * handler llama `validateDestination` DESPUÉS de que este schema valida la
  * forma.
  */
+import { EXERCISE_LINE_SCHEMA } from "../share/year-exercise-lines";
 
 const DESTINATION_TYPE_ENUM = ["app_section", "whatsapp_sales"] as const;
 const FREQUENCY_TYPE_ENUM = ["once", "every_n_days", "every_open"] as const;
@@ -357,16 +358,10 @@ export const promptResponseSchema = {
                       unit: { type: "string" },
                     },
                   },
-                  routes: {
+                  exercises: {
                     type: "array",
                     maxItems: 4,
-                    items: {
-                      type: "object",
-                      properties: {
-                        label: { type: "string" },
-                        zones: { type: "array", items: { type: "string" } },
-                      },
-                    },
+                    items: EXERCISE_LINE_SCHEMA,
                   },
                   messageLead: { type: "string" },
                 },

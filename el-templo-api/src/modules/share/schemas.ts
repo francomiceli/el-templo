@@ -9,6 +9,7 @@
  */
 import { PIECE_KINDS, type PieceKind } from "./types";
 import { SHARE_EVENTS, type ShareEventName } from "./service";
+import { EXERCISE_LINE_SCHEMA } from "./year-exercise-lines";
 
 const PIECE_REF_MAX = 99999999;
 
@@ -84,22 +85,7 @@ export const shareYearCardSchema = {
     },
     all: { type: ["integer", "null"] },
     // 4: líneas «+ de N» de ejercicios (D-31, D-33)
-    lines: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["family", "unit", "atLeast"],
-        properties: {
-          family: {
-            type: "string",
-            enum: ["pullUps", "vertical", "plank", "squats"],
-          },
-          unit: { type: "string", enum: ["reps", "minutes"] },
-          atLeast: { type: "integer" },
-        },
-      },
-    },
+    lines: { type: "array", items: EXERCISE_LINE_SCHEMA },
     // 5 y 6
     aura: { type: ["integer", "null"] },
     activities: { type: ["integer", "null"] },

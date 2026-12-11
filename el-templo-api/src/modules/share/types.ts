@@ -1,6 +1,7 @@
 // Module: share — tipos de pieza para compartir (fase 223, plan 03b)
 //
 // Hoja: sin imports de valor, la usan las reglas, el registro y las rutas.
+import type { ExerciseLine } from "./year-exercise-lines";
 
 /** Tipos de pieza que se pueden compartir. */
 export const PIECE_KINDS = [
@@ -38,22 +39,17 @@ export const PIECE_PERIOD_RANK: Record<PieceKind, number> = {
   year: 3,
 };
 
-/** Una ruta del contenido de una pieza, con sus zonas ya nombradas para mostrar. */
-export interface PieceRoute {
-  label: string;
-  zones: string[];
-}
-
 /**
- * Contenido que la app dibuja de una pieza (fase 223, plan 07). `routes` trae como
- * máximo 4, ya ordenadas por intensidad (D-36). `messageLead` es la frase que
- * acompaña al link en el texto compartido. Este contrato lo espeja la app en
- * `el-templo-app/src/modules/share/types.ts` (plan 08).
+ * Contenido que la app dibuja de una pieza (fase 223, plan 07). `exercises` son las líneas
+ * «+ de N» del resumen del año (225.1, D-14): las piezas `week` y `month` traen acá las suyas,
+ * como máximo 4 (una por familia); `invite` y `year` mandan `[]`. El título y la unidad de la
+ * pieza los arma la app según su tipo. `messageLead` es la frase que acompaña al link en el
+ * texto compartido. Este contrato lo espeja la app en `el-templo-app/src/modules/share/types.ts`.
  */
 export interface PieceContent {
   kicker: string;
   hero: { value: string; unit: string };
-  routes: PieceRoute[];
+  exercises: ExerciseLine[];
   messageLead: string;
 }
 

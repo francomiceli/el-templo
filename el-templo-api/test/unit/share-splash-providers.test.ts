@@ -21,7 +21,7 @@ function piece(kind: PieceKind, ref: number): SplashPiece {
     content: {
       kicker: "Tu semana",
       hero: { value: "4", unit: "sesiones" },
-      routes: [{ label: "Fuerza", zones: ["Piernas"] }],
+      exercises: [{ family: "pullUps", unit: "reps", atLeast: 15 }],
       messageLead: "Mirá lo que hice",
     },
   };

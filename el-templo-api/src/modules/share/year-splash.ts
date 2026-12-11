@@ -47,7 +47,7 @@ registerSplashProvider("year", async (db, ctx, userId) => {
     content: {
       kicker: `TU ${YEAR_SUMMARY_YEAR} EN EL TEMPLO`,
       hero: { value: "", unit: "" },
-      routes: [],
+      exercises: [],
       messageLead: "",
     },
   };

@@ -71,6 +71,25 @@ export interface ExerciseLine {
   atLeast: number;
 }
 
+/**
+ * La forma JSON de una línea, declarada UNA vez: la usan el esquema de las tarjetas del año
+ * (`share/schemas.ts`) y el del aviso de pieza (`communications/schemas.ts`). Cerrada: no cruza
+ * nada que no sea familia, unidad y número (225.1, plan 02).
+ */
+export const EXERCISE_LINE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["family", "unit", "atLeast"],
+  properties: {
+    family: {
+      type: "string",
+      enum: ["pullUps", "vertical", "plank", "squats"],
+    },
+    unit: { type: "string", enum: ["reps", "minutes"] },
+    atLeast: { type: "integer" },
+  },
+} as const;
+
 /** El mayor escalón <= `value`; null si `value` no llega al primero. */
 export function floorToScale(
   value: number,

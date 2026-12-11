@@ -90,9 +90,9 @@ function samplePiece(kind: PieceKind, ref: number): SplashPiece {
     content: {
       kicker: "Tu período",
       hero: { value: "12", unit: "sesiones" },
-      routes: [
-        { label: "Fuerza", zones: ["Piernas", "Espalda"] },
-        { label: "Movilidad", zones: ["Cadera"] },
+      exercises: [
+        { family: "pullUps", unit: "reps", atLeast: 15 },
+        { family: "plank", unit: "minutes", atLeast: 1 },
       ],
       messageLead: "Mirá lo que entrené",
     },
