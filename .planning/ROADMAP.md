@@ -1805,7 +1805,22 @@ Sumada el 2026-12-10 al cerrar el sketch 058 (`.planning/sketches/058-fondos-sin
 
 No entra (queda en la 227): registrar `week` y `month` como piezas, la ruta que entrega sus datos a la app, el aviso a pantalla completa, la tarjeta en Ágora y el Aura por compartirlas.
 
-**Plans:** sin planificar
+**Plans:** 13 planes, planificados y verificados el 2026-12-10. Sin ejecutar. Ejecución secuencial: un plan por ola, los ejecutores comparten worktree.
+
+Plans:
+- [ ] 225.1-01-PLAN.md — API: cálculo de ejercicios por ventana de fechas, reutilizando el del año, con la escala fina
+- [ ] 225.1-02-PLAN.md — API: contrato de la pieza sin rutas y con ejercicios; test de integración del período
+- [ ] 225.1-03-PLAN.md — App: base compartida con las tarjetas del año (foto del layout del año, franja del código, paleta)
+- [ ] 225.1-04-PLAN.md — App: palabras de la pieza y layout sin foto (tres relieves)
+- [ ] 225.1-04b-PLAN.md — App: layout con foto (velo, fundido, código a 255 px del borde)
+- [ ] 225.1-05-PLAN.md — App: compositor de la pieza en canvas
+- [ ] 225.1-06-PLAN.md — App: «Compartir» y el aviso a pantalla completa pasan al generador nuevo
+- [ ] 225.1-07-PLAN.md — App: rescate de tests y borrado del generador de la 223 (mapa de músculos, fondo anterior)
+- [ ] 225.1-07b-PLAN.md — App: contrato final sin rutas y test que lo fija
+- [ ] 225.1-08-PLAN.md — App: selector de los tres relieves en «Compartir»
+- [ ] 225.1-09-PLAN.md — App: pantalla de prueba de desarrollo con semana y mes de ejemplo
+- [ ] 225.1-10-PLAN.md — Capturas, revisión una por una y comparación con las del año
+- [ ] 225.1-10b-PLAN.md — `225.1-VERIFICATION.md` y `225.1-UAT.md`
 
 ### Phase 226: Logros para compartir en cualquier momento
 
