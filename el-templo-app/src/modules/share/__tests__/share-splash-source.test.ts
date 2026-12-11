@@ -46,9 +46,16 @@ describe('SharePieceSplash.vue (fuente)', () => {
 
   it('arma la imagen con el contexto del servidor y el generador único', () => {
     expect(SCRIPT).toContain('fetchShareContext(')
-    expect(SCRIPT).toContain('composePiece(')
+    expect(SCRIPT).toContain('composePieceCard(')
     expect(SCRIPT).toContain('buildPieceSpec(')
     expect(SCRIPT).toContain('context.eligible')
+  })
+
+  it('el aviso compone con «Las anillas» y sin el generador de la 223 ni el género (225.1)', () => {
+    expect(SCRIPT).toContain('relief: DEFAULT_PIECE_RELIEF')
+    expect(SCRIPT).toContain('photo: null')
+    expect(SOURCE).not.toContain("compose-piece'")
+    expect(SOURCE).not.toMatch(/gender/i)
   })
 
   it('si no se puede preparar no se muestra: registra el error, marca presentada y baja el pop-up', () => {
@@ -133,7 +140,10 @@ describe('SharePieceSplash.vue (fuente)', () => {
       prepare.indexOf("if (piece.kind === 'year')"),
       prepare.indexOf('} else {'),
     )
-    const elseBranch = prepare.slice(prepare.indexOf('} else {'), prepare.indexOf('show.value = true'))
+    const elseBranch = prepare.slice(
+      prepare.indexOf('} else {'),
+      prepare.indexOf('show.value = true'),
+    )
 
     it('ramifica por kind === year en prepare, antes de armar cualquier imagen', () => {
       expect(prepare).toContain("piece.kind === 'year'")

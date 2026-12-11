@@ -181,7 +181,9 @@ import { createLogger } from 'src/utils/logger'
 import { copyWithFallback } from 'src/utils/clipboard'
 import { useUserStore } from 'src/stores/useUserStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
-import { composePiece } from 'src/modules/share/compose-piece'
+import { composePieceCard } from 'src/modules/share/compose-piece-card'
+import { DEFAULT_PIECE_RELIEF } from 'src/modules/share/piece-card-layout'
+import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
 import { runShare, runShareLink } from 'src/modules/share/share-flow'
@@ -194,6 +196,9 @@ import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
 // pieza. Llega con una pieza cargada en `useSharePieceStore` (ruta `compartir`). Un único botón
 // "Compartir" abre el menú del teléfono; no hay botones por canal ni se abre ninguna red social
 // directo. La imagen se arma una vez por cambio real (foto o interruptor del código).
+// Fase 225.1: la imagen sale del generador nuevo (el formato del resumen del año), no del de la 223.
+// Con foto, la foto ocupa toda la pieza; sin foto, el fondo es el relieve (D-01), «Las anillas»
+// hasta que exista el selector.
 
 const log = createLogger('SharePage')
 const router = useRouter()
@@ -271,9 +276,9 @@ async function rebuild(): Promise<void> {
   composeFailed.value = false
   try {
     const spec = buildPieceSpec(piece, ctx, withCode.value)
-    const blob = await composePiece(spec, {
+    const blob = await composePieceCard(pieceCardOf(spec), spec.invite, {
       photo: photoState.photo.value,
-      gender: userStore.profile?.gender ?? null,
+      relief: DEFAULT_PIECE_RELIEF,
     })
     if (disposed || myTurn !== turn) return
     setImage(blob)

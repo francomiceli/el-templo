@@ -33,10 +33,20 @@ describe('SharePage.vue (fuente)', () => {
     expect(TEMPLATE).toContain('@click="onShare"')
   })
 
-  it('arma la pieza con composePiece y buildPieceSpec, y el aviso sale de tagHint', () => {
-    expect(SCRIPT).toContain('composePiece(')
+  it('arma la pieza con composePieceCard y buildPieceSpec, y el aviso sale de tagHint', () => {
+    expect(SCRIPT).toContain('composePieceCard(pieceCardOf(spec), spec.invite')
     expect(SCRIPT).toContain('buildPieceSpec(')
     expect(SCRIPT).toContain('tagHint(')
+  })
+
+  it('ya no usa el generador de la 223 ni le pasa el género del alumno (225.1)', () => {
+    expect(SOURCE).not.toContain("compose-piece'")
+    expect(SOURCE).not.toMatch(/gender/i)
+  })
+
+  it('el fondo sin foto es el relieve por defecto, pasado al generador', () => {
+    expect(SCRIPT).toContain('relief: DEFAULT_PIECE_RELIEF')
+    expect(SCRIPT).toContain("from 'src/modules/share/piece-card-layout'")
   })
 
   it('vuelve a armar la imagen solo al cambiar la foto o el interruptor', () => {

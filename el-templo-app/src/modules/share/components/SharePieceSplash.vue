@@ -59,8 +59,9 @@ import { useRouter } from 'vue-router'
 import { createLogger } from 'src/utils/logger'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
-import { useUserStore } from 'src/stores/useUserStore'
-import { composePiece } from 'src/modules/share/compose-piece'
+import { composePieceCard } from 'src/modules/share/compose-piece-card'
+import { DEFAULT_PIECE_RELIEF } from 'src/modules/share/piece-card-layout'
+import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext } from 'src/modules/share/share-api'
 import { sendPresented, withTimeout } from 'src/modules/share/present-piece'
@@ -88,7 +89,6 @@ const log = createLogger('share-splash')
 const router = useRouter()
 const avisosStore = useAvisosStore()
 const pieceStore = useSharePieceStore()
-const userStore = useUserStore()
 
 /** Si preparar la imagen tarda más que esto, no se muestra nada en esta apertura. */
 const PREPARE_TIMEOUT_MS = 8000
@@ -138,9 +138,10 @@ async function buildImage(piece: SplashPiece): Promise<{ blob: Blob; auraOffer: 
   const context = await fetchShareContext(key)
   if (!context.eligible) throw new Error('El alumno no puede compartir esta pieza')
   const spec = buildPieceSpec({ key, content: piece.content, compact: false }, context, true)
-  const blob = await composePiece(spec, {
+  // D-03: el aviso no tiene selector ni foto, compone siempre con «Las anillas».
+  const blob = await composePieceCard(pieceCardOf(spec), spec.invite, {
     photo: null,
-    gender: userStore.profile?.gender ?? null,
+    relief: DEFAULT_PIECE_RELIEF,
   })
   return { blob, auraOffer: context.auraOffer ?? 0 }
 }
