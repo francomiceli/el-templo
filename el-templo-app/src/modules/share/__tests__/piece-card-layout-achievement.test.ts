@@ -253,7 +253,12 @@ describe('el podio', () => {
     expect(sup.x).toBeGreaterThanOrEqual(rightOf(hero))
     expect(sup.size).toBeCloseTo(hero.size * 0.42, 5)
     expect(sup.y).toBeLessThan(hero.y)
-    expect(topOf(sup)).toBeGreaterThanOrEqual(PIECE_CARD.achievement.hero.top - 1)
+    // Arriba, pero sin salirse de la caja del número: el tope de sus mayúsculas (~.7 del tamaño)
+    // está entre el tope de la caja del número y la mitad de su alto.
+    const capTop = sup.y - sup.size * 0.7
+    const heroTop = PIECE_CARD.achievement.hero.top
+    expect(capTop).toBeGreaterThanOrEqual(heroTop)
+    expect(sup.y).toBeLessThan(heroTop + (hero.y - heroTop) / 1.1)
   })
 
   it('el pie tiene el nombre a la izquierda y el período alineado a la derecha en 1008', () => {

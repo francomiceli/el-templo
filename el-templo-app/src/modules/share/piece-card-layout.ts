@@ -13,9 +13,18 @@
  * está dibujado sobre un lienzo de 360 x 640: el factor para llegar a 1080 x 1920 es 3.
  *
  * Las posiciones `y` de los textos son la LÍNEA BASE, como en el año (`baselineIn`).
+ *
+ * Fase 226 (plan 13): la pieza de una hazaña (`layoutAchievementCard`). Su contrato es la S3 del
+ * sketch 059, dibujada a 360 x 640 y escalada por 3 (cada medida de `PIECE_CARD.achievement` dice
+ * de qué regla sale). La moneda, el halo y el fondo de la contramarca son elementos `svg` SIN texto:
+ * un SVG usado como imagen en el lienzo no usa las fuentes de la página, así que el número de la
+ * contramarca se escribe aparte con `fillText` (roles `coinMark`). La hazaña no lleva foto (decisión
+ * del planificador: la moneda es la protagonista; a confirmar en el UAT): siempre es la superficie
+ * crema con relieve, aunque el alumno haya elegido una foto para las otras piezas.
  */
 import type { Measure } from './text-wrap'
-import type { PeriodCard, PieceCard, PieceCell, PlainCard } from './piece-copy'
+import { coinSvg, contramarkSvg, haloSvg } from './achievement-coin'
+import type { AchievementCard, PeriodCard, PieceCard, PieceCell, PlainCard } from './piece-copy'
 import type { PieceInvite } from './types'
 import {
   GEOLOGICA,
@@ -142,6 +151,63 @@ export const PIECE_CARD = {
     reliefReach: 114,
     /** `.card .kick` y `.card .uni` de la invitación: ambos con interlineado 1,25. */
     inviteLineHeight: 1.25,
+  },
+  /** Pieza de una hazaña (sketch 059, S3, por 3). Cada medida lleva la regla de la que sale. */
+  achievement: {
+    /** `.card .top`: alto 300. El relieve llega hasta ahí y se funde desde el 55% (`mask`). */
+    reliefBottom: 900,
+    reliefFadeFrom: 0.55,
+    /** `.card .halo`: 250 x 250 con el centro en top 168. Color de la crema de la pieza. */
+    halo: { size: 750, centerY: 504, color: YEAR_PALETTE.cream },
+    /** `.card .medal`: top 92 y la moneda de 150 px, centrada. */
+    coin: { size: 450, top: 276 },
+    /**
+     * `.coin .cm` con la moneda de 150 px: fuente `round(150 x .2)` = 30, corrimiento `round(150 x
+     * .14)` = 21 a la derecha y `round(30 x .35)` = 11 abajo; relleno .2em .32em .18em; el «año»
+     * va en un `small` de .78em con margen izquierdo .12em; el número a -.01em.
+     */
+    mark: {
+      fontSize: 90,
+      shift: 63,
+      bottom: 33,
+      padTop: 0.2,
+      padBottom: 0.18,
+      padSide: 0.32,
+      weight: 900,
+      letterSpacingEm: -0.01,
+      color: '#fbecc6',
+      unit: { ratio: 0.78, weight: 800, letterSpacingEm: 0, gapEm: 0.12 },
+    },
+    /** `.card .cab` (top 288, gap 12, alineado abajo) con el logo de 104 x 23 y `.tit` con relleno inferior 2. */
+    cab: { top: 864, logoWidth: 312, logoHeight: 69, gap: 36, titlePadBottom: 6 },
+    /**
+     * `.card .hero` (top 322, gap 12) con `.v` de 84 px / .8 a -.03em y su `sup` de .42em (arriba,
+     * corrido .1em, margen izquierdo .02em); la unidad `.e` sube 1 px (3).
+     */
+    hero: {
+      top: 966,
+      weight: 900,
+      size: 252,
+      lineHeight: 0.8,
+      letterSpacingEm: -0.03,
+      supRatio: 0.42,
+      supDropEm: 0.1,
+      supMarginEm: 0.02,
+      gap: 36,
+      unitBottomInset: 3,
+    },
+    /** `.card .rule`: top 404, alto 1,5, de 24 a 24 px de los bordes. */
+    rule: { y: 1212, height: 4.5, color: '#d1b48e' },
+    /** `.card .foot`: top 414, 8,5 px / 1,25 a .18em, gap 10. `minSize` si no entran los dos textos. */
+    foot: {
+      top: 1242,
+      weight: 800,
+      size: 25.5,
+      minSize: 18,
+      lineHeight: 1.25,
+      letterSpacingEm: 0.18,
+      gap: 30,
+    },
   },
   /**
    * Superficie con foto (sketch 058, reglas `.pf`, por 3). El bloque de semana y mes lee los mismos
@@ -323,6 +389,16 @@ export interface PieceGradientElement {
   stops: { offset: number; color: string }[]
 }
 
+/** Un dibujo SVG sin texto (la moneda, el halo, la contramarca de la hazaña) dentro de su caja. */
+export interface PieceSvgElement {
+  kind: 'svg'
+  svg: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export type PieceTextElement = YearTextElement & { shadow: boolean }
 export type PieceLogoElement = YearLogoElement & { shadow: boolean }
 
@@ -334,6 +410,7 @@ export type PieceElement =
   | YearReliefElement
   | PiecePhotoElement
   | PieceGradientElement
+  | PieceSvgElement
 
 export interface PieceCardLayout {
   background: string
@@ -1011,13 +1088,312 @@ function layoutPhotoCard(
   }
 }
 
-/** Provisorio (tarea 1 del plan 13): la hazaña se ubica como tarjeta simple hasta tener su layout. */
-function blockCardOf(card: PieceCard): PeriodCard | PlainCard {
-  if (card.kind !== 'achievement') return card
+// ─── pieza de una hazaña (fase 226) ──────────────────────────────────────────
+
+/** Tamaño del «º» del puesto: .42 del número. */
+const supSizeOf = (numberSize: number): number => numberSize * PIECE_CARD.achievement.hero.supRatio
+
+/** El «º» comparte el espaciado absoluto del número (en CSS el `letter-spacing` heredado es en px). */
+const supSpacingEm = (): number =>
+  PIECE_CARD.achievement.hero.letterSpacingEm / PIECE_CARD.achievement.hero.supRatio
+
+/** Tamaño de la «unidad» chica de la contramarca («años»). */
+const markUnitSize = (): number =>
+  PIECE_CARD.achievement.mark.fontSize * PIECE_CARD.achievement.mark.unit.ratio
+
+interface AchievementMeasure {
+  numberSize: number
+  /** Ancho del número más el «º» (si hay), que es lo que ocupa `.v` en el sketch. */
+  heroWidth: number
+  unitWidth: number
+  footSize: number
+}
+
+/** Mide la pieza de hazaña: lo que se achica (el número y el pie), sin ubicar nada. */
+function measureAchievement(card: AchievementCard, m: Measure): AchievementMeasure {
+  const a = PIECE_CARD.achievement
+  const { number } = YEAR_LAYOUT
+  const unitFont = fontOf(PIECE_CARD.block.unit.weight, PIECE_CARD.block.unit.size, MONTSERRAT)
+  const unitWidth = Math.max(
+    0,
+    ...card.hero.unitLines.map((line) => m(line, unitFont, PIECE_CARD.block.unit.letterSpacingEm)),
+  )
+  const heroWidthAt = (size: number): number => {
+    const value = m(
+      card.hero.value,
+      fontOf(a.hero.weight, size, MONTSERRAT),
+      a.hero.letterSpacingEm,
+    )
+    if (card.hero.sup === '') return value
+    const supSize = supSizeOf(size)
+    return (
+      value +
+      a.hero.supMarginEm * supSize +
+      m(card.hero.sup, fontOf(a.hero.weight, supSize, MONTSERRAT), supSpacingEm())
+    )
+  }
+  const unitGap = card.hero.unitLines.length > 0 ? a.hero.gap + unitWidth : 0
+  const numberSize = fitSize(
+    (size) => heroWidthAt(size) + unitGap,
+    a.hero.size,
+    YEAR_LAYOUT.content.width,
+    number.minSize,
+  )
+  const footWidthAt = (size: number): number => {
+    const font = fontOf(a.foot.weight, size, MONTSERRAT)
+    const name = m(card.foot.name, font, a.foot.letterSpacingEm)
+    if (card.foot.period === null) return name
+    return name + a.foot.gap + m(card.foot.period, font, a.foot.letterSpacingEm)
+  }
+  const footSize = fitSize(footWidthAt, a.foot.size, YEAR_LAYOUT.content.width, a.foot.minSize)
+  return { numberSize, heroWidth: heroWidthAt(numberSize), unitWidth, footSize }
+}
+
+/**
+ * La moneda con su halo y, en antigüedad, sesiones y especiales, la contramarca: el fondo es un
+ * `svg` y el número («2 años», «100», «×5») se escribe encima con `coinMark`. Va abajo a la derecha
+ * de la moneda, corrida `shift` hacia afuera, como `.coin .cm` del sketch.
+ */
+function placeCoin(card: AchievementCard, m: Measure): PieceElement[] {
+  const a = PIECE_CARD.achievement
+  const { canvas } = YEAR_LAYOUT
+  const coinX = (canvas.width - a.coin.size) / 2
+  const elements: PieceElement[] = [
+    {
+      kind: 'svg',
+      svg: haloSvg(a.halo.size, a.halo.color),
+      x: (canvas.width - a.halo.size) / 2,
+      y: a.halo.centerY - a.halo.size / 2,
+      width: a.halo.size,
+      height: a.halo.size,
+    },
+    {
+      kind: 'svg',
+      svg: coinSvg({ key: card.medalKey, metal: card.metal, size: a.coin.size }),
+      x: coinX,
+      y: a.coin.top,
+      width: a.coin.size,
+      height: a.coin.size,
+    },
+  ]
+  if (card.mark === null) return elements
+
+  const k = a.mark
+  const fs = k.fontSize
+  const valueFont = fontOf(k.weight, fs, MONTSERRAT)
+  const value = makeText(
+    {
+      role: 'coinMark',
+      text: card.mark.value,
+      x: 0,
+      y: 0,
+      weight: k.weight,
+      size: fs,
+      family: MONTSERRAT,
+      color: k.color,
+      letterSpacingEm: k.letterSpacingEm,
+    },
+    m,
+  )
+  const unitSize = markUnitSize()
+  const hasUnit = card.mark.unit !== ''
+  // En el sketch hay un espacio (de la letra grande) y después el margen de la chica.
+  const unitOffset = hasUnit ? m(' ', valueFont, k.letterSpacingEm) + k.unit.gapEm * unitSize : 0
+  const unit = hasUnit
+    ? makeText(
+        {
+          role: 'coinMark',
+          text: card.mark.unit,
+          x: 0,
+          y: 0,
+          weight: k.unit.weight,
+          size: unitSize,
+          family: MONTSERRAT,
+          color: k.color,
+          letterSpacingEm: k.unit.letterSpacingEm,
+        },
+        m,
+      )
+    : null
+  const inner = value.width + unitOffset + (unit?.width ?? 0)
+  // El svg pide enteros: la caja se redondea y el texto se ubica adentro.
+  const width = Math.round(inner + 2 * k.padSide * fs)
+  const height = Math.round(fs * (1 + k.padTop + k.padBottom))
+  const left = coinX + a.coin.size + k.shift - width
+  const top = a.coin.top + a.coin.size + k.bottom - height
+  const baseline = baselineIn(top + k.padTop * fs, fs, fs)
+  const textX = left + k.padSide * fs
+  elements.push(
+    { kind: 'svg', svg: contramarkSvg(width, height), x: left, y: top, width, height },
+    { ...value, x: textX, y: baseline, shadow: false },
+  )
+  if (unit !== null) {
+    elements.push({ ...unit, x: textX + value.width + unitOffset, y: baseline, shadow: false })
+  }
+  return elements
+}
+
+/**
+ * La pieza de una hazaña (S3 del sketch 059): relieve arriba, halo, moneda con su contramarca, la
+ * fila del logo con «MI HAZAÑA», el número grande con su unidad, la regla, el pie con el nombre de
+ * la moneda (y el período en el podio) y la franja del código. Medir y ubicar van separados: lo
+ * único que se achica es el número (si el número, el «º» y la unidad no entran) y el pie.
+ */
+function layoutAchievementCard(
+  card: AchievementCard,
+  invite: PieceInvite,
+  relief: PieceRelief,
+  m: Measure,
+): PieceCardLayout {
+  const a = PIECE_CARD.achievement
+  const measured = measureAchievement(card, m)
+  const left = YEAR_LAYOUT.content.x
+  const style = SOLID_STYLE
+  const t = PIECE_CARD.block.title
+  const u = PIECE_CARD.block.unit
+
+  // El relieve llega hasta `reliefBottom`: `reliefElement` suma `reliefReach` al tope que se le da.
+  const reliefEl: YearReliefElement = {
+    ...reliefElement(relief, a.reliefBottom - PIECE_CARD.plain.reliefReach),
+    fadeFrom: a.reliefFadeFrom,
+  }
+  const elements: PieceElement[] = [reliefEl, ...placeCoin(card, m)]
+
+  // Fila del logo y el título: el renglón del título comparte el borde de abajo del logo, menos el relleno.
+  const logoSize = { logoWidth: a.cab.logoWidth, logoHeight: a.cab.logoHeight }
+  const titleHeight = t.size * t.lineHeight
+  elements.push(
+    logoOf(left, a.cab.top, logoSize, style),
+    textOf(
+      {
+        role: 'title',
+        text: card.title,
+        x: left + a.cab.logoWidth + a.cab.gap,
+        y: baselineIn(
+          a.cab.top + a.cab.logoHeight - a.cab.titlePadBottom - titleHeight,
+          titleHeight,
+          t.size,
+        ),
+        weight: t.weight,
+        size: t.size,
+        family: MONTSERRAT,
+        color: style.accent,
+        letterSpacingEm: t.letterSpacingEm,
+      },
+      m,
+      false,
+    ),
+  )
+
+  // Número grande: la caja es de `lineHeight` (.8) y la unidad se alinea abajo con ella.
+  const numberHeight = measured.numberSize * a.hero.lineHeight
+  const heroBottom = a.hero.top + numberHeight
+  const numberEl = textOf(
+    {
+      role: 'hero',
+      text: card.hero.value,
+      x: left,
+      y: baselineIn(a.hero.top, numberHeight, measured.numberSize),
+      weight: a.hero.weight,
+      size: measured.numberSize,
+      family: MONTSERRAT,
+      color: style.ink,
+      letterSpacingEm: a.hero.letterSpacingEm,
+    },
+    m,
+    false,
+  )
+  elements.push(numberEl)
+  if (card.hero.sup !== '') {
+    // `vertical-align: top` pone el renglón del «º» pegado al tope de la línea, corrido .1em.
+    const supSize = supSizeOf(measured.numberSize)
+    const supHeight = supSize * a.hero.lineHeight
+    elements.push(
+      textOf(
+        {
+          role: 'heroSup',
+          text: card.hero.sup,
+          x: left + numberEl.width + a.hero.supMarginEm * supSize,
+          y: baselineIn(a.hero.top + a.hero.supDropEm * supSize, supHeight, supSize),
+          weight: a.hero.weight,
+          size: supSize,
+          family: MONTSERRAT,
+          color: style.ink,
+          letterSpacingEm: supSpacingEm(),
+        },
+        m,
+        false,
+      ),
+    )
+  }
+  const unitHeight = u.size * u.lineHeight
+  const unitX = left + measured.heroWidth + a.hero.gap
+  const unitTop = heroBottom - a.hero.unitBottomInset - card.hero.unitLines.length * unitHeight
+  card.hero.unitLines.forEach((line, index) => {
+    elements.push(
+      textOf(
+        {
+          role: 'unit',
+          text: line,
+          x: unitX,
+          y: baselineIn(unitTop + index * unitHeight, unitHeight, u.size),
+          weight: u.weight,
+          size: u.size,
+          family: MONTSERRAT,
+          color: style.accent,
+          letterSpacingEm: u.letterSpacingEm,
+        },
+        m,
+        false,
+      ),
+    )
+  })
+
+  elements.push({
+    kind: 'rule',
+    x: left,
+    y: a.rule.y,
+    width: YEAR_LAYOUT.content.width,
+    height: a.rule.height,
+    color: a.rule.color,
+  })
+
+  // Pie: el nombre de la moneda a la izquierda y, en el podio, el período alineado a la derecha.
+  const footHeight = measured.footSize * a.foot.lineHeight
+  const footY = baselineIn(a.foot.top, footHeight, measured.footSize)
+  const footBase = {
+    role: 'foot',
+    y: footY,
+    weight: a.foot.weight,
+    size: measured.footSize,
+    family: MONTSERRAT,
+    color: style.accent,
+    letterSpacingEm: a.foot.letterSpacingEm,
+  } as const
+  elements.push(textOf({ ...footBase, text: card.foot.name, x: left }, m, false))
+  if (card.foot.period !== null) {
+    elements.push(
+      textOf(
+        {
+          ...footBase,
+          text: card.foot.period,
+          x: left + YEAR_LAYOUT.content.width,
+          align: 'right',
+        },
+        m,
+        false,
+      ),
+    )
+  }
+
+  const band = layoutCodeBand(invite, m)
+  elements.push(...(band?.elements ?? []).map((element) => shaded(element, false)))
   return {
-    kind: 'plain',
-    kicker: card.title,
-    hero: { value: card.hero.value, unitLines: card.hero.unitLines },
+    background: YEAR_PALETTE.cream,
+    elements,
+    dataTop: a.cab.top,
+    dataBottom: a.foot.top + footHeight,
+    band: band === null ? null : { top: band.top, bottom: band.bottom },
   }
 }
 
@@ -1028,15 +1404,20 @@ function blockCardOf(card: PieceCard): PeriodCard | PlainCard {
  * Con menos ejercicios el bloque es más bajo y empieza más abajo.
  *
  * `overrides.codeBottomGap` existe solo para probar D-08: la app nunca lo pasa. Sin foto se ignora.
+ * Una hazaña (fase 226) tiene su propio layout y ignora la foto.
  */
 export function layoutPieceCard(
-  pieceCard: PieceCard,
+  card: PieceCard,
   invite: PieceInvite,
   surface: PieceSurface,
   measure: Measure,
   overrides?: { codeBottomGap?: number },
 ): PieceCardLayout {
-  const card = blockCardOf(pieceCard)
+  if (card.kind === 'achievement') {
+    // La hazaña nunca lleva foto: con una foto elegida sale sobre el relieve de siempre.
+    const relief = surface.photo ? DEFAULT_PIECE_RELIEF : surface.relief
+    return layoutAchievementCard(card, invite, relief, measure)
+  }
   if (surface.photo) {
     return layoutPhotoCard(
       card,
@@ -1076,6 +1457,7 @@ export function layoutPieceCard(
 export function pieceCardFontSpecs(): string[] {
   const { kicker, number, unit, band } = YEAR_LAYOUT
   const { title, unit: periodUnit, cell } = PIECE_CARD.block
+  const { hero, mark, foot } = PIECE_CARD.achievement
   return [
     ...new Set([
       fontOf(number.weight, number.size, MONTSERRAT),
@@ -1095,6 +1477,12 @@ export function pieceCardFontSpecs(): string[] {
       fontOf(band.mainWeight, band.mainSize, MONTSERRAT),
       fontOf(band.rightWeight, band.rightSize, MONTSERRAT),
       fontOf(band.footWeight, band.footSize, GEOLOGICA),
+      // Pieza de hazaña (fase 226): el número, su «º», la contramarca y el pie.
+      fontOf(hero.weight, hero.size, MONTSERRAT),
+      fontOf(hero.weight, supSizeOf(hero.size), MONTSERRAT),
+      fontOf(mark.weight, mark.fontSize, MONTSERRAT),
+      fontOf(mark.unit.weight, markUnitSize(), MONTSERRAT),
+      fontOf(foot.weight, foot.size, MONTSERRAT),
     ]),
   ]
 }
