@@ -29,8 +29,8 @@ import type { YearCardSpec } from './year-types'
 
 const logger = createLogger('share-compose-year')
 
-/** Calidad del JPEG (la misma que las piezas de la 223). */
-const JPEG_QUALITY = 0.85
+/** Calidad del JPEG (la misma que las piezas de la 223; la pieza nueva también la usa). */
+export const CARD_JPEG_QUALITY = 0.85
 /** Sin `ctx.filter`: crema semitransparente encima (lava el color) y una pasada con `multiply`. */
 const FALLBACK_WASH_ALPHA = 0.3
 const FALLBACK_MULTIPLY_ALPHA = 0.45
@@ -196,7 +196,7 @@ export async function composeYearCard(spec: YearCardSpec, invite: PieceInvite): 
       }
     }
 
-    return await canvasToJpegBlob(canvas, JPEG_QUALITY)
+    return await canvasToJpegBlob(canvas, CARD_JPEG_QUALITY)
   } catch (err: unknown) {
     logger.error('no se pudo armar la tarjeta del año', {
       error: err instanceof Error ? err.message : String(err),
