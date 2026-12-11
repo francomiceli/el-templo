@@ -31,6 +31,7 @@ import { attachCountryScope } from "../shared/country-scope";
 import { assertTenant, tenantWhere } from "../shared/tenant";
 import { DEFAULT_TENANT_TIMEZONE } from "../shared/date-utils";
 import { AuraGiftService } from "../aura/gift-service";
+import { resolveStaffListPhotos } from "../members/profile-photo-service";
 import { requireBranchAccess } from "../shared/branch-access";
 import { isModuleEnabled } from "../shared/module-flags";
 import { auraAwardedForReference, earnedAuraForUser } from "../aura/earned";
@@ -201,6 +202,15 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
           }
         }
 
+        // Foto de cada alumno para reconocerlo en la lista (misma regla que la
+        // ficha del admin). Va para todo ATTENDANCE_ROLES: no es dato sensible
+        // que la ficha no muestre ya.
+        const photos = await resolveStaffListPhotos(
+          fastify,
+          ctx,
+          result.members.map((member) => member.memberId),
+        );
+
         return {
           ...result,
           coachGiftAmount,
@@ -209,6 +219,7 @@ export const attendanceAdminRoutes: FastifyPluginAsync = async (fastify) => {
           members: result.members.map((member) => ({
             ...member,
             gift: byMember?.get(member.memberId) ?? null,
+            photoUrl: photos.get(member.memberId) ?? null,
           })),
         };
       } catch (err: unknown) {

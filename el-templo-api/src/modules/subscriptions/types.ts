@@ -508,7 +508,21 @@ export interface ClassUsageInfo {
   };
 }
 
-export interface AssignPlanInput {
+/**
+ * Gestión de la deuda que deja un cobro parcial (pedido de gestión, 2026-12):
+ * promesa de pago (YYYY-MM-DD, sin restricción de fecha: igual que el PATCH de
+ * Deudas) y modo con el que el socio va a pagar el saldo. Los aceptan renovar,
+ * cargar plan y cambiar plan. Opcionales y solo para roles de caja (la RUTA
+ * responde 403 al resto antes de tocar nada). Si la operación NO deja saldo
+ * pendiente (cobro total o precio 0) se ignoran: no se crea fila en
+ * `debt_management`.
+ */
+export interface DebtManagementOnChargeInput {
+  promisedPaymentDate?: string | null;
+  debtPaymentMethod?: DebtPaymentMethod | null;
+}
+
+export interface AssignPlanInput extends DebtManagementOnChargeInput {
   planId: number;
   branchId: number;
   startDate: string;
@@ -690,7 +704,7 @@ export interface RenewalPreviewOptions {
   omitInvitationDetail?: boolean;
 }
 
-export interface RenewSubscriptionInput {
+export interface RenewSubscriptionInput extends DebtManagementOnChargeInput {
   paymentMethod: PaymentMethod;
   /**
    * Fase 161 (PASE-04): id explícito de la suscripción a renovar. Opcional
@@ -791,16 +805,6 @@ export interface RenewSubscriptionInput {
    * un mes" salvo esta alineación deliberada.
    */
   prorateToMonthEnd?: boolean;
-  /**
-   * Gestión de la deuda que deja un cobro parcial (pedido de gestión, 2026-12):
-   * promesa de pago (YYYY-MM-DD, sin restricción de fecha: igual que el PATCH de
-   * Deudas) y modo con el que el socio va a pagar el saldo. Opcionales y solo
-   * para roles de caja (la RUTA responde 403 al resto antes de renovar). Si la
-   * renovación NO deja saldo pendiente (cobro total o precio 0) se ignoran: no se
-   * crea fila en `debt_management`.
-   */
-  promisedPaymentDate?: string | null;
-  debtPaymentMethod?: DebtPaymentMethod | null;
 }
 
 // ─── Plan Change / Proration Types ─────────────────────────────────────────

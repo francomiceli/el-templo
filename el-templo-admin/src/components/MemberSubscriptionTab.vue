@@ -573,62 +573,14 @@
             {{ formatPrice(renewalPendingBalance, renewTarget.currency ?? 'ARS') }}.
           </q-banner>
 
-          <!-- Gestión de la deuda al renovar: mismos datos que Deudas → "Por deuda"
-               (modo de pago del saldo y promesa). Solo roles de caja y cobro parcial. -->
-          <div v-if="renewalIsPartialCharge && canManageDebtOnRenewal" class="q-mt-md">
-            <div class="row q-col-gutter-md">
-              <div class="col-12 col-sm-6">
-                <q-select
-                  v-model="renewalDebtPaymentMethod"
-                  :options="DEBT_PAYMENT_METHOD_OPTIONS"
-                  label="Modo de pago del saldo"
-                  dense
-                  outlined
-                  emit-value
-                  map-options
-                  clearable
-                />
-              </div>
-              <div class="col-12 col-sm-6">
-                <q-input
-                  :model-value="renewalPromisedDate ? formatDate(renewalPromisedDate) : ''"
-                  label="Promesa de pago"
-                  dense
-                  outlined
-                  readonly
-                >
-                  <template #append>
-                    <q-icon
-                      v-if="renewalPromisedDate"
-                      name="close"
-                      class="cursor-pointer"
-                      aria-label="Borrar promesa"
-                      @click="renewalPromisedDate = null"
-                    />
-                    <q-icon name="event" class="cursor-pointer">
-                      <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-                        <q-date v-model="renewalPromisedDate" mask="YYYY-MM-DD" minimal>
-                          <div class="row items-center justify-end q-gutter-sm">
-                            <q-btn
-                              v-if="renewalPromisedDate"
-                              v-close-popup
-                              label="Borrar promesa"
-                              color="negative"
-                              flat
-                              dense
-                              @click="renewalPromisedDate = null"
-                            />
-                            <q-btn v-close-popup label="Cerrar" color="primary" flat dense />
-                          </div>
-                        </q-date>
-                      </q-popup-proxy>
-                    </q-icon>
-                  </template>
-                </q-input>
-              </div>
-            </div>
-            <div class="text-caption text-grey-7 q-mt-xs">Opcional. Queda cargado en Deudas.</div>
-          </div>
+          <!-- Gestión de la deuda al renovar (modo de pago del saldo y promesa).
+               Solo roles de caja y cobro parcial. -->
+          <DebtManagementOnChargeFields
+            v-if="renewalIsPartialCharge && canManageDebtOnRenewal"
+            v-model:payment-method="renewalDebtPaymentMethod"
+            v-model:promised-date="renewalPromisedDate"
+            class="q-mt-md"
+          />
         </q-card-section>
         <q-card-actions align="right" class="q-pa-md">
           <q-btn flat label="Cancelar" color="grey" @click="showRenewalDialog = false" />
@@ -794,8 +746,7 @@ import { useQuasar } from 'quasar';
 import { createLogger } from 'src/utils/logger';
 import { formatDate } from 'src/utils/format-date';
 import { formatPrice } from 'src/utils/format-price';
-import { buildRenewalDebtFields } from 'src/utils/renewal-debt-fields';
-import { DEUDAS_DETAIL_ROLES } from 'src/config/templo-config';
+import { buildDebtManagementFields, canManageDebtOnCharge } from 'src/utils/debt-management-fields';
 import { useAuthStore } from 'src/stores/useAuthStore';
 import {
   extractError,
@@ -819,13 +770,13 @@ import {
 } from 'src/types/subscription';
 import {
   paymentMethodOptionsFor,
-  DEBT_PAYMENT_METHOD_OPTIONS,
   type DebtPaymentMethod,
   type PaymentMethod,
   type OutstandingConcept,
 } from 'src/types/transaction';
 import type { MemberProfile, BranchOption } from 'src/types/member';
 import AssignPlanDialog from 'src/components/AssignPlanDialog.vue';
+import DebtManagementOnChargeFields from 'src/components/DebtManagementOnChargeFields.vue';
 import ChangeFixedSchedulesDialog from 'src/components/ChangeFixedSchedulesDialog.vue';
 import FixedSchedulePicker from 'src/components/scheduling/FixedSchedulePicker.vue';
 import { DAY_SHORT_LABELS, type DayOfWeek } from 'src/types/scheduling';
@@ -1309,10 +1260,7 @@ const renewalIsPartialCharge = computed(
 
 // Mismo criterio de rol que la pantalla Deudas: coach y recepción renuevan sin
 // estos campos (el API les respondería 403 si viajaran).
-const canManageDebtOnRenewal = computed(() => {
-  const role = authStore.user?.role;
-  return role !== undefined && DEUDAS_DETAIL_ROLES.includes(role);
-});
+const canManageDebtOnRenewal = computed(() => canManageDebtOnCharge(authStore.user?.role));
 
 function resetRenewalDebtFields() {
   renewalDebtPaymentMethod.value = null;
@@ -1601,8 +1549,8 @@ async function performRenewal() {
           }
         : {}),
       // Promesa de pago y modo de pago del saldo: solo con cobro parcial, rol de
-      // caja y valor cargado (la decisión vive en buildRenewalDebtFields).
-      ...buildRenewalDebtFields({
+      // caja y valor cargado (la decisión vive en buildDebtManagementFields).
+      ...buildDebtManagementFields({
         isPartialCharge: renewalIsPartialCharge.value,
         canManageDebt: canManageDebtOnRenewal.value,
         debtPaymentMethod: renewalDebtPaymentMethod.value,

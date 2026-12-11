@@ -34,6 +34,7 @@ import * as schema from "../../src/db/schema";
 import { createTestApp, cleanAllTestData } from "../helpers";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
+import { STRETCH_AURA_MONTHLY_CAP } from "../../src/modules/sessions/stretch-service";
 import { shiftDate } from "../../src/modules/shared/week-dates";
 import type {
   StretchCompleteView,
@@ -270,6 +271,57 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     return row.id;
   }
 
+  /**
+   * Siembra AURA de estiramiento ya cobrada en `count` días del mismo mes que
+   * `date` (sin tocar `date`), con el `reference_id` = YYYYMMDD que escribe
+   * `awardOncePerLocalDay`.
+   */
+  async function sembrarAuraStretchDelMes(
+    userId: number,
+    date: string,
+    count: number,
+  ): Promise<void> {
+    const [yyyy, mm, dd] = date.split("-");
+    const dias = Array.from({ length: 28 }, (_, i) => i + 1)
+      .filter((d) => d !== Number(dd))
+      .slice(0, count);
+    await sembrarAuraStretch(
+      userId,
+      dias.map((d) => `${yyyy}-${mm}-${String(d).padStart(2, "0")}`),
+    );
+  }
+
+  /** Mismo YYYY-MM-DD un mes antes (día 1..28, que existe en todos los meses). */
+  function diasDelMesAnterior(date: string, count: number): string[] {
+    const [y, m] = date.split("-").map(Number);
+    const prevY = m === 1 ? y - 1 : y;
+    const prevM = m === 1 ? 12 : m - 1;
+    return Array.from(
+      { length: count },
+      (_, i) =>
+        `${prevY}-${String(prevM).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`,
+    );
+  }
+
+  async function sembrarAuraStretch(
+    userId: number,
+    localDates: string[],
+  ): Promise<void> {
+    if (localDates.length === 0) return;
+    await app.db.insert(schema.auraTransactions).values(
+      localDates.map((d) =>
+        tenantValues(CTX_TEMPLO, {
+          userId,
+          sourceType: "stretch" as const,
+          amount: AURA_AMOUNTS.stretch,
+          referenceType: "stretch_day",
+          referenceId: Number(d.replace(/-/g, "")),
+          description: "Estiramiento post-clase",
+        }),
+      ),
+    );
+  }
+
   // ─── casos ─────────────────────────────────────────────────────────────
 
   it("(a) started y complete 4 minutos después: acredita la Aura de stretch y marca la fila", async () => {
@@ -502,6 +554,54 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     expect(res.body.auraAwarded).toBe(false);
     expect(await auraStretch(member.id)).toHaveLength(0);
     expect((await offerRow(corta)).auraAwarded).toBe(false);
+  });
+
+  it("(r) tope mensual: con el tope del mes ya cobrado se completa igual, sin AURA y sin marcar la fila", async () => {
+    const { member, date } = await arrange();
+    await sembrarAuraStretchDelMes(member.id, date, STRETCH_AURA_MONTHLY_CAP);
+    const { offerId } = await crearOferta(member.token);
+
+    await postEvent(member.token, { type: "started" });
+    avanzar(4 * MIN);
+    const res = await postComplete(member.token, { offerId });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.alreadyCompleted).toBe(false);
+    expect(res.body.auraAwarded).toBe(false);
+    expect(await auraStretch(member.id)).toHaveLength(STRETCH_AURA_MONTHLY_CAP);
+    const row = await offerRow(offerId);
+    expect(row.completedAt).not.toBeNull();
+    expect(row.auraAwarded).toBe(false);
+
+    // El reintento de una oferta ya completada tampoco saltea el tope.
+    const reintento = await postComplete(member.token, { offerId });
+    expect(reintento.body.alreadyCompleted).toBe(true);
+    expect(reintento.body.auraAwarded).toBe(false);
+    expect(await auraStretch(member.id)).toHaveLength(STRETCH_AURA_MONTHLY_CAP);
+  });
+
+  it("(r2) tope mensual: con uno menos del tope este mes acredita el último; lo del mes anterior no cuenta", async () => {
+    const { member, date } = await arrange();
+    await sembrarAuraStretchDelMes(
+      member.id,
+      date,
+      STRETCH_AURA_MONTHLY_CAP - 1,
+    );
+    await sembrarAuraStretch(
+      member.id,
+      diasDelMesAnterior(date, STRETCH_AURA_MONTHLY_CAP),
+    );
+    const { offerId } = await crearOferta(member.token);
+
+    await postEvent(member.token, { type: "started" });
+    avanzar(4 * MIN);
+    const res = await postComplete(member.token, { offerId });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.auraAwarded).toBe(true);
+    expect(await auraStretch(member.id)).toHaveLength(
+      2 * STRETCH_AURA_MONTHLY_CAP,
+    );
   });
 
   it("(g) complete de una oferta de ayer responde 410 y la fila no cambia (D-12)", async () => {

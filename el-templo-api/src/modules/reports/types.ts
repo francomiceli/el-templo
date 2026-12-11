@@ -483,7 +483,7 @@ export type { DebtPaymentMethod };
 export type DebtPromiseFilter = "con" | "sin" | "vencida";
 
 /** Orden del listado (brief §4.1/4.4/4.7). Default: antigüedad DESC (más vieja primero). */
-export type DebtSortBy = "age" | "amount" | "lastAttendance";
+export type DebtSortBy = "age" | "amount" | "lastAttendance" | "membershipDays";
 
 /**
  * One row of the Deudas report.
@@ -539,6 +539,15 @@ export interface OutstandingBalanceRow {
   currency: string;
   effectiveDate: string; // YYYY-MM-DD
   ageInDays: number;
+  /**
+   * Días desde que empezó la membresía que se debe (pedido de recepción,
+   * 2026-12-11): es el momento en que se puede insistir con el pago. Se cuenta
+   * desde subscriptions.startDate (= periodStart), no desde el registro de la
+   * deuda como `ageInDays`. Negativo = la membresía todavía no empezó (una
+   * renovación cargada por adelantado: -20 = "empieza en 20 días"). null =
+   * cobro suelto, que no tiene membresía.
+   */
+  membershipDays: number | null;
   bucket: DebtBucket;
   /**
    * Gestión de deudas (brief §2). balanceId identifica la deuda para el PATCH

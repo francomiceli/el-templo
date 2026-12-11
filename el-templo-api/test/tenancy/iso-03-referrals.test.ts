@@ -760,7 +760,7 @@ describe("reporte de invitaciones — GET /api/admin/referrals/invitations/repor
   const RUTA = "GET /api/admin/referrals/invitations/report";
 
   interface ReporteBody {
-    totals: { activated: number };
+    totals: { invited: number };
     discounts: Array<{ currency: string; amount: number }>;
   }
 
@@ -783,10 +783,10 @@ describe("reporte de invitaciones — GET /api/admin/referrals/invitations/repor
 
     const comoDos = await leerReporte(gym2.adminToken);
     expect(
-      comoDos.totals.activated,
+      comoDos.totals.invited,
       porQueImportaElAislamiento(
         RUTA,
-        `el staff del gimnasio ${TENANT_DOS} vio ${comoDos.totals.activated} activaciones (esperaba 1)`,
+        `el staff del gimnasio ${TENANT_DOS} vio ${comoDos.totals.invited} invitados (esperaba 1)`,
       ),
     ).toBe(1);
     expect(
@@ -798,7 +798,7 @@ describe("reporte de invitaciones — GET /api/admin/referrals/invitations/repor
     ).toBe(2222);
 
     const comoTemplo = await leerReporte(templeAdminToken);
-    expect(comoTemplo.totals.activated).toBe(1);
+    expect(comoTemplo.totals.invited).toBe(1);
     expect(totalDescuentos(comoTemplo)).toBe(1111);
   });
 

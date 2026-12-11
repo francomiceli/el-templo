@@ -2,7 +2,7 @@
 // el import no resuelve en vue-tsc. Se silencia para no sumar a la línea base.
 // @ts-expect-error TS2307 vitest no está instalado en el admin
 import { describe, it, expect } from 'vitest';
-import { buildRenewalDebtFields } from '../renewal-debt-fields';
+import { buildDebtManagementFields, canManageDebtOnCharge } from '../debt-management-fields';
 
 const base = {
   isPartialCharge: true,
@@ -11,35 +11,35 @@ const base = {
   promisedPaymentDate: '2026-12-20',
 };
 
-describe('buildRenewalDebtFields', () => {
+describe('buildDebtManagementFields', () => {
   it('cobro parcial + rol que puede + ambos valores → manda los dos', () => {
-    expect(buildRenewalDebtFields(base)).toEqual({
+    expect(buildDebtManagementFields(base)).toEqual({
       debtPaymentMethod: 'transfer',
       promisedPaymentDate: '2026-12-20',
     });
   });
 
   it('solo modo → no manda la fecha (ni null ni vacía)', () => {
-    const out = buildRenewalDebtFields({ ...base, promisedPaymentDate: null });
+    const out = buildDebtManagementFields({ ...base, promisedPaymentDate: null });
     expect(out).toEqual({ debtPaymentMethod: 'transfer' });
     expect('promisedPaymentDate' in out).toBe(false);
   });
 
   it('solo fecha → no manda el modo', () => {
-    const out = buildRenewalDebtFields({ ...base, debtPaymentMethod: null });
+    const out = buildDebtManagementFields({ ...base, debtPaymentMethod: null });
     expect(out).toEqual({ promisedPaymentDate: '2026-12-20' });
     expect('debtPaymentMethod' in out).toBe(false);
   });
 
   it('fecha vacía o solo espacios, o undefined → se trata como sin valor', () => {
-    expect(buildRenewalDebtFields({ ...base, promisedPaymentDate: '' })).toEqual({
+    expect(buildDebtManagementFields({ ...base, promisedPaymentDate: '' })).toEqual({
       debtPaymentMethod: 'transfer',
     });
-    expect(buildRenewalDebtFields({ ...base, promisedPaymentDate: '  ' })).toEqual({
+    expect(buildDebtManagementFields({ ...base, promisedPaymentDate: '  ' })).toEqual({
       debtPaymentMethod: 'transfer',
     });
     expect(
-      buildRenewalDebtFields({
+      buildDebtManagementFields({
         ...base,
         promisedPaymentDate: undefined,
         debtPaymentMethod: undefined,
@@ -50,22 +50,36 @@ describe('buildRenewalDebtFields', () => {
   it('los tres modos de pago del saldo pasan tal cual', () => {
     for (const method of ['cash', 'transfer', 'card'] as const) {
       expect(
-        buildRenewalDebtFields({ ...base, debtPaymentMethod: method, promisedPaymentDate: null })
+        buildDebtManagementFields({ ...base, debtPaymentMethod: method, promisedPaymentDate: null })
       ).toEqual({ debtPaymentMethod: method });
     }
   });
 
   it('cobro total (no parcial) → no manda nada aunque haya valores cargados', () => {
-    expect(buildRenewalDebtFields({ ...base, isPartialCharge: false })).toEqual({});
+    expect(buildDebtManagementFields({ ...base, isPartialCharge: false })).toEqual({});
   });
 
   it('rol sin permiso (coach / recepción) → no manda nada aunque haya valores', () => {
-    expect(buildRenewalDebtFields({ ...base, canManageDebt: false })).toEqual({});
+    expect(buildDebtManagementFields({ ...base, canManageDebt: false })).toEqual({});
   });
 
   it('nada cargado → fragmento vacío (el body queda como siempre)', () => {
     expect(
-      buildRenewalDebtFields({ ...base, debtPaymentMethod: null, promisedPaymentDate: null })
+      buildDebtManagementFields({ ...base, debtPaymentMethod: null, promisedPaymentDate: null })
     ).toEqual({});
+  });
+});
+
+describe('canManageDebtOnCharge', () => {
+  it('roles de caja (gestión, admin_sede, admin, owner) → pueden', () => {
+    for (const role of ['gestion', 'admin_sede', 'admin', 'owner'] as const) {
+      expect(canManageDebtOnCharge(role)).toBe(true);
+    }
+  });
+
+  it('coach, recepción y sin sesión → no pueden', () => {
+    expect(canManageDebtOnCharge('coach')).toBe(false);
+    expect(canManageDebtOnCharge('recepcion')).toBe(false);
+    expect(canManageDebtOnCharge(undefined)).toBe(false);
   });
 });

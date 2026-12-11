@@ -177,6 +177,8 @@ export interface BookingRecord {
   invitation?: RosterInvitation | null;
   /** Aura ganada del alumno (roster de Horarios); null si es 0 o si el gimnasio no tiene Aura. */
   aura?: number | null;
+  /** Foto del alumno para el staff; solo la trae el detalle de una clase. Null sin foto. */
+  photoUrl?: string | null;
 }
 
 export interface HolidayRecord {

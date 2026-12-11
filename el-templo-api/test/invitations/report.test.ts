@@ -135,9 +135,36 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
     );
   }
 
+  /**
+   * Vínculo de invitación (`referrals`) SIN pase: el alta con "invitado por" o la
+   * atribución desde la ficha. Devuelve el mes del vínculo según la propia base
+   * (misma zona que el DATE_FORMAT del reporte), para no depender de la hora.
+   */
+  async function link(opts: {
+    referrerId: number;
+    referredId: number;
+    status: "pending" | "qualified";
+    createdAt?: Date;
+  }): Promise<string> {
+    await app.db.insert(schema.referrals).values(
+      tenantValues(ctx.tenant, {
+        referrerId: opts.referrerId,
+        referredId: opts.referredId,
+        status: opts.status,
+        attributionChannel: "assisted" as const,
+        qualifiedAt: opts.status === "qualified" ? new Date() : null,
+        ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
+      }),
+    );
+    const [rows] = (await app.db.execute(
+      sql`SELECT /* tenant-safe: lee el mes de UN vínculo sembrado por este test */ DATE_FORMAT(created_at, '%Y-%m') AS m FROM referrals WHERE referred_id = ${opts.referredId}`,
+    )) as unknown as [Array<{ m: string }>];
+    return rows[0].m;
+  }
+
   // ─── Cohortes ──────────────────────────────────────────────────────────
 
-  it("activadas, convertidas y tasa por mes de cohorte (M: 3/1/0.33, M-1: 2/2/1) con totales", async () => {
+  it("pases: invitados, convertidos y tasa por mes de cohorte (M: 3/1/0.33, M-1: 2/2/1) con totales", async () => {
     const inviter = await createInviterWithCode(ctx);
     await createInvitedUser(ctx, env, inviter.id, { quotaMonth: month });
     await createInvitedUser(ctx, env, inviter.id, { quotaMonth: month });
@@ -160,14 +187,34 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
     );
 
     expect(statusCode).toBe(200);
+    // Solo pases: invitados y pases coinciden.
     expect(body.months).toEqual([
-      { month: prevMonth, activated: 2, converted: 2, conversionRate: 1 },
-      { month, activated: 3, converted: 1, conversionRate: 0.3333 },
+      {
+        month: prevMonth,
+        invited: 2,
+        converted: 2,
+        conversionRate: 1,
+        passes: 2,
+        passesConverted: 2,
+        passConversionRate: 1,
+      },
+      {
+        month,
+        invited: 3,
+        converted: 1,
+        conversionRate: 0.3333,
+        passes: 3,
+        passesConverted: 1,
+        passConversionRate: 0.3333,
+      },
     ]);
     expect(body.totals).toEqual({
-      activated: 5,
+      invited: 5,
       converted: 3,
       conversionRate: 0.6,
+      passes: 5,
+      passesConverted: 3,
+      passConversionRate: 0.6,
     });
   });
 
@@ -184,9 +231,12 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
     const { body } = await get(ownerToken, `?from=${month}&to=${month}`);
 
     expect(body.totals).toEqual({
-      activated: 1,
+      invited: 1,
       converted: 0,
       conversionRate: 0,
+      passes: 1,
+      passesConverted: 0,
+      passConversionRate: 0,
     });
     // El invitado de la anulada tiene membresía vigente pero no se cuenta como activo.
     expect(body.activeInvitees).toBe(0);
@@ -203,11 +253,14 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
     expect(body.months).toHaveLength(4);
     expect(body.months[0]).toEqual({
       month: from,
-      activated: 0,
+      invited: 0,
       converted: 0,
       conversionRate: 0,
+      passes: 0,
+      passesConverted: 0,
+      passConversionRate: 0,
     });
-    expect(body.months[3].activated).toBe(1);
+    expect(body.months[3].invited).toBe(1);
   });
 
   it("sin parámetros: los últimos 12 meses terminando en el mes actual", async () => {
@@ -217,6 +270,174 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
     expect(body.months).toHaveLength(12);
     expect(body.to).toBe(month);
     expect(body.from).toBe(shiftMonth(month, -11));
+  });
+
+  // ─── Invitados sin pase ────────────────────────────────────────────────
+
+  it("invitados sin pase: el vínculo cuenta como invitado (pending no compró, qualified sí) y no como pase", async () => {
+    const inviter = await createInviterWithCode(ctx);
+    const paid = await createMemberInPhysicalBranch(ctx, { status: "activo" });
+    const unpaid = await createMemberInPhysicalBranch(ctx);
+    const linkMonth = await link({
+      referrerId: inviter.id,
+      referredId: paid.id,
+      status: "qualified",
+    });
+    await link({
+      referrerId: inviter.id,
+      referredId: unpaid.id,
+      status: "pending",
+    });
+
+    const { body } = await get(
+      ownerToken,
+      `?from=${shiftMonth(linkMonth, -1)}&to=${shiftMonth(linkMonth, 1)}`,
+    );
+
+    expect(body.months.find((m) => m.month === linkMonth)).toEqual({
+      month: linkMonth,
+      invited: 2,
+      converted: 1,
+      conversionRate: 0.5,
+      passes: 0,
+      passesConverted: 0,
+      passConversionRate: 0,
+    });
+    expect(body.totals.invited).toBe(2);
+    expect(body.totals.passes).toBe(0);
+  });
+
+  it("pase + vínculo de la MISMA persona: cuenta una sola vez, en el mes del pase, y compró", async () => {
+    const inviter = await createInviterWithCode(ctx);
+    // Pase del mes pasado sin convertir; el vínculo nace al comprar (hoy).
+    const invitee = await createInvitedUser(ctx, env, inviter.id, {
+      quotaMonth: prevMonth,
+    });
+    const linkMonth = await link({
+      referrerId: inviter.id,
+      referredId: invitee.userId,
+      status: "qualified",
+    });
+
+    const { body } = await get(
+      ownerToken,
+      `?from=${shiftMonth(prevMonth, -1)}&to=${shiftMonth(linkMonth, 1)}`,
+    );
+
+    expect(body.totals.invited).toBe(1);
+    expect(body.totals.converted).toBe(1);
+    expect(body.totals.passes).toBe(1);
+    // El pase no tiene converted_at: la conversión de pases no lo cuenta.
+    expect(body.totals.passesConverted).toBe(0);
+    const byMonth = new Map(body.months.map((m) => [m.month, m]));
+    expect(byMonth.get(prevMonth)?.invited).toBe(1);
+    if (linkMonth !== prevMonth) {
+      expect(byMonth.get(linkMonth)?.invited).toBe(0);
+    }
+  });
+
+  it("pase ANULADO + vínculo: la persona cuenta como invitada sin pase", async () => {
+    const inviter = await createInviterWithCode(ctx);
+    const invitee = await createInvitedUser(ctx, env, inviter.id, {
+      quotaMonth: month,
+      status: "voided",
+    });
+    const linkMonth = await link({
+      referrerId: inviter.id,
+      referredId: invitee.userId,
+      status: "qualified",
+    });
+
+    const { body } = await get(
+      ownerToken,
+      `?from=${shiftMonth(month, -1)}&to=${shiftMonth(linkMonth, 1)}`,
+    );
+
+    expect(body.totals.invited).toBe(1);
+    expect(body.totals.converted).toBe(1);
+    expect(body.totals.passes).toBe(0);
+  });
+
+  it("un vínculo fuera del rango no cuenta, aunque la persona compre dentro del rango", async () => {
+    const inviter = await createInviterWithCode(ctx);
+    const old = await createMemberInPhysicalBranch(ctx, { status: "activo" });
+    const oldMonth = await link({
+      referrerId: inviter.id,
+      referredId: old.id,
+      status: "qualified",
+      createdAt: new Date(Date.now() - 200 * DAY_MS),
+    });
+
+    const { body } = await get(ownerToken, `?from=${prevMonth}&to=${month}`);
+
+    expect(oldMonth < prevMonth).toBe(true);
+    expect(body.totals.invited).toBe(0);
+  });
+
+  it("activeInvitees: suma también a los invitados SIN pase con membresía vigente", async () => {
+    const inviter = await createInviterWithCode(ctx);
+    const withMembership = await createMemberInPhysicalBranch(ctx, {
+      status: "activo",
+    });
+    await createActiveSub(ctx, {
+      userId: withMembership.id,
+      planId: env.membershipPlanId,
+      branchId: env.branchId,
+      pricePaid: 10000,
+      endOffsetDays: 20,
+    });
+    await link({
+      referrerId: inviter.id,
+      referredId: withMembership.id,
+      status: "qualified",
+    });
+    const withoutMembership = await createMemberInPhysicalBranch(ctx);
+    await link({
+      referrerId: inviter.id,
+      referredId: withoutMembership.id,
+      status: "pending",
+    });
+    await createInvitedUser(ctx, env, inviter.id, { purchase: "vigente" });
+
+    const { body } = await get(ownerToken, `?from=${prevMonth}&to=${month}`);
+
+    expect(body.activeInvitees).toBe(2);
+  });
+
+  it("servicio: con country, el invitado sin pase cuenta por la sede del socio", async () => {
+    const inviter = await createInviterWithCode(ctx);
+    const arMember = await createMemberInPhysicalBranch(ctx, {
+      status: "activo",
+    });
+    const esMember = await createMemberInPhysicalBranch(ctx, {
+      country: "ES",
+      status: "activo",
+    });
+    const linkMonth = await link({
+      referrerId: inviter.id,
+      referredId: arMember.id,
+      status: "qualified",
+    });
+    await link({
+      referrerId: inviter.id,
+      referredId: esMember.id,
+      status: "qualified",
+    });
+
+    const filters = { from: linkMonth, to: linkMonth };
+    const all = await service.getReport(ctx.tenant, filters);
+    const ar = await service.getReport(ctx.tenant, {
+      ...filters,
+      country: "AR",
+    });
+    const es = await service.getReport(ctx.tenant, {
+      ...filters,
+      country: "ES",
+    });
+
+    expect(all.totals.invited).toBe(2);
+    expect(ar.totals.invited).toBe(1);
+    expect(es.totals.invited).toBe(1);
   });
 
   // ─── Invitados activos ─────────────────────────────────────────────────
@@ -399,9 +620,9 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
       country: "ES",
     });
 
-    expect(all.totals.activated).toBe(3);
-    expect(ar.totals.activated).toBe(1);
-    expect(es.totals.activated).toBe(2);
+    expect(all.totals.invited).toBe(3);
+    expect(ar.totals.invited).toBe(1);
+    expect(es.totals.invited).toBe(2);
   });
 
   it("HTTP: gestión de un país solo ve su país; el owner ve ambos", async () => {
@@ -421,9 +642,9 @@ describe("Fase 194-20 D-19 — reporte de Invitaciones", () => {
     const gestionEs = await get(await staffToken("gestion", "ES"), query);
     const owner = await get(ownerToken, query);
 
-    expect(gestionAr.body.totals.activated).toBe(1);
-    expect(gestionEs.body.totals.activated).toBe(1);
-    expect(owner.body.totals.activated).toBe(2);
+    expect(gestionAr.body.totals.invited).toBe(1);
+    expect(gestionEs.body.totals.invited).toBe(1);
+    expect(owner.body.totals.invited).toBe(2);
   });
 
   // ─── Gate de roles y validación ────────────────────────────────────────

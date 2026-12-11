@@ -406,7 +406,10 @@
       :schedule-id="selectedSlotScheduleId"
       :date="selectedSlotDate"
       :branch-timezone="branchTimezone"
+      :prev-slot="slotDialogNeighbors.prev"
+      :next-slot="slotDialogNeighbors.next"
       @bookings-changed="loadWeeklyGrid"
+      @navigate="onSlotDialogNavigate"
     />
     <CreateSlotDialog
       v-model:show="showCreateSlotDialog"
@@ -472,6 +475,11 @@ import type {
   AffectedScheduleRef,
 } from 'src/types/scheduling';
 import { DAY_SHORT_LABELS } from 'src/types/scheduling';
+import {
+  buildWeekSlotSequence,
+  slotNeighbors,
+  type NavigableSlot,
+} from 'src/utils/slot-navigation';
 import type { BranchOption } from 'src/types/member';
 import SlotDetailDialog from 'src/components/scheduling/SlotDetailDialog.vue';
 import AnniversariesCard from 'src/components/scheduling/AnniversariesCard.vue';
@@ -1116,6 +1124,23 @@ function onSlotClick(slot: WeeklySlotView, date: string) {
   selectedSlotScheduleId.value = slot.id;
   selectedSlotDate.value = date;
   showSlotDialog.value = true;
+}
+
+/**
+ * Flechas del modal del horario: anterior y siguiente de la misma semana y
+ * sede, en el orden de la grilla (ver `slot-navigation.ts`).
+ */
+const slotDialogNeighbors = computed(() =>
+  slotNeighbors(
+    buildWeekSlotSequence(gridSlots.value, weekDays.value, holidayDates.value),
+    selectedSlotScheduleId.value,
+    selectedSlotDate.value
+  )
+);
+
+function onSlotDialogNavigate(target: NavigableSlot) {
+  selectedSlotScheduleId.value = target.scheduleId;
+  selectedSlotDate.value = target.date;
 }
 
 /**

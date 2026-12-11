@@ -123,6 +123,21 @@
           @update:model-value="fetchRows()"
         />
       </div>
+      <div class="col-auto">
+        <q-input
+          v-model="search"
+          outlined
+          dense
+          clearable
+          debounce="200"
+          label="Buscar alumno"
+          style="min-width: 220px"
+        >
+          <template #prepend>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+      </div>
       <q-space />
       <div class="col-auto">
         <q-btn
@@ -343,7 +358,11 @@
 
       <template #no-data>
         <div class="full-width text-center q-pa-lg text-grey-6">
-          No hay vencimientos en el rango seleccionado
+          {{
+            hasSearch && rows.length > 0
+              ? 'Ningún alumno de estos vencimientos coincide con la búsqueda'
+              : 'No hay vencimientos en el rango seleccionado'
+          }}
         </div>
       </template>
     </q-table>
@@ -370,6 +389,7 @@ import { useAuthStore } from 'src/stores/useAuthStore';
 import { useAdminStore } from 'src/stores/useAdminStore';
 import { DUENO_ROLES } from 'src/config/templo-config';
 import { getWeekRange } from 'src/utils/renewals-week';
+import { filterRenewalsBySearch } from 'src/utils/renewals-search';
 import { renewalStatusMeta, renewalLastTouchLabel } from 'src/utils/renewal-status';
 import KpiCard from 'src/components/comunicaciones/KpiCard.vue';
 import RenewalMemberDialog from 'src/components/renovaciones/RenewalMemberDialog.vue';
@@ -532,7 +552,7 @@ type StatusFilter =
 
 const statusFilter = ref<StatusFilter>('all');
 
-const filteredRows = computed(() => {
+const statusRows = computed(() => {
   switch (statusFilter.value) {
     case 'all':
       return rows.value;
@@ -544,6 +564,13 @@ const filteredRows = computed(() => {
       return rows.value.filter((r) => r.status === statusFilter.value);
   }
 });
+
+// Buscador: filtra sobre los vencimientos ya cargados (nombre o teléfono), así
+// que nunca muestra alumnos de fuera del rango. Se combina con el filtro de
+// estado y no cambia las tarjetas, que cuentan el rango entero.
+const search = ref<string | null>('');
+const hasSearch = computed(() => (search.value ?? '').trim() !== '');
+const filteredRows = computed(() => filterRenewalsBySearch(statusRows.value, search.value));
 
 // ============================================================================
 // Datos — listado + KPIs

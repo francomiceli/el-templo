@@ -447,7 +447,10 @@ export const outstandingBalancesSchema = {
       accruedFrom: { type: "string", format: "date" },
       accruedTo: { type: "string", format: "date" },
       minDaysSinceAttendance: { type: "integer", minimum: 1, maximum: 3650 },
-      sortBy: { type: "string", enum: ["age", "amount", "lastAttendance"] },
+      sortBy: {
+        type: "string",
+        enum: ["age", "amount", "lastAttendance", "membershipDays"],
+      },
       sortDir: { type: "string", enum: ["asc", "desc"] },
       page: { type: "integer", minimum: 1 },
       limit: { type: "integer", minimum: 1, maximum: 200 },
@@ -484,6 +487,8 @@ export const outstandingBalancesSchema = {
               currency: { type: "string" },
               effectiveDate: { type: "string" },
               ageInDays: { type: "integer" },
+              // Negativo = la membresía todavía no empezó; null = cobro suelto.
+              membershipDays: { type: ["integer", "null"] },
               bucket: {
                 type: "string",
                 enum: ["0-5", "6-10", "11-15", "15+"],
@@ -595,7 +600,10 @@ export const outstandingBalancesExportSchema = {
       accruedFrom: { type: "string", format: "date" },
       accruedTo: { type: "string", format: "date" },
       minDaysSinceAttendance: { type: "integer", minimum: 1, maximum: 3650 },
-      sortBy: { type: "string", enum: ["age", "amount", "lastAttendance"] },
+      sortBy: {
+        type: "string",
+        enum: ["age", "amount", "lastAttendance", "membershipDays"],
+      },
       sortDir: { type: "string", enum: ["asc", "desc"] },
     },
     additionalProperties: false,

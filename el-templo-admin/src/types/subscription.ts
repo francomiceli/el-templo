@@ -365,7 +365,19 @@ export interface SubscriptionScheduleChangeEntry {
   createdAt: string;
 }
 
-export interface AssignPlanInput {
+/**
+ * Gestión de la deuda que deja un cobro parcial al renovar, cargar plan o
+ * cambiar plan (solo roles de caja; el API responde 403 al resto). Viajan SOLO
+ * si el cobro es parcial y tienen valor (ver buildDebtManagementFields).
+ * `promisedPaymentDate` es YYYY-MM-DD; `debtPaymentMethod` es con qué va a
+ * pagar el saldo (no el método del cobro de hoy).
+ */
+export interface DebtManagementOnChargeInput {
+  promisedPaymentDate?: string;
+  debtPaymentMethod?: DebtPaymentMethod;
+}
+
+export interface AssignPlanInput extends DebtManagementOnChargeInput {
   planId: number;
   branchId: number;
   startDate: string;
@@ -476,7 +488,7 @@ export interface RenewalPreviewOptions {
   priceOverrideReason?: string;
 }
 
-export interface RenewSubscriptionInput {
+export interface RenewSubscriptionInput extends DebtManagementOnChargeInput {
   paymentMethod: PaymentMethod;
   /**
    * Discriminador de renovación (Plan 161-02, PASE-04): id de la sub a renovar.
@@ -511,14 +523,6 @@ export interface RenewSubscriptionInput {
    * el descuento por invitación. Default (undefined) = renovación de mes completo.
    */
   prorateToMonthEnd?: boolean;
-  /**
-   * Gestión de la deuda que deja un cobro parcial (solo roles de caja; el API
-   * responde 403 al resto). Viajan SOLO si el cobro es parcial y tienen valor.
-   * `promisedPaymentDate` es YYYY-MM-DD; `debtPaymentMethod` es con qué va a
-   * pagar el saldo (no el método del cobro de hoy).
-   */
-  promisedPaymentDate?: string;
-  debtPaymentMethod?: DebtPaymentMethod;
 }
 
 // ─── Plan Change / Proration Types ─────────────────────────────────────────

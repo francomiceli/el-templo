@@ -270,12 +270,20 @@ export interface SearchConsoleReport {
 // (194-20). Los montos vienen separados por moneda: nunca se suman ARS + EUR.
 
 export interface InvitationReportMonth {
-  /** 'YYYY-MM' (mes de cohorte, tz de la sede del invitador). */
+  /** 'YYYY-MM' (mes en que llegó cada invitado, con pase o sin pase). */
   month: string;
-  activated: number;
+  /** Personas invitadas, con pase o sin pase (una vez por persona). */
+  invited: number;
+  /** De `invited`, las que compraron un plan. */
   converted: number;
-  /** converted / activated (0 si no hubo), 4 decimales. */
+  /** converted / invited (0 si no hubo), 4 decimales. */
   conversionRate: number;
+  /** Pases de invitado activados en el mes. */
+  passes: number;
+  /** De `passes`, los convertidos. */
+  passesConverted: number;
+  /** passesConverted / passes (0 si no hubo), 4 decimales. */
+  passConversionRate: number;
 }
 
 export interface InvitationReportDiscount {
@@ -290,8 +298,8 @@ export interface InvitationReport {
   from: string;
   to: string;
   months: InvitationReportMonth[];
-  totals: { activated: number; converted: number; conversionRate: number };
-  /** Invitados distintos con invitación activa y membresía vigente hoy (no acotado al rango). */
+  totals: Omit<InvitationReportMonth, 'month'>;
+  /** Invitados distintos (con pase o sin pase) con membresía vigente hoy (no acotado al rango). */
   activeInvitees: number;
   discounts: InvitationReportDiscount[];
 }

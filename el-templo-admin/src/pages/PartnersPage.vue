@@ -276,6 +276,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: columna "Días de membresía" en Deudas, redeploy tras CI rojo por el orden de columnas del Excel en un test (paths-filter, 2026-12-11)
 // deploy: hotfix doble reserva + "Sin novedades" editable, redeploy tras CI rojo por el manifiesto de tenancy (paths-filter, 2026-12-07)
 // deploy: release 222 + 222.1 + enlace en lugar de Voy (1.10.0), redeploy tras CI rojo en master por la semana de Auckland en gifts-by-coach (paths-filter, 2026-12-06)
 // deploy: modo de pago en Deudas + nota de ejercicio, redeploy tras CI rojo por un test de tenancy (paths-filter, 2026-12-03)
