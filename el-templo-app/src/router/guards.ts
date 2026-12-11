@@ -34,8 +34,15 @@ export const publicRoutes = ['login', 'register', 'forgot-password']
  * no existe, así que listarlo acá no abre nada.
  * Fase 225.1 (plan 09): la pantalla de prueba de las piezas tampoco pide sesión y su ruta también
  * existe solo en desarrollo.
+ * Fase 226 (plan 16): la pantalla de prueba de las hazañas, igual (solo desarrollo, sin sesión).
  */
-export const authAgnosticRoutes = ['magic-link', 'invitacion', 'mi-2026-demo', 'compartir-demo']
+export const authAgnosticRoutes = [
+  'magic-link',
+  'invitacion',
+  'mi-2026-demo',
+  'compartir-demo',
+  'hazanas-demo',
+]
 
 /**
  * Fase 194 (D-06): "Activar invitación" requiere sesión (protegida como cualquier otra) pero NO la

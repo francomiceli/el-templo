@@ -192,6 +192,19 @@ const routes: RouteRecordRaw[] = [
       ]
     : []),
 
+  // Fase 226 (plan 16): la pantalla de prueba de las hazañas (barra, «Mis hazañas» y aviso), con datos
+  // de MENTIRA y SOLO desarrollo. Sin layout y sin sesión, igual que las de arriba. Vite reemplaza
+  // `import.meta.env.DEV` por `false` en el build de producción: ni la ruta ni la página existen.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/hazanas-demo',
+          name: 'hazanas-demo',
+          component: () => import('pages/HazanasDemoPage.vue'),
+        },
+      ]
+    : []),
+
   // Catch-all
   {
     path: '/:catchAll(.*)*',
