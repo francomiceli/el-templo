@@ -56,11 +56,15 @@
   .card .st .r span { white-space: nowrap; }
   .card .st .r i { font-style: normal; color: var(--tan); margin: 0 1px; }
 
-  .card .ex { display: flex; gap: 14px; }
-  .card .ex.n4 { justify-content: space-between; gap: 4px; }
-  .card .ex .pre { font: 800 7px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
-  .card .ex .v { font: 900 31px/1 'Montserrat', sans-serif; letter-spacing: -.01em; margin-top: 1px; }
-  .card .ex .e { font: 800 8px/1.2 'Montserrat', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); margin-top: 3px; white-space: nowrap; }
+  .card .ex { position: relative; display: grid; grid-template-columns: 122px 122px; gap: 11px 12px; }
+  .card .ex .pre { font: 800 8px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+  .card .ex .v { font: 900 54px/.86 'Montserrat', sans-serif; letter-spacing: -.02em; margin-top: 2px; }
+  .card .ex .e { font: 800 9.5px/1.2 'Montserrat', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--acc); margin-top: 5px; white-space: nowrap; }
+  .card .ex .fig { top: auto; bottom: 0; }
+  /* semana y mes: las sesiones en un renglón, los ejercicios adelante */
+  .card.sm .numrow { display: flex; align-items: flex-end; gap: 9px; }
+  .card.sm .num { font-size: 44px; }
+  .card.sm .uni { margin: 0 0 2px; white-space: nowrap; }
 
   /* Franja del código (igual a la 225) */
   .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
@@ -109,10 +113,13 @@
   .pf .uni { color: var(--durazno); font-size: 11.5px; line-height: 1.3; margin: 0 0 1px; }
   .pf .st { border-top: 1.5px solid rgba(246, 241, 232, .6); margin-top: 10px; padding-top: 8px; }
   .pf .ex .pre, .pf .ex .e { color: var(--durazno); }
+  .pf .ex { grid-template-columns: 116px 116px; gap: 9px 12px; }
   .pf .ex .pre { font-size: 7px; }
-  .pf .ex .v { font-size: 31px; color: var(--crema); }
-  .pf .ex .e { font-size: 8px; }
-  .pf .fig { right: 0; top: auto; bottom: -10px; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
+  .pf .ex .v { font-size: 40px; color: var(--crema); }
+  .pf .ex .e { font-size: 9px; margin-top: 4px; }
+  .pf.sm .num { font-size: 28px; }
+  .pf.sm .uni { font-size: 11px; margin: 0 0 1px; }
+  .pf .fig { right: 0; top: auto; bottom: 0; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
   .pf .cod { top: 495px; background: none; padding-top: 0; }
   .pf .cod .main { font-size: 26px; }
   .pf .cod .main.nc { font-size: 19px; }
@@ -195,17 +202,17 @@ document.addEventListener('click', (e) => {
 
 /* ── Datos de ejemplo de cada pieza ── */
 const PIEZAS = {
-  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', ej: [['40', 'Dominadas'], ['4', 'Minutos de<br>vertical'], ['5', 'Minutos de<br>plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 224 },
-  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', ej: [['150', 'Dominadas'], ['15', 'Minutos de<br>vertical'], ['20', 'Minutos de<br>plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 224 },
+  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', ej: [['40', 'Dominadas'], ["4'", 'Vertical'], ["5'", 'Plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 214 },
+  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', ej: [['150', 'Dominadas'], ["15'", 'Vertical'], ["20'", 'Plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 214 },
   invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', ej: null, lit: null, top: 262 },
 }
 
 /* Ejercicios estimados (los de la 225): solo los que no dan 0 */
-function ejercicios(p) {
+function ejercicios(p, figura) {
   if (!p.ej) return ''
   const keep = { 4: [0, 1, 2, 3], 3: [0, 2, 3], 2: [0, 3], 0: [] }[S.ej]
   const cells = keep.map((i) => `<div class="c"><div class="pre">+ de</div><div class="v">${p.ej[i][0]}</div><div class="e">${p.ej[i][1]}</div></div>`).join('')
-  return cells ? `<div class="st ex n${keep.length}">${cells}</div>` : ''
+  return cells ? `<div class="st ex n${keep.length}">${cells}${figura || ''}</div>` : ''
 }
 
 /* Silueta real de la app (anatomia.json, frente), en tinta sobre crema */
@@ -365,28 +372,30 @@ function card(v, n, extra) {
   const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uni
   // En la C el logo va en crema sobre la foto; en A y B, en tinta sobre el fundido
   const y = v === 'C' ? p.top - 14 - 39 : p.top - 38
-  const figura = p.lit ? fig(128, p.lit) : ''
-  const rutas = ejercicios(p)
-  return `<div class="card v${v}${foto ? ' fot' : ''}">${top}
+  const sm = !!p.ej
+  const figura = p.lit ? fig(118, p.lit) : ''
+  const mt = !p.kick && v === 'C' ? 'margin-top:30px' : ''
+  const cuerpo = sm
+    ? `<div class="numrow" style="${mt}"><div class="num">${num}</div><div class="uni">${uni}</div></div>${ejercicios(p, figura)}`
+    : `<div class="numrow" style="${mt}"><div class="num">${num}</div></div><div class="uni">${uni}</div>`
+  return `<div class="card v${v}${foto ? ' fot' : ''}${sm ? ' sm' : ''}">${top}
     <div class="cu" style="top:${y}px">
       <img class="lk" src="${LOCKUP}" alt="El Templo">
       ${p.kick ? `<div class="kick" style="${v === 'C' ? 'margin-top:27px' : ''}">${p.kick}</div>` : ''}
-      <div class="numrow" style="${!p.kick && v === 'C' ? 'margin-top:30px' : ''}"><div class="num">${num}</div>${figura}</div>
-      <div class="uni">${uni}</div>
-      ${rutas}
+      ${cuerpo}
     </div>
     ${franja(p, cod, esInv)}${extra || ''}</div>`
 }
 function cardFoto(t, fi) {
   const p = PIEZAS[S.pieza], cod = S.cod === '1', esInv = S.pieza === 'invitacion', f = FOTOS[fi]
   const num = esInv && !cod ? '1' : p.num
-  const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uniF || p.uni
-  const figura = p.lit ? fig(78, p.lit, true) : ''
-  const rutas = ejercicios(p)
-  return `<div class="card pf t${t}">
+  const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uni
+  const figura = p.lit ? fig(98, p.lit, true) : ''
+  const rutas = ejercicios(p, figura)
+  return `<div class="card pf t${t}${p.ej ? ' sm' : ''}">
     <div class="ph" style="background-image:url(${f.src});background-position:${f.pos}"></div><div class="velo"></div><div class="fade"></div>
     <div class="info"><img class="lk" src="${LOCKUP}" alt="El Templo">${p.kick ? `<div class="kick">${p.kick}</div>` : ''}
-      <div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div>${figura}</div>
+      <div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div></div>
       ${rutas}</div>
     ${franja(p, cod, esInv)}</div>`
 }

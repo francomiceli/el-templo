@@ -108,3 +108,13 @@ Pedido de Franco: más protagonismo a los ejercicios y el centro de la pantalla 
 - **Con foto:** el número de sesiones baja de 80 a 58 px y lleva la unidad al lado, en dos renglones; los ejercicios suben de 24 a 31 px. El bloque ocupa unos 50 px menos de alto y arranca más abajo. El mapa de músculos se achica y queda a la derecha del renglón de sesiones.
 - **Sin foto:** sale el sobretítulo, la unidad dice «SESIONES ESTE MES» en un renglón y los ejercicios van a 31 px. El relieve gana unos 10 px.
 - **Invitación:** conserva «TE INVITO A EL TEMPLO» (es el mensaje de la pieza); con foto toma el mismo armado de número con la unidad al lado.
+
+## Ronda 5 (2026-12-10): ejercicios en 2 x 2 y minutos como 5'
+
+Pedido de Franco, aplicado (el sketch abre así):
+
+- Los minutos se escriben **5'** y el rótulo queda en una palabra: «VERTICAL», «PLANCHA» (ya no «minutos de…»).
+- Los ejercicios van en **grilla de 2 x 2** (dominadas y vertical arriba, plancha y sentadillas abajo), no los cuatro en fila.
+- Los números de los ejercicios **pesan más que las sesiones**: con foto, ejercicios a 40 px y sesiones a 28 en un renglón («14 SESIONES ESTE MES»); sin foto, ejercicios a 54 y sesiones a 44. Esto anula el supuesto de la ronda 3 de la fila de cuatro.
+- El mapa de músculos pasa a la derecha de la grilla.
+- Con tres ejercicios quedan dos arriba y uno abajo; con dos, un solo renglón. Sin ninguno, la pieza se queda solo con las sesiones (y sin el mapa de músculos): falta decidir si en ese caso las sesiones vuelven a ir grandes.
