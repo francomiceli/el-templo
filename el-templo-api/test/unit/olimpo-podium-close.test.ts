@@ -286,7 +286,7 @@ describe("runOlimpoPodiumClose: cierre de cada período", () => {
       readMark: vi.fn(async (_db, _ctx, k: string) => marks[k] ?? null),
       insertRows: vi.fn(async (_db, _ctx, input) => {
         if (failing && input.kind === "week") throw new Error("se cayó");
-        inserted.push(...input.rows.map((r) => r.userId));
+        inserted.push(...input.rows.map((r: { userId: number }) => r.userId));
       }),
       advanceMark: vi.fn(async (_db, _ctx, k: string, start: string) => {
         marks[k] = start;
