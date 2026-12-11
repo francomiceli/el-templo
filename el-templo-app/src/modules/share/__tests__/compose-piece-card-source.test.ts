@@ -16,6 +16,7 @@ function stripComments(code: string): string {
 }
 
 const COMPOSE = stripComments(read('../compose-piece-card.ts'))
+const BASE = stripComments(read('../../../utils/canvas-compose.ts'))
 
 describe('compose-piece-card.ts', () => {
   it('no importa red, stores, servicios, el generador viejo ni la anatomía', () => {
@@ -38,6 +39,15 @@ describe('compose-piece-card.ts', () => {
     expect(COMPOSE).not.toMatch(/localStorage|sessionStorage|Preferences/)
     expect(COMPOSE).not.toMatch(/http:\/\//)
     expect(COMPOSE).not.toMatch(/https:\/\//)
+  })
+
+  it('no importa ningún store ni lee el nombre del alumno', () => {
+    expect(COMPOSE).not.toMatch(/useUserStore|defineStore|pinia/)
+    expect(COMPOSE).not.toMatch(/firstName|lastName|fullName/)
+  })
+
+  it('no mide el DOM visible', () => {
+    expect(COMPOSE).not.toMatch(/getBoundingClientRect|offsetWidth|offsetHeight|getComputedStyle/)
   })
 
   it('no usa console ni dibuja marcado', () => {
@@ -88,5 +98,11 @@ describe('compose-piece-card.ts', () => {
     expect(COMPOSE).toMatch(/layoutPieceCard\(/)
     expect(COMPOSE).toMatch(/CARD_JPEG_QUALITY/)
     expect(COMPOSE).toMatch(/drawCover\(/)
+  })
+})
+
+describe('canvas-compose.ts', () => {
+  it('no hace pedidos de red por su cuenta', () => {
+    expect(BASE).not.toMatch(/\bfetch\(|axios|XMLHttpRequest/)
   })
 })

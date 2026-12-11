@@ -478,3 +478,24 @@ describe('composePieceCard: cuando algo no carga', () => {
     }
   })
 })
+
+// ─── la foto no sale del teléfono ────────────────────────────────────────────
+
+describe('composePieceCard: la foto no sale del teléfono', () => {
+  it('no hace ningún pedido de red, con foto ni sin foto', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    vi.stubGlobal('XMLHttpRequest', fetchSpy)
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('no dibuja direcciones web ni código QR en ningún texto', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    await composePieceCard(INVITATION, COMPACT_INVITE, { photo: null, relief: 'barra' })
+    for (const canvas of env.canvases) {
+      for (const drawn of textsOf(canvas)) expect(drawn).not.toMatch(/https?:|www\.|\.com|\.ar/i)
+    }
+  })
+})
