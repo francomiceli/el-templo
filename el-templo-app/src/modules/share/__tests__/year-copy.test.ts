@@ -248,13 +248,13 @@ describe('tarjeta 4 · Lo que entrené (D-31)', () => {
       { prefix: '+ de', value: '200', label: 'dominadas' },
       { prefix: '+ de', value: '10', label: 'minutos de vertical' },
       { prefix: '+ de', value: '10', label: 'minutos de plancha' },
-      { prefix: '+ de', value: '1000', label: 'sentadillas' },
+      { prefix: '+ de', value: '1000', label: 'squats' },
     ])
   })
 
   it('dos líneas dan dos filas', () => {
     const s = spec({ ...MEDIO.c4, lines: MEDIO.c4.lines.slice(2) })
-    expect(s.list?.map((r) => r.label)).toEqual(['minutos de plancha', 'sentadillas'])
+    expect(s.list?.map((r) => r.label)).toEqual(['minutos de plancha', 'squats'])
   })
 
   it('una línea con la unidad que no corresponde o un monto en 0 se saltea', () => {
@@ -266,7 +266,7 @@ describe('tarjeta 4 · Lo que entrené (D-31)', () => {
         { family: 'squats', unit: 'reps', atLeast: 300 },
       ],
     })
-    expect(s.list).toEqual([{ prefix: '+ de', value: '300', label: 'sentadillas' }])
+    expect(s.list).toEqual([{ prefix: '+ de', value: '300', label: 'squats' }])
   })
 
   it('una familia desconocida se saltea y sin filas no hay tarjeta', () => {

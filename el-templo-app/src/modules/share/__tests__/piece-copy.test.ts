@@ -79,7 +79,7 @@ describe('el orden y las palabras de los ejercicios (D-12)', () => {
     expect(PERIOD_EXERCISE_COPY.pullUps).toMatchObject({ small: '', label: 'DOMINADAS' })
     expect(PERIOD_EXERCISE_COPY.vertical).toMatchObject({ small: 'MIN', label: 'VERTICAL' })
     expect(PERIOD_EXERCISE_COPY.plank).toMatchObject({ small: 'MIN', label: 'PLANCHA' })
-    expect(PERIOD_EXERCISE_COPY.squats).toMatchObject({ small: '', label: 'SENTADILLAS' })
+    expect(PERIOD_EXERCISE_COPY.squats).toMatchObject({ small: '', label: 'SQUATS' })
   })
 
   it('la unidad de cada familia es la de year-copy: «MIN» va donde las unidades son minutos', () => {
@@ -109,7 +109,7 @@ describe('el orden y las palabras de los ejercicios (D-12)', () => {
     expect(cells).toEqual([
       { family: 'pullUps', prefix: '+ DE', value: '15', small: '', label: 'DOMINADAS' },
       { family: 'plank', prefix: '+ DE', value: '1', small: 'MIN', label: 'PLANCHA' },
-      { family: 'squats', prefix: '+ DE', value: '75', small: '', label: 'SENTADILLAS' },
+      { family: 'squats', prefix: '+ DE', value: '75', small: '', label: 'SQUATS' },
     ])
   })
 
@@ -135,7 +135,7 @@ describe('cantidad de ejercicios (D-13)', () => {
   it('con una sola línea hay una sola celda', () => {
     const cells = period(periodCard('week', 2, [lineOf('squats', 40)])).cells
     expect(cells).toHaveLength(1)
-    expect(cells[0]).toMatchObject({ family: 'squats', value: '40', label: 'SENTADILLAS' })
+    expect(cells[0]).toMatchObject({ family: 'squats', value: '40', label: 'SQUATS' })
   })
 })
 

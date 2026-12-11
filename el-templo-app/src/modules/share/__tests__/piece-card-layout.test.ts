@@ -190,7 +190,7 @@ describe('semana con cuatro ejercicios, sin foto (D-01, D-10 a D-12)', () => {
       'DOMINADAS',
       'VERTICAL',
       'PLANCHA',
-      'SENTADILLAS',
+      'SQUATS',
     ])
     expect(cells.map((c) => c.value.text)).toEqual(['75', '2', '3', '300'])
   })

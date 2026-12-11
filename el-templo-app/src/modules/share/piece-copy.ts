@@ -49,7 +49,7 @@ export const PERIOD_EXERCISE_COPY: Record<
   pullUps: { prefix: PREFIX, small: '', label: 'DOMINADAS' },
   vertical: { prefix: PREFIX, small: 'MIN', label: 'VERTICAL' },
   plank: { prefix: PREFIX, small: 'MIN', label: 'PLANCHA' },
-  squats: { prefix: PREFIX, small: '', label: 'SENTADILLAS' },
+  squats: { prefix: PREFIX, small: '', label: 'SQUATS' },
 }
 
 /** Una celda de la fila de ejercicios: prefijo, número, «MIN» chico (o vacío) y rótulo. */

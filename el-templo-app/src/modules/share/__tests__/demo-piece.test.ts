@@ -343,7 +343,7 @@ describe('de punta a punta por el camino real (buildPieceSpec y pieceCardOf)', (
     expect(card.cells.map((cell) => [cell.prefix, cell.value, cell.small, cell.label])).toEqual([
       ['+ DE', '15', '', 'DOMINADAS'],
       ['+ DE', '1', 'MIN', 'PLANCHA'],
-      ['+ DE', '75', '', 'SENTADILLAS'],
+      ['+ DE', '75', '', 'SQUATS'],
     ])
   })
 
@@ -355,7 +355,7 @@ describe('de punta a punta por el camino real (buildPieceSpec y pieceCardOf)', (
       ['+ DE', '75', '', 'DOMINADAS'],
       ['+ DE', '2', 'MIN', 'VERTICAL'],
       ['+ DE', '3', 'MIN', 'PLANCHA'],
-      ['+ DE', '300', '', 'SENTADILLAS'],
+      ['+ DE', '300', '', 'SQUATS'],
     ])
   })
 

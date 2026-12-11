@@ -512,7 +512,7 @@ describe('composeYearCard: la grilla de ejercicios y el porcentaje (plan 18, D-3
     expect(calls.filter((t) => t.text === '5000')).toHaveLength(2)
     expect(calls.filter((t) => t.text === '120')).toHaveLength(2)
     const drawn = calls.map((t) => t.text).join(' ')
-    for (const word of ['DOMINADAS', 'MINUTOS', 'VERTICAL', 'PLANCHA', 'SENTADILLAS']) {
+    for (const word of ['DOMINADAS', 'MINUTOS', 'VERTICAL', 'PLANCHA', 'SQUATS']) {
       expect(drawn).toContain(word)
     }
     // Todo con línea base alfabética y dentro de la zona segura.

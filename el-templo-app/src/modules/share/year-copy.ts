@@ -56,7 +56,7 @@ export const EXERCISE_LABELS: Record<
   pullUps: { label: 'dominadas', unit: 'reps' },
   vertical: { label: 'minutos de vertical', unit: 'minutes' },
   plank: { label: 'minutos de plancha', unit: 'minutes' },
-  squats: { label: 'sentadillas', unit: 'reps' },
+  squats: { label: 'squats', unit: 'reps' },
 }
 
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
