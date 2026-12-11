@@ -57,10 +57,10 @@
   .card .st .r i { font-style: normal; color: var(--tan); margin: 0 1px; }
 
   .card .ex { display: flex; gap: 14px; }
-  .card .ex.n4 { justify-content: space-between; gap: 6px; }
+  .card .ex.n4 { justify-content: space-between; gap: 4px; }
   .card .ex .pre { font: 800 7px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
-  .card .ex .v { font: 900 26px/1 'Montserrat', sans-serif; letter-spacing: -.01em; margin-top: 1px; }
-  .card .ex .e { font: 800 7.8px/1.2 'Montserrat', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); margin-top: 3px; white-space: nowrap; }
+  .card .ex .v { font: 900 31px/1 'Montserrat', sans-serif; letter-spacing: -.01em; margin-top: 1px; }
+  .card .ex .e { font: 800 8px/1.2 'Montserrat', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); margin-top: 3px; white-space: nowrap; }
 
   /* Franja del código (igual a la 225) */
   .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
@@ -101,17 +101,17 @@
   .pf .velo { position: absolute; inset: 0; }
   .pf .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 244px;
     background: linear-gradient(180deg, rgba(46, 42, 38, 0) 0, rgba(46, 42, 38, .55) 26%, rgba(46, 42, 38, .93) 44%, #2e2a26 58%); }
-  .pf .lk { width: 88px; height: 20px; margin-bottom: 9px; filter: brightness(0) invert(.96) sepia(.1) drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
+  .pf .lk { width: 88px; height: 20px; margin-bottom: 10px; filter: brightness(0) invert(.96) sepia(.1) drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
   .pf .info { position: absolute; left: 24px; right: 24px; bottom: 156px; }
-  .pf .kick { color: var(--durazno); font-size: 9.5px; margin-top: 0; }
-  .pf .numrow { margin-top: 9px; }
-  .pf .num { font-size: 80px; color: var(--crema); }
-  .pf .uni { color: var(--durazno); font-size: 11.5px; margin-top: 9px; }
+  .pf .kick { color: var(--durazno); font-size: 9.5px; margin: 0 0 9px; }
+  .pf .numrow { margin-top: 0; display: flex; align-items: flex-end; gap: 10px; }
+  .pf .num { font-size: 58px; color: var(--crema); }
+  .pf .uni { color: var(--durazno); font-size: 11.5px; line-height: 1.3; margin: 0 0 1px; }
   .pf .st { border-top: 1.5px solid rgba(246, 241, 232, .6); margin-top: 10px; padding-top: 8px; }
   .pf .ex .pre, .pf .ex .e { color: var(--durazno); }
-  .pf .ex .pre { font-size: 6.6px; }
-  .pf .ex .v { font-size: 24px; color: var(--crema); }
-  .pf .ex .e { font-size: 7.5px; }
+  .pf .ex .pre { font-size: 7px; }
+  .pf .ex .v { font-size: 31px; color: var(--crema); }
+  .pf .ex .e { font-size: 8px; }
   .pf .fig { right: 0; top: auto; bottom: -10px; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
   .pf .cod { top: 495px; background: none; padding-top: 0; }
   .pf .cod .main { font-size: 26px; }
@@ -195,8 +195,8 @@ document.addEventListener('click', (e) => {
 
 /* ── Datos de ejemplo de cada pieza ── */
 const PIEZAS = {
-  semana: { kick: 'Mi semana de entrenamiento', num: '4', uni: 'Sesiones', ej: [['40', 'Dominadas'], ['4', 'Minutos de<br>vertical'], ['5', 'Minutos de<br>plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 214 },
-  mes: { kick: 'Mi mes de entrenamiento', num: '14', uni: 'Sesiones', ej: [['150', 'Dominadas'], ['15', 'Minutos de<br>vertical'], ['20', 'Minutos de<br>plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 214 },
+  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', ej: [['40', 'Dominadas'], ['4', 'Minutos de<br>vertical'], ['5', 'Minutos de<br>plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 224 },
+  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', ej: [['150', 'Dominadas'], ['15', 'Minutos de<br>vertical'], ['20', 'Minutos de<br>plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 224 },
   invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', ej: null, lit: null, top: 262 },
 }
 
@@ -370,8 +370,8 @@ function card(v, n, extra) {
   return `<div class="card v${v}${foto ? ' fot' : ''}">${top}
     <div class="cu" style="top:${y}px">
       <img class="lk" src="${LOCKUP}" alt="El Templo">
-      <div class="kick" style="${v === 'C' ? 'margin-top:27px' : ''}">${p.kick}</div>
-      <div class="numrow"><div class="num">${num}</div>${figura}</div>
+      ${p.kick ? `<div class="kick" style="${v === 'C' ? 'margin-top:27px' : ''}">${p.kick}</div>` : ''}
+      <div class="numrow" style="${!p.kick && v === 'C' ? 'margin-top:30px' : ''}"><div class="num">${num}</div>${figura}</div>
       <div class="uni">${uni}</div>
       ${rutas}
     </div>
@@ -380,15 +380,13 @@ function card(v, n, extra) {
 function cardFoto(t, fi) {
   const p = PIEZAS[S.pieza], cod = S.cod === '1', esInv = S.pieza === 'invitacion', f = FOTOS[fi]
   const num = esInv && !cod ? '1' : p.num
-  const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uni
-  const figura = p.lit ? fig(104, p.lit, true) : ''
+  const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uniF || p.uni
+  const figura = p.lit ? fig(78, p.lit, true) : ''
   const rutas = ejercicios(p)
   return `<div class="card pf t${t}">
     <div class="ph" style="background-image:url(${f.src});background-position:${f.pos}"></div><div class="velo"></div><div class="fade"></div>
-    <div class="info"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="kick">${p.kick}</div>
-      <div class="numrow"><div class="num">${num}</div></div>
-      <div class="uni">${uni}</div>
-      <div style="position:relative">${figura}</div>
+    <div class="info"><img class="lk" src="${LOCKUP}" alt="El Templo">${p.kick ? `<div class="kick">${p.kick}</div>` : ''}
+      <div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div>${figura}</div>
       ${rutas}</div>
     ${franja(p, cod, esInv)}</div>`
 }

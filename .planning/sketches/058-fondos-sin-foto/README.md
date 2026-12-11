@@ -100,3 +100,11 @@ Decisiones de Claude dentro de esos cambios, sin confirmar:
 - Los números de ejemplo (40 dominadas en la semana, 150 en el mes) son inventados: la escala y los mínimos para semana y mes hay que definirlos; la 225 solo los tiene para el año.
 
 Lo que esto suma al trabajo: la semana y el mes necesitan que el servidor calcule los ejercicios para esa ventana (hoy solo existe para el año, `year-exercises.ts`).
+
+## Ronda 4 (2026-12-10): los ejercicios adelante
+
+Pedido de Franco: más protagonismo a los ejercicios y el centro de la pantalla más vacío; sale la línea «MI SEMANA / MI MES DE ENTRENAMIENTO» y la unidad pasa a decir «SESIONES ESTA SEMANA» / «SESIONES ESTE MES». Aplicado (el sketch abre así):
+
+- **Con foto:** el número de sesiones baja de 80 a 58 px y lleva la unidad al lado, en dos renglones; los ejercicios suben de 24 a 31 px. El bloque ocupa unos 50 px menos de alto y arranca más abajo. El mapa de músculos se achica y queda a la derecha del renglón de sesiones.
+- **Sin foto:** sale el sobretítulo, la unidad dice «SESIONES ESTE MES» en un renglón y los ejercicios van a 31 px. El relieve gana unos 10 px.
+- **Invitación:** conserva «TE INVITO A EL TEMPLO» (es el mensaje de la pieza); con foto toma el mismo armado de número con la unidad al lado.
