@@ -32,7 +32,7 @@ describe('buildInvitePiece', () => {
     const piece = buildInvitePiece('Franco', 3)
     expect(piece.key).toEqual({ kind: 'invite', ref: 0 })
     expect(piece.content.kicker).toBe('TE INVITO A EL TEMPLO')
-    expect(piece.content.hero).toEqual({ value: '3', unit: 'sesiones\ngratis\nde prueba' })
+    expect(piece.content.hero).toEqual({ value: '3', unit: 'sesiones gratis\nde prueba' })
     expect(piece.content.routes).toEqual([])
     expect(piece.compact).toBe(true)
   })
@@ -53,7 +53,7 @@ describe('buildInvitePiece', () => {
 
   it('con una sola sesión usa el singular', () => {
     const piece = buildInvitePiece(null, 1)
-    expect(piece.content.hero).toEqual({ value: '1', unit: 'sesión\ngratis\nde prueba' })
+    expect(piece.content.hero).toEqual({ value: '1', unit: 'sesión gratis\nde prueba' })
   })
 
   it('el nombre no aparece en nada de lo que se dibuja (T-223-58)', () => {

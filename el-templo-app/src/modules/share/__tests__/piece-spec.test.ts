@@ -63,14 +63,14 @@ describe('buildPieceSpec', () => {
       key: { kind: 'invite', ref: 0 },
       content: {
         kicker: 'TE INVITO A EL TEMPLO',
-        hero: { value: '3', unit: 'sesiones\ngratis\nde prueba' },
+        hero: { value: '3', unit: 'sesiones gratis\nde prueba' },
         routes: [],
         messageLead: 'Mirá',
       },
       compact: true,
     })
     const spec = buildPieceSpec(invitation, context(), false)
-    expect(spec.content.hero).toEqual({ value: '1', unit: 'sesión\ngratis\nde prueba' })
+    expect(spec.content.hero).toEqual({ value: '1', unit: 'sesión gratis\nde prueba' })
     expect(spec.content.kicker).toBe('TE INVITO A EL TEMPLO')
   })
 
@@ -79,14 +79,14 @@ describe('buildPieceSpec', () => {
       key: { kind: 'invite', ref: 0 },
       content: {
         kicker: 'TE INVITO A EL TEMPLO',
-        hero: { value: '3', unit: 'sesiones\ngratis\nde prueba' },
+        hero: { value: '3', unit: 'sesiones gratis\nde prueba' },
         routes: [],
         messageLead: 'Mirá',
       },
       compact: true,
     })
     const spec = buildPieceSpec(invitation, context(), true)
-    expect(spec.content.hero).toEqual({ value: '3', unit: 'sesiones\ngratis\nde prueba' })
+    expect(spec.content.hero).toEqual({ value: '3', unit: 'sesiones gratis\nde prueba' })
   })
 
   it('otras piezas con el código oculto no tocan su número grande', () => {

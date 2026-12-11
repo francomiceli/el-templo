@@ -6,10 +6,14 @@ import {
   PERIOD_EXERCISE_ORDER,
   PERIOD_TITLES,
   periodCard,
+  pieceCardOf,
   plainCard,
   sessionsUnit,
 } from '../piece-copy'
-import type { PeriodCard } from '../piece-copy'
+import type { PeriodCard, PlainCard } from '../piece-copy'
+import { buildInvitePiece } from '../build-invite-piece'
+import { buildPieceSpec } from '../piece-spec'
+import type { PieceKind, PieceSpec, ShareContext } from '../types'
 import { EXERCISE_LABELS, EXERCISE_PREFIX } from '../year-copy'
 import type { ExerciseFamily, ExerciseLine } from '../year-types'
 
@@ -214,6 +218,116 @@ describe('plainCard: la invitación', () => {
   it('una unidad vacía no deja renglones', () => {
     expect(plainCard('a', { value: '3', unit: '' }).hero.unitLines).toEqual([])
     expect(plainCard('a', { value: '3', unit: ' \n ' }).hero.unitLines).toEqual([])
+  })
+})
+
+function specOf(kind: PieceKind, heroValue: string, exercises?: ExerciseLine[]): PieceSpec {
+  return {
+    key: { kind, ref: 1 },
+    content: {
+      kicker: 'KICKER',
+      hero: { value: heroValue, unit: 'cosas' },
+      routes: [],
+      messageLead: 'Mirá',
+      ...(exercises === undefined ? {} : { exercises }),
+    },
+    invite: { code: 'AB-7K2Q', handle: 'eltemplomdp', accesses: 3, compact: false },
+    auraOffer: null,
+  }
+}
+
+const SHARE_CONTEXT: ShareContext = {
+  eligible: true,
+  code: 'FRAN-7K2Q',
+  shareUrl: 'https://example.test/invitacion/FRAN-7K2Q',
+  instagramHandle: 'eltemplomdp',
+  accessesPerInvitation: 3,
+  auraOffer: null,
+}
+
+function plain(card: ReturnType<typeof pieceCardOf>): PlainCard {
+  expect(card.kind).toBe('plain')
+  return card as PlainCard
+}
+
+describe('pieceCardOf: de la pieza del contrato a la tarjeta (plan 06)', () => {
+  it('una semana con 4 sesiones y ejercicios es una tarjeta de período con tres celdas en orden', () => {
+    const lines = [lineOf('squats', 75), lineOf('pullUps', 15), lineOf('plank', 1)]
+    const card = period(pieceCardOf(specOf('week', '4', lines)))
+    expect(card.title).toBe('MI SEMANA')
+    expect(card.hero).toEqual({ value: '4', unit: 'SESIONES' })
+    expect(card.cells.map((c) => c.family)).toEqual(['pullUps', 'plank', 'squats'])
+  })
+
+  it('un mes con 1 sesión y sin el campo exercises: «MI MES», «SESIÓN» y sin celdas', () => {
+    const card = period(pieceCardOf(specOf('month', '1')))
+    expect(card.title).toBe('MI MES')
+    expect(card.hero).toEqual({ value: '1', unit: 'SESIÓN' })
+    expect(card.cells).toEqual([])
+  })
+
+  it('una semana con exercises vacío no tiene celdas', () => {
+    expect(period(pieceCardOf(specOf('week', '4', []))).cells).toEqual([])
+  })
+
+  it('un mes con las cuatro familias las muestra todas', () => {
+    expect(period(pieceCardOf(specOf('month', '12', FOUR))).cells).toHaveLength(4)
+  })
+
+  it('sesiones que no son un entero en dígitos caen a la tarjeta simple, sin inventar un número', () => {
+    for (const value of ['muchas', '', '-3', '3.5', '1e3', ' 4', '4 ', '٣']) {
+      const card = plain(pieceCardOf(specOf('week', value, FOUR)))
+      expect(card.kicker, value).toBe('KICKER')
+      expect(card.hero.value, value).toBe(value)
+    }
+  })
+
+  it('0 sesiones es un número válido y se escribe', () => {
+    const card = period(pieceCardOf(specOf('month', '0')))
+    expect(card.hero).toEqual({ value: '0', unit: 'SESIONES' })
+  })
+
+  it('la invitación es una tarjeta simple con el kicker y la unidad en dos renglones, aunque traiga exercises', () => {
+    const spec = specOf('invite', '3', FOUR)
+    spec.content.kicker = 'TE INVITO A EL TEMPLO'
+    spec.content.hero.unit = 'sesiones gratis\nde prueba'
+    const card = plain(pieceCardOf(spec))
+    expect(card.kicker).toBe('TE INVITO A EL TEMPLO')
+    expect(card.hero).toEqual({ value: '3', unitLines: ['SESIONES GRATIS', 'DE PRUEBA'] })
+  })
+
+  it('un logro es una tarjeta simple, también con dígitos en el número', () => {
+    expect(plain(pieceCardOf(specOf('achievement', '7', FOUR))).hero.value).toBe('7')
+  })
+
+  it('el año no es de período', () => {
+    expect(plain(pieceCardOf(specOf('year', '2026'))).hero.value).toBe('2026')
+  })
+
+  it('no modifica el spec que recibe', () => {
+    const spec = specOf('week', '4', FOUR)
+    const before = JSON.stringify(spec)
+    pieceCardOf(spec)
+    expect(JSON.stringify(spec)).toBe(before)
+  })
+
+  it('las líneas inválidas del contrato no rompen la pieza', () => {
+    const bad: ExerciseLine = { family: 'pullUps', unit: 'minutes', atLeast: 10 }
+    const card = period(pieceCardOf(specOf('week', '2', [bad, lineOf('squats', 40)])))
+    expect(card.cells.map((c) => c.family)).toEqual(['squats'])
+  })
+
+  it('de punta a punta, la invitación con código: «3» y dos renglones', () => {
+    const spec = buildPieceSpec(buildInvitePiece('Franco', 3), SHARE_CONTEXT, true)
+    const card = plain(pieceCardOf(spec))
+    expect(card.kicker).toBe('TE INVITO A EL TEMPLO')
+    expect(card.hero).toEqual({ value: '3', unitLines: ['SESIONES GRATIS', 'DE PRUEBA'] })
+  })
+
+  it('de punta a punta, la invitación sin código: «1» y «SESIÓN GRATIS / DE PRUEBA»', () => {
+    const spec = buildPieceSpec(buildInvitePiece('Franco', 3), SHARE_CONTEXT, false)
+    const card = plain(pieceCardOf(spec))
+    expect(card.hero).toEqual({ value: '1', unitLines: ['SESIÓN GRATIS', 'DE PRUEBA'] })
   })
 })
 
