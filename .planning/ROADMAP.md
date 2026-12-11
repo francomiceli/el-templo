@@ -1787,6 +1787,26 @@ Plans:
 
 **Plans:** 12 planes (225-01 a 225-12), secuenciales, planificados el 2026-12-10. Sin ejecutar.
 
+### Phase 225.1: Las piezas al formato del resumen (INSERTED)
+
+Sumada el 2026-12-10 al cerrar el sketch 058 (`.planning/sketches/058-fondos-sin-foto/`). Va antes de la 226 para que los logros y la 227 hereden el formato.
+
+**Goal**: Las piezas de la fase 223 se ven como las tarjetas del resumen del año: la invitación queda rediseñada y funcionando, el diseño de «Mi semana» y «Mi mes» queda construido, y el servidor calcula los ejercicios de una semana o de un mes reutilizando el cálculo del año
+**Depends on**: 223, 225
+**Requirements**: D-01 a D-22 de `225.1-CONTEXT.md`
+**Success Criteria**:
+
+1. Sin foto, la pieza de invitación es crema con relieve y franja oscura, y el alumno elige entre tres relieves (las anillas, la barra, el atleta) en la pantalla «Compartir»
+2. Con foto, la foto del alumno ocupa toda la pieza, los datos se leen sobre una foto clara y sobre una oscura, y el código va sobre un fundido oscuro
+3. La pieza de semana y de mes muestra logo y título, las sesiones como dato grande y la fila de ejercicios que llegan al mínimo; si ninguno llega, solo las sesiones. Se ve en la pantalla de prueba de desarrollo
+4. Ninguna pieza dibuja el mapa de músculos ni las rutas, y el código que los dibujaba ya no existe
+5. El servidor devuelve los ejercicios de una ventana de fechas (semana o mes) con la escala fina (desde 10 repeticiones o 1 minuto), usando la misma función que el resumen del año, que no cambia ningún número
+6. Las tarjetas del resumen del año se ven igual que antes de la fase
+
+No entra (queda en la 227): registrar `week` y `month` como piezas, la ruta que entrega sus datos a la app, el aviso a pantalla completa, la tarjeta en Ágora y el Aura por compartirlas.
+
+**Plans:** sin planificar
+
 ### Phase 226: Logros para compartir en cualquier momento
 
 **Goal**: Además del resumen del año, el alumno puede compartir sus logros cuando quiera, desde un lugar propio en la app
