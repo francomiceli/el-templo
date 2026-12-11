@@ -66,8 +66,8 @@ export interface UserProfile {
   barChallengeCompleted: boolean | null
   barChallengeSeconds: number | null
   barChallengeAttemptedAt: string | null
-  // Fecha de alta (users.created_at, ISO) — gatea el sello de veterano (1+ año).
-  // Opcional: un API viejo sin el campo simplemente oculta el sello.
+  // Fecha de alta (users.created_at, ISO) — la usa la guía para saber si es
+  // alumno nuevo. Opcional: un API viejo sin el campo lo trata como veterano.
   memberSince?: string
   // Dirección del socio (calle y altura). `null` = todavía no la cargó;
   // `undefined` = API vieja sin el campo (la app NO pide la dirección).
