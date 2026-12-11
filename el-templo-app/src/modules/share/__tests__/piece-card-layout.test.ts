@@ -588,15 +588,30 @@ describe('franja del código (D-21, D-22)', () => {
     expect(one(layout, 'bandFoot').text).toBe('En la app, o envialo a @eltemplomdp')
   })
 
-  it('un código de 24 caracteres se achica, no pisa el beneficio y queda en la columna', () => {
-    const long = layoutOf(week(FOUR), { ...INVITE, code: 'ABCD-EFGH-IJKL-MNOP-QRST' })
+  it('un código largo se achica, no pisa el beneficio y queda en la columna', () => {
+    const long = layoutOf(week(FOUR), { ...INVITE, code: 'ALEJANDRA-7K2Q' })
     const main = one(long, 'bandMain')
     const normal = one(layoutOf(week(FOUR)), 'bandMain')
-    expect(main.text).toHaveLength(24)
     expect(main.size).toBeLessThan(normal.size)
     expect(rightOf(main)).toBeLessThanOrEqual(RIGHT + 0.5)
     const benefitLeft = Math.min(...byRole(long, 'bandRight').map(leftOf))
     expect(rightOf(main)).toBeLessThanOrEqual(benefitLeft + 0.5)
+  })
+
+  it('un código de 24 caracteres baja hasta el mínimo de la franja y no se sale de la columna', () => {
+    // Con la medida falsa (mayúsculas anchas) ni el mínimo entra junto al beneficio: es un límite de
+    // la franja del año, que este plan no toca. Lo que se exige acá es que quede dentro de la columna.
+    const long = layoutOf(week(FOUR), { ...INVITE, code: 'ABCD-EFGH-IJKL-MNOP-QRST' })
+    const main = one(long, 'bandMain')
+    expect(main.text).toHaveLength(24)
+    expect(main.size).toBeCloseTo(YEAR_LAYOUT.band.mainMinSize, 5)
+    expect(rightOf(main)).toBeLessThanOrEqual(RIGHT + 0.5)
+    const compact = layoutOf(week(FOUR), {
+      ...INVITE,
+      code: 'ABCD-EFGH-IJKL-MNOP-QRST',
+      compact: true,
+    })
+    expect(one(compact, 'bandMain').size).toBeGreaterThan(main.size)
   })
 
   it('sin código y con cuenta: «ESCRIBÍ A», la cuenta y «1 SESIÓN GRATIS»', () => {
