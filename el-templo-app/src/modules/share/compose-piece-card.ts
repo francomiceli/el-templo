@@ -37,11 +37,14 @@ import type { CardResources } from './compose-year-card'
 import { layoutPieceCard, pieceCardFontSpecs } from './piece-card-layout'
 import type {
   PieceGradientElement,
+  PieceLogoElement,
   PiecePhotoElement,
   PieceRelief,
   PieceSurface,
+  PieceTextElement,
 } from './piece-card-layout'
 import type { PieceCard } from './piece-copy'
+import type { Measure } from './text-wrap'
 import type { PieceInvite } from './types'
 import { YEAR_LAYOUT } from './year-layout'
 
@@ -93,6 +96,58 @@ function drawGradient(ctx: CanvasRenderingContext2D, el: PieceGradientElement): 
   ctx.fillRect(el.x, el.y, el.width, el.height)
 }
 
+/** Un texto del layout: con foto, dos pasadas (sombra ancha y fina) y el texto nítido arriba. */
+function drawPieceText(
+  ctx: CanvasRenderingContext2D,
+  measure: Measure,
+  el: PieceTextElement,
+): void {
+  if (!el.shadow) {
+    drawText(ctx, measure, el)
+    return
+  }
+  for (const shadow of PIECE_SHADOW.text) {
+    // `save`/`restore` acotan la sombra: lo que se dibuje después no la hereda.
+    ctx.save()
+    try {
+      ctx.shadowColor = shadow.color
+      ctx.shadowBlur = shadow.blur
+      ctx.shadowOffsetY = shadow.offsetY
+      drawText(ctx, measure, el)
+    } finally {
+      ctx.restore()
+    }
+  }
+}
+
+/** El relieve o el logo que no cargan no tiran la pieza: se avisa (sin datos del alumno) y sigue. */
+function warnMissing(what: string, err: unknown): void {
+  logger.warn(`${what} no cargó, la pieza sigue sin él`, {
+    error: err instanceof Error ? err.message : String(err),
+  })
+}
+
+/** Logo teñido, con su sombra si el layout la pide (con foto). */
+async function drawPieceLogo(
+  ctx: CanvasRenderingContext2D,
+  el: PieceLogoElement,
+  res: CardResources,
+): Promise<void> {
+  ctx.save()
+  try {
+    if (el.shadow) {
+      ctx.shadowColor = PIECE_SHADOW.logo.color
+      ctx.shadowBlur = PIECE_SHADOW.logo.blur
+      ctx.shadowOffsetY = PIECE_SHADOW.logo.offsetY
+    }
+    await drawLogo(ctx, el, res)
+  } catch (err: unknown) {
+    warnMissing('el logo', err)
+  } finally {
+    ctx.restore()
+  }
+}
+
 /**
  * Arma la imagen de una pieza: JPEG de 1080 x 1920. Rechaza (y registra sin datos del alumno) si la
  * foto no se puede leer, si no hay canvas 2D o si el navegador no puede exportar el JPEG.
@@ -128,17 +183,21 @@ export async function composePieceCard(
           drawGradient(ctx, el)
           break
         case 'relief':
-          await drawRelief(ctx, el, res)
+          try {
+            await drawRelief(ctx, el, res)
+          } catch (err: unknown) {
+            warnMissing('el relieve', err)
+          }
           break
         case 'logo':
-          await drawLogo(ctx, el, res)
+          await drawPieceLogo(ctx, el, res)
           break
         case 'rule':
         case 'band':
           drawBlock(ctx, el)
           break
         case 'text':
-          drawText(ctx, measure, el)
+          drawPieceText(ctx, measure, el)
           break
       }
     }

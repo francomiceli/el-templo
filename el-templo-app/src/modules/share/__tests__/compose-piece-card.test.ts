@@ -381,7 +381,9 @@ describe('composePieceCard con foto: sombras', () => {
       blur: t.shadowBlur,
       offsetY: t.shadowOffsetY,
     }))
-    expect(drawn).toEqual(expectedPasses(layoutOf(INVITATION, COMPACT_INVITE, PHOTO_SURFACE).elements))
+    expect(drawn).toEqual(
+      expectedPasses(layoutOf(INVITATION, COMPACT_INVITE, PHOTO_SURFACE).elements),
+    )
   })
 })
 

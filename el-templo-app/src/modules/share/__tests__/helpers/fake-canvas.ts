@@ -297,7 +297,9 @@ export function createFakeCanvasEnv(): FakeCanvasEnv {
         shadowOffsetY: this.shadowOffsetY,
       })
     }
-    createLinearGradient(...args: number[]): { addColorStop: (stop: number, color: string) => void } {
+    createLinearGradient(...args: number[]): {
+      addColorStop: (stop: number, color: string) => void
+    } {
       const gradient: FakeGradient = { seq: tick(), args, stops: [] }
       this.gradients.push(gradient)
       return {
