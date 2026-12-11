@@ -75,6 +75,8 @@ import {
 } from "../share/splash-providers";
 // Registra el proveedor del aviso del resumen del año (225-04), después de que existe el registro.
 import "../share/year-splash";
+// Registra el proveedor del aviso de la hazaña nueva (226-08, D-21), por el mismo motivo.
+import "../share/achievement-splash";
 import type { SplashPiece } from "../share/types";
 
 type DbInstance = MySql2Database<typeof schema>;
