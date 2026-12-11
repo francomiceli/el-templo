@@ -751,10 +751,12 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
     });
     expect(medals.podium.count).toBe(1);
     // Nada para compartir ni para avisar.
-    for (const key of ["tenure", "sessions", "specials"] as const) {
-      expect(medals[key].shareRef, key).toBeNull();
-      expect(medals[key].isNew, key).toBe(false);
-    }
+    expect(medals.tenure.shareRef).toBeNull();
+    expect(medals.sessions.shareRef).toBeNull();
+    expect(medals.specials.shareRef).toBeNull();
+    expect(medals.tenure.isNew).toBe(false);
+    expect(medals.sessions.isNew).toBe(false);
+    expect(medals.specials.isNew).toBe(false);
     expect(medals.podium.recent).toHaveLength(1);
     expect(medals.podium.recent[0]).toMatchObject({
       start: lastClosed("week"),
