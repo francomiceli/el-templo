@@ -21,7 +21,8 @@ import type { CoinMetal } from '../achievement-coin'
 
 const ORO = ['#cfa452', '#ddb86a', '#b0843e', '#fbe9b4']
 const BRONCE_DEL_SKETCH = ['#f3c99c', '#c98a55', '#99592f', '#6a3a1d', '#b8723f', '#ffdcb6']
-const GRIS_DEL_SKETCH = ['#c9c2b8', '#aca59b', '#938c82', '#7a746b', '#c3bdb4', '#f2eee8']
+// En la gris solo cuentan las paradas del degradé: el símbolo lleva sus propios grises fijos.
+const GRIS_DEL_SKETCH = ['#c9c2b8', '#aca59b', '#938c82', '#7a746b']
 
 function count(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1
