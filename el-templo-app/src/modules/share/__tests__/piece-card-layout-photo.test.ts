@@ -373,6 +373,8 @@ describe('el código a 255 px del borde de abajo es UN valor (D-08, T-225.1-40)'
       expect(to.y).toBeCloseTo(from.y - 65, 2)
       expect(to.stops).toHaveLength(from.stops.length)
       from.stops.forEach((stop, index) => {
+        // La última parada es el borde de abajo del lienzo: ahí no se mueve nada.
+        if (stop.offset === 1) return expect(stopY(to, index)).toBeCloseTo(CANVAS_HEIGHT, 2)
         expect(stopY(to, index)).toBeCloseTo(stopY(from, index) - 65, 2)
         expect(to.stops[index]?.color).toBe(stop.color)
       })

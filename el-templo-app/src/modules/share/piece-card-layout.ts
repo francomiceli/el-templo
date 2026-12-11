@@ -1,7 +1,8 @@
 /**
  * Layout de las piezas nuevas de compartir (fase 225.1, plan 04): semana, mes e invitación, en el
- * formato de las tarjetas del resumen del año. Este plan cubre la superficie SIN foto (D-01, D-02);
- * el plan 04b le suma la superficie con foto sin repetir ninguna medida del bloque de datos.
+ * formato de las tarjetas del resumen del año. Dos superficies: SIN foto (crema con relieve, D-01 y
+ * D-02) y CON foto (la foto entera de fondo, D-05 a D-09). Las dos arman el bloque de datos con las
+ * mismas funciones de medir y de ubicar: cambia el juego de medidas y el de colores, no el armado.
  *
  * Puro: sin el DOM, sin lienzo y sin Vue. El dibujo inyecta `measure` con `measureText`; los tests
  * usan una medida falsa. Devuelve una lista ordenada de elementos que el dibujo pinta tal cual.
@@ -124,6 +125,9 @@ export const PIECE_CARD = {
     },
   },
   plain: {
+    /** El logo de las tarjetas del año (330 x 75): el mismo sin foto. */
+    logoWidth: YEAR_LAYOUT.logo.width,
+    logoHeight: YEAR_LAYOUT.logo.height,
     /** `.card .hero`: margen superior 14; número de 72 px. */
     heroMarginTop: 42,
     heroSize: 216,
@@ -139,6 +143,10 @@ export const PIECE_CARD = {
     /** `.card .kick` y `.card .uni` de la invitación: ambos con interlineado 1,25. */
     inviteLineHeight: 1.25,
   },
+  /**
+   * Superficie con foto (sketch 058, reglas `.pf`, por 3). El bloque de semana y mes lee los mismos
+   * nombres que `plain` (`BlockMetrics`) y la invitación los de `invite` (`PlainMetrics`).
+   */
   photo: {
     /**
      * D-08: distancia del pie del código al borde de abajo de la pieza. Si en el teléfono la barra
@@ -146,11 +154,61 @@ export const PIECE_CARD = {
      * juntos.
      */
     codeBottomGap: 255,
+    /** Aire entre el borde de abajo de los datos y la línea fina de la franja. */
+    dataGap: 36,
+    /** `.pf .lk`: 88 x 20. */
+    logoWidth: 264,
+    logoHeight: 60,
+    /** `.pf .hero` margen 12 y `.pf .hero .v` de 60 px. */
+    heroMarginTop: 36,
+    heroSize: 180,
+    /** `.pf .st`: margen 10 y relleno 8. */
+    ruleMarginTop: 30,
+    rulePadTop: 24,
+    /** La invitación: `.pf .kick`, `.pf .num` y `.pf .uni`. */
+    invite: {
+      /** `.pf .lk` margen inferior 10 y `.pf .kick` de 9,5 px. */
+      kickerSize: 28.5,
+      kickerMarginTop: 30,
+      /** `.pf .kick` margen inferior 9 y `.pf .num` de 58 px. */
+      numberSize: 174,
+      numberMarginTop: 27,
+      /** `.pf .numrow` gap 10, `.pf .uni` de 11,5 px, interlineado 1,3 y margen inferior 1. */
+      unitSize: 34.5,
+      unitGap: 30,
+      unitLineHeight: 1.3,
+      unitBottomInset: 3,
+    },
+    /** `.pf.t1 .velo`: del 38% (alfa 0) al 56% (alfa .62), y sigue hasta abajo. */
+    veil: {
+      /** Negro cálido: 24, 16, 10. */
+      color: '#18100a',
+      alpha: 0.62,
+      /** Dónde arranca (alfa 0) y dónde llega a su alfa, en px sobre el borde de abajo de los datos. */
+      startAbove: 689,
+      fullAbove: 344,
+    },
+    /**
+     * `.pf .fade`: 244 px de alto pegado al borde de abajo, con paradas al 0%, 26%, 44% y 58%. Mide
+     * 267 px sobre la línea fina de la franja, y las paradas van en px desde su inicio.
+     */
+    fade: {
+      reach: 267,
+      stops: [
+        { at: 0, alpha: 0 },
+        { at: 190, alpha: 0.55 },
+        { at: 322, alpha: 0.93 },
+      ],
+      /** Desde acá es el oscuro macizo del año hasta el borde de abajo. */
+      solidAt: 425,
+    },
   },
 } as const
 
 /** Juego de medidas del bloque: lo que cambia entre una superficie y otra (plan 04b). */
 export interface BlockMetrics {
+  logoWidth: number
+  logoHeight: number
   heroMarginTop: number
   heroSize: number
   ruleMarginTop: number
@@ -166,6 +224,49 @@ export interface BlockStyle {
   shadow: boolean
 }
 
+/** Medidas de la invitación: lo que cambia entre una superficie y otra (el logo viene de `BlockMetrics`). */
+export interface PlainMetrics {
+  kickerSize: number
+  kickerMarginTop: number
+  kickerLineHeight: number
+  numberSize: number
+  numberMarginTop: number
+  unitSize: number
+  unitLineHeight: number
+  /** Debajo del número (sin foto) o a su derecha, alineada abajo con él (con foto, D-20). */
+  unitPlacement:
+    | { kind: 'below'; marginTop: number }
+    | { kind: 'beside'; gap: number; bottomInset: number }
+}
+
+/** Sin foto: todo sale de las tarjetas del año, con el interlineado de la regla `.card .kick`. */
+const SOLID_PLAIN: PlainMetrics = {
+  kickerSize: YEAR_LAYOUT.kicker.size,
+  kickerMarginTop: YEAR_LAYOUT.kicker.marginTop,
+  kickerLineHeight: PIECE_CARD.plain.inviteLineHeight,
+  numberSize: YEAR_LAYOUT.number.size,
+  numberMarginTop: YEAR_LAYOUT.number.marginTop,
+  unitSize: YEAR_LAYOUT.unit.size,
+  unitLineHeight: PIECE_CARD.plain.inviteLineHeight,
+  unitPlacement: { kind: 'below', marginTop: YEAR_LAYOUT.unit.marginTop },
+}
+
+/** Con foto: sobretítulo de 28,5, número de 174 y la unidad a su derecha. */
+const PHOTO_PLAIN: PlainMetrics = {
+  kickerSize: PIECE_CARD.photo.invite.kickerSize,
+  kickerMarginTop: PIECE_CARD.photo.invite.kickerMarginTop,
+  kickerLineHeight: PIECE_CARD.plain.inviteLineHeight,
+  numberSize: PIECE_CARD.photo.invite.numberSize,
+  numberMarginTop: PIECE_CARD.photo.invite.numberMarginTop,
+  unitSize: PIECE_CARD.photo.invite.unitSize,
+  unitLineHeight: PIECE_CARD.photo.invite.unitLineHeight,
+  unitPlacement: {
+    kind: 'beside',
+    gap: PIECE_CARD.photo.invite.unitGap,
+    bottomInset: PIECE_CARD.photo.invite.unitBottomInset,
+  },
+}
+
 /** Sin foto (D-01): tinta sobre crema, rótulos terracota, línea fina tostada. */
 const SOLID_STYLE: BlockStyle = {
   ink: YEAR_PALETTE.ink,
@@ -173,6 +274,15 @@ const SOLID_STYLE: BlockStyle = {
   rule: YEAR_PALETTE.tan,
   logo: YEAR_PALETTE.ink,
   shadow: false,
+}
+
+/** Con foto (D-06): números en crema, rótulos en durazno, línea fina clara y sombra en todo. */
+const PHOTO_STYLE: BlockStyle = {
+  ink: YEAR_PALETTE.photoCream,
+  accent: YEAR_PALETTE.peach,
+  rule: YEAR_PALETTE.photoRule,
+  logo: YEAR_PALETTE.photoCream,
+  shadow: true,
 }
 
 // ─── tipos del resultado ─────────────────────────────────────────────────────
@@ -229,9 +339,22 @@ function textOf(input: TextInput, measure: Measure, shadow: boolean): PieceTextE
   return { ...makeText(input, measure), shadow }
 }
 
-function logoOf(x: number, y: number, style: BlockStyle): PieceLogoElement {
-  const { src, width, height } = YEAR_LAYOUT.logo
-  return { kind: 'logo', src, x, y, width, height, color: style.logo, shadow: style.shadow }
+function logoOf(
+  x: number,
+  y: number,
+  size: { logoWidth: number; logoHeight: number },
+  style: BlockStyle,
+): PieceLogoElement {
+  return {
+    kind: 'logo',
+    src: YEAR_LAYOUT.logo.src,
+    x,
+    y,
+    width: size.logoWidth,
+    height: size.logoHeight,
+    color: style.logo,
+    shadow: style.shadow,
+  }
 }
 
 /** Agrega la marca de sombra a los elementos que la llevan. */
@@ -348,7 +471,7 @@ function measurePeriod(card: PeriodCard, metrics: BlockMetrics, m: Measure): Per
   const cells = card.cells.length > 0 ? measureCells(card.cells, m) : null
   const rule = YEAR_LAYOUT.facts.ruleHeight
   const height =
-    YEAR_LAYOUT.logo.height +
+    metrics.logoHeight +
     metrics.heroMarginTop +
     heroHeight +
     (cells === null ? 0 : metrics.ruleMarginTop + rule + metrics.rulePadTop + cells.height)
@@ -365,10 +488,10 @@ function placePeriod(
   m: Measure,
 ): PieceElement[] {
   const { x: left } = YEAR_LAYOUT.content
-  const { number, logo } = YEAR_LAYOUT
+  const { number } = YEAR_LAYOUT
   const t = PIECE_CARD.block.title
   const u = PIECE_CARD.block.unit
-  const elements: PieceElement[] = [logoOf(left, top, style)]
+  const elements: PieceElement[] = [logoOf(left, top, metrics, style)]
 
   // Fila de arriba: el renglón del título comparte el borde inferior del logo.
   const titleHeight = t.size * t.lineHeight
@@ -377,8 +500,8 @@ function placePeriod(
       {
         role: 'title',
         text: card.title,
-        x: left + logo.width + t.gap,
-        y: baselineIn(top + logo.height - titleHeight, titleHeight, t.size),
+        x: left + metrics.logoWidth + t.gap,
+        y: baselineIn(top + metrics.logoHeight - titleHeight, titleHeight, t.size),
         weight: t.weight,
         size: t.size,
         family: MONTSERRAT,
@@ -391,7 +514,7 @@ function placePeriod(
   )
 
   // Dato grande: el número y, a su derecha, la unidad alineada abajo con él.
-  const heroTop = top + logo.height + metrics.heroMarginTop
+  const heroTop = top + metrics.logoHeight + metrics.heroMarginTop
   const heroBottom = heroTop + measured.heroHeight
   const numberHeight = measured.numberSize * number.lineHeight
   const numberEl = textOf(
@@ -539,21 +662,33 @@ interface PlainMeasure {
 }
 
 /** Mide la invitación: logo, sobretítulo, número grande y la unidad en hasta dos renglones. */
-function measurePlain(card: PlainCard, m: Measure): PlainMeasure {
-  const { kicker, number, unit, logo, content } = YEAR_LAYOUT
-  const lineHeight = PIECE_CARD.plain.inviteLineHeight
+function measurePlain(
+  card: PlainCard,
+  metrics: PlainMetrics,
+  logoHeight: number,
+  m: Measure,
+): PlainMeasure {
+  const { kicker, number, unit, content } = YEAR_LAYOUT
   const kickerSize = fitSize(
     (size) => m(card.kicker, fontOf(kicker.weight, size, MONTSERRAT), kicker.letterSpacingEm),
-    kicker.size,
+    metrics.kickerSize,
     content.width,
     unit.minSize,
   )
   const numberSize = fitSize(
     (size) => m(card.hero.value, fontOf(number.weight, size, MONTSERRAT), number.letterSpacingEm),
-    number.size,
+    metrics.numberSize,
     content.width,
     number.minSize,
   )
+  const placement = metrics.unitPlacement
+  // Debajo del número la unidad tiene todo el ancho. A su derecha, el que le deja el número.
+  const unitRoom =
+    placement.kind === 'below'
+      ? content.width
+      : content.width -
+        m(card.hero.value, fontOf(number.weight, numberSize, MONTSERRAT), number.letterSpacingEm) -
+        placement.gap
   const unitSize = fitSize(
     (size) =>
       Math.max(
@@ -562,19 +697,21 @@ function measurePlain(card: PlainCard, m: Measure): PlainMeasure {
           m(line, fontOf(unit.weight, size, MONTSERRAT), unit.letterSpacingEm),
         ),
       ),
-    unit.size,
-    content.width,
+    metrics.unitSize,
+    unitRoom,
     unit.minSize,
   )
+  const unitBelow =
+    placement.kind === 'below' && card.hero.unitLines.length > 0
+      ? placement.marginTop + card.hero.unitLines.length * unitSize * metrics.unitLineHeight
+      : 0
   const height =
-    logo.height +
-    kicker.marginTop +
-    kickerSize * lineHeight +
-    number.marginTop +
+    logoHeight +
+    metrics.kickerMarginTop +
+    kickerSize * metrics.kickerLineHeight +
+    metrics.numberMarginTop +
     numberSize * number.lineHeight +
-    (card.hero.unitLines.length === 0
-      ? 0
-      : unit.marginTop + card.hero.unitLines.length * unitSize * lineHeight)
+    unitBelow
   return { kickerSize, numberSize, unitSize, height }
 }
 
@@ -582,16 +719,17 @@ function placePlain(
   card: PlainCard,
   measured: PlainMeasure,
   top: number,
+  metrics: PlainMetrics,
+  logoSize: { logoWidth: number; logoHeight: number },
   style: BlockStyle,
   m: Measure,
 ): PieceElement[] {
-  const { kicker, number, unit, logo, content } = YEAR_LAYOUT
-  const lineHeight = PIECE_CARD.plain.inviteLineHeight
+  const { kicker, number, unit, content } = YEAR_LAYOUT
   const left = content.x
-  const elements: PieceElement[] = [logoOf(left, top, style)]
+  const elements: PieceElement[] = [logoOf(left, top, logoSize, style)]
 
-  const kickerTop = top + logo.height + kicker.marginTop
-  const kickerHeight = measured.kickerSize * lineHeight
+  const kickerTop = top + logoSize.logoHeight + metrics.kickerMarginTop
+  const kickerHeight = measured.kickerSize * metrics.kickerLineHeight
   elements.push(
     textOf(
       {
@@ -610,35 +748,40 @@ function placePlain(
     ),
   )
 
-  const numberTop = kickerTop + kickerHeight + number.marginTop
+  const numberTop = kickerTop + kickerHeight + metrics.numberMarginTop
   const numberHeight = measured.numberSize * number.lineHeight
-  elements.push(
-    textOf(
-      {
-        role: 'hero',
-        text: card.hero.value,
-        x: left,
-        y: baselineIn(numberTop, numberHeight, measured.numberSize),
-        weight: number.weight,
-        size: measured.numberSize,
-        family: MONTSERRAT,
-        color: style.ink,
-        letterSpacingEm: number.letterSpacingEm,
-      },
-      m,
-      style.shadow,
-    ),
+  const numberEl = textOf(
+    {
+      role: 'hero',
+      text: card.hero.value,
+      x: left,
+      y: baselineIn(numberTop, numberHeight, measured.numberSize),
+      weight: number.weight,
+      size: measured.numberSize,
+      family: MONTSERRAT,
+      color: style.ink,
+      letterSpacingEm: number.letterSpacingEm,
+    },
+    m,
+    style.shadow,
   )
+  elements.push(numberEl)
 
-  const unitTop = numberTop + numberHeight + unit.marginTop
-  const unitHeight = measured.unitSize * lineHeight
+  // La unidad: debajo del número, o a su derecha con el último renglón alineado abajo con él.
+  const unitHeight = measured.unitSize * metrics.unitLineHeight
+  const placement = metrics.unitPlacement
+  const unitX = placement.kind === 'below' ? left : left + numberEl.width + placement.gap
+  const unitTop =
+    placement.kind === 'below'
+      ? numberTop + numberHeight + placement.marginTop
+      : numberTop + numberHeight - placement.bottomInset - card.hero.unitLines.length * unitHeight
   card.hero.unitLines.forEach((line, index) => {
     elements.push(
       textOf(
         {
           role: 'unit',
           text: line,
-          x: left,
+          x: unitX,
           y: baselineIn(unitTop + index * unitHeight, unitHeight, measured.unitSize),
           weight: unit.weight,
           size: measured.unitSize,
@@ -679,10 +822,145 @@ function reliefElement(id: PieceRelief, dataTop: number): YearReliefElement {
   }
 }
 
+/** Mide y ubica el bloque de datos de la pieza, con su borde de abajo en `anchor`. */
+function layoutBlock(
+  card: PieceCard,
+  anchor: number,
+  metrics: BlockMetrics,
+  plain: PlainMetrics,
+  style: BlockStyle,
+  measure: Measure,
+): { top: number; block: PieceElement[] } {
+  if (card.kind === 'period') {
+    const measured = measurePeriod(card, metrics, measure)
+    const top = anchor - measured.height
+    return { top, block: placePeriod(card, measured, top, metrics, style, measure) }
+  }
+  const measured = measurePlain(card, plain, metrics.logoHeight, measure)
+  const top = anchor - measured.height
+  return { top, block: placePlain(card, measured, top, plain, metrics, style, measure) }
+}
+
+/** `#rrggbb` con un alfa, como `rgba(r, g, b, alfa)`. */
+function withAlpha(hex: string, alpha: number): string {
+  const value = Number.parseInt(hex.slice(1), 16)
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
+}
+
 /**
- * Ubica todos los elementos de una pieza de 1080 x 1920 sin foto: relieve, bloque de datos anclado
- * abajo y franja del código (la misma del año; en la invitación sin el beneficio, por
- * `invite.compact`). Con menos ejercicios el bloque es más bajo y empieza más abajo.
+ * Invitación de referencia para ubicar los datos cuando no hay código ni cuenta: la franja de una
+ * pieza con código normal, sin beneficio, que es donde estarían si la hubiera.
+ */
+const REFERENCE_INVITE: PieceInvite = {
+  code: 'FRAN-7K2Q',
+  handle: null,
+  accesses: null,
+  compact: true,
+}
+
+/**
+ * Velo (D-06): oscurece la foto detrás de los datos. Arranca transparente 689 px sobre el borde de
+ * abajo de los datos, llega a su alfa 344 px sobre él y sigue igual hasta el borde de abajo de la
+ * pieza (el fundido va encima).
+ */
+function veilElement(dataBottom: number): PieceGradientElement {
+  const { veil } = PIECE_CARD.photo
+  const top = dataBottom - veil.startAbove
+  const height = YEAR_LAYOUT.canvas.height - top
+  return {
+    kind: 'gradient',
+    x: 0,
+    y: top,
+    width: YEAR_LAYOUT.canvas.width,
+    height,
+    stops: [
+      { offset: 0, color: withAlpha(veil.color, 0) },
+      {
+        offset: (veil.startAbove - veil.fullAbove) / height,
+        color: withAlpha(veil.color, veil.alpha),
+      },
+      { offset: 1, color: withAlpha(veil.color, veil.alpha) },
+    ],
+  }
+}
+
+/**
+ * Fundido al oscuro (D-07): desde `reach` px sobre la línea fina de la franja hasta el borde de
+ * abajo. Sus paradas van en px desde su inicio; desde `solidAt` es el oscuro macizo del año.
+ */
+function fadeElement(bandTop: number): PieceGradientElement {
+  const { fade } = PIECE_CARD.photo
+  const top = bandTop - fade.reach
+  const height = YEAR_LAYOUT.canvas.height - top
+  return {
+    kind: 'gradient',
+    x: 0,
+    y: top,
+    width: YEAR_LAYOUT.canvas.width,
+    height,
+    stops: [
+      ...fade.stops.map((stop) => ({
+        offset: stop.at / height,
+        color: withAlpha(YEAR_PALETTE.dark, stop.alpha),
+      })),
+      { offset: fade.solidAt / height, color: YEAR_PALETTE.dark },
+      { offset: 1, color: YEAR_PALETTE.dark },
+    ],
+  }
+}
+
+/**
+ * Pieza CON foto: la foto de fondo sin teñir, el velo, el fundido, el bloque de datos en crema con
+ * sombra y la franja del código sobre el fundido. Todo se ubica hacia arriba desde `codeBottomGap`
+ * (D-08): un solo valor mueve la franja, el fundido, el velo y los datos.
+ */
+function layoutPhotoCard(
+  card: PieceCard,
+  invite: PieceInvite,
+  measure: Measure,
+  codeBottomGap: number,
+): PieceCardLayout {
+  const { canvas } = YEAR_LAYOUT
+  const bottom = canvas.height - codeBottomGap
+  const band = layoutCodeBand(invite, measure, { surface: 'fade', bottom })
+  const bandTop =
+    band?.top ??
+    layoutCodeBand(REFERENCE_INVITE, measure, { surface: 'fade', bottom })?.top ??
+    bottom
+  const anchor = bandTop - PIECE_CARD.photo.dataGap
+
+  const { top, block } = layoutBlock(
+    card,
+    anchor,
+    PIECE_CARD.photo,
+    PHOTO_PLAIN,
+    PHOTO_STYLE,
+    measure,
+  )
+  const photo: PiecePhotoElement = { kind: 'photo', x: 0, y: 0, width: 1080, height: 1920 }
+  const elements: PieceElement[] = [
+    photo,
+    veilElement(anchor),
+    ...(band === null ? [] : [fadeElement(band.top)]),
+    ...block,
+    ...(band?.elements ?? []).map((element) => shaded(element, false)),
+  ]
+  return {
+    background: YEAR_PALETTE.dark,
+    elements,
+    dataTop: top,
+    dataBottom: anchor,
+    band: band === null ? null : { top: band.top, bottom: band.bottom },
+  }
+}
+
+/**
+ * Ubica todos los elementos de una pieza de 1080 x 1920: con foto, la foto, el velo, el fundido y la
+ * franja a `codeBottomGap` del borde de abajo; sin foto, relieve, bloque de datos anclado abajo y
+ * franja del código (la misma del año; en la invitación sin el beneficio, por `invite.compact`).
+ * Con menos ejercicios el bloque es más bajo y empieza más abajo.
+ *
+ * `overrides.codeBottomGap` existe solo para probar D-08: la app nunca lo pasa. Sin foto se ignora.
  */
 export function layoutPieceCard(
   card: PieceCard,
@@ -692,27 +970,24 @@ export function layoutPieceCard(
   overrides?: { codeBottomGap?: number },
 ): PieceCardLayout {
   if (surface.photo) {
-    // se completa en la tarea 2 de este plan
-    void overrides
-    return { background: YEAR_PALETTE.dark, elements: [], dataTop: 0, dataBottom: 0, band: null }
+    return layoutPhotoCard(
+      card,
+      invite,
+      measure,
+      overrides?.codeBottomGap ?? PIECE_CARD.photo.codeBottomGap,
+    )
   }
-  const metrics: BlockMetrics = PIECE_CARD.plain
-  const style = SOLID_STYLE
   const anchor =
     YEAR_LAYOUT.band.top -
     (card.kind === 'period' ? PIECE_CARD.plain.bottomGap.period : PIECE_CARD.plain.bottomGap.invite)
-
-  let top: number
-  let block: PieceElement[]
-  if (card.kind === 'period') {
-    const measured = measurePeriod(card, metrics, measure)
-    top = anchor - measured.height
-    block = placePeriod(card, measured, top, metrics, style, measure)
-  } else {
-    const measured = measurePlain(card, measure)
-    top = anchor - measured.height
-    block = placePlain(card, measured, top, style, measure)
-  }
+  const { top, block } = layoutBlock(
+    card,
+    anchor,
+    PIECE_CARD.plain,
+    SOLID_PLAIN,
+    SOLID_STYLE,
+    measure,
+  )
 
   const band = layoutCodeBand(invite, measure)
   const elements: PieceElement[] = [
@@ -729,17 +1004,22 @@ export function layoutPieceCard(
   }
 }
 
-/** Fuentes que pide el layout sin foto, para que `ensureFonts` espere a todos los pesos. */
+/** Fuentes que pide el layout (las dos superficies), para que `ensureFonts` espere a todos los pesos. */
 export function pieceCardFontSpecs(): string[] {
   const { kicker, number, unit, band } = YEAR_LAYOUT
   const { title, unit: periodUnit, cell } = PIECE_CARD.block
   return [
     ...new Set([
       fontOf(number.weight, number.size, MONTSERRAT),
+      fontOf(number.weight, PIECE_CARD.plain.heroSize, MONTSERRAT),
+      fontOf(number.weight, PIECE_CARD.photo.heroSize, MONTSERRAT),
+      fontOf(number.weight, PIECE_CARD.photo.invite.numberSize, MONTSERRAT),
       fontOf(title.weight, title.size, MONTSERRAT),
       fontOf(periodUnit.weight, periodUnit.size, MONTSERRAT),
       fontOf(kicker.weight, kicker.size, MONTSERRAT),
+      fontOf(kicker.weight, PIECE_CARD.photo.invite.kickerSize, MONTSERRAT),
       fontOf(unit.weight, unit.size, MONTSERRAT),
+      fontOf(unit.weight, PIECE_CARD.photo.invite.unitSize, MONTSERRAT),
       fontOf(cell.prefix.weight, cell.prefix.size, MONTSERRAT),
       fontOf(cell.value.weight, cell.value.startSize, MONTSERRAT),
       fontOf(cell.label.weight, cell.label.size, MONTSERRAT),
