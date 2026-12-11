@@ -234,7 +234,7 @@ const DESC = {
 /* ═════════ Juegos de nombres (uno por dirección) ═════════ */
 const DIRS = {
   A: { t: 'A · Monedas', names: { ant: 'La Histórica', ses: 'La Tenaz', esp: 'La Aventurera', pod: 'La Olímpica' },
-       why: 'dracmas: la lechuza, las anillas, la antorcha, el podio' },
+       why: 'dracmas: el reloj de arena, las anillas, la antorcha, el podio' },
   B: { t: 'B · Laureles', names: { ant: 'Veteranía', ses: 'Atleta', esp: 'Ofrenda', pod: 'Olimpo' },
        why: 'cuatro coronas de los juegos: pino, laurel, mirto y olivo' },
   C: { t: 'C · Piedra tallada', names: { ant: 'La Columna', ses: 'La Escalinata', esp: 'El Altar', pod: 'El Frontón' },
@@ -258,12 +258,11 @@ function countParts(k, it) {
 
 /* ═════════ A · Monedas: dracmas acuñadas, número en contramarca ═════════ */
 const A_SYM = {
-  ant: (c) => `<path fill="${c}" d="M32 82 C23 66 25 45 32 35 L27 17 L41 28 C47 26 53 26 59 28 L73 17 L68 35 C75 45 77 66 68 82 Z"/>`,
+  ant: (c) => `<g fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12 H73 M27 88 H73"/><path d="M33 12 C33 37 47 43 47 50 C47 57 33 63 33 88 M67 12 C67 37 53 43 53 50 C53 57 67 63 67 88"/></g><path fill="${c}" d="M41 80 C43 71 47 67 50 64 C53 67 57 71 59 80 Z M42 24 H58 C55 30 52 33 50 35 C48 33 45 30 42 24 Z"/>`,
   ses: (c) => `<g fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"><path d="M36 12 V43 M64 12 V43"/><circle cx="36" cy="58" r="13.5"/><circle cx="64" cy="58" r="13.5"/></g>`,
   esp: (c) => `<g fill="${c}"><path d="M50 8 C64 23 67 36 58 47 C57 41 53 38 51 33 C49 40 43 42 42 48 C34 38 38 22 50 8 Z"/><path d="M33 50 H67 L59 61 H41 Z"/><path d="M44 63 H56 L53 92 H47 Z"/></g>`,
   pod: (c) => `<g fill="${c}"><path d="M8 58 H33 V88 H8 Z M37 40 H63 V88 H37 Z M67 66 H92 V88 H67 Z"/><path d="${star(50, 22, 12, 5)}"/></g>`,
 }
-const A_EYES = (c, d) => `<circle cx="41" cy="45" r="8.5" fill="${d}"/><circle cx="59" cy="45" r="8.5" fill="${d}"/><circle cx="41" cy="45" r="3.4" fill="${c}"/><circle cx="59" cy="45" r="3.4" fill="${c}"/><path d="M46.5 54 H53.5 L50 62 Z" fill="${d}"/>`
 const METALS = {
   oro: { g: ['#fbe9b4', '#ddb86a', '#b0843e', '#7d5a26'], base: '#cfa452', hi: '#fff4cc', lo: '#5a3c12', rim: '#8a642c' },
   bronce: { g: ['#f3c99c', '#c98a55', '#99592f', '#6a3a1d'], base: '#b8723f', hi: '#ffdcb6', lo: '#46220c', rim: '#7a4423' },
@@ -289,7 +288,7 @@ function A_medal(k, it, px, ctx) {
   const inner = k === 'ant' ? (c) => sym(c) : sym
   const symT = `translate(50 ${it.on ? 45 : 50}) scale(${it.on ? .7 : .7}) translate(-50 -50)`
   const relief = it.on
-    ? `<g transform="${symT}"><g transform="translate(2.6 3.2)" opacity=".85">${inner(m.lo)}${k === 'ant' ? '' : ''}</g><g transform="translate(-1.6 -1.6)">${inner(m.hi)}</g>${inner(m.base)}${k === 'ant' ? A_EYES(m.hi, m.lo) : ''}</g>`
+    ? `<g transform="${symT}"><g transform="translate(2.6 3.2)" opacity=".85">${inner(m.lo)}</g><g transform="translate(-1.6 -1.6)">${inner(m.hi)}</g>${inner(m.base)}</g>`
     : `<g transform="${symT}" opacity=".5"><g transform="translate(1.4 1.6)">${inner('#7c766d')}</g>${inner('#b2aba1')}</g>
        <path d="M24 30 L40 24 M62 74 L78 64 M30 70 L36 76" stroke="#9c958b" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`
   const svg = `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true">
