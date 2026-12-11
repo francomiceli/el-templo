@@ -256,14 +256,14 @@ describe('composePieceCard con foto: la foto, el velo y el fundido', () => {
     expect(photo?.composite).toBe('source-over')
   })
 
-  it('crea dos degradés verticales con las paradas del layout, después de la foto y antes de todo texto', async () => {
+  it('crea tres degradés verticales (velo, fundido y oscurecido del título) con las paradas del layout, después de la foto y antes de todo texto', async () => {
     await composePieceCard(WEEK, INVITE, WITH_PHOTO)
     const ctx = env.main().ctx
     const expected = layoutOf(WEEK, INVITE, PHOTO_SURFACE).elements.flatMap((el) =>
       el.kind === 'gradient' ? [el] : [],
     )
-    expect(expected).toHaveLength(2)
-    expect(ctx.gradients).toHaveLength(2)
+    expect(expected).toHaveLength(3)
+    expect(ctx.gradients).toHaveLength(3)
     ctx.gradients.forEach((gradient, index) => {
       const el = expected[index]
       expect(gradient.args).toEqual([0, el?.y, 0, (el?.y ?? 0) + (el?.height ?? 0)])
@@ -272,7 +272,7 @@ describe('composePieceCard con foto: la foto, el velo y el fundido', () => {
     const firstText = Math.min(...ctx.texts.map((t) => t.seq))
     const photoSeq = ctx.draws[0]?.seq ?? Infinity
     const filled = ctx.rects.filter((r) => typeof r.fillStyle === 'object')
-    expect(filled).toHaveLength(2)
+    expect(filled).toHaveLength(3)
     for (const rect of filled) {
       expect(rect.seq).toBeGreaterThan(photoSeq)
       expect(rect.seq).toBeLessThan(firstText)

@@ -98,6 +98,14 @@ function veilAndFade(layout: PieceCardLayout): {
   return { veil, fade }
 }
 
+/** El oscurecido del título: el último degradé, y siempre cae encima del velo y del fundido. */
+function scrimOf(layout: PieceCardLayout): PieceGradientElement {
+  const all = gradients(layout)
+  const scrim = all[all.length - 1]
+  if (scrim === undefined || all.length < 2) throw new Error('falta el oscurecido del título')
+  return scrim
+}
+
 const isBandElement = (e: PieceElement): boolean => e.kind === 'text' && e.role.startsWith('band')
 
 /** Los elementos del bloque de datos: todo menos la foto, los degradés y la franja. */
@@ -116,15 +124,15 @@ describe('semana con cuatro ejercicios, con foto (D-05 a D-09)', () => {
   const layout = photoOf(week(FOUR))
   const band = layout.band as { top: number; bottom: number }
 
-  it('el orden de dibujo: foto, velo, fundido, logo, textos, línea fina y, al final, la franja', () => {
+  it('el orden de dibujo: foto, velo, fundido, oscurecido del título, logo, textos, línea fina y, al final, la franja', () => {
     const kinds = layout.elements.map((e) => e.kind)
-    expect(kinds.slice(0, 3)).toEqual(['photo', 'gradient', 'gradient'])
-    expect(kinds[3]).toBe('logo')
+    expect(kinds.slice(0, 4)).toEqual(['photo', 'gradient', 'gradient', 'gradient'])
+    expect(kinds[4]).toBe('logo')
     expect(kinds).not.toContain('relief')
     expect(kinds).not.toContain('band')
     // La franja es lo último: su línea fina y sus textos, sin nada de los datos después.
     const bandRuleIndex = layout.elements.findIndex((e) => e.kind === 'rule' && e.y === band.top)
-    expect(bandRuleIndex).toBeGreaterThan(3)
+    expect(bandRuleIndex).toBeGreaterThan(4)
     expect(
       layout.elements.slice(bandRuleIndex + 1).every((e) => e.kind === 'text' && isBandElement(e)),
     ).toBe(true)
@@ -369,12 +377,15 @@ describe('el código a 255 px del borde de abajo es UN valor (D-08, T-225.1-40)'
     for (const [from, to] of [
       [a.veil, b.veil],
       [a.fade, b.fade],
+      [scrimOf(base), scrimOf(moved)],
     ] as const) {
       expect(to.y).toBeCloseTo(from.y - 65, 2)
       expect(to.stops).toHaveLength(from.stops.length)
       from.stops.forEach((stop, index) => {
-        // La última parada es el borde de abajo del lienzo: ahí no se mueve nada.
-        if (stop.offset === 1) return expect(stopY(to, index)).toBeCloseTo(CANVAS_HEIGHT, 2)
+        // Si la última parada es el borde de abajo del lienzo (velo y fundido), ahí no se mueve nada.
+        const reachesCanvasBottom = Math.abs(from.y + from.height - CANVAS_HEIGHT) < 0.01
+        if (stop.offset === 1 && reachesCanvasBottom)
+          return expect(stopY(to, index)).toBeCloseTo(CANVAS_HEIGHT, 2)
         expect(stopY(to, index)).toBeCloseTo(stopY(from, index) - 65, 2)
         expect(to.stops[index]?.color).toBe(stop.color)
       })
@@ -499,7 +510,7 @@ describe('invitación con foto (D-20)', () => {
     const none = photoOf(inviteCard('1', 'sesión gratis\nde prueba'), { ...NO_CODE, compact: true })
     expect(one(none, 'bandLabel').text).toBe('ESCRIBÍ A')
     expect(one(none, 'bandMain').text).toBe('@eltemplomdp')
-    expect(gradients(none)).toHaveLength(2)
+    expect(gradients(none)).toHaveLength(3)
     expect(one(none, 'hero').text).toBe('1')
     expect(none.band?.bottom).toBeCloseTo(BAND_BOTTOM, 2)
   })
@@ -510,7 +521,8 @@ describe('franja y fundido según el código', () => {
     const withBand = photoOf(week(FOUR))
     const none = photoOf(week(FOUR), NOTHING)
     expect(none.band).toBeNull()
-    expect(gradients(none)).toHaveLength(1)
+    // Solo el velo y el oscurecido del título: sin franja no hay fundido.
+    expect(gradients(none)).toHaveLength(2)
     expect(none.elements.some((e) => isBandElement(e))).toBe(false)
     const veil = gradients(none)[0] as PieceGradientElement
     expect(alphaAt(veil, none.dataBottom - 344)).toBeCloseTo(0.62, 5)
@@ -521,7 +533,7 @@ describe('franja y fundido según el código', () => {
   it('sin código y con cuenta: «ESCRIBÍ A» sobre el fundido', () => {
     const layout = photoOf(week(FOUR), NO_CODE)
     expect(one(layout, 'bandLabel').text).toBe('ESCRIBÍ A')
-    expect(gradients(layout)).toHaveLength(2)
+    expect(gradients(layout)).toHaveLength(3)
     expect(layout.band?.bottom).toBeCloseTo(BAND_BOTTOM, 2)
   })
 
@@ -620,6 +632,123 @@ describe('fuentes con foto', () => {
     }
     expect(specs).toContain(`800 28.5px 'Montserrat', sans-serif`)
     expect(specs).toContain(`800 34.5px 'Montserrat', sans-serif`)
+  })
+})
+
+describe('oscurecido detrás del título (UAT 5)', () => {
+  const SCRIM = PIECE_CARD.photo.titleScrim
+  const monthCard = periodCard('month', 14, FOUR)
+  const cards: [string, PieceCard][] = [
+    ['semana con cuatro ejercicios', week(FOUR)],
+    ['semana sin ejercicios', week([])],
+    ['mes', monthCard],
+    ['invitación', inviteCard()],
+  ]
+  const titleOf = (layout: PieceCardLayout): PieceTextElement =>
+    layout.elements.find(
+      (e): e is PieceTextElement =>
+        e.kind === 'text' && (e.role === 'title' || e.role === 'kicker'),
+    ) as PieceTextElement
+  const logoOf = (layout: PieceCardLayout): PieceLogoElement =>
+    layout.elements.find((e): e is PieceLogoElement => e.kind === 'logo') as PieceLogoElement
+
+  it('la intensidad es una sola constante y es un alfa razonable (más que nada, menos que opaco)', () => {
+    expect(SCRIM.alpha).toBeGreaterThan(0.2)
+    expect(SCRIM.alpha).toBeLessThan(0.7)
+  })
+
+  for (const [name, card] of cards) {
+    describe(name, () => {
+      const layout = photoOf(card)
+      const scrim = scrimOf(layout)
+      const title = titleOf(layout)
+      const logo = logoOf(layout)
+
+      it('existe uno solo, a todo el ancho, del color del velo', () => {
+        expect(gradients(layout)).toHaveLength(3)
+        expect(scrim.x).toBe(0)
+        expect(scrim.width).toBe(1080)
+        for (const stop of scrim.stops) expect(rgbOf(stop.color)).toBe('24, 16, 10')
+      })
+
+      it('se dibuja encima de la foto, del velo y del fundido y debajo del logo y de los textos', () => {
+        const at = layout.elements.indexOf(scrim)
+        const kinds = layout.elements.map((e) => e.kind)
+        expect(kinds.indexOf('photo')).toBeLessThan(at)
+        const [veil, fade] = gradients(layout)
+        expect(layout.elements.indexOf(veil as PieceGradientElement)).toBeLessThan(at)
+        expect(layout.elements.indexOf(fade as PieceGradientElement)).toBeLessThan(at)
+        expect(at).toBeLessThan(layout.elements.indexOf(logo))
+        expect(at).toBeLessThan(layout.elements.indexOf(title))
+        expect(at).toBeLessThan(kinds.indexOf('text'))
+      })
+
+      it('cubre el logo y el título con toda su intensidad', () => {
+        expect(alphaAt(scrim, logo.y)).toBeCloseTo(SCRIM.alpha, 5)
+        expect(alphaAt(scrim, logo.y + logo.height)).toBeCloseTo(SCRIM.alpha, 5)
+        // Los renglones son de mayúsculas: de la línea base hacia arriba son las letras.
+        expect(alphaAt(scrim, title.y - title.size)).toBeCloseTo(SCRIM.alpha, 5)
+        expect(alphaAt(scrim, title.y)).toBeCloseTo(SCRIM.alpha, 5)
+        // Y le sobra: no empieza ni termina pegado a las letras.
+        expect(scrim.y).toBeLessThan(logo.y - SCRIM.fadeAbove)
+        expect(scrim.y + scrim.height).toBeGreaterThan(title.y + SCRIM.fadeBelow)
+      })
+
+      it('los bordes son suaves: transparente en las puntas y sin saltos entre paradas', () => {
+        const alphas = scrim.stops.map((s) => alphaOf(s.color))
+        expect(alphas[0]).toBe(0)
+        expect(alphas[alphas.length - 1]).toBe(0)
+        expect(Math.max(...alphas)).toBeCloseTo(SCRIM.alpha, 5)
+        for (let i = 1; i < alphas.length; i += 1) {
+          expect(Math.abs((alphas[i] as number) - (alphas[i - 1] as number))).toBeLessThan(
+            SCRIM.alpha * 0.5,
+          )
+          expect(scrim.stops[i]?.offset as number).toBeGreaterThan(
+            scrim.stops[i - 1]?.offset as number,
+          )
+        }
+        expect(scrim.stops[0]?.offset).toBe(0)
+        expect(scrim.stops[scrim.stops.length - 1]?.offset).toBeCloseTo(1, 10)
+        // El fundido de arriba y el de abajo miden lo que dicen las constantes.
+        const rampUp = scrim.stops.findIndex((s) => alphaOf(s.color) === SCRIM.alpha)
+        expect(stopY(scrim, rampUp) - scrim.y).toBeCloseTo(SCRIM.fadeAbove, 1)
+        const last = scrim.stops.length - 1
+        const rampDown = scrim.stops.length - 1 - [...alphas].reverse().indexOf(SCRIM.alpha)
+        expect(stopY(scrim, last) - stopY(scrim, rampDown)).toBeCloseTo(SCRIM.fadeBelow, 1)
+      })
+
+      it('no toca las medidas del resto: el bloque sigue anclado sobre la franja', () => {
+        expect(layout.dataBottom).toBeCloseTo((layout.band?.top ?? 0) - 36, 0)
+        expect(layout.band?.bottom).toBeCloseTo(BAND_BOTTOM, 2)
+      })
+    })
+  }
+
+  it('también está si no hay franja (sin código ni cuenta) y cubre el título', () => {
+    const layout = photoOf(week(FOUR), NOTHING)
+    const scrim = scrimOf(layout)
+    expect(layout.band).toBeNull()
+    expect(alphaAt(scrim, titleOf(layout).y)).toBeCloseTo(SCRIM.alpha, 5)
+  })
+
+  it('sigue al título cuando cambia la cantidad de ejercicios: baja con el bloque', () => {
+    const four = photoOf(week(FOUR))
+    const none = photoOf(week([]))
+    expect(none.dataTop).toBeGreaterThan(four.dataTop)
+    expect(scrimOf(none).y - scrimOf(four).y).toBeCloseTo(none.dataTop - four.dataTop, 1)
+  })
+
+  it('la pieza SIN foto no lo tiene', () => {
+    for (const [, card] of cards) {
+      const solid = layoutPieceCard(card, INVITE, SOLID, measure)
+      expect(solid.elements.some((e) => e.kind === 'gradient')).toBe(false)
+    }
+  })
+
+  it('el color y la intensidad salen de constantes: el archivo no repite el alfa', () => {
+    const source = readFileSync(join(__dirname, '..', 'piece-card-layout.ts'), 'utf-8')
+    expect(source.match(/alpha: 0\.48/g)).toHaveLength(1)
+    expect(source).toMatch(/titleScrim: \{/)
   })
 })
 

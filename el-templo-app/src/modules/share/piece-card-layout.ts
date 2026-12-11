@@ -189,6 +189,20 @@ export const PIECE_CARD = {
       fullAbove: 344,
     },
     /**
+     * Oscurecido extra detrás del título (UAT 5): el durazno de «MI SEMANA», «MI MES» y «TE INVITO A
+     * EL TEMPLO» se leía a ~3:1 sobre una foto muy clara. Es una franja del color del velo, a todo
+     * el ancho, con alfa `alpha` desde `holdAbove` px sobre el logo hasta `holdBelow` px bajo la
+     * línea del título, y bordes suaves de `fadeAbove` y `fadeBelow` px. `alpha` es la intensidad:
+     * un solo número.
+     */
+    titleScrim: {
+      alpha: 0.48,
+      holdAbove: 12,
+      holdBelow: 12,
+      fadeAbove: 200,
+      fadeBelow: 200,
+    },
+    /**
      * `.pf .fade`: 244 px de alto pegado al borde de abajo, con paradas al 0%, 26%, 44% y 58%. Mide
      * 267 px sobre la línea fina de la franja, y las paradas van en px desde su inicio.
      */
@@ -909,9 +923,50 @@ function fadeElement(bandTop: number): PieceGradientElement {
   }
 }
 
+/** Subida suave (smoothstep) de 0 a 1: 5 paradas por borde alcanzan para que no se vea el escalón. */
+const EASE_STEPS = [0, 0.25, 0.5, 0.75, 1] as const
+const smooth = (t: number): number => t * t * (3 - 2 * t)
+
 /**
- * Pieza CON foto: la foto de fondo sin teñir, el velo, el fundido, el bloque de datos en crema con
- * sombra y la franja del código sobre el fundido. Todo se ubica hacia arriba desde `codeBottomGap`
+ * Oscurecido detrás del título (UAT 5): una franja a todo el ancho del color del velo que cubre el
+ * logo y la línea del título (`title` o `kicker`), con los bordes fundidos para que no se note como
+ * un rectángulo. Va encima de la foto y del velo y debajo de los textos.
+ */
+function titleScrimElement(block: readonly PieceElement[]): PieceGradientElement | null {
+  const { titleScrim: scrim, veil } = PIECE_CARD.photo
+  const logo = block.find((e): e is PieceLogoElement => e.kind === 'logo')
+  const titleLine = block.find(
+    (e): e is PieceTextElement => e.kind === 'text' && (e.role === 'title' || e.role === 'kicker'),
+  )
+  if (logo === undefined || titleLine === undefined) return null
+  // Los renglones son de mayúsculas: la línea base es el borde de abajo de las letras.
+  const holdTop = logo.y - scrim.holdAbove
+  const holdBottom = titleLine.y + scrim.holdBelow
+  const top = holdTop - scrim.fadeAbove
+  const height = holdBottom + scrim.fadeBelow - top
+  const stops = [
+    ...EASE_STEPS.map((t) => ({
+      offset: (t * scrim.fadeAbove) / height,
+      alpha: scrim.alpha * smooth(t),
+    })),
+    ...EASE_STEPS.map((t) => ({
+      offset: (height - scrim.fadeBelow + t * scrim.fadeBelow) / height,
+      alpha: scrim.alpha * (1 - smooth(t)),
+    })),
+  ]
+  return {
+    kind: 'gradient',
+    x: 0,
+    y: top,
+    width: YEAR_LAYOUT.canvas.width,
+    height,
+    stops: stops.map((s) => ({ offset: s.offset, color: withAlpha(veil.color, s.alpha) })),
+  }
+}
+
+/**
+ * Pieza CON foto: la foto de fondo sin teñir, el velo, el fundido, el oscurecido del título, el
+ * bloque de datos en crema con sombra y la franja del código sobre el fundido. Todo se ubica hacia arriba desde `codeBottomGap`
  * (D-08): un solo valor mueve la franja, el fundido, el velo y los datos.
  */
 function layoutPhotoCard(
@@ -938,10 +993,12 @@ function layoutPhotoCard(
     measure,
   )
   const photo: PiecePhotoElement = { kind: 'photo', x: 0, y: 0, width: 1080, height: 1920 }
+  const scrim = titleScrimElement(block)
   const elements: PieceElement[] = [
     photo,
     veilElement(anchor),
     ...(band === null ? [] : [fadeElement(band.top)]),
+    ...(scrim === null ? [] : [scrim]),
     ...block,
     ...(band?.elements ?? []).map((element) => shaded(element, false)),
   ]
