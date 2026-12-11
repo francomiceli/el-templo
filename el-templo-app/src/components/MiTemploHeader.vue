@@ -1,14 +1,16 @@
 <template>
   <!-- Fase 214 (plan 23): encabezado único de Mi Templo (UI-SPEC, Pantalla 1, D-25 a D-27, D-53,
        D-60, D-61, D-66). Se monta una sola vez en celular y otra en escritorio (nunca las dos): foto,
-       nombre con sello, antigüedad y ficha de Aura. Sin "Hola", fecha, contador ni selector de nivel. -->
+       nombre, monedas de hazañas, invitación de la foto y ficha de Aura (fase 226, D-12 y D-13: las
+       monedas ocupan el lugar del sello y de la antigüedad). Sin "Hola", fecha, contador ni selector
+       de nivel. -->
   <div class="mth">
     <!-- Cargando: esqueleto con el alto final, sin saltos (D-08) -->
     <template v-if="!profile">
       <q-skeleton animation="none" type="circle" size="52px" class="mth__sk-photo" />
       <div class="mth__text">
         <q-skeleton animation="none" type="text" class="mth__sk-name" />
-        <q-skeleton animation="none" type="text" class="mth__sk-tenure" />
+        <AchievementMedals :data="null" :loading="true" />
       </div>
       <q-skeleton animation="none" type="rect" width="80px" height="56px" class="mth__sk-chip" />
     </template>
@@ -54,9 +56,9 @@
       <div class="mth__text">
         <h1 class="mth__name">
           <span class="mth__name-text">{{ firstName }}</span>
-          <VeteranSeal class="mth__seal" :since="memberSince" />
         </h1>
-        <!-- #17: sin foto, la invitación a subirla; con foto (o en revisión), la antigüedad. -->
+        <AchievementMedals :data="achievementsStore.data" :loading="achievementsStore.loading" />
+        <!-- #17: sin foto, la invitación a subirla, en su propio renglón debajo de las monedas. -->
         <button
           v-if="subline?.kind === 'cta'"
           type="button"
@@ -65,7 +67,6 @@
         >
           {{ subline.text }}
         </button>
-        <p v-else-if="subline?.kind === 'tenure'" class="mth__tenure">{{ subline.text }}</p>
       </div>
 
       <AuraChip
@@ -94,13 +95,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from 'src/stores/useUserStore'
-import { formatTenure } from 'src/utils/tenure'
+import { useAchievementsStore } from 'src/stores/useAchievementsStore'
 import { headerSubline } from 'src/utils/mi-templo-header'
 import { photoButtonAria } from 'src/utils/photo-aura-hint'
 import { LOCKED_PHOTO_ARIA } from 'src/utils/photo-upload-lock'
 import { shownPhotoUrl } from 'src/utils/bar-profile-photo'
 import MemberAvatar from 'src/components/MemberAvatar.vue'
-import VeteranSeal from 'src/components/VeteranSeal.vue'
+import AchievementMedals from 'src/modules/share/components/AchievementMedals.vue'
 import AuraChip from 'src/components/AuraChip.vue'
 import ProfilePhotoSheet from 'src/components/ProfilePhotoSheet.vue'
 import AuraDetailSheet from 'src/components/AuraDetailSheet.vue'
@@ -111,6 +112,7 @@ import { useAuraCelebration } from 'src/composables/useAuraCelebration'
 import { prefersReducedMotion } from 'src/utils/reduced-motion'
 
 const userStore = useUserStore()
+const achievementsStore = useAchievementsStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -123,8 +125,6 @@ const shownUrl = computed(() => shownPhotoUrl(photo.value))
 
 const firstName = computed(() => profile.value?.firstName ?? 'Atleta')
 const lastInitial = computed(() => profile.value?.lastName?.trim().charAt(0) ?? null)
-const memberSince = computed(() => profile.value?.memberSince ?? null)
-const tenure = computed(() => formatTenure(profile.value?.memberSince))
 
 // null con el módulo apagado (o sin dato): no hay ficha y el aro de la foto es blanco.
 const auraValue = computed<number | null>(() =>
@@ -144,7 +144,6 @@ const subline = computed(() =>
     hasShownPhoto: approvedUrl.value !== null,
     hasPendingPhoto: pendingUrl.value !== null,
     auraVisible: auraVisible.value,
-    tenure: tenure.value,
     photoAura: photoAura.value,
   }),
 )
@@ -157,6 +156,17 @@ const photoAriaLabel = computed(() =>
 
 const photoOpen = ref(false)
 const auraOpen = ref(false)
+
+// Fase 226 (plan 12): las monedas de la barra. Se vuelven a pedir cada vez que se entra a Mi Templo
+// (así, después de compartir o de ganar una hazaña, se ve lo nuevo); el pedido en vuelo se comparte.
+// El store se vacía al cerrar sesión (plan 10).
+watch(
+  () => route.name,
+  (name) => {
+    if (name === 'mi-templo') void achievementsStore.load()
+  },
+  { immediate: true },
+)
 
 // Fase 215 (#33): celebración de Aura. Se consulta al montar (el encabezado solo existe en Mi
 // Templo) y al volver a primer plano estando acá. Solo se muestra con perfil cargado y Aura prendida
@@ -369,21 +379,13 @@ function onImageError(): void {
     white-space: nowrap;
   }
 
-  &__tenure {
-    margin: 2px 0 0;
-    font-family: 'Geologica', sans-serif;
-    font-size: 13px;
-    font-weight: 400;
-    line-height: 1.3;
-    color: #fff;
-  }
-
-  // #17: invitación a subir la foto. Se ve como la línea de antigüedad pero subrayada; el área
+  // #17: invitación a subir la foto, en su propio renglón debajo de las monedas; el área
   // tocable llega a 44 px con padding y margen negativo, sin agrandar el encabezado.
   &__cta {
     display: block;
     max-width: 100%;
-    margin: -12px 0 -14px;
+    // Sube 8 px sobre el hueco que deja la fila de monedas debajo de cada moneda.
+    margin: -8px 0 -14px;
     padding: 14px 0;
     border: 0;
     background: none;
@@ -414,21 +416,9 @@ function onImageError(): void {
     max-width: 100%;
   }
 
-  &__sk-tenure {
-    width: 200px;
-    max-width: 100%;
-  }
-
   &__sk-chip {
     flex: none;
     border-radius: 16px;
   }
-}
-
-// El sello mide 24 (fase 215, #18) y no se recorta: pegado al nombre con margen 8. Va fuera del
-// bloque `.mth` para ganar en especificidad al margen propio del sello (7).
-.mth .mth__seal {
-  flex: none;
-  margin-left: 8px;
 }
 </style>
