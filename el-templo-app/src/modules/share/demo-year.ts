@@ -227,7 +227,7 @@ export function demoSplashPiece(): SplashPiece {
     content: {
       kicker: 'TU 2026 EN EL TEMPLO',
       hero: { value: '', unit: '' },
-      routes: [],
+      exercises: [],
       messageLead: '',
     },
   }

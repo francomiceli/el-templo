@@ -378,7 +378,7 @@ const SHARE_PIECE_PROMPT = {
       content: {
         kicker: 'Tu semana de entrenamiento',
         hero: { value: '4', unit: 'sesiones' },
-        routes: [{ label: 'Piernas', zones: ['quads'] }],
+        exercises: [{ family: 'squats', unit: 'reps', atLeast: 75 }],
         messageLead: 'Mi semana en El Templo',
       },
     },

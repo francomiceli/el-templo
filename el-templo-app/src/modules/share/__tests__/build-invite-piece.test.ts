@@ -28,12 +28,12 @@ describe('inviteAccesses (D-20: quién ve la pieza)', () => {
 })
 
 describe('buildInvitePiece', () => {
-  it('arma la pieza de invitación con la clave del servidor, sin rutas y compacta', () => {
+  it('arma la pieza de invitación con la clave del servidor, sin líneas de ejercicios y compacta', () => {
     const piece = buildInvitePiece('Franco', 3)
     expect(piece.key).toEqual({ kind: 'invite', ref: 0 })
     expect(piece.content.kicker).toBe('TE INVITO A EL TEMPLO')
     expect(piece.content.hero).toEqual({ value: '3', unit: 'sesiones gratis\nde prueba' })
-    expect(piece.content.routes).toEqual([])
+    expect(piece.content.exercises).toEqual([])
     expect(piece.compact).toBe(true)
   })
 
@@ -62,7 +62,7 @@ describe('buildInvitePiece', () => {
       piece.content.kicker,
       piece.content.hero.value,
       piece.content.hero.unit,
-      ...piece.content.routes.map((r) => r.label),
+      JSON.stringify(piece.content.exercises),
     ].join(' ')
     expect(drawn).not.toContain('Franco')
   })

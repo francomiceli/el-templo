@@ -1,5 +1,4 @@
 import { NO_CODE_TRIAL_SESSIONS } from './share-copy'
-import { MAX_PIECE_ROUTES } from './types'
 import type { PieceContent, PieceKey, PieceSpec, ShareContext } from './types'
 
 // Fase 223 (plan 11): arma el contrato de la pieza (`PieceSpec`) con el contenido de la pieza, el
@@ -42,7 +41,6 @@ export function buildPieceSpec(
         piece.key.kind === 'invite' && code === null
           ? inviteHeroWithoutCode(piece.content.hero)
           : piece.content.hero,
-      routes: piece.content.routes.slice(0, MAX_PIECE_ROUTES),
     },
     invite: {
       code,

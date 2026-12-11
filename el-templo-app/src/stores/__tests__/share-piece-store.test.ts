@@ -13,7 +13,7 @@ const PIECE: PendingPiece = {
   content: {
     kicker: 'Invitá a alguien',
     hero: { value: '3', unit: 'sesiones gratis' },
-    routes: [],
+    exercises: [],
     messageLead: 'Vení a entrenar conmigo',
   },
   compact: true,

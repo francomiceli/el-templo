@@ -6,15 +6,14 @@ import type { PieceContent, ShareContext } from '../types'
 // Fase 223, plan 11 (D-14, T-223-49): el armado del contrato de la pieza con el interruptor del
 // código y el contexto del servidor.
 
-function route(n: number) {
-  return { label: `Ruta ${n}`, zones: ['pecho'] }
-}
-
-function content(routeCount = 2): PieceContent {
+function content(): PieceContent {
   return {
     kicker: 'Mi semana de entrenamiento',
     hero: { value: '12', unit: 'sesiones' },
-    routes: Array.from({ length: routeCount }, (_, i) => route(i + 1)),
+    exercises: [
+      { family: 'pullUps', unit: 'reps', atLeast: 15 },
+      { family: 'plank', unit: 'minutes', atLeast: 1 },
+    ],
     messageLead: 'Mi semana',
   }
 }
@@ -64,7 +63,7 @@ describe('buildPieceSpec', () => {
       content: {
         kicker: 'TE INVITO A EL TEMPLO',
         hero: { value: '3', unit: 'sesiones gratis\nde prueba' },
-        routes: [],
+        exercises: [],
         messageLead: 'Mirá',
       },
       compact: true,
@@ -80,7 +79,7 @@ describe('buildPieceSpec', () => {
       content: {
         kicker: 'TE INVITO A EL TEMPLO',
         hero: { value: '3', unit: 'sesiones gratis\nde prueba' },
-        routes: [],
+        exercises: [],
         messageLead: 'Mirá',
       },
       compact: true,
@@ -123,20 +122,19 @@ describe('buildPieceSpec', () => {
     expect(spec.content.messageLead).toBe('Mi semana')
   })
 
-  it('recorta content.routes a 4', () => {
-    const spec = buildPieceSpec(piece({ content: content(6) }), context(), true)
-    expect(spec.content.routes.map((r) => r.label)).toEqual([
-      'Ruta 1',
-      'Ruta 2',
-      'Ruta 3',
-      'Ruta 4',
+  it('conserva exercises tal cual, en el mismo orden', () => {
+    const spec = buildPieceSpec(piece(), context(), true)
+    expect(spec.content.exercises).toEqual([
+      { family: 'pullUps', unit: 'reps', atLeast: 15 },
+      { family: 'plank', unit: 'minutes', atLeast: 1 },
     ])
   })
 
   it('no toca el contenido original de la pieza pendiente', () => {
-    const original = piece({ content: content(6) })
-    buildPieceSpec(original, context(), true)
-    expect(original.content.routes).toHaveLength(6)
+    const original = piece({ content: content() })
+    const before = JSON.stringify(original)
+    buildPieceSpec(original, context(), false)
+    expect(JSON.stringify(original)).toBe(before)
   })
 
   it('con un contexto no elegible lanza: nunca se arma una pieza para quien no puede compartir', () => {

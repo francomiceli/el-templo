@@ -217,7 +217,7 @@ describe('invitación y contexto de ejemplo', () => {
     const piece = demoSplashPiece()
     expect(piece.kind).toBe('year')
     expect(piece.ref).toBe(YEAR_ENTRY_REF)
-    expect(piece.content.routes).toEqual([])
+    expect(piece.content.exercises).toEqual([])
   })
 
   it('los textos de ejemplo no usan palabras que el dueño descartó', () => {

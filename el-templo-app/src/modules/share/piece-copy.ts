@@ -139,14 +139,14 @@ export function plainCard(kicker: string, hero: { value: string; unit: string })
 /**
  * De la pieza del contrato a la tarjeta que entiende el layout. Semana y mes con un número de
  * sesiones escrito en dígitos son una tarjeta de período (las celdas salen de `exercises`, que puede
- * faltar); cualquier otro caso (invitación, logro o un valor que no es un número) va como tarjeta
+ * venir vacío); cualquier otro caso (invitación, logro o un valor que no es un número) va como tarjeta
  * simple con lo que llegó, sin inventar un número.
  */
 export function pieceCardOf(spec: PieceSpec): PieceCard {
   const kind = spec.key.kind
   const value = spec.content.hero.value
   if ((kind === 'week' || kind === 'month') && /^\d+$/.test(value)) {
-    return periodCard(kind, Number(value), spec.content.exercises ?? [])
+    return periodCard(kind, Number(value), spec.content.exercises)
   }
   return plainCard(spec.content.kicker, spec.content.hero)
 }

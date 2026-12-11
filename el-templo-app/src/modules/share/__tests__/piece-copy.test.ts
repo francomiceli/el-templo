@@ -221,15 +221,14 @@ describe('plainCard: la invitación', () => {
   })
 })
 
-function specOf(kind: PieceKind, heroValue: string, exercises?: ExerciseLine[]): PieceSpec {
+function specOf(kind: PieceKind, heroValue: string, exercises: ExerciseLine[] = []): PieceSpec {
   return {
     key: { kind, ref: 1 },
     content: {
       kicker: 'KICKER',
       hero: { value: heroValue, unit: 'cosas' },
-      routes: [],
+      exercises,
       messageLead: 'Mirá',
-      ...(exercises === undefined ? {} : { exercises }),
     },
     invite: { code: 'AB-7K2Q', handle: 'eltemplomdp', accesses: 3, compact: false },
     auraOffer: null,
@@ -259,7 +258,7 @@ describe('pieceCardOf: de la pieza del contrato a la tarjeta (plan 06)', () => {
     expect(card.cells.map((c) => c.family)).toEqual(['pullUps', 'plank', 'squats'])
   })
 
-  it('un mes con 1 sesión y sin el campo exercises: «MI MES», «SESIÓN» y sin celdas', () => {
+  it('un mes con 1 sesión y sin líneas de ejercicios: «MI MES», «SESIÓN» y sin celdas', () => {
     const card = period(pieceCardOf(specOf('month', '1')))
     expect(card.title).toBe('MI MES')
     expect(card.hero).toEqual({ value: '1', unit: 'SESIÓN' })

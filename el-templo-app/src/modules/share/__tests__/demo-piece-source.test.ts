@@ -3,7 +3,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { demoWeekPiece, demoLongPiece } from '../demo-piece'
-import { MAX_PIECE_ROUTES } from '../types'
 
 // Fase 223, plan 13 (T-223-57): la pieza de ejemplo solo existe en desarrollo. Se afirma sobre el
 // código: la ruta se registra únicamente dentro de `import.meta.env.DEV` (Vite lo reemplaza por
@@ -60,24 +59,26 @@ describe('pieza de ejemplo: solo en desarrollo', () => {
 })
 
 describe('piezas de ejemplo (contrato)', () => {
-  it('la pieza de semana trae tres rutas con zonas y no es compacta', () => {
+  it('la pieza de semana trae las tres líneas de la semana típica y no es compacta', () => {
     const piece = demoWeekPiece()
     expect(piece.content.kicker).toBe('MI SEMANA DE ENTRENAMIENTO')
     expect(piece.content.hero).toEqual({ value: '4', unit: 'sesiones' })
-    expect(piece.content.routes.map((r) => r.label)).toEqual([
-      'Muscle up',
-      'Front lever',
-      'Handstand',
+    expect(piece.content.exercises).toEqual([
+      { family: 'pullUps', unit: 'reps', atLeast: 15 },
+      { family: 'plank', unit: 'minutes', atLeast: 1 },
+      { family: 'squats', unit: 'reps', atLeast: 75 },
     ])
-    expect(piece.content.routes[0]?.zones).toEqual(['deltoids', 'chest', 'biceps'])
     expect(piece.compact).toBe(false)
   })
 
-  it('la pieza larga trae más rutas que el máximo, para ver el recorte', () => {
+  it('la pieza larga trae las cuatro líneas en el tope de la escala', () => {
     const piece = demoLongPiece()
-    expect(piece.content.routes).toHaveLength(6)
-    expect(piece.content.routes.length).toBeGreaterThan(MAX_PIECE_ROUTES)
-    expect(Math.max(...piece.content.routes.map((r) => r.label.length))).toBeGreaterThan(30)
+    expect(piece.content.exercises).toEqual([
+      { family: 'pullUps', unit: 'reps', atLeast: 1000 },
+      { family: 'vertical', unit: 'minutes', atLeast: 120 },
+      { family: 'plank', unit: 'minutes', atLeast: 120 },
+      { family: 'squats', unit: 'reps', atLeast: 1000 },
+    ])
   })
 
   it('cada llamada devuelve una pieza nueva (no se comparte estado)', () => {
