@@ -1,7 +1,12 @@
 <template>
   <span
     class="coin"
-    :class="{ 'coin--gray': metal === 'gris', 'coin--light': tone === 'light' }"
+    :class="{
+      'coin--gray': metal === 'gris',
+      'coin--light': tone === 'light',
+      'coin--fluid': fluid,
+      'coin--face': face,
+    }"
     :style="boxStyle"
   >
     <img :src="src" :width="size" :height="size" alt="" aria-hidden="true" class="coin__img" />
@@ -22,6 +27,13 @@ import type { MedalKey } from '../achievement-types'
 // `width` y `height` explícitos por WebKit) y la contramarca con el número es CSS aparte: el texto de
 // un SVG-imagen no usa las fuentes de la página (D-22, D-23). Nunca con marcado crudo (T-226-22).
 //
+// Con `fluid` (la barra de Mi Templo, plan 16b) la moneda no mide `size` px: mide lo que diga la
+// variable CSS `--coin` que pone quien la contiene (la fila de monedas la calcula del ancho real que
+// le deja la columna del nombre), y la contramarca se achica con ella en las mismas proporciones que
+// a 34 px (letra 10, corrimiento 8, relleno de abajo 4). `size` sigue siendo el tamaño del SVG y de los
+// atributos `width`/`height` (WebKit); el CSS los pisa. Sin `--coin` definida no se ve nada: usar solo
+// dentro de `AchievementMedals`.
+//
 // Las medidas son las del sketch 059: de 60 px para arriba la letra mide `round(size × .2)` y el
 // corrimiento `round(size × .14)`; por debajo, 10 px y 8 px. Todo se calcula desde `size`: nada mide
 // el layout desde JavaScript.
@@ -32,6 +44,8 @@ const props = defineProps<{
   /** La contramarca con el número; sin ella (el aviso del podio) la moneda va sola. */
   face?: { value: string; unit: string } | null
   tone?: 'light' | 'dark'
+  /** El tamaño sale de la variable CSS `--coin` del contenedor, no de `size` (ver arriba). */
+  fluid?: boolean
 }>()
 
 const BIG_FROM = 60
@@ -44,7 +58,7 @@ const fontSize = computed(() => (props.size >= BIG_FROM ? Math.round(props.size 
 const shift = computed(() => (props.size >= BIG_FROM ? Math.round(props.size * 0.14) : 8))
 
 const boxStyle = computed(() =>
-  props.face
+  props.face && !props.fluid
     ? {
         paddingRight: `${shift.value}px`,
         paddingBottom: `${Math.round(fontSize.value * 0.35)}px`,
@@ -52,7 +66,7 @@ const boxStyle = computed(() =>
     : {},
 )
 
-const cmStyle = computed(() => ({ fontSize: `${fontSize.value}px` }))
+const cmStyle = computed(() => (props.fluid ? {} : { fontSize: `${fontSize.value}px` }))
 </script>
 
 <style scoped lang="scss">
@@ -64,6 +78,24 @@ const cmStyle = computed(() => ({ fontSize: `${fontSize.value}px` }))
 
 .coin__img {
   display: block;
+}
+
+// A 34 px: letra 10, corrimiento 8 y relleno de abajo 4. La letra no baja de 8 px para que el número
+// siga legible con la moneda más chica.
+.coin--fluid {
+  &.coin--face {
+    padding-right: calc(var(--coin) * 8 / 34);
+    padding-bottom: calc(var(--coin) * 4 / 34);
+  }
+
+  .coin__img {
+    width: var(--coin);
+    height: var(--coin);
+  }
+
+  .coin__cm {
+    font-size: max(8px, calc(var(--coin) * 10 / 34));
+  }
 }
 
 .coin__cm {

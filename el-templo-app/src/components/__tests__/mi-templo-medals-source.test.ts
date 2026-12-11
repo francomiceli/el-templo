@@ -36,6 +36,7 @@ function split(source: string): Sfc {
 
 const HEADER = split(read('../MiTemploHeader.vue'))
 const MEDALS = split(read('../../modules/share/components/AchievementMedals.vue'))
+const COIN = split(read('../../modules/share/components/AchievementCoin.vue'))
 const HEADER_UTIL = stripCodeComments(read('../../utils/mi-templo-header.ts'))
 
 describe('MiTemploHeader: monedas en lugar del sello y de la antigüedad (lectura del .vue)', () => {
@@ -129,5 +130,61 @@ describe('AchievementMedals (lectura del .vue)', () => {
     expect(everything).not.toContain('v-html')
     expect(everything).not.toContain('getBoundingClientRect')
     expect(everything).not.toContain('console')
+  })
+})
+
+// Plan 226-16b: la fila de monedas se adapta al ancho que deja la columna del nombre y no pisa nunca la
+// ficha de Aura. No hay layout en vitest: se afirma sobre el código (las medidas reales se tomaron en
+// Chrome, ver el SUMMARY del plan).
+describe('AchievementMedals: la fila se adapta al lugar de la columna (lectura del .vue)', () => {
+  const style = MEDALS.style.replace(/\s+/g, ' ')
+
+  it('el ancho de la columna se mide con CSS: contenedor de tamaño en línea, sin JavaScript', () => {
+    expect(style).toMatch(/\.medals \{[^}]*container-type: inline-size/)
+    expect(MEDALS.script).not.toMatch(/ResizeObserver|offsetWidth|clientWidth|matchMedia/)
+  })
+
+  it('la moneda sale de una variable --coin calculada del ancho del contenedor, entre un mínimo y 34 px', () => {
+    expect(style).toMatch(/--coin: clamp\(25px, calc\(\(100cqw - 9px\) \/ 4\.9412\), 34px\)/)
+    expect(style).toContain('@supports (width: 1cqw)')
+  })
+
+  it('la fila no tiene ancho fijo ni es flex: none; solo los ítems no encogen su propio contenido', () => {
+    const rule = /\.medals__row \{[^}]*\}/.exec(style)
+    expect(rule).not.toBeNull()
+    expect(rule?.[0]).not.toMatch(/(?<!-)width:|flex: none/)
+    expect(MEDALS.style).not.toMatch(/\b(width|height):\s*(34|38|42|177)px/)
+  })
+
+  it('sin base con ancho: la fila baja de línea si no entra, y con el ancho justo pasa a dos por línea', () => {
+    expect(style).toMatch(/\.medals__row \{[^}]*flex-wrap: wrap/)
+    expect(style).toMatch(
+      /@container \(max-width: 132\.5px\) \{ \.medals__row \{[^}]*grid-template-columns: repeat\(2, max-content\)/,
+    )
+  })
+
+  it('usa 8 px de la separación con la ficha, nunca más: el contenedor y la fila quedan a 8 px de ella', () => {
+    expect(style).toMatch(/\.medals \{[^}]*margin-right: -8px/)
+  })
+
+  it('las monedas y el esqueleto crecen y se achican juntos con --coin; el alto del botón es fijo', () => {
+    expect(MEDALS.template).toMatch(/<AchievementCoin[^>]*\sfluid\s*\/>/)
+    expect(style).toMatch(/\.medals__sk-img \{[^}]*width: var\(--coin\)[^}]*height: var\(--coin\)/)
+    expect(style).toMatch(/\.medals__sk \{[^}]*padding-right: calc\(var\(--coin\) \* 8 \/ 34\)/)
+  })
+
+  it('AchievementCoin fluid: tamaño, corrimiento y letra salen de --coin con las proporciones de 34 px', () => {
+    expect(COIN.script).toContain('fluid?: boolean')
+    expect(COIN.template).toContain("'coin--fluid': fluid")
+    const css = COIN.style.replace(/\s+/g, ' ')
+    expect(css).toContain('padding-right: calc(var(--coin) * 8 / 34)')
+    expect(css).toContain('padding-bottom: calc(var(--coin) * 4 / 34)')
+    expect(css).toMatch(/\.coin__img \{ width: var\(--coin\); height: var\(--coin\)/)
+    expect(css).toContain('font-size: max(8px, calc(var(--coin) * 10 / 34))')
+  })
+
+  it('fluid no pone medidas en línea que pisarían a las del CSS', () => {
+    expect(COIN.script).toContain('props.face && !props.fluid')
+    expect(COIN.script).toContain('props.fluid ? {} :')
   })
 })
