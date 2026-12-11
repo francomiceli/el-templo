@@ -145,16 +145,15 @@ describe('líneas que se descartan', () => {
   it('un mínimo en 0, negativo, NaN o infinito', () => {
     const bad = [0, -5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]
     for (const atLeast of bad) {
-      expect(period(periodCard('week', 2, [lineOf('pullUps', atLeast)])).cells, String(atLeast)).toEqual(
-        [],
-      )
+      expect(
+        period(periodCard('week', 2, [lineOf('pullUps', atLeast)])).cells,
+        String(atLeast),
+      ).toEqual([])
     }
   })
 
   it('una línea mala no tapa a las buenas', () => {
-    const cells = period(
-      periodCard('week', 2, [lineOf('pullUps', 0), lineOf('squats', 50)]),
-    ).cells
+    const cells = period(periodCard('week', 2, [lineOf('pullUps', 0), lineOf('squats', 50)])).cells
     expect(cells.map((c) => c.family)).toEqual(['squats'])
   })
 

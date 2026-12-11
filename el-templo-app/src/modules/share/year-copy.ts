@@ -48,8 +48,11 @@ const PERCENT_UNIT_ALL = 'que más entrenó en todas las sedes'
 const PERCENT_ALL_LABEL = 'de todas las sedes'
 
 /** Tarjeta 4: prefijo de cada fila y etiqueta por familia, con la unidad que le corresponde. */
-const EXERCISE_PREFIX = '+ de'
-const EXERCISE_LABELS: Record<ExerciseFamily, { label: string; unit: ExerciseLine['unit'] }> = {
+export const EXERCISE_PREFIX = '+ de'
+export const EXERCISE_LABELS: Record<
+  ExerciseFamily,
+  { label: string; unit: ExerciseLine['unit'] }
+> = {
   pullUps: { label: 'dominadas', unit: 'reps' },
   vertical: { label: 'minutos de vertical', unit: 'minutes' },
   plank: { label: 'minutos de plancha', unit: 'minutes' },
