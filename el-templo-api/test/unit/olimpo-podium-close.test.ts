@@ -85,7 +85,7 @@ function build(setup: Setup = {}) {
   const members = new Map(
     (
       setup.members ??
-      entries.map((e): [number, string] => [e.userId, zones[0].timezone])
+      entries.map((e): [number, string] => [e.userId, zones[0]?.timezone ?? BA])
     ).map(([id, tz]) => [id, { branchTimezone: tz }]),
   );
   const deps: PodiumCloseDeps = {
@@ -309,6 +309,43 @@ describe("runOlimpoPodiumClose: cierre de cada período", () => {
     const countBefore = vi.mocked(deps.countryEntries).mock.calls.length;
     await runOlimpoPodiumClose(db, ctx, log as never, NOW, deps);
     expect(vi.mocked(deps.countryEntries).mock.calls.length).toBe(countBefore);
+  });
+
+  it("si falla entre guardar y marcar, el próximo tick repite el guardado y marca (no duplica: lo garantiza el UNIQUE)", async () => {
+    const marks: Record<string, string> = {};
+    const saved = new Map<string, number>();
+    let advanceFails = true;
+    const base = build();
+    const deps: PodiumCloseDeps = {
+      ...base.deps,
+      readMark: vi.fn(async (_db, _ctx, k: string) => marks[k] ?? null),
+      // Simula el UNIQUE: la misma fila guardada dos veces cuenta una sola vez.
+      insertRows: vi.fn(async (_db, _ctx, input) => {
+        for (const r of input.rows) {
+          saved.set(`${input.kind}|${input.periodStart}|${r.userId}`, r.place);
+        }
+      }),
+      advanceMark: vi.fn(async (_db, _ctx, k: string, start: string) => {
+        if (advanceFails && k === podiumMarkKey("week", "AR", BA)) {
+          throw new Error("se cayó al marcar");
+        }
+        marks[k] = start;
+      }),
+    };
+    const log = fakeLog();
+
+    await runOlimpoPodiumClose(db, ctx, log as never, NOW, deps);
+    const weekKey = podiumMarkKey("week", "AR", BA);
+    // Las filas de la semana ya estaban guardadas, la marca no avanzó.
+    expect(saved.has(`week|${CLOSED_WEEK}|1`)).toBe(true);
+    expect(marks[weekKey]).toBeUndefined();
+
+    advanceFails = false;
+    await runOlimpoPodiumClose(db, ctx, log as never, NOW, deps);
+    expect(marks[weekKey]).toBe(CLOSED_WEEK);
+    // Se guardó dos veces el mismo cierre y queda una sola fila por alumno.
+    const weekRows = [...saved.keys()].filter((k) => k.startsWith("week|"));
+    expect(weekRows).toHaveLength(2);
   });
 
   it("marca igual al inicio del período cerrado: no recalcula ni inserta", async () => {

@@ -29,6 +29,7 @@ import { deriveReminderCoveredUntil } from "../modules/subscriptions/service";
 import { SegmentationService } from "../modules/segmentation/service";
 import { queueDueNovedadPushes } from "../modules/communications/novedades-push";
 import { queueDueEncuentroPushes } from "../modules/encuentros/push";
+import { runOlimpoPodiumClose } from "../modules/aura/olimpo-podiums";
 import { runOlimpoWeeklyNotice } from "../modules/aura/olimpo-push";
 import {
   runStretchPushForTenant,
@@ -713,6 +714,20 @@ async function runNotificationQueueTickForTenant(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
     log.error({ tenantId, err: message }, "Olimpo weekly notice step failed");
+  }
+
+  // Cierre de podios del Olimpo (fase 226, D-07, D-08): paso del mismo tick, sin cron
+  // propio (CON-04 no cambia). Guarda los 3 primeros de cada sede al cerrar cada
+  // semana y cada mes, y fija la fecha de estreno de las hazañas (único escritor,
+  // D-21). Un fallo se registra y no frena la cola.
+  try {
+    const podiums = await runOlimpoPodiumClose(db, ctx, log);
+    if (podiums.periods > 0) {
+      log.info({ tenantId, ...podiums }, "Olimpo podium close");
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    log.error({ tenantId, err: message }, "Olimpo podium close step failed");
   }
 
   await notificationService.initFirebase();

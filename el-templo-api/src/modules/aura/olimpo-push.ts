@@ -120,7 +120,7 @@ export function olimpoNoticeRefId(monday: string): number {
 }
 
 /** Pares (país, zona) distintos de las sedes activas y presenciales del gimnasio. */
-async function branchCountryZones(
+export async function branchCountryZones(
   db: DbInstance,
   ctx: TenantContext,
 ): Promise<Array<{ country: string; timezone: string }>> {

@@ -16,7 +16,13 @@
  * ni de `communications/`, ni `prompt-service`. Lo vigila
  * `test/unit/share-achievement-imports.test.ts`.
  */
+import { and, asc, desc, eq } from "drizzle-orm";
+import type { MySql2Database } from "drizzle-orm/mysql2";
+import * as schema from "../../db/schema";
 import { addDays } from "../shared/date-utils";
+import { tenantWhere, type TenantContext } from "../shared/tenant";
+
+type DbInstance = MySql2Database<typeof schema>;
 
 /** Los dos tipos de período que se cierran: la semana (lunes a domingo) y el mes. */
 export type PodiumKind = "week" | "month";
@@ -34,4 +40,64 @@ export function periodEndOf(kind: PodiumKind, start: string): string {
   // Día 0 del mes siguiente = último día de este (aritmética UTC, sin zonas).
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return `${start.slice(0, 7)}-${String(lastDay).padStart(2, "0")}`;
+}
+
+/** Un puesto de podio guardado de un alumno. */
+export interface UserPodium {
+  kind: PodiumKind;
+  /** Lunes o día 1, fecha local de la zona del gimnasio. */
+  start: string;
+  /** Último día del período, incluido. */
+  end: string;
+  /** 1 al 3 (con empates puede repetirse, o ser 2 con tres alumnos). */
+  place: number;
+  aura: number;
+}
+
+function isPodiumKind(value: string): value is PodiumKind {
+  return value === "week" || value === "month";
+}
+
+/**
+ * Los podios guardados de UN alumno, del período más reciente al más viejo (a igual
+ * fecha, el mes antes que la semana). Una fila con un tipo de período desconocido se
+ * descarta. SOLO lee: los escribe `olimpo-podiums.ts`.
+ */
+export async function readUserPodiums(
+  db: DbInstance,
+  ctx: TenantContext,
+  userId: number,
+): Promise<UserPodium[]> {
+  const rows = await db
+    .select({
+      periodKind: schema.olimpoPodiums.periodKind,
+      periodStart: schema.olimpoPodiums.periodStart,
+      podiumPlace: schema.olimpoPodiums.podiumPlace,
+      aura: schema.olimpoPodiums.aura,
+    })
+    .from(schema.olimpoPodiums)
+    .where(
+      and(
+        tenantWhere(schema.olimpoPodiums, ctx),
+        eq(schema.olimpoPodiums.userId, userId),
+      ),
+    )
+    // 'month' < 'week' como texto: a igual fecha el mes va primero.
+    .orderBy(
+      desc(schema.olimpoPodiums.periodStart),
+      asc(schema.olimpoPodiums.periodKind),
+    );
+
+  const podiums: UserPodium[] = [];
+  for (const row of rows) {
+    if (!isPodiumKind(row.periodKind)) continue;
+    podiums.push({
+      kind: row.periodKind,
+      start: row.periodStart,
+      end: periodEndOf(row.periodKind, row.periodStart),
+      place: row.podiumPlace,
+      aura: row.aura,
+    });
+  }
+  return podiums;
 }
