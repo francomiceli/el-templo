@@ -255,6 +255,8 @@ const TABLES_TO_CLEAN = [
   schema.auraGrants,
   // Piezas compartibles (0383): FK a users, sale antes que users.
   schema.sharePieces,
+  // Podios del Olimpo (0387): FK a users y branches, sale antes que ellos.
+  schema.olimpoPodiums,
   // Fase 224 (0385): FK a users, salen antes que users.
   schema.invitationLinkOpens,
   schema.invitationFallbacks,

@@ -107,3 +107,4 @@ export * from "./weekly-board";
 export * from "./branch-reassignments";
 export * from "./member-notifications";
 export * from "./member-photos";
+export * from "./olimpo-podiums";

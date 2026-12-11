@@ -501,6 +501,10 @@ export async function limpiarSegundoGimnasio(
   await app.db.execute(
     sql`DELETE FROM share_pieces WHERE tenant_id = ${TENANT_DOS}`,
   );
+  // Podios del Olimpo (0387): FK a users y branches, salen antes que ellos.
+  await app.db.execute(
+    sql`DELETE FROM olimpo_podiums WHERE tenant_id = ${TENANT_DOS}`,
+  );
   // Aperturas del link y llegadas sin cupo (0385): FK a users, salen antes que users.
   await app.db.execute(
     sql`DELETE FROM invitation_link_opens WHERE tenant_id = ${TENANT_DOS}`,

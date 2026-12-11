@@ -613,7 +613,7 @@ describe("Verificador de uniques e índices por tenant — gate fail-closed (CON
     ).toEqual([]);
   });
 
-  it("Test 10: el reporte cierra en 0 discrepancias y cubre las 148 tablas gym-owned", () => {
+  it("Test 10: el reporte cierra en 0 discrepancias y cubre las 149 tablas gym-owned", () => {
     // El reporte completo va DENTRO del mensaje: un fallo en CI trae el detalle
     // en el log y nadie tiene que reproducirlo local para saber qué pasó.
     expect(
@@ -661,14 +661,15 @@ describe("Verificador de uniques e índices por tenant — gate fail-closed (CON
     // + aura_grants (Aura que da el gimnasio, 2026-12-08, mig 0381, nace strict en aura-gifts) = 145.
     // + share_pieces (fase 223, 2026-12-09, mig 0383, nace strict en share) = 146.
     // + invitation_link_opens e invitation_fallbacks (fase 224, 2026-12-10, mig 0385, nacen strict en referrals) = 148.
+    // + olimpo_podiums (fase 226, 2026-12-11, mig 0387, nace strict en olimpo) = 149.
     expect(
       report.gymOwnedChecked,
-      `El verificador solo pudo mirar ${report.gymOwnedChecked} de las 148 tablas gym-owned ` +
+      `El verificador solo pudo mirar ${report.gymOwnedChecked} de las 149 tablas gym-owned ` +
         `(87 de la fase 167 + session_week_regime de la 159 + 3 de partners de la 179 ` +
         `+ 3 de comunicaciones de la 193 + staff_shifts de la 0223 + cash_counts de la 0226 ` +
-        `+ 2 de renovaciones de la 0237 + trial_followups de la 0241 + invitations de la 0255 + 2 de novedades de la 0275 + sponsor_views de la 0279 + extra_blocks_completed de la 0286 + 10 de conquer de la 0290-0291 + 2 de conquer de la 0298-0299 + wellhub_conversions de la 0300 + signup_attributions de la 0272 + meta_capi_events y ad_spend_daily de la 0273 + search_console_stats de la 0274 + weekly_board_snapshots y weekly_board_leads de la 0319 + 5 de office de la 0320 + office_auto_topic_mutes de la 0321 + stretch_catalog y stretch_offers de la fase 213 mig 0340 + 3 de egresos de la 0331 + member_photos de la fase 214 mig 0346 + aura_gifts de la fase 215 mig 0349 + member_notifications de la fase 215 mig 0350 + community_list_opens de la fase 214 mig 0354 + encuentro_grupos, encuentros y encuentro_inscripciones de la fase 219 mig 0364 + community_consent_log de la fase 219.1 mig 0367 + encuentro_borradores de la mig 0374 + aura_grants de la mig 0381 + share_pieces de la fase 223 mig 0383 + invitation_link_opens e invitation_fallbacks de la fase 224 mig 0385): faltan tablas en ` +
+        `+ 2 de renovaciones de la 0237 + trial_followups de la 0241 + invitations de la 0255 + 2 de novedades de la 0275 + sponsor_views de la 0279 + extra_blocks_completed de la 0286 + 10 de conquer de la 0290-0291 + 2 de conquer de la 0298-0299 + wellhub_conversions de la 0300 + signup_attributions de la 0272 + meta_capi_events y ad_spend_daily de la 0273 + search_console_stats de la 0274 + weekly_board_snapshots y weekly_board_leads de la 0319 + 5 de office de la 0320 + office_auto_topic_mutes de la 0321 + stretch_catalog y stretch_offers de la fase 213 mig 0340 + 3 de egresos de la 0331 + member_photos de la fase 214 mig 0346 + aura_gifts de la fase 215 mig 0349 + member_notifications de la fase 215 mig 0350 + community_list_opens de la fase 214 mig 0354 + encuentro_grupos, encuentros y encuentro_inscripciones de la fase 219 mig 0364 + community_consent_log de la fase 219.1 mig 0367 + encuentro_borradores de la mig 0374 + aura_grants de la mig 0381 + share_pieces de la fase 223 mig 0383 + invitation_link_opens e invitation_fallbacks de la fase 224 mig 0385 + olimpo_podiums de la fase 226 mig 0387): faltan tablas en ` +
         `${report.database} y el resultado no es concluyente.`,
-    ).toBe(148);
+    ).toBe(149);
     expect(
       report.uniquesChecked,
       `El verificador evaluó ${report.uniquesChecked} uniques de tablas gym-owned. Tienen que ` +

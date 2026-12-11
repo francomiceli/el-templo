@@ -159,12 +159,13 @@ describe("tenant-tables — clasificación canónica de tablas (COL-01)", () => 
     // 2026-12-08 sumó `aura_grants` (Aura que da el gimnasio, mig 0381, nace strict en aura-gifts): 144 -> 145, 149 -> 150.
     // 2026-12-09 sumó `share_pieces` (fase 223, mig 0383, nace strict en share): 145 -> 146, 150 -> 151.
     // 2026-12-10 sumó `invitation_link_opens` e `invitation_fallbacks` (fase 224, mig 0385, nacen strict en referrals): 146 -> 148, 151 -> 153.
-    expect(GYM_OWNED_TABLES.length).toBe(148);
+    // 2026-12-11 sumó `olimpo_podiums` (fase 226, mig 0387, nace strict en olimpo): 148 -> 149, 153 -> 154.
+    expect(GYM_OWNED_TABLES.length).toBe(149);
     expect(TENANT_EXEMPT_TABLES.length).toBe(5);
     // Sin duplicados dentro de cada lista.
     expect(gymOwned.size).toBe(GYM_OWNED_TABLES.length);
     expect(exempt.size).toBe(TENANT_EXEMPT_TABLES.length);
-    expect(schemaTables.size).toBe(153);
+    expect(schemaTables.size).toBe(154);
     expect(gymOwned.size + exempt.size).toBe(schemaTables.size);
   });
 
@@ -496,6 +497,8 @@ describe("TENANT_STRICT_MODULES (fase 170, D-05/D-06)", () => {
     "aura-gifts": ["aura_gifts", "aura_grants"],
     // 2026-12-09 (mig 0383, fase 223): registro de piezas compartibles. Nace strict.
     share: ["share_pieces"],
+    // 2026-12-11 (mig 0387, fase 226): puestos del Olimpo guardados al cierre. Nace strict.
+    olimpo: ["olimpo_podiums"],
     // 2026-11-27 (mig 0364, fase 219): encuentros. Nacen strict.
     // 2026-12-03 (mig 0374): borradores del asistente. Nace strict.
     encuentros: [
