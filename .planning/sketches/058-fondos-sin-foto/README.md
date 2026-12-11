@@ -118,3 +118,7 @@ Pedido de Franco, aplicado (el sketch abre así):
 - Los números de los ejercicios **pesan más que las sesiones**: con foto, ejercicios a 40 px y sesiones a 28 en un renglón («14 SESIONES ESTE MES»); sin foto, ejercicios a 54 y sesiones a 44. Esto anula el supuesto de la ronda 3 de la fila de cuatro.
 - El mapa de músculos pasa a la derecha de la grilla.
 - Con tres ejercicios quedan dos arriba y uno abajo; con dos, un solo renglón. Sin ninguno, la pieza se queda solo con las sesiones (y sin el mapa de músculos): falta decidir si en ese caso las sesiones vuelven a ir grandes.
+
+## Ronda 6 (2026-12-10): logo y sesiones en la misma fila
+
+Pedido de Franco, aplicado: la fila de arriba lleva el logo a la izquierda y la cantidad de sesiones contra la derecha («14 SESIONES / ESTE MES», en dos renglones chicos). Se ahorra un renglón entero: con foto el bloque arranca unos 35 px más abajo y sin foto el relieve gana unos 50 px de alto. La invitación no cambia.

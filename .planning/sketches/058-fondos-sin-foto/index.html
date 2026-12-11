@@ -63,8 +63,12 @@
   .card .ex .fig { top: auto; bottom: 0; }
   /* semana y mes: las sesiones en un renglón, los ejercicios adelante */
   .card.sm .numrow { display: flex; align-items: flex-end; gap: 9px; }
-  .card.sm .num { font-size: 44px; }
-  .card.sm .uni { margin: 0 0 2px; white-space: nowrap; }
+  .card.sm .num { font-size: 31px; }
+  .card.sm .uni { margin: 0; font-size: 9.5px; line-height: 1.25; white-space: nowrap; }
+  .card .cab { display: flex; justify-content: space-between; align-items: flex-end; }
+  .card .cab .lk { margin: 0; }
+  .vC .cab .num, .vC .cab .uni { color: #f2ede5; }
+  .vC.sm .ex { margin-top: 26px; }
 
   /* Franja del código (igual a la 225) */
   .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
@@ -118,7 +122,7 @@
   .pf .ex .v { font-size: 40px; color: var(--crema); }
   .pf .ex .e { font-size: 9px; margin-top: 4px; }
   .pf.sm .num { font-size: 28px; }
-  .pf.sm .uni { font-size: 11px; margin: 0 0 1px; }
+  .pf.sm .uni { font-size: 9.5px; line-height: 1.25; margin: 0; }
   .pf .fig { right: 0; top: auto; bottom: 0; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
   .pf .cod { top: 495px; background: none; padding-top: 0; }
   .pf .cod .main { font-size: 26px; }
@@ -202,8 +206,8 @@ document.addEventListener('click', (e) => {
 
 /* ── Datos de ejemplo de cada pieza ── */
 const PIEZAS = {
-  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', ej: [['40', 'Dominadas'], ["4'", 'Vertical'], ["5'", 'Plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 214 },
-  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', ej: [['150', 'Dominadas'], ["15'", 'Vertical'], ["20'", 'Plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 214 },
+  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', ej: [['40', 'Dominadas'], ["4'", 'Vertical'], ["5'", 'Plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 262 },
+  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', ej: [['150', 'Dominadas'], ["15'", 'Vertical'], ["20'", 'Plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 262 },
   invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', ej: null, lit: null, top: 262 },
 }
 
@@ -376,11 +380,11 @@ function card(v, n, extra) {
   const figura = p.lit ? fig(118, p.lit) : ''
   const mt = !p.kick && v === 'C' ? 'margin-top:30px' : ''
   const cuerpo = sm
-    ? `<div class="numrow" style="${mt}"><div class="num">${num}</div><div class="uni">${uni}</div></div>${ejercicios(p, figura)}`
+    ? `<div class="cab"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="numrow"><div class="num">${num}</div><div class="uni">${p.uniF}</div></div></div>${ejercicios(p, figura)}`
     : `<div class="numrow" style="${mt}"><div class="num">${num}</div></div><div class="uni">${uni}</div>`
   return `<div class="card v${v}${foto ? ' fot' : ''}${sm ? ' sm' : ''}">${top}
     <div class="cu" style="top:${y}px">
-      <img class="lk" src="${LOCKUP}" alt="El Templo">
+      ${sm ? '' : `<img class="lk" src="${LOCKUP}" alt="El Templo">`}
       ${p.kick ? `<div class="kick" style="${v === 'C' ? 'margin-top:27px' : ''}">${p.kick}</div>` : ''}
       ${cuerpo}
     </div>
@@ -394,8 +398,9 @@ function cardFoto(t, fi) {
   const rutas = ejercicios(p, figura)
   return `<div class="card pf t${t}${p.ej ? ' sm' : ''}">
     <div class="ph" style="background-image:url(${f.src});background-position:${f.pos}"></div><div class="velo"></div><div class="fade"></div>
-    <div class="info"><img class="lk" src="${LOCKUP}" alt="El Templo">${p.kick ? `<div class="kick">${p.kick}</div>` : ''}
-      <div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div></div>
+    <div class="info">${p.ej
+      ? `<div class="cab"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="numrow"><div class="num">${num}</div><div class="uni">${p.uniF}</div></div></div>`
+      : `<img class="lk" src="${LOCKUP}" alt="El Templo"><div class="kick">${p.kick}</div><div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div></div>`}
       ${rutas}</div>
     ${franja(p, cod, esInv)}</div>`
 }
