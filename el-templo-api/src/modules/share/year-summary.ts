@@ -26,6 +26,7 @@ import { earnedRowsFilter } from "../aura/earned";
 import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { toNumber, type DbInstance } from "./year-db";
+import { loadSessionRows } from "./session-rows";
 import type { LevelRow } from "./year-exercise-rules";
 import { loadYearExerciseTotals } from "./year-exercises";
 import { loadTrainingDistribution } from "./year-percent";
@@ -37,6 +38,7 @@ import {
   YEAR_FROM,
   YEAR_LAST_DAY,
   YEAR_TO,
+  YEAR_WINDOW,
   buildYearSummary,
   reachesFloor,
   yearLoadPlan,
@@ -134,21 +136,7 @@ export async function loadYearSummary(
 ): Promise<YearSummaryFacts> {
   // (a) Sesiones del año: fecha, nivel y día de cada check-in (el nivel y el día alimentan los
   // ejercicios). Las sedes ya no se leen acá (D-29): la del porcentaje sale de la asistencia.
-  const sessionRows = await db
-    .select({
-      date: completedSessions.date,
-      level: completedSessions.sessionLevel,
-      dayId: completedSessions.dayId,
-    })
-    .from(completedSessions)
-    .where(
-      and(
-        tenantWhere(completedSessions, ctx),
-        eq(completedSessions.userId, userId),
-        gte(completedSessions.date, YEAR_FIRST_DAY),
-        lte(completedSessions.date, YEAR_LAST_DAY),
-      ),
-    );
+  const sessionRows = await loadSessionRows(db, ctx, userId, YEAR_WINDOW);
 
   // (b) Hora de inicio de la clase de cada asistencia del año.
   const startRows = await db
