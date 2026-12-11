@@ -106,6 +106,34 @@ export function monthsElapsedExact(
   return addMonthsClamped(fromStr, n) === toStr ? n : null;
 }
 
+/** ¿`value` es un "YYYY-MM-DD" que existe en el calendario? (ida y vuelta por Date.UTC) */
+function isRealDateStr(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return (
+    date.getUTCFullYear() === y &&
+    date.getUTCMonth() === m - 1 &&
+    date.getUTCDate() === d
+  );
+}
+
+/**
+ * Meses de calendario COMPLETOS entre dos fechas "YYYY-MM-DD": el mayor n >= 0
+ * tal que `addMonthsClamped(fromStr, n) <= toStr`. Fecha inválida o `toStr`
+ * anterior a `fromStr` → 0. Construida sobre `addMonthsClamped` para heredar el
+ * mismo recorte de fin de mes que usa el aviso de aniversario.
+ */
+export function completedMonths(fromStr: string, toStr: string): number {
+  if (!isRealDateStr(fromStr) || !isRealDateStr(toStr)) return 0;
+  if (toStr <= fromStr) return 0;
+  const [fy, fm] = fromStr.split("-").map(Number);
+  const [ty, tm] = toStr.split("-").map(Number);
+  let n = (ty - fy) * 12 + (tm - fm);
+  while (n > 0 && addMonthsClamped(fromStr, n) > toStr) n -= 1;
+  return Math.max(0, n);
+}
+
 // ─── Detección de hitos ──────────────────────────────────────────────────────
 
 export interface Milestone {
@@ -183,4 +211,29 @@ function nextMilestone(months: number): number {
   if (months === 3) return 6;
   if (months === 6) return 12;
   return months + 12;
+}
+
+// ─── Escalones de antigüedad («Mis hazañas», fase 226) ───────────────────────
+//
+// La medallita «La Histórica» usa EXACTAMENTE la misma definición de hito que el
+// aviso de aniversario (3 meses, 6 meses, 1 año y cada año): D-04. El job de
+// aniversarios no se toca; estas funciones solo leen la misma secuencia.
+
+/**
+ * Escalón actual de antigüedad para `months` meses completos: el mayor hito
+ * alcanzado (3, 6, 12, 24, ...). Menos de 3 meses → null (todavía sin escalón).
+ */
+export function tenureStepMonths(months: number): number | null {
+  if (!Number.isFinite(months) || months < 3) return null;
+  if (months < 6) return 3;
+  if (months < 12) return 6;
+  return Math.floor(months / 12) * 12;
+}
+
+/** Próximo escalón de antigüedad por encima de `months` meses completos. */
+export function nextTenureStepMonths(months: number): number {
+  if (!Number.isFinite(months) || months < 3) return 3;
+  if (months < 6) return 6;
+  if (months < 12) return 12;
+  return (Math.floor(months / 12) + 1) * 12;
 }
