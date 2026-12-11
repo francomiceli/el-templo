@@ -116,7 +116,7 @@
   .pf .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 244px;
     background: linear-gradient(180deg, rgba(46, 42, 38, 0) 0, rgba(46, 42, 38, .55) 26%, rgba(46, 42, 38, .93) 44%, #2e2a26 58%); }
   .pf .lk { width: 88px; height: 20px; margin-bottom: 10px; filter: brightness(0) invert(.96) sepia(.1) drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
-  .pf .info { position: absolute; left: 24px; right: 24px; bottom: 156px; }
+  .pf .info { position: absolute; left: 24px; right: 24px; bottom: 167px; }
   .pf .kick { color: var(--durazno); font-size: 9.5px; margin: 0 0 9px; }
   .pf .numrow { margin-top: 0; display: flex; align-items: flex-end; gap: 10px; }
   .pf .num { font-size: 58px; color: var(--crema); }
@@ -128,7 +128,8 @@
   .pf .hero .v { font-size: 60px; color: var(--crema); }
   .pf .resto .v { color: var(--crema); }
   .pf .fig { right: 0; top: auto; bottom: 0; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
-  .pf .cod { top: 495px; background: none; padding-top: 0; }
+  .pf .cod { top: 485px; background: none; padding-top: 0; }
+  .pf .cod::before { content: ''; display: block; height: 1.5px; margin-bottom: 9px; background: rgba(246, 241, 232, .6); }
   .pf .cod .main { font-size: 26px; }
   .pf .cod .main.nc { font-size: 19px; }
   .pf .cod .rt { font-size: 11.5px; }
@@ -225,7 +226,7 @@ function bloque(p, num, sobreFoto) {
   const todos = S.prot === 'ej' && ejs.length ? [ejs[0], ses, ...ejs.slice(1)] : [ses, ...ejs]
   const [hero, ...resto] = todos
   const val = (d) => `${d.v}${d.u ? `<small>${d.u}</small>` : ''}`
-  const figura = p.lit ? `<div class="figbox"><div class="fl">Lo que<br>trabajé</div>${fig(sobreFoto ? 62 : 74, p.lit, sobreFoto)}</div>` : ''
+  const figura = '' // el mapa de músculos y «Lo que trabajé» salieron (Franco, cierre)
   return `<div class="cab"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="tit">${p.tit}</div></div>
     <div class="hero"><div class="v">${val(hero)}</div><div class="e">${hero.pre ? '<span>+ de</span><br>' : ''}${hero.e}</div>${figura}</div>
     ${resto.length ? `<div class="st resto">${resto.map((d) => `<div class="c"><div class="pre">${d.pre ? '+ de' : '&nbsp;'}</div><div class="v">${val(d)}</div><div class="e">${d.e}</div></div>`).join('')}</div>` : ''}`
