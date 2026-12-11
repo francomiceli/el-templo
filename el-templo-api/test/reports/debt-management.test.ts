@@ -154,6 +154,8 @@ async function seedDebt(opts: {
   firstName?: string;
   lastName?: string;
   createdOffsetDays?: number;
+  /** Inicio de la membresía relativo a hoy (default -10). */
+  startOffsetDays?: number;
 }): Promise<{ memberId: number; subscriptionId: number; balanceId: number }> {
   const memberRes = await registerUser(opts.app, {
     email: `member-dm-${nextSuffix("M")}@test.local`,
@@ -170,8 +172,8 @@ async function seedDebt(opts: {
       userId: memberId,
       planId: opts.ctx.planArId,
       branchId: opts.ctx.arBranchId,
-      status: "active",
-      startDate: dateOffset(-10),
+      status: (opts.startOffsetDays ?? -10) > 0 ? "scheduled" : "active",
+      startDate: dateOffset(opts.startOffsetDays ?? -10),
       endDate: null,
       pricePaid: opts.amount,
       currency: "ARS",
@@ -196,6 +198,40 @@ async function seedDebt(opts: {
     .$returningId();
 
   return { memberId, subscriptionId: sub.id, balanceId: bal.id };
+}
+
+/**
+ * Cobro suelto huérfano (target_kind='debt_balance', sin membresía): alcanza
+ * para el listado, que lo muestra como "Saldo a regularizar".
+ */
+async function seedLooseDebt(opts: {
+  app: FastifyInstance;
+  ctx: Ctx;
+  amount: number;
+  firstName: string;
+}): Promise<{ balanceId: number }> {
+  const memberRes = await registerUser(opts.app, {
+    email: `member-dm-${nextSuffix("L")}@test.local`,
+    password: "pass123456",
+    firstName: opts.firstName,
+    lastName: "Test",
+    branchId: opts.ctx.arBranchId,
+  });
+  const memberId = (memberRes.user as { id: number }).id;
+  const [bal] = await opts.app.db
+    .insert(schema.balances)
+    .values(
+      tenantValues(TEMPLO_CTX, {
+        memberId,
+        targetKind: "debt_balance",
+        targetId: 900000 + Math.floor(Math.random() * 99999),
+        currency: "ARS",
+        amount: opts.amount,
+        createdAt: new Date(dateOffset(-30) + "T00:00:00Z"),
+      }),
+    )
+    .$returningId();
+  return { balanceId: bal.id };
 }
 
 async function patchManagement(
@@ -599,6 +635,170 @@ describe("Gestión de deudas — PATCH management + filtros del listado", () => 
       media.balanceId,
       chica.balanceId,
     ]);
+  });
+
+  // ─── Días de membresía (pedido de recepción, 2026-12-11) ───────────────────
+
+  it("membershipDays cuenta desde el inicio de la membresía, no desde el registro; negativo si no empezó; null en un cobro suelto", async () => {
+    // Registrada hace 10 días, pero la membresía empezó hace 4.
+    const empezada = await seedDebt({
+      app,
+      ctx,
+      amount: 1000,
+      createdOffsetDays: -10,
+      startOffsetDays: -4,
+    });
+    // Renovación cargada por adelantado: registrada hace 2 días, empieza en 20.
+    const adelantada = await seedDebt({
+      app,
+      ctx,
+      amount: 2000,
+      createdOffsetDays: -2,
+      startOffsetDays: 20,
+    });
+    // Empieza hoy: 0 días, no "empieza en 0".
+    const hoy = await seedDebt({
+      app,
+      ctx,
+      amount: 3000,
+      createdOffsetDays: 0,
+      startOffsetDays: 0,
+    });
+    const suelta = await seedLooseDebt({
+      app,
+      ctx,
+      amount: 4000,
+      firstName: "Suelta",
+    });
+
+    const res = await listDebts(app, ctx.ownerToken);
+    const byId = new Map(res.rows.map((r) => [r.balanceId, r]));
+
+    expect(byId.get(empezada.balanceId)?.membershipDays).toBe(4);
+    expect(byId.get(empezada.balanceId)?.ageInDays).toBe(10);
+    expect(byId.get(adelantada.balanceId)?.membershipDays).toBe(-20);
+    expect(byId.get(adelantada.balanceId)?.ageInDays).toBe(2);
+    expect(byId.get(hoy.balanceId)?.membershipDays).toBe(0);
+    // El campo viaja como null (el serializer no lo borra).
+    const sueltaRow = byId.get(suelta.balanceId);
+    expect(sueltaRow).toBeDefined();
+    expect(sueltaRow && "membershipDays" in sueltaRow).toBe(true);
+    expect(sueltaRow?.membershipDays).toBeNull();
+  });
+
+  it("sortBy=membershipDays: DESC pone primero a quien lleva más días; ASC a la que todavía no empezó; el cobro suelto queda último en los dos", async () => {
+    const vieja = await seedDebt({
+      app,
+      ctx,
+      amount: 1000,
+      // Registrada hace poco pero con la membresía empezada hace mucho:
+      // el orden por antigüedad la pondría al revés.
+      createdOffsetDays: -1,
+      startOffsetDays: -25,
+    });
+    const reciente = await seedDebt({
+      app,
+      ctx,
+      amount: 2000,
+      createdOffsetDays: -15,
+      startOffsetDays: -3,
+    });
+    const futura = await seedDebt({
+      app,
+      ctx,
+      amount: 3000,
+      createdOffsetDays: -20,
+      startOffsetDays: 10,
+    });
+    const suelta = await seedLooseDebt({
+      app,
+      ctx,
+      amount: 4000,
+      firstName: "Suelta",
+    });
+
+    const desc = await listDebts(
+      app,
+      ctx.ownerToken,
+      "?sortBy=membershipDays&sortDir=desc",
+    );
+    expect(desc.rows.map((r) => r.balanceId)).toEqual([
+      vieja.balanceId,
+      reciente.balanceId,
+      futura.balanceId,
+      suelta.balanceId,
+    ]);
+
+    const asc = await listDebts(
+      app,
+      ctx.ownerToken,
+      "?sortBy=membershipDays&sortDir=asc",
+    );
+    expect(asc.rows.map((r) => r.balanceId)).toEqual([
+      futura.balanceId,
+      reciente.balanceId,
+      vieja.balanceId,
+      suelta.balanceId,
+    ]);
+  });
+
+  it("Excel: columna 'Días de membresía' junto a la antigüedad (número, 'Empieza en N días' o vacío)", async () => {
+    await seedDebt({
+      app,
+      ctx,
+      amount: 1000,
+      firstName: "Empezada",
+      startOffsetDays: -6,
+    });
+    await seedDebt({
+      app,
+      ctx,
+      amount: 2000,
+      firstName: "Adelantada",
+      startOffsetDays: 20,
+    });
+    await seedDebt({
+      app,
+      ctx,
+      amount: 2500,
+      firstName: "Manana",
+      startOffsetDays: 1,
+    });
+    await seedLooseDebt({ app, ctx, amount: 3000, firstName: "Suelta" });
+
+    const res = await app.inject({
+      method: "GET",
+      url: `${REPORTS_URL}/outstanding-balances/export?sortBy=membershipDays`,
+      headers: { authorization: `Bearer ${ctx.ownerToken}` },
+    });
+    expect(res.statusCode).toBe(200);
+
+    const wb = new Workbook();
+    await wb.xlsx.load(
+      res.rawPayload as unknown as Parameters<typeof wb.xlsx.load>[0],
+    );
+    const sheet = wb.getWorksheet("Deudas");
+    expect(sheet).toBeDefined();
+    if (!sheet) return;
+
+    const headers = sheet.getRow(1).values as unknown[];
+    const diasCol = headers.indexOf("Días de membresía");
+    const miembroCol = headers.indexOf("Miembro");
+    expect(diasCol).toBe(headers.indexOf("Antigüedad (días)") + 1);
+
+    const byName = new Map<string, unknown>();
+    for (let i = 2; i <= sheet.rowCount; i++) {
+      const row = sheet.getRow(i);
+      byName.set(
+        String(row.getCell(miembroCol).value),
+        row.getCell(diasCol).value,
+      );
+    }
+    expect(byName.get("Empezada Test")).toBe(6);
+    expect(byName.get("Adelantada Test")).toBe("Empieza en 20 días");
+    expect(byName.get("Manana Test")).toBe("Empieza mañana");
+    const vacio = byName.get("Suelta Test");
+    expect(vacio === "" || vacio === null || vacio === undefined).toBe(true);
   });
 
   // ─── Auto-cobrada (BalanceService.applyDelta) ──────────────────────────────

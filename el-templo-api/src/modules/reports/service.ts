@@ -325,11 +325,19 @@ const MONTHS_ES_OB = [
  * lleva días viva. Ver {@link debtCreationDateOB}.
  */
 function computeAgeInDaysOB(referenceDate: string): number {
+  return Math.max(0, daysSinceDateOB(referenceDate));
+}
+
+/**
+ * Días entre una fecha `YYYY-MM-DD` y hoy, SIN clamp: negativo si la fecha es
+ * futura. Mismo "hoy" y misma cuenta que la antigüedad, para que las dos
+ * columnas del reporte cuenten igual.
+ */
+function daysSinceDateOB(referenceDate: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const eff = new Date(referenceDate + "T00:00:00");
-  const diffMs = today.getTime() - eff.getTime();
-  return Math.max(0, Math.floor(diffMs / MS_PER_DAY_OB));
+  const ref = new Date(referenceDate + "T00:00:00");
+  return Math.floor((today.getTime() - ref.getTime()) / MS_PER_DAY_OB);
 }
 
 /**
@@ -1228,6 +1236,9 @@ export class ReportsService {
       id: schema.balances.id,
       currency: schema.balances.currency,
       createdAt: schema.balances.createdAt,
+      // Solo para ORDER BY: subscriptions entra por LEFT JOIN en
+      // selectOutstandingRows (NULL en los cobros sueltos).
+      subscriptionStartDate: schema.subscriptions.startDate,
       dmStatus: schema.debtManagement.status,
       dmPromisedPaymentDate: schema.debtManagement.promisedPaymentDate,
     };
@@ -1389,6 +1400,14 @@ export class ReportsService {
         ? sql`${lastAtt.lastCheckinAt} ASC, ${cols.id} ASC`
         : sql`${lastAtt.lastCheckinAt} DESC, ${cols.id} ASC`;
     }
+    if (sortBy === "membershipDays") {
+      // DESC = más días usando la membresía primero = startDate ASC. Los
+      // cobros sueltos (sin membresía, startDate NULL) van al final en los dos
+      // sentidos: no tienen días de membresía que comparar.
+      return dir === "asc"
+        ? sql`${cols.subscriptionStartDate} IS NULL, ${cols.subscriptionStartDate} DESC, ${cols.id} DESC`
+        : sql`${cols.subscriptionStartDate} IS NULL, ${cols.subscriptionStartDate} ASC, ${cols.id} ASC`;
+    }
     // age (default): DESC = más vieja primero = createdAt ASC.
     return dir === "asc"
       ? sql`${cols.createdAt} DESC, ${cols.id} DESC`
@@ -1518,6 +1537,9 @@ export class ReportsService {
         debtCreationDateOB(r.balanceCreatedAt),
       );
       const bucket = computeBucketOB(ageInDays);
+      // periodStart = subscriptions.startDate; null en los cobros sueltos.
+      const membershipDays =
+        periodStart === null ? null : daysSinceDateOB(periodStart);
       const memberName =
         `${r.memberFirstName ?? ""} ${r.memberLastName ?? ""}`.trim();
       return {
@@ -1538,6 +1560,7 @@ export class ReportsService {
         currency: r.currency,
         effectiveDate,
         ageInDays,
+        membershipDays,
         bucket,
         balanceId: r.balanceId,
         status: effectiveDebtStatus(r.dmStatus),

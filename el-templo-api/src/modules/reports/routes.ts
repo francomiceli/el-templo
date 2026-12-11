@@ -979,6 +979,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
           { header: "Monto", key: "monto", width: 14 },
           { header: "Moneda", key: "moneda", width: 10 },
           { header: "Antigüedad (días)", key: "antiguedad", width: 18 },
+          { header: "Días de membresía", key: "diasMembresia", width: 20 },
           { header: "Bucket", key: "bucket", width: 16 },
           { header: "Fecha devengo", key: "fechaDevengo", width: 16 },
           { header: "Fecha de registro", key: "fechaRegistro", width: 18 },
@@ -1003,6 +1004,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
             monto: row.amount,
             moneda: row.currency,
             antiguedad: row.ageInDays,
+            diasMembresia: formatMembershipDaysXlsx(row.membershipDays),
             bucket: BUCKET_LABEL_ES[row.bucket],
             fechaDevengo: row.effectiveDate,
             fechaRegistro: row.registeredAt,
@@ -1307,6 +1309,17 @@ const DEBT_PAYMENT_METHOD_LABEL_ES: Record<DebtPaymentMethod, string> = {
  * only a start date is present (subscription with null end_date) it renders
  * just the start "dd/mm".
  */
+/**
+ * Celda "Días de membresía" del Excel de deudas: el número de días si la
+ * membresía ya empezó, "Empieza en N días" si todavía no (renovación cargada por
+ * adelantado) y vacío en un cobro suelto (sin membresía).
+ */
+function formatMembershipDaysXlsx(days: number | null): number | string {
+  if (days === null) return "";
+  if (days >= 0) return days;
+  return days === -1 ? "Empieza mañana" : `Empieza en ${-days} días`;
+}
+
 function formatPeriodDDMM(
   periodStart: string | null,
   periodEnd: string | null,

@@ -235,12 +235,22 @@
           :props="props"
           :class="[
             `bg-${bucketColor(props.row.bucket)}`,
-            bucketColor(props.row.bucket) === 'warning'
-              ? 'text-black'
-              : 'text-white',
+            bucketColor(props.row.bucket) === 'warning' ? 'text-black' : 'text-white',
           ]"
         >
           {{ props.row.ageInDays }}
+        </q-td>
+      </template>
+      <!-- Días de membresía (pedido de recepción, 2026-12-11): desde que empezó
+           la membresía que se debe, que es cuando se puede insistir con el pago.
+           Si todavía no empezó, en gris; en un cobro suelto, guion. -->
+      <template #body-cell-diasMembresia="props">
+        <q-td :props="props">
+          <span v-if="props.row.membershipDays === null" class="text-grey-6">—</span>
+          <span v-else-if="props.row.membershipDays < 0" class="text-grey-6 text-caption">
+            {{ membershipStartsInLabel(props.row.membershipDays) }}
+          </span>
+          <span v-else>{{ props.row.membershipDays }}</span>
         </q-td>
       </template>
       <!-- Última asistencia (brief §2.3): fecha + "hace N días"; null = fantasma. -->
@@ -459,6 +469,7 @@ const DATE_FIELD_OPTIONS = [
 ];
 const SORT_OPTIONS = [
   { label: 'Antigüedad', value: 'age' },
+  { label: 'Días de membresía', value: 'membershipDays' },
   { label: 'Monto', value: 'amount' },
   { label: 'Última asistencia', value: 'lastAttendance' },
 ];
@@ -529,6 +540,11 @@ const sortDirTooltip = computed(() => {
   if (filters.sortBy === 'age') {
     return filters.sortDir === 'desc' ? 'Más vieja primero' : 'Más reciente primero';
   }
+  if (filters.sortBy === 'membershipDays') {
+    return filters.sortDir === 'desc'
+      ? 'Más días de membresía primero'
+      : 'Membresías por empezar primero';
+  }
   if (filters.sortBy === 'amount') {
     return filters.sortDir === 'desc' ? 'Mayor monto primero' : 'Menor monto primero';
   }
@@ -565,6 +581,15 @@ const columns = [
     sortable: false,
     style: 'width: 95px',
     headerStyle: 'width: 95px',
+  },
+  {
+    name: 'diasMembresia',
+    label: 'Días de membresía',
+    field: 'membershipDays',
+    align: 'right' as const,
+    sortable: false,
+    style: 'width: 110px',
+    headerStyle: 'width: 110px',
   },
   {
     name: 'promesa',
@@ -691,6 +716,11 @@ function rowKey(r: OutstandingBalanceRow): string {
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** Membresía que todavía no empezó: -1 → "Empieza mañana", -20 → "Empieza en 20 días". */
+function membershipStartsInLabel(days: number): string {
+  return days === -1 ? 'Empieza mañana' : `Empieza en ${-days} días`;
 }
 
 function daysSince(iso: string): number {
