@@ -46,7 +46,7 @@ Sin abrir el navegador, las capturas están en `capturas/`:
 ## Variants
 
 - **A · Monedas**: dracmas acuñadas con borde irregular y gráfila de puntos, en bronce los primeros escalones y en oro viejo los altos (antigüedad desde 1 año, sesiones desde 100, especiales y podio desde 5). Llevan el símbolo en relieve: la lechuza de Atenas, las anillas, la antorcha y el podio con estrella. El número va en una **contramarca**, un sello oscuro troquelado sobre el canto (como las contramarcas de las monedas antiguas), en Montserrat 900. La no ganada es un cospel gris, gastado y sin acuñar, con el símbolo apenas insinuado y una contramarca clara «×0».
-  - Nombres: **La Antigua · La Constante · La Festiva · La Olímpica** (son monedas: femeninas).
+  - Nombres: **La Histórica · La Tenaz · La Aventurera · La Olímpica** (son monedas: femeninas).
 - **B · Laureles**: coronas dibujadas a línea, cada una de la planta de un juego griego: **pino** (antigüedad), **laurel** (sesiones), **mirto con bayas** (especiales) y **olivo** (podio, el de Olimpia). Adentro, el símbolo a trazo: reloj de arena, barra con discos, llama sobre la copa y el monte con estrella. El número va **al lado**, en Cormorant Garamond (serif clásica, «×» en cursiva), tal como lo dijo Franco: «ícono x4». Crema sobre el terracota de la barra, tinta terracota sobre la crema y dorado apagado sobre el oscuro del aviso. La no ganada es la corona punteada, sin hojas, con el símbolo punteado.
   - Nombres: **Veteranía · Atleta · Ofrenda · Olimpo**.
 - **C · Piedra tallada**: en la barra, las cuatro forman **un solo friso**: metopas de piedra crema separadas por triglifos, el lenguaje de los relieves de las piezas y de la roseta del sello actual. Cada metopa lleva su figura en bajorrelieve dentro de un rebaje (columna, escalinata, altar con llama, frontón con tres figuras) y el número grabado abajo en Cinzel. En grande, cada una es una estela suelta. La no ganada es la piedra lisa y gris, con el contorno marcado a lápiz y «×0» apenas rayado.
@@ -72,3 +72,10 @@ Sin abrir el navegador, las capturas están en `capturas/`:
 - **«Ya sumaste el +2»**: en «Mis hazañas» se muestra una ya compartida (sin pickup) junto a las que todavía dan +2.
 - **Datos de ejemplo** inventados («te faltan 7 meses para los 3 años», «esta semana vas 5.º en tu sede»).
 - La línea punteada de «Mis hazañas» marca los 844 px de alto de pantalla: la cuarta medallita queda debajo del pliegue en las tres.
+
+## Cierre del sketch (Franco, 2026-12-11)
+
+- **Gana la A · Monedas.**
+- **Nombres de las cuatro medallitas:** «La Histórica» (antigüedad), «La Tenaz» (sesiones), «La Aventurera» (actividades especiales) y «La Olímpica» (podio). Los tres primeros los dictó Franco en reemplazo de «La Antigua», «La Constante» y «La Festiva»; para sesiones dijo «tenaz o tenacidad» y queda «La Tenaz» por seguir la forma de las otras.
+- Las capturas de `capturas/` son anteriores al cambio de nombres: muestran los nombres viejos de la A.
+- Quedan abiertos para el planificador (sin decidir por Franco): el dorado de las monedas frente al dorado del Aura (propuesta: bronce y cobre, el oro reservado al Aura), que la pieza de un podio puntual no muestre el total «x4», y que la cuarta hazaña queda bajo el pliegue en «Mis hazañas».

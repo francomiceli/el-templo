@@ -1,7 +1,7 @@
 # Phase 226: Logros para compartir en cualquier momento - Context
 
 **Gathered:** 2026-12-11
-**Status:** Discutida. Falta el sketch (D-22) antes de planificar.
+**Status:** Ready for planning (sketch 059 cerrado el 2026-12-11: gana la A · Monedas)
 
 <domain>
 
@@ -71,7 +71,16 @@ Todas son de Franco (2026-12-11) salvo las marcadas como de Claude.
 
 - **D-22:** antes de planificar va un sketch (`/gsd-sketch`) con direcciones de arte distintas para: el ícono y el nombre de cada medallita, la barra con las cuatro (ganadas y en gris), la pantalla «Mis hazañas» y la pieza que se comparte. Los nombres de las cuatro medallitas se eligen ahí, con palabras de la narrativa de El Templo.
 
+### Cierre del sketch 059 (Franco, 2026-12-11)
+
+- **D-23:** dirección de arte **A · Monedas** (`.planning/sketches/059-mis-hazanas/`): monedas acuñadas tipo dracma, con el número en una contramarca oscura sobre el canto; la no ganada es una moneda gris sin acuñar.
+- **D-24:** nombres de las medallitas: **«La Histórica»** (antigüedad), **«La Tenaz»** (sesiones), **«La Aventurera»** (actividades especiales) y **«La Olímpica»** (podio).
+
 ### Claude's Discretion
+
+- Color de las monedas: el dorado está reservado al Aura; por defecto bronce y cobre, con el oro solo si no compite con la ficha de Aura.
+- Que la pieza de un podio puntual («2.º, podio de la semana») no muestre el total «x4» de la medallita.
+- Que la cuarta hazaña no quede bajo el pliegue en «Mis hazañas», si se puede sin achicar las otras.
 
 - Cómo se guarda el puesto del Olimpo (tabla nueva o no), el job que cierra la semana y el mes, y los ids numéricos estables de cada hazaña para `share_pieces.piece_ref`.
 - Qué pasa con los empates en el tercer puesto del podio: seguir la regla que ya usa la pantalla del Olimpo.
