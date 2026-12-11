@@ -10,7 +10,7 @@ import {
   plainCard,
   sessionsUnit,
 } from '../piece-copy'
-import type { PeriodCard, PieceCard, PlainCard } from '../piece-copy'
+import type { AchievementCard, PeriodCard, PieceCard, PlainCard } from '../piece-copy'
 import { buildInvitePiece } from '../build-invite-piece'
 import { buildPieceSpec } from '../piece-spec'
 import type { PieceKind, PieceSpec, ShareContext } from '../types'
@@ -235,6 +235,27 @@ function specOf(kind: PieceKind, heroValue: string, exercises: ExerciseLine[] = 
   }
 }
 
+/** Una pieza de hazaña con el `ref` y el número grande que arma la app (`achievementPieceContent`). */
+function achievementSpec(ref: number, heroValue: string, heroUnit: string): PieceSpec {
+  return {
+    key: { kind: 'achievement', ref },
+    content: {
+      kicker: 'LA TENAZ',
+      hero: { value: heroValue, unit: heroUnit },
+      exercises: [],
+      messageLead: 'Mirá',
+    },
+    invite: { code: 'AB-7K2Q', handle: 'eltemplomdp', accesses: 3, compact: false },
+    auraOffer: null,
+  }
+}
+
+function achievement(spec: PieceSpec): AchievementCard {
+  const card = pieceCardOf(spec)
+  expect(card.kind).toBe('achievement')
+  return card as AchievementCard
+}
+
 const SHARE_CONTEXT: ShareContext = {
   eligible: true,
   code: 'FRAN-7K2Q',
@@ -295,8 +316,14 @@ describe('pieceCardOf: de la pieza del contrato a la tarjeta (plan 06)', () => {
     expect(card.hero).toEqual({ value: '3', unitLines: ['SESIONES GRATIS', 'DE PRUEBA'] })
   })
 
-  it('un logro es una tarjeta simple, también con dígitos en el número', () => {
+  it('un logro con un ref válido es la tarjeta de hazaña; con un ref inválido sigue siendo una tarjeta simple', () => {
+    expect(pieceCardOf(achievementSpec(2000100, '100', 'SESIONES\nEN EL TEMPLO')).kind).toBe(
+      'achievement',
+    )
+    // `specOf` arma el ref 1: no es de ninguna familia.
     expect(plain(pieceCardOf(specOf('achievement', '7', FOUR))).hero.value).toBe('7')
+    expect(pieceCardOf(achievementSpec(7, '7', 'cosas')).kind).toBe('plain')
+    expect(pieceCardOf(achievementSpec(6000001, '7', 'cosas')).kind).toBe('plain')
   })
 
   it('el año no es de período', () => {
@@ -344,5 +371,112 @@ describe('el archivo de las palabras', () => {
   it('el «+ de» no está escrito fuera de los comentarios: sale de EXERCISE_PREFIX', () => {
     expect(code).not.toMatch(/\+ de/i)
     expect(code).toMatch(/EXERCISE_PREFIX/)
+  })
+})
+
+describe('pieceCardOf: hazañas (fase 226)', () => {
+  it('100 sesiones: la moneda de sesiones en cobre, el número y el nombre en el pie', () => {
+    const card = achievement(achievementSpec(2000100, '100', 'SESIONES\nEN EL TEMPLO'))
+    expect(card).toEqual({
+      kind: 'achievement',
+      medalKey: 'sessions',
+      metal: 'cobre',
+      mark: { value: '100', unit: '' },
+      title: 'MI HAZAÑA',
+      hero: { value: '100', sup: '', unitLines: ['SESIONES', 'EN EL TEMPLO'] },
+      foot: { name: 'LA TENAZ', period: null },
+    })
+  })
+
+  it('sesiones: bronce hasta 50 y cobre desde 100', () => {
+    expect(achievement(achievementSpec(2000025, '25', 'SESIONES')).metal).toBe('bronce')
+    expect(achievement(achievementSpec(2000050, '50', 'SESIONES')).metal).toBe('bronce')
+    expect(achievement(achievementSpec(2000150, '150', 'SESIONES')).metal).toBe('cobre')
+  })
+
+  it('antigüedad: «2 años» en cobre con el reloj de arena, «6 meses» en bronce', () => {
+    const years = achievement(achievementSpec(1000024, '2', 'AÑOS\nEN EL TEMPLO'))
+    expect(years.medalKey).toBe('tenure')
+    expect(years.mark).toEqual({ value: '2', unit: 'años' })
+    expect(years.metal).toBe('cobre')
+    expect(years.foot).toEqual({ name: 'LA HISTÓRICA', period: null })
+    const months = achievement(achievementSpec(1000006, '6', 'MESES\nEN EL TEMPLO'))
+    expect(months.metal).toBe('bronce')
+    expect(months.mark).toEqual({ value: '6', unit: 'meses' })
+    expect(achievement(achievementSpec(1000012, '1', 'AÑO\nEN EL TEMPLO')).mark).toEqual({
+      value: '1',
+      unit: 'año',
+    })
+  })
+
+  it('especiales: la contramarca es «×N», bronce con 1 y cobre desde 5', () => {
+    const five = achievement(achievementSpec(3000005, '5', 'ACTIVIDADES\nESPECIALES'))
+    expect(five.medalKey).toBe('specials')
+    expect(five.mark).toEqual({ value: '×5', unit: '' })
+    expect(five.metal).toBe('cobre')
+    expect(five.foot.name).toBe('LA AVENTURERA')
+    const one = achievement(achievementSpec(3000001, '1', 'ACTIVIDAD\nESPECIAL'))
+    expect(one.metal).toBe('bronce')
+    expect(one.mark).toEqual({ value: '×1', unit: '' })
+  })
+
+  it('podio de la semana: el puesto con «º», sin contramarca y con el período en el pie', () => {
+    const card = achievement(achievementSpec(4261130, '2', 'PODIO\nDE LA SEMANA'))
+    expect(card.medalKey).toBe('podium')
+    expect(card.mark).toBeNull()
+    expect(card.metal).toBe('bronce')
+    expect(card.hero).toEqual({ value: '2', sup: 'º', unitLines: ['PODIO', 'DE LA SEMANA'] })
+    expect(card.foot).toEqual({ name: 'LA OLÍMPICA', period: 'AURA SUMADA · 30 NOV AL 6 DIC' })
+  })
+
+  it('podio: el primer puesto es cobre y el segundo o el tercero bronce', () => {
+    expect(achievement(achievementSpec(4261130, '1', 'PODIO\nDE LA SEMANA')).metal).toBe('cobre')
+    expect(achievement(achievementSpec(4261130, '3', 'PODIO\nDE LA SEMANA')).metal).toBe('bronce')
+  })
+
+  it('podio del mes: el período es el mes y el año', () => {
+    const card = achievement(achievementSpec(5261100, '1', 'PODIO\nDEL MES'))
+    expect(card.foot.period).toBe('AURA SUMADA · NOVIEMBRE 2026')
+    expect(card.hero.unitLines).toEqual(['PODIO', 'DEL MES'])
+  })
+
+  it('un podio con un período que no existe queda sin período en el pie', () => {
+    // 4261131: el 31 de noviembre no existe.
+    const card = achievement(achievementSpec(4261131, '1', 'PODIO\nDE LA SEMANA'))
+    expect(card.foot.period).toBeNull()
+  })
+
+  it('sesiones, antigüedad y especiales no llevan «º» ni período', () => {
+    for (const ref of [1000024, 2000100, 3000005]) {
+      const card = achievement(achievementSpec(ref, '5', 'X'))
+      expect(card.hero.sup, String(ref)).toBe('')
+      expect(card.foot.period, String(ref)).toBeNull()
+    }
+  })
+
+  it('el título es «MI HAZAÑA» en las cuatro y el nombre del pie va en mayúsculas', () => {
+    const names = [1000024, 2000100, 3000005, 4261130].map((ref) => {
+      const card = achievement(achievementSpec(ref, '1', 'X'))
+      expect(card.title).toBe('MI HAZAÑA')
+      return card.foot.name
+    })
+    expect(names).toEqual(['LA HISTÓRICA', 'LA TENAZ', 'LA AVENTURERA', 'LA OLÍMPICA'])
+  })
+
+  it('una hazaña no modifica el spec y no mira el kicker (el nombre sale de la familia del ref)', () => {
+    const spec = achievementSpec(2000100, '100', 'SESIONES\nEN EL TEMPLO')
+    spec.content.kicker = 'OTRA COSA'
+    const before = JSON.stringify(spec)
+    expect(achievement(spec).foot.name).toBe('LA TENAZ')
+    expect(JSON.stringify(spec)).toBe(before)
+  })
+
+  it('semana, mes e invitación no cambian con los refs de hazaña a mano', () => {
+    const spec = specOf('week', '4', FOUR)
+    spec.key.ref = 2000100
+    expect(pieceCardOf(spec).kind).toBe('period')
+    const invite = specOf('invite', '3')
+    invite.key.ref = 2000100
+    expect(pieceCardOf(invite).kind).toBe('plain')
   })
 })
