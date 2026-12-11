@@ -22,6 +22,9 @@
  *   `stretch`) una vez por dia local, solo por el tiempo: al menos 3 minutos
  *   medidos por el servidor entre `started_at` (ultimo ingreso al player) y
  *   `completed_at`. No hay marcado de ejercicios.
+ * - Tope mensual (Franco, 2026-12-11): como mucho `STRETCH_AURA_MONTHLY_CAP`
+ *   estiramientos con AURA por mes calendario de la sede. Pasado el tope el
+ *   estiramiento se completa igual, sin AURA.
  *
  * Solo LEE `completed_sessions` (el espejo presencial) para el nivel del
  * socio. Toda consulta lleva `tenantWhere`; el reloj entra por parametro `now`.
@@ -31,10 +34,12 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
   isNull,
+  lte,
   sql,
 } from "drizzle-orm";
 // deploy: el push de la fase 213 (182533b10) murio en CI por 3 tests, este fuerza el build del API (2026-11-12)
@@ -86,6 +91,13 @@ type Db = MySql2Database<typeof schema>;
 
 /** D-08: segundos minimos medidos por el servidor para acreditar la AURA. */
 export const STRETCH_AURA_MIN_SECONDS = 180;
+
+/**
+ * Tope de estiramientos que suman AURA por mes calendario (Franco,
+ * 2026-12-11). Cuenta lo ya acreditado en el mes, incluido lo de antes del
+ * tope: no se le quita AURA a nadie, solo deja de sumar hasta el mes siguiente.
+ */
+export const STRETCH_AURA_MONTHLY_CAP = 10;
 
 /**
  * Ventana hacia atras para atribuir un `push_opened` a la fila encolada: el
@@ -828,6 +840,35 @@ export class StretchService {
   }
 
   /**
+   * Estiramientos con AURA del socio en el mes calendario de `localDate`. El
+   * ledger guarda el dia local como `reference_id` = YYYYMMDD
+   * (`awardOncePerLocalDay`), asi que el mes es un rango de enteros y sale del
+   * dia de la SEDE, no del reloj del servidor.
+   */
+  private async countStretchAuraInMonth(
+    ctx: TenantContext,
+    userId: number,
+    localDate: string,
+  ): Promise<number> {
+    const monthPrefix = Number(localDate.slice(0, 7).replace("-", "")) * 100;
+    const [res] = await this.db
+      .select({ total: sql<number>`COUNT(*)` })
+      .from(schema.auraTransactions)
+      .where(
+        and(
+          tenantWhere(schema.auraTransactions, ctx),
+          eq(schema.auraTransactions.userId, userId),
+          eq(schema.auraTransactions.sourceType, "stretch"),
+          eq(schema.auraTransactions.referenceType, "stretch_day"),
+          gte(schema.auraTransactions.referenceId, monthPrefix + 1),
+          lte(schema.auraTransactions.referenceId, monthPrefix + 31),
+          gt(schema.auraTransactions.amount, 0),
+        ),
+      );
+    return Number(res?.total ?? 0);
+  }
+
+  /**
    * Acredita la AURA del dia (idempotente por dia local) y, si acredito, marca
    * `aura_awarded`. Devuelve `true` solo si acredito en esta llamada.
    */
@@ -836,6 +877,18 @@ export class StretchService {
     userId: number,
     row: StretchOfferRow,
   ): Promise<boolean> {
+    const usedThisMonth = await this.countStretchAuraInMonth(
+      ctx,
+      userId,
+      row.localDate,
+    );
+    if (usedThisMonth >= STRETCH_AURA_MONTHLY_CAP) {
+      this.log.info(
+        { userId, offerId: row.id, usedThisMonth },
+        "stretch: tope mensual de AURA alcanzado, se completa sin AURA",
+      );
+      return false;
+    }
     const awarded = await awardOncePerLocalDay(this.auraService, this.log, {
       userId,
       sourceType: "stretch",
