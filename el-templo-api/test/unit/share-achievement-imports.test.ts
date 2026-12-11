@@ -37,7 +37,10 @@ const LIGHT_ENTRIES: readonly string[] = [
 ];
 
 /** Los módulos de hazañas del módulo `share` (los llenan los planes 07 y 08). */
-const SHARE_ENTRIES: readonly string[] = ["modules/share/achievement-piece.ts"];
+const SHARE_ENTRIES: readonly string[] = [
+  "modules/share/achievement-piece.ts",
+  "modules/share/achievement-splash.ts",
+];
 
 /** Reglas de ruta (relativas a `src/`) que ningún módulo liviano puede alcanzar. */
 const FORBIDDEN_FOR_SHARE: ReadonlyArray<{
