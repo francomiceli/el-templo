@@ -27,11 +27,15 @@ function scriptOf(source: string): string {
 
 const COIN = read('../components/AchievementCoin.vue')
 const CARDS = read('../components/HazanaCards.vue')
+const PAGE = read('../../../pages/MisHazanasPage.vue')
+const ROUTES = read('../../../router/routes.ts')
 
 const COIN_TEMPLATE = templateOf(COIN)
 const COIN_SCRIPT = scriptOf(COIN)
 const CARDS_TEMPLATE = templateOf(CARDS)
 const CARDS_SCRIPT = scriptOf(CARDS)
+const PAGE_TEMPLATE = templateOf(PAGE)
+const PAGE_SCRIPT = scriptOf(PAGE)
 
 const FORBIDDEN_WORDS = /\b(clase|clases|ranking|promo|wrapped)\b/i
 const MEASURES = /getBoundingClientRect|offsetHeight|offsetWidth|clientHeight|ResizeObserver/
@@ -163,5 +167,87 @@ describe('HazanaCards.vue (fuente)', () => {
     expect(CARDS).not.toContain('console')
     expect(CARDS_TEMPLATE).not.toMatch(FORBIDDEN_WORDS)
     expect(CARDS_SCRIPT.replace(/'[^']*'/g, '')).not.toMatch(FORBIDDEN_WORDS)
+  })
+})
+
+describe('MisHazanasPage.vue (fuente)', () => {
+  it('pide las hazañas SIEMPRE al montarse (al volver de compartir llega el «shared» nuevo)', () => {
+    expect(PAGE_SCRIPT).toMatch(/onMounted\(\s*(async\s*)?\(\)\s*=>[\s\S]*?load\(/)
+    expect(PAGE_SCRIPT).toContain('useAchievementsStore')
+  })
+
+  it('muestra las tarjetas con HazanaCards', () => {
+    expect(PAGE_TEMPLATE).toContain('<HazanaCards')
+    expect(PAGE_SCRIPT).toContain("from 'src/modules/share/components/HazanaCards.vue'")
+  })
+
+  it('valida ?hazana= contra MEDAL_ORDER y ignora cualquier otro valor (T-226-26)', () => {
+    expect(PAGE_SCRIPT).toContain('MEDAL_ORDER')
+    expect(PAGE_SCRIPT).toContain('route.query.hazana')
+    expect(PAGE_SCRIPT).toMatch(/MEDAL_ORDER\.find\(|MEDAL_ORDER\.includes\(/)
+  })
+
+  it('lleva la tarjeta a la vista una sola vez, sin medir ni escribir estado', () => {
+    expect(PAGE_SCRIPT.match(/scrollIntoView\(/g) ?? []).toHaveLength(1)
+    expect(PAGE).not.toMatch(MEASURES)
+  })
+
+  it('compartir usa la función de la 223: pieza pendiente, pieceStore.open y la ruta compartir', () => {
+    expect(PAGE_SCRIPT).toContain('achievementPendingPiece(')
+    expect(PAGE_SCRIPT).toContain('pieceStore.open(')
+    expect(PAGE_SCRIPT).toMatch(/router\.push\(\{ name: 'compartir' \}\)/)
+  })
+
+  it('si la pieza no se puede armar, lo registra y no abre nada (T-226-01)', () => {
+    const start = PAGE_SCRIPT.indexOf('function onShare')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const body = PAGE_SCRIPT.slice(start, PAGE_SCRIPT.indexOf('\n}', start))
+    expect(body).toContain('=== null')
+    expect(body).toContain('log.warn(')
+    expect(body.indexOf('log.warn(')).toBeLessThan(body.indexOf('pieceStore.open('))
+  })
+
+  it('sale con leave() si el alumno no es elegible', () => {
+    expect(PAGE_SCRIPT).toContain("'ineligible'")
+    expect(PAGE_SCRIPT).toMatch(/function leave\(\)/)
+    expect(PAGE_SCRIPT).toContain('window.history.state')
+    expect(PAGE_SCRIPT).toContain("'back' in state")
+    expect(PAGE_SCRIPT).toContain("router.replace('/mi-templo')")
+  })
+
+  it('tiene estado de carga con esqueleto y de error con «Reintentar»', () => {
+    expect(PAGE_TEMPLATE).toContain('hazanas-skeleton')
+    expect(PAGE_TEMPLATE).toContain('No pudimos cargar tus hazañas.')
+    expect(PAGE_TEMPLATE).toContain('Reintentar')
+    expect(PAGE_SCRIPT).toContain("createLogger('mis-hazanas')")
+    expect(PAGE_SCRIPT).toContain('log.warn(')
+  })
+
+  it('usa el título y la introducción compartidos', () => {
+    expect(PAGE_TEMPLATE).toContain('MIS_HAZANAS_TITLE')
+    expect(PAGE_TEMPLATE).toContain('MIS_HAZANAS_INTRO')
+  })
+
+  it('sin v-html, consola, mediciones ni palabras prohibidas', () => {
+    expect(PAGE).not.toContain('v-html')
+    expect(PAGE).not.toContain('console')
+    expect(PAGE).not.toMatch(MEASURES)
+    expect(PAGE_TEMPLATE).not.toMatch(FORBIDDEN_WORDS)
+  })
+})
+
+describe('routes.ts: la ruta mis-hazanas', () => {
+  it('es hija del layout, justo después de mi-2026 y fuera de la rama de desarrollo', () => {
+    const start = ROUTES.indexOf("name: 'mis-hazanas'")
+    expect(start).toBeGreaterThan(0)
+    expect(ROUTES).toContain("component: () => import('pages/MisHazanasPage.vue')")
+    expect(ROUTES.indexOf("name: 'mi-2026'")).toBeLessThan(start)
+    // Antes de la primera rama `import.meta.env.DEV` del archivo.
+    const dev = ROUTES.indexOf('import.meta.env.DEV')
+    if (dev >= 0) expect(start).toBeLessThan(dev)
+  })
+
+  it('aparece una sola vez', () => {
+    expect(ROUTES.match(/name: 'mis-hazanas'/g) ?? []).toHaveLength(1)
   })
 })

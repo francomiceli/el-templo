@@ -137,6 +137,12 @@ const routes: RouteRecordRaw[] = [
         name: 'mi-2026',
         component: () => import('pages/Mi2026Page.vue'),
       },
+      // Fase 226 (D-14, D-15): las cuatro hazañas en grande. Se llega tocando una moneda de la barra de Mi Templo.
+      {
+        path: 'mis-hazanas',
+        name: 'mis-hazanas',
+        component: () => import('pages/MisHazanasPage.vue'),
+      },
       {
         path: 'proponer-mejora',
         name: 'proponer-mejora',
