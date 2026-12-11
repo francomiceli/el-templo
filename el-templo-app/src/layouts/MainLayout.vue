@@ -278,6 +278,7 @@ import {
 import { AGORA_PATH, buildNavTabs, oraculoNotices } from 'src/utils/nav-tabs'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
+import { useAchievementsStore } from 'src/stores/useAchievementsStore'
 import { maybeRequestReview } from 'src/utils/in-app-review'
 import { DEFAULT_BRANCH_TZ } from 'src/utils/tz'
 import { nextHeaderPhotoHidden, showsBarPhoto, shownPhotoUrl } from 'src/utils/bar-profile-photo'
@@ -304,6 +305,7 @@ const cardFlags = useCardHadContentStore()
 const inboxStore = useNotificationsInboxStore()
 const planSummaryStore = usePlanSummaryStore()
 const sharePieceStore = useSharePieceStore()
+const achievementsStore = useAchievementsStore()
 
 // Fase 193 (D-20/D-21): hidrata el número de ventas del servidor + el texto
 // por defecto de WhatsApp una vez por sesión, mismo patrón `watch` +
@@ -375,6 +377,8 @@ watch(
       inboxStore.reset()
       // Fase 223 (T-223-61): la pieza que se iba a compartir no se arrastra al siguiente socio.
       sharePieceStore.reset()
+      // Hazañas (fase 226): las monedas del alumno anterior no se arrastran al siguiente.
+      achievementsStore.reset()
     }
   },
   { immediate: true },
