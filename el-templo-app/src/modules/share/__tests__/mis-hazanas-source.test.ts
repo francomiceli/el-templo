@@ -172,7 +172,12 @@ describe('HazanaCards.vue (fuente)', () => {
 
 describe('MisHazanasPage.vue (fuente)', () => {
   it('pide las hazañas SIEMPRE al montarse (al volver de compartir llega el «shared» nuevo)', () => {
-    expect(PAGE_SCRIPT).toMatch(/onMounted\(\s*(async\s*)?\(\)\s*=>[\s\S]*?load\(/)
+    const start = PAGE_SCRIPT.indexOf('onMounted(')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const block = PAGE_SCRIPT.slice(start, PAGE_SCRIPT.indexOf('})', start))
+    // Sin condición: no depende de que el store ya tenga datos.
+    expect(block).not.toContain('if (')
+    expect(block).toMatch(/void load\(\)/)
     expect(PAGE_SCRIPT).toContain('useAchievementsStore')
   })
 
