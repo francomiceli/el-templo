@@ -137,18 +137,6 @@ const routes: RouteRecordRaw[] = [
         name: 'mi-2026',
         component: () => import('pages/Mi2026Page.vue'),
       },
-      // Fase 223 (plan 13): piezas de ejemplo, SOLO desarrollo. Vite reemplaza `import.meta.env.DEV`
-      // por `false` en el build de producción y elimina el código muerto: esta ruta y su página no
-      // existen en las tiendas. Es el único lugar que separa desarrollo de producción para esto.
-      ...(import.meta.env.DEV
-        ? [
-            {
-              path: 'compartir-demo',
-              name: 'compartir-demo',
-              component: () => import('pages/ShareDemoPage.vue'),
-            },
-          ]
-        : []),
       {
         path: 'proponer-mejora',
         name: 'proponer-mejora',
@@ -181,6 +169,19 @@ const routes: RouteRecordRaw[] = [
           path: '/mi-2026-demo',
           name: 'mi-2026-demo',
           component: () => import('pages/Mi2026DemoPage.vue'),
+        },
+      ]
+    : []),
+
+  // Fase 225.1 (plan 09): la pantalla de prueba de las piezas, con datos de MENTIRA y SOLO desarrollo.
+  // Sin layout y sin sesión, igual que la de arriba. Vite reemplaza `import.meta.env.DEV` por `false`
+  // en el build de producción: ni la ruta ni la página existen.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/compartir-demo',
+          name: 'compartir-demo',
+          component: () => import('pages/ShareDemoPage.vue'),
         },
       ]
     : []),

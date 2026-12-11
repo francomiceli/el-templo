@@ -32,8 +32,10 @@ export const publicRoutes = ['login', 'register', 'forgot-password']
  * Fase 225 (plan 11): `mi-2026-demo` es la página de ejemplo del resumen del año, que no pide sesión.
  * Esa ruta solo se registra con `import.meta.env.DEV` (router/routes.ts): en producción el nombre
  * no existe, así que listarlo acá no abre nada.
+ * Fase 225.1 (plan 09): la pantalla de prueba de las piezas tampoco pide sesión y su ruta también
+ * existe solo en desarrollo.
  */
-export const authAgnosticRoutes = ['magic-link', 'invitacion', 'mi-2026-demo']
+export const authAgnosticRoutes = ['magic-link', 'invitacion', 'mi-2026-demo', 'compartir-demo']
 
 /**
  * Fase 194 (D-06): "Activar invitación" requiere sesión (protegida como cualquier otra) pero NO la

@@ -1,4 +1,4 @@
-import { INVITE_PIECE_KEY, buildInvitePiece } from './build-invite-piece'
+import { buildInvitePiece } from './build-invite-piece'
 import { isDemoCodeMode } from './demo-shared'
 import type { DemoCodeMode } from './demo-shared'
 import type { PendingPiece } from './piece-spec'
@@ -194,48 +194,4 @@ export function demoQueryString(query: Partial<DemoPieceQuery>): string {
   if (query.codigo !== undefined) params.set('codigo', query.codigo)
   if (query.fondo !== undefined) params.set('fondo', query.fondo)
   return params.toString()
-}
-
-// Las dos piezas de abajo son las de la fase 223 (clave de la invitación y rutas largas). Se borran en
-// la tarea siguiente, junto con la página vieja que las usa.
-// El servidor todavía no conoce la pieza de semana (la registra la fase 227), así que el ejemplo
-// usa la clave de la invitación para que el contexto y los eventos respondan. Es solo para
-// desarrollo.
-const DEMO_KEY = INVITE_PIECE_KEY
-
-/** DATOS DE MENTIRA: una semana típica, con las líneas «+ de N» de la pieza de período. */
-export function demoWeekPiece(): PendingPiece {
-  return {
-    key: { ...DEMO_KEY },
-    content: {
-      kicker: 'MI SEMANA DE ENTRENAMIENTO',
-      hero: { value: '4', unit: 'sesiones' },
-      exercises: [
-        { family: 'pullUps', unit: 'reps', atLeast: 15 },
-        { family: 'plank', unit: 'minutes', atLeast: 1 },
-        { family: 'squats', unit: 'reps', atLeast: 75 },
-      ],
-      messageLead: 'Mirá mi semana en El Templo.',
-    },
-    compact: false,
-  }
-}
-
-/** DATOS DE MENTIRA: las cuatro líneas en el tope de la escala, para ver los números más anchos. */
-export function demoLongPiece(): PendingPiece {
-  return {
-    key: { ...DEMO_KEY },
-    content: {
-      kicker: 'MI SEMANA DE ENTRENAMIENTO',
-      hero: { value: '5', unit: 'sesiones' },
-      exercises: [
-        { family: 'pullUps', unit: 'reps', atLeast: 1000 },
-        { family: 'vertical', unit: 'minutes', atLeast: 120 },
-        { family: 'plank', unit: 'minutes', atLeast: 120 },
-        { family: 'squats', unit: 'reps', atLeast: 1000 },
-      ],
-      messageLead: 'Mirá mi semana en El Templo.',
-    },
-    compact: false,
-  }
 }
