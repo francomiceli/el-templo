@@ -12,8 +12,8 @@
  * Se calculan como en CSS: el renglón mide `altura de línea`, la tipografía ocupa 1,219 em
  * (Montserrat y Geologica tienen métricas parecidas) y el texto se centra en el renglón.
  */
-import { wrapSegments } from './piece-layout'
-import type { Measure, WrapStyle } from './piece-layout'
+import { wrapSegments } from './text-wrap'
+import type { Measure, WrapStyle } from './text-wrap'
 import { NO_CODE_TRIAL_SESSIONS } from './share-copy'
 import type { PieceInvite } from './types'
 import type { YearCardSpec, YearFact, YearListRow } from './year-types'

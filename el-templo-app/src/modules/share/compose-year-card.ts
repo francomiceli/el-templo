@@ -15,7 +15,7 @@
  */
 import { canvasToJpegBlob, ensureFonts, loadImage, releaseImage } from 'src/utils/canvas-compose'
 import { createLogger } from 'src/utils/logger'
-import { drawSpaced, makeMeasure } from './compose-piece'
+import { drawSpaced, makeMeasure } from './canvas-text'
 import type { PieceInvite } from './types'
 import { layoutYearCard, YEAR_LAYOUT, YEAR_PALETTE, yearFontSpecs } from './year-layout'
 import type {

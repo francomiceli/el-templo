@@ -25,10 +25,15 @@ import {
   toImageSrc,
 } from 'src/utils/canvas-compose'
 import { createLogger } from 'src/utils/logger'
+import { drawSpaced, fontSizeOf, makeMeasure } from './canvas-text'
 import { drawFigure } from './figure-canvas'
 import { layoutPiece, PIECE, wrapSegments } from './piece-layout'
 import type { Measure, PieceLayout } from './piece-layout'
 import type { PieceSpec } from './types'
+
+// El texto con espaciado vive en `canvas-text.ts` (hoja compartida con el año). Se re-exporta con
+// los mismos nombres porque los tests del año importan de acá.
+export { drawSpaced, fontSizeOf, makeMeasure }
 
 const logger = createLogger('share-compose')
 
@@ -47,88 +52,6 @@ const NO_PHOTO_FILTER = 'sepia(.55) saturate(.7) contrast(1.05)'
 const MONTSERRAT_LINE = 1.219
 /** Distancia de la base del número a la base de su caja con `line-height` .78 (en em). */
 const NUMBER_BASELINE_UP = 0.0315
-
-type SpacingContext = CanvasRenderingContext2D & { letterSpacing?: string }
-
-function hasLetterSpacing(ctx: CanvasRenderingContext2D): boolean {
-  return 'letterSpacing' in ctx
-}
-
-/** Tamaño en píxeles de una fuente CSS escrita como `800 31.5px 'Montserrat', sans-serif`. */
-export function fontSizeOf(font: string): number {
-  const match = /(\d+(?:\.\d+)?)px/.exec(font)
-  return match ? Number(match[1]) : 0
-}
-
-/** Medida de texto sobre `ctx.measureText`, con el espaciado entre letras incluido. */
-export function makeMeasure(ctx: CanvasRenderingContext2D): Measure {
-  const spacingCtx: SpacingContext = ctx
-  return (text, font, letterSpacingEm) => {
-    const spacing = letterSpacingEm * fontSizeOf(font)
-    ctx.font = font
-    if (hasLetterSpacing(ctx)) {
-      spacingCtx.letterSpacing = `${spacing}px`
-      const width = ctx.measureText(text).width
-      spacingCtx.letterSpacing = '0px'
-      return width
-    }
-    return ctx.measureText(text).width + [...text].length * spacing
-  }
-}
-
-interface TextStyle {
-  font: string
-  color: string
-  letterSpacingEm: number
-  /** Si el texto es más ancho, se achica en horizontal hasta entrar (nunca se sale ni se corta). */
-  maxWidth?: number
-}
-
-/**
- * Dibuja un texto con espaciado entre letras (con `ctx.letterSpacing` si existe, o letra por letra
- * si no) y garantiza que no pase de `maxWidth`.
- */
-export function drawSpaced(
-  ctx: CanvasRenderingContext2D,
-  measure: Measure,
-  text: string,
-  x: number,
-  y: number,
-  style: TextStyle,
-): void {
-  if (text.length === 0) return
-  const spacingCtx: SpacingContext = ctx
-  const spacing = style.letterSpacingEm * fontSizeOf(style.font)
-  const width = measure(text, style.font, style.letterSpacingEm)
-  const squash =
-    style.maxWidth !== undefined && width > style.maxWidth && width > 0 ? style.maxWidth / width : 1
-
-  ctx.save()
-  try {
-    if (squash < 1) {
-      ctx.translate(x, y)
-      ctx.scale(squash, 1)
-      ctx.translate(-x, -y)
-    }
-    ctx.font = style.font
-    ctx.fillStyle = style.color
-    if (hasLetterSpacing(ctx)) {
-      spacingCtx.letterSpacing = `${spacing}px`
-      ctx.fillText(text, x, y)
-      spacingCtx.letterSpacing = '0px'
-    } else if (spacing === 0) {
-      ctx.fillText(text, x, y)
-    } else {
-      let cursor = x
-      for (const char of text) {
-        ctx.fillText(char, cursor, y)
-        cursor += ctx.measureText(char).width + spacing
-      }
-    }
-  } finally {
-    ctx.restore()
-  }
-}
 
 /** Fuentes que usa la pieza, para esperar a que estén listas antes de medir y dibujar. */
 function fontSpecs(): string[] {

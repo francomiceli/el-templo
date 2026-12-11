@@ -34,6 +34,7 @@ const MODES: DemoCodeMode[] = ['normal', 'largo', 'sin']
 
 function specsOf(id: (typeof DEMO_CASE_IDS)[number]): { name: string; spec: YearCardSpec }[] {
   const summary = demoSummary(id)
+  if (!summary.eligible) throw new Error(`el caso ${id} de la demo no es elegible`)
   const cards = yearCardSpecs(summary.cards).map((spec) => ({
     name: `tarjeta ${spec.n}`,
     spec,
