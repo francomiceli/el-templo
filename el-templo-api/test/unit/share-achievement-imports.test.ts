@@ -33,6 +33,7 @@ const LIGHT_ENTRIES: readonly string[] = [
   "modules/aura/olimpo-podium-rules.ts",
   "modules/share/achievement-launch.ts",
   "modules/share/achievement-rules.ts",
+  "modules/share/achievement-summary.ts",
 ];
 
 /** Los módulos de hazañas del módulo `share` (los llenan los planes 07 y 08). */
