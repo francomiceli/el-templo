@@ -129,6 +129,14 @@ Decisiones del discuss:
 - Decidido por Franco (2026-12-09): la pieza lleva las sesiones y, bajo el rótulo "CON MAYOR INTENSIDAD", las 3 o 4 rutas más trabajadas (máximo 4). El mapa de músculos resalta lo que trabajan esas rutas. Sale de lo que se dio en las sesiones a las que fue el alumno. Falta definir cómo se mide "más trabajada".
 - Si el resumen compartido lo ven otros alumnos dentro de Ágora (idea de Franco, "tal vez").
 
+## Viaja con el milestone: estiramiento con 5 minutos para sumar Aura (Franco, 2026-12-11)
+
+No es una fase: sale en la misma versión de la app que el milestone, y lo toma el plan que arme la versión (la 227 si no hay otro).
+
+- El mínimo para que el estiramiento post-clase sume Aura pasa de 3 a 5 minutos. Va en el servidor y en la app al mismo tiempo: la app tiene el número escrito (`el-templo-app/src/modules/training/utils/stretchSession.ts`, `STRETCH_AURA_SECONDS = 180`, y los textos "Con 3 minutos sumás AURA" y "Todavía no llegaste a los 3 minutos" en `StretchPlayer.vue`). Si se sube solo el servidor, la app promete Aura a los 3 minutos y no la da. En el servidor: `STRETCH_AURA_MIN_SECONDS` en `el-templo-api/src/modules/sessions/stretch-service.ts`.
+- Dato de prod (2026-12-11, últimos 30 días): de 81 estiramientos terminados, el promedio dura 280 segundos (4 min 40 s), o sea menos de 5 minutos. Avisarle a Franco cuántos alumnos van a quedar sin Aura con el mínimo nuevo, y revisar si alguna rutina dura menos de 5 minutos (`stretch_offers.planned_seconds`): con esa rutina nadie podría llegar.
+- El tope de 10 estiramientos con Aura por mes ya sale antes, solo en el servidor. Con la app nueva, que el reproductor no diga "Ya sumás AURA al terminar" a quien ya llegó al tope del mes.
+
 ## Después del estreno
 
 No es una fase. En la fecha que se fije en el discuss de la 224, Claude corre las consultas y arma el informe: qué parte abrió su resumen, qué parte lo compartió y por qué canal, cuántos reclamaron un número, y cuántos desconocidos abrieron, activaron y vinieron, contra el embudo de Invitaciones medido en la 224.

@@ -1694,7 +1694,7 @@ Plans:
 
 ## Milestone: Compartir logros y resumen del año (fases 223-227, fuera de v6.1)
 
-Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida de producción, método y la lista de decisiones que resuelve cada discuss en `.planning/compartir-logros/MILESTONE.md`. Rama `feat/compartir-logros` (worktree `et-compartir-logros`), fases secuenciales. Los nombres que ve el alumno se deciden en los discuss. Las cuatro fases salen juntas: el botón de compartir y el resumen del año se estrenan al mismo tiempo.
+Sale de la conversación con Franco del 2026-12-09. Objetivo, datos de partida de producción, método y la lista de decisiones que resuelve cada discuss en `.planning/compartir-logros/MILESTONE.md`. Rama `feat/compartir-logros` (worktree `et-compartir-logros`), fases secuenciales. Los nombres que ve el alumno se deciden en los discuss. Las cuatro fases salen juntas: el botón de compartir y el resumen del año se estrenan al mismo tiempo. Viaja con la misma versión de la app el mínimo de 5 minutos del estiramiento para sumar Aura (ver `MILESTONE.md`, sección "Viaja con el milestone").
 
 ### Phase 223: La función de compartir y sus piezas por canal
 
