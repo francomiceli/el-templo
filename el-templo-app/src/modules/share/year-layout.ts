@@ -233,6 +233,11 @@ export type YearTextRole =
   | 'bandMain'
   | 'bandRight'
   | 'bandFoot'
+  // Fase 226, solo la pieza de hazaña: el número de la contramarca de la moneda, el «º» del puesto
+  // del podio y el nombre y el período del pie.
+  | 'coinMark'
+  | 'heroSup'
+  | 'foot'
 
 /** Un texto ya ubicado. `y` es la línea base; `width` es el ancho medido. */
 export interface YearTextElement {

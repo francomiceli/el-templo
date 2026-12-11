@@ -1,3 +1,8 @@
+import { ACHIEVEMENT_NAMES, podiumFootText, tenureFace } from './achievement-copy'
+import { coinMetalOf } from './achievement-coin'
+import type { CoinMetal } from './achievement-coin'
+import { achievementDatoOf, achievementFamilyOf, medalKeyOfFamily } from './achievement-types'
+import type { MedalKey } from './achievement-types'
 import { EXERCISE_LABELS, EXERCISE_PREFIX } from './year-copy'
 import type { PieceSpec } from './types'
 import type { ExerciseFamily, ExerciseLine } from './year-types'
@@ -76,7 +81,23 @@ export interface PlainCard {
   hero: { value: string; unitLines: string[] }
 }
 
-export type PieceCard = PeriodCard | PlainCard
+/**
+ * Hazaña (fase 226, D-16, D-17, D-22 a D-25): la moneda, «MI HAZAÑA», el número grande y, en el
+ * pie, el nombre de la moneda. `mark` es lo que dice la contramarca de la moneda (null en el podio,
+ * que no lleva); `hero.sup` es el «º» del puesto (vacío fuera del podio) y `foot.period` el período
+ * del podio (null en el resto).
+ */
+export interface AchievementCard {
+  kind: 'achievement'
+  medalKey: MedalKey
+  metal: CoinMetal
+  mark: { value: string; unit: string } | null
+  title: string
+  hero: { value: string; sup: string; unitLines: string[] }
+  foot: { name: string; period: string | null }
+}
+
+export type PieceCard = PeriodCard | PlainCard | AchievementCard
 
 /** Una línea sirve si su unidad es la de su familia y el mínimo es un número positivo. */
 function usable(line: ExerciseLine): boolean {
@@ -123,12 +144,17 @@ export function periodCard(
   }
 }
 
-/** La invitación («TE INVITO A EL TEMPLO», el 3 y «SESIONES GRATIS / DE PRUEBA») (D-19). */
-export function plainCard(kicker: string, hero: { value: string; unit: string }): PlainCard {
-  const unitLines = hero.unit
+/** La unidad de un número grande en renglones: sin espacios de más, en mayúsculas y sin vacíos. */
+function unitLinesOf(unit: string): string[] {
+  return unit
     .split(/\r?\n/)
     .map((line) => line.trim().toUpperCase())
     .filter((line) => line !== '')
+}
+
+/** La invitación («TE INVITO A EL TEMPLO», el 3 y «SESIONES GRATIS / DE PRUEBA») (D-19). */
+export function plainCard(kicker: string, hero: { value: string; unit: string }): PlainCard {
+  const unitLines = unitLinesOf(hero.unit)
   return {
     kind: 'plain',
     kicker: kicker.trim().toUpperCase(),
@@ -136,17 +162,78 @@ export function plainCard(kicker: string, hero: { value: string; unit: string })
   }
 }
 
+/** Título de la fila de arriba de la pieza de hazaña. */
+export const ACHIEVEMENT_TITLE = 'MI HAZAÑA'
+
+/**
+ * Lo que dice la contramarca de la moneda: «2 años» en antigüedad (en minúscula, como en el sketch),
+ * el número de sesiones, «×5» en especiales; el podio no lleva. El dato es el escalón del `ref`.
+ */
+function achievementMark(key: MedalKey, dato: number): AchievementCard['mark'] {
+  switch (key) {
+    case 'tenure':
+      return tenureFace(dato)
+    case 'sessions':
+      return { value: String(dato), unit: '' }
+    case 'specials':
+      return { value: `×${dato}`, unit: '' }
+    case 'podium':
+      return null
+  }
+}
+
+/**
+ * Metal de la moneda de la pieza: antigüedad, sesiones y especiales cortan por el escalón del `ref`
+ * (el mismo que dibuja la moneda en pantalla). El podio no tiene escalón: el primer puesto va en
+ * cobre y el segundo y el tercero en bronce (decisión del planificador, a confirmar en el UAT).
+ */
+function achievementMetal(key: MedalKey, dato: number, place: string): CoinMetal {
+  if (key === 'podium') return place === '1' ? 'cobre' : 'bronce'
+  return coinMetalOf(key, dato)
+}
+
+/**
+ * La tarjeta de una hazaña a partir de su pieza. Null si el `ref` no es de ninguna familia de
+ * hazañas (entonces la pieza cae a la tarjeta simple). La moneda sale del `ref`; el número grande y
+ * su leyenda, de `content.hero` (los armó `achievementPieceContent` con los datos del servidor).
+ */
+export function achievementCardOf(spec: PieceSpec): AchievementCard | null {
+  const family = achievementFamilyOf(spec.key.ref)
+  const dato = achievementDatoOf(spec.key.ref)
+  if (family === null || dato === null) return null
+  const key = medalKeyOfFamily(family)
+  const { hero } = spec.content
+  const podium = key === 'podium'
+  return {
+    kind: 'achievement',
+    medalKey: key,
+    metal: achievementMetal(key, dato, hero.value),
+    mark: achievementMark(key, dato),
+    title: ACHIEVEMENT_TITLE,
+    hero: { value: hero.value, sup: podium ? 'º' : '', unitLines: unitLinesOf(hero.unit) },
+    foot: {
+      name: ACHIEVEMENT_NAMES[key].toUpperCase(),
+      period: podium ? podiumFootText(spec.key.ref) || null : null,
+    },
+  }
+}
+
 /**
  * De la pieza del contrato a la tarjeta que entiende el layout. Semana y mes con un número de
  * sesiones escrito en dígitos son una tarjeta de período (las celdas salen de `exercises`, que puede
- * venir vacío); cualquier otro caso (invitación, logro o un valor que no es un número) va como tarjeta
- * simple con lo que llegó, sin inventar un número.
+ * venir vacío); una hazaña con un `ref` válido es su propia tarjeta (fase 226); cualquier otro caso
+ * (invitación, año, un logro con un `ref` que no es de ninguna hazaña o un valor que no es un
+ * número) va como tarjeta simple con lo que llegó, sin inventar un número.
  */
 export function pieceCardOf(spec: PieceSpec): PieceCard {
   const kind = spec.key.kind
   const value = spec.content.hero.value
   if ((kind === 'week' || kind === 'month') && /^\d+$/.test(value)) {
     return periodCard(kind, Number(value), spec.content.exercises)
+  }
+  if (kind === 'achievement') {
+    const card = achievementCardOf(spec)
+    if (card !== null) return card
   }
   return plainCard(spec.content.kicker, spec.content.hero)
 }

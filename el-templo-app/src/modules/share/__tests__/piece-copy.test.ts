@@ -435,7 +435,7 @@ describe('pieceCardOf: hazañas (fase 226)', () => {
   })
 
   it('podio del mes: el período es el mes y el año', () => {
-    const card = achievement(achievementSpec(5261100, '1', 'PODIO\nDEL MES'))
+    const card = achievement(achievementSpec(5002611, '1', 'PODIO\nDEL MES'))
     expect(card.foot.period).toBe('AURA SUMADA · NOVIEMBRE 2026')
     expect(card.hero.unitLines).toEqual(['PODIO', 'DEL MES'])
   })

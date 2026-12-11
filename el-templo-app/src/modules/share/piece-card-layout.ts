@@ -838,7 +838,7 @@ function reliefElement(id: PieceRelief, dataTop: number): YearReliefElement {
 
 /** Mide y ubica el bloque de datos de la pieza, con su borde de abajo en `anchor`. */
 function layoutBlock(
-  card: PieceCard,
+  card: PeriodCard | PlainCard,
   anchor: number,
   metrics: BlockMetrics,
   plain: PlainMetrics,
@@ -970,7 +970,7 @@ function titleScrimElement(block: readonly PieceElement[]): PieceGradientElement
  * (D-08): un solo valor mueve la franja, el fundido, el velo y los datos.
  */
 function layoutPhotoCard(
-  card: PieceCard,
+  card: PeriodCard | PlainCard,
   invite: PieceInvite,
   measure: Measure,
   codeBottomGap: number,
@@ -1011,6 +1011,16 @@ function layoutPhotoCard(
   }
 }
 
+/** Provisorio (tarea 1 del plan 13): la hazaña se ubica como tarjeta simple hasta tener su layout. */
+function blockCardOf(card: PieceCard): PeriodCard | PlainCard {
+  if (card.kind !== 'achievement') return card
+  return {
+    kind: 'plain',
+    kicker: card.title,
+    hero: { value: card.hero.value, unitLines: card.hero.unitLines },
+  }
+}
+
 /**
  * Ubica todos los elementos de una pieza de 1080 x 1920: con foto, la foto, el velo, el fundido y la
  * franja a `codeBottomGap` del borde de abajo; sin foto, relieve, bloque de datos anclado abajo y
@@ -1020,12 +1030,13 @@ function layoutPhotoCard(
  * `overrides.codeBottomGap` existe solo para probar D-08: la app nunca lo pasa. Sin foto se ignora.
  */
 export function layoutPieceCard(
-  card: PieceCard,
+  pieceCard: PieceCard,
   invite: PieceInvite,
   surface: PieceSurface,
   measure: Measure,
   overrides?: { codeBottomGap?: number },
 ): PieceCardLayout {
+  const card = blockCardOf(pieceCard)
   if (surface.photo) {
     return layoutPhotoCard(
       card,
