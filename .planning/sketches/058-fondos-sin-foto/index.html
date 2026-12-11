@@ -56,19 +56,25 @@
   .card .st .r span { white-space: nowrap; }
   .card .st .r i { font-style: normal; color: var(--tan); margin: 0 1px; }
 
-  .card .ex { position: relative; display: grid; grid-template-columns: 122px 122px; gap: 11px 12px; }
-  .card .ex .pre { font: 800 8px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
-  .card .ex .v { font: 900 54px/.86 'Montserrat', sans-serif; letter-spacing: -.02em; margin-top: 2px; }
-  .card .ex .e { font: 800 9.5px/1.2 'Montserrat', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--acc); margin-top: 5px; white-space: nowrap; }
-  .card .ex .fig { top: auto; bottom: 0; }
-  /* semana y mes: las sesiones en un renglón, los ejercicios adelante */
-  .card.sm .numrow { display: flex; align-items: flex-end; gap: 9px; }
-  .card.sm .num { font-size: 31px; }
-  .card.sm .uni { margin: 0; font-size: 9.5px; line-height: 1.25; white-space: nowrap; }
-  .card .cab { display: flex; justify-content: space-between; align-items: flex-end; }
+  .card .cab { display: flex; justify-content: flex-start; align-items: flex-end; gap: 11px; }
   .card .cab .lk { margin: 0; }
-  .vC .cab .num, .vC .cab .uni { color: #f2ede5; }
-  .vC.sm .ex { margin-top: 26px; }
+  .card .tit { font: 800 10px/1.2 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acc); }
+  .card .hero { position: relative; display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
+  .card .hero .v { font: 900 72px/.8 'Montserrat', sans-serif; letter-spacing: -.02em; }
+  .card .hero .e { font: 800 12px/1.3 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acc); }
+  .card .hero .e span { font-size: 8.5px; letter-spacing: .1em; }
+  .card .v small { display: inline; min-height: 0; margin: 0 0 0 .12em; font: inherit; font-size: .36em; letter-spacing: .02em; color: inherit; text-transform: uppercase; }
+  .card .resto { display: flex; gap: 22px; }
+  .card .resto .pre { font: 800 7px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+  .card .resto .v { font: 900 27px/1 'Montserrat', sans-serif; letter-spacing: -.01em; margin-top: 1px; white-space: nowrap; }
+  .card .resto .e { font: 800 7.8px/1.2 'Montserrat', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); margin-top: 3px; white-space: nowrap; }
+  .card .figbox { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .card .figbox .fl { font: 800 6.5px/1.3 'Montserrat', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); text-align: right; padding-bottom: 0; }
+  .card .figbox .fig { position: static; }
+  .vC .cab .tit { color: #f2ede5; }
+  .vC .hero { margin-top: 34px; }
+  .card .cod .ben { font: 800 13px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--tan); }
+  .card .cod .row2 { display: flex; align-items: baseline; gap: 9px; margin-top: 4px; }
 
   /* Franja del código (igual a la 225) */
   .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
@@ -117,21 +123,19 @@
   .pf .uni { color: var(--durazno); font-size: 11.5px; line-height: 1.3; margin: 0 0 1px; }
   .pf .st { border-top: 1.5px solid rgba(246, 241, 232, .6); margin-top: 10px; padding-top: 8px; }
   .pf .ex .pre, .pf .ex .e { color: var(--durazno); }
-  .pf .ex { grid-template-columns: 116px 116px; gap: 9px 12px; }
-  .pf .ex .pre { font-size: 7px; }
-  .pf .ex .v { font-size: 40px; color: var(--crema); }
-  .pf .ex .e { font-size: 9px; margin-top: 4px; }
-  .pf.sm .num { font-size: 28px; }
-  .pf.sm .uni { font-size: 9.5px; line-height: 1.25; margin: 0; }
+  .pf .tit, .pf .hero .e, .pf .resto .pre, .pf .resto .e, .pf .figbox .fl { color: var(--durazno); }
+  .pf .hero { margin-top: 12px; }
+  .pf .hero .v { font-size: 60px; color: var(--crema); }
+  .pf .resto .v { color: var(--crema); }
   .pf .fig { right: 0; top: auto; bottom: 0; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
-  .pf .cod { top: 495px; background: none; padding-top: 0; }
+  .pf .cod { top: 492px; background: none; padding-top: 0; }
   .pf .cod .main { font-size: 26px; }
   .pf .cod .main.nc { font-size: 19px; }
   .pf .cod .rt { font-size: 11.5px; }
   .pf .cod p { margin-top: 5px; }
   /* 1 · Sombra: letras crema con sombra y la foto un poco más oscura detrás de los datos */
-  .pf.t1 .velo { background: linear-gradient(180deg, rgba(24, 16, 10, 0) 40%, rgba(24, 16, 10, .5) 66%); }
-  .pf.t1 .info { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 2px 14px rgba(0, 0, 0, .5); }
+  .pf.t1 .velo { background: linear-gradient(180deg, rgba(24, 16, 10, 0) 38%, rgba(24, 16, 10, .62) 56%); }
+  .pf.t1 .info { text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 2px 14px rgba(0, 0, 0, .6); }
   /* 2 · Contorno: letras crema con borde oscuro, la foto no se toca */
   .pf.t2 .info * { paint-order: stroke fill; -webkit-text-stroke: 2.5px var(--osc); }
   .pf.t2 .num { -webkit-text-stroke: 7px var(--osc); }
@@ -152,9 +156,9 @@
   .mini.on .box { outline-color: #96593a; }
   .mini .foto { display: grid; place-items: center; background: #2e2a26; color: #f2ede5; font: 300 30px system-ui; }
 
-  .zonas::before, .zonas::after { content: ''; position: absolute; left: 0; right: 0; z-index: 19; background: rgba(200, 30, 30, .16); pointer-events: none; }
-  .zonas::before { top: 0; height: 83px; border-bottom: 1px dashed rgba(200, 30, 30, .7); }
-  .zonas::after { bottom: 0; height: 83px; border-top: 1px dashed rgba(200, 30, 30, .7); }
+  .zonas::before, .zonas::after { content: ''; position: absolute; left: 0; right: 0; z-index: 19; background: repeating-linear-gradient(45deg, rgba(0, 0, 0, .34) 0 6px, rgba(0, 0, 0, .2) 6px 12px); pointer-events: none; }
+  .zonas::before { top: 0; height: 83px; border-bottom: 1px dashed rgba(255, 255, 255, .8); }
+  .zonas::after { bottom: 0; height: 83px; border-top: 1px dashed rgba(255, 255, 255, .8); }
 </style>
 </head>
 <body>
@@ -176,12 +180,13 @@ const FOTOS = [
   { t: 'Foto a color, cielo claro', src: APP + 'agora-olimpo.webp', pos: '30% 50%' },
 ]
 
-const S = { vista: 'foto', pieza: 'semana', n: '1', lec: '1', ej: '4', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
+const S = { vista: 'foto', pieza: 'semana', n: '1', lec: '1', ej: '4', prot: 'ej', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v !== undefined) S[k] = v })
 
 const CTL_ALL = [
   ['vista', 'Vista', [['foto', 'Con foto del alumno'], ['fondos', 'Sin foto: los fondos']]],
   ['pieza', 'Pieza', [['semana', 'Mi semana'], ['mes', 'Mi mes'], ['invitacion', 'Invitación']]],
+  ['prot', 'Dato protagonista', [['ej', 'El primer ejercicio'], ['ses', 'Las sesiones']]],
   ['ej', 'Ejercicios que no dan 0', [['4', 'Los cuatro'], ['3', 'Tres'], ['2', 'Dos'], ['0', 'Ninguno']]],
   ['lec', 'Lectura', [['1', '★ 1 · Sombra'], ['2', '2 · Contorno'], ['3', '3 · Contorno fino y velo']], 'foto'],
   ['n', 'Diseño', [['1', '1'], ['2', '2'], ['3', '3']], 'fondos'],
@@ -206,17 +211,24 @@ document.addEventListener('click', (e) => {
 
 /* ── Datos de ejemplo de cada pieza ── */
 const PIEZAS = {
-  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', ej: [['40', 'Dominadas'], ["4'", 'Vertical'], ["5'", 'Plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 262 },
-  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', ej: [['150', 'Dominadas'], ["15'", 'Vertical'], ["20'", 'Plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 262 },
+  semana: { kick: null, num: '4', uni: 'Sesiones esta semana', uniF: 'Sesiones<br>esta semana', tit: 'Mi semana', ej: [['40', '', 'Dominadas'], ['4', 'min', 'Vertical'], ['5', 'min', 'Plancha'], ['100', '', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 276 },
+  mes: { kick: null, num: '14', uni: 'Sesiones este mes', uniF: 'Sesiones<br>este mes', tit: 'Mi mes', ej: [['150', '', 'Dominadas'], ['15', 'min', 'Vertical'], ['20', 'min', 'Plancha'], ['400', '', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 276 },
   invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', ej: null, lit: null, top: 262 },
 }
 
-/* Ejercicios estimados (los de la 225): solo los que no dan 0 */
-function ejercicios(p, figura) {
-  if (!p.ej) return ''
+/* Bloque de datos de semana y mes: fila de logo y título, un dato protagonista y el resto en una fila.
+   Los ejercicios son los de la 225 y solo van los que no dan 0. */
+function bloque(p, num, sobreFoto) {
   const keep = { 4: [0, 1, 2, 3], 3: [0, 2, 3], 2: [0, 3], 0: [] }[S.ej]
-  const cells = keep.map((i) => `<div class="c"><div class="pre">+ de</div><div class="v">${p.ej[i][0]}</div><div class="e">${p.ej[i][1]}</div></div>`).join('')
-  return cells ? `<div class="st ex n${keep.length}">${cells}${figura || ''}</div>` : ''
+  const ejs = keep.map((i) => ({ v: p.ej[i][0], u: p.ej[i][1], e: p.ej[i][2], pre: true }))
+  const ses = { v: num, u: '', e: 'Sesiones', pre: false }
+  const todos = S.prot === 'ej' && ejs.length ? [ejs[0], ses, ...ejs.slice(1)] : [ses, ...ejs]
+  const [hero, ...resto] = todos
+  const val = (d) => `${d.v}${d.u ? `<small>${d.u}</small>` : ''}`
+  const figura = p.lit ? `<div class="figbox"><div class="fl">Lo que<br>trabajé</div>${fig(sobreFoto ? 62 : 74, p.lit, sobreFoto)}</div>` : ''
+  return `<div class="cab"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="tit">${p.tit}</div></div>
+    <div class="hero"><div class="v">${val(hero)}</div><div class="e">${hero.pre ? '<span>+ de</span><br>' : ''}${hero.e}</div>${figura}</div>
+    ${resto.length ? `<div class="st resto">${resto.map((d) => `<div class="c"><div class="pre">${d.pre ? '+ de' : '&nbsp;'}</div><div class="v">${val(d)}</div><div class="e">${d.e}</div></div>`).join('')}</div>` : ''}`
 }
 
 /* Silueta real de la app (anatomia.json, frente), en tinta sobre crema */
@@ -360,12 +372,15 @@ function topC(n, h, foto) {
 /* ── Franja del código ── */
 function franja(p, cod, esInv) {
   if (cod) {
-    return `<div class="cod"><div class="l">Usá el código</div>
-      <div class="row"><div class="main">FRAN-7K2Q</div>${esInv ? '' : '<div class="rt">3 sesiones gratis<br>de prueba</div>'}</div>
+    return esInv
+      ? `<div class="cod"><div class="l">Usá el código</div><div class="row"><div class="main">FRAN-7K2Q</div></div><p>En la app, o envialo a @eltemplomdp</p></div>`
+      : `<div class="cod"><div class="ben">3 sesiones gratis de prueba</div>
+      <div class="row2"><div class="l">Con el código</div><div class="main">FRAN-7K2Q</div></div>
       <p>En la app, o envialo a @eltemplomdp</p></div>`
   }
-  return `<div class="cod"><div class="l">Escribí a</div>
-    <div class="row"><div class="main nc">@eltemplomdp</div>${esInv ? '' : '<div class="rt">1 sesión gratis<br>de prueba</div>'}</div></div>`
+  return esInv
+    ? `<div class="cod"><div class="l">Escribí a</div><div class="row"><div class="main nc">@eltemplomdp</div></div></div>`
+    : `<div class="cod"><div class="ben">1 sesión gratis de prueba</div><div class="row2"><div class="l">Escribí a</div><div class="main nc">@eltemplomdp</div></div></div>`
 }
 
 /* ── La tarjeta ── */
@@ -380,7 +395,7 @@ function card(v, n, extra) {
   const figura = p.lit ? fig(118, p.lit) : ''
   const mt = !p.kick && v === 'C' ? 'margin-top:30px' : ''
   const cuerpo = sm
-    ? `<div class="cab"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="numrow"><div class="num">${num}</div><div class="uni">${p.uniF}</div></div></div>${ejercicios(p, figura)}`
+    ? bloque(p, num, false)
     : `<div class="numrow" style="${mt}"><div class="num">${num}</div></div><div class="uni">${uni}</div>`
   return `<div class="card v${v}${foto ? ' fot' : ''}${sm ? ' sm' : ''}">${top}
     <div class="cu" style="top:${y}px">
@@ -395,13 +410,11 @@ function cardFoto(t, fi) {
   const num = esInv && !cod ? '1' : p.num
   const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uni
   const figura = p.lit ? fig(98, p.lit, true) : ''
-  const rutas = ejercicios(p, figura)
   return `<div class="card pf t${t}${p.ej ? ' sm' : ''}">
     <div class="ph" style="background-image:url(${f.src});background-position:${f.pos}"></div><div class="velo"></div><div class="fade"></div>
     <div class="info">${p.ej
-      ? `<div class="cab"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="numrow"><div class="num">${num}</div><div class="uni">${p.uniF}</div></div></div>`
-      : `<img class="lk" src="${LOCKUP}" alt="El Templo"><div class="kick">${p.kick}</div><div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div></div>`}
-      ${rutas}</div>
+      ? bloque(p, num, true)
+      : `<img class="lk" src="${LOCKUP}" alt="El Templo"><div class="kick">${p.kick}</div><div class="numrow"><div class="num">${num}</div><div class="uni">${uni}</div></div>`}</div>
     ${franja(p, cod, esInv)}</div>`
 }
 const TRATS = [

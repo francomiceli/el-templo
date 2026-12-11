@@ -122,3 +122,16 @@ Pedido de Franco, aplicado (el sketch abre así):
 ## Ronda 6 (2026-12-10): logo y sesiones en la misma fila
 
 Pedido de Franco, aplicado: la fila de arriba lleva el logo a la izquierda y la cantidad de sesiones contra la derecha («14 SESIONES / ESTE MES», en dos renglones chicos). Se ahorra un renglón entero: con foto el bloque arranca unos 35 px más abajo y sin foto el relieve gana unos 50 px de alto. La invitación no cambia.
+
+## Ronda 7 (2026-12-10): feedback de una revisión externa
+
+Franco trajo ocho observaciones de una revisión externa. Qué se hizo con cada una (el sketch abre así):
+
+1. **Falta un dato protagonista.** Ahora hay uno grande y el resto va en una fila chica. Botón «Dato protagonista»: el primer ejercicio que no da 0 (abre así, por el pedido de Franco de que los ejercicios pesen más) o las sesiones. Esto reemplaza la grilla de 2 x 2 de la ronda 5. Sin decidir.
+2. **Sin título ni período.** Vuelve un título corto al lado del logo: «MI SEMANA» / «MI MES». Con el logo se lee «El Templo · Mi semana».
+3. **De quién es la foto.** Ya estaba decidido en la 223 (D-12): es la foto propia del alumno, elegida dentro de la app. Las del sketch son fotos de la web de El Templo, de ejemplo.
+4. **El bordó no es de la marca.** No era parte de la pieza: era la marca del sketch para las zonas que tapa Instagram. Pasó a un rayado gris para que no se confunda.
+5. **Poco contraste del logo y la primera fila.** El oscurecido detrás de los datos arranca más arriba y es más fuerte, y la sombra de las letras también.
+6. **El beneficio antes que el código.** La franja dice primero «3 SESIONES GRATIS DE PRUEBA» y después «CON EL CÓDIGO FRAN-7K2Q». Ojo: la 225 ya construida tiene el orden inverso; si esto queda, hay que decidir si la 225 también cambia.
+7. **La figura no se entiende sin etiqueta.** Lleva «LO QUE TRABAJÉ» arriba. La otra salida es sacarla.
+8. **4' confunde.** Vuelve «4 MIN», con «MIN» chico pegado al número (anula el 5' de la ronda 5).
