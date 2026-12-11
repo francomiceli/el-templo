@@ -27,16 +27,16 @@ function localImports(file: string): string[] {
   return [...code(file).matchAll(/from\s+'(\.[^']*)'/g)].map((m) => m[1] ?? '')
 }
 
-function definitionsOf(name: string, pattern: string, except: string[] = []): string[] {
+function definitionsOf(name: string, pattern: string): string[] {
   return readdirSync(SHARE_DIR)
-    .filter((f) => f.endsWith('.ts') && !except.includes(f))
+    .filter((f) => f.endsWith('.ts'))
     .filter((f) => new RegExp(pattern.replace('NAME', name)).test(code(f)))
 }
 
 describe('archivos hoja de texto', () => {
-  it('text-wrap.ts solo importa tipos de ./share-copy', () => {
-    expect(localImports('text-wrap.ts')).toEqual(['./share-copy'])
-    expect(code('text-wrap.ts')).toMatch(/import type \{ CopySegment \} from '\.\/share-copy'/)
+  it('text-wrap.ts no importa nada del share y define CopySegment', () => {
+    expect(localImports('text-wrap.ts')).toEqual([])
+    expect(code('text-wrap.ts')).toMatch(/export interface CopySegment\b/)
   })
 
   it('canvas-text.ts solo importa de ./text-wrap', () => {
@@ -67,14 +67,28 @@ describe('archivos hoja de texto', () => {
     const layout = code('piece-layout.ts')
     expect(layout).toMatch(/export type \{[^}]*\bMeasure\b[^}]*\} from '\.\/text-wrap'/)
     expect(layout).toMatch(/export type \{[^}]*\bWrapStyle\b[^}]*\} from '\.\/text-wrap'/)
-    expect(layout).toMatch(/export const wrapSegments\b/)
+    expect(layout).toMatch(/export \{ wrapSegments \} from '\.\/text-wrap'/)
     const compose = code('compose-piece.ts')
-    expect(compose).toMatch(/export \{ drawSpaced, fontSizeOf, makeMeasure \}/)
+    expect(compose).toMatch(
+      /export \{ fontSizeOf, makeMeasure, drawSpaced \} from '\.\/canvas-text'/,
+    )
+  })
+
+  it('piece-layout.ts y compose-piece.ts, sin comentarios, solo tienen líneas export … from', () => {
+    for (const file of ['piece-layout.ts', 'compose-piece.ts']) {
+      const lines = code(file)
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0)
+      expect(lines.length, file).toBeGreaterThan(0)
+      for (const line of lines)
+        expect(line, file).toMatch(/^export (type )?\{[^}]*\} from '[^']+'$/)
+    }
   })
 })
 
 describe('una sola definición de cada función compartida', () => {
-  it('wrapSegments se define en text-wrap.ts (piece-layout.ts solo le fija el estilo de la 223)', () => {
+  it('wrapSegments se define solo en text-wrap.ts', () => {
     expect(definitionsOf('wrapSegments', 'function NAME\\b')).toEqual(['text-wrap.ts'])
   })
 
@@ -102,13 +116,9 @@ describe('primitivas de dibujo del año', () => {
     expect(source).not.toMatch(/\binterface Resources\b/)
   })
 
-  it('drawRelief y drawLogo se definen una sola vez (sin contar compose-piece.ts)', () => {
-    // compose-piece.ts es el compositor viejo de la 223: tiene su propio drawLogo y se borra más
-    // adelante en la fase, así que no cuenta.
+  it('drawRelief y drawLogo se definen una sola vez', () => {
     for (const name of ['drawRelief', 'drawLogo']) {
-      expect(definitionsOf(name, 'function NAME\\b', ['compose-piece.ts']), name).toEqual([
-        'compose-year-card.ts',
-      ])
+      expect(definitionsOf(name, 'function NAME\\b'), name).toEqual(['compose-year-card.ts'])
     }
   })
 

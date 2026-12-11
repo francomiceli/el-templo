@@ -1,13 +1,16 @@
 /**
  * Reparto de texto en renglones, sin dependencias del resto del share (fase 225.1, plan 03).
  *
- * Existe porque la pieza nueva comparte este reparto con las tarjetas del año, y el año no puede
- * depender del layout viejo de la 223 (`piece-layout.ts`), que se borra más adelante. El código se
- * movió tal cual desde `piece-layout.ts`, que lo re-exporta con los mismos nombres: los tests del
- * año y de la 223 siguen importando de ahí y no se tocan. Única diferencia: el estilo es un
- * parámetro obligatorio (el de la línea de invitación de la 223 se queda en `piece-layout.ts`).
+ * La pieza nueva comparte este reparto con las tarjetas del año. El generador de la 223 se borró
+ * en el plan 07; `piece-layout.ts` queda solo para re-exportar estos nombres a los tests del año.
+ * El estilo es un parámetro obligatorio.
  */
-import type { CopySegment } from './share-copy'
+
+/** Un tramo de texto; los `strong` (el código, la cuenta) no se cortan nunca. */
+export interface CopySegment {
+  text: string
+  strong: boolean
+}
 
 /** Ancho en píxeles de `text` con `font` y `letterSpacingEm` (la inyecta el compositor). */
 export type Measure = (text: string, font: string, letterSpacingEm: number) => number
