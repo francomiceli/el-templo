@@ -84,3 +84,43 @@ describe('una sola definición de cada función compartida', () => {
     }
   })
 })
+
+describe('primitivas de dibujo del año', () => {
+  it('compose-year-card.ts exporta las seis funciones y CardResources', () => {
+    const source = code('compose-year-card.ts')
+    for (const name of [
+      'createCanvas',
+      'releaseCanvas',
+      'drawRelief',
+      'drawLogo',
+      'drawBlock',
+      'drawText',
+    ]) {
+      expect(source, name).toMatch(new RegExp(`export (async )?function ${name}\\b`))
+    }
+    expect(source).toMatch(/export interface CardResources\b/)
+    expect(source).not.toMatch(/\binterface Resources\b/)
+  })
+
+  it('drawRelief y drawLogo se definen una sola vez (sin contar compose-piece.ts)', () => {
+    // compose-piece.ts es el compositor viejo de la 223: tiene su propio drawLogo y se borra más
+    // adelante en la fase, así que no cuenta.
+    for (const name of ['drawRelief', 'drawLogo']) {
+      expect(definitionsOf(name, 'function NAME\\b', ['compose-piece.ts']), name).toEqual([
+        'compose-year-card.ts',
+      ])
+    }
+  })
+
+  it('el relieve dibuja la imagen en imageOffsetY dentro del recorte y pega el recorte en y', () => {
+    const source = code('compose-year-card.ts')
+    expect(source).toMatch(
+      /auxCtx\.drawImage\(img, el\.x, el\.imageOffsetY \?\? 0, el\.width, height\)/,
+    )
+    expect(source).toMatch(/ctx\.drawImage\(aux, 0, el\.y\)/)
+  })
+
+  it('year-layout.ts declara imageOffsetY opcional en el relieve', () => {
+    expect(code('year-layout.ts')).toMatch(/imageOffsetY\?: number/)
+  })
+})

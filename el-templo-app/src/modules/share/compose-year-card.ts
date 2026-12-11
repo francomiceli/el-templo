@@ -35,15 +35,18 @@ const JPEG_QUALITY = 0.85
 const FALLBACK_WASH_ALPHA = 0.3
 const FALLBACK_MULTIPLY_ALPHA = 0.45
 
-/** Lo que hay que soltar al final: imágenes y canvas (el principal y los auxiliares). */
-interface Resources {
+/**
+ * Lo que hay que soltar al final: imágenes y canvas (el principal y los auxiliares). Se exporta
+ * con las primitivas de dibujo para que la pieza nueva las use sin copiarlas.
+ */
+export interface CardResources {
   images: HTMLImageElement[]
   canvases: HTMLCanvasElement[]
 }
 
 /** Crea un canvas 2D y lo anota para soltarlo al final. */
-function createCanvas(
-  res: Resources,
+export function createCanvas(
+  res: CardResources,
   width: number,
   height: number,
 ): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
@@ -62,16 +65,16 @@ function supportsFilter(ctx: CanvasRenderingContext2D): boolean {
 }
 
 /** Suelta un canvas auxiliar apenas se usó (no esperar al final: iOS no soporta muchos vivos). */
-function releaseCanvas(canvas: HTMLCanvasElement): void {
+export function releaseCanvas(canvas: HTMLCanvasElement): void {
   canvas.width = 0
   canvas.height = 0
 }
 
 /** Relieve de las anillas: tono del sketch, y fundido a transparente hacia abajo. */
-async function drawRelief(
+export async function drawRelief(
   ctx: CanvasRenderingContext2D,
   el: YearReliefElement,
-  res: Resources,
+  res: CardResources,
 ): Promise<void> {
   const img = await loadImage(el.src)
   res.images.push(img)
@@ -82,7 +85,10 @@ async function drawRelief(
   const filterable = supportsFilter(auxCtx)
   if (filterable) auxCtx.filter = el.filter
   try {
-    auxCtx.drawImage(img, el.x, el.y, el.width, height)
+    // La imagen se corre DENTRO del recorte (`imageOffsetY`) y el recorte se pega en `el.y`. Antes
+    // se usaba `el.y` en los dos lados, lo que solo era correcto con `y = 0` (el año). Los relieves
+    // «La barra» y «El atleta» necesitan correr la imagen sin mover la zona visible.
+    auxCtx.drawImage(img, el.x, el.imageOffsetY ?? 0, el.width, height)
   } finally {
     if (filterable) auxCtx.filter = 'none'
   }
@@ -112,10 +118,10 @@ async function drawRelief(
 }
 
 /** Logo completo teñido: se dibuja en un canvas auxiliar y `source-in` lo pinta de un solo color. */
-async function drawLogo(
+export async function drawLogo(
   ctx: CanvasRenderingContext2D,
   el: YearLogoElement,
-  res: Resources,
+  res: CardResources,
 ): Promise<void> {
   const img = await loadImage(el.src)
   res.images.push(img)
@@ -129,13 +135,16 @@ async function drawLogo(
   releaseCanvas(aux)
 }
 
-function drawBlock(ctx: CanvasRenderingContext2D, el: YearRuleElement | YearBandElement): void {
+export function drawBlock(
+  ctx: CanvasRenderingContext2D,
+  el: YearRuleElement | YearBandElement,
+): void {
   ctx.fillStyle = el.color
   ctx.fillRect(el.x, el.y, el.width, el.height)
 }
 
 /** Un texto ya ubicado por el layout: línea base en `y`; el alineado a la derecha termina en `x`. */
-function drawText(
+export function drawText(
   ctx: CanvasRenderingContext2D,
   measure: ReturnType<typeof makeMeasure>,
   el: YearTextElement,
@@ -154,7 +163,7 @@ function drawText(
  * navegador no puede exportar el JPEG.
  */
 export async function composeYearCard(spec: YearCardSpec, invite: PieceInvite): Promise<Blob> {
-  const res: Resources = { images: [], canvases: [] }
+  const res: CardResources = { images: [], canvases: [] }
   try {
     const { width, height } = YEAR_LAYOUT.canvas
     const { canvas, ctx } = createCanvas(res, width, height)
