@@ -128,7 +128,7 @@
   .pf .hero .v { font-size: 60px; color: var(--crema); }
   .pf .resto .v { color: var(--crema); }
   .pf .fig { right: 0; top: auto; bottom: 0; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
-  .pf .cod { top: 492px; background: none; padding-top: 0; }
+  .pf .cod { top: 495px; background: none; padding-top: 0; }
   .pf .cod .main { font-size: 26px; }
   .pf .cod .main.nc { font-size: 19px; }
   .pf .cod .rt { font-size: 11.5px; }
@@ -180,13 +180,13 @@ const FOTOS = [
   { t: 'Foto a color, cielo claro', src: APP + 'agora-olimpo.webp', pos: '30% 50%' },
 ]
 
-const S = { vista: 'foto', pieza: 'semana', n: '1', lec: '1', ej: '4', prot: 'ej', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
+const S = { vista: 'foto', pieza: 'semana', n: '1', lec: '1', ej: '4', prot: 'ses', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v !== undefined) S[k] = v })
 
 const CTL_ALL = [
   ['vista', 'Vista', [['foto', 'Con foto del alumno'], ['fondos', 'Sin foto: los fondos']]],
   ['pieza', 'Pieza', [['semana', 'Mi semana'], ['mes', 'Mi mes'], ['invitacion', 'Invitación']]],
-  ['prot', 'Dato protagonista', [['ej', 'El primer ejercicio'], ['ses', 'Las sesiones']]],
+  ['prot', 'Dato protagonista', [['ses', '★ Las sesiones'], ['ej', 'El primer ejercicio']]],
   ['ej', 'Ejercicios que no dan 0', [['4', 'Los cuatro'], ['3', 'Tres'], ['2', 'Dos'], ['0', 'Ninguno']]],
   ['lec', 'Lectura', [['1', '★ 1 · Sombra'], ['2', '2 · Contorno'], ['3', '3 · Contorno fino y velo']], 'foto'],
   ['n', 'Diseño', [['1', '1'], ['2', '2'], ['3', '3']], 'fondos'],
@@ -372,15 +372,12 @@ function topC(n, h, foto) {
 /* ── Franja del código ── */
 function franja(p, cod, esInv) {
   if (cod) {
-    return esInv
-      ? `<div class="cod"><div class="l">Usá el código</div><div class="row"><div class="main">FRAN-7K2Q</div></div><p>En la app, o envialo a @eltemplomdp</p></div>`
-      : `<div class="cod"><div class="ben">3 sesiones gratis de prueba</div>
-      <div class="row2"><div class="l">Con el código</div><div class="main">FRAN-7K2Q</div></div>
+    return `<div class="cod"><div class="l">Usá el código</div>
+      <div class="row"><div class="main">FRAN-7K2Q</div>${esInv ? '' : '<div class="rt">3 sesiones gratis<br>de prueba</div>'}</div>
       <p>En la app, o envialo a @eltemplomdp</p></div>`
   }
-  return esInv
-    ? `<div class="cod"><div class="l">Escribí a</div><div class="row"><div class="main nc">@eltemplomdp</div></div></div>`
-    : `<div class="cod"><div class="ben">1 sesión gratis de prueba</div><div class="row2"><div class="l">Escribí a</div><div class="main nc">@eltemplomdp</div></div></div>`
+  return `<div class="cod"><div class="l">Escribí a</div>
+    <div class="row"><div class="main nc">@eltemplomdp</div>${esInv ? '' : '<div class="rt">1 sesión gratis<br>de prueba</div>'}</div></div>`
 }
 
 /* ── La tarjeta ── */

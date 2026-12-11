@@ -135,3 +135,22 @@ Franco trajo ocho observaciones de una revisión externa. Qué se hizo con cada 
 6. **El beneficio antes que el código.** La franja dice primero «3 SESIONES GRATIS DE PRUEBA» y después «CON EL CÓDIGO FRAN-7K2Q». Ojo: la 225 ya construida tiene el orden inverso; si esto queda, hay que decidir si la 225 también cambia.
 7. **La figura no se entiende sin etiqueta.** Lleva «LO QUE TRABAJÉ» arriba. La otra salida es sacarla.
 8. **4' confunde.** Vuelve «4 MIN», con «MIN» chico pegado al número (anula el 5' de la ronda 5).
+
+## Cierre del sketch (2026-12-10)
+
+Franco cerró el sketch con dos decisiones finales: la franja del código **vuelve al orden original** (primero el código, después el beneficio, igual que la 225; la observación 6 de la revisión no se aplica) y **las sesiones son el dato grande**.
+
+Lo que queda, para planificar:
+
+- **Sin foto:** fondo A · El relieve, tres diseños a elegir por el alumno (las anillas, la barra, el atleta), crema con franja oscura de borde neto.
+- **Con foto del alumno:** la foto a pantalla completa y sin teñir; letras crema con rótulos durazno, sombra y la foto oscurecida detrás de los datos (lectura 1); el código sobre un fundido oscuro, cerca de la barra «Enviar mensaje» de Instagram.
+- **Bloque de datos de semana y mes (igual en las dos versiones):** fila de arriba con el logo y el título «MI SEMANA» / «MI MES»; las sesiones grandes («4 SESIONES»); debajo, una fila con los ejercicios de la 225 que no dan 0: «+ de N» dominadas, «N MIN» de vertical, «N MIN» de plancha y sentadillas.
+- **Mapa de músculos** con la etiqueta «LO QUE TRABAJÉ».
+- **Franja del código:** «USÁ EL CÓDIGO FRAN-7K2Q · 3 sesiones gratis de prueba · En la app, o envialo a @eltemplomdp»; sin código, «ESCRIBÍ A @eltemplomdp · 1 sesión gratis de prueba».
+- **Invitación:** «TE INVITO A EL TEMPLO», el 3 y «SESIONES GRATIS DE PRUEBA»; la franja no repite el beneficio.
+
+Sin confirmar explícitamente por Franco (quedaron como están dibujados): que el mapa de músculos se quede, que el código termine a unos 255 px del borde de abajo (la 225 usa 340), y los textos «MI SEMANA» / «MI MES» y «LO QUE TRABAJÉ». Sin definir: escalas y mínimos de los ejercicios para semana y mes, y qué se muestra si ningún ejercicio da más de 0.
+
+Trabajo que suma al servidor: calcular los ejercicios por ventana (semana y mes); hoy solo existe para el año (`year-exercises.ts`).
+
+Sin ver en un teléfono. Las fotos de prueba son en blanco y negro salvo una.
