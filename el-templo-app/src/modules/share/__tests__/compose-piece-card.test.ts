@@ -201,3 +201,278 @@ describe('composePieceCard sin foto: liberación', () => {
     expect(hoisted.logger.error).toHaveBeenCalledTimes(1)
   })
 })
+
+// ─── con foto ────────────────────────────────────────────────────────────────
+
+const PHOTO = 'data:image/jpeg;base64,AAAA'
+const PHOTO_SURFACE: PieceSurface = { photo: true }
+const WITH_PHOTO = { photo: PHOTO, relief: 'anillas' } as const
+
+interface ShadowPass {
+  text: string
+  blur: number
+  offsetY: number
+}
+
+/** Qué pasadas de texto manda el layout: dos con sombra para los datos, una sin sombra para la franja. */
+function expectedPasses(elements: PieceElement[]): ShadowPass[] {
+  return textElements(elements).flatMap((el) =>
+    el.shadow
+      ? [
+          { text: el.text, blur: 42, offsetY: 6 },
+          { text: el.text, blur: 6, offsetY: 3 },
+        ]
+      : [{ text: el.text, blur: 0, offsetY: 0 }],
+  )
+}
+
+describe('composePieceCard con foto: la foto, el velo y el fundido', () => {
+  it('carga la foto y el logo, y ningún relieve', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    expect(env.images.map((i) => i.src_).sort()).toEqual([PHOTO, YEAR_LAYOUT.logo.src].sort())
+  })
+
+  it('el fondo es el oscuro del año y la foto es lo primero que se dibuja encima', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const ctx = env.main().ctx
+    expect(ctx.rects[0]?.fillStyle).toBe(YEAR_PALETTE.dark)
+    const photo = ctx.draws[0]
+    expect((photo?.source as { src_: string }).src_).toBe(PHOTO)
+    expect(photo?.seq).toBeGreaterThan(ctx.rects[0]?.seq ?? Infinity)
+  })
+
+  it('cubre el lienzo entero con un recorte 9:16 de la foto, sin filtro', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const photo = env.main().ctx.draws[0]
+    const [sx = 0, sy = 0, sw = 0, sh = 0, dx, dy, dw, dh] = photo?.args ?? []
+    expect([dx, dy, dw, dh]).toEqual([0, 0, 1080, 1920])
+    expect(sw / sh).toBeCloseTo(1080 / 1920, 6)
+    // El recorte nunca se sale de la imagen de 1200 x 1600.
+    expect(sx).toBeGreaterThanOrEqual(0)
+    expect(sy).toBeGreaterThanOrEqual(0)
+    expect(sx + sw).toBeLessThanOrEqual(1200 + 1e-6)
+    expect(sy + sh).toBeLessThanOrEqual(1600 + 1e-6)
+    expect(photo?.filter).toBe('none')
+    expect(photo?.composite).toBe('source-over')
+  })
+
+  it('crea dos degradés verticales con las paradas del layout, después de la foto y antes de todo texto', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const ctx = env.main().ctx
+    const expected = layoutOf(WEEK, INVITE, PHOTO_SURFACE).elements.flatMap((el) =>
+      el.kind === 'gradient' ? [el] : [],
+    )
+    expect(expected).toHaveLength(2)
+    expect(ctx.gradients).toHaveLength(2)
+    ctx.gradients.forEach((gradient, index) => {
+      const el = expected[index]
+      expect(gradient.args).toEqual([0, el?.y, 0, (el?.y ?? 0) + (el?.height ?? 0)])
+      expect(gradient.stops).toEqual(el?.stops.map((s) => [s.offset, s.color]))
+    })
+    const firstText = Math.min(...ctx.texts.map((t) => t.seq))
+    const photoSeq = ctx.draws[0]?.seq ?? Infinity
+    const filled = ctx.rects.filter((r) => typeof r.fillStyle === 'object')
+    expect(filled).toHaveLength(2)
+    for (const rect of filled) {
+      expect(rect.seq).toBeGreaterThan(photoSeq)
+      expect(rect.seq).toBeLessThan(firstText)
+    }
+  })
+
+  it('cada degradé se pinta en la caja del layout', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const expected = layoutOf(WEEK, INVITE, PHOTO_SURFACE).elements.flatMap((el) =>
+      el.kind === 'gradient' ? [el] : [],
+    )
+    const filled = env.main().ctx.rects.filter((r) => typeof r.fillStyle === 'object')
+    filled.forEach((rect, index) => {
+      const el = expected[index]
+      expect([rect.x, rect.y, rect.w, rect.h]).toEqual([el?.x, el?.y, el?.width, el?.height])
+    })
+  })
+
+  it('con un base64 pelado (sin «data:») también compone', async () => {
+    const blob = await composePieceCard(WEEK, INVITE, { photo: 'AAAA', relief: 'anillas' })
+    expect(blob.type).toBe('image/jpeg')
+    expect(env.images.some((i) => i.src_ === PHOTO)).toBe(true)
+  })
+
+  it('la invitación también compone con foto', async () => {
+    await composePieceCard(INVITATION, COMPACT_INVITE, WITH_PHOTO)
+    expect(textsOf()).toContain('TE INVITO A EL TEMPLO')
+  })
+
+  it('no toca ningún filtro: ni el de los relieves ni el de la foto', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    for (const canvas of env.canvases) {
+      for (const draw of canvas.ctx.draws) expect(draw.filter).toBe('none')
+    }
+  })
+})
+
+describe('composePieceCard con foto: sombras', () => {
+  it('los datos se dibujan dos veces (sombra ancha y fina) y la franja una vez sin sombra', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const drawn = env.main().ctx.texts.map((t) => ({
+      text: t.text,
+      blur: t.shadowBlur,
+      offsetY: t.shadowOffsetY,
+    }))
+    expect(drawn).toEqual(expectedPasses(layoutOf(WEEK, INVITE, PHOTO_SURFACE).elements))
+  })
+
+  it('«MI SEMANA» sale con la sombra ancha primero y la fina después', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const passes = env.main().ctx.texts.filter((t) => t.text === 'MI SEMANA')
+    expect(passes).toHaveLength(2)
+    expect(passes.map((t) => [t.shadowBlur, t.shadowOffsetY])).toEqual([
+      [42, 6],
+      [6, 3],
+    ])
+    expect(passes.map((t) => t.shadowColor)).toEqual(['rgba(0, 0, 0, .6)', 'rgba(0, 0, 0, .7)'])
+    expect(passes[0]?.x).toBe(passes[1]?.x)
+    expect(passes[0]?.y).toBe(passes[1]?.y)
+  })
+
+  it('los textos de la franja del código salen una sola vez y sin sombra', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    for (const word of ['USÁ EL CÓDIGO', 'AB-7K2Q']) {
+      const passes = env.main().ctx.texts.filter((t) => t.text === word)
+      expect(passes).toHaveLength(1)
+      expect(passes[0]?.shadowBlur).toBe(0)
+    }
+  })
+
+  it('la línea fina de la franja se pinta con el color claro de la foto', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const fine = env.main().ctx.rects.filter((r) => r.fillStyle === YEAR_PALETTE.photoRule)
+    expect(fine.length).toBeGreaterThan(0)
+  })
+
+  it('el logo se pega con su sombra, teñido de crema, y nada más lleva sombra en las imágenes', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    const ctx = env.main().ctx
+    const logo = ctx.draws[1]
+    expect(logo?.shadowBlur).toBe(9)
+    expect(logo?.shadowOffsetY).toBe(3)
+    expect(logo?.shadowColor).toBe('rgba(0, 0, 0, .55)')
+    expect(ctx.draws[0]?.shadowBlur).toBe(0)
+    const tint = (env.canvases[1] as FakeCanvas).ctx.rects.find((r) => r.composite === 'source-in')
+    expect(tint?.fillStyle).toBe(YEAR_PALETTE.photoCream)
+  })
+
+  it('la sombra no se filtra: al terminar el contexto quedó sin sombra', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    expect(env.main().ctx.shadowBlur).toBe(0)
+    expect(env.main().ctx.shadowOffsetY).toBe(0)
+  })
+
+  it('sin foto no hay sombra en ninguna pasada ni en el logo', async () => {
+    await composePieceCard(WEEK, INVITE, { photo: null, relief: 'barra' })
+    const ctx = env.main().ctx
+    for (const draw of ctx.draws) expect(draw.shadowBlur).toBe(0)
+    for (const text of ctx.texts) expect(text.shadowBlur).toBe(0)
+  })
+
+  it('con la invitación, el sobretítulo y el número también llevan las dos pasadas', async () => {
+    await composePieceCard(INVITATION, COMPACT_INVITE, WITH_PHOTO)
+    const drawn = env.main().ctx.texts.map((t) => ({
+      text: t.text,
+      blur: t.shadowBlur,
+      offsetY: t.shadowOffsetY,
+    }))
+    expect(drawn).toEqual(expectedPasses(layoutOf(INVITATION, COMPACT_INVITE, PHOTO_SURFACE).elements))
+  })
+})
+
+// ─── cuando algo no carga ────────────────────────────────────────────────────
+
+describe('composePieceCard: cuando algo no carga', () => {
+  it('si la foto no carga rechaza con un mensaje claro que no trae la foto', async () => {
+    env.failing = ['data:']
+    const error = await composePieceCard(WEEK, INVITE, WITH_PHOTO).catch((err: unknown) => err)
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toBe('No se pudo leer la foto elegida')
+    expect((error as Error).message).not.toContain('AAAA')
+  })
+
+  it('si la foto no carga, el log no recibe la foto, el código ni los textos de la pieza', async () => {
+    env.failing = ['data:']
+    await expect(composePieceCard(WEEK, INVITE, WITH_PHOTO)).rejects.toThrow()
+    expect(hoisted.logger.error).toHaveBeenCalledTimes(1)
+    const logged = JSON.stringify(hoisted.logger.error.mock.calls)
+    expect(logged).not.toContain('AAAA')
+    expect(logged).not.toContain('base64')
+    expect(logged).not.toContain(INVITE.code ?? 'sin-codigo')
+    for (const word of ['MI SEMANA', 'SESIONES', 'DOMINADAS']) expect(logged).not.toContain(word)
+    expect(hoisted.logger.error.mock.calls[0]?.[1]).toEqual({
+      error: 'No se pudo leer la foto elegida',
+      kind: 'period',
+      photo: true,
+    })
+  })
+
+  it('si la foto no carga, suelta los canvas y las imágenes', async () => {
+    env.failing = ['data:']
+    await expect(composePieceCard(WEEK, INVITE, WITH_PHOTO)).rejects.toThrow()
+    for (const c of env.canvases) {
+      expect(c.width).toBe(0)
+      expect(c.height).toBe(0)
+    }
+    expect(env.images.every((i) => i.released || i.src_ === PHOTO)).toBe(true)
+  })
+
+  it('si el relieve no carga, la pieza sale igual sobre el crema y avisa', async () => {
+    env.failing = ['bars-open']
+    const blob = await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' })
+    expect(blob.type).toBe('image/jpeg')
+    expect(hoisted.logger.warn).toHaveBeenCalledTimes(1)
+    expect(hoisted.logger.error).not.toHaveBeenCalled()
+    const drawn = textsOf()
+    for (const word of ['MI SEMANA', 'AB-7K2Q', 'USÁ EL CÓDIGO']) expect(drawn).toContain(word)
+    expect(env.main().ctx.rects[0]?.fillStyle).toBe(YEAR_PALETTE.cream)
+    // El logo sí se dibujó.
+    expect(env.main().ctx.draws).toHaveLength(1)
+  })
+
+  it.each([
+    ['sin foto', { photo: null, relief: 'atleta' }],
+    ['con foto', WITH_PHOTO],
+  ] as const)('si el logo no carga %s, la pieza sale igual y avisa', async (_name, options) => {
+    env.failing = ['el-templo.png']
+    const blob = await composePieceCard(WEEK, INVITE, options)
+    expect(blob.type).toBe('image/jpeg')
+    expect(hoisted.logger.warn).toHaveBeenCalledTimes(1)
+    expect(hoisted.logger.error).not.toHaveBeenCalled()
+    expect(textsOf()).toContain('MI SEMANA')
+  })
+
+  it('el aviso por un relieve o logo caído no lleva el código ni los textos', async () => {
+    env.failing = ['bars-open', 'el-templo.png']
+    await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' })
+    const logged = JSON.stringify(hoisted.logger.warn.mock.calls)
+    expect(logged).not.toContain('AB-7K2Q')
+    expect(logged).not.toContain('MI SEMANA')
+  })
+
+  it('si el navegador no exporta el JPEG rechaza, registra y suelta todo', async () => {
+    env.blobIsNull = true
+    await expect(composePieceCard(WEEK, INVITE, WITH_PHOTO)).rejects.toThrow('toBlob')
+    expect(hoisted.logger.error).toHaveBeenCalledTimes(1)
+    for (const c of env.canvases) {
+      expect(c.width).toBe(0)
+      expect(c.height).toBe(0)
+    }
+    expect(env.images.every((i) => i.released)).toBe(true)
+  })
+
+  it('con foto, al terminar bien también suelta la foto, el logo y todos los canvas', async () => {
+    await composePieceCard(WEEK, INVITE, WITH_PHOTO)
+    expect(env.images).toHaveLength(2)
+    expect(env.images.every((i) => i.released)).toBe(true)
+    for (const c of env.canvases) {
+      expect(c.width).toBe(0)
+      expect(c.height).toBe(0)
+    }
+  })
+})
