@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 059 · Mis hazañas</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+  /* Tipografías locales (copiadas de @fontsource de la app): nada sale de un CDN */
+  @font-face { font-family: 'Montserrat'; font-weight: 600; src: url(assets/fonts/montserrat-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 900; src: url(assets/fonts/montserrat-latin-900-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 900; src: url(assets/fonts/cinzel-latin-900-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 700; src: url(assets/fonts/cormorant-garamond-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-style: italic; src: url(assets/fonts/cormorant-garamond-latin-600-italic.woff2) format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #e9e2d6; color: #3d3732; font-family: 'Geologica', system-ui, sans-serif; padding: 18px 18px 40px; }
+  h1 { font: 800 19px 'Montserrat', sans-serif; }
+  .sub { font: 13px/1.4 'Geologica', system-ui; color: #6b6459; margin-top: 2px; max-width: 980px; }
+  .bar-tools { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 18px; }
+  .grp { display: flex; align-items: center; gap: 5px; font: 12.5px 'Geologica', system-ui; flex-wrap: wrap; }
+  .grp > span { color: #6b6459; margin-right: 2px; }
+  .grp button { font: 600 12.5px 'Geologica', system-ui; padding: 6px 11px; border-radius: 999px; border: 1px solid #c9bda9; background: #f7f3ec; color: #3d3732; cursor: pointer; }
+  .grp button.on { background: #3d3732; border-color: #3d3732; color: #f2ede5; }
+  .grp.off { opacity: .35; pointer-events: none; }
+  #stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  .col { width: 414px; }
+  .col h3 { font: 800 15px 'Montserrat', sans-serif; text-align: center; }
+  .col .names { font: 12px/1.45 'Geologica', system-ui; color: #6b6459; text-align: center; margin: 2px 0 10px; min-height: 52px; }
+  .col .names b { color: #96593a; font-weight: 600; }
+  .phone { width: 414px; padding: 12px; border-radius: 44px; background: #16130f; box-shadow: 0 18px 40px rgba(40, 28, 16, .35); }
+  .screen { position: relative; width: 390px; height: 844px; border-radius: 32px; overflow: hidden; background: #f2ede5; isolation: isolate; }
+  .screen.tall { height: auto; min-height: 844px; }
+
+  /* ═════════ Mi Templo: la barra (copia de MiTemploHeader.vue) ═════════ */
+  .sbar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font: 600 14px 'Geologica'; color: #fff; }
+  .top-grad { background: linear-gradient(135deg, #96593a 0%, #7d5d42 100%); border-radius: 0 0 22px 22px; }
+  .mth { position: relative; display: flex; align-items: center; gap: 16px; padding: 8px 16px 16px; }
+  .mth .photo { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 700 20px 'Montserrat'; color: #7d5d42;
+    background: radial-gradient(circle at 40% 35%, #f6e9d8, #d9c2a5); box-shadow: 0 0 0 2.5px #d4b46a; }
+  .mth .text { flex: 1; min-width: 0; }
+  .mth .name { font: 600 22px/1.2 'Montserrat', sans-serif; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mth .row { display: flex; align-items: flex-end; margin-top: 5px; cursor: pointer; }
+  .aura-chip { flex: none; padding: 2px; border-radius: 16px; background: linear-gradient(135deg, #f0d58f, #b8913f 55%, #f0d58f); box-shadow: 0 6px 16px rgba(60, 40, 15, .22); }
+  .aura-chip .in { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 80px; padding: 8px 16px; border-radius: 14px; background: linear-gradient(180deg, #fffdf8, #f6efdc); }
+  .aura-chip .n { font: 800 22px/1 'Montserrat'; color: #6a5217; }
+  .aura-chip .l { font: 800 9.5px/1.2 'Montserrat'; letter-spacing: .18em; color: #7d6520; margin-top: 3px; }
+  .aura-chip .l i { font-style: normal; color: #c9a227; }
+  .mt-body { padding: 18px 16px 0; opacity: .55; }
+  .mt-body .bt { font: 800 12px 'Montserrat'; letter-spacing: .14em; color: #96593a; margin: 14px 2px 8px; }
+  .mt-body .blk { background: #fbf8f3; border: 1px solid #e5dbcd; border-radius: 16px; padding: 14px; }
+  .mt-body .ln { height: 10px; border-radius: 5px; background: #e6dccb; margin: 7px 0; }
+  .mt-body .dots { display: flex; gap: 10px; } .mt-body .dots i { width: 34px; height: 34px; border-radius: 50%; background: #e6dccb; } .mt-body .dots i.on { background: #c9a98a; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 78px; background: #fbf8f3; border-top: 1px solid #e5dbcd; display: flex; justify-content: space-around; padding-top: 12px; font: 500 10.5px 'Geologica'; color: #8c806f; }
+  .tabs div { display: flex; flex-direction: column; align-items: center; gap: 4px; } .tabs i { width: 22px; height: 22px; border-radius: 6px; background: #ddd2c2; } .tabs .on { color: #96593a; } .tabs .on i { background: #96593a; }
+  .hint { position: absolute; left: 16px; right: 16px; top: 172px; font: 500 11.5px/1.35 'Geologica'; color: #6b6459; text-align: center; }
+
+  /* ═════════ A · Monedas ═════════ */
+  .coin { position: relative; display: inline-block; flex: none; }
+  .coin svg { display: block; }
+  .coin .cm { position: absolute; right: 0; bottom: 0; transform: translate(0, 0); white-space: nowrap; font-family: 'Montserrat', sans-serif; font-weight: 900; line-height: 1;
+    color: #fbecc6; background: linear-gradient(180deg, #3a322b, #26201b); border-radius: .32em; padding: .2em .32em .18em;
+    box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, .7), 0 0 0 1px rgba(240, 213, 143, .55), 0 1px 2px rgba(0, 0, 0, .3); letter-spacing: -.01em; }
+  .coin .cm small { font-weight: 800; font-size: .78em; letter-spacing: 0; margin-left: .12em; }
+  .coin.gray .cm { color: rgba(255, 255, 255, .92); background: rgba(70, 62, 55, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+  .light .coin.gray .cm { color: #8b847a; background: #ebe6de; box-shadow: 0 0 0 1px #cfc8bd; }
+
+  /* ═════════ B · Laureles ═════════ */
+  .wr { display: inline-flex; align-items: center; flex: none; }
+  .wr svg { display: block; flex: none; }
+  .wr .ct { font-family: 'Cormorant Garamond', serif; font-weight: 700; line-height: .9; color: #fff7e6; margin-left: 2px; display: flex; flex-direction: column; align-items: flex-start; }
+  .wr .ct em { font-style: italic; font-weight: 600; font-size: .62em; line-height: 1; margin-top: 0; }
+  .wr .ct .x { font-style: italic; font-weight: 600; font-size: .8em; margin-right: .04em; }
+  .wr.gray .ct { color: rgba(255, 255, 255, .62); }
+  .wr.stack { flex-direction: column; } .wr.stack .ct { flex-direction: row; align-items: baseline; gap: .2em; margin: -2px 0 0; } .wr.stack .ct em { font-size: .7em; }
+  .light .wr .ct { color: #96593a; } .light .wr.gray .ct { color: #8f8475; }
+  .dark .wr .ct { color: #f0d9a8; }
+
+  /* ═════════ C · Piedra tallada ═════════ */
+  .frieze { display: inline-flex; align-items: stretch; border-radius: 3px; padding: 0 2px;
+    background: linear-gradient(180deg, #efe6d6, #d9cbb3); box-shadow: inset 0 2px 0 #fbf6ec, inset 0 -2px 0 #b9a688, 0 2px 4px rgba(40, 25, 10, .35); }
+  .frieze .tri { width: 6px; margin: 4px 0; background: repeating-linear-gradient(90deg, #cdbda2 0 1px, #a8957a 1px 2px, #e9dfcc 2px 3px); border-radius: 1px; }
+  .met { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 4px 3px; min-width: 38px; }
+  .met svg { display: block; }
+  .met .cv { font-family: 'Cinzel', serif; font-weight: 900; line-height: 1; color: #5f4b36; text-shadow: 0 1px 0 rgba(255, 255, 255, .75), 0 -1px 0 rgba(60, 40, 20, .18); white-space: nowrap; letter-spacing: -.01em; margin-top: 1px; }
+  .met .cv small { font-size: .82em; margin-left: .15em; }
+  .met.gray { background: #cbc6bf; box-shadow: inset 0 0 0 1px #bdb7ae; }
+  .met.gray .cv { color: #8f897f; text-shadow: none; font-weight: 700; }
+  .stele { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px;
+    background: radial-gradient(ellipse at 30% 20%, #f7f0e3, transparent 60%), linear-gradient(180deg, #ece2d0, #d6c7ad);
+    box-shadow: inset 0 3px 0 #fbf6ec, inset 0 -3px 0 #b5a283, inset 3px 0 0 #f3ebdd, inset -3px 0 0 #c2b090, 0 4px 10px rgba(40, 25, 10, .28); }
+  .stele .cv { font-family: 'Cinzel', serif; font-weight: 900; line-height: 1; color: #5f4b36; text-shadow: 0 1.5px 0 rgba(255, 255, 255, .8), 0 -1px 0 rgba(60, 40, 20, .2); white-space: nowrap; }
+  .stele .cv small { font-size: .7em; margin-left: .15em; }
+  .stele.gray { background: #d3cec6; box-shadow: inset 0 0 0 2px #c3bdb3, 0 2px 6px rgba(40, 25, 10, .12); }
+  .stele.gray .cv { color: #9a948a; text-shadow: none; font-weight: 700; }
+
+  /* ═════════ S2 · Mis hazañas ═════════ */
+  .apbar { display: flex; align-items: center; gap: 14px; padding: 6px 16px 10px; }
+  .apbar .bk { font: 400 26px/1 'Geologica'; color: #3d3732; }
+  .apbar h2 { font: 700 20px 'Montserrat'; color: #3d3732; }
+  .haz-intro { font: 400 13px/1.45 'Geologica'; color: #5f584d; padding: 0 18px 12px; }
+  .hz { margin: 0 14px 12px; background: #fbf8f3; border: 1px solid #e5dbcd; border-radius: 18px; padding: 14px 14px 14px; display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: start; }
+  .hz .md { display: flex; justify-content: center; align-items: center; min-height: 86px; }
+  .hz .kk { font: 800 9.5px/1.2 'Montserrat'; letter-spacing: .18em; text-transform: uppercase; color: #96593a; }
+  .hz .nm { font: 800 18px/1.15 'Montserrat'; color: #2c2318; margin-top: 3px; }
+  .hz .st { font: 600 13.5px/1.3 'Geologica'; color: #3d3732; margin-top: 3px; }
+  .hz .ds { font: 400 12px/1.4 'Geologica'; color: #5f584d; margin-top: 5px; }
+  .hz .pg { height: 6px; border-radius: 3px; background: #ebe3d6; margin-top: 9px; overflow: hidden; } .hz .pg i { display: block; height: 100%; background: #96593a; border-radius: 3px; }
+  .hz .fl { font: 500 12px/1.35 'Geologica'; color: #3d3732; margin-top: 5px; }
+  .hz .nt { font: 400 11px/1.35 'Geologica'; color: #7a7266; margin-top: 3px; font-style: italic; }
+  .hz .sh { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
+  .btn-sh { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 19px; border: 0; background: #96593a; color: #fff; font: 700 13.5px 'Montserrat'; }
+  .btn-sh svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-sh.out { background: transparent; color: #96593a; box-shadow: inset 0 0 0 1.5px #c9a98a; }
+  .pick { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px 4px 8px; border-radius: 999px; background: linear-gradient(180deg, #fffdf8, #f6efdc); box-shadow: inset 0 0 0 1.5px #d4b46a; font: 800 12px 'Montserrat'; color: #6a5217; white-space: nowrap; }
+  .pick i { font-style: normal; color: #c9a227; font-size: 11px; }
+  .pick span { font: 700 10.5px 'Montserrat'; color: #7d6520; letter-spacing: .02em; }
+  .done { font: 500 11.5px 'Geologica'; color: #7a7266; white-space: nowrap; }
+  .hz.gray { background: #f6f3ee; }
+  .hz.gray .nm { color: #7a7266; }
+  .fold { position: absolute; left: 0; right: 0; top: 844px; border-top: 2px dashed rgba(150, 89, 58, .55); }
+  .fold span { position: absolute; right: 10px; top: -20px; font: 600 10.5px 'Geologica'; color: #96593a; background: #f2ede5; padding: 1px 6px; border-radius: 6px; }
+
+  /* ═════════ S3 · La pieza (formato 225 / 058 A), a 1/3 de 1080 x 1920 ═════════ */
+  .story { position: relative; width: 360px; height: 640px; border-radius: 28px; overflow: hidden; background: #111; isolation: isolate; }
+  .ig { position: absolute; inset: 0; z-index: 20; pointer-events: none; font-family: system-ui, sans-serif; color: #fff; }
+  .ig::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 84px; background: linear-gradient(180deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, 0)); }
+  .ig::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: linear-gradient(0deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, 0)); }
+  .ig .bars { position: absolute; top: 10px; left: 8px; right: 8px; display: flex; gap: 3px; z-index: 1; }
+  .ig .bars i { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .42); } .ig .bars i.on { background: #fff; }
+  .ig .who { position: absolute; top: 22px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; z-index: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+  .ig .who .av { width: 30px; height: 30px; border-radius: 50%; background: #c9a98a; display: grid; place-items: center; font: 700 12px system-ui; color: #3d3732; text-shadow: none; }
+  .ig .who b { font-weight: 600; } .ig .who span { opacity: .8; } .ig .who .x { margin-left: auto; font-size: 24px; font-weight: 300; }
+  .ig .reply { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; align-items: center; gap: 14px; z-index: 1; }
+  .ig .reply .in { flex: 1; height: 42px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 22px; padding: 0 16px; display: flex; align-items: center; font-size: 13.5px; }
+  .ig .reply svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; }
+  .card { --cream: #f2ede5; --ink: #3d3732; --dark: #2e2a26; --acc: #96593a; --tan: #c9a57c;
+    position: absolute; left: 0; top: 0; width: 360px; height: 640px; background: var(--cream); color: var(--ink); overflow: hidden; font-family: 'Geologica', sans-serif; }
+  .card .top { position: absolute; left: 0; right: 0; top: 0; height: 300px; }
+  .card .top .im { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 170% auto; background-position: 4% 0%; filter: grayscale(.6) sepia(.28) brightness(1.06) contrast(.96);
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 55%, transparent 100%); }
+  .card .halo { position: absolute; left: 50%; top: 168px; width: 250px; height: 250px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(242, 237, 229, .92) 0, rgba(242, 237, 229, .75) 38%, rgba(242, 237, 229, 0) 70%); }
+  .card .medal { position: absolute; left: 0; right: 0; top: 92px; display: flex; justify-content: center; }
+  .card .cab { position: absolute; left: 24px; right: 24px; top: 288px; display: flex; align-items: flex-end; gap: 12px; }
+  .card .lk { display: block; width: 104px; height: 23px; background: url(../../../el-templo-app/public/desafio-aura/el-templo.png) left center / contain no-repeat; filter: brightness(0) invert(.235) sepia(.25); }
+  .card .tit { font: 800 10px/1.2 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acc); padding-bottom: 2px; }
+  .card .hero { position: absolute; left: 24px; right: 24px; top: 322px; display: flex; align-items: flex-end; gap: 12px; }
+  .card .hero .v { font: 900 84px/.8 'Montserrat', sans-serif; letter-spacing: -.03em; white-space: nowrap; }
+  .card .hero .v sup { font-size: .42em; vertical-align: top; position: relative; top: .1em; margin-left: .02em; }
+  .card .hero .e { font: 800 12px/1.3 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acc); padding-bottom: 1px; }
+  .card .rule { position: absolute; left: 24px; right: 24px; top: 404px; height: 1.5px; background: #d1b48e; }
+  .card .foot { position: absolute; left: 24px; right: 24px; top: 414px; display: flex; justify-content: space-between; gap: 10px; font: 800 8.5px/1.25 'Montserrat'; letter-spacing: .18em; text-transform: uppercase; color: var(--acc); }
+  .card .foot b { color: var(--ink); font-weight: 800; }
+  .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
+  .card .cod .l { font: 800 8.5px/1.2 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--tan); }
+  .card .cod .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 3px; }
+  .card .cod .main { font: 900 27px/1.05 'Montserrat', sans-serif; letter-spacing: .02em; white-space: nowrap; }
+  .card .cod .rt { font: 800 12px/1.15 'Montserrat', sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--tan); text-align: right; padding-bottom: 1px; white-space: nowrap; }
+  .card .cod p { font: 500 10.5px/1.3 'Geologica', sans-serif; opacity: .92; margin-top: 6px; }
+
+  /* ═════════ S4 · El aviso a pantalla completa (como el 056 A) ═════════ */
+  .aviso { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 34%, #4a3826 0, #241d17 55%, #16120e 100%); color: #f2ede5; display: flex; flex-direction: column; align-items: center; }
+  .aviso .x { position: absolute; left: 22px; top: 58px; font: 300 34px/1 system-ui; color: #f2ede5; }
+  .aviso .kk { margin-top: 128px; font: 800 11px 'Montserrat'; letter-spacing: .26em; color: #c9a57c; }
+  .aviso .rays { position: relative; margin-top: 26px; width: 260px; height: 230px; display: grid; place-items: center; }
+  .aviso .rays::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(240, 213, 143, .10) 0 6deg, transparent 6deg 18deg); -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%); mask-image: radial-gradient(circle, #000 30%, transparent 70%); }
+  .aviso .rays > * { position: relative; }
+  .aviso h2 { margin-top: 18px; font: 800 32px/1.1 'Montserrat'; text-align: center; }
+  .aviso .nm { margin-top: 8px; font: 700 12px 'Montserrat'; letter-spacing: .2em; text-transform: uppercase; color: #c9a57c; }
+  .aviso p { margin: 12px 40px 0; font: 400 14px/1.45 'Geologica'; text-align: center; color: #e3d8c8; }
+  .aviso p.nt { font-size: 12px; color: #a99c8a; margin-top: 6px; }
+  .aviso .cta { position: absolute; left: 20px; right: 20px; bottom: 92px; }
+  .aviso .cta .b { position: relative; height: 58px; border-radius: 18px; background: #fbf3e6; color: #6b3f28; display: flex; align-items: center; justify-content: center; gap: 10px; font: 700 19px 'Montserrat'; }
+  .aviso .cta .b svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .aviso .cta .pick { position: absolute; right: 14px; top: -13px; font-size: 13px; box-shadow: inset 0 0 0 1.5px #d4b46a, 0 4px 10px rgba(0, 0, 0, .35); }
+  .aviso .later { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; font: 600 14px 'Geologica'; color: #cbbfae; }
+
+  /* ═════════ «De cerca»: las nueve barras ═════════ */
+  .near { display: grid; grid-template-columns: 120px repeat(3, 390px); gap: 14px 16px; align-items: center; }
+  .near .rh { font: 800 14px 'Montserrat'; color: #3d3732; }
+  .near .rh small { display: block; font: 400 11.5px/1.35 'Geologica'; color: #6b6459; margin-top: 3px; }
+  .near .chh { font: 700 12.5px 'Geologica'; color: #6b6459; text-align: center; }
+  .near .hd { border-radius: 18px; overflow: hidden; }
+  .near .hd .mth { padding-top: 14px; }
+</style>
+</head>
+<body>
+<h1>Sketch 059 · Mis hazañas: las cuatro medallitas</h1>
+<p class="sub">Fase 226. Cuatro medallitas debajo del nombre en la barra de Mi Templo (antigüedad, sesiones, actividades especiales, podio), la pantalla «Mis hazañas», la pieza que se comparte y el aviso al ganar una. Tres direcciones de arte con los mismos datos. Cada dirección trae su propio juego de nombres.</p>
+<div class="bar-tools">
+  <div class="grp" id="g-sup"><span>Superficie</span></div>
+  <div class="grp" id="g-dir"><span>Dirección</span></div>
+  <div class="grp" id="g-est"><span>Alumno</span></div>
+  <div class="grp" id="g-pie"><span>Pieza</span></div>
+  <div class="grp" id="g-ig"><span>Marco de Instagram</span></div>
+</div>
+<div id="stage"></div>
+
+<script>
+/* ═════════ Datos de ejemplo (idénticos en las tres direcciones) ═════════ */
+const KINDS = ['ant', 'ses', 'esp', 'pod']
+const KIND_LABEL = { ant: 'Antigüedad', ses: 'Sesiones', esp: 'Actividades especiales', pod: 'Podio' }
+
+const ESTADOS = {
+  todo: { t: 'Alumna con todo', name: 'Sofía', ini: 'S', aura: '1.240', it: {
+    ant: { on: true, num: '2', unit: 'años', gold: true, st: '2 años en El Templo', fl: 'Te faltan 7 meses para los 3 años', pg: 42, sh: 'new' },
+    ses: { on: true, num: '100', gold: true, st: '130 sesiones · escalón de 100', fl: 'Te faltan 20 sesiones para las 150', pg: 60, nt: 'Contamos desde mayo de 2026', sh: 'new' },
+    esp: { on: true, num: '3', st: '3 actividades especiales', fl: 'Te faltan 2 para las 5', pg: 50, sh: 'done' },
+    pod: { on: true, num: '4', st: '4 podios en tu sede', fl: 'Esta semana vas 5.º en tu sede', pg: 0, sh: 'new' } } },
+  inter: { t: 'Alumno intermedio', name: 'Tomás', ini: 'T', aura: '386', it: {
+    ant: { on: true, num: '6', unit: 'meses', st: '6 meses en El Templo', fl: 'Te faltan 6 meses para el año', pg: 50, sh: 'done' },
+    ses: { on: true, num: '50', st: '62 sesiones · escalón de 50', fl: 'Te faltan 38 sesiones para las 100', pg: 24, nt: 'Contamos desde mayo de 2026', sh: 'new' },
+    esp: { on: false, st: 'Todavía no fuiste a ninguna', fl: 'Te falta 1: anotate en la próxima actividad especial de la grilla', pg: 0 },
+    pod: { on: true, num: '1', st: '1 podio en tu sede', fl: 'Esta semana vas 8.º en tu sede', pg: 0, sh: 'new' } } },
+  nuevo: { t: 'Alumno nuevo', name: 'Joaquín', ini: 'J', aura: '24', it: {
+    ant: { on: false, st: '1 mes en El Templo', fl: 'Te faltan 2 meses para los 3 meses', pg: 33 },
+    ses: { on: false, st: '7 sesiones', fl: 'Te faltan 18 sesiones para las 25', pg: 28, nt: 'Contamos desde mayo de 2026' },
+    esp: { on: false, st: 'Todavía no fuiste a ninguna', fl: 'Te falta 1: anotate en la próxima actividad especial de la grilla', pg: 0 },
+    pod: { on: false, st: 'Todavía sin podio', fl: 'Sumá Aura en la semana para entrar a los 3 primeros de tu sede', pg: 0 } } },
+}
+const DESC = {
+  ant: 'Tu tiempo en El Templo. Sube a los 3 meses, a los 6, al año y después cada año.',
+  ses: 'Los días que entrenaste. Escalones: 25, 50, 100, 150 y 200.',
+  esp: 'Una por cada actividad especial de la grilla a la que fuiste.',
+  pod: 'Cada vez que quedás entre los 3 primeros de tu sede en el Olimpo, por Aura sumada de la semana o del mes.',
+}
+
+/* ═════════ Juegos de nombres (uno por dirección) ═════════ */
+const DIRS = {
+  A: { t: 'A · Monedas', names: { ant: 'La Antigua', ses: 'La Constante', esp: 'La Festiva', pod: 'La Olímpica' },
+       why: 'dracmas: la lechuza, las anillas, la antorcha, el podio' },
+  B: { t: 'B · Laureles', names: { ant: 'Veteranía', ses: 'Atleta', esp: 'Ofrenda', pod: 'Olimpo' },
+       why: 'cuatro coronas de los juegos: pino, laurel, mirto y olivo' },
+  C: { t: 'C · Piedra tallada', names: { ant: 'La Columna', ses: 'La Escalinata', esp: 'El Altar', pod: 'El Frontón' },
+       why: 'las partes del templo, de la base al frontón' },
+}
+
+/* ═════════ Utilidades ═════════ */
+let UID = 0
+const uid = () => 'u' + (++UID)
+function star(cx, cy, R, r) {
+  let d = ''
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1) }
+  return d + 'Z'
+}
+function countParts(k, it) {
+  if (!it.on) return { n: '×0', u: '' }
+  if (k === 'ant') return { n: it.num, u: it.unit }
+  if (k === 'ses') return { n: it.num, u: '' }
+  return { n: '×' + it.num, u: '' }
+}
+
+/* ═════════ A · Monedas: dracmas acuñadas, número en contramarca ═════════ */
+const A_SYM = {
+  ant: (c) => `<path fill="${c}" d="M32 82 C23 66 25 45 32 35 L27 17 L41 28 C47 26 53 26 59 28 L73 17 L68 35 C75 45 77 66 68 82 Z"/>`,
+  ses: (c) => `<g fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"><path d="M36 12 V43 M64 12 V43"/><circle cx="36" cy="58" r="13.5"/><circle cx="64" cy="58" r="13.5"/></g>`,
+  esp: (c) => `<g fill="${c}"><path d="M50 8 C64 23 67 36 58 47 C57 41 53 38 51 33 C49 40 43 42 42 48 C34 38 38 22 50 8 Z"/><path d="M33 50 H67 L59 61 H41 Z"/><path d="M44 63 H56 L53 92 H47 Z"/></g>`,
+  pod: (c) => `<g fill="${c}"><path d="M8 58 H33 V88 H8 Z M37 40 H63 V88 H37 Z M67 66 H92 V88 H67 Z"/><path d="${star(50, 22, 12, 5)}"/></g>`,
+}
+const A_EYES = (c, d) => `<circle cx="41" cy="45" r="8.5" fill="${d}"/><circle cx="59" cy="45" r="8.5" fill="${d}"/><circle cx="41" cy="45" r="3.4" fill="${c}"/><circle cx="59" cy="45" r="3.4" fill="${c}"/><path d="M46.5 54 H53.5 L50 62 Z" fill="${d}"/>`
+const METALS = {
+  oro: { g: ['#fbe9b4', '#ddb86a', '#b0843e', '#7d5a26'], base: '#cfa452', hi: '#fff4cc', lo: '#5a3c12', rim: '#8a642c' },
+  bronce: { g: ['#f3c99c', '#c98a55', '#99592f', '#6a3a1d'], base: '#b8723f', hi: '#ffdcb6', lo: '#46220c', rim: '#7a4423' },
+  gris: { g: ['#c9c2b8', '#aca59b', '#938c82', '#7a746b'], base: '#c3bdb4', hi: '#f2eee8', lo: '#9a9389', rim: '#9d968c' },
+}
+function coinPoly(seed) {
+  const pts = []
+  for (let i = 0; i < 44; i++) {
+    const a = i / 44 * Math.PI * 2
+    const n = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453
+    const r = 46.5 + ((n - Math.floor(n)) - .5) * 4.2 + Math.sin(a * 3 + seed) * 1.4
+    pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1))
+  }
+  return pts.join(' ')
+}
+function coinMetal(k, it) { return !it.on ? 'gris' : (it.gold || (+it.num >= 5 && k !== 'ses' && k !== 'ant')) ? 'oro' : 'bronce' }
+function A_medal(k, it, px, ctx) {
+  const m = METALS[coinMetal(k, it)], id = uid(), seed = KINDS.indexOf(k) + 1
+  const sym = A_SYM[k]
+  const big = px >= 60
+  let beads = ''
+  if (it.on) for (let i = 0; i < (big ? 36 : 22); i++) { const a = i / (big ? 36 : 22) * Math.PI * 2; beads += `<circle cx="${(50 + 41.5 * Math.cos(a)).toFixed(1)}" cy="${(50 + 41.5 * Math.sin(a)).toFixed(1)}" r="${big ? 1.3 : 1.7}" fill="${m.rim}" opacity=".7"/>` }
+  const inner = k === 'ant' ? (c) => sym(c) : sym
+  const symT = `translate(50 ${it.on ? 45 : 50}) scale(${it.on ? .7 : .7}) translate(-50 -50)`
+  const relief = it.on
+    ? `<g transform="${symT}"><g transform="translate(2.6 3.2)" opacity=".85">${inner(m.lo)}${k === 'ant' ? '' : ''}</g><g transform="translate(-1.6 -1.6)">${inner(m.hi)}</g>${inner(m.base)}${k === 'ant' ? A_EYES(m.hi, m.lo) : ''}</g>`
+    : `<g transform="${symT}" opacity=".5"><g transform="translate(1.4 1.6)">${inner('#7c766d')}</g>${inner('#b2aba1')}</g>
+       <path d="M24 30 L40 24 M62 74 L78 64 M30 70 L36 76" stroke="#9c958b" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`
+  const svg = `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true">
+    <defs><radialGradient id="g${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="${m.g[0]}"/><stop offset=".45" stop-color="${m.g[1]}"/><stop offset=".85" stop-color="${m.g[2]}"/><stop offset="1" stop-color="${m.g[3]}"/></radialGradient></defs>
+    <polygon points="${coinPoly(seed)}" fill="${m.g[3]}" transform="translate(1.5 2.5)" opacity="${it.on ? .55 : .25}"/>
+    <polygon points="${coinPoly(seed)}" fill="url(#g${id})"/>
+    ${it.on ? `<circle cx="50" cy="50" r="38" fill="none" stroke="${m.lo}" stroke-width="1.2" opacity=".35"/>` : ''}
+    ${beads}${relief}</svg>`
+  const c = countParts(k, it)
+  const fs = big ? Math.round(px * .2) : 10
+  const shift = big ? Math.round(px * .14) : 8
+  return `<span class="coin ${it.on ? '' : 'gray'}" style="padding-right:${shift}px;padding-bottom:${Math.round(fs * .35)}px">${svg}<span class="cm" style="font-size:${fs}px">${c.n}${c.u ? ` <small>${c.u}</small>` : ''}</span></span>`
+}
+function A_row(E) { return `<div class="row" style="gap:3px">${KINDS.map((k) => A_medal(k, E.it[k], 34, 'bar')).join('')}</div>` }
+
+/* ═════════ B · Laureles: coronas a línea, cada una de su planta ═════════ */
+const B_PLANT = { ant: 'pino', ses: 'laurel', esp: 'mirto', pod: 'olivo' }
+const B_SYM = {
+  ant: '<path d="M36 28 H64 M36 72 H64 M40 28 C40 42 50 44 50 50 C50 56 40 58 40 72 M60 28 C60 42 50 44 50 50 C50 56 60 58 60 72"/>',
+  ses: '<path d="M24 50 H76 M31 39 V61 M37 34 V66 M63 34 V66 M69 39 V61"/>',
+  esp: '<path d="M33 56 Q50 74 67 56 Z M44 70 H56 M50 30 C59 38 58 46 50 51 C42 46 41 38 50 30 Z"/>',
+  pod: '<path d="M24 68 L41 42 L49 53 L58 37 L76 68 Z"/><path d="M60 19 L62.4 25 L68.6 25 L63.6 28.8 L65.5 34.8 L60 31.2 L54.5 34.8 L56.4 28.8 L51.4 25 L57.6 25 Z" stroke-linejoin="round"/>',
+}
+function B_leaves(k, big, ink, fillLeaf) {
+  const plant = B_PLANT[k]
+  const n = big ? 9 : 6, R = 38, cy = 52, out = []
+  const sw = big ? 1.6 : 0
+  for (const s of [1, -1]) {
+    const a0 = 90 + s * 9, a1 = 90 + s * 140
+    let stem = ''
+    for (let i = 0; i <= 20; i++) { const a = (a0 + (a1 - a0) * i / 20) * Math.PI / 180; stem += (i ? 'L' : 'M') + (50 + R * Math.cos(a)).toFixed(1) + ' ' + (cy + R * Math.sin(a)).toFixed(1) }
+    out.push(`<path d="${stem}" fill="none" stroke="${ink}" stroke-width="${big ? 1.8 : 4.2}" stroke-linecap="round"/>`)
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n, a = (a0 + (a1 - a0) * t) * Math.PI / 180
+      const px = 50 + R * Math.cos(a), py = cy + R * Math.sin(a)
+      const tang = Math.atan2((a1 - a0) * Math.cos(a), -(a1 - a0) * Math.sin(a)) * 180 / Math.PI
+      for (const side of [-1, 1]) {
+        const ang = tang + side * (plant === 'pino' ? 28 : 34)
+        const L = (big ? 1 : 1.35) * (plant === 'olivo' ? 11 : plant === 'laurel' ? 10 : plant === 'pino' ? 10 : 6.5)
+        const rad = ang * Math.PI / 180, cx = px + Math.cos(rad) * L * .55, cyy = py + Math.sin(rad) * L * .55
+        if (plant === 'pino') {
+          out.push(`<path d="M${px.toFixed(1)} ${py.toFixed(1)} L${(px + Math.cos(rad) * L).toFixed(1)} ${(py + Math.sin(rad) * L).toFixed(1)}" stroke="${ink}" stroke-width="${big ? 1.5 : 3.6}" stroke-linecap="round"/>`)
+        } else {
+          const ry = (big ? 1 : 1.35) * (plant === 'olivo' ? 2.1 : plant === 'laurel' ? 3.6 : 3.2)
+          const rx = plant === 'mirto' ? ry * 1.25 : L * .55
+          out.push(`<ellipse cx="${cx.toFixed(1)}" cy="${cyy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${ang.toFixed(0)} ${cx.toFixed(1)} ${cyy.toFixed(1)})" fill="${fillLeaf}" stroke="${ink}" stroke-width="${sw}"/>`)
+        }
+      }
+      if (plant === 'mirto' && i % 2 === 1) out.push(`<circle cx="${(px - Math.cos(a) * 6).toFixed(1)}" cy="${(py - Math.sin(a) * 6).toFixed(1)}" r="${big ? 2.2 : 3}" fill="${ink}"/>`)
+    }
+  }
+  out.push(`<path d="M44 91.5 Q50 87 56 91.5" fill="none" stroke="${ink}" stroke-width="${big ? 2.4 : 4.2}" stroke-linecap="round"/>`)
+  return out.join('')
+}
+function B_medal(k, it, px, ctx, opts = {}) {
+  const big = px >= 60
+  const ink = ctx === 'bar' ? '#fff3d9' : ctx === 'dark' ? '#e7c98a' : '#96593a'
+  const fillLeaf = big ? (ctx === 'dark' ? 'rgba(231,201,138,.16)' : ctx === 'bar' ? 'rgba(255,243,217,.2)' : 'rgba(201,165,124,.22)') : ink
+  const grayInk = ctx === 'bar' ? 'rgba(255,255,255,.55)' : '#b3a898'
+  let inner
+  if (it.on) {
+    inner = B_leaves(k, big, ink, fillLeaf) +
+      `<g transform="translate(50 50) scale(${big ? .6 : .7}) translate(-50 -50)" fill="none" stroke="${ink}" stroke-width="${big ? 4.5 : 8.5}" stroke-linecap="round" stroke-linejoin="round">${B_SYM[k]}</g>`
+  } else {
+    inner = `<circle cx="50" cy="52" r="38" fill="none" stroke="${grayInk}" stroke-width="${big ? 1.8 : 4}" stroke-dasharray="${big ? '1.5 5' : '3 7'}" stroke-linecap="round"/>` +
+      `<g transform="translate(50 50) scale(.6) translate(-50 -50)" fill="none" stroke="${grayInk}" stroke-width="${big ? 3.5 : 8}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${big ? '2 6' : '4 9'}">${B_SYM[k]}</g>`
+  }
+  const svg = `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`
+  if (opts.noCount) return `<span class="wr ${it.on ? '' : 'gray'}">${svg}</span>`
+  const c = countParts(k, it)
+  const fs = big ? Math.round(px * .3) : 15.5
+  const num = c.n.startsWith('×') ? `<span><span class="x">×</span>${c.n.slice(1)}</span>` : `<span>${c.n}</span>`
+  return `<span class="wr ${it.on ? '' : 'gray'} ${opts.stack ? 'stack' : ''}">${svg}<span class="ct" style="font-size:${fs}px">${num}${c.u ? `<em>${c.u}</em>` : ''}</span></span>`
+}
+function B_row(E) { return `<div class="row" style="gap:2px;align-items:center">${KINDS.map((k) => B_medal(k, E.it[k], 27, 'bar')).join('')}</div>` }
+
+/* ═════════ C · Piedra tallada: friso con metopas en bajorrelieve ═════════ */
+const C_SYM = {
+  ant: '<path d="M30 22 H70 V29 H30 Z"/><path d="M35 29 H65 L60 35 H40 Z"/><path d="M40 35 H60 L58 73 H42 Z"/><path d="M34 73 H66 V80 H34 Z"/>',
+  ses: '<path d="M18 82 V70 H32 V58 H46 V46 H60 V34 H74 V22 H84 V82 Z"/>',
+  esp: '<path d="M50 14 C61 25 62 36 54 45 H46 C38 36 39 25 50 14 Z"/><path d="M28 47 H72 V55 H28 Z"/><path d="M33 55 H67 V78 H33 Z"/><path d="M28 78 H72 V84 H28 Z"/>',
+  pod: '<path d="M14 52 L50 24 L86 52 Z"/><path d="M18 56 H82 V63 H18 Z"/><path d="M24 66 H32 V84 H24 Z M46 66 H54 V84 H46 Z M68 66 H76 V84 H68 Z"/>',
+}
+const C_DETAIL = {
+  ant: '<path d="M46 38 V71 M50 38 V71 M54 38 V71" stroke="#a99474" stroke-width="1.6"/>',
+  pod: '<path d="M36 47 V41 M50 47 V33 M64 47 V44" stroke="#a99474" stroke-width="4" stroke-linecap="round"/>',
+}
+function C_sym(k, it, px, big) {
+  if (!it.on) return `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#a59e94" stroke-width="${big ? 1.4 : 2.4}" stroke-dasharray="${big ? '3 3' : '5 4'}" opacity=".75">${C_SYM[k]}</g></svg>`
+  return `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="4" y="6" width="92" height="90" rx="7" fill="#c9b593"/><path d="M4 13 V13 Q4 6 11 6 H89" fill="none" stroke="#a8926f" stroke-width="${big ? 3 : 5}"/>
+    <g fill="#5e4b34" transform="translate(${big ? 2.6 : 4} ${big ? 3 : 4.5})" opacity=".8">${C_SYM[k]}</g>
+    <g fill="#fffaf1" transform="translate(-1.4 -1.4)">${C_SYM[k]}</g>
+    <g fill="#f3ebdc">${C_SYM[k]}</g>${C_DETAIL[k] || ''}</svg>`
+}
+function C_cv(k, it, fs) {
+  const c = countParts(k, it)
+  const n = c.n.replace('×', '×')
+  return `<span class="cv" style="font-size:${fs}px">${n}${c.u ? `<small>${c.u.toUpperCase()}</small>` : ''}</span>`
+}
+function C_medal(k, it, px) {
+  const w = Math.round(px * .86), h = Math.round(px * 1.08)
+  return `<span class="stele ${it.on ? '' : 'gray'}" style="width:${w}px;height:${h}px;gap:${Math.round(px * .04)}px">${C_sym(k, it, Math.round(px * .62), true)}${C_cv(k, it, Math.round(px * .17))}</span>`
+}
+function C_row(E) {
+  return `<div class="row"><div class="frieze">${KINDS.map((k, i) => (i ? '<span class="tri"></span>' : '') +
+    `<span class="met ${E.it[k].on ? '' : 'gray'}">${C_sym(k, E.it[k], 24, false)}${C_cv(k, E.it[k], 10)}</span>`).join('')}</div></div>`
+}
+
+const ROW = { A: A_row, B: B_row, C: C_row }
+function bigMedal(d, k, it, px, ctx) {
+  if (d === 'A') return A_medal(k, it, px, ctx)
+  if (d === 'B') return B_medal(k, it, px, ctx, { stack: true })
+  return C_medal(k, it, px)
+}
+
+/* ═════════ S1 · La barra de Mi Templo ═════════ */
+function header(d, E) {
+  return `<div class="mth"><div class="photo">${E.ini}</div>
+    <div class="text"><div class="name">${E.name}</div>${ROW[d](E)}</div>
+    <div class="aura-chip"><div class="in"><span class="n">${E.aura}</span><span class="l"><i>✦</i> AURA</span></div></div></div>`
+}
+function S1(d, E) {
+  return `<div class="screen"><div class="top-grad"><div class="sbar"><span>9:41</span><span>●●● ▮</span></div>${header(d, E)}</div>
+    <div class="mt-body">
+      <div class="bt">TU PRÓXIMA SESIÓN</div><div class="blk"><div class="ln" style="width:55%"></div><div class="ln" style="width:80%"></div></div>
+      <div class="bt">TU SEMANA</div><div class="blk"><div class="dots"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i></i></div></div>
+      <div class="bt">TUS MÚSCULOS</div><div class="blk" style="height:190px"></div>
+    </div>
+    <div class="tabs"><div><i></i>Inicio</div><div><i></i>Reservas</div><div class="on"><i></i>Mi Templo</div><div><i></i>Ágora</div><div><i></i>Perfil</div></div></div>`
+}
+
+/* ═════════ S2 · La pantalla «Mis hazañas» ═════════ */
+const SHARE_ICON = '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'
+function S2(d, E) {
+  const cards = KINDS.map((k) => {
+    const it = E.it[k], nm = DIRS[d].names[k]
+    const sh = !it.on ? '' : it.sh === 'done'
+      ? `<div class="sh"><span class="btn-sh out">${SHARE_ICON}Compartir</span><span class="done">Ya sumaste el +2</span></div>`
+      : `<div class="sh"><span class="btn-sh">${SHARE_ICON}Compartir</span><span class="pick">+2 <i>✦</i> <span>AURA</span></span></div>`
+    return `<div class="hz ${it.on ? '' : 'gray'}"><div class="md">${bigMedal(d, k, it, 72, 'light')}</div>
+      <div><div class="kk">${KIND_LABEL[k]}</div><div class="nm">${nm}</div><div class="st">${it.st}</div>
+      <div class="ds">${DESC[k]}</div>
+      ${k === 'pod' ? '' : `<div class="pg"><i style="width:${it.pg}%"></i></div>`}
+      <div class="fl">${it.fl}</div>${it.nt ? `<div class="nt">${it.nt}</div>` : ''}${sh}</div></div>`
+  }).join('')
+  return `<div class="screen tall light"><div class="sbar" style="color:#3d3732"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="apbar"><span class="bk">‹</span><h2>Mis hazañas</h2></div>
+    <p class="haz-intro">Las cuatro hazañas de El Templo. Las que todavía no tenés quedan en gris: tocá cualquiera para ver qué te falta.</p>
+    ${cards}<div style="height:24px"></div><div class="fold"></div></div>`
+}
+
+/* ═════════ S3 · La pieza compartida ═════════ */
+const PIEZAS = {
+  ses: { t: '100 sesiones', k: 'ses', v: '100', e: 'SESIONES<br>EN EL TEMPLO', it: { on: true, num: '100', gold: true } },
+  ant: { t: '2 años en El Templo', k: 'ant', v: '2', e: 'AÑOS<br>EN EL TEMPLO', it: { on: true, num: '2', unit: 'años', gold: true } },
+  pod: { t: 'Podio de la semana', k: 'pod', v: '2<sup>º</sup>', e: 'PODIO<br>DE LA SEMANA', it: { on: true, num: '4' }, foot: 'AURA SUMADA · <b>30 NOV AL 6 DIC</b>' },
+}
+function card(d, P) {
+  const medal = d === 'A' ? A_medal(P.k, P.it, 150, 'light') : d === 'B' ? B_medal(P.k, P.it, 168, 'light', { noCount: true }) : C_medal(P.k, P.it, 148)
+  const nm = DIRS[d].names[P.k]
+  return `<div class="card light"><div class="top"><div class="im" style="background-image:url(../../../el-templo-app/public/bars-open.webp)"></div></div>
+    <div class="halo"></div><div class="medal" style="${d === 'B' ? 'top:76px' : d === 'C' ? 'top:70px' : ''}">${medal}</div>
+    <div class="cab"><span class="lk"></span><span class="tit">Mi hazaña</span></div>
+    <div class="hero"><span class="v">${P.v}</span><span class="e">${P.e}</span></div>
+    <div class="rule"></div>
+    <div class="foot"><span>${nm.toUpperCase()}</span><span>${P.foot || ''}</span></div>
+    <div class="cod"><div class="l">Usá el código</div><div class="row"><span class="main">FRAN-7K2Q</span><span class="rt">3 sesiones gratis<br>de prueba</span></div>
+      <p>En la app, o envialo a @eltemplomdp</p></div></div>`
+}
+const ig = () => S.ig === '1' ? `<div class="ig"><div class="bars"><i class="on"></i><i></i><i></i></div>
+  <div class="who"><div class="av">S</div><b>sofi.entrena</b><span>2 h</span><span class="x">×</span></div>
+  <div class="reply"><div class="in">Enviar mensaje</div>
+    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></div></div>` : ''
+
+/* ═════════ S4 · El aviso al ganar una ═════════ */
+function S4(d) {
+  const it = { on: true, num: '100', gold: true }
+  const medal = d === 'A' ? A_medal('ses', it, 170, 'dark') : d === 'B' ? B_medal('ses', it, 190, 'dark', { noCount: true }) : C_medal('ses', it, 160)
+  return `<div class="screen"><div class="aviso"><span class="x">×</span><div class="kk">NUEVA HAZAÑA</div>
+    <div class="rays">${medal}</div>
+    <h2>100 sesiones</h2><div class="nm">${DIRS[d].names.ses}</div>
+    <p>Llegaste a 100 sesiones en El Templo. Compartila y sumá Aura.</p><p class="nt">Contamos desde mayo de 2026.</p>
+    <div class="cta"><div class="b">${SHARE_ICON.replace('<svg', '<svg')}Compartir</div><span class="pick">+2 <i>✦</i> <span>AURA</span></span></div>
+    <div class="later">Ahora no</div></div></div>`
+}
+
+/* ═════════ «De cerca»: las nueve barras a tamaño real ═════════ */
+function near() {
+  const dirs = S.dir === 'todas' ? ['A', 'B', 'C'] : [S.dir]
+  let h = `<div class="near"><span></span>${Object.values(ESTADOS).map((E) => `<div class="chh">${E.t}</div>`).join('')}`
+  for (const d of dirs) {
+    h += `<div class="rh">${DIRS[d].t}<small>${KINDS.map((k) => DIRS[d].names[k]).join(' · ')}</small></div>`
+    for (const E of Object.values(ESTADOS)) h += `<div class="hd top-grad">${header(d, E)}</div>`
+  }
+  return h + '</div>'
+}
+
+/* ═════════ Controles ═════════ */
+const P0 = new URLSearchParams(location.search)
+const S = { sup: P0.get('sup') || 'barra', dir: P0.get('dir') || 'todas', est: P0.get('est') || 'todo', pie: P0.get('pie') || 'ses', ig: P0.get('ig') || '1' }
+const SUPS = [['barra', 'S1 · La barra'], ['cerca', 'S1 · Las barras de cerca'], ['hazanas', 'S2 · Mis hazañas'], ['pieza', 'S3 · La pieza'], ['aviso', 'S4 · El aviso']]
+function grp(id, key, opts) {
+  const g = document.getElementById(id)
+  g.querySelectorAll('button').forEach((b) => b.remove())
+  for (const [v, t] of opts) {
+    const b = document.createElement('button'); b.textContent = t; if (S[key] === v) b.className = 'on'
+    b.onclick = () => { S[key] = v; render() }; g.appendChild(b)
+  }
+}
+function render() {
+  grp('g-sup', 'sup', SUPS)
+  grp('g-dir', 'dir', [['todas', 'Las tres'], ['A', 'A · Monedas'], ['B', 'B · Laureles'], ['C', 'C · Piedra']])
+  grp('g-est', 'est', Object.entries(ESTADOS).map(([k, E]) => [k, E.t]))
+  grp('g-pie', 'pie', Object.entries(PIEZAS).map(([k, P]) => [k, P.t]))
+  grp('g-ig', 'ig', [['1', 'Con marco'], ['0', 'Sin marco']])
+  document.getElementById('g-est').classList.toggle('off', !['barra', 'hazanas'].includes(S.sup))
+  document.getElementById('g-pie').classList.toggle('off', S.sup !== 'pieza')
+  document.getElementById('g-ig').classList.toggle('off', S.sup !== 'pieza')
+  const st = document.getElementById('stage')
+  if (S.sup === 'cerca') { st.innerHTML = near(); return }
+  const dirs = S.dir === 'todas' ? ['A', 'B', 'C'] : [S.dir]
+  st.innerHTML = dirs.map((d) => {
+    const D = DIRS[d], E = ESTADOS[S.est]
+    let body
+    if (S.sup === 'barra') body = `<div class="phone">${S1(d, E)}</div>`
+    else if (S.sup === 'hazanas') body = `<div class="phone">${S2(d, E)}</div>`
+    else if (S.sup === 'pieza') body = `<div class="phone" style="width:384px;padding:12px;border-radius:40px"><div class="story">${card(d, PIEZAS[S.pie])}${ig()}</div></div>`
+    else body = `<div class="phone">${S4(d)}</div>`
+    return `<div class="col"${S.sup === 'pieza' ? ' style="width:384px"' : ''}><h3>${D.t}</h3><div class="names">${KINDS.map((k) => `<b>${D.names[k]}</b>`).join(' · ')}<br>${D.why}${S.sup === 'hazanas' ? '<br><i>La línea punteada marca hasta dónde entra sin desplazar (844 px).</i>' : ''}</div>${body}</div>`
+  }).join('')
+  st.querySelectorAll('.row').forEach((r) => { r.onclick = () => { S.sup = 'hazanas'; render() } })
+}
+document.fonts.ready.then(render)
+render()
+</script>
+</body>
+</html>
