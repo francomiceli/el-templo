@@ -561,7 +561,8 @@ import {
 // 2026-12-10: 654 -> 655 por la llegada sin cupo (fase 224, plan 07): POST /api/members/referrals/invitations/fallback, tenant-scoped (assertTenant + tenantValues en referrals/invitation-fallback.ts).
 // 2026-12-10: 655 -> 656 por la consulta de código del staff (fase 224, plan 08): GET /api/admin/referrals/code-lookup, tenant-scoped (assertTenant + tenantWhere en referrals/invitation-code-lookup.ts).
 // 2026-12-10: 656 -> 657 por el resumen del año del alumno (fase 225, plan 02): GET /api/members/share/year, tenant-scoped (assertTenant + tenantWhere en share/year-summary.ts).
-const ENTRADAS_BASELINE = 657;
+// 2026-12-11: 657 -> 658 por las hazañas del alumno (fase 226, plan 06): GET /api/members/share/achievements, tenant-scoped (assertTenant + tenantWhere en share/achievement-summary.ts).
+const ENTRADAS_BASELINE = 658;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -704,7 +705,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 652 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 658 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

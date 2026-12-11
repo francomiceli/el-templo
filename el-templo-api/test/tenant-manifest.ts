@@ -1306,6 +1306,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // share/year-summary.ts.
   "GET /api/members/share/year": { categoria: "tenant-scoped" },
 
+  // Fase 226 (plan 06): las hazañas del alumno. assertTenant + tenantWhere en
+  // share/achievement-summary.ts.
+  "GET /api/members/share/achievements": { categoria: "tenant-scoped" },
+
   // ── /api/communications/tv ────────────────────────────────────────────────
   // Fase 193 Plan 07 (COM-04, D-24/D-29): CRUD admin de avisos de TV + lectura
   // del activo por sede para el control del profe. Entidad APARTE de

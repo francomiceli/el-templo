@@ -102,6 +102,11 @@ export const RATE_LIMITS = {
    */
   shareYear: { max: 60, timeWindow: "1 minute" },
   /**
+   * Fase 226: las hazañas del alumno se leen de siete tablas por pedido. La app las pide al abrir
+   * Mi Templo y «Mis hazañas».
+   */
+  shareAchievements: { max: 60, timeWindow: "1 minute" },
+  /**
    * Fase 224: página pública de invitación, por IP. Un visitante real hace 1
    * GET y 1 POST más alguna recarga; el tope frena probar códigos en masa
    * (T-224-14).

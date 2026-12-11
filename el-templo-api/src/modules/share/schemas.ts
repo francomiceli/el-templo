@@ -123,6 +123,100 @@ export const getShareYearSchema = {
   response: { 200: shareYearResponseSchema },
 } as const;
 
+/**
+ * Una medallita de escalones (antigüedad, sesiones, especiales). Solo hechos: nada de textos ni de
+ * quién es el alumno. `months` va en la antigüedad y `count` en sesiones y especiales.
+ */
+const stepMedalProperties = {
+  step: { type: ["integer", "null"] },
+  nextStep: { type: ["integer", "null"] },
+  missing: { type: ["integer", "null"] },
+  shareRef: { type: ["integer", "null"] },
+  shared: { type: "boolean" },
+  isNew: { type: "boolean" },
+} as const;
+
+const stepMedalRequired = [
+  "step",
+  "nextStep",
+  "missing",
+  "shareRef",
+  "shared",
+  "isNew",
+] as const;
+
+/** Un podio cerrado del alumno: su `ref` es solo un identificador de la hazaña. */
+export const shareAchievementPodiumSchema = {
+  type: "object",
+  required: ["ref", "kind", "start", "end", "place", "shared", "isNew"],
+  additionalProperties: false,
+  properties: {
+    ref: { type: "integer" },
+    kind: { type: "string", enum: ["week", "month"] },
+    start: { type: "string" },
+    end: { type: "string" },
+    place: { type: "integer" },
+    shared: { type: "boolean" },
+    isNew: { type: "boolean" },
+  },
+} as const;
+
+/**
+ * Respuesta de `GET /achievements`: `{ eligible: false }` o las cuatro medallitas. Cada campo
+ * tiene que declararse acá o Fastify lo descarta en silencio. Sin `userId`, nombre ni sede.
+ */
+export const shareAchievementsResponseSchema = {
+  type: "object",
+  required: ["eligible"],
+  additionalProperties: false,
+  properties: {
+    eligible: { type: "boolean" },
+    canShare: { type: "boolean" },
+    podiumsEnabled: { type: "boolean" },
+    auraPerShare: { type: ["integer", "null"] },
+    today: { type: "string" },
+    medals: {
+      type: "object",
+      required: ["tenure", "sessions", "specials", "podium"],
+      additionalProperties: false,
+      properties: {
+        tenure: {
+          type: "object",
+          required: ["months", ...stepMedalRequired],
+          additionalProperties: false,
+          properties: { months: { type: "integer" }, ...stepMedalProperties },
+        },
+        sessions: {
+          type: "object",
+          required: ["count", ...stepMedalRequired],
+          additionalProperties: false,
+          properties: { count: { type: "integer" }, ...stepMedalProperties },
+        },
+        specials: {
+          type: "object",
+          required: ["count", ...stepMedalRequired],
+          additionalProperties: false,
+          properties: { count: { type: "integer" }, ...stepMedalProperties },
+        },
+        podium: {
+          type: "object",
+          required: ["count", "recent"],
+          additionalProperties: false,
+          properties: {
+            count: { type: "integer" },
+            recent: { type: "array", items: shareAchievementPodiumSchema },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+/** `GET /achievements`: sin parámetros, el alumno y el gimnasio salen del token. */
+export const getShareAchievementsSchema = {
+  response: { 200: shareAchievementsResponseSchema },
+} as const;
+
 /** `GET /context`: `kind` y `ref` juntos o ninguno (lo comprueba la ruta). */
 export const getShareContextSchema = {
   querystring: {

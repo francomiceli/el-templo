@@ -3,6 +3,7 @@
 // Registradas bajo `/api/members/share`:
 //   GET  /context   lo que la app necesita para armar una pieza
 //   GET  /year      los hechos del resumen del año (fase 225)
+//   GET  /achievements  las cuatro medallitas de «Mis hazañas» (fase 226)
 //   POST /events    se presentó, se abrió, tocó Compartir, a qué app fue
 //
 // El servidor decide todo (D-20 menores fuera, D-22/D-31 Aura una vez por pieza,
@@ -19,7 +20,10 @@ import { handleServiceError } from "../shared/error-handler";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
+import { withoutSharing } from "./achievement-rules";
+import { loadAchievementFacts } from "./achievement-summary";
 import {
+  getShareAchievementsSchema,
   getShareContextSchema,
   getShareYearSchema,
   postShareEventSchema,
@@ -101,6 +105,45 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
         return { eligible: true, ...facts };
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "share.member.year");
+      }
+    },
+  );
+
+  // GET /achievements — las cuatro medallitas del alumno (antigüedad, sesiones, especiales, podio),
+  // ganadas o no, solo con hechos: los textos viven en la app (D-14). Quien no es alumno recibe
+  // `{ eligible: false }` sin ningún dato. Un menor SÍ ve sus monedas (D-20) pero sin nada para
+  // compartir ni para avisar. Ningún parámetro: el alumno y el gimnasio salen del token.
+  fastify.get(
+    "/achievements",
+    {
+      schema: getShareAchievementsSchema,
+      config: { rateLimit: RATE_LIMITS.shareAchievements },
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "share.member.achievements");
+        if (request.user.role !== "member") return { eligible: false };
+        const facts = await loadAchievementFacts(
+          fastify.db,
+          ctx,
+          request.user.userId,
+        );
+        if (facts === null) return { eligible: false };
+        return {
+          eligible: true,
+          canShare: !facts.minor,
+          podiumsEnabled: facts.gamification,
+          auraPerShare: facts.auraPerShare,
+          today: facts.today,
+          medals: facts.minor ? withoutSharing(facts.medals) : facts.medals,
+        };
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "share.member.achievements",
+        );
       }
     },
   );
