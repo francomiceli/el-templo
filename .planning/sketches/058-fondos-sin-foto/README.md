@@ -22,7 +22,7 @@ Botones de arriba: pieza (Mi semana, Mi mes, Invitación), fondo (diseño o foto
 
 El sketch abre en la vista «Con foto del alumno (ronda 2)»; los fondos sin foto están en el botón «Sin foto: los fondos».
 
-Sin abrir el navegador: las capturas están en `capturas/` (1 a 3 son «Mi semana» sin foto con cada diseño; 4 el mes; 5 y 6 la invitación con y sin código; 7 la semana sin código; 8 a 12 la versión con foto a pantalla completa: oscura, clara, persona al medio, a color y sin código con las zonas que tapa Instagram).
+Sin abrir el navegador: las capturas están en `capturas/` (1 a 7, sin foto: «Mi semana» con cada diseño, el mes, la invitación con y sin código y la semana sin código con dos ejercicios; 8 a 12, con foto: semana, mes, invitación, sin código con las zonas que tapa Instagram y con tres ejercicios).
 
 ## Variants
 
@@ -80,3 +80,23 @@ Se prueba con cuatro fotos (botón «Foto»): oscura, clara, con la persona en e
 Para mirar: si el número y las rutas se leen sobre la foto clara; si los datos tapan demasiado a la persona cuando está en el medio; si el código sigue teniendo el protagonismo de la tarjeta crema.
 
 Queda una diferencia a propósito entre las dos versiones: sin foto la pieza es crema con franja oscura de borde neto; con foto es la foto entera con fundido oscuro.
+
+## Ronda 3 (2026-12-10): cambios de Franco sobre la versión con foto
+
+Franco eligió la lectura **1 · Sombra** y pidió tres cambios, ya aplicados (el sketch abre así):
+
+- **El logo baja**: va justo arriba de «Mi semana / Mi mes de entrenamiento», pegado al bloque de datos.
+- **Sale «Con mayor intensidad» y las rutas; entran los ejercicios de la 225**: «+ de N» dominadas, minutos de vertical, minutos de plancha y sentadillas, en una fila. El que da 0 no se muestra (botón «Ejercicios que no dan 0» para ver cuatro, tres, dos o ninguno).
+- **Todo baja**: el código queda cerca de la barra «Enviar mensaje» de Instagram, sin tocarla, para dejar libre el medio de la pantalla.
+
+La vista con foto ahora muestra el mismo diseño sobre cuatro fotos a la vez (oscura, clara, persona al medio, a color).
+
+Decisiones de Claude dentro de esos cambios, sin confirmar:
+
+- **Los ejercicios también reemplazan a las rutas en la pieza sin foto**, para que las dos versiones digan lo mismo.
+- **El mapa de músculos se queda** en las dos. Antes resaltaba lo de las rutas listadas; las rutas ya no se listan, pero el dato de qué se entrenó sigue existiendo.
+- **El código pasa el margen de 340 px de abajo que usa la 225** y termina a unos 255 px del borde (el margen propio de Instagram es 250). En teléfonos donde la barra de Instagram sube más, puede quedar más justo. El botón de zonas ahora marca esos 250.
+- Los ejercicios van en una fila de cuatro (no en la grilla de 2 x 2 de la 225) para ocupar menos alto.
+- Los números de ejemplo (40 dominadas en la semana, 150 en el mes) son inventados: la escala y los mínimos para semana y mes hay que definirlos; la 225 solo los tiene para el año.
+
+Lo que esto suma al trabajo: la semana y el mes necesitan que el servidor calcule los ejercicios para esa ventana (hoy solo existe para el año, `year-exercises.ts`).

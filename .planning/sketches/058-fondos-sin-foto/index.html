@@ -56,6 +56,12 @@
   .card .st .r span { white-space: nowrap; }
   .card .st .r i { font-style: normal; color: var(--tan); margin: 0 1px; }
 
+  .card .ex { display: flex; gap: 14px; }
+  .card .ex.n4 { justify-content: space-between; gap: 6px; }
+  .card .ex .pre { font: 800 7px/1.2 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+  .card .ex .v { font: 900 26px/1 'Montserrat', sans-serif; letter-spacing: -.01em; margin-top: 1px; }
+  .card .ex .e { font: 800 7.8px/1.2 'Montserrat', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); margin-top: 3px; white-space: nowrap; }
+
   /* Franja del código (igual a la 225) */
   .card .cod { position: absolute; left: 0; right: 0; top: 449px; bottom: 0; background: var(--dark); padding: 10px 24px 0; color: var(--cream); }
   .card .cod .l { font: 800 8.5px/1.2 'Montserrat', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--tan); }
@@ -93,35 +99,35 @@
   .pf { --crema: #f6f1e8; --durazno: #f3cfa8; --osc: #2e2a26; background: #111; color: var(--crema); }
   .pf .ph { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
   .pf .velo { position: absolute; inset: 0; }
-  .pf .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 262px;
+  .pf .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 244px;
     background: linear-gradient(180deg, rgba(46, 42, 38, 0) 0, rgba(46, 42, 38, .55) 26%, rgba(46, 42, 38, .93) 44%, #2e2a26 58%); }
-  .pf .lk { position: absolute; left: 24px; top: 92px; filter: brightness(0) invert(.96) sepia(.1) drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
-  .pf .info { position: absolute; left: 24px; right: 24px; bottom: 186px; }
+  .pf .lk { width: 88px; height: 20px; margin-bottom: 9px; filter: brightness(0) invert(.96) sepia(.1) drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
+  .pf .info { position: absolute; left: 24px; right: 24px; bottom: 156px; }
   .pf .kick { color: var(--durazno); font-size: 9.5px; margin-top: 0; }
   .pf .numrow { margin-top: 9px; }
   .pf .num { font-size: 80px; color: var(--crema); }
   .pf .uni { color: var(--durazno); font-size: 11.5px; margin-top: 9px; }
   .pf .st { border-top: 1.5px solid rgba(246, 241, 232, .6); margin-top: 10px; padding-top: 8px; }
-  .pf .st .l { color: var(--durazno); font-size: 8px; }
-  .pf .st .r { color: var(--crema); font-size: 13.5px; }
-  .pf .st .r i { color: var(--durazno); }
+  .pf .ex .pre, .pf .ex .e { color: var(--durazno); }
+  .pf .ex .pre { font-size: 6.6px; }
+  .pf .ex .v { font-size: 24px; color: var(--crema); }
+  .pf .ex .e { font-size: 7.5px; }
   .pf .fig { right: 0; top: auto; bottom: -10px; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .65)); }
-  .pf .cod { top: 466px; background: none; padding-top: 0; }
+  .pf .cod { top: 495px; background: none; padding-top: 0; }
   .pf .cod .main { font-size: 26px; }
   .pf .cod .main.nc { font-size: 19px; }
   .pf .cod .rt { font-size: 11.5px; }
   .pf .cod p { margin-top: 5px; }
   /* 1 · Sombra: letras crema con sombra y la foto un poco más oscura detrás de los datos */
-  .pf.t1 .velo { background: linear-gradient(180deg, rgba(24, 16, 10, 0) 36%, rgba(24, 16, 10, .5) 62%); }
+  .pf.t1 .velo { background: linear-gradient(180deg, rgba(24, 16, 10, 0) 40%, rgba(24, 16, 10, .5) 66%); }
   .pf.t1 .info { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 2px 14px rgba(0, 0, 0, .5); }
   /* 2 · Contorno: letras crema con borde oscuro, la foto no se toca */
   .pf.t2 .info * { paint-order: stroke fill; -webkit-text-stroke: 2.5px var(--osc); }
   .pf.t2 .num { -webkit-text-stroke: 7px var(--osc); }
-  .pf.t2 .st .r, .pf.t2 .st .r * { -webkit-text-stroke: 3.4px var(--osc); }
-  .pf.t2 .st { border-top: 0; padding-top: 0; }
+    .pf.t2 .st { border-top: 0; padding-top: 0; }
   .pf.t2 .st::before { content: ''; display: block; height: 1.5px; margin-bottom: 8px; background: var(--crema); box-shadow: 0 0 0 1.2px var(--osc); }
   /* 3 · Contorno fino y velo suave: las dos cosas a medias */
-  .pf.t3 .velo { background: linear-gradient(180deg, rgba(24, 16, 10, 0) 38%, rgba(24, 16, 10, .32) 62%); }
+  .pf.t3 .velo { background: linear-gradient(180deg, rgba(24, 16, 10, 0) 42%, rgba(24, 16, 10, .32) 66%); }
   .pf.t3 .info * { paint-order: stroke fill; -webkit-text-stroke: 1.8px rgba(46, 42, 38, .85); }
   .pf.t3 .num { -webkit-text-stroke: 3.5px rgba(46, 42, 38, .85); }
   .pf.t3 .info { text-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
@@ -137,7 +143,7 @@
 
   .zonas::before, .zonas::after { content: ''; position: absolute; left: 0; right: 0; z-index: 19; background: rgba(200, 30, 30, .16); pointer-events: none; }
   .zonas::before { top: 0; height: 83px; border-bottom: 1px dashed rgba(200, 30, 30, .7); }
-  .zonas::after { bottom: 0; height: 113px; border-top: 1px dashed rgba(200, 30, 30, .7); }
+  .zonas::after { bottom: 0; height: 83px; border-top: 1px dashed rgba(200, 30, 30, .7); }
 </style>
 </head>
 <body>
@@ -153,19 +159,20 @@ const APP = '../../../el-templo-app/public/'
 const LOCKUP = APP + 'desafio-aura/el-templo.png'
 const FOTO = { src: WEB + 'nivel-sigma.webp', pos: '30% 0%' }
 const FOTOS = [
-  { t: 'Oscura', src: WEB + 'nivel-sigma.webp', pos: '30% 40%' },
-  { t: 'Clara', src: WEB + 'nivel-olympic.webp', pos: '50% 50%' },
+  { t: 'Foto oscura', src: WEB + 'nivel-sigma.webp', pos: '30% 40%' },
+  { t: 'Foto clara', src: WEB + 'nivel-olympic.webp', pos: '50% 50%' },
   { t: 'Con la persona al medio', src: WEB + 'ignacio-bordon.webp', pos: '50% 50%' },
-  { t: 'A color, cielo claro', src: APP + 'agora-olimpo.webp', pos: '30% 50%' },
+  { t: 'Foto a color, cielo claro', src: APP + 'agora-olimpo.webp', pos: '30% 50%' },
 ]
 
-const S = { vista: 'foto', pieza: 'semana', n: '1', foto: '1', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
+const S = { vista: 'foto', pieza: 'semana', n: '1', lec: '1', ej: '4', fondo: 'dis', cod: '1', marco: '1', zonas: '0', solo: '' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v !== undefined) S[k] = v })
 
 const CTL_ALL = [
-  ['vista', 'Vista', [['foto', 'Con foto del alumno (ronda 2)'], ['fondos', 'Sin foto: los fondos']]],
+  ['vista', 'Vista', [['foto', 'Con foto del alumno'], ['fondos', 'Sin foto: los fondos']]],
   ['pieza', 'Pieza', [['semana', 'Mi semana'], ['mes', 'Mi mes'], ['invitacion', 'Invitación']]],
-  ['foto', 'Foto', [['1', 'Oscura'], ['2', 'Clara'], ['3', 'Persona al medio'], ['4', 'A color']], 'foto'],
+  ['ej', 'Ejercicios que no dan 0', [['4', 'Los cuatro'], ['3', 'Tres'], ['2', 'Dos'], ['0', 'Ninguno']]],
+  ['lec', 'Lectura', [['1', '★ 1 · Sombra'], ['2', '2 · Contorno'], ['3', '3 · Contorno fino y velo']], 'foto'],
   ['n', 'Diseño', [['1', '1'], ['2', '2'], ['3', '3']], 'fondos'],
   ['cod', 'Código', [['1', 'Se muestra'], ['0', 'Oculto']]],
   ['marco', 'Marco de Instagram', [['1', 'Sí'], ['0', 'No']]],
@@ -188,9 +195,17 @@ document.addEventListener('click', (e) => {
 
 /* ── Datos de ejemplo de cada pieza ── */
 const PIEZAS = {
-  semana: { kick: 'Mi semana de entrenamiento', num: '4', uni: 'Sesiones', rutas: ['Muscle up', 'Front lever', 'Handstand'], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 222 },
-  mes: { kick: 'Mi mes de entrenamiento', num: '14', uni: 'Sesiones', rutas: ['Muscle up', 'Front lever', 'Handstand', 'Pistol'], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 222 },
-  invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', rutas: null, lit: null, top: 262 },
+  semana: { kick: 'Mi semana de entrenamiento', num: '4', uni: 'Sesiones', ej: [['40', 'Dominadas'], ['4', 'Minutos de<br>vertical'], ['5', 'Minutos de<br>plancha'], ['100', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm'], top: 214 },
+  mes: { kick: 'Mi mes de entrenamiento', num: '14', uni: 'Sesiones', ej: [['150', 'Dominadas'], ['15', 'Minutos de<br>vertical'], ['20', 'Minutos de<br>plancha'], ['400', 'Sentadillas']], lit: ['deltoids', 'chest', 'biceps', 'abs', 'forearm', 'quadriceps', 'gluteal'], top: 214 },
+  invitacion: { kick: 'Te invito a El Templo', num: '3', uni: 'Sesiones gratis<br>de prueba', ej: null, lit: null, top: 262 },
+}
+
+/* Ejercicios estimados (los de la 225): solo los que no dan 0 */
+function ejercicios(p) {
+  if (!p.ej) return ''
+  const keep = { 4: [0, 1, 2, 3], 3: [0, 2, 3], 2: [0, 3], 0: [] }[S.ej]
+  const cells = keep.map((i) => `<div class="c"><div class="pre">+ de</div><div class="v">${p.ej[i][0]}</div><div class="e">${p.ej[i][1]}</div></div>`).join('')
+  return cells ? `<div class="st ex n${keep.length}">${cells}</div>` : ''
 }
 
 /* Silueta real de la app (anatomia.json, frente), en tinta sobre crema */
@@ -351,7 +366,7 @@ function card(v, n, extra) {
   // En la C el logo va en crema sobre la foto; en A y B, en tinta sobre el fundido
   const y = v === 'C' ? p.top - 14 - 39 : p.top - 38
   const figura = p.lit ? fig(128, p.lit) : ''
-  const rutas = p.rutas ? `<div class="st"><div class="l">Con mayor intensidad</div><div class="r">${p.rutas.map((r, i) => `<span>${i ? '<i>·</i> ' : ''}${r}</span>`).join(' ')}</div></div>` : ''
+  const rutas = ejercicios(p)
   return `<div class="card v${v}${foto ? ' fot' : ''}">${top}
     <div class="cu" style="top:${y}px">
       <img class="lk" src="${LOCKUP}" alt="El Templo">
@@ -362,16 +377,15 @@ function card(v, n, extra) {
     </div>
     ${franja(p, cod, esInv)}${extra || ''}</div>`
 }
-function cardFoto(t) {
-  const p = PIEZAS[S.pieza], cod = S.cod === '1', esInv = S.pieza === 'invitacion', f = FOTOS[+S.foto - 1]
+function cardFoto(t, fi) {
+  const p = PIEZAS[S.pieza], cod = S.cod === '1', esInv = S.pieza === 'invitacion', f = FOTOS[fi]
   const num = esInv && !cod ? '1' : p.num
   const uni = esInv && !cod ? 'Sesión gratis<br>de prueba' : p.uni
   const figura = p.lit ? fig(104, p.lit, true) : ''
-  const rutas = p.rutas ? `<div class="st"><div class="l">Con mayor intensidad</div><div class="r">${p.rutas.map((r, i) => `<span>${i ? '<i>·</i> ' : ''}${r}</span>`).join(' ')}</div></div>` : ''
+  const rutas = ejercicios(p)
   return `<div class="card pf t${t}">
     <div class="ph" style="background-image:url(${f.src});background-position:${f.pos}"></div><div class="velo"></div><div class="fade"></div>
-    <img class="lk" src="${LOCKUP}" alt="El Templo">
-    <div class="info"><div class="kick">${p.kick}</div>
+    <div class="info"><img class="lk" src="${LOCKUP}" alt="El Templo"><div class="kick">${p.kick}</div>
       <div class="numrow"><div class="num">${num}</div></div>
       <div class="uni">${uni}</div>
       <div style="position:relative">${figura}</div>
@@ -398,8 +412,8 @@ function draw() {
   drawCtl()
   const st = `story ${S.zonas === '1' ? 'zonas' : ''}`
   if (S.vista === 'foto') {
-    document.getElementById('stage').innerHTML = TRATS.filter(([t]) => !S.solo || S.solo === t).map(([t, tit, d]) =>
-      `<div class="col"><h3>${tit}</h3><small>${d}</small><div class="phone"><div class="${st}">${cardFoto(t)}${ig()}</div></div></div>`).join('')
+    document.getElementById('stage').innerHTML = FOTOS.map((f, i) => [f, i]).filter(([, i]) => !S.solo || S.solo === String(i + 1)).map(([f, i]) =>
+      `<div class="col"><h3>${f.t}</h3><small>&nbsp;</small><div class="phone"><div class="${st}">${cardFoto(S.lec, i)}${ig()}</div></div></div>`).join('')
     fitFigs()
     return
   }
