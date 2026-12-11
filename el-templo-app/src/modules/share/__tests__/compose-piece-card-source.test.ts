@@ -77,7 +77,7 @@ describe('compose-piece-card.ts', () => {
 
   it('los logs no mencionan la foto, el código ni el contenido de la pieza', () => {
     const calls = COMPOSE.match(/logger\.(?:warn|error|info|debug)\([\s\S]*?\}\)/g) ?? []
-    expect(calls.length).toBeGreaterThanOrEqual(2)
+    expect(calls.length).toBeGreaterThanOrEqual(1)
     for (const call of calls) {
       expect(call.replace(/options\.photo !== null/g, '')).not.toMatch(/options\.photo/)
       expect(call).not.toMatch(/invite\.code/)

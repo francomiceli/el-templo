@@ -10,9 +10,9 @@
  * la foto ni el contenido de la pieza, y no importa red, stores ni servicios: la foto entra por
  * parámetro y solo puede salir dentro del JPEG.
  *
- * Diferencia deliberada con el año: `composeYearCard` rechaza si no cargan el relieve o el logo; la
- * pieza no, porque el alumno puede estar compartiendo sin buena conexión y una pieza crema sin
- * relieve (o sin logo) sigue siendo válida. Sí rechaza si la foto elegida no se puede leer.
+ * Igual que el año (`composeYearCard`): rechaza si no cargan el relieve o el logo (una pieza sin
+ * ellos no es la que se diseñó) y también si la foto elegida no se puede leer. La pantalla muestra
+ * el error y deja reintentar. Ningún mensaje lleva direcciones ni datos de la foto.
  */
 import {
   canvasToJpegBlob,
@@ -47,6 +47,7 @@ import type { PieceCard } from './piece-copy'
 import type { Measure } from './text-wrap'
 import type { PieceInvite } from './types'
 import { YEAR_LAYOUT } from './year-layout'
+import type { YearReliefElement } from './year-layout'
 
 const logger = createLogger('share-compose-piece')
 
@@ -120,11 +121,17 @@ function drawPieceText(
   }
 }
 
-/** El relieve o el logo que no cargan no tiran la pieza: se avisa (sin datos del alumno) y sigue. */
-function warnMissing(what: string, err: unknown): void {
-  logger.warn(`${what} no cargó, la pieza sigue sin él`, {
-    error: err instanceof Error ? err.message : String(err),
-  })
+/** El relieve del layout, con un error propio: el de `loadImage` trae el comienzo de la dirección. */
+async function drawPieceRelief(
+  ctx: CanvasRenderingContext2D,
+  el: YearReliefElement,
+  res: CardResources,
+): Promise<void> {
+  try {
+    await drawRelief(ctx, el, res)
+  } catch {
+    throw new Error('No se pudo cargar el relieve')
+  }
 }
 
 /** Logo teñido, con su sombra si el layout la pide (con foto). */
@@ -141,16 +148,17 @@ async function drawPieceLogo(
       ctx.shadowOffsetY = PIECE_SHADOW.logo.offsetY
     }
     await drawLogo(ctx, el, res)
-  } catch (err: unknown) {
-    warnMissing('el logo', err)
+  } catch {
+    throw new Error('No se pudo cargar el logo')
   } finally {
     ctx.restore()
   }
 }
 
 /**
- * Arma la imagen de una pieza: JPEG de 1080 x 1920. Rechaza (y registra sin datos del alumno) si la
- * foto no se puede leer, si no hay canvas 2D o si el navegador no puede exportar el JPEG.
+ * Arma la imagen de una pieza: JPEG de 1080 x 1920. Rechaza (y registra sin datos del alumno) si no
+ * cargan el relieve o el logo, si la foto no se puede leer, si no hay canvas 2D o si el navegador no
+ * puede exportar el JPEG.
  */
 export async function composePieceCard(
   card: PieceCard,
@@ -183,11 +191,7 @@ export async function composePieceCard(
           drawGradient(ctx, el)
           break
         case 'relief':
-          try {
-            await drawRelief(ctx, el, res)
-          } catch (err: unknown) {
-            warnMissing('el relieve', err)
-          }
+          await drawPieceRelief(ctx, el, res)
           break
         case 'logo':
           await drawPieceLogo(ctx, el, res)

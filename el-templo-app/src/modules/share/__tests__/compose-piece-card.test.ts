@@ -424,37 +424,97 @@ describe('composePieceCard: cuando algo no carga', () => {
     expect(env.images.every((i) => i.released || i.src_ === PHOTO)).toBe(true)
   })
 
-  it('si el relieve no carga, la pieza sale igual sobre el crema y avisa', async () => {
+  it('si el relieve no carga, rechaza con un mensaje propio y no entrega ninguna imagen (UAT 15)', async () => {
     env.failing = ['bars-open']
-    const blob = await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' })
-    expect(blob.type).toBe('image/jpeg')
-    expect(hoisted.logger.warn).toHaveBeenCalledTimes(1)
-    expect(hoisted.logger.error).not.toHaveBeenCalled()
-    const drawn = textsOf()
-    for (const word of ['MI SEMANA', 'AB-7K2Q', 'USÁ EL CÓDIGO']) expect(drawn).toContain(word)
-    expect(env.main().ctx.rects[0]?.fillStyle).toBe(YEAR_PALETTE.cream)
-    // El logo sí se dibujó.
-    expect(env.main().ctx.draws).toHaveLength(1)
+    const error = await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' }).catch(
+      (err: unknown) => err,
+    )
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toBe('No se pudo cargar el relieve')
+    // Ni la dirección del archivo ni nada de la pieza viajan en el mensaje.
+    expect((error as Error).message).not.toContain('bars-open')
+    expect(hoisted.logger.warn).not.toHaveBeenCalled()
+    expect(hoisted.logger.error).toHaveBeenCalledTimes(1)
+    expect(hoisted.logger.error.mock.calls[0]?.[1]).toEqual({
+      error: 'No se pudo cargar el relieve',
+      kind: 'period',
+      photo: false,
+    })
   })
 
   it.each([
     ['sin foto', { photo: null, relief: 'atleta' }],
     ['con foto', WITH_PHOTO],
-  ] as const)('si el logo no carga %s, la pieza sale igual y avisa', async (_name, options) => {
+  ] as const)(
+    'si el logo no carga %s, rechaza con un mensaje propio (UAT 15)',
+    async (_name, options) => {
+      env.failing = ['el-templo.png']
+      const error = await composePieceCard(WEEK, INVITE, options).catch((err: unknown) => err)
+      expect(error).toBeInstanceOf(Error)
+      expect((error as Error).message).toBe('No se pudo cargar el logo')
+      expect((error as Error).message).not.toContain('el-templo.png')
+      expect(hoisted.logger.warn).not.toHaveBeenCalled()
+      expect(hoisted.logger.error).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('si el relieve o el logo no cargan, el log no lleva el código, los textos ni la foto', async () => {
+    for (const failing of [['bars-open'], ['el-templo.png']]) {
+      hoisted.logger.error.mockClear()
+      env.failing = failing
+      await expect(
+        composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' }),
+      ).rejects.toThrow()
+      const logged = JSON.stringify(hoisted.logger.error.mock.calls)
+      expect(logged).not.toContain('AB-7K2Q')
+      expect(logged).not.toContain('MI SEMANA')
+      expect(logged).not.toContain('bars-open')
+      expect(logged).not.toContain('el-templo.png')
+    }
     env.failing = ['el-templo.png']
-    const blob = await composePieceCard(WEEK, INVITE, options)
-    expect(blob.type).toBe('image/jpeg')
-    expect(hoisted.logger.warn).toHaveBeenCalledTimes(1)
-    expect(hoisted.logger.error).not.toHaveBeenCalled()
-    expect(textsOf()).toContain('MI SEMANA')
+    hoisted.logger.error.mockClear()
+    await expect(composePieceCard(WEEK, INVITE, WITH_PHOTO)).rejects.toThrow()
+    const logged = JSON.stringify(hoisted.logger.error.mock.calls)
+    expect(logged).not.toContain('AAAA')
+    expect(logged).not.toContain('base64')
   })
 
-  it('el aviso por un relieve o logo caído no lleva el código ni los textos', async () => {
+  it.each([
+    ['el relieve', ['bars-open'], { photo: null, relief: 'anillas' }],
+    ['el logo sin foto', ['el-templo.png'], { photo: null, relief: 'anillas' }],
+    ['el logo con foto', ['el-templo.png'], WITH_PHOTO],
+  ] as const)(
+    'si no carga %s, suelta todos los canvas y las imágenes',
+    async (_n, failing, options) => {
+      env.failing = [...failing]
+      await expect(composePieceCard(WEEK, INVITE, options)).rejects.toThrow()
+      expect(env.canvases.length).toBeGreaterThan(0)
+      for (const c of env.canvases) {
+        expect(c.width).toBe(0)
+        expect(c.height).toBe(0)
+      }
+      // La imagen que no cargó nunca llegó a la lista de recursos: las demás se sueltan todas.
+      expect(env.images.every((i) => i.released || failing.some((f) => i.src_.includes(f)))).toBe(
+        true,
+      )
+    },
+  )
+
+  it('si no cargan ni el relieve ni el logo, rechaza (primero el relieve, que va antes)', async () => {
     env.failing = ['bars-open', 'el-templo.png']
-    await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' })
-    const logged = JSON.stringify(hoisted.logger.warn.mock.calls)
-    expect(logged).not.toContain('AB-7K2Q')
-    expect(logged).not.toContain('MI SEMANA')
+    await expect(
+      composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' }),
+    ).rejects.toThrow('No se pudo cargar el relieve')
+  })
+
+  it('un reintento con los recursos de vuelta compone bien (el error no deja nada pegado)', async () => {
+    env.failing = ['bars-open']
+    await expect(
+      composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' }),
+    ).rejects.toThrow()
+    env.failing = []
+    const blob = await composePieceCard(WEEK, INVITE, { photo: null, relief: 'anillas' })
+    expect(blob.type).toBe('image/jpeg')
   })
 
   it('si el navegador no exporta el JPEG rechaza, registra y suelta todo', async () => {

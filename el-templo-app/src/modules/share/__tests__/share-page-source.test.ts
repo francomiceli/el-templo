@@ -187,6 +187,31 @@ describe('SharePage.vue: el relieve de fondo (D-02, D-03)', () => {
   })
 })
 
+describe('SharePage.vue: si la pieza no se puede armar, error y «Reintentar» (UAT 15)', () => {
+  const rebuildBody = SCRIPT.slice(
+    SCRIPT.indexOf('async function rebuild'),
+    SCRIPT.indexOf('watch([photoState.photo'),
+  )
+  const FAIL_BLOCK = TEMPLATE.slice(TEMPLATE.indexOf('v-else-if="composeFailed"'))
+
+  it('el rechazo del compositor (relieve, logo o foto) marca el error y no deja imagen vieja', () => {
+    const catchBlock = rebuildBody.slice(rebuildBody.indexOf('catch (err: unknown)'))
+    expect(catchBlock).toContain('log.error(')
+    expect(catchBlock).toContain('setImage(null)')
+    expect(catchBlock).toContain('composeFailed.value = true')
+    // Nada se traga en silencio: el armado no tiene otro catch ni deja pasar la pieza sin recursos.
+    expect(rebuildBody.match(/catch/g)).toHaveLength(1)
+  })
+
+  it('muestra el texto de error con «Reintentar», que vuelve a armar la pieza', () => {
+    expect(FAIL_BLOCK).toContain('SHARE_COPY.composeError')
+    expect(FAIL_BLOCK).toMatch(/@click="rebuild"[^>]*>\s*\{\{ SHARE_COPY\.retry \}\}/)
+    // Al reintentar se baja el error y se vuelve a pedir la imagen con la misma pieza.
+    expect(rebuildBody).toContain('composeFailed.value = false')
+    expect(rebuildBody).toContain('composePieceCard(')
+  })
+})
+
 describe('SharePage.vue: compartir solo el link cuando la imagen falla', () => {
   const FAIL_BLOCK = TEMPLATE.slice(TEMPLATE.indexOf('v-else-if="composeFailed"'))
 
