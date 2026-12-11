@@ -50,15 +50,16 @@ export const AURA_AMOUNTS = {
  *
  * D-23: +2 la semana y +2 el mes, fijados por Franco. Fase 225, D-15: +2 por
  * cada tarjeta del resumen del año, la primera vez (la entrada, ref 20260, no
- * suma: lo decide `awardsAura` del tipo). Los `null` restantes los deciden las
- * fases 226 y 227: null = compartir esa pieza no suma Aura.
+ * suma: lo decide `awardsAura` del tipo). Fase 226, D-18: +2 por hazaña, una sola
+ * vez por escalón o por podio; la invitación sigue sin sumar, D-19. null = compartir
+ * esa pieza no suma Aura.
  */
 export const SHARE_PIECE_AURA: Record<PieceKind, number | null> = {
   invite: null,
   week: 2,
   month: 2,
   year: 2,
-  achievement: null,
+  achievement: 2,
 };
 
 /** Antigüedad: 3 meses, 6 meses y cada año desde el primero. */

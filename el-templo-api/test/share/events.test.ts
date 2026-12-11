@@ -366,7 +366,7 @@ describe("Compartir: eventos del alumno (HTTP)", () => {
       event: "shared",
     });
     expect(unregistered.statusCode).toBe(400);
-    // `month` y `achievement` no tienen validador; `year` si, pero ref 1 no es de 2026 (225).
+    // `month` no tiene validador; `year` y `achievement` si, pero ref 1 esta mal formado para ambos (225, 226).
     for (const kind of ["month", "year", "achievement"] as const) {
       const res = await post(a.token, { kind, ref: 1, event: "shared" });
       expect(res.statusCode, kind).toBe(400);
