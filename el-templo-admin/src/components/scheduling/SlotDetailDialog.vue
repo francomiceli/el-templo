@@ -1,5 +1,21 @@
 <template>
   <q-dialog :model-value="show" persistent @update:model-value="$emit('update:show', $event)">
+    <!-- Flechas a los costados (pedido de recepción, 2026-12-11): horario anterior y
+         siguiente de la misma sede y semana, sin cerrar el modal; apagadas en las puntas.
+         Van como hermanas de la tarjeta: el contenedor del q-dialog ya las centra en fila. -->
+    <q-btn
+      round
+      dense
+      unelevated
+      size="sm"
+      icon="chevron_left"
+      class="slot-dialog-nav__arrow slot-dialog-nav__arrow--prev"
+      aria-label="Horario anterior"
+      :disable="!prevSlot"
+      @click="prevSlot && $emit('navigate', prevSlot)"
+    >
+      <q-tooltip v-if="prevSlot">{{ prevSlot.label }}</q-tooltip>
+    </q-btn>
     <q-card style="width: 500px; max-width: 95vw">
       <!-- Salida siempre visible: en mobile el "Cerrar" de abajo puede quedar inalcanzable -->
       <q-btn
@@ -862,6 +878,19 @@
         <q-btn flat label="Cerrar" color="grey-7" @click="$emit('update:show', false)" />
       </q-card-actions>
     </q-card>
+    <q-btn
+      round
+      dense
+      unelevated
+      size="sm"
+      icon="chevron_right"
+      class="slot-dialog-nav__arrow slot-dialog-nav__arrow--next"
+      aria-label="Horario siguiente"
+      :disable="!nextSlot"
+      @click="nextSlot && $emit('navigate', nextSlot)"
+    >
+      <q-tooltip v-if="nextSlot">{{ nextSlot.label }}</q-tooltip>
+    </q-btn>
 
     <!-- Cancel-class dialog -->
     <q-dialog v-model="deactivateDialogOpen" persistent>
@@ -966,6 +995,7 @@ import {
 } from 'src/utils/accionables-view';
 import { WELLHUB_COLOR, WELLHUB_LABEL } from 'src/utils/wellhub-label';
 import { todayInTz } from 'src/utils/tz';
+import type { NavigableSlot } from 'src/utils/slot-navigation';
 import { formatDate } from 'src/utils/format-date';
 import { waitlistBadgeLabel, waitlistCheckInMessage } from 'src/utils/waitlist-attendance';
 import { useAuthStore } from 'src/stores/useAuthStore';
@@ -997,13 +1027,19 @@ const props = withDefaults(
      * mode. Defaults to AR so existing callsites keep working.
      */
     branchTimezone?: string;
+    /** Horario anterior de la semana en la grilla; null = no hay (flecha apagada). */
+    prevSlot?: NavigableSlot | null;
+    /** Horario siguiente de la semana en la grilla; null = no hay (flecha apagada). */
+    nextSlot?: NavigableSlot | null;
   }>(),
-  { branchTimezone: 'America/Argentina/Buenos_Aires' }
+  { branchTimezone: 'America/Argentina/Buenos_Aires', prevSlot: null, nextSlot: null }
 );
 
 const emit = defineEmits<{
   'update:show': [value: boolean];
   'bookings-changed': [];
+  /** Pide pasar a otro horario: la página cambia `scheduleId` y `date`. */
+  navigate: [target: NavigableSlot];
 }>();
 
 // ─── State ──────────────────────────────────────────────────────────────────
@@ -1429,11 +1465,21 @@ function formatTime(dateStr: string): string {
 
 // ─── Data Loading ───────────────────────────────────────────────────────────
 
+/**
+ * Con las flechas se puede pasar de horario antes de que vuelva la respuesta
+ * del anterior: una respuesta que llega tarde no pisa la del horario abierto.
+ */
+function isCurrentSlot(scheduleId: number, date: string): boolean {
+  return props.scheduleId === scheduleId && props.date === date;
+}
+
 async function loadSlotDetail(scheduleId: number, date: string) {
   loadingSlotDetail.value = true;
   slotDetail.value = null;
   try {
-    slotDetail.value = await schedulingApi.getSlotDetail(scheduleId, date);
+    const detail = await schedulingApi.getSlotDetail(scheduleId, date);
+    if (!isCurrentSlot(scheduleId, date)) return;
+    slotDetail.value = detail;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error desconocido';
     log.error('Error loading slot detail', { error: message });
@@ -1510,6 +1556,7 @@ async function loadAttendance(scheduleId: number, date: string) {
   loadingAttendance.value = true;
   try {
     const result = await attendanceApi.getSlotAttendance(scheduleId, date);
+    if (!isCurrentSlot(scheduleId, date)) return;
     attendanceList.value = result.members;
     attendanceAccionables.value = result.accionables ?? null;
     coachGiftAmount.value = result.coachGiftAmount ?? null;
@@ -2119,30 +2166,72 @@ watch(
   }
 );
 
+/**
+ * Deja el modal como recién abierto para el horario actual: sin ediciones a
+ * medio hacer ni la lista del horario anterior, y recarga todo.
+ */
+function resetAndLoad() {
+  if (!props.scheduleId) return;
+  attendanceList.value = [];
+  attendanceAccionables.value = null;
+  slotAddMember.value = null;
+  memberSearchResults.value = [];
+  searchOtherBranches.value = false;
+  checkInReason.value = '';
+  editingActivity.value = false;
+  editingTime.value = false;
+  editingCoach.value = false;
+  trialFormOpen.value = false;
+  selectedTrialUser.value = null;
+  eligibleTrialsAll.value = [];
+  eligibleTrials.value = [];
+  addMode.value = isToday.value ? 'checkin' : isPastOrToday.value ? 'checkin' : 'reserve';
+  refreshAll();
+  void ensureActivitiesLoaded();
+}
+
+// Un solo watcher para abrir y para las flechas (la página cambia de horario
+// con el modal abierto): al abrir desde la grilla cambian `scheduleId`, `date`
+// y `show` en el mismo tick, y con dos watchers se cargaría dos veces.
 watch(
-  () => props.show,
-  (val) => {
-    if (val && props.scheduleId) {
-      slotAddMember.value = null;
-      memberSearchResults.value = [];
-      searchOtherBranches.value = false;
-      checkInReason.value = '';
-      editingActivity.value = false;
-      editingTime.value = false;
-      editingCoach.value = false;
-      trialFormOpen.value = false;
-      selectedTrialUser.value = null;
-      eligibleTrialsAll.value = [];
-      eligibleTrials.value = [];
-      addMode.value = isToday.value ? 'checkin' : isPastOrToday.value ? 'checkin' : 'reserve';
-      refreshAll();
-      void ensureActivitiesLoaded();
-    }
+  () => [props.show, props.scheduleId, props.date] as const,
+  ([show]) => {
+    if (show) resetAndLoad();
   }
 );
 </script>
 
 <style scoped>
+/* Flechas a los costados de la tarjeta, sobre el fondo oscuro del modal. El
+   contenedor del q-dialog no recibe clicks (no-pointer-events): hay que
+   habilitarlos en las flechas. */
+.slot-dialog-nav__arrow {
+  pointer-events: all;
+  flex: none;
+  margin: 0 8px;
+  background: #fff;
+  color: #4a443b;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+/* Pantalla angosta: no hay lugar afuera de la tarjeta, y el contenedor del
+   q-dialog (flex con wrap) las mandaría a otra fila. Se apoyan sobre los bordes
+   de la tarjeta, a media altura. 700px = tarjeta 500 + flechas 96 + márgenes
+   del diálogo 48, con resto. */
+@media (max-width: 699px) {
+  .slot-dialog-nav__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    z-index: 2;
+  }
+  .slot-dialog-nav__arrow--prev {
+    left: 4px;
+  }
+  .slot-dialog-nav__arrow--next {
+    right: 4px;
+  }
+}
 /* Columna de la foto en las reservas a futuro: más angosta que el avatar
    estándar de Quasar (56px) para no quitarle lugar al nombre. */
 .roster-avatar-col {
