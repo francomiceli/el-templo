@@ -1,4 +1,12 @@
-import type { PieceInvite, ShareContext, SplashPiece } from './types'
+import {
+  DEMO_ACCESSES,
+  DEMO_CODES,
+  DEMO_HANDLE,
+  demoShareContext,
+  isDemoCodeMode,
+} from './demo-shared'
+import type { DemoCodeMode } from './demo-shared'
+import type { PieceInvite, SplashPiece } from './types'
 import { YEAR_ENTRY_REF, yearRef } from './year-types'
 import type { YearCard, YearSummaryResponse } from './year-types'
 
@@ -20,17 +28,10 @@ export const DEMO_CASE_IDS = [
 
 export type DemoCaseId = (typeof DEMO_CASE_IDS)[number]
 
-/** Cómo sale el código en la franja: normal, largo (prefijo de un nombre largo) o sin código. */
-export type DemoCodeMode = 'normal' | 'largo' | 'sin'
-
-export const DEMO_CODES: Record<DemoCodeMode, string | null> = {
-  normal: 'FRAN-7K2Q',
-  largo: 'ALEJANDRA-7K2Q',
-  sin: null,
-}
-
-const DEMO_HANDLE = 'eltemplomdp'
-const DEMO_ACCESSES = 3
+// Lo que comparte con la pantalla de prueba de las piezas vive en un archivo neutro y se reexporta
+// con los mismos nombres.
+export { DEMO_CODES, demoShareContext, isDemoCodeMode }
+export type { DemoCodeMode }
 
 function card<N extends YearCard['n']>(n: N, rest: Omit<Extract<YearCard, { n: N }>, 'n' | 'ref'>) {
   return { n, ref: yearRef(n), ...rest } as Extract<YearCard, { n: N }>
@@ -183,10 +184,6 @@ export function isDemoCaseId(value: unknown): value is DemoCaseId {
   return typeof value === 'string' && (DEMO_CASE_IDS as readonly string[]).includes(value)
 }
 
-export function isDemoCodeMode(value: unknown): value is DemoCodeMode {
-  return value === 'normal' || value === 'largo' || value === 'sin'
-}
-
 /** DATOS DE MENTIRA: lo que se dibuja en la franja de la tarjeta. */
 export function demoInvite(mode: DemoCodeMode): PieceInvite {
   return {
@@ -194,26 +191,6 @@ export function demoInvite(mode: DemoCodeMode): PieceInvite {
     handle: DEMO_HANDLE,
     accesses: DEMO_ACCESSES,
     compact: false,
-  }
-}
-
-/**
- * DATOS DE MENTIRA: la respuesta de `GET /members/share/context`. `done` son las tarjetas (`n`) cuya
- * Aura ya estaba cobrada: el servidor ya no las ofrece (`auraOffer` null).
- */
-export function demoShareContext(
-  mode: DemoCodeMode,
-  n: number,
-  done: readonly number[],
-): ShareContext {
-  const code = DEMO_CODES[mode]
-  return {
-    eligible: true,
-    code,
-    shareUrl: code === null ? null : `https://demo.invalid/invitacion/${code}`,
-    instagramHandle: DEMO_HANDLE,
-    accessesPerInvitation: DEMO_ACCESSES,
-    auraOffer: n === 0 || done.includes(n) ? null : 2,
   }
 }
 
