@@ -63,9 +63,33 @@ describe("registro de tipos de pieza (fase 223)", () => {
     expect(await def?.validateRef(noDb, noCtx, 1, -1)).toBe(false);
   });
 
-  it("week, month, achievement y un tipo inventado no estan registrados", () => {
-    for (const kind of ["week", "month", "achievement", "cualquiera"]) {
+  it("week, month y un tipo inventado no estan registrados", () => {
+    for (const kind of ["week", "month", "cualquiera"]) {
       expect(getPieceKind(kind)).toBeNull();
+    }
+  });
+
+  it("achievement esta registrado (fase 226) con su texto de libro y un ref mal formado se rechaza sin tocar la base", async () => {
+    const def = getPieceKind("achievement");
+    expect(def).not.toBeNull();
+    expect(def?.kind).toBe("achievement");
+    expect(def?.ledgerDescription).toBe("Compartiste una hazaña");
+    // Sin `awardsAura`: todo ref valido suma (D-18).
+    expect(def?.awardsAura).toBeUndefined();
+    // Un `db` que lanza si se lo usa: los refs mal formados no deben llegar a la base.
+    const throwingDb = new Proxy(
+      {},
+      {
+        get() {
+          throw new Error("no debe tocar la base");
+        },
+      },
+    ) as never;
+    for (const ref of [1, 0, 2000099, 4261208]) {
+      expect(
+        await def?.validateRef(throwingDb, noCtx, 1, ref),
+        String(ref),
+      ).toBe(false);
     }
   });
 
@@ -177,18 +201,18 @@ describe("registro de tipos de pieza (fase 223)", () => {
     expect(getPieceKind("month")).toBeNull();
   });
 
-  it("pieceAuraAmount: semana 2, mes 2, año 2 y el resto sin monto", () => {
+  it("pieceAuraAmount: semana 2, mes 2, año 2, hazaña 2 y la invitación sin monto", () => {
     expect(pieceAuraAmount("week")).toBe(2);
     expect(pieceAuraAmount("month")).toBe(2);
     expect(pieceAuraAmount("year")).toBe(2);
     expect(pieceAuraAmount("invite")).toBeNull();
-    expect(pieceAuraAmount("achievement")).toBeNull();
+    expect(pieceAuraAmount("achievement")).toBe(2);
     expect(SHARE_PIECE_AURA).toEqual({
       invite: null,
       week: 2,
       month: 2,
       year: 2,
-      achievement: null,
+      achievement: 2,
     });
   });
 
