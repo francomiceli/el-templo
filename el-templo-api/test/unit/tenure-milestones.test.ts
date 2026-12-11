@@ -17,6 +17,9 @@ import {
   monthsElapsedExact,
   milestoneOnDate,
   milestoneInWindow,
+  completedMonths,
+  tenureStepMonths,
+  nextTenureStepMonths,
 } from "../../src/modules/shared/tenure-milestones";
 
 describe("tenure-milestones", () => {
@@ -245,5 +248,71 @@ describe("tenure-milestones", () => {
       const m = milestoneInWindow("2025-01-31", "2026-01-28", "2026-02-02");
       expect(m?.months).toBe(12);
     });
+  });
+});
+
+describe("completedMonths (226-01)", () => {
+  it.each([
+    ["2025-12-11", "2026-12-11", 12],
+    ["2025-12-12", "2026-12-11", 11],
+    ["2026-01-31", "2026-02-28", 1],
+    ["2026-01-31", "2026-02-27", 0],
+    ["2024-02-29", "2025-02-28", 12],
+    ["2026-12-11", "2026-12-11", 0],
+    ["2027-01-01", "2026-12-11", 0],
+    ["2026-02-30", "2026-12-11", 0],
+    ["texto", "2026-12-11", 0],
+    ["2026-01-01", "texto", 0],
+  ])("completedMonths(%s, %s) = %i", (from, to, expected) => {
+    expect(completedMonths(from, to)).toBe(expected);
+  });
+});
+
+describe("tenureStepMonths (226-01)", () => {
+  it.each([
+    [0, null],
+    [2, null],
+    [3, 3],
+    [5, 3],
+    [6, 6],
+    [11, 6],
+    [12, 12],
+    [23, 12],
+    [24, 24],
+    [35, 24],
+    [48, 48],
+  ])("tenureStepMonths(%i) = %s", (months, expected) => {
+    expect(tenureStepMonths(months)).toBe(expected);
+  });
+
+  it("todo escalón devuelto es un hito válido (misma fuente que el aviso de aniversario)", () => {
+    for (let m = 3; m <= 120; m++) {
+      const step = tenureStepMonths(m);
+      expect(step).not.toBeNull();
+      expect(isMilestone(step as number)).toBe(true);
+      expect(step as number).toBeLessThanOrEqual(m);
+    }
+  });
+});
+
+describe("nextTenureStepMonths (226-01)", () => {
+  it.each([
+    [0, 3],
+    [2, 3],
+    [3, 6],
+    [6, 12],
+    [11, 12],
+    [12, 24],
+    [25, 36],
+  ])("nextTenureStepMonths(%i) = %i", (months, expected) => {
+    expect(nextTenureStepMonths(months)).toBe(expected);
+  });
+
+  it("el siguiente escalón es siempre un hito válido y mayor que los meses", () => {
+    for (let m = 0; m <= 120; m++) {
+      const next = nextTenureStepMonths(m);
+      expect(isMilestone(next)).toBe(true);
+      expect(next).toBeGreaterThan(m);
+    }
   });
 });
