@@ -1,4 +1,9 @@
-// Module: share — lectura de los ejercicios del año de un alumno (fase 225, plan 14, D-31/D-33)
+// Module: share — lectura de los ejercicios de un alumno en una ventana de fechas (año: fase 225,
+// plan 14, D-31/D-33; cualquier ventana: fase 225.1, plan 01, D-16)
+//
+// `loadExerciseTotals` recibe la ventana y sirve al año, a la semana y al mes: es UNA sola consulta
+// y UNA sola clasificación (D-16, pedido de Franco). `loadYearExerciseTotals` conserva su nombre y
+// su firma como envoltorio con `YEAR_WINDOW`: el año es un caso más y sus números no cambian.
 //
 // Cruza cada asistencia del alumno con la sesión aprobada de su nivel ese día (relevamiento §3:
 // 100% de cobertura medida en producción) y suma por familia lo prescripto. El cruce reutiliza las
@@ -30,7 +35,7 @@ import {
   type PrescriptionRow,
 } from "./year-exercise-rules";
 import type { FamilyTotals, YearExerciseTotals } from "./year-exercise-lines";
-import { YEAR_FIRST_DAY, YEAR_LAST_DAY } from "./year-summary-rules";
+import { YEAR_WINDOW, type DateWindow } from "./year-summary-rules";
 
 const {
   activities,
@@ -62,6 +67,20 @@ export async function loadYearExerciseTotals(
   userId: number,
   levelRows: readonly LevelRow[],
 ): Promise<YearExerciseTotals> {
+  return loadExerciseTotals(db, ctx, userId, levelRows, YEAR_WINDOW);
+}
+
+/**
+ * Totales de ejercicios de un alumno en `window` (los dos días incluidos). `levelRows` son las
+ * filas de `completed_sessions` de esa misma ventana, ya leídas por quien llama.
+ */
+export async function loadExerciseTotals(
+  db: DbInstance,
+  ctx: TenantContext,
+  userId: number,
+  levelRows: readonly LevelRow[],
+  window: DateWindow,
+): Promise<YearExerciseTotals> {
   // (1) Fechas de asistencia a la plani regular (General y ROM, no especiales). Sin filtro por
   // fuente de asistencia: es la misma base que el porcentaje del plan 13.
   const attended = await db
@@ -86,8 +105,8 @@ export async function loadYearExerciseTotals(
       and(
         tenantWhere(attendance, ctx),
         eq(attendance.memberId, userId),
-        gte(attendance.sessionDate, YEAR_FIRST_DAY),
-        lte(attendance.sessionDate, YEAR_LAST_DAY),
+        gte(attendance.sessionDate, window.firstDay),
+        lte(attendance.sessionDate, window.lastDay),
       ),
     );
   const dates = [
@@ -219,7 +238,7 @@ export async function loadYearExerciseTotals(
     sessionsMap.set(s.dayId, totalsByDay.get(s.dayId) ?? zeroTotals());
   }
 
-  // (8) Suma del año.
+  // (8) Suma de la ventana.
   return exerciseTotalsOf({
     dates,
     levels,
