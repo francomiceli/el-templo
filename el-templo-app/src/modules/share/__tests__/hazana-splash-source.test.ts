@@ -1,0 +1,193 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+// Fase 226, plan 15 (D-18, D-21; T-226-14, T-226-22, T-226-31): el aviso de la hazaña nueva no se
+// puede montar en un test (no hay @vue/test-utils), así que se lee como texto. Lo que fija:
+// `HazanaSplash` es presentacional (una hazaña por props, eventos hacia afuera, sin stores ni router),
+// los textos van interpolados, y `SharePieceSplash` lo cablea con los datos del store de hazañas.
+
+function read(relative: string): string {
+  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
+}
+
+function stripScriptComments(code: string): string {
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+}
+
+function templateOf(source: string): string {
+  return source.slice(0, source.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '')
+}
+
+function scriptOf(source: string): string {
+  return stripScriptComments(source.slice(source.indexOf('<script'), source.indexOf('</script>')))
+}
+
+const HAZANA = read('../components/HazanaSplash.vue')
+const HAZANA_TEMPLATE = templateOf(HAZANA)
+const HAZANA_SCRIPT = scriptOf(HAZANA)
+
+const SPLASH = read('../components/SharePieceSplash.vue')
+const SPLASH_TEMPLATE = templateOf(SPLASH)
+const SPLASH_SCRIPT = scriptOf(SPLASH)
+
+function between(script: string, from: string, to: string): string {
+  const start = script.indexOf(from)
+  expect(start).toBeGreaterThanOrEqual(0)
+  return script.slice(start, script.indexOf(to, start))
+}
+
+describe('HazanaSplash.vue (fuente)', () => {
+  it('recibe UNA hazaña por props y responde con eventos: share y dismiss', () => {
+    expect(HAZANA_SCRIPT).toContain('defineProps<{ notice: AchievementNotice }>()')
+    expect(HAZANA_SCRIPT).toMatch(/defineEmits<\{\s*share: \[\]; dismiss: \[\]\s*\}>\(\)/)
+    expect(HAZANA_TEMPLATE).toContain("emit('share')")
+    expect(HAZANA_TEMPLATE.match(/emit\('dismiss'\)/g) ?? []).toHaveLength(2)
+  })
+
+  it('no lee estado global ni navega: sin stores, sin router, sin red (T-226-31)', () => {
+    expect(HAZANA).not.toMatch(/useAchievementsStore|useAvisosStore|useSharePieceStore/)
+    expect(HAZANA).not.toMatch(/from 'pinia'|stores\//)
+    expect(HAZANA).not.toMatch(/useRouter|useRoute|vue-router|router\.push/)
+    expect(HAZANA).not.toMatch(/fetch|axios|api\//i)
+  })
+
+  it('muestra la moneda con AchievementCoin a 170 px, tono oscuro, con la contramarca del aviso', () => {
+    expect(HAZANA_TEMPLATE).toContain('<AchievementCoin')
+    expect(HAZANA_TEMPLATE).toContain(':medal-key="notice.medalKey"')
+    expect(HAZANA_TEMPLATE).toContain(':metal="notice.metal"')
+    expect(HAZANA_TEMPLATE).toContain(':face="notice.face"')
+    expect(HAZANA_TEMPLATE).toContain('tone="dark"')
+    expect(HAZANA_SCRIPT).toContain('COIN_SIZE = 170')
+  })
+
+  it('todos los textos salen del aviso y van interpolados, nunca como marcado (T-226-22)', () => {
+    expect(HAZANA_TEMPLATE).not.toContain('v-html')
+    for (const field of ['kicker', 'title', 'name', 'body', 'note', 'later']) {
+      expect(HAZANA_TEMPLATE).toContain(`{{ notice.${field} }}`)
+    }
+    expect(HAZANA_TEMPLATE).toContain('<h2 class="hz-splash__title">')
+  })
+
+  it('la aclaración solo si hay (v-if) y la ficha de Aura solo si hay monto', () => {
+    expect(HAZANA_TEMPLATE).toMatch(/v-if="notice\.note"/)
+    expect(HAZANA_TEMPLATE).toContain('<AuraPickup')
+    expect(HAZANA_TEMPLATE).toContain('v-if="notice.aura !== null"')
+    expect(HAZANA_TEMPLATE).toContain(':amount="notice.aura"')
+    expect(HAZANA_TEMPLATE).toContain(':got="false"')
+  })
+
+  it('la «×» tiene su etiqueta de cerrar y «Compartir» usa el texto de la fase', () => {
+    expect(HAZANA_TEMPLATE).toContain(':aria-label="SHARE_COPY.close"')
+    expect(HAZANA_TEMPLATE).toContain('{{ SHARE_COPY.splashCta }}')
+  })
+
+  it('respeta las áreas seguras, no mide el layout y no usa console', () => {
+    expect(HAZANA).toContain('env(safe-area-inset-top')
+    expect(HAZANA).toContain('env(safe-area-inset-bottom')
+    expect(HAZANA).not.toMatch(
+      /getBoundingClientRect|offsetHeight|offsetWidth|clientHeight|ResizeObserver/,
+    )
+    expect(HAZANA).not.toMatch(/console\./)
+  })
+
+  it('sin palabras prohibidas y con paleta cálida: ningún color con más azul que rojo', () => {
+    expect(HAZANA).not.toMatch(/wrapped|ranking|promo/i)
+    expect(HAZANA_TEMPLATE).not.toMatch(/\bclase/i)
+    const hexes = HAZANA.match(/#[0-9a-f]{6}\b/gi) ?? []
+    expect(hexes.length).toBeGreaterThan(5)
+    for (const hex of hexes) {
+      const red = parseInt(hex.slice(1, 3), 16)
+      const blue = parseInt(hex.slice(5, 7), 16)
+      expect(blue, hex).toBeLessThan(red)
+    }
+  })
+})
+
+describe('SharePieceSplash.vue: rama de la hazaña (fuente)', () => {
+  const prepare = between(SPLASH_SCRIPT, 'async function prepare', 'watch(')
+
+  it('arma el aviso con el store de hazañas y achievementNoticeOf (D-20)', () => {
+    const load = between(
+      SPLASH_SCRIPT,
+      'async function loadAchievementNotice',
+      'async function prepare',
+    )
+    expect(SPLASH_SCRIPT).toContain('const achievementsStore = useAchievementsStore()')
+    expect(load).toContain('achievementsStore.load()')
+    expect(load).toContain('achievementNoticeOf(ref, data)')
+    expect(load).toContain("result !== 'ok'")
+    expect(load).toContain('La hazaña ya no está para compartir')
+    // Sin compositor, sin imagen ni contexto de compartir: solo datos.
+    expect(load).not.toMatch(/composePiece|buildImage|fetchShareContext|createObjectURL/)
+  })
+
+  it('la espera de las hazañas tiene el mismo tope que las otras ramas', () => {
+    const load = between(
+      SPLASH_SCRIPT,
+      'async function loadAchievementNotice',
+      'async function prepare',
+    )
+    expect(load).toContain('withTimeout(achievementsStore.load(), PREPARE_TIMEOUT_MS)')
+  })
+
+  it('prepare ramifica por achievement sin componer imagen y deja la presentada al final', () => {
+    expect(prepare).toContain("piece.kind === 'achievement'")
+    const branch = prepare.slice(
+      prepare.indexOf("piece.kind === 'achievement'"),
+      prepare.indexOf('} else {'),
+    )
+    expect(branch).toContain('loadAchievementNotice(piece.ref)')
+    expect(branch).toContain('achievementNotice.value = notice')
+    expect(branch).toContain('auraOffer.value = 0')
+    expect(branch).not.toMatch(/buildImage|createObjectURL|composePiece/)
+    expect(prepare.match(/show\.value = true/g) ?? []).toHaveLength(1)
+    expect(prepare.indexOf('markPresented(key)')).toBeGreaterThan(
+      prepare.indexOf('show.value = true'),
+    )
+  })
+
+  it('el template monta HazanaSplash con el aviso, entre la rama del año y la de la imagen', () => {
+    expect(SPLASH_TEMPLATE).toContain('<HazanaSplash')
+    expect(SPLASH_TEMPLATE).toContain(':notice="achievementNotice"')
+    expect(SPLASH_TEMPLATE).toContain('v-else-if="isAchievement && achievementNotice"')
+    expect(SPLASH_TEMPLATE).toContain('data-testid="share-splash-achievement"')
+    expect(SPLASH_TEMPLATE).toContain('@share="onShareAchievement"')
+    expect(SPLASH_TEMPLATE).toContain('@dismiss="onDismiss"')
+    const year = SPLASH_TEMPLATE.indexOf('v-if="isYear"')
+    const achievement = SPLASH_TEMPLATE.indexOf('v-else-if="isAchievement')
+    const image = SPLASH_TEMPLATE.indexOf('data-testid="share-splash"')
+    expect(year).toBeGreaterThan(0)
+    expect(achievement).toBeGreaterThan(year)
+    expect(image).toBeGreaterThan(achievement)
+    expect(SPLASH).toContain("from 'src/modules/share/components/HazanaSplash.vue'")
+  })
+
+  it('«Compartir» abre la pantalla de compartir con la hazaña pendiente que arma achievementPendingPiece', () => {
+    const share = between(SPLASH_SCRIPT, 'function onShareAchievement', 'function onOpenYear')
+    expect(share).toContain('achievementPendingPiece(piece.ref, data)')
+    expect(share).toContain('pieceStore.open(pending)')
+    expect(share).toContain("name: 'compartir'")
+    expect(share).toContain('show.value = false')
+    // Sin pieza pendiente (la hazaña ya no se puede compartir) solo se cierra: nada se abre.
+    const guard = share.slice(0, share.indexOf('pieceStore.open'))
+    expect(guard).toContain('if (pending === null)')
+    expect(guard).toContain('return')
+    // No manda `presented` otra vez ni baja el pop-up: eso lo hace `prepare` al mostrar.
+    expect(share).not.toMatch(/markPresented|sendPresented|clearPrompt/)
+  })
+
+  it('«Ahora no» y la «×» cierran sin marcar nada más, y onHide suelta el aviso', () => {
+    expect(between(SPLASH_SCRIPT, 'function onDismiss', 'function onHide')).not.toMatch(
+      /markPresented|sendPresented|clearPrompt/,
+    )
+    const hide = between(SPLASH_SCRIPT, 'function onHide', 'onBeforeUnmount')
+    expect(hide).toContain('achievementNotice.value = null')
+    expect(hide).toContain('releaseImage()')
+  })
+
+  it('el aviso de la hazaña no pisa los textos del servidor ni usa marcado', () => {
+    expect(SPLASH_TEMPLATE).not.toContain('v-html')
+    expect(SPLASH_SCRIPT).not.toMatch(/console\./)
+  })
+})

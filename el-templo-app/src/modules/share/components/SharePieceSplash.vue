@@ -23,6 +23,16 @@
       </button>
     </div>
 
+    <!-- Fase 226 (D-21): el aviso de la hazaña nueva. No compone imagen: muestra la moneda y «Compartir»
+         lleva a la pantalla de compartir con esa hazaña. -->
+    <div
+      v-else-if="isAchievement && achievementNotice"
+      class="splash splash--achievement"
+      data-testid="share-splash-achievement"
+    >
+      <HazanaSplash :notice="achievementNotice" @share="onShareAchievement" @dismiss="onDismiss" />
+    </div>
+
     <div v-else class="splash" data-testid="share-splash">
       <div class="splash__stage">
         <div class="splash__frame">
@@ -67,7 +77,12 @@ import { fetchShareContext } from 'src/modules/share/share-api'
 import { sendPresented, withTimeout } from 'src/modules/share/present-piece'
 import { SHARE_COPY } from 'src/modules/share/share-copy'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+import HazanaSplash from 'src/modules/share/components/HazanaSplash.vue'
 import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'
+import { achievementPendingPiece } from 'src/modules/share/achievement-copy'
+import { achievementNoticeOf } from 'src/modules/share/achievement-notice'
+import type { AchievementNotice } from 'src/modules/share/achievement-notice'
+import { useAchievementsStore } from 'src/stores/useAchievementsStore'
 import { fetchYearSummary } from 'src/modules/share/year-api'
 import { yearCardSpecs } from 'src/modules/share/year-copy'
 import type { PieceKey, SplashPiece } from 'src/modules/share/types'
@@ -83,6 +98,10 @@ import type { PieceKey, SplashPiece } from 'src/modules/share/types'
 // - Fase 225: para `year` no se compone ninguna imagen (el `content` que manda la API es mínimo y
 //   no se dibuja): se pide el resumen solo para contar las tarjetas y se muestra la presentación;
 //   «Ver mi 2026» lleva a `/mi-2026?paso=1` y la «×» la descarta como «Ahora no».
+// - Fase 226 (D-21): para `achievement` tampoco se compone imagen en el aviso: se buscan las hazañas
+//   del alumno, se arma el aviso de ESA hazaña (`HazanaSplash`, que no lee estado) y «Compartir» abre
+//   la pantalla de compartir con la pieza. Si la hazaña ya no está o el alumno no puede compartir, no
+//   se muestra y queda presentada como cualquier pieza omitida.
 // - Tamaños solo con CSS: nada de medir el layout desde JavaScript (riesgo de bucle en iOS).
 
 const log = createLogger('share-splash')
@@ -91,6 +110,7 @@ const avisosStore = useAvisosStore()
 const pieceStore = useSharePieceStore()
 // Solo lee el último fondo que eligió el alumno en la pantalla Compartir; este aviso nunca lo guarda.
 const reliefStorage = useShareReliefStorage()
+const achievementsStore = useAchievementsStore()
 
 /** Si preparar la imagen tarda más que esto, no se muestra nada en esta apertura. */
 const PREPARE_TIMEOUT_MS = 8000
@@ -101,6 +121,8 @@ const auraOffer = ref(0)
 const active = shallowRef<SplashPiece | null>(null)
 /** Tarjetas del resumen del año (solo para `year`: el renglón y las barras de la presentación). */
 const cardCount = ref(0)
+/** El aviso de la hazaña nueva (solo para `achievement`). */
+const achievementNotice = shallowRef<AchievementNotice | null>(null)
 
 /** Una pieza se atiende una sola vez por apertura aunque el `watch` vuelva a correr. */
 let handledId: string | null = null
@@ -109,6 +131,7 @@ let disposed = false
 let turn = 0
 
 const isYear = computed(() => active.value?.kind === 'year')
+const isAchievement = computed(() => active.value?.kind === 'achievement')
 const titleText = computed(() => active.value?.title || active.value?.content.kicker || '')
 const subtitleText = computed(() => active.value?.subtitle || SHARE_COPY.splashSubtitle)
 
@@ -157,6 +180,16 @@ async function loadYearCardCount(): Promise<number> {
   return count
 }
 
+/** El aviso de la hazaña `ref`; rechaza si ya no está para compartir (no se muestra). */
+async function loadAchievementNotice(ref: number): Promise<AchievementNotice> {
+  const result = await withTimeout(achievementsStore.load(), PREPARE_TIMEOUT_MS)
+  const data = achievementsStore.data
+  if (result !== 'ok' || data === null) throw new Error('No se pudieron cargar las hazañas')
+  const notice = achievementNoticeOf(ref, data)
+  if (notice === null) throw new Error('La hazaña ya no está para compartir')
+  return notice
+}
+
 async function prepare(piece: SplashPiece): Promise<void> {
   const key: PieceKey = { kind: piece.kind, ref: piece.ref }
   const id = pieceId(key)
@@ -169,6 +202,12 @@ async function prepare(piece: SplashPiece): Promise<void> {
       if (disposed || myTurn !== turn) return
       active.value = piece
       cardCount.value = count
+      auraOffer.value = 0
+    } else if (piece.kind === 'achievement') {
+      const notice = await loadAchievementNotice(piece.ref)
+      if (disposed || myTurn !== turn) return
+      active.value = piece
+      achievementNotice.value = notice
       auraOffer.value = 0
     } else {
       const built = await withTimeout(buildImage(piece), PREPARE_TIMEOUT_MS)
@@ -206,6 +245,20 @@ function onShare(): void {
   void router.push({ name: 'compartir' })
 }
 
+/** «Compartir» del aviso de hazaña: abre la pantalla de compartir con esa hazaña. */
+function onShareAchievement(): void {
+  const piece = active.value
+  const data = achievementsStore.data
+  const pending = piece && data ? achievementPendingPiece(piece.ref, data) : null
+  if (pending === null) {
+    show.value = false
+    return
+  }
+  pieceStore.open(pending)
+  show.value = false
+  void router.push({ name: 'compartir' })
+}
+
 /** «Ver mi 2026»: cierra el aviso y entra a la primera tarjeta (la presentación ya se vio). */
 function onOpenYear(): void {
   show.value = false
@@ -219,6 +272,7 @@ function onDismiss(): void {
 /** Se dispara siempre que el diálogo se cierra (botón, atrás o ir a Compartir). */
 function onHide(): void {
   releaseImage()
+  achievementNotice.value = null
 }
 
 onBeforeUnmount(() => {

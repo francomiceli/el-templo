@@ -5,7 +5,7 @@
     :style="boxStyle"
   >
     <img :src="src" :width="size" :height="size" alt="" aria-hidden="true" class="coin__img" />
-    <span class="coin__cm" :style="cmStyle">
+    <span v-if="face" class="coin__cm" :style="cmStyle">
       {{ face.value }}<small v-if="face.unit">{{ face.unit }}</small>
     </span>
   </span>
@@ -29,7 +29,8 @@ const props = defineProps<{
   medalKey: MedalKey
   metal: CoinMetal
   size: number
-  face: { value: string; unit: string }
+  /** La contramarca con el número; sin ella (el aviso del podio) la moneda va sola. */
+  face?: { value: string; unit: string } | null
   tone?: 'light' | 'dark'
 }>()
 
@@ -42,10 +43,14 @@ const src = computed(() =>
 const fontSize = computed(() => (props.size >= BIG_FROM ? Math.round(props.size * 0.2) : 10))
 const shift = computed(() => (props.size >= BIG_FROM ? Math.round(props.size * 0.14) : 8))
 
-const boxStyle = computed(() => ({
-  paddingRight: `${shift.value}px`,
-  paddingBottom: `${Math.round(fontSize.value * 0.35)}px`,
-}))
+const boxStyle = computed(() =>
+  props.face
+    ? {
+        paddingRight: `${shift.value}px`,
+        paddingBottom: `${Math.round(fontSize.value * 0.35)}px`,
+      }
+    : {},
+)
 
 const cmStyle = computed(() => ({ fontSize: `${fontSize.value}px` }))
 </script>
