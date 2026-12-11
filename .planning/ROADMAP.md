@@ -1716,6 +1716,7 @@ Sin fecha de estreno: Franco decidió en el discuss (2026-12-09) que sale cuando
 **Plans:** 17 plans
 
 Plans:
+
 - [ ] 223-01-PLAN.md — API: columna del código ensanchada, alias del código anterior (mig 0382) y regla pura NOMBRE-APELLIDO
 - [ ] 223-02-PLAN.md — API: código legible con cambio perezoso, el código anterior sigue resolviendo, el alumno primero cuando hay guion
 - [ ] 223-03-PLAN.md — API: tabla `share_pieces` (mig 0383) con sus gates de tenancy
@@ -1754,6 +1755,7 @@ Discutida el 2026-12-10 (`224-CONTEXT.md`, 17 decisiones). Ejecución secuencial
 **Plans:** 16 plans, ejecutados los 16 el 2026-12-10. Falta la prueba en teléfono (`224-UAT.md`) y lo que depende de Franco para que el link abra la app.
 
 Plans:
+
 - [x] 224-01-PLAN.md — Deshacer el código NOMBRE-APELLIDO de la 223 (5 reverts) y alinear los docs de la 223
 - [x] 224-02-PLAN.md — API: sufijo del código con `crypto.randomInt` y canal `referido` para las altas que vienen de una pieza
 - [x] 224-03-PLAN.md — API: migraciones 0385 (`invitation_link_opens`, `invitation_fallbacks`) y 0386 (pieza en `invitations`), con los conteos de tenancy
@@ -1808,6 +1810,7 @@ No entra (queda en la 227): registrar `week` y `month` como piezas, la ruta que 
 **Plans:** 13 planes, planificados y verificados el 2026-12-10. Sin ejecutar. Ejecución secuencial: un plan por ola, los ejecutores comparten worktree.
 
 Plans:
+
 - [ ] 225.1-01-PLAN.md — API: cálculo de ejercicios por ventana de fechas, reutilizando el del año, con la escala fina
 - [ ] 225.1-02-PLAN.md — API: contrato de la pieza sin rutas y con ejercicios; test de integración del período
 - [ ] 225.1-03-PLAN.md — App: base compartida con las tarjetas del año (foto del layout del año, franja del código, paleta)
@@ -1833,7 +1836,84 @@ Plans:
 2. Los alumnos antiguos ven desde el primer día lo que ya ganaron, según decida el discuss
 3. Está disponible el mismo día que el resumen del año
 
-**Plans:** sin planificar
+**Plans:** 19 plans (01-18 con 17b), uno por ola, en cadena
+
+Plans:
+**Wave 1**
+
+- [ ] 226-01-PLAN.md — Reglas puras de las hazañas: escalones, refs, medallitas, compartible y lista ordenada de avisos
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 226-02-PLAN.md — Migración 0387 `olimpo_podiums` + los seis lugares de tenancy
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 226-03-PLAN.md — Cierre de podios en el tick del servidor y fecha de estreno (un solo escritor)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 226-04-PLAN.md — Integración del cierre de podios (corre en CI)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 226-05-PLAN.md — Cargador de los hechos de un alumno (sesiones, especiales, antigüedad, podios)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 226-06-PLAN.md — Ruta GET /api/members/share/achievements + manifiesto + integración
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 226-07-PLAN.md — Pieza `achievement` con su validador y +2 de Aura + integración
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 226-08-PLAN.md — Proveedor del aviso de hazaña nueva (toma el primero de la lista) + integración
+
+**Wave 9** *(blocked on Wave 8 completion)*
+
+- [ ] 226-09-PLAN.md — App: contrato de las hazañas y moneda en SVG (una sola fuente)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+
+- [ ] 226-10-PLAN.md — App: palabras de las hazañas, cliente y store
+
+**Wave 11** *(blocked on Wave 10 completion)*
+
+- [ ] 226-11-PLAN.md — App: pantalla «Mis hazañas» con las cuatro tarjetas
+
+**Wave 12** *(blocked on Wave 11 completion)*
+
+- [ ] 226-12-PLAN.md — App: monedas en la barra de Mi Templo en lugar del sello y la antigüedad
+
+**Wave 13** *(blocked on Wave 12 completion)*
+
+- [ ] 226-13-PLAN.md — App: tarjeta y layout de la pieza de hazaña
+
+**Wave 14** *(blocked on Wave 13 completion)*
+
+- [ ] 226-14-PLAN.md — App: el compositor dibuja la moneda; compartir una hazaña sin foto
+
+**Wave 15** *(blocked on Wave 14 completion)*
+
+- [ ] 226-15-PLAN.md — App: aviso a pantalla completa de la hazaña nueva (una hazaña por props)
+
+**Wave 16** *(blocked on Wave 15 completion)*
+
+- [ ] 226-16-PLAN.md — App: pantallas de prueba (solo desarrollo) de hazañas y piezas
+
+**Wave 17** *(blocked on Wave 16 completion)*
+
+- [ ] 226-17-PLAN.md — Suite local completa y capturas reales
+
+**Wave 18** *(blocked on Wave 17 completion)*
+
+- [ ] 226-17b-PLAN.md — Revisión de las capturas una por una y ajustes
+
+**Wave 19** *(blocked on Wave 18 completion)*
+
+- [ ] 226-18-PLAN.md — Verificación y hoja de prueba para Franco
 
 ### Phase 227: Mi semana y Mi mes en El Templo
 
@@ -1849,6 +1929,7 @@ Sumada el 2026-12-09 en el discuss de la 223, a pedido de Franco. "Mi semana en 
 3. Cada dato que se muestra (sesiones, minutos entrenados, ejercicios más realizados, zonas entrenadas) es verdadero también para quien solo pasa el QR en la sede, según decida el discuss
 4. El alumno puede poner una foto propia con los datos encima y compartirla con la función de la fase 223
 5. Compartir suma +2 de Aura una sola vez por cada semana o mes compartido, mostrado con un ícono tipo pickup
+6. Cuando al abrir la app hay varios avisos pendientes (hazañas de la 226, semana, mes), se muestran juntos en una sola pantalla y se pasan deslizando en horizontal. El resumen del año queda afuera y va solo (decisión de Franco, 2026-12-11; detalle en `compartir-logros/MILESTONE.md`)
 
 A resolver en el discuss: en qué momento salta la pantalla para que cada alumno la vea al menos una vez por semana, y la idea de Franco ("tal vez") de que el resumen compartido lo vean otros alumnos dentro de Ágora.
 

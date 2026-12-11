@@ -161,6 +161,7 @@ Todas son de Franco (2026-12-11) salvo las marcadas como de Claude.
 - Escalones de Aura (250, 500, 1000, 2000), si alguna vez vuelve una medallita de Aura.
 - Recalcular los podios desde mayo de 2026 (se puede, con el libro de Aura): Franco eligió contar desde el estreno.
 - Podio de Aura recibida.
+- Mostrar juntos los avisos acumulados al abrir la app (hazañas, «Mi semana», «Mi mes») y pasarlos deslizando: Franco lo decidió el 2026-12-11 y va en la fase 227. En la 226 sigue un aviso por apertura (D-21), y queda preparado: el servidor arma la lista ordenada de hazañas pendientes y el aviso de hazaña recibe una hazaña por parámetro.
 
 </deferred>
 
