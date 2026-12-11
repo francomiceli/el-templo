@@ -16,7 +16,7 @@ export interface PendingPiece {
 
 /** Número grande de la invitación sin código: 1 sesión, en singular (D-20). */
 function inviteHeroWithoutCode(hero: PieceContent['hero']): PieceContent['hero'] {
-  return { ...hero, value: String(NO_CODE_TRIAL_SESSIONS), unit: 'sesión\ngratis\nde prueba' }
+  return { ...hero, value: String(NO_CODE_TRIAL_SESSIONS), unit: 'sesión gratis\nde prueba' }
 }
 
 /**

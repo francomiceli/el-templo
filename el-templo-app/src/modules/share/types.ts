@@ -1,3 +1,5 @@
+import type { ExerciseLine } from './year-types'
+
 /**
  * Contrato de una pieza para compartir (fase 223, plan 08).
  *
@@ -32,6 +34,12 @@ export interface PieceContent {
   kicker: string
   hero: { value: string; unit: string }
   routes: PieceRoute[]
+  /**
+   * Las líneas «+ de N» de la pieza de semana o de mes, las mismas del resumen del año: el
+   * servidor ya las manda y `routes` ya no llega. Queda opcional hasta que se borre `routes`, en
+   * el mismo cambio que actualiza todos los datos de prueba.
+   */
+  exercises?: ExerciseLine[]
   messageLead: string
 }
 

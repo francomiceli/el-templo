@@ -1,4 +1,5 @@
 import { EXERCISE_LABELS, EXERCISE_PREFIX } from './year-copy'
+import type { PieceSpec } from './types'
 import type { ExerciseFamily, ExerciseLine } from './year-types'
 
 // Fase 225.1 (plan 04): las palabras de las piezas de semana, mes e invitación. Igual que en las
@@ -133,4 +134,19 @@ export function plainCard(kicker: string, hero: { value: string; unit: string })
     kicker: kicker.trim().toUpperCase(),
     hero: { value: hero.value, unitLines },
   }
+}
+
+/**
+ * De la pieza del contrato a la tarjeta que entiende el layout. Semana y mes con un número de
+ * sesiones escrito en dígitos son una tarjeta de período (las celdas salen de `exercises`, que puede
+ * faltar); cualquier otro caso (invitación, logro o un valor que no es un número) va como tarjeta
+ * simple con lo que llegó, sin inventar un número.
+ */
+export function pieceCardOf(spec: PieceSpec): PieceCard {
+  const kind = spec.key.kind
+  const value = spec.content.hero.value
+  if ((kind === 'week' || kind === 'month') && /^\d+$/.test(value)) {
+    return periodCard(kind, Number(value), spec.content.exercises ?? [])
+  }
+  return plainCard(spec.content.kicker, spec.content.hero)
 }

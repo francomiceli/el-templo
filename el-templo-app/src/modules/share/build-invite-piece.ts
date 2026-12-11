@@ -34,7 +34,7 @@ export function buildInvitePiece(firstName: string | null, accesses: number): Pe
     key: { ...INVITE_PIECE_KEY },
     content: {
       kicker: 'TE INVITO A EL TEMPLO',
-      hero: { value: String(accesses), unit: `${noun}\ngratis\nde prueba` },
+      hero: { value: String(accesses), unit: `${noun} gratis\nde prueba` },
       routes: [],
       messageLead: shareMessageLead(firstName),
     },

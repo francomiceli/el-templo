@@ -10,7 +10,7 @@ import {
   plainCard,
   sessionsUnit,
 } from '../piece-copy'
-import type { PeriodCard, PlainCard } from '../piece-copy'
+import type { PeriodCard, PieceCard, PlainCard } from '../piece-copy'
 import { buildInvitePiece } from '../build-invite-piece'
 import { buildPieceSpec } from '../piece-spec'
 import type { PieceKind, PieceSpec, ShareContext } from '../types'
@@ -29,9 +29,9 @@ const FOUR: ExerciseLine[] = [
   lineOf('squats', 300),
 ]
 
-function period(card: ReturnType<typeof periodCard>): PeriodCard {
+function period(card: PieceCard): PeriodCard {
   expect(card.kind).toBe('period')
-  return card
+  return card as PeriodCard
 }
 
 describe('títulos y unidad de sesiones (D-10, D-11)', () => {
@@ -245,7 +245,7 @@ const SHARE_CONTEXT: ShareContext = {
   auraOffer: null,
 }
 
-function plain(card: ReturnType<typeof pieceCardOf>): PlainCard {
+function plain(card: PieceCard): PlainCard {
   expect(card.kind).toBe('plain')
   return card as PlainCard
 }
