@@ -117,7 +117,7 @@ Todas son de Franco (2026-12-11) salvo las marcadas como de Claude.
 
 - Antigüedad: menos de 3 meses 269; 3 a 5 meses 165; 6 a 11 meses 197; 1 año 164; 2 años 72; 3 años 48; 4 años 5.
 - Sesiones (días distintos en `completed_sessions`): 0 → 7; 1 a 9 → 189; 10 a 24 → 175; 25 a 49 → 225; 50 a 74 → 161; 75 a 99 → 93; 100 a 149 → 68; 150 a 199 → 2. Con los escalones de D-05, 549 alumnos tienen alguno el día del estreno.
-- Actividades especiales por alumno: sin medir todavía (medir en el research).
+- Actividades especiales (medido el 2026-12-11): las asistencias a actividades con `is_special` existen desde el 2026-07-18, no desde mayo (167 filas). Por alumno: 33 con 1, 16 con 2 a 4, 6 con 5 a 9, 4 con 10 a 16. Total 59 alumnos (48 con membresía vigente). Nadie llega a 25. La aclaración «desde mayo de 2026» vale solo para sesiones.
 
 ### Reusable Assets
 
@@ -171,5 +171,21 @@ Todas son de Franco (2026-12-11) salvo las marcadas como de Claude.
 - El podio cuenta junto semana y mes en un solo número («x4» = 3 semanas + 1 mes). Si los quiere separados, son dos medallitas: verlo en el sketch.
 - La medallita de sesiones sin ganar (menos de 25) se muestra en gris sin número de escalón, con «te faltan N».
 - El aviso por un podio nuevo convive con el push del lunes del Olimpo.
+
+### Sumados al planificar (2026-12-11), salen de `226-RESEARCH.md` y van como preguntas al UAT
+
+Se planifica con la opción recomendada en cada uno. Ninguno es decisión de Franco todavía.
+
+- Podio sin mínimo de alumnos ni de Aura: si en una sede solo tres alumnos sumaron Aura esa semana, los tres ganan la moneda. Así la moneda coincide con lo que se ve en el Olimpo.
+- Quien se ocultó de la comunidad o no tiene plan en vigor no figura en el Olimpo y por lo tanto no gana podio.
+- La medallita de sesiones cuenta días distintos con sesión (D-05). Mi Templo muestra las sesiones registradas, que pueden ser unas pocas más.
+- Las visitas de Wellhub a una actividad especial cuentan para «La Aventurera».
+- La pieza de la hazaña no lleva foto propia: el alumno elige entre los tres relieves.
+- En la barra de quien no subió foto, «Subí tu foto y sumá Aura» queda como línea propia entre el nombre y las monedas.
+- El aviso de podio sale solo por el último período cerrado (última semana o último mes). Los anteriores se ven y se comparten en «Mis hazañas».
+- Monedas en bronce (escalones bajos) y cobre (altos), sin oro. Se confirma en teléfono.
+- El primer podio que se guarda es el del período que está en curso el día del estreno (se guarda cuando cierra). Los períodos ya cerrados antes del estreno no se guardan (D-08). Esto corrige la recomendación del research, que arrancaba recién con el primer período que empieza después del estreno.
+- Si el servidor está caído durante un período entero, ese podio se pierde. Se acepta.
+- Con el Aura apagada en el gimnasio, la moneda del podio no se muestra.
 
 </assumptions>
