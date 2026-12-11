@@ -76,6 +76,8 @@ Todas son de Franco (2026-12-11) salvo las marcadas como de Claude.
 - **D-23:** dirección de arte **A · Monedas** (`.planning/sketches/059-mis-hazanas/`): monedas acuñadas tipo dracma, con el número en una contramarca oscura sobre el canto; la no ganada es una moneda gris sin acuñar.
 - **D-24:** nombres de las medallitas: **«La Histórica»** (antigüedad), **«La Tenaz»** (sesiones), **«La Aventurera»** (actividades especiales) y **«La Olímpica»** (podio).
 
+- **D-25:** la moneda de «La Histórica» NO lleva el búho del sketch: lleva un símbolo de tiempo (reloj de arena o similar).
+
 ### Claude's Discretion
 
 - Color de las monedas: el dorado está reservado al Aura; por defecto bronce y cobre, con el oro solo si no compite con la ficha de Aura.

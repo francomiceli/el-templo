@@ -79,3 +79,4 @@ Sin abrir el navegador, las capturas están en `capturas/`:
 - **Nombres de las cuatro medallitas:** «La Histórica» (antigüedad), «La Tenaz» (sesiones), «La Aventurera» (actividades especiales) y «La Olímpica» (podio). Los tres primeros los dictó Franco en reemplazo de «La Antigua», «La Constante» y «La Festiva»; para sesiones dijo «tenaz o tenacidad» y queda «La Tenaz» por seguir la forma de las otras.
 - Las capturas de `capturas/` son anteriores al cambio de nombres: muestran los nombres viejos de la A.
 - Quedan abiertos para el planificador (sin decidir por Franco): el dorado de las monedas frente al dorado del Aura (propuesta: bronce y cobre, el oro reservado al Aura), que la pieza de un podio puntual no muestre el total «x4», y que la cuarta hazaña queda bajo el pliegue en «Mis hazañas».
+- **«La Histórica» sin búho (Franco, 2026-12-11):** en lugar de la lechuza, la moneda de antigüedad lleva algo de tiempo: un reloj (de arena o similar).
