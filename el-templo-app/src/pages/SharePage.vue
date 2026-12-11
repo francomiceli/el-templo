@@ -63,6 +63,7 @@
       <div class="share__tray">
         <div class="share__chips">
           <button
+            v-if="allowsPhoto"
             class="share__chip"
             type="button"
             :disabled="photoState.picking.value || sharing"
@@ -74,7 +75,7 @@
             {{ photoState.photo.value ? SHARE_COPY.changePhoto : SHARE_COPY.addPhoto }}
           </button>
           <button
-            v-if="photoState.photo.value"
+            v-if="allowsPhoto && photoState.photo.value"
             class="share__chip"
             type="button"
             :disabled="photoState.picking.value || sharing"
@@ -126,7 +127,11 @@
         </div>
 
         <!-- Nativo: la cámara o la galería, sin menús flotantes (quedarían detrás de esta pantalla). -->
-        <div v-if="pickerOpen && photoState.isNative" class="share__chips" role="group">
+        <div
+          v-if="allowsPhoto && pickerOpen && photoState.isNative"
+          class="share__chips"
+          role="group"
+        >
           <button class="share__chip" type="button" @click="pickPhoto('camera')">
             <q-icon name="photo_camera" size="16px" />
             {{ SHARE_COPY.fromCamera }}
@@ -137,7 +142,7 @@
           </button>
         </div>
         <input
-          v-if="!photoState.isNative"
+          v-if="allowsPhoto && !photoState.isNative"
           ref="fileInput"
           class="share__file"
           type="file"
@@ -265,6 +270,9 @@ let turn = 0
 let disposed = false
 let openedSent = false
 
+// Fase 226: la hazaña no lleva foto, la moneda es la protagonista (decisión del planificador, a
+// confirmar en el UAT). Sin foto no hay chips de foto ni selector: quedan el relieve y el código.
+const allowsPhoto = computed(() => piece?.key.kind !== 'achievement')
 const hint = computed(() => tagHint(context.value?.instagramHandle ?? null))
 const offer = computed(() => context.value?.auraOffer ?? null)
 const showPickup = computed(() => auraGot.value || ((offer.value ?? 0) > 0 && !auraTapped.value))
