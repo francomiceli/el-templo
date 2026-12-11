@@ -15,13 +15,24 @@ export interface CoverRect {
   sh: number
 }
 
-/** Carga una imagen. Rechaza con un error claro si no se puede decodificar (foto corrupta). */
-export function loadImage(src: string): Promise<HTMLImageElement> {
+/**
+ * Carga una imagen. Rechaza con un error claro si no se puede decodificar (foto corrupta). Con
+ * `size` el elemento lleva ancho y alto explícitos antes de recibir la dirección: WebKit los pide
+ * para dibujar un SVG en el lienzo.
+ */
+export function loadImage(
+  src: string,
+  size?: { width: number; height: number },
+): Promise<HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve(img)
     img.onerror = () => reject(new Error(`No se pudo cargar la imagen: ${src.slice(0, 64)}`))
     img.crossOrigin = 'anonymous'
+    if (size) {
+      img.width = size.width
+      img.height = size.height
+    }
     img.src = src
   })
 }

@@ -1,17 +1,21 @@
 /**
- * Dibujo de las piezas de semana, mes e invitación (fase 225.1, plan 05).
+ * Dibujo de las piezas de semana, mes, invitación y hazaña (fase 225.1, plan 05; hazaña, fase 226).
  *
  * `composePieceCard` pinta en un canvas de 1080 x 1920 exactamente lo que ubica `layoutPieceCard`
  * (planes 04 y 04b) y devuelve un JPEG. Sin foto dibuja el relieve elegido sobre crema, con la
  * misma función que las tarjetas del año; con foto, la foto entera, el velo y el fundido que pide
  * el layout.
  *
+ * La hazaña (fase 226) suma elementos `svg`: el halo, la moneda y el fondo de la contramarca se
+ * cargan como imagen `data:` (la misma fuente de moneda que la pantalla) y se dibujan en su caja;
+ * si alguno no carga la pieza se rechaza entera, nunca sale con una moneda a medias.
+ *
  * Qué NO hace: no decide ninguna medida ni color (dibuja lo que el layout devuelve), no registra
  * la foto ni el contenido de la pieza, y no importa red, stores ni servicios: la foto entra por
  * parámetro y solo puede salir dentro del JPEG.
  *
- * Igual que el año (`composeYearCard`): rechaza si no cargan el relieve o el logo (una pieza sin
- * ellos no es la que se diseñó) y también si la foto elegida no se puede leer. La pantalla muestra
+ * Igual que el año (`composeYearCard`): rechaza si no cargan el relieve, el logo o las monedas (una
+ * pieza sin ellos no es la que se diseñó) y también si la foto elegida no se puede leer. La pantalla muestra
  * el error y deja reintentar. Ningún mensaje lleva direcciones ni datos de la foto.
  */
 import {
@@ -23,6 +27,7 @@ import {
   toImageSrc,
 } from 'src/utils/canvas-compose'
 import { createLogger } from 'src/utils/logger'
+import { coinDataUrl } from './achievement-coin'
 import { makeMeasure } from './canvas-text'
 import {
   CARD_JPEG_QUALITY,
@@ -41,6 +46,7 @@ import type {
   PiecePhotoElement,
   PieceRelief,
   PieceSurface,
+  PieceSvgElement,
   PieceTextElement,
 } from './piece-card-layout'
 import type { PieceCard } from './piece-copy'
@@ -156,8 +162,27 @@ async function drawPieceLogo(
 }
 
 /**
+ * Un dibujo SVG del layout (halo, moneda, contramarca) como imagen `data:` en su caja. Error propio:
+ * ni el SVG ni su dirección viajan en el mensaje.
+ */
+async function drawPieceSvg(
+  ctx: CanvasRenderingContext2D,
+  el: PieceSvgElement,
+  res: CardResources,
+): Promise<void> {
+  let img: HTMLImageElement
+  try {
+    img = await loadImage(coinDataUrl(el.svg), { width: el.width, height: el.height })
+  } catch {
+    throw new Error('No se pudo cargar la moneda')
+  }
+  res.images.push(img)
+  ctx.drawImage(img, el.x, el.y, el.width, el.height)
+}
+
+/**
  * Arma la imagen de una pieza: JPEG de 1080 x 1920. Rechaza (y registra sin datos del alumno) si no
- * cargan el relieve o el logo, si la foto no se puede leer, si no hay canvas 2D o si el navegador no
+ * cargan el relieve, el logo o la moneda, si la foto no se puede leer, si no hay canvas 2D o si el navegador no
  * puede exportar el JPEG.
  */
 export async function composePieceCard(
@@ -195,6 +220,9 @@ export async function composePieceCard(
           break
         case 'logo':
           await drawPieceLogo(ctx, el, res)
+          break
+        case 'svg':
+          await drawPieceSvg(ctx, el, res)
           break
         case 'rule':
         case 'band':
