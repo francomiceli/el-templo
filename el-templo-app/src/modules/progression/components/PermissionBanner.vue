@@ -3,7 +3,7 @@
     <div class="permission-banner__content">
       <q-icon name="notifications_off" size="20px" color="white" class="permission-banner__icon" />
       <span class="permission-banner__text">
-        Activa las notificaciones para no perderte tu resumen semanal
+        Activá las notificaciones para no perderte tus recordatorios
       </span>
     </div>
     <q-btn

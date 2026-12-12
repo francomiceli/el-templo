@@ -166,7 +166,7 @@ export const SYSTEM_TEMPLATE_TRIGGER_DESCRIPTIONS: Readonly<Record<string, strin
   morning_energy:
     'Automático: 8:00, socios SIN reserva anticipada para hoy que no registraron su energía.',
   post_session_soreness: 'Automático: después de registrar una sesión.',
-  weekly_summary: 'Automático: resumen semanal de entrenamiento.',
+  weekly_summary: 'Ya no se envía: el resumen de la semana ahora está en la app (Ágora).',
   program_enrollment: 'Automático: se activó un programa para el socio.',
   program_week_unlock: 'Automático: se desbloqueó una nueva semana del programa.',
   program_renewal_warning: 'Automático: el programa del socio está por vencer.',

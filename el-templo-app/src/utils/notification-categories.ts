@@ -16,7 +16,7 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategoryOption[] = [
   {
     key: 'entrenamiento',
     label: 'Entrenamiento',
-    description: 'Recordatorios de check-in, resumen semanal',
+    description: 'Recordatorios de check-in y de tus sesiones',
   },
   {
     key: 'programas',

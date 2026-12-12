@@ -29,6 +29,14 @@ describe('interruptores de notificaciones (#30)', () => {
     expect(keys).toEqual(['entrenamiento', 'programas', 'planes', 'anuncios'])
   })
 
+  it('ninguna descripción promete un resumen semanal que ya no llega (227, D-03)', () => {
+    for (const c of NOTIFICATION_CATEGORIES) {
+      expect(c.description.toLowerCase()).not.toContain('resumen semanal')
+    }
+    const entrenamiento = NOTIFICATION_CATEGORIES.find((c) => c.key === 'entrenamiento')
+    expect(entrenamiento?.description).toBe('Recordatorios de check-in y de tus sesiones')
+  })
+
   it('todos arrancan encendidos', () => {
     const prefs = defaultPreferences()
     expect(Object.keys(prefs).sort()).toEqual(NOTIFICATION_CATEGORIES.map((c) => c.key).sort())
