@@ -15,6 +15,8 @@
 //   (10) Otro gimnasio no ve el aviso del primero (ni su estreno).
 //   (11) Estreno ayer, la 100.ª sesión hoy y la hazaña ya COMPARTIDA desde «Mis hazañas»: no avisa.
 //   (12) Sin `?pieces=1` (app vieja) nunca llega el aviso de hazaña.
+//   (13) Fase 227 (D-16): un podio cuyo período terminó ANTES del estreno no avisa; con el estreno
+//        el último día del período sí (los dos lados del borde).
 //
 // Todo con `tenantValues` / `tenantWhere`. Ningún id de `users` fijo: los alumnos salen de
 // `createTestMember`. Las fechas se calculan desde «hoy» en la zona de la sede del fixture
@@ -302,6 +304,15 @@ describe("Fase 226: aviso de hazaña nueva", () => {
     return olimpoPeriodWindow(kind, sedeTz, new Date(), "pasada").start;
   }
 
+  /**
+   * Último día del último período cerrado de cada tipo.
+   * Fase 227 (D-16): un podio es nuevo si su período termina el día del estreno o después;
+   * estrenar el último día del período sembrado prueba lo mismo cualquier día de la semana.
+   */
+  function lastClosedEnd(kind: "week" | "month"): string {
+    return olimpoPeriodWindow(kind, sedeTz, new Date(), "pasada").end;
+  }
+
   /** Lo que ofrece la cola: `kind` y `ref` de la pieza, o null si no hay pieza. */
   function offered(body: PromptBody): { kind: string; ref: number } | null {
     const piece = body.prompt?.piece;
@@ -390,7 +401,9 @@ describe("Fase 226: aviso de hazaña nueva", () => {
 
   it("(6) con un podio nuevo y sesiones nuevas ofrece el podio; presentado, en la apertura siguiente sale el de sesiones", async () => {
     const a = await adult();
-    await setLaunch(addDays(today(), -1));
+    // Fase 227 (D-16): estreno el domingo pasado: la 100.ª (hoy) es posterior y el podio termina
+    // ese día, así que los dos son nuevos y sale primero el podio.
+    await setLaunch(lastClosedEnd("week"));
     await seedSessions(a.id, hundredthToday());
     const weekStart = lastClosed("week");
     await seedPodium(a.id, "week", weekStart, 1);
@@ -450,7 +463,9 @@ describe("Fase 226: aviso de hazaña nueva", () => {
 
   it("(9) con el resumen del año pendiente sale primero el año; presentado, sale la hazaña", async () => {
     const a = await adult({ yearPending: true });
-    await setLaunch(addDays(today(), -1));
+    // Fase 227 (D-16): las 10 sesiones son de febrero (anteriores) y el podio termina el día del
+    // estreno, así que el podio es nuevo.
+    await setLaunch(lastClosedEnd("week"));
     // 10 sesiones de 2026 (el piso del resumen del año), todas antes del estreno.
     await seedSessions(a.id, trainingDates(10, YEAR_FIRST_DATE));
     // Una hazaña nueva: el podio del último lunes cerrado.
@@ -534,5 +549,29 @@ describe("Fase 226: aviso de hazaña nueva", () => {
     expect(offered(con.body)?.ref).toBe(SESSIONS_100);
     expect(sin.status).toBe(200);
     expect(sin.body.prompt).toBeNull();
+  });
+
+  // ─── (13) un podio anterior al estreno no avisa (D-16) ─────────────────────
+
+  it("(13) un podio que terminó antes del estreno no avisa; con el estreno el último día del período sí (D-16)", async () => {
+    const a = await adult();
+    const weekStart = lastClosed("week");
+    await seedPodium(a.id, "week", weekStart, 1);
+    const podiumRef = podiumRefOf("week", weekStart);
+    expect(podiumRef).not.toBeNull();
+
+    // Estreno hoy: el período terminó antes (como mucho ayer), lo ganado antes de abrir no avisa.
+    await setLaunch(today());
+    const before = await getPrompt(a.token);
+    expect(before.status).toBe(200);
+    expect(before.body.prompt).toBeNull();
+
+    // Estreno el último día del período: borde inclusivo, el podio avisa.
+    await setLaunch(lastClosedEnd("week"));
+    const sameDay = await getPrompt(a.token);
+    expect(offered(sameDay.body)).toEqual({
+      kind: "achievement",
+      ref: podiumRef,
+    });
   });
 });

@@ -13,6 +13,8 @@
 //   (8)  Estreno (D-10, D-21): sin fecha nada es nuevo; la sesión 100 después del estreno es nueva;
 //        lo ganado antes no; el DÍA del estreno cuenta como ya ganado (sesiones, especiales y
 //        antigüedad, con el `<=` inclusivo).
+//   (8g) Fase 227 (D-16): el podio de un período que terminó ANTES del estreno no es nuevo; con el
+//        estreno el último día del período sí (los dos lados del borde).
 //   (9)  `shared` sale de `share_pieces` del propio alumno.
 //   (10) Menor: ve sus monedas completas, sin shareRef ni isNew y con `canShare: false`.
 //   (11) Quien no es alumno recibe exactamente `{ eligible: false }`.
@@ -357,6 +359,15 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
     return olimpoPeriodWindow(kind, sedeTz, new Date(), "pasada").start;
   }
 
+  /**
+   * Último día del último período cerrado de cada tipo.
+   * Fase 227 (D-16): un podio es nuevo si su período termina el día del estreno o después;
+   * estrenar el último día del período sembrado prueba lo mismo cualquier día de la semana.
+   */
+  function lastClosedEnd(kind: "week" | "month"): string {
+    return olimpoPeriodWindow(kind, sedeTz, new Date(), "pasada").end;
+  }
+
   // ─── (1) un alumno antiguo ve lo ganado desde el primer día ────────────────
 
   it("(1) un adulto con 110 días con sesión, 3 asistencias especiales y 25 meses ve sus tres medallitas y el podio en 0", async () => {
@@ -600,11 +611,13 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
       expect(medals.podium.recent[0]?.isNew).toBe(false);
     });
 
-    it("(8b) con estreno ayer, la sesión 100 de hoy es nueva y el podio del último período cerrado también", async () => {
+    it("(8b) con estreno el último día del período cerrado, la sesión 100 de hoy es nueva y el podio también", async () => {
       const a = await adult();
       await seedHundredthToday(a.id);
       await seedPodium(a.id, "week", lastClosed("week"), 1);
-      await setLaunch(addDays(today(), -1));
+      // Fase 227 (D-16): el estreno es el domingo pasado (anterior a hoy, así la 100 es nueva) y
+      // el período del podio termina ese mismo día (así el podio es nuevo).
+      await setLaunch(lastClosedEnd("week"));
 
       const medals = medalsOf(await fetchBody(a.token));
 
@@ -675,6 +688,27 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
       const sameDay = medalsOf(await fetchBody(a.token));
       expect(sameDay.tenure).toMatchObject({ months: 24, step: 24 });
       expect(sameDay.tenure.isNew).toBe(false);
+    });
+
+    it("(8g) el podio de un período que terminó ANTES del estreno no es nuevo (D-16)", async () => {
+      const a = await adult();
+      await seedPodium(a.id, "week", lastClosed("week"), 1);
+
+      // El estreno es el día siguiente al fin del período: lo ganado antes de abrir no avisa.
+      await setLaunch(addDays(lastClosedEnd("week"), 1));
+      const before = medalsOf(await fetchBody(a.token));
+      expect(before.podium.recent[0]).toMatchObject({
+        start: lastClosed("week"),
+        isNew: false,
+      });
+
+      // El estreno es el último día del período: borde inclusivo, el podio es nuevo.
+      await setLaunch(lastClosedEnd("week"));
+      const sameDay = medalsOf(await fetchBody(a.token));
+      expect(sameDay.podium.recent[0]).toMatchObject({
+        start: lastClosed("week"),
+        isNew: true,
+      });
     });
   });
 
