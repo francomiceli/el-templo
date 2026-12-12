@@ -13,7 +13,13 @@ import {
   type TenantContext,
 } from "../../src/modules/shared/tenant";
 import { addDays, todayInTz } from "../../src/modules/shared/date-utils";
-import { registerPieceKind } from "../../src/modules/share/piece-kinds";
+import { replacePieceKindForTests } from "../../src/modules/share/piece-kinds";
+import {
+  lastClosedMonthRef,
+  lastClosedWeekRef,
+  monthWindowOf,
+  weekWindowOf,
+} from "../../src/modules/share/period-rules";
 import { SHARE_REFERENCE } from "../../src/modules/share/rules";
 import { TENANT_TEMPLO } from "../fixtures/second-tenant";
 import { seedApprovedSession } from "../helpers";
@@ -172,13 +178,14 @@ export function thisMondayRef(): number {
 }
 
 /**
- * Registra el tipo `week` con un validador que acepta SOLO el lunes de esta semana. Los tipos de
- * verdad los registran las fases 225 a 227: en la 223 solo hay `invite`. Quien lo use tiene que
- * llamar a `unregister` en un `afterEach` para no filtrarlo a otros archivos del mismo worker.
+ * Reemplaza el tipo `week` por un validador que acepta SOLO el lunes de esta semana. Los tipos
+ * reales existen desde la 227 (`registerPieceKind` lanza «ya registrado»): el reemplazo dura hasta
+ * que se llama a `unregister`, que deja el registro real. Quien lo use tiene que llamarla en un
+ * `afterEach` para no filtrarlo a otros archivos del mismo worker.
  */
 export function registerFakeWeek(): { ref: number; unregister: () => void } {
   const ref = thisMondayRef();
-  const unregister = registerPieceKind({
+  const unregister = replacePieceKindForTests({
     kind: "week",
     ledgerDescription: "Compartiste tu semana",
     validateRef: async (_db, _ctx, _userId, candidate) => candidate === ref,
@@ -187,21 +194,102 @@ export function registerFakeWeek(): { ref: number; unregister: () => void } {
 }
 
 /**
- * Registra el tipo `month` con un validador que acepta el mes de hoy SOLO para `ownerId`: sirve
- * para probar que una referencia que es real pero de OTRO alumno no registra nada ni acredita.
+ * Reemplaza el tipo `month` por un validador que acepta el mes de hoy SOLO para `ownerId`: sirve
+ * para probar que una referencia que es real pero de OTRO alumno no registra nada ni acredita. El
+ * reemplazo dura hasta `unregister` (los tipos reales existen desde la 227).
  */
 export function registerFakeMonthOwnedBy(ownerId: number): {
   ref: number;
   unregister: () => void;
 } {
   const ref = Number(localToday().slice(0, 7).replace("-", ""));
-  const unregister = registerPieceKind({
+  const unregister = replacePieceKindForTests({
     kind: "month",
     ledgerDescription: "Compartiste tu mes",
     validateRef: async (_db, _ctx, userId, candidate) =>
       userId === ownerId && candidate === ref,
   });
   return { ref, unregister };
+}
+
+// ─── Fase 227, plan 05: semana y mes reales ─────────────────────────────────────
+
+/** Las fechas de una ventana, de la primera a la última (bordes incluidos). */
+function daysOfWindow(
+  window: { firstDay: string; lastDay: string } | null,
+): string[] {
+  if (window === null) throw new Error("Ventana de fechas inválida");
+  const days: string[] = [];
+  for (
+    let day = window.firstDay;
+    day <= window.lastDay;
+    day = addDays(day, 1)
+  ) {
+    days.push(day);
+  }
+  return days;
+}
+
+/** Los siete días (lunes a domingo) de la última semana cerrada según la fecha de hoy en la sede. */
+export function lastClosedWeekDays(): string[] {
+  return daysOfWindow(weekWindowOf(lastClosedWeekRef(localToday())));
+}
+
+/** Todos los días del último mes cerrado según la fecha de hoy en la sede. */
+export function lastClosedMonthDays(): string[] {
+  return daysOfWindow(monthWindowOf(lastClosedMonthRef(localToday())));
+}
+
+/**
+ * Lunes, martes y miércoles de la semana EN CURSO: el lunes es el de la última semana cerrada más
+ * siete días. Pueden ser fechas futuras, a propósito: así nunca caen en la semana cerrada, sea
+ * cual sea el día de hoy.
+ */
+export function currentWeekDays(): string[] {
+  const monday = addDays(lastClosedWeekDays()[0], 7);
+  return [monday, addDays(monday, 1), addDays(monday, 2)];
+}
+
+let sessionDaySeq = 0;
+
+/**
+ * Una sesión completada (`completed_sessions`) por fecha, en la sede del alumno. Las sesiones de
+ * un mismo día se cuentan una sola vez: para el servidor una sesión es un día distinto.
+ */
+export async function seedCompletedSessionDays(
+  app: FastifyInstance,
+  ctx: TenantContext,
+  input: { userId: number; dates: readonly string[] },
+): Promise<void> {
+  if (input.dates.length === 0) return;
+  const [user] = await app.db
+    .select({ branchId: schema.users.branchId })
+    .from(schema.users)
+    .where(
+      and(tenantWhere(schema.users, ctx), eq(schema.users.id, input.userId)),
+    )
+    .limit(1);
+  if (user?.branchId === undefined || user.branchId === null) {
+    throw new Error("El alumno sembrado no tiene sede");
+  }
+  const branchId = user.branchId;
+  await app.db.insert(schema.completedSessions).values(
+    input.dates.map((date) => {
+      sessionDaySeq += 1;
+      const at = new Date(`${date}T15:00:00Z`);
+      return tenantValues(ctx, {
+        userId: input.userId,
+        branchId,
+        dayId: `periodo-${sessionDaySeq}`,
+        sessionLevel: "sigma" as const,
+        date,
+        startedAt: at,
+        completedAt: at,
+        blocksCompleted: ["NUCLEUS"],
+        goalPlanType: "presencial",
+      });
+    }),
+  );
 }
 
 // ─── Fase 225, plan 16: resumen del año con porcentaje y ejercicios ─────────────
