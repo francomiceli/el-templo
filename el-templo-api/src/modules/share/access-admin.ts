@@ -94,11 +94,11 @@ async function activeBranchZones(
         eq(branches.isVirtual, false),
       ),
     );
-  const zones: string[] = [];
+  const timezones: string[] = [];
   for (const row of rows) {
-    if (row.timezone) zones.push(row.timezone);
+    if (row.timezone) timezones.push(row.timezone);
   }
-  return zones;
+  return timezones;
 }
 
 export async function updateShareAccess(
@@ -130,9 +130,9 @@ export async function updateShareAccess(
   // inocuo, y reintentar vuelve a escribir hoy porque `before.open` sigue en false. Se elige
   // el orden y no una transacción porque ambas funciones reciben `db`, no un `tx`.
   if (input.open === true && !before.open) {
-    const zones = await activeBranchZones(db, ctx);
+    const timezones = await activeBranchZones(db, ctx);
     const launchDate = launchDateOf(
-      zones.map((tz) => todayInTz(tz, now)),
+      timezones.map((tz) => todayInTz(tz, now)),
       todayInTz(DEFAULT_TENANT_TIMEZONE, now),
     );
     await setAchievementsLaunchDate(db, ctx, launchDate);
