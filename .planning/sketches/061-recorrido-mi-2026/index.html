@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 061 · El recorrido de «Mi 2026»</title>
+<style>
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(../060-entrada-mi-2026/assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(../060-entrada-mi-2026/assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 900; src: url(../060-entrada-mi-2026/assets/fonts/montserrat-latin-900-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(../060-entrada-mi-2026/assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(../060-entrada-mi-2026/assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(../060-entrada-mi-2026/assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --cream: #f2ede5; --ink: #3d3732; --terra: #96593a; --deep: #2c2318; --gold: #d4b46a; --gold-ink: #6a5217; --relief: url('../../../el-templo-app/public/bars-open.webp'); --logo: url('../../../el-templo-app/public/logo.webp'); }
+  body { background: #e9e2d6; color: var(--ink); font-family: 'Geologica', system-ui, sans-serif; padding: 18px 18px 40px; }
+  h1 { font: 800 19px 'Montserrat', sans-serif; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 10px 0 18px; font-size: 13px; }
+  .tools span { color: #6b6459; }
+  .tools button { font: 600 13px 'Montserrat', sans-serif; padding: 7px 13px; border-radius: 999px; border: 1px solid #cfc4b3; background: #f7f2ea; color: var(--ink); cursor: pointer; }
+  .tools button.on { background: var(--ink); color: #f7f2ea; border-color: var(--ink); }
+  .stage { display: flex; gap: 30px; flex-wrap: wrap; align-items: flex-start; }
+  .dir { width: 390px; }
+  .dir > h2 { font: 800 16px 'Montserrat', sans-serif; text-align: center; }
+  .dir .sub { font-size: 12.5px; color: #6b6459; text-align: center; margin: 3px 0 10px; min-height: 36px; line-height: 1.4; }
+  body[data-mom="ver"] .s-comp, body[data-mom="compartir"] .s-ver { display: none !important; }
+
+  .phone { width: 390px; height: 844px; border-radius: 34px; overflow: hidden; position: relative; box-shadow: 0 0 0 9px #17130f, 0 18px 40px rgba(44,35,24,.3); margin: 9px 0; }
+  .x { position: absolute; z-index: 5; left: 14px; top: 28px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 500 22px 'Geologica'; }
+  .chip { background: linear-gradient(#fffdf8, #f6efdc); color: var(--gold-ink); font: 800 12px 'Montserrat', sans-serif; padding: 3px 9px; border-radius: 999px; box-shadow: 0 0 0 1.5px var(--gold); white-space: nowrap; }
+  .kick { font: 800 11px 'Montserrat', sans-serif; letter-spacing: .2em; color: var(--terra); }
+  .num { font: 900 150px/.86 'Montserrat', sans-serif; letter-spacing: -.02em; color: var(--ink); }
+  .facts { display: flex; gap: 34px; }
+  .facts b { display: block; font: 900 30px/1 'Montserrat', sans-serif; }
+  .facts small { display: block; font-size: 13px; font-weight: 500; margin-top: 4px; color: #4d463f; }
+
+  /* hoja de compartir del sistema (dibujada neutra: es del teléfono, no de la app) */
+  .dim { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.38); }
+  .sheet { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; height: 318px; background: #f4f2ee; color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px; box-shadow: 0 -8px 30px rgba(0,0,0,.35); }
+  .sheet::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: #c9c4ba; margin: 0 auto 14px; }
+  .sheet .what { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #dedad2; }
+  .sheet .what i { width: 34px; height: 60px; border-radius: 5px; background: var(--relief) 30% 10% / 130px auto, var(--cream); box-shadow: 0 1px 4px rgba(0,0,0,.3); position: relative; overflow: hidden; }
+  .sheet .what i::after { content: ''; position: absolute; inset: 72% 0 0 0; background: var(--ink); }
+  .sheet .what b { font: 700 14px 'Montserrat'; display: block; } .sheet .what small { font-size: 12px; color: #6b6459; }
+  .sheet .apps { display: flex; justify-content: space-between; padding: 18px 2px 0; }
+  .sheet .apps div { width: 66px; text-align: center; font-size: 11.5px; color: #4d463f; }
+  .sheet .apps div::before { content: ''; display: block; width: 56px; height: 56px; border-radius: 15px; margin: 0 auto 7px; background: linear-gradient(145deg, #d9d4ca, #bdb7ab); }
+  .sheet .rows { margin-top: 16px; border-radius: 12px; background: #fff; font-size: 14px; }
+  .sheet .rows p { padding: 12px 14px; } .sheet .rows p + p { border-top: 1px solid #eee9e0; }
+
+  /* ── A · A sangre: la tarjeta ES la pantalla ───────────────────── */
+  .pA { background: var(--cream); }
+  .pA .stone { position: absolute; inset: 0 0 auto 0; height: 400px; background: var(--relief) 22% 8% / 720px auto no-repeat; }
+  .pA .stone::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(44,35,24,.35) 0%, transparent 22%, transparent 55%, var(--cream) 100%); }
+  .pA .bars { position: absolute; z-index: 4; left: 14px; right: 14px; top: 14px; display: flex; gap: 5px; }
+  .pA .bars i { flex: 1; height: 3.5px; border-radius: 2px; background: rgba(255,255,255,.45); } .pA .bars i.on { background: #fff; }
+  .pA .x { color: #fff; }
+  .pA .body { position: absolute; left: 26px; right: 26px; top: 352px; }
+  .pA .logo { width: 150px; height: 34px; background: var(--logo) left center / contain no-repeat; margin-bottom: 10px; filter: brightness(.25) sepia(.3); }
+  .pA h3 { font: 800 27px 'Montserrat', sans-serif; margin: 5px 0 12px; }
+  .pA .unit { font: 800 15px 'Montserrat'; letter-spacing: .2em; color: var(--terra); margin: 12px 0 16px; padding-bottom: 16px; border-bottom: 2px solid #c9a888; }
+  .pA .foot { position: absolute; left: 20px; right: 20px; bottom: 26px; text-align: center; }
+  .pA .go { height: 56px; border-radius: 999px; background: var(--ink); color: #f6efe4; font: 800 17px 'Montserrat'; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 20px rgba(44,35,24,.3); }
+  .pA .code { font-size: 12.5px; color: #6b6459; margin-top: 10px; } .pA .code u { color: var(--terra); font-weight: 600; text-underline-offset: 3px; }
+
+  /* ── B · La mesa: la tarjeta es un objeto; al compartir se achica y sale ── */
+  .pB { background: radial-gradient(120% 70% at 50% 30%, #8f5234 0%, #5a3220 55%, #2c2318 100%); color: #fbf3e6; }
+  .pB .x { color: #fbf3e6; }
+  .pB .top { position: absolute; left: 0; right: 0; top: 34px; text-align: center; font: 800 15px 'Montserrat'; }
+  .pB .top small { display: block; font: 500 12.5px 'Geologica'; color: #f6dfc6; margin-top: 3px; }
+  .card { position: absolute; width: 318px; height: 565px; left: 36px; top: 96px; border-radius: 18px; overflow: hidden; background: var(--cream); color: var(--ink); box-shadow: 0 22px 44px rgba(0,0,0,.5); transform-origin: 50% 0; }
+  .card .st { height: 190px; background: var(--relief) 22% 8% / 560px auto no-repeat; } .card .st::after { content: ''; display: block; height: 100%; background: linear-gradient(180deg, transparent 50%, var(--cream) 100%); }
+  .card .in { padding: 0 22px; margin-top: -26px; position: relative; }
+  .card .logo { width: 110px; height: 25px; background: var(--logo) left center / contain no-repeat; filter: brightness(.25) sepia(.3); margin-bottom: 7px; }
+  .card .kick { font-size: 8.5px; } .card h3 { font: 800 20px 'Montserrat'; margin: 3px 0 6px; }
+  .card .num { font-size: 104px; } .card .unit { font: 800 11px 'Montserrat'; letter-spacing: .2em; color: var(--terra); margin: 8px 0 10px; padding-bottom: 10px; border-bottom: 1.5px solid #c9a888; }
+  .card .facts b { font-size: 21px; } .card .facts small { font-size: 10px; } .card .facts { gap: 26px; }
+  .card .band { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: var(--ink); color: #f6efe4; padding: 14px 22px; }
+  .card .band small { font: 800 7.5px 'Montserrat'; letter-spacing: .18em; color: #d9a57f; display: block; } .card .band b { font: 900 21px 'Montserrat'; }
+  .pB .peek { position: absolute; top: 124px; width: 290px; height: 510px; border-radius: 16px; background: #d8cfc0; opacity: .55; }
+  .pB .peek.l { left: -272px; } .pB .peek.r { right: -272px; }
+  .pB .dots { position: absolute; left: 0; right: 0; top: 684px; display: flex; justify-content: center; gap: 7px; }
+  .pB .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(251,243,230,.35); } .pB .dots i.on { background: #fbf3e6; width: 20px; border-radius: 4px; } .pB .dots i.ok { background: var(--gold); }
+  .pB .foot { position: absolute; left: 20px; right: 20px; bottom: 26px; text-align: center; }
+  .pB .go { height: 56px; border-radius: 14px; background: #f6efe4; color: var(--ink); font: 800 17px 'Montserrat'; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .pB .code { font-size: 12.5px; color: #f6dfc6; margin-top: 10px; } .pB .code u { font-weight: 600; text-underline-offset: 3px; }
+  .pB .card.away { transform: translateY(-36px) scale(.66) rotate(-4deg); }
+
+  /* ── C · El rollo: todo el año en una página que se recorre hacia abajo ── */
+  .pC { background: #faf7f2; }
+  .pC .bar { height: 104px; padding: 50px 18px 0 60px; background: linear-gradient(135deg, #96593a, #86603f); color: #fff; font: 800 18px 'Montserrat'; display: flex; justify-content: space-between; align-items: flex-start; }
+  .pC .x { color: #fff; top: 42px; }
+  .pC .sec { position: relative; padding: 22px 22px 24px; border-bottom: 1px solid #e6dccd; }
+  .pC .sec .kick { font-size: 10.5px; }
+  .pC .sec .num { font-size: 96px; margin: 26px 0 2px; } .pC .sec .num.t { font-size: 78px; }
+  .pC .sec .unit { font: 800 13px 'Montserrat'; letter-spacing: .18em; color: var(--terra); margin-bottom: 14px; }
+  .pC .sec .facts b { font-size: 24px; } .pC .sec .facts small { font-size: 12px; }
+  .pC .share { position: absolute; right: 18px; top: 22px; height: 38px; padding: 0 12px 0 14px; border-radius: 999px; background: var(--ink); color: #f6efe4; font: 800 13px 'Montserrat'; display: flex; align-items: center; gap: 8px; }
+  .pC .share.done { background: transparent; color: var(--gold-ink); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .pC .rel { position: absolute; right: 0; bottom: 0; width: 170px; height: 150px; background: var(--relief) 30% 20% / 420px auto no-repeat; opacity: .5; -webkit-mask-image: linear-gradient(135deg, transparent 35%, #000 100%); mask-image: linear-gradient(135deg, transparent 35%, #000 100%); }
+  .pC .pop { position: absolute; z-index: 9; right: 22px; top: 150px; width: 150px; height: 266px; transform: rotate(5deg); border-radius: 10px; overflow: hidden; background: var(--cream); box-shadow: 0 16px 34px rgba(0,0,0,.5); }
+  .pC .pop .st { height: 90px; background: var(--relief) 22% 8% / 270px auto no-repeat; } .pC .pop b { display: block; font: 900 50px/.9 'Montserrat'; padding: 4px 11px 0; } .pC .pop small { display: block; padding: 4px 11px; font: 800 6px 'Montserrat'; letter-spacing: .2em; color: var(--terra); }
+  .pC .pop::after { content: 'FRAN-7K2Q'; position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: var(--ink); color: #f6efe4; font: 900 11px 'Montserrat'; padding: 10px 11px; }
+</style>
+</head>
+<body data-mom="ver">
+<h1>Sketch 061 · El recorrido de «Mi 2026»: ver las tarjetas y compartir</h1>
+<div class="tools">
+  <span>Momento</span>
+  <button data-mom="ver" class="on">Viendo la tarjeta</button>
+  <button data-mom="compartir">Al tocar «Compartir»</button>
+</div>
+
+<div class="stage">
+  <section class="dir">
+    <h2>A · A sangre</h2>
+    <p class="sub">La tarjeta es la pantalla entera, como una historia. Al compartir no se mueve: el menú sube encima.</p>
+    <div class="phone pA">
+      <div class="stone"></div>
+      <div class="bars"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="x">✕</span>
+      <div class="body">
+        <div class="logo"></div>
+        <p class="kick">MI 2026 EN EL TEMPLO</p>
+        <h3>Mi entrenamiento</h3>
+        <p class="num">125</p>
+        <p class="unit">SESIONES</p>
+        <div class="facts"><div><b>45</b><small>semanas entrenando</small></div><div><b>5</b><small>en mi semana más fuerte</small></div></div>
+      </div>
+      <div class="foot">
+        <div class="go">Compartir <span class="chip">✦ +2</span></div>
+        <p class="code">Va con tu código FRAN-7K2Q · <u>Sin código</u></p>
+      </div>
+      <div class="dim s-comp"></div>
+      <div class="sheet s-comp"><div class="what"><i></i><div><b>Mi 2026 en El Templo</b><small>Imagen · con tu link de invitación</small></div></div>
+        <div class="apps"><div>WhatsApp</div><div>Instagram</div><div>Mensajes</div><div>Más</div></div>
+        <div class="rows"><p>Guardar imagen</p><p>Copiar</p></div></div>
+    </div>
+  </section>
+
+  <section class="dir">
+    <h2>B · La mesa</h2>
+    <p class="sub">La tarjeta es un objeto que se pasa de costado. Al compartir se achica, se aleja y cae en el menú: «esto es lo que mandás».</p>
+    <div class="phone pB">
+      <span class="x">✕</span>
+      <p class="top s-ver">Mi entrenamiento<small>1 de 6</small></p>
+      <span class="peek l s-ver"></span><span class="peek r s-ver"></span>
+      <div class="card" id="cardB">
+        <div class="st"></div>
+        <div class="in"><div class="logo"></div><p class="kick">MI 2026 EN EL TEMPLO</p><h3>Mi entrenamiento</h3>
+          <p class="num">125</p><p class="unit">SESIONES</p>
+          <div class="facts"><div><b>45</b><small>semanas entrenando</small></div><div><b>5</b><small>en mi semana más fuerte</small></div></div></div>
+        <div class="band"><small>USÁ EL CÓDIGO</small><b>FRAN-7K2Q</b></div>
+      </div>
+      <div class="dots s-ver"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="foot s-ver">
+        <div class="go">Compartir <span class="chip">✦ +2</span></div>
+        <p class="code">Con tu código · <u>Sin código</u></p>
+      </div>
+      <div class="sheet s-comp"><div class="what"><i></i><div><b>Mi 2026 en El Templo</b><small>Imagen · con tu link de invitación</small></div></div>
+        <div class="apps"><div>WhatsApp</div><div>Instagram</div><div>Mensajes</div><div>Más</div></div>
+        <div class="rows"><p>Guardar imagen</p><p>Copiar</p></div></div>
+    </div>
+  </section>
+
+  <section class="dir">
+    <h2>C · El rollo</h2>
+    <p class="sub">Todo el año en una página que se baja con el dedo. Cada dato tiene su «Compartir»: la tarjeta aparece recién ahí.</p>
+    <div class="phone pC">
+      <span class="x">✕</span>
+      <div class="bar"><span>Tu 2026</span><span class="chip">✦ 2 de 12</span></div>
+      <div class="sec"><span class="rel"></span>
+        <p class="kick">MI ENTRENAMIENTO</p><p class="num">125</p><p class="unit">SESIONES</p>
+        <div class="facts"><div><b>45</b><small>semanas entrenando</small></div><div><b>5</b><small>en mi semana más fuerte</small></div></div>
+        <span class="share done">Compartida ✦</span></div>
+      <div class="sec">
+        <p class="kick">MI MOMENTO</p><p class="num t">18:00</p><p class="unit">MI HORA DE ENTRENAR</p>
+        <div class="facts"><div><b>83</b><small>sesiones a las 18</small></div></div>
+        <span class="share">Compartir <span class="chip">✦ +2</span></span></div>
+      <div class="sec" style="border:0">
+        <p class="kick">MI CONSTANCIA</p><p class="num t">3%</p><p class="unit">DENTRO DEL 3% QUE MÁS ENTRENÓ EN SU SEDE</p>
+        <span class="share">Compartir <span class="chip">✦ +2</span></span></div>
+      <div class="dim s-comp"></div>
+      <div class="pop s-comp"><div class="st"></div><small>MI MOMENTO</small><b>18:00</b></div>
+      <div class="sheet s-comp"><div class="what"><i></i><div><b>Mi 2026 en El Templo</b><small>Imagen · con tu link de invitación</small></div></div>
+        <div class="apps"><div>WhatsApp</div><div>Instagram</div><div>Mensajes</div><div>Más</div></div>
+        <div class="rows"><p>Guardar imagen</p><p>Copiar</p></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+function set(value) {
+  document.body.dataset.mom = value
+  document.querySelectorAll('.tools button').forEach((b) => b.classList.toggle('on', b.dataset.mom === value))
+  document.getElementById('cardB').classList.toggle('away', value === 'compartir')
+}
+document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('click', () => set(b.dataset.mom)))
+// Vista directa: index.html#mom=compartir
+const mom = new URLSearchParams(location.hash.slice(1)).get('mom')
+if (mom === 'ver' || mom === 'compartir') set(mom)
+</script>
+</body>
+</html>
