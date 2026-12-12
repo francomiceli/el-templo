@@ -34,7 +34,10 @@ import * as schema from "../../src/db/schema";
 import { createTestApp, cleanAllTestData } from "../helpers";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
-import { STRETCH_AURA_MONTHLY_CAP } from "../../src/modules/sessions/stretch-service";
+import {
+  STRETCH_AURA_MIN_SECONDS,
+  STRETCH_AURA_MONTHLY_CAP,
+} from "../../src/modules/sessions/stretch-service";
 import { shiftDate } from "../../src/modules/shared/week-dates";
 import type {
   StretchCompleteView,
@@ -59,6 +62,17 @@ import {
 } from "./_stretch-fixtures";
 
 const MIN = 60_000;
+
+/**
+ * Duración que SÍ da AURA: un minuto por encima del umbral del servidor. Toda
+ * duración de este archivo que espera AURA sale de `STRETCH_AURA_MIN_SECONDS`
+ * (D-18 de la fase 227: el umbral pasó de 3 a 5 minutos), nunca de un número escrito.
+ */
+const CON_AURA_S = STRETCH_AURA_MIN_SECONDS + 60;
+const CON_AURA_MS = CON_AURA_S * 1000;
+/** Duración que NO da AURA aunque sea larga: un minuto por debajo del umbral. */
+const SIN_AURA_S = STRETCH_AURA_MIN_SECONDS - 60;
+const SIN_AURA_MS = SIN_AURA_S * 1000;
 
 type CompleteBody = StretchCompleteView & { error?: string };
 
@@ -324,14 +338,14 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
 
   // ─── casos ─────────────────────────────────────────────────────────────
 
-  it("(a) started y complete 4 minutos después: acredita la Aura de stretch y marca la fila", async () => {
+  it("(a) started y complete un minuto después del umbral: acredita la Aura de stretch y marca la fila", async () => {
     const { member } = await arrange();
     const { offerId } = await crearOferta(member.token);
 
     expect((await postEvent(member.token, { type: "started" })).status).toBe(
       200,
     );
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const res = await postComplete(member.token, { offerId });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -339,9 +353,9 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     expect(res.body.auraAwarded).toBe(true);
     expect(res.body.auraAmount).toBe(AURA_AMOUNTS.stretch);
     expect(res.body.alreadyCompleted).toBe(false);
-    expect(res.body.durationSeconds).toBeGreaterThanOrEqual(239);
-    expect(res.body.durationSeconds).toBeLessThanOrEqual(241);
-    expect(res.body.minutes).toBe(4);
+    expect(res.body.durationSeconds).toBeGreaterThanOrEqual(CON_AURA_S - 1);
+    expect(res.body.durationSeconds).toBeLessThanOrEqual(CON_AURA_S + 1);
+    expect(res.body.minutes).toBe(Math.round(CON_AURA_S / 60));
 
     const aura = await auraStretch(member.id);
     expect(aura).toHaveLength(1);
@@ -390,7 +404,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     expect(rachaAntes).toEqual({ current: 3, longest: 5 });
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const res = await postComplete(member.token, { offerId });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.auraAwarded).toBe(true);
@@ -420,16 +434,16 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     expect(row.auraAwarded).toBe(false);
   });
 
-  it("(d) justo en el umbral: 180 s dan AURA y 179 s no (solo cuenta el tiempo)", async () => {
+  it("(d) justo en el umbral (5 minutos): el umbral da AURA y un segundo menos no (solo cuenta el tiempo)", async () => {
     const justo = await arrange();
     const ofertaJusto = await crearOferta(justo.member.token);
     await postEvent(justo.member.token, { type: "started" });
-    avanzar(3 * MIN);
+    avanzar(STRETCH_AURA_MIN_SECONDS * 1000);
     const conAura = await postComplete(justo.member.token, {
       offerId: ofertaJusto.offerId,
     });
     expect(conAura.status, JSON.stringify(conAura.body)).toBe(200);
-    expect(conAura.body.durationSeconds).toBe(180);
+    expect(conAura.body.durationSeconds).toBe(STRETCH_AURA_MIN_SECONDS);
     expect(conAura.body.auraAwarded).toBe(true);
     expect(await auraStretch(justo.member.id)).toHaveLength(1);
 
@@ -442,12 +456,12 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     });
     const ofertaCorta = await crearOferta(corto.token);
     await postEvent(corto.token, { type: "started" });
-    avanzar(179 * 1000);
+    avanzar((STRETCH_AURA_MIN_SECONDS - 1) * 1000);
     const sinAura = await postComplete(corto.token, {
       offerId: ofertaCorta.offerId,
     });
     expect(sinAura.status, JSON.stringify(sinAura.body)).toBe(200);
-    expect(sinAura.body.durationSeconds).toBe(179);
+    expect(sinAura.body.durationSeconds).toBe(STRETCH_AURA_MIN_SECONDS - 1);
     expect(sinAura.body.auraAwarded).toBe(false);
     expect(await auraStretch(corto.id)).toHaveLength(0);
   });
@@ -457,7 +471,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const primera = await postComplete(member.token, { offerId });
     expect(primera.body.auraAwarded).toBe(true);
     const rowAntes = await offerRow(offerId);
@@ -482,7 +496,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const primera = await postComplete(member.token, { offerId });
     expect(primera.body.auraAwarded).toBe(true);
 
@@ -509,12 +523,12 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
 
   it("(f2) reintento tras un premio fallido: la oferta completada con condiciones cumplidas y aura_awarded false acredita una sola vez", async () => {
     const { member, date } = await arrange();
-    // Simula el fallo previo: completada con 4 min medidos, pero
+    // Simula el fallo previo: completada con una duración que da AURA, pero
     // el premio no llego a acreditarse (aura_awarded false, sin ledger).
     const offerId = await insertarOferta(member.id, date, {
-      startedAt: new Date(Date.now() - 4 * MIN),
+      startedAt: new Date(Date.now() - CON_AURA_MS),
       completedAt: new Date(),
-      durationSeconds: 240,
+      durationSeconds: CON_AURA_S,
       auraAwarded: false,
     });
     expect(await auraStretch(member.id)).toHaveLength(0);
@@ -537,12 +551,12 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     expect(await auraStretch(member.id)).toHaveLength(1);
   });
 
-  it("(f3) reintento sin condiciones de AURA (menos de 180 s): no acredita", async () => {
+  it("(f3) reintento sin condiciones de AURA (bajo el umbral del servidor): no acredita", async () => {
     const { member, date } = await arrange();
     const corta = await insertarOferta(member.id, date, {
-      startedAt: new Date(Date.now() - 2 * MIN),
+      startedAt: new Date(Date.now() - SIN_AURA_MS),
       completedAt: new Date(),
-      durationSeconds: 120,
+      durationSeconds: SIN_AURA_S,
       auraAwarded: false,
     });
 
@@ -562,7 +576,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const res = await postComplete(member.token, { offerId });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -594,7 +608,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const res = await postComplete(member.token, { offerId });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -699,7 +713,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     expect(despues.startedFrom).toBe("push");
   });
 
-  it("(k2) reingreso: a menos de 180 s del último ingreso no hay AURA, aunque el primer ingreso fuera hace 10 minutos", async () => {
+  it("(k2) reingreso: bajo el umbral desde el último ingreso no hay AURA, aunque el primer ingreso fuera hace 10 minutos", async () => {
     const { member } = await arrange();
     const { offerId } = await crearOferta(member.token);
 
@@ -707,13 +721,13 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     avanzar(10 * MIN);
     // Sale y vuelve a entrar: la medicion arranca de nuevo.
     await postEvent(member.token, { type: "started", from: "push" });
-    avanzar(60 * 1000);
+    avanzar(SIN_AURA_MS);
     const res = await postComplete(member.token, { offerId });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.auraAwarded).toBe(false);
-    expect(res.body.durationSeconds).toBeGreaterThanOrEqual(59);
-    expect(res.body.durationSeconds).toBeLessThanOrEqual(61);
+    expect(res.body.durationSeconds).toBeGreaterThanOrEqual(SIN_AURA_S - 1);
+    expect(res.body.durationSeconds).toBeLessThanOrEqual(SIN_AURA_S + 1);
     expect(await auraStretch(member.id)).toHaveLength(0);
 
     const row = await offerRow(offerId);
@@ -726,7 +740,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const cierre = await postComplete(member.token, { offerId });
     expect(cierre.body.auraAwarded).toBe(true);
     const antes = await offerRow(offerId);
@@ -813,7 +827,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     // El player viejo mandaba el marcado: ahora se descarta y no pesa.
     const res = await postComplete(member.token, {
       offerId,
@@ -832,7 +846,7 @@ describe("eventos y cierre del estiramiento: POST /api/sessions/stretch/{events,
     const { offerId } = await crearOferta(member.token);
 
     await postEvent(member.token, { type: "started" });
-    avanzar(4 * MIN);
+    avanzar(CON_AURA_MS);
     const res = await postComplete(member.token, { offerId });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);

@@ -59,6 +59,8 @@ export const stretchTodayResponse = {
       },
       completedAt: { type: ["string", "null"] },
       auraAwarded: { type: "boolean" },
+      auraMonthlyCap: { type: "integer" },
+      auraMonthlyCapReached: { type: "boolean" },
     },
   },
   401: errorResponseSchema,

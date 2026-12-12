@@ -19,7 +19,7 @@
  * - D-16: el grupo del experimento (`arm`) se fija al crear la fila.
  *
  * - D-08 (reabierta el 2026-11-12): completar acredita AURA (fuente
- *   `stretch`) una vez por dia local, solo por el tiempo: al menos 3 minutos
+ *   `stretch`) una vez por dia local, solo por el tiempo: al menos 5 minutos
  *   medidos por el servidor entre `started_at` (ultimo ingreso al player) y
  *   `completed_at`. No hay marcado de ejercicios.
  * - Tope mensual (Franco, 2026-12-11): como mucho `STRETCH_AURA_MONTHLY_CAP`
@@ -89,8 +89,11 @@ import type { ExerciseLevel } from "./types";
 
 type Db = MySql2Database<typeof schema>;
 
-/** D-08: segundos minimos medidos por el servidor para acreditar la AURA. */
-export const STRETCH_AURA_MIN_SECONDS = 180;
+/**
+ * D-08: segundos minimos medidos por el servidor para acreditar la AURA.
+ * D-18 de la fase 227: 300 (5 minutos), antes 180.
+ */
+export const STRETCH_AURA_MIN_SECONDS = 300;
 
 /**
  * Tope de estiramientos que suman AURA por mes calendario (Franco,
@@ -163,6 +166,10 @@ export interface StretchTodayView {
   exercises: StretchTodayExercise[];
   completedAt: string | null;
   auraAwarded: boolean;
+  /** Tope de estiramientos con AURA por mes (`STRETCH_AURA_MONTHLY_CAP`), para que la app no lo duplique. */
+  auraMonthlyCap: number;
+  /** El socio ya sumo AURA en `auraMonthlyCap` estiramientos este mes: el player no promete AURA. */
+  auraMonthlyCapReached: boolean;
 }
 
 interface BuiltRoutine {
@@ -618,7 +625,7 @@ export class StretchService {
     }
     if (!offer) return this.noneView(today.localDate);
 
-    return this.toView(ctx, offer);
+    return this.toView(ctx, userId, offer);
   }
 
   /**
@@ -953,13 +960,21 @@ export class StretchService {
       exercises: [],
       completedAt: null,
       auraAwarded: false,
+      auraMonthlyCap: STRETCH_AURA_MONTHLY_CAP,
+      auraMonthlyCapReached: false,
     };
   }
 
   private async toView(
     ctx: TenantContext,
+    userId: number,
     offer: StretchOfferRow,
   ): Promise<StretchTodayView> {
+    const usedThisMonth = await this.countStretchAuraInMonth(
+      ctx,
+      userId,
+      offer.localDate,
+    );
     const ids = offer.exercises.map((e) => e.exerciseId);
     const videoRows =
       ids.length > 0
@@ -1005,6 +1020,8 @@ export class StretchService {
       })),
       completedAt: offer.completedAt ? offer.completedAt.toISOString() : null,
       auraAwarded: offer.auraAwarded,
+      auraMonthlyCap: STRETCH_AURA_MONTHLY_CAP,
+      auraMonthlyCapReached: usedThisMonth >= STRETCH_AURA_MONTHLY_CAP,
     };
   }
 }

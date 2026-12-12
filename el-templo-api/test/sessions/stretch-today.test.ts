@@ -31,9 +31,17 @@ import type { StretchArm } from "../../src/db/schema/stretch";
 import { createTestApp, cleanAllTestData } from "../helpers";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { shiftDate } from "../../src/modules/shared/week-dates";
-import type { StretchTodayView } from "../../src/modules/sessions/stretch-service";
+import { AURA_AMOUNTS } from "../../src/modules/aura/amounts";
+import {
+  STRETCH_AURA_MONTHLY_CAP,
+  type StretchTodayView,
+} from "../../src/modules/sessions/stretch-service";
 import { stretchArm } from "../../src/modules/sessions/stretch-timing";
-import { CTX_TEMPLO, dayIdFor } from "./_free-blocks-fixtures";
+import {
+  CTX_TEMPLO,
+  createPresencialMember,
+  dayIdFor,
+} from "./_free-blocks-fixtures";
 import {
   AR_TZ,
   BRANCH_ID,
@@ -115,6 +123,50 @@ describe("oferta de estiramiento del día: GET /api/sessions/stretch/today (213-
           eq(schema.stretchOffers.userId, userId),
         ),
       );
+  }
+
+  /**
+   * Siembra AURA de estiramiento ya cobrada en las fechas locales dadas, con el
+   * `reference_id` = YYYYMMDD que escribe `awardOncePerLocalDay`.
+   */
+  async function sembrarAuraStretch(
+    userId: number,
+    localDates: string[],
+  ): Promise<void> {
+    if (localDates.length === 0) return;
+    await app.db.insert(schema.auraTransactions).values(
+      localDates.map((d) =>
+        tenantValues(CTX_TEMPLO, {
+          userId,
+          sourceType: "stretch" as const,
+          amount: AURA_AMOUNTS.stretch,
+          referenceType: "stretch_day",
+          referenceId: Number(d.replace(/-/g, "")),
+          description: "Estiramiento post-clase",
+        }),
+      ),
+    );
+  }
+
+  /** `count` días (1..28, sin `date`) del mismo mes que `date`. */
+  function diasDelMesDe(date: string, count: number): string[] {
+    const [yyyy, mm, dd] = date.split("-");
+    return Array.from({ length: 28 }, (_, i) => i + 1)
+      .filter((d) => d !== Number(dd))
+      .slice(0, count)
+      .map((d) => `${yyyy}-${mm}-${String(d).padStart(2, "0")}`);
+  }
+
+  /** `count` días (1..28) del mes anterior a `date`. */
+  function diasDelMesAnterior(date: string, count: number): string[] {
+    const [y, m] = date.split("-").map(Number);
+    const prevY = m === 1 ? y - 1 : y;
+    const prevM = m === 1 ? 12 : m - 1;
+    return Array.from(
+      { length: count },
+      (_, i) =>
+        `${prevY}-${String(prevM).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`,
+    );
   }
 
   // ─── casos ─────────────────────────────────────────────────────────────
@@ -648,6 +700,92 @@ describe("oferta de estiramiento del día: GET /api/sessions/stretch/today (213-
       const pike = body.exercises.find((e) => e.name === "PIKE STANDING");
       expect(pike?.videoUrl).toBeNull();
     });
+  });
+
+  // ─── tope mensual de AURA que informa el servidor (227-09, D-18, A7) ────
+
+  it("(u) sin estiramientos con AURA este mes: informa el tope y no lo da por alcanzado", async () => {
+    const { member } = await arrange();
+
+    const { status, body } = await getToday(member.token);
+
+    expect(status).toBe(200);
+    expect(body.status).toBe("available");
+    expect(body.auraMonthlyCap).toBe(STRETCH_AURA_MONTHLY_CAP);
+    expect(body.auraMonthlyCapReached).toBe(false);
+  });
+
+  it("(u2) con el tope del mes ya cobrado informa auraMonthlyCapReached true; con uno menos, false", async () => {
+    const { member, date } = await arrange();
+    await sembrarAuraStretch(
+      member.id,
+      diasDelMesDe(date, STRETCH_AURA_MONTHLY_CAP - 1),
+    );
+    const casiTope = await getToday(member.token);
+    expect(casiTope.body.auraMonthlyCapReached).toBe(false);
+
+    await sembrarAuraStretch(member.id, [
+      diasDelMesDe(date, STRETCH_AURA_MONTHLY_CAP)[
+        STRETCH_AURA_MONTHLY_CAP - 1
+      ],
+    ]);
+    const { status, body } = await getToday(member.token);
+
+    expect(status).toBe(200);
+    expect(body.auraMonthlyCap).toBe(STRETCH_AURA_MONTHLY_CAP);
+    expect(body.auraMonthlyCapReached).toBe(true);
+  });
+
+  it("(u3) las 10 de Aura del MES ANTERIOR no cuentan para el tope de este mes", async () => {
+    const { member, date } = await arrange();
+    await sembrarAuraStretch(
+      member.id,
+      diasDelMesAnterior(date, STRETCH_AURA_MONTHLY_CAP),
+    );
+
+    const { body } = await getToday(member.token);
+
+    expect(body.auraMonthlyCapReached).toBe(false);
+  });
+
+  it("(u4) las 10 de Aura de OTRO alumno no cuentan para este alumno", async () => {
+    const { member, date } = await arrange();
+    const otro = await createPresencialMember(app, { level: LEVEL });
+    await sembrarAuraStretch(
+      otro.id,
+      diasDelMesDe(date, STRETCH_AURA_MONTHLY_CAP),
+    );
+
+    const { body } = await getToday(member.token);
+
+    expect(body.auraMonthlyCapReached).toBe(false);
+    // Control: el otro alumno SÍ llegó al tope (la siembra es válida).
+    const suyo = await app.db
+      .select({ id: schema.auraTransactions.id })
+      .from(schema.auraTransactions)
+      .where(
+        and(
+          tenantWhere(schema.auraTransactions, CTX_TEMPLO),
+          eq(schema.auraTransactions.userId, otro.id),
+          eq(schema.auraTransactions.sourceType, "stretch"),
+        ),
+      );
+    expect(suyo).toHaveLength(STRETCH_AURA_MONTHLY_CAP);
+  });
+
+  it("(u5) sin oferta (none) devuelve el tope y auraMonthlyCapReached false, aunque haya Aura sembrada", async () => {
+    const { member, date } = await arrange({ attend: false });
+    await sembrarAuraStretch(
+      member.id,
+      diasDelMesDe(date, STRETCH_AURA_MONTHLY_CAP),
+    );
+
+    const { status, body } = await getToday(member.token);
+
+    expect(status).toBe(200);
+    expect(body.status).toBe("none");
+    expect(body.auraMonthlyCap).toBe(STRETCH_AURA_MONTHLY_CAP);
+    expect(body.auraMonthlyCapReached).toBe(false);
   });
 
   it("sin token responde 401", async () => {
