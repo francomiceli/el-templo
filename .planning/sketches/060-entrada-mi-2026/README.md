@@ -35,6 +35,17 @@ Capturas en `capturas/`: `01-nuevo.png`, `02-parcial.png`, `03-bienvenida.png`.
 - **B · El mazo** (156 px). Bloque terracota con el templo de Sunión en dos tintas, «2026» en contorno y las seis tarjetas asomando en abanico con su dato (125, 18h, 3%, 400, 319, 45). Las ya compartidas se ponen doradas.
 - **C · La inscripción** (92 px). Banda de mármol con el año tallado en números romanos (MMXXVI), una línea de texto y una flecha terracota. La más discreta y la más baja.
 
+## Ronda 2 (2026-12-12): variantes de la B
+
+Franco: «me gusta la B, tirame variantes de esa». Botón «Ronda: 2» (es la vista por defecto; `index.html#ronda=2&est=parcial`). Capturas `04` a `06-ronda2-*.png`. Las cuatro conservan la terracota, el templo en dos tintas y las tarjetas a la vista:
+
+- **B1 · El abanico** (178 px). Las tarjetas son la protagonista, abiertas a todo el ancho como una mano de cartas. Arriba, «TU 2026 EN EL TEMPLO» y «Tu año, tarjeta por tarjeta».
+- **B2 · El friso** (164 px). Seis metopas en fila sobre el escalón del templo, cada una con su dato y su nombre (SESIONES, MI HORA, MI SEDE, SQUATS, AURA, SEMANAS). La más ordenada y la que más informa.
+- **B3 · La clara** (156 px). La B de la ronda 1 en terracota de día y tinta oscura: pesa menos debajo de la card de hoy.
+- **B4 · El frontón** (184 px). Las tarjetas salen de adentro del templo, como de un sobre; el título va centrado en el frontón. La más «regalo».
+
+En las cuatro, las tarjetas ya compartidas se ponen doradas y la bienvenida (menos de 10 sesiones) muestra una sola tarjeta con sus sesiones.
+
 ## What to Look For
 
 - ¿Se nota la entrada sin sacarle el lugar a la card de hoy?

@@ -118,21 +118,93 @@
   .eC .txt span { display: block; font-size: 12.5px; color: #5a5347; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .eC .txt span em { font-style: normal; font-weight: 600; color: #7d6520; }
   .eC .arrow { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #96593a; color: #fff; display: grid; place-items: center; font: 800 17px 'Montserrat', sans-serif; box-shadow: 0 3px 8px rgba(126,69,41,.4); }
+
+  /* ══ RONDA 2: variantes de B · El mazo ══════════════════════════════ */
+  body[data-ronda="1"] .r2, body[data-ronda="2"] .r1, body[data-ronda="2"] .only-r1 { display: none; }
+  .mini { position: absolute; border-radius: 7px; background: #f2ede5; box-shadow: -2px 3px 8px rgba(0,0,0,.4); overflow: hidden; font-style: normal; }
+  .mini b { position: absolute; left: 5px; top: 6px; font: 900 16px 'Montserrat', sans-serif; letter-spacing: -.04em; color: #3d3732; }
+  .mini::before { content: ''; position: absolute; inset: 36% 0 24% 0; background: url('../../../el-templo-app/public/bars-open.webp') 30% 20% / 190px auto; opacity: .6; }
+  .mini::after { content: ''; position: absolute; inset: 78% 0 0 0; background: #3d3732; }
+  .mini.done { background: #f3e2ae; box-shadow: -2px 3px 8px rgba(0,0,0,.4), inset 0 0 0 2px #d4b46a; }
+  .mini.done b { color: #6a5217; }
+  .v { overflow: hidden; border-radius: 18px; background: #8f5234; color: #fbf3e6; box-shadow: 0 8px 20px rgba(44,35,24,.2); }
+  .v .temple { position: absolute; inset: 0; background: url('../../../el-templo-app/public/agora-olimpo.webp') 0% 58% / 150% auto no-repeat; filter: grayscale(1) contrast(1.25) brightness(1.05); mix-blend-mode: multiply; opacity: .5; }
+  .v .kick { font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: .2em; color: #f6dfc6; }
+  .v .title { font: 800 17px 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .v .chip { background: linear-gradient(#fffdf8, #f6efdc); color: #6a5217; font: 800 11.5px 'Montserrat', sans-serif; padding: 3px 8px; border-radius: 999px; box-shadow: 0 0 0 1.5px #d4b46a; white-space: nowrap; }
+  .v .small { font-size: 12.5px; font-weight: 500; color: #f6dfc6; }
+
+  /* B1 · El abanico: las tarjetas son la protagonista, abiertas a todo el ancho */
+  .v1 { height: 178px; }
+  .v1 .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(126,69,41,.95) 0%, rgba(126,69,41,.55) 60%, rgba(126,69,41,.25) 100%); }
+  .v1 .top { position: absolute; left: 16px; right: 14px; top: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .v1 .top .title { margin-top: 4px; }
+  .v1 .fan { position: absolute; left: 50%; bottom: -44px; width: 0; height: 0; }
+  .v1 .fan .mini { width: 64px; height: 108px; left: -32px; bottom: 0; transform-origin: 50% 250%; }
+  .v1 .fan .mini:nth-child(1) { transform: rotate(-30deg); } .v1 .fan .mini:nth-child(2) { transform: rotate(-18deg); }
+  .v1 .fan .mini:nth-child(3) { transform: rotate(-6deg); } .v1 .fan .mini:nth-child(4) { transform: rotate(6deg); }
+  .v1 .fan .mini:nth-child(5) { transform: rotate(18deg); } .v1 .fan .mini:nth-child(6) { transform: rotate(30deg); }
+  .v1 .fan .mini b { font-size: 19px; top: 8px; left: 7px; }
+
+  /* B2 · El friso: seis metopas en fila sobre el escalón, ordenadas como el templo */
+  .v2 { height: 164px; }
+  .v2 .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(126,69,41,.9), rgba(126,69,41,.6)); }
+  .v2 .top { position: absolute; left: 16px; right: 14px; top: 13px; display: flex; align-items: center; justify-content: space-between; }
+  .v2 .y { font: 900 24px/1 'Montserrat', sans-serif; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1.2px #f6dfc6; margin-right: 8px; vertical-align: -3px; }
+  .v2 .frieze { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; gap: 5px; padding-bottom: 6px; border-bottom: 3px solid #f0d2b4; }
+  .v2 .frieze .mini { position: relative; flex: 1; height: 78px; border-radius: 5px 5px 2px 2px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .v2 .frieze .mini b { position: static; display: block; text-align: center; margin-top: 12px; font-size: 17px; }
+  .v2 .frieze .mini small { display: block; text-align: center; font: 800 6.5px 'Montserrat', sans-serif; letter-spacing: .12em; color: #96593a; margin-top: 3px; }
+  .v2 .frieze .mini::before { inset: 62% 0 0 0; opacity: .5; }
+  .v2 .frieze .mini::after { display: none; }
+  .v2 .frieze .mini.done small { color: #7d6520; }
+
+  /* B3 · La clara: terracota de día, tinta oscura. Pesa menos debajo de la card de hoy */
+  .v3 { height: 156px; background: #d9a57f; color: #2c2318; }
+  .v3 .temple { opacity: .42; }
+  .v3 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(222,172,136,.96) 0%, rgba(214,160,122,.6) 55%, rgba(201,143,107,.15) 100%); }
+  .v3 .in { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; }
+  .v3 .y { font: 900 48px/0.9 'Montserrat', sans-serif; letter-spacing: -.05em; color: #2c2318; }
+  .v3 .title { font-size: 15px; margin-top: 4px; color: #2c2318; }
+  .v3 .small { color: #4a3424; margin-top: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .v3 .fan { position: absolute; right: 90px; bottom: -18px; width: 0; height: 0; }
+  .v3 .fan .mini { width: 60px; height: 100px; left: -30px; bottom: 0; transform-origin: 50% 150%; }
+  .v3 .fan .mini:nth-child(1) { transform: rotate(-45deg); } .v3 .fan .mini:nth-child(2) { transform: rotate(-29deg); }
+  .v3 .fan .mini:nth-child(3) { transform: rotate(-13deg); } .v3 .fan .mini:nth-child(4) { transform: rotate(3deg); }
+  .v3 .fan .mini:nth-child(5) { transform: rotate(19deg); } .v3 .fan .mini:nth-child(6) { transform: rotate(35deg); }
+
+  /* B4 · El frontón: las tarjetas salen de adentro del templo, como de un sobre */
+  .v4 { height: 184px; background: #a9633f; }
+  .v4 .temple { opacity: .3; }
+  .v4 .fan { position: absolute; left: 50%; bottom: 64px; width: 0; height: 0; z-index: 1; }
+  .v4 .fan .mini { width: 58px; height: 96px; left: -29px; bottom: 0; transform-origin: 50% 210%; }
+  .v4 .fan .mini:nth-child(1) { transform: rotate(-35deg); } .v4 .fan .mini:nth-child(2) { transform: rotate(-21deg); }
+  .v4 .fan .mini:nth-child(3) { transform: rotate(-7deg); } .v4 .fan .mini:nth-child(4) { transform: rotate(7deg); }
+  .v4 .fan .mini:nth-child(5) { transform: rotate(21deg); } .v4 .fan .mini:nth-child(6) { transform: rotate(35deg); }
+  .v4 .ped, .v4 .ped-edge { position: absolute; left: 0; right: 0; bottom: 0; clip-path: polygon(0 34px, 50% 0, 100% 34px, 100% 100%, 0 100%); }
+  .v4 .ped-edge { height: 105px; background: #f0d2b4; z-index: 2; }
+  .v4 .ped { height: 102px; background: linear-gradient(180deg, #7e4529, #6d3a21); z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 13px; gap: 5px; text-align: center; }
+  .v4 .ped .row { display: flex; align-items: center; gap: 8px; }
+  .v4.welcome .fan .mini { transform: rotate(0deg) !important; }
 </style>
 </head>
-<body data-est="nuevo" data-dir="todas">
+<body data-est="nuevo" data-dir="todas" data-ronda="2">
 <h1>Sketch 060 · La entrada a «Mi 2026 en El Templo»</h1>
+<!-- Ronda 2 (2026-12-12): Franco eligió la B y pidió variantes. -->
 <p class="intro">La entrada al resumen del año ahora va justo debajo de la card de hoy. Hoy es un renglón crema con una estrella. Tres direcciones de arte para que se note sin pelearse con la card oscura de arriba: cada una con su material, su forma y su letra. Los datos son los de la cuenta de prueba (125 sesiones, 6 tarjetas, ✦2 de Aura por tarjeta).</p>
 <div class="tools">
-  <span>Estado</span>
+  <span>Ronda</span>
+  <button data-ronda="1">1 · Tres direcciones</button>
+  <button data-ronda="2" class="on">2 · Variantes de B</button>
+  <i class="gap"></i><span>Estado</span>
   <button data-est="nuevo" class="on">Sin abrir</button>
   <button data-est="parcial">Con 2 de 6 compartidas</button>
   <button data-est="bienvenida">Menos de 10 sesiones</button>
-  <i class="gap"></i><span>Dirección</span>
-  <button data-dir="todas" class="on">Las tres</button>
-  <button data-dir="A">A · El relieve</button>
-  <button data-dir="B">B · El mazo</button>
-  <button data-dir="C">C · La inscripción</button>
+  <i class="gap only-r1"></i><span class="only-r1">Dirección</span>
+  <button data-dir="todas" class="on only-r1">Las tres</button>
+  <button class="only-r1" data-dir="A">A · El relieve</button>
+  <button class="only-r1" data-dir="B">B · El mazo</button>
+  <button class="only-r1" data-dir="C">C · La inscripción</button>
 </div>
 
 <div class="stage" id="stage"></div>
@@ -206,11 +278,51 @@ const ENTRIES = {
       <span class="arrow">›</span></span></button>`,
   },
 }
+
+// ── Ronda 2: variantes de B ──────────────────────────────────────────
+const NUMS = [['125', 'SESIONES'], ['18h', 'MI HORA'], ['3%', 'MI SEDE'], ['400', 'SQUATS'], ['319', 'AURA'], ['45', 'SEMANAS']]
+const minis = (done, labels) => NUMS.map(([n, l], i) => `<i class="mini${i < done ? ' done' : ''}"><b>${n}</b>${labels ? `<small>${l}</small>` : ''}</i>`).join('')
+const both = (cls, f) => `<span class="${cls}" data-s="nuevo">${f(0)}</span><span class="${cls}" data-s="parcial">${f(2)}</span>`
+const META_N = '6 tarjetas <span class="chip">✦ +12</span>', META_P = '2 de 6 <span class="chip">✦ 4 de 12</span>'
+const ENTRIES2 = {
+  B1: { name: 'B1 · El abanico', alto: '178 px', sub: 'Las tarjetas son la protagonista: abiertas a todo el ancho, como una mano de cartas.',
+    html: `<button class="entry v v1" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
+      <span class="top"><span><span class="kick">TU 2026 EN EL TEMPLO</span><br><span class="title">Tu año, tarjeta por tarjeta</span></span>
+        <span class="chip" data-s="nuevo">✦ +12</span><span class="chip" data-s="parcial">✦ 4 de 12</span></span>
+      ${both('fan', (d) => minis(d))}</button>
+    <button class="entry v v1" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
+      <span class="top"><span><span class="kick">TU 2026 EN EL TEMPLO</span><br><span class="title">Tu camino recién empieza</span><br><span class="small">Todavía no llegás a las 10 sesiones</span></span></span>
+      <span class="fan"><i class="mini" style="transform:rotate(4deg)"><b>7</b></i></span></button>` },
+  B2: { name: 'B2 · El friso', alto: '164 px', sub: 'Seis metopas en fila sobre el escalón del templo, cada una con su dato y su nombre. Ordenada.',
+    html: `<button class="entry v v2" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
+      <span class="top"><span class="title"><span class="y">2026</span>en El Templo</span>
+        <span class="chip" data-s="nuevo">✦ +12</span><span class="chip" data-s="parcial">✦ 4 de 12</span></span>
+      ${both('frieze', (d) => minis(d, true))}</button>
+    <button class="entry v v2" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
+      <span class="top"><span class="title"><span class="y">2026</span>recién empieza</span></span>
+      <span class="frieze"><i class="mini"><b>7</b><small>SESIONES</small></i><i class="mini" style="opacity:.25"></i><i class="mini" style="opacity:.25"></i><i class="mini" style="opacity:.25"></i><i class="mini" style="opacity:.25"></i><i class="mini" style="opacity:.25"></i></span></button>` },
+  B3: { name: 'B3 · La clara', alto: '156 px', sub: 'La misma B en terracota de día y tinta oscura: pesa menos debajo de la card de hoy.',
+    html: `<button class="entry v v3" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
+      ${both('fan', (d) => minis(d))}
+      <span class="in"><span class="y">2026</span><span class="title">Mi 2026 en El Templo</span>
+        <span class="small" data-s="nuevo">${META_N}</span><span class="small" data-s="parcial">${META_P}</span></span></button>
+    <button class="entry v v3" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
+      <span class="fan"><i class="mini" style="transform:rotate(8deg)"><b>7</b></i></span>
+      <span class="in"><span class="y">2026</span><span class="title">Tu camino recién empieza</span><span class="small">Todavía no llegás a las 10 sesiones</span></span></button>` },
+  B4: { name: 'B4 · El frontón', alto: '184 px', sub: 'Las tarjetas salen de adentro del templo, como de un sobre. La más «regalo».',
+    html: `<button class="entry v v4" data-s="nuevo parcial"><span class="temple"></span>
+      ${both('fan', (d) => minis(d))}
+      <span class="ped-edge"></span><span class="ped"><span class="title">Mi 2026 en El Templo</span>
+        <span class="row small" data-s="nuevo">${META_N}</span><span class="row small" data-s="parcial">${META_P}</span></span></button>
+    <button class="entry v v4 welcome" data-s="bienvenida"><span class="temple"></span>
+      <span class="fan"><i class="mini"><b>7</b></i></span>
+      <span class="ped-edge"></span><span class="ped"><span class="title">Tu camino recién empieza</span><span class="row small">Todavía no llegás a las 10 sesiones</span></span></button>` },
+}
 const stage = document.getElementById('stage')
 const tpl = document.getElementById('phone')
-for (const [id, e] of Object.entries(ENTRIES)) {
+for (const [id, e] of [...Object.entries(ENTRIES), ...Object.entries(ENTRIES2)]) {
   const dir = document.createElement('section')
-  dir.className = 'dir d' + id
+  dir.className = 'dir d' + id + (id in ENTRIES2 ? ' r2' : ' r1')
   dir.innerHTML = `<h2>${e.name}</h2><p class="sub">${e.sub}</p>`
   const phone = tpl.content.cloneNode(true)
   const slot = phone.querySelector('slot')
@@ -226,10 +338,10 @@ function set(key, value) {
   document.querySelectorAll(`.tools button[data-${key}]`).forEach((b) => b.classList.toggle('on', b.dataset[key] === value))
 }
 document.querySelectorAll('.tools button').forEach((b) =>
-  b.addEventListener('click', () => (b.dataset.est ? set('est', b.dataset.est) : set('dir', b.dataset.dir))),
+  b.addEventListener('click', () => { for (const k of ['ronda', 'est', 'dir']) if (b.dataset[k]) set(k, b.dataset[k]) }),
 )
 // Vista directa: index.html#est=parcial&dir=B
-new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k === 'est' || k === 'dir') set(k, v) })
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k === 'est' || k === 'dir' || k === 'ronda') set(k, v) })
 </script>
 </body>
 </html>
