@@ -26,6 +26,7 @@ function styleOf(source: string): string {
 
 const FOOTER = read('../components/SplashFooter.vue')
 const SLIDE = read('../components/PeriodNoticeSlide.vue')
+const HAZANA = read('../components/HazanaSplash.vue')
 
 const LAYOUT_MEASURES =
   /getBoundingClientRect|offsetWidth|offsetHeight|clientWidth|clientHeight|scrollWidth|ResizeObserver/
@@ -162,5 +163,49 @@ describe('PeriodNoticeSlide.vue (fuente)', () => {
     expectWarmPalette('PeriodNoticeSlide', SLIDE)
     expect(SLIDE).not.toMatch(/wrapped|ranking|promo/i)
     expect(template).not.toMatch(/\bclase/i)
+  })
+})
+
+describe('HazanaSplash.vue dentro de la tanda (fuente)', () => {
+  const template = templateOf(HAZANA)
+  const script = scriptOf(HAZANA)
+
+  it('suma bare y shared como props opcionales, sin cambiar los eventos', () => {
+    expect(script).toContain(
+      'defineProps<{ notice: AchievementNotice; bare?: boolean; shared?: boolean }>()',
+    )
+    expect(script).toMatch(/defineEmits<\{\s*share: \[\]; dismiss: \[\]\s*\}>\(\)/)
+  })
+
+  it('con bare no se dibuja la «×»', () => {
+    expect(template).toMatch(/<button\s+v-if="!bare"\s+class="hz-splash__x"/)
+  })
+
+  it('con bare el fondo propio se apaga (transparente) y sin bare conserva el degradé', () => {
+    expect(template).toContain("'hz-splash--bare': bare")
+    expect(HAZANA).toMatch(/&--bare \{[\s\S]*?background: transparent;/)
+    expect(HAZANA).toContain(
+      'background: radial-gradient(ellipse at 50% 34%, #4a3826 0, #241d17 55%, #16120e 100%);',
+    )
+  })
+
+  it('el pie es siempre el común: reenvía el Aura, el estado y los dos eventos', () => {
+    expect(template.match(/<SplashFooter/g) ?? []).toHaveLength(1)
+    expect(template).toContain(':aura="notice.aura"')
+    expect(template).toContain(':shared="shared === true"')
+    expect(template).toContain('@share="emit(\'share\')"')
+    expect(template).toContain('@dismiss="emit(\'dismiss\')"')
+  })
+
+  it('ya no dibuja su botón propio de 58 px ni la ficha de Aura por su cuenta', () => {
+    expect(HAZANA).not.toContain('hz-splash__go')
+    expect(HAZANA).not.toContain('hz-splash__cta')
+    expect(HAZANA).not.toContain('58px')
+    expect(template).not.toContain('<AuraPickup')
+    expect(template).not.toContain('<svg')
+  })
+
+  it('sigue siendo presentacional y sin medir el layout', () => {
+    expectPresentational('HazanaSplash', HAZANA)
   })
 })

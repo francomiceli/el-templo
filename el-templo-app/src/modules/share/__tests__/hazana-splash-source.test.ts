@@ -39,7 +39,9 @@ function between(script: string, from: string, to: string): string {
 
 describe('HazanaSplash.vue (fuente)', () => {
   it('recibe UNA hazaña por props y responde con eventos: share y dismiss', () => {
-    expect(HAZANA_SCRIPT).toContain('defineProps<{ notice: AchievementNotice }>()')
+    expect(HAZANA_SCRIPT).toContain(
+      'defineProps<{ notice: AchievementNotice; bare?: boolean; shared?: boolean }>()',
+    )
     expect(HAZANA_SCRIPT).toMatch(/defineEmits<\{\s*share: \[\]; dismiss: \[\]\s*\}>\(\)/)
     expect(HAZANA_TEMPLATE).toContain("emit('share')")
     expect(HAZANA_TEMPLATE.match(/emit\('dismiss'\)/g) ?? []).toHaveLength(2)
@@ -63,28 +65,29 @@ describe('HazanaSplash.vue (fuente)', () => {
 
   it('todos los textos salen del aviso y van interpolados, nunca como marcado (T-226-22)', () => {
     expect(HAZANA_TEMPLATE).not.toContain('v-html')
-    for (const field of ['kicker', 'title', 'name', 'body', 'note', 'later']) {
+    for (const field of ['kicker', 'title', 'name', 'body', 'note']) {
       expect(HAZANA_TEMPLATE).toContain(`{{ notice.${field} }}`)
     }
     expect(HAZANA_TEMPLATE).toContain('<h2 class="hz-splash__title">')
   })
 
-  it('la aclaración solo si hay (v-if) y la ficha de Aura solo si hay monto', () => {
+  it('la aclaración solo si hay (v-if) y el pie común recibe el monto de Aura (227-12)', () => {
     expect(HAZANA_TEMPLATE).toMatch(/v-if="notice\.note"/)
-    expect(HAZANA_TEMPLATE).toContain('<AuraPickup')
-    expect(HAZANA_TEMPLATE).toContain('v-if="notice.aura !== null"')
-    expect(HAZANA_TEMPLATE).toContain(':amount="notice.aura"')
-    expect(HAZANA_TEMPLATE).toContain(':got="false"')
+    expect(HAZANA_TEMPLATE).toContain('<SplashFooter')
+    expect(HAZANA_TEMPLATE).toContain(':aura="notice.aura"')
+    expect(HAZANA_TEMPLATE).toContain(':shared="shared === true"')
   })
 
-  it('la «×» tiene su etiqueta de cerrar y «Compartir» usa el texto de la fase', () => {
+  it('la «×» tiene su etiqueta de cerrar y «Compartir» sale del pie común (227-12)', () => {
     expect(HAZANA_TEMPLATE).toContain(':aria-label="SHARE_COPY.close"')
-    expect(HAZANA_TEMPLATE).toContain('{{ SHARE_COPY.splashCta }}')
+    expect(HAZANA_TEMPLATE).not.toContain('{{ SHARE_COPY.splashCta }}')
+    expect(HAZANA_TEMPLATE).toContain('<SplashFooter')
   })
 
   it('respeta las áreas seguras, no mide el layout y no usa console', () => {
     expect(HAZANA).toContain('env(safe-area-inset-top')
-    expect(HAZANA).toContain('env(safe-area-inset-bottom')
+    // 227-12: el borde de abajo lo cuida el pie común.
+    expect(read('../components/SplashFooter.vue')).toContain('env(safe-area-inset-bottom')
     expect(HAZANA).not.toMatch(
       /getBoundingClientRect|offsetHeight|offsetWidth|clientHeight|ResizeObserver/,
     )
