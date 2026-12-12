@@ -4,6 +4,8 @@ import type { SharePeriodResponse } from 'src/modules/share/period-api'
 import type { ExerciseLine } from 'src/modules/share/year-types'
 import {
   exerciseLineText,
+  splitExerciseLine,
+  EXERCISE_SEPARATOR,
   initialPeriodTab,
   periodCardView,
   periodTabs,
@@ -109,6 +111,22 @@ describe('exerciseLineText (D-13 de la 225.1)', () => {
         { family: 'plank', unit: 'reps', atLeast: 3 },
       ]),
     ).toBe('')
+  })
+})
+
+describe('splitExerciseLine', () => {
+  it('parte la línea en sus ejercicios, enteros, y vuelve a unirse igual', () => {
+    const line = exerciseLineText(LINES)
+    expect(splitExerciseLine(line)).toEqual([
+      '+ de 15 dominadas',
+      '+ de 1 min de vertical',
+      '+ de 1 min de plancha',
+      '+ de 75 squats',
+    ])
+    expect(splitExerciseLine(line).join(EXERCISE_SEPARATOR)).toBe(line)
+  })
+  it('sin ejercicios: lista vacía', () => {
+    expect(splitExerciseLine('')).toEqual([])
   })
 })
 

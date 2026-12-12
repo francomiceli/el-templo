@@ -32,16 +32,16 @@ describe('AgoraPeriodCard: contrato', () => {
   })
 
   it('interpola número, unidad, período y ejercicios; los ejercicios solo si hay', () => {
-    for (const text of [
-      '{{ view.value }}',
-      '{{ view.unit }}',
-      '{{ view.range }}',
-      '{{ view.exercises }}',
-    ]) {
+    for (const text of ['{{ view.value }}', '{{ view.unit }}', '{{ view.range }}']) {
       expect(CARD.template, text).toContain(text)
     }
     expect(CARD.template).toContain('v-if="view.exercises !== \'\'"')
     expect(CARD.template).toContain('{{ view.label }}')
+    // Cada ejercicio va entero en su elemento (sin corte adentro); el corte cae en el separador.
+    expect(CARD.template).toContain('v-for="(item, i) in exerciseItems"')
+    expect(CARD.template).toContain('<span class="apc__ex">{{ item }}</span>')
+    expect(CARD.script).toContain('splitExerciseLine(props.view.exercises)')
+    expect(styleBlock(CARD.style, '.apc__ex')).toContain('white-space: nowrap')
   })
 })
 

@@ -39,7 +39,12 @@
         <p class="apc__range">{{ view.range }}</p>
         <template v-if="view.exercises !== ''">
           <hr class="apc__rule" />
-          <p class="apc__exercises">{{ view.exercises }}</p>
+          <p class="apc__exercises">
+            <template v-for="(item, i) in exerciseItems" :key="item">
+              <template v-if="i > 0">{{ '\u00a0· ' }}</template
+              ><span class="apc__ex">{{ item }}</span>
+            </template>
+          </p>
         </template>
 
         <div class="apc__cta-wrap">
@@ -73,6 +78,7 @@ import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
 import { PIECE_RELIEFS } from 'src/modules/share/piece-card-layout'
 import type { PieceRelief } from 'src/modules/share/piece-card-layout'
 import type { PeriodKind } from 'src/modules/share/period-notice'
+import { splitExerciseLine } from '../utils/agora-period-card'
 import type { PeriodCardView } from '../utils/agora-period-card'
 
 // El relieve de la pieza, en chico: el mismo encuadre que `PIECE_RELIEFS` (medido sobre el lienzo de 1080 de ancho) y
@@ -94,6 +100,8 @@ const emit = defineEmits<{
 }>()
 
 const rootRef = ref<HTMLElement | null>(null)
+
+const exerciseItems = computed(() => splitExerciseLine(props.view.exercises))
 
 const reliefStyle = computed(() => {
   const relief = PIECE_RELIEFS[props.relief]
@@ -245,6 +253,10 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
   margin: 8px 0 0;
   border: 0;
   background: $pd-light-line;
+}
+
+.apc__ex {
+  white-space: nowrap;
 }
 
 .apc__exercises {

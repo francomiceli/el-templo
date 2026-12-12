@@ -45,7 +45,18 @@ export function exerciseLineText(lines: ExerciseLine[]): string {
         ? `${prefix} ${cell.value} ${label}`
         : `${prefix} ${cell.value} ${cell.small.toLowerCase()} de ${label}`
     })
-    .join(' · ')
+    .join(EXERCISE_SEPARATOR)
+}
+
+/** El separador entre ejercicios de la línea. Ningún ejercicio lo contiene. */
+export const EXERCISE_SEPARATOR = ' · '
+
+/**
+ * La línea de ejercicios partida en sus ejercicios, para que la tarjeta los dibuje uno por
+ * elemento (cada uno entero en un renglón; el corte cae solo entre ejercicios). "" da [].
+ */
+export function splitExerciseLine(line: string): string[] {
+  return line === '' ? [] : line.split(EXERCISE_SEPARATOR)
 }
 
 export interface PeriodCardView {
