@@ -289,4 +289,12 @@ describe("la API de tests no existe en produccion (T-227-18)", () => {
       .map((file) => file.slice(src.length + 1));
     expect(offenders).toEqual(["modules/share/splash-providers.ts"]);
   });
+
+  it("solo la cola de avisos carga period-splash.ts (fase 227, plan 08)", () => {
+    const src = join(__dirname, "../../src");
+    const offenders = sourceFiles(src)
+      .filter((file) => readFileSync(file, "utf8").includes("period-splash"))
+      .map((file) => file.slice(src.length + 1));
+    expect(offenders).toEqual(["modules/communications/prompt-service.ts"]);
+  });
 });

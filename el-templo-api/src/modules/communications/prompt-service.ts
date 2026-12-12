@@ -80,6 +80,8 @@ import {
 import "../share/year-splash";
 // Registra el proveedor del aviso de la hazaña nueva (226-08, D-21), por el mismo motivo.
 import "../share/achievement-splash";
+// Registra los proveedores del aviso de «Mi semana» y «Mi mes» (227-08, D-01, D-02), por el mismo motivo.
+import "../share/period-splash";
 import type { SplashPiece } from "../share/types";
 
 type DbInstance = MySql2Database<typeof schema>;

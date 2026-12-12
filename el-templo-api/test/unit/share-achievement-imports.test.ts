@@ -52,6 +52,8 @@ const SHARE_ENTRIES: readonly string[] = [
   "modules/share/achievement-splash.ts",
   // Fase 227 (plan 05): las piezas de semana y mes
   "modules/share/period-piece.ts",
+  // Fase 227 (plan 08): el aviso de «Mi semana» y «Mi mes»
+  "modules/share/period-splash.ts",
 ];
 
 /** Reglas de ruta (relativas a `src/`) que ningún módulo liviano puede alcanzar. */
