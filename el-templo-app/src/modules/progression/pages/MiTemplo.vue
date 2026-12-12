@@ -38,6 +38,11 @@
       />
       <InvitationCodeDialog v-model="invitationCodeOpen" />
 
+      <!-- Fase 225 (plan 10): «Mi 2026 en El Templo», siempre a mano mientras el alumno sea elegible. Se
+           muestra sola o no (la API decide). Franco, 2026-12-12: va justo debajo de la card de hoy (estaba
+           debajo de la evaluación de nivel y casi nadie iba a llegar a verla). -->
+      <Mi2026Entry />
+
       <!-- El comienzo (fase 222.1, D-01, DP-9): entre la card de hoy y el próximo encuentro. Reserva el lugar
            con esqueleto solo si la última vez hubo tarjeta. Quien no es elegible o ya la cerró no ve nada,
            ni esqueleto. "Leer" abre la sección que le toca (visor de la Guía, ficha de Tus músculos o marca). -->
@@ -121,10 +126,6 @@
         :evaluation="progressionStore.evaluation"
         @request-evaluation="handleRequestEvaluation"
       />
-
-      <!-- Fase 225 (plan 10): «Mi 2026 en El Templo», siempre a mano mientras el alumno sea elegible. Se
-           muestra sola o no (la API decide) y va debajo de la evaluación de nivel para no mover lo de arriba. -->
-      <Mi2026Entry />
 
       <!-- Mi Árbol — entry point into the skill-tree advancement view (Phase 127).
            Gated off for members until the v5.1 training-data rollout runs (featureFlags). -->

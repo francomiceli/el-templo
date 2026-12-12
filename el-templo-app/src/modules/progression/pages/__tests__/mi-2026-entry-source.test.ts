@@ -98,14 +98,16 @@ describe('MiTemplo.vue incluye la entrada (fuente)', () => {
     expect(PAGE_TEMPLATE.match(/<Mi2026Entry\s*\/>/g) ?? []).toHaveLength(1)
   })
 
-  it('va después de la evaluación de nivel y antes de Mi Árbol, sin tocar lo de arriba', () => {
+  it('va justo debajo de la card de hoy, antes del comienzo y de todo lo demás (Franco, 2026-12-12)', () => {
     const at = PAGE_TEMPLATE.indexOf('<Mi2026Entry')
-    expect(at).toBeGreaterThan(PAGE_TEMPLATE.indexOf('<GeneralContent'))
-    expect(at).toBeLessThan(PAGE_TEMPLATE.indexOf('class="mi-arbol-card"'))
     // La card de hoy sigue siendo lo primero que se ve.
     expect(PAGE_TEMPLATE.indexOf('<PermissionBanner')).toBeLessThan(
       PAGE_TEMPLATE.indexOf('<TodayCard'),
     )
     expect(PAGE_TEMPLATE.indexOf('<TodayCard')).toBeLessThan(at)
+    expect(PAGE_TEMPLATE.indexOf('<InvitationCodeDialog')).toBeLessThan(at)
+    for (const below of ['<ComienzoCard', '<EncuentroCard', '<NovedadesCard', '<CheckInPanel', '<GeneralContent']) {
+      expect(PAGE_TEMPLATE.indexOf(below)).toBeGreaterThan(at)
+    }
   })
 })
