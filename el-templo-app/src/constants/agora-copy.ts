@@ -34,6 +34,11 @@ export const AGORA_COPY = {
   me: 'Vos',
   /** Título de la sección de los próximos encuentros. */
   encuentrosTitle: 'Encuentros',
+  /** Fase 227 (UI-SPEC B): la sección «Tu resumen» de la portada, su esqueleto y el control semana/mes. */
+  resumenTitle: 'TU RESUMEN',
+  resumenLoading: 'Cargando tu resumen',
+  periodTabsAria: 'Elegí semana o mes',
+  periodShare: 'Compartir',
   /** Nombre accesible de la fila deslizable. */
   upcomingListAria: 'Próximos encuentros', // [BORRADOR]
   /** Esqueleto de la fila, para el lector de pantalla. */

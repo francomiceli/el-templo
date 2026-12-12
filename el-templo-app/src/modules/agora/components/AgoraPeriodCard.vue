@@ -1,0 +1,292 @@
+<!-- Fase 227 (plan 16; D-09, D-10, D-11; UI-SPEC B): la tarjeta «Tu resumen» de Ágora. Presentacional: la pestaña
+     elegida, lo que dibuja (`view`) y el relieve llegan por props, y todo lo que pasa sale por eventos (`select`,
+     `share`). No pide nada, no mira rutas ni guarda estado. Los tamaños son solo CSS: no se mide el layout. -->
+<template>
+  <div ref="rootRef" class="apc">
+    <div class="apc__body">
+      <div class="apc__strip">
+        <div class="apc__relief" :style="reliefStyle" aria-hidden="true"></div>
+        <span class="apc__label">{{ view.label }}</span>
+        <div
+          v-if="tabs.length === 2"
+          class="apc__tabs"
+          role="radiogroup"
+          :aria-label="AGORA_COPY.periodTabsAria"
+        >
+          <button
+            v-for="kind in tabs"
+            :id="`apc-tab-${kind}`"
+            :key="kind"
+            type="button"
+            role="radio"
+            class="apc__tab"
+            :class="{ 'apc__tab--on': kind === selected }"
+            :aria-checked="kind === selected"
+            :tabindex="kind === selected ? 0 : -1"
+            @click="emit('select', kind)"
+            @keydown="onKeydown($event, kind)"
+          >
+            {{ TAB_LABELS[kind] }}
+          </button>
+        </div>
+      </div>
+
+      <div class="apc__content">
+        <div class="apc__hero">
+          <span class="apc__value">{{ view.value }}</span>
+          <span class="apc__unit">{{ view.unit }}</span>
+        </div>
+        <p class="apc__range">{{ view.range }}</p>
+        <template v-if="view.exercises !== ''">
+          <hr class="apc__rule" />
+          <p class="apc__exercises">{{ view.exercises }}</p>
+        </template>
+
+        <div class="apc__cta-wrap">
+          <button
+            type="button"
+            class="apc__cta"
+            :class="{ 'apc__cta--shared': view.shared }"
+            data-testid="agora-period-share"
+            @click="emit('share')"
+          >
+            <q-icon name="ios_share" size="20px" aria-hidden="true" />
+            {{ AGORA_COPY.periodShare }}
+          </button>
+          <AuraPickup
+            v-if="view.aura !== null && !view.shared"
+            class="apc__pickup"
+            :amount="view.aura"
+            :got="false"
+          />
+        </div>
+        <p v-if="view.shared && view.sharedNote" class="apc__note">{{ view.sharedNote }}</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { AGORA_COPY } from 'src/constants/agora-copy'
+import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+import { PIECE_RELIEFS } from 'src/modules/share/piece-card-layout'
+import type { PieceRelief } from 'src/modules/share/piece-card-layout'
+import type { PeriodKind } from 'src/modules/share/period-notice'
+import type { PeriodCardView } from '../utils/agora-period-card'
+
+// El relieve de la pieza, en chico: el mismo encuadre que `PIECE_RELIEFS` (medido sobre el lienzo de 1080 de ancho) y
+// el tratamiento de la cabecera del resumen del año. Es un fondo CSS: no se compone ninguna imagen.
+const PIECE_CANVAS_WIDTH = 1080
+
+const TAB_LABELS: Record<PeriodKind, string> = { week: 'SEMANA', month: 'MES' }
+
+const props = defineProps<{
+  tabs: PeriodKind[]
+  selected: PeriodKind
+  view: PeriodCardView
+  relief: PieceRelief
+}>()
+
+const emit = defineEmits<{
+  select: [kind: PeriodKind]
+  share: []
+}>()
+
+const rootRef = ref<HTMLElement | null>(null)
+
+const reliefStyle = computed(() => {
+  const relief = PIECE_RELIEFS[props.relief]
+  return {
+    backgroundImage: `url('${relief.src}')`,
+    backgroundSize: `${(relief.width / PIECE_CANVAS_WIDTH) * 100}% auto`,
+    backgroundPosition: `${relief.posX * 100}% ${relief.posY * 100}%`,
+  }
+})
+
+function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  const index = props.tabs.indexOf(current)
+  if (index < 0) return
+  const step = event.key === 'ArrowRight' ? 1 : -1
+  const next = props.tabs[(index + step + props.tabs.length) % props.tabs.length]
+  event.preventDefault()
+  emit('select', next)
+  void nextTick(() => rootRef.value?.querySelector<HTMLElement>(`[id="apc-tab-${next}"]`)?.focus())
+}
+</script>
+
+<style scoped lang="scss">
+@import 'src/css/quasar.variables.scss';
+@import 'src/css/premium-card';
+
+.apc {
+  @include pd-frame-light;
+}
+
+.apc__body {
+  overflow: hidden;
+  border-radius: 16px;
+  background: $pd-light-surface;
+}
+
+// Franja de relieve de 64 px: la imagen funde al crema hacia abajo; el rótulo y el control van encima, sin filtro.
+.apc__strip {
+  position: relative;
+  height: 64px;
+}
+
+.apc__relief {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  filter: grayscale(0.6) sepia(0.28) brightness(1.06) contrast(0.96);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  pointer-events: none;
+}
+
+.apc__label {
+  position: absolute;
+  left: 16px;
+  bottom: 4px;
+  font-family: 'Geologica', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  color: $pd-terra-ink;
+}
+
+.apc__tabs {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(251, 248, 243, 0.88);
+}
+
+.apc__tab {
+  position: relative;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: $pd-ink-2;
+  font-family: 'Geologica', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  // Área tocable de 44 px sin hacer más alta la pastilla.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -2px;
+    left: -2px;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  &--on {
+    background: $pd-terra-ink;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $pd-terra-ink;
+    outline-offset: 2px;
+  }
+}
+
+.apc__content {
+  padding: 0 16px 16px;
+}
+
+.apc__hero {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.apc__value {
+  font-family: 'Geologica', sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 44px;
+  color: $pd-ink;
+}
+
+.apc__unit {
+  font-family: 'Geologica', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  color: $pd-terra-ink;
+}
+
+.apc__range {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $pd-ink-2;
+}
+
+.apc__rule {
+  height: 1px;
+  margin: 8px 0 0;
+  border: 0;
+  background: $pd-light-line;
+}
+
+.apc__exercises {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $pd-ink-2;
+}
+
+.apc__cta-wrap {
+  position: relative;
+  margin-top: 16px;
+}
+
+.apc__cta {
+  @include pd-cta(44px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  &--shared {
+    @include pd-cta-secondary-light;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $pd-terra-ink;
+    outline-offset: 2px;
+  }
+}
+
+.apc__pickup {
+  position: absolute;
+  top: -13px;
+  right: 14px;
+}
+
+.apc__note {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: $pd-ink-2;
+}
+</style>
