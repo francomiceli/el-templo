@@ -563,7 +563,8 @@ import {
 // 2026-12-10: 656 -> 657 por el resumen del año del alumno (fase 225, plan 02): GET /api/members/share/year, tenant-scoped (assertTenant + tenantWhere en share/year-summary.ts).
 // 2026-12-11: 657 -> 658 por las hazañas del alumno (fase 226, plan 06): GET /api/members/share/achievements, tenant-scoped (assertTenant + tenantWhere en share/achievement-summary.ts).
 // 2026-12-11: 658 -> 660 por el grupo de prueba de compartir (fase 227, plan 03): GET y PUT /api/admin/share/access, tenant-scoped (assertTenant + tenantWhere en share/access.ts y share/access-admin.ts).
-const ENTRADAS_BASELINE = 660;
+// 2026-12-11: 660 -> 661 por la tarjeta de la semana y el mes de Ágora (fase 227, plan 06): GET /api/members/share/period, tenant-scoped (assertTenant + tenantWhere en share/period-summary.ts).
+const ENTRADAS_BASELINE = 661;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -706,7 +707,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 660 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 661 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

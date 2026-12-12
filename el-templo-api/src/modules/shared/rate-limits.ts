@@ -101,6 +101,8 @@ export const RATE_LIMITS = {
    * tope por IP. La app lo pide una vez al abrir la entrada.
    */
   shareYear: { max: 60, timeWindow: "1 minute" },
+  /** Fase 227: la tarjeta de Ágora, una lectura por apertura. */
+  sharePeriod: { max: 60, timeWindow: "1 minute" },
   /**
    * Fase 226: las hazañas del alumno se leen de siete tablas por pedido. La app las pide al abrir
    * Mi Templo y «Mis hazañas».

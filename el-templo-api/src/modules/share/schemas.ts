@@ -124,6 +124,47 @@ export const getShareYearSchema = {
 } as const;
 
 /**
+ * Un período de la tarjeta de Ágora (fase 227, D-09): los seis campos son requeridos y el objeto
+ * es cerrado. Todo campo que devuelva `loadSharePeriodView` tiene que declararse acá o Fastify lo
+ * descarta en silencio.
+ */
+export const sharePeriodItemSchema = {
+  type: ["object", "null"],
+  required: ["ref", "start", "end", "sessions", "exercises", "shared"],
+  additionalProperties: false,
+  properties: {
+    ref: { type: "integer" },
+    start: { type: "string" },
+    end: { type: "string" },
+    sessions: { type: "integer" },
+    exercises: { type: "array", maxItems: 4, items: EXERCISE_LINE_SCHEMA },
+    shared: { type: "boolean" },
+  },
+} as const;
+
+/**
+ * Respuesta de `GET /period`: `{ eligible: false }` o `{ eligible: true, today, auraPerShare,
+ * week, month }` con `week` y `month` `null` cuando no llegan al mínimo (D-04, D-11).
+ */
+export const sharePeriodResponseSchema = {
+  type: "object",
+  required: ["eligible"],
+  additionalProperties: false,
+  properties: {
+    eligible: { type: "boolean" },
+    today: { type: "string" },
+    auraPerShare: { type: ["integer", "null"] },
+    week: sharePeriodItemSchema,
+    month: sharePeriodItemSchema,
+  },
+} as const;
+
+/** `GET /period`: sin parámetros, el alumno y el gimnasio salen del token. */
+export const getSharePeriodSchema = {
+  response: { 200: sharePeriodResponseSchema },
+} as const;
+
+/**
  * Una medallita de escalones (antigüedad, sesiones, especiales). Solo hechos: nada de textos ni de
  * quién es el alumno. `months` va en la antigüedad y `count` en sesiones y especiales.
  */

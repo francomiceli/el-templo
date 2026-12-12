@@ -40,6 +40,8 @@ const LIGHT_ENTRIES: readonly string[] = [
   "modules/share/period-rules.ts",
   "modules/share/period-summary.ts",
   "modules/share/period-piece-state.ts",
+  // Fase 227 (plan 06): la vista de la última semana y el último mes para Ágora
+  "modules/share/period-view.ts",
 ];
 
 /** Los módulos de hazañas del módulo `share` (los llenan los planes 07 y 08). */

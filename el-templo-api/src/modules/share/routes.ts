@@ -3,6 +3,7 @@
 // Registradas bajo `/api/members/share`:
 //   GET  /context   lo que la app necesita para armar una pieza
 //   GET  /year      los hechos del resumen del año (fase 225)
+//   GET  /period   la última semana y el último mes cerrados para Ágora (fase 227)
 //   GET  /achievements  las cuatro medallitas de «Mis hazañas» (fase 226)
 //   POST /events    se presentó, se abrió, tocó Compartir, a qué app fue
 //
@@ -17,6 +18,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { attachCountryScope } from "../shared/country-scope";
 import { BadRequestError } from "../shared/errors";
 import { handleServiceError } from "../shared/error-handler";
+import { isModuleEnabled } from "../shared/module-flags";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
@@ -26,11 +28,13 @@ import { isShareEnabledFor, readShareAccess } from "./access";
 import {
   getShareAchievementsSchema,
   getShareContextSchema,
+  getSharePeriodSchema,
   getShareYearSchema,
   postShareEventSchema,
   type ShareContextQuery,
   type ShareEventBody,
 } from "./schemas";
+import { loadSharePeriodView } from "./period-view";
 import {
   getShareContext,
   recordShareEvent,
@@ -111,6 +115,50 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
         return { eligible: true, ...facts };
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "share.member.year");
+      }
+    },
+  );
+
+  // GET /period — la última semana cerrada y el último mes cerrado para la tarjeta de Ágora
+  // (D-09). El mes sigue viniendo todo el mes siguiente aunque el aviso ya no salte (D-10); un
+  // período por debajo del mínimo viene `null` (D-04, D-11) y uno ya compartido sigue viniendo
+  // con `shared: true`. Quien no es un alumno adulto, o no es de la prueba mientras dura (D-13),
+  // recibe `{ eligible: false }` sin ningún dato. Un error leyendo el acceso propaga (500), como
+  // en `/year`: nunca se toma como abierto. Ningún parámetro: el alumno sale de `request.user`.
+  fastify.get(
+    "/period",
+    {
+      schema: getSharePeriodSchema,
+      config: { rateLimit: RATE_LIMITS.sharePeriod },
+    },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "share.member.period");
+        const requester = {
+          userId: request.user.userId,
+          role: request.user.role,
+        };
+        const viewer = await resolveSharingViewer(
+          fastify.db,
+          ctx,
+          requester,
+          "week",
+        );
+        if (viewer === null) return { eligible: false };
+        const gamification = await isModuleEnabled(
+          ctx.tenantId,
+          "templo-gamification",
+          fastify.db,
+        );
+        const view = await loadSharePeriodView(
+          fastify.db,
+          ctx,
+          requester.userId,
+          gamification,
+        );
+        return { eligible: true, ...view };
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "share.member.period");
       }
     },
   );

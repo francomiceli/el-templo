@@ -1306,6 +1306,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // share/year-summary.ts.
   "GET /api/members/share/year": { categoria: "tenant-scoped" },
 
+  // Fase 227 (D-09): la última semana y el último mes cerrados. assertTenant + tenantWhere en
+  // share/period-summary.ts.
+  "GET /api/members/share/period": { categoria: "tenant-scoped" },
+
   // Fase 226 (plan 06): las hazañas del alumno. assertTenant + tenantWhere en
   // share/achievement-summary.ts.
   "GET /api/members/share/achievements": { categoria: "tenant-scoped" },
