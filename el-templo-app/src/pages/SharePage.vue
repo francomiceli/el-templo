@@ -260,7 +260,7 @@ const sharing = ref(false)
 const notice = ref<Notice | null>(null)
 const pickerOpen = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
-/** El Aura de la pieza se consume con el primer toque de "Compartir" (D-31). */
+/** El Aura de la pieza se consume con el primer compartido de verdad (reemplaza D-31, 2026-12-12). */
 const auraTapped = ref(false)
 const auraGot = ref(false)
 
@@ -427,7 +427,7 @@ function periodClosedNotice(rejected: boolean): Notice | null {
   return null
 }
 
-/** Lo que el alumno ve después de un toque de Compartir (con imagen o solo el link). */
+/** Lo que el alumno ve después de compartir de verdad (con imagen o solo el link). */
 function applyShareResult(auraAwarded: number): void {
   auraTapped.value = true
   // Fase 227 (D-08): la tanda de avisos muestra «ya compartido» al volver.
@@ -449,7 +449,8 @@ async function onShare(): Promise<void> {
   try {
     const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text })
     if (disposed) return
-    applyShareResult(auraAwarded)
+    // Cerrar el menú sin elegir nada, la descarga o el fallo no cuentan como compartido.
+    if (outcome.kind === 'shared') applyShareResult(auraAwarded)
     notice.value = periodClosedNotice(rejected)
     if (outcome.kind === 'downloaded') {
       // Último respaldo: el menú no se pudo abrir. El link no se pierde: queda copiado.
@@ -486,7 +487,8 @@ async function onShareLink(): Promise<void> {
   try {
     const { outcome, auraAwarded, rejected } = await runShareLink({ key: piece.key, text })
     if (disposed) return
-    applyShareResult(auraAwarded)
+    // Cerrar el menú sin elegir nada, la descarga o el fallo no cuentan como compartido.
+    if (outcome.kind === 'shared') applyShareResult(auraAwarded)
     notice.value = periodClosedNotice(rejected)
     if (outcome.kind === 'failed') {
       const copied = await copyWithFallback(text)

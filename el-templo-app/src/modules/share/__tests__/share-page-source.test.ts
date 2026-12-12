@@ -250,6 +250,12 @@ describe('SharePage.vue: anota lo compartido para la tanda (fase 227, D-08)', ()
     expect(body).toContain('pieceStore.markShared(')
     expect(body).toMatch(/if \(piece\)|piece !== null|piece\s*&&/)
   })
+
+  it('solo un menú que terminó en compartido marca la pieza y el Aura (cancelar no cuenta)', () => {
+    const calls = SCRIPT.match(/^.*applyShareResult\(auraAwarded\).*$/gm) ?? []
+    expect(calls).toHaveLength(2)
+    for (const line of calls) expect(line).toContain("outcome.kind === 'shared'")
+  })
 })
 
 describe('SharePage.vue: la semana o el mes ya cerraron (fase 227, A11)', () => {

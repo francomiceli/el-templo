@@ -1,13 +1,12 @@
 import axios from 'axios'
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
-import type { ShareEventResult } from './share-api'
 import { sendImage, sendTextOnly } from './send-image'
 import type { SendOutcome } from './send-image'
 import type { PieceKey } from './types'
 
 // Fase 223 (plan 12): el gesto del botón "Compartir" en una sola función con sus dependencias
-// inyectables: registra el evento, abre el menú del teléfono y reporta el compartido. La pantalla
+// inyectables: abre el menú del teléfono y, solo si el alumno compartió, registra el evento. La pantalla
 // solo decide qué mostrar con el resultado.
 
 const log = createLogger('share-flow')
@@ -39,25 +38,28 @@ const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage 
 
 /**
  * El gesto en sí, con el envío como función: orden exacto:
- *  1. arranca el evento `shared` SIN esperarlo: el menú tiene que abrirse dentro del gesto del
- *     alumno (en la web, esperar la red hace perder el permiso del gesto);
- *  2. abre el menú del teléfono;
- *  3. espera el evento para devolver el Aura acreditada;
- *  4. si el alumno eligió una app y el teléfono dijo cuál, la reporta (opcional, D-30).
+ *  1. abre el menú del teléfono (lo primero, dentro del gesto del alumno: en la web, esperar la red
+ *     antes hace perder el permiso del gesto);
+ *  2. SOLO si el menú terminó en compartido, manda el evento `shared` y espera el Aura acreditada;
+ *  3. si el alumno eligió una app y el teléfono dijo cuál, la reporta (opcional, D-30), después de
+ *     `shared` para que el servidor ya tenga la pieza como compartida.
  *
- * D-31: el Aura se acredita al tocar "Compartir", una vez por pieza. Se acepta que el alumno toque
- * y después cancele el menú. Nunca lanza: un evento que falla jamás frena al alumno.
+ * Reemplaza D-31 (Franco, 2026-12-12, al probar en local: «me tomó como si lo hubiese compartido
+ * cuando en realidad no sucedió»): cerrar el menú sin elegir nada (`canceled`), la descarga de
+ * respaldo (`downloaded`) y el fallo (`failed`) NO cuentan: ni Aura ni «ya compartido». El menú del
+ * sistema sí avisa la cancelación (iOS/Android: "Share canceled"; web: `AbortError`), a diferencia de
+ * los botones por canal de D-25. Nunca lanza: un evento que falla jamás frena al alumno.
  */
 async function runGesture(
   key: PieceKey,
   postEvent: RunShareDeps['postEvent'],
   open: () => Promise<SendOutcome>,
 ): Promise<RunShareResult> {
+  const outcome = await open()
+  if (outcome.kind !== 'shared') return { outcome, auraAwarded: 0, rejected: false }
+
   // `shared` nunca lanza ni frena al alumno: solo informa si el servidor lo rechazó con un 400.
-  const sharedEvent: Promise<ShareEventResult & { rejected: boolean }> = postEvent(
-    key,
-    'shared',
-  ).then(
+  const { auraAwarded, rejected } = await postEvent(key, 'shared').then(
     (result) => ({ ...result, rejected: false }),
     (err: unknown) => {
       log.warn('No se pudo registrar el compartido', {
@@ -67,10 +69,7 @@ async function runGesture(
     },
   )
 
-  const outcome = await open()
-  const { auraAwarded, rejected } = await sharedEvent
-
-  if (outcome.kind === 'shared' && outcome.target) {
+  if (outcome.target) {
     postEvent(key, 'shared_result', outcome.target).catch((err: unknown) => {
       log.warn('No se pudo registrar la app elegida', {
         message: err instanceof Error ? err.message : String(err),

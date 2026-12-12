@@ -6,9 +6,10 @@ import type { SendOutcome } from '../send-image'
 import type { ShareEventResult } from '../share-api'
 import type { PieceKey } from '../types'
 
-// Fase 223, plan 12 (D-31, T-223-53): el gesto del botón Compartir. Lo que fija: el evento `shared`
-// arranca antes de abrir el menú y sin esperarlo, el Aura que acredita el servidor llega al
-// resultado, y ningún evento que falle frena al alumno.
+// Fase 223, plan 12 (T-223-53): el gesto del botón Compartir. Lo que fija: el menú se abre primero
+// (dentro del gesto), el evento `shared` sale SOLO si el menú terminó en compartido (reemplaza D-31,
+// 2026-12-12: cancelar no cuenta), el Aura que acredita el servidor llega al resultado, y ningún
+// evento que falle frena al alumno.
 
 vi.mock('src/boot/axios', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 
@@ -46,28 +47,21 @@ function makeDeps(opts: {
 }
 
 describe('runShare', () => {
-  it('manda "shared" y abre el menú sin esperar a que el evento vuelva', async () => {
+  it('abre el menú primero y, con compartido, recién ahí manda "shared" y espera su Aura', async () => {
     const event = deferred<ShareEventResult>()
-    const { deps, postEvent, send } = makeDeps({
-      outcome: { kind: 'canceled' },
-      shared: event.promise,
-    })
+    const outcome: SendOutcome = { kind: 'shared', target: null, withImage: true }
+    const { deps, postEvent, send } = makeDeps({ outcome, shared: event.promise })
     const run = runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
     await Promise.resolve()
     await Promise.resolve()
-    // El evento todavía no volvió y el menú ya se abrió.
-    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
     expect(send).toHaveBeenCalledTimes(1)
     expect(send).toHaveBeenCalledWith(BLOB, TEXT)
+    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
     event.resolve({ auraAwarded: 2 })
-    await expect(run).resolves.toEqual({
-      outcome: { kind: 'canceled' },
-      auraAwarded: 2,
-      rejected: false,
-    })
+    await expect(run).resolves.toEqual({ outcome, auraAwarded: 2, rejected: false })
   })
 
-  it('el evento sale antes que el envío', async () => {
+  it('el envío sale antes que el evento (el menú no espera a la red)', async () => {
     const order: string[] = []
     const postEvent = vi.fn(() => {
       order.push('event')
@@ -75,13 +69,20 @@ describe('runShare', () => {
     })
     const send = vi.fn(() => {
       order.push('send')
-      return Promise.resolve<SendOutcome>({ kind: 'canceled' })
+      return Promise.resolve<SendOutcome>({ kind: 'shared', target: null, withImage: true })
     })
     await runShare(
       { key: KEY, blob: BLOB, text: TEXT },
       { postEvent: postEvent as unknown as PostEvent, send },
     )
-    expect(order).toEqual(['event', 'send'])
+    expect(order).toEqual(['send', 'event'])
+  })
+
+  it('"shared_result" sale después de "shared"', async () => {
+    const outcome: SendOutcome = { kind: 'shared', target: 'com.whatsapp', withImage: true }
+    const { deps, postEvent } = makeDeps({ outcome })
+    await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
+    expect(postEvent.mock.calls.map((c) => c[1])).toEqual(['shared', 'shared_result'])
   })
 
   it('compartido con app elegida: devuelve el resultado y manda "shared_result" con el target', async () => {
@@ -103,14 +104,12 @@ describe('runShare', () => {
   })
 
   it.each<SendOutcome>([{ kind: 'canceled' }, { kind: 'downloaded' }, { kind: 'failed' }])(
-    '%o: el "shared" ya salió (D-31) y no se manda "shared_result"',
+    '%o: no cuenta como compartido: ningún evento, 0 de Aura, no rechazado',
     async (outcome) => {
       const { deps, postEvent } = makeDeps({ outcome, shared: Promise.resolve({ auraAwarded: 2 }) })
       const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
-      expect(postEvent).toHaveBeenCalledTimes(1)
-      expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
-      expect(result.auraAwarded).toBe(2)
-      expect(result.outcome).toEqual(outcome)
+      expect(postEvent).not.toHaveBeenCalled()
+      expect(result).toEqual({ outcome, auraAwarded: 0, rejected: false })
     },
   )
 
@@ -153,7 +152,7 @@ describe('runShare', () => {
 
   it('un Aura que no es número cuenta como 0', async () => {
     const { deps } = makeDeps({
-      outcome: { kind: 'canceled' },
+      outcome: { kind: 'shared', target: null, withImage: true },
       shared: Promise.resolve({ auraAwarded: undefined as unknown as number }),
     })
     const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
@@ -231,23 +230,25 @@ describe('runShareLink (respaldo sin imagen)', () => {
     return { deps, postEvent, sendText }
   }
 
-  it('manda "shared" y abre el menú de texto sin esperar al evento, con el texto completo', async () => {
-    const event = deferred<ShareEventResult>()
-    const { deps, postEvent, sendText } = makeLinkDeps({
-      outcome: { kind: 'shared', target: null, withImage: false },
-      shared: event.promise,
+  it('abre el menú de texto con el texto completo y, con compartido, manda "shared"', async () => {
+    const order: string[] = []
+    const outcome: SendOutcome = { kind: 'shared', target: null, withImage: false }
+    const postEvent = vi.fn(() => {
+      order.push('event')
+      return Promise.resolve({ auraAwarded: 2 })
     })
-    const run = runShareLink({ key: KEY, text: TEXT }, deps)
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
+    const sendText = vi.fn(() => {
+      order.push('send')
+      return Promise.resolve(outcome)
+    })
+    const result = await runShareLink(
+      { key: KEY, text: TEXT },
+      { postEvent: postEvent as unknown as PostEvent, sendText: sendText as SendText },
+    )
     expect(sendText).toHaveBeenCalledWith(TEXT)
-    event.resolve({ auraAwarded: 2 })
-    await expect(run).resolves.toEqual({
-      outcome: { kind: 'shared', target: null, withImage: false },
-      auraAwarded: 2,
-      rejected: false,
-    })
+    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
+    expect(order).toEqual(['send', 'event'])
+    expect(result).toEqual({ outcome, auraAwarded: 2, rejected: false })
   })
 
   it('con app elegida reporta "shared_result" igual que el botón normal', async () => {
@@ -267,12 +268,12 @@ describe('runShareLink (respaldo sin imagen)', () => {
     expect(result.auraAwarded).toBe(0)
   })
 
-  it('cancelar y failed se devuelven tal cual, sin "shared_result"', async () => {
+  it('cancelar y failed se devuelven tal cual, sin ningún evento y sin Aura', async () => {
     for (const outcome of [{ kind: 'canceled' }, { kind: 'failed' }] as SendOutcome[]) {
-      const { deps, postEvent } = makeLinkDeps({ outcome })
+      const { deps, postEvent } = makeLinkDeps({ outcome, shared: Promise.resolve({ auraAwarded: 2 }) })
       const result = await runShareLink({ key: KEY, text: TEXT }, deps)
-      expect(result.outcome).toEqual(outcome)
-      expect(postEvent).toHaveBeenCalledTimes(1)
+      expect(result).toEqual({ outcome, auraAwarded: 0, rejected: false })
+      expect(postEvent).not.toHaveBeenCalled()
     }
   })
 })
