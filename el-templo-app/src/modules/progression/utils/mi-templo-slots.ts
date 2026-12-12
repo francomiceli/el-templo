@@ -5,8 +5,8 @@
  * card de debajo de la card de hoy, si se dibuja un esqueleto, el contenido o nada, más los
  * flags "tuvo contenido" que la página tiene que registrar.
  *
- * - D-02: una card que puede terminar vacía (El comienzo, Novedades, Registro del día, Patrocinadores, Tus
- *   sesiones, Evaluación) reserva su lugar con esqueleto SOLO si la última vez tuvo contenido;
+ * - D-02: una card que puede terminar vacía (El comienzo, Novedades, Registro del día, Patrocinadores,
+ *   Evaluación) reserva su lugar con esqueleto SOLO si la última vez tuvo contenido;
  *   si no, no aparece hasta tener datos.
  * - D-03: solo se manejan booleanos y conteos. Nada del contenido (textos, ids) pasa por acá.
  * - D-07: con el tope vencido sale lo que se sabe; sin dato el lugar queda oculto (no se
@@ -20,14 +20,13 @@ import { resolveSlot, type SlotState } from 'src/utils/load-slot'
 import type { CardKey } from 'src/composables/useCardHadContentStorage'
 import type { TodayCardKind } from './today-card'
 
-/** Las siete cards con flag, en el orden de la pila. */
+/** Las seis cards con flag, en el orden de la pila. */
 export const MI_TEMPLO_CARD_KEYS: readonly CardKey[] = [
   'comienzo',
   'novedades',
   'encuentro',
   'checkIn',
   'sponsors',
-  'weekStrip',
   'evaluation',
 ]
 
@@ -48,11 +47,6 @@ export interface MiTemploSlotsInput {
   sponsors: { loaded: boolean; ok: boolean | null; count: number }
   /** `settled`/`ok` de los check-ins de hoy; `questions` = preguntas ya ordenadas (0 sin estado). */
   checkIn: { settled: boolean; ok: boolean | null; questions: number }
-  /**
-   * La semana (`/sessions/weekly`): `loaded` respondió (bien o mal), `ok` la última respuesta fue
-   * 2xx, `hasData` hubo alguna respuesta 2xx (los días hechos son un dato, no el [] inicial).
-   */
-  week: { loaded: boolean; ok: boolean; hasData: boolean }
   /** Stats: `loaded` respondió (bien o mal), `ok` la última respuesta fue 2xx. */
   stats: { loaded: boolean; ok: boolean | null; evaluationVisible: boolean }
   /** "Para vos": tarjetas del admin, estado del socio y perfil. */
@@ -69,7 +63,6 @@ export interface MiTemploSlots {
   encuentro: SlotState
   checkIn: SlotState
   sponsors: SlotState
-  weekStrip: SlotState
   evaluation: SlotState
   /** Nunca 'hidden': el riel siempre tiene al menos la card de invitaciones. */
   paraVos: SlotState
@@ -90,8 +83,6 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const encuentroHas = i.encuentro.count > 0
   const sponsorsHas = i.sponsors.count > 0
   const checkInHas = i.checkIn.questions > 0 && !neverHadPlan
-  // Sin ninguna respuesta buena, "0 sesiones esta semana" sería inventar: se oculta (D-16).
-  const weekHas = !neverHadPlan && i.week.hasData
 
   const novedades = resolveSlot({
     reserve: 'if-had-content',
@@ -132,13 +123,6 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
     hadContentLastTime: i.hadContent.checkIn === true,
     deadlinePassed,
   })
-  const weekStrip = resolveSlot({
-    reserve: 'if-had-content',
-    settled: i.week.loaded && todayResolved,
-    hasContent: weekHas,
-    hadContentLastTime: i.hadContent.weekStrip === true,
-    deadlinePassed,
-  })
   const evaluation = resolveSlot({
     reserve: 'if-had-content',
     settled: i.stats.loaded,
@@ -167,7 +151,6 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   if (i.sponsors.loaded && i.sponsors.ok === true) records.sponsors = sponsorsHas
   if (i.checkIn.settled && i.checkIn.ok === true && todayDefinitive) records.checkIn = checkInHas
   if (i.stats.loaded && i.stats.ok === true) records.evaluation = i.stats.evaluationVisible
-  if (i.week.loaded && i.week.ok && todayDefinitive) records.weekStrip = weekHas
 
   return {
     comienzo,
@@ -175,7 +158,6 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
     encuentro,
     checkIn,
     sponsors,
-    weekStrip,
     evaluation,
     paraVos,
     records,

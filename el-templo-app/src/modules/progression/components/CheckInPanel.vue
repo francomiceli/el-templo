@@ -207,7 +207,7 @@ $good-fg: $sage;
 $mid-bg: #f6efdc;
 $mid-fg: #7d6520;
 
-// Misma card que Novedades y Tus sesiones (borde + sombra cálida).
+// Misma card que Novedades (borde + sombra cálida).
 .check-in-panel {
   background: #fff;
   border: 1px solid $border;

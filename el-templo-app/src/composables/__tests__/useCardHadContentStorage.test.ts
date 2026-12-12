@@ -106,13 +106,24 @@ describe('useCardHadContentStorage (D-02/D-03)', () => {
         novedades: 'true',
         sponsors: 1,
         checkIn: true,
-        weekStrip: null,
         evaluation: false,
         otraCard: true,
       }),
     )
     const { read } = useCardHadContentStorage()
     expect(await read(1)).toEqual({ checkIn: true, evaluation: false })
+  })
+
+  it('una marca weekStrip vieja (bloque borrado en la 227) se descarta sin romper ni reservar lugar', async () => {
+    store.set(
+      'eltemplo.cardHadContent:1',
+      JSON.stringify({ weekStrip: true, checkIn: true, evaluation: false }),
+    )
+    const { read } = useCardHadContentStorage()
+    const map = await read(1)
+    expect(map).toEqual({ checkIn: true, evaluation: false })
+    expect('weekStrip' in map).toBe(false)
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('un JSON que no es un objeto (array, número, null) → {}', async () => {

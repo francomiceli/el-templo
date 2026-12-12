@@ -2,10 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   nextUnanswered,
   answeredCount,
-  weekDots,
-  sessionsThisWeek,
-  dotAriaLabel,
-  sessionsTotalCaption,
   checkInAdvice,
   type CheckInAnswers,
 } from '../check-in-summary'
@@ -56,85 +52,6 @@ describe('CHECK_IN_QUESTIONS (UAT D16/D18)', () => {
 
   it('las 3 preguntas hablan de hoy', () => {
     for (const q of CHECK_IN_QUESTIONS) expect(q.question).toMatch(/\bhoy\?$/)
-  })
-})
-
-describe('weekDots / sessionsThisWeek', () => {
-  // Semana lunes 2026-10-12 .. domingo 2026-10-18; hoy jueves 15.
-  const WEEK = '2026-10-12'
-
-  it('arma 7 puntos L..D con hoy y entrenados lunes/martes', () => {
-    const dots = weekDots(WEEK, '2026-10-15', ['2026-10-12', '2026-10-13'])
-    expect(dots.map((d) => d.letter).join('')).toBe('LMMJVSD')
-    expect(dots.map((d) => d.date)[0]).toBe('2026-10-12')
-    expect(dots[6].date).toBe('2026-10-18')
-    expect(dots.map((d) => d.trained)).toEqual([true, true, false, false, false, false, false])
-    expect(dots.map((d) => d.isToday)).toEqual([false, false, false, true, false, false, false])
-  })
-
-  it('marca como futuros solo los días posteriores a hoy', () => {
-    const dots = weekDots(WEEK, '2026-10-15', [])
-    expect(dots.map((d) => d.isFuture)).toEqual([false, false, false, false, true, true, true])
-  })
-
-  it('el domingo no hay días futuros y el lunes hay seis', () => {
-    expect(weekDots(WEEK, '2026-10-18', []).some((d) => d.isFuture)).toBe(false)
-    expect(weekDots(WEEK, '2026-10-12', []).filter((d) => d.isFuture)).toHaveLength(6)
-  })
-
-  it('hoy puede ser un día entrenado', () => {
-    const dots = weekDots(WEEK, '2026-10-15', ['2026-10-15'])
-    expect(dots[3]).toMatchObject({ trained: true, isToday: true })
-  })
-
-  it('si hoy cae en otra semana ningún punto queda como hoy', () => {
-    expect(weekDots(WEEK, '2026-10-20', []).some((d) => d.isToday)).toBe(false)
-  })
-
-  it('cruza el fin de mes sin saltear días', () => {
-    const dots = weekDots('2026-10-26', '2026-10-26', [])
-    expect(dots.map((d) => d.date)).toEqual([
-      '2026-10-26',
-      '2026-10-27',
-      '2026-10-28',
-      '2026-10-29',
-      '2026-10-30',
-      '2026-10-31',
-      '2026-11-01',
-    ])
-  })
-
-  it('no cuenta fechas de otra semana ni duplicadas', () => {
-    const dates = ['2026-10-11', '2026-10-12', '2026-10-12', '2026-10-18', '2026-10-19']
-    expect(sessionsThisWeek(WEEK, dates)).toBe(2)
-  })
-
-  it('sin fechas es 0', () => {
-    expect(sessionsThisWeek(WEEK, [])).toBe(0)
-  })
-})
-
-describe('dotAriaLabel', () => {
-  it('describe día, número, hoy y si entrenó', () => {
-    const dots = weekDots('2026-10-12', '2026-10-15', ['2026-10-12'])
-    expect(dotAriaLabel(dots[0], 0)).toBe('lunes 12: entrenaste')
-    expect(dotAriaLabel(dots[3], 3)).toBe('jueves 15 (hoy): no entrenaste')
-    expect(dotAriaLabel(dots[2], 2)).toBe('miércoles 14: no entrenaste')
-    expect(dotAriaLabel(dots[4], 4)).toBe('viernes 16: todavía no llegó')
-  })
-})
-
-describe('sessionsTotalCaption', () => {
-  it('plural -> "sesiones totales en El Templo"', () => {
-    expect(sessionsTotalCaption(42)).toBe('sesiones totales en El Templo')
-  })
-
-  it('con 1 va en singular', () => {
-    expect(sessionsTotalCaption(1)).toBe('sesión total en El Templo')
-  })
-
-  it('con 0 va en plural', () => {
-    expect(sessionsTotalCaption(0)).toBe('sesiones totales en El Templo')
   })
 })
 

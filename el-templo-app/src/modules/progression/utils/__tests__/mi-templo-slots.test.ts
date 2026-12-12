@@ -11,7 +11,6 @@ function baseInput(over: Partial<MiTemploSlotsInput> = {}): MiTemploSlotsInput {
     encuentro: { loaded: true, ok: true, count: 1 },
     sponsors: { loaded: true, ok: true, count: 3 },
     checkIn: { settled: true, ok: true, questions: 3 },
-    week: { loaded: true, ok: true, hasData: true },
     stats: { loaded: true, ok: true, evaluationVisible: true },
     paraVos: { tarjetasSettled: true, memberStateLoaded: true, hasProfile: true },
     hadContent: {},
@@ -177,7 +176,6 @@ describe('resolveMiTemploSlots', () => {
         'encuentro',
         'checkIn',
         'sponsors',
-        'weekStrip',
         'evaluation',
         'paraVos',
       ] as const) {
@@ -343,65 +341,61 @@ describe('resolveMiTemploSlots', () => {
     it('card de hoy neutral (falla o tope) no registra el flag aunque los check-ins estén bien', () => {
       const s = resolveMiTemploSlots(baseInput({ todayKind: 'neutral' }))
       expect(s.records.checkIn).toBeUndefined()
-      expect(s.records.weekStrip).toBeUndefined()
     })
   })
 
-  describe('Tus sesiones (weekStrip)', () => {
-    it('semana sin responder: esqueleto si tuvo contenido, oculta si no', () => {
-      expect(
-        resolveMiTemploSlots(
-          baseInput({
-            week: { loaded: false, ok: true, hasData: false },
-            hadContent: { weekStrip: true },
-          }),
-        ).weekStrip,
-      ).toBe('skeleton')
-      expect(
-        resolveMiTemploSlots(baseInput({ week: { loaded: false, ok: true, hasData: false } }))
-          .weekStrip,
-      ).toBe('hidden')
+  describe('Sin «Tus sesiones» (fase 227, D-12)', () => {
+    it('la salida no tiene la clave weekStrip ni la registra', () => {
+      for (const todayKind of [
+        'cargando',
+        'neutral',
+        'sin-plan-nunca',
+        'presencial-turno',
+      ] as const) {
+        const s = resolveMiTemploSlots(baseInput({ todayKind }))
+        expect('weekStrip' in s).toBe(false)
+        expect('weekStrip' in s.records).toBe(false)
+      }
     })
 
-    it('falla de la semana sin ninguna respuesta buena: oculta, nunca "0 sesiones", y no registra', () => {
+    it('una marca weekStrip guardada en el teléfono no reserva ningún lugar', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ hadContent: { weekStrip: true } as Record<string, boolean> }),
+      )
+      expect('weekStrip' in s).toBe(false)
+    })
+
+    it('la secuencia de esqueletos de carga es: comienzo, encuentro, novedades, registro, patrocinadores, evaluación', () => {
+      const pending = { loaded: false, ok: null, count: 0 }
       const s = resolveMiTemploSlots(
         baseInput({
-          week: { loaded: true, ok: false, hasData: false },
-          hadContent: { weekStrip: true },
+          todayKind: 'cargando',
+          comienzo: pending,
+          encuentro: pending,
+          novedades: pending,
+          sponsors: pending,
+          checkIn: { settled: false, ok: null, questions: 0 },
+          stats: { loaded: false, ok: null, evaluationVisible: false },
+          hadContent: {
+            comienzo: true,
+            encuentro: true,
+            novedades: true,
+            checkIn: true,
+            sponsors: true,
+            evaluation: true,
+          },
         }),
       )
-      expect(s.weekStrip).toBe('hidden')
-      expect(s.records.weekStrip).toBeUndefined()
-    })
-
-    it('refresco fallido con datos previos: sigue mostrando la tira y no pisa el flag', () => {
-      const s = resolveMiTemploSlots(
-        baseInput({ week: { loaded: true, ok: false, hasData: true } }),
-      )
-      expect(s.weekStrip).toBe('content')
-      expect(s.records.weekStrip).toBeUndefined()
-    })
-
-    it('con plan y semana respondida: contenido y registra true', () => {
-      const s = resolveMiTemploSlots(baseInput())
-      expect(s.weekStrip).toBe('content')
-      expect(s.records.weekStrip).toBe(true)
-    })
-
-    it('card de hoy cargando: esqueleto si tuvo contenido y no registra', () => {
-      const s = resolveMiTemploSlots(
-        baseInput({ todayKind: 'cargando', hadContent: { weekStrip: true } }),
-      )
-      expect(s.weekStrip).toBe('skeleton')
-      expect(s.records.weekStrip).toBeUndefined()
-    })
-
-    it('sin-plan-nunca: oculta y registra false', () => {
-      const s = resolveMiTemploSlots(
-        baseInput({ todayKind: 'sin-plan-nunca', hadContent: { weekStrip: true } }),
-      )
-      expect(s.weekStrip).toBe('hidden')
-      expect(s.records.weekStrip).toBe(false)
+      const cardKeys = Object.keys(s).filter((k) => k !== 'records' && k !== 'paraVos')
+      expect(cardKeys).toEqual([
+        'comienzo',
+        'novedades',
+        'encuentro',
+        'checkIn',
+        'sponsors',
+        'evaluation',
+      ])
+      for (const key of cardKeys) expect(s[key as keyof typeof s]).toBe('skeleton')
     })
   })
 
@@ -483,22 +477,14 @@ describe('resolveMiTemploSlots', () => {
   describe('Flags (D-03)', () => {
     it('records solo contiene booleanos y claves conocidas', () => {
       const s = resolveMiTemploSlots(baseInput())
-      const known = [
-        'comienzo',
-        'novedades',
-        'encuentro',
-        'sponsors',
-        'checkIn',
-        'weekStrip',
-        'evaluation',
-      ]
+      const known = ['comienzo', 'novedades', 'encuentro', 'sponsors', 'checkIn', 'evaluation']
       for (const [key, value] of Object.entries(s.records)) {
         expect(known).toContain(key)
         expect(typeof value).toBe('boolean')
       }
     })
 
-    it('todo resuelto y OK registra las siete cards', () => {
+    it('todo resuelto y OK registra las seis cards', () => {
       const s = resolveMiTemploSlots(baseInput())
       expect(s.records).toEqual({
         comienzo: false,
@@ -506,7 +492,6 @@ describe('resolveMiTemploSlots', () => {
         encuentro: true,
         sponsors: true,
         checkIn: true,
-        weekStrip: true,
         evaluation: true,
       })
     })

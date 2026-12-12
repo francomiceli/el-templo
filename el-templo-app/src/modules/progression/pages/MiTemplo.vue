@@ -5,7 +5,7 @@
          avisa con el toast de `fetchStats`.
          Orden fijo de la pila (fase 199, D-02):
          card de hoy → El comienzo (fase 222.1) → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
-         Tus sesiones (con la evaluación si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
+         Evaluación de nivel (si aplica) → Mi 2026 → Para vos → Frase del día. El saludo vive en el layout. -->
     <div
       class="mi-templo__content"
       :class="{ 'mi-templo__content--fab': todayBookingStore.fabVisible }"
@@ -110,24 +110,6 @@
       />
       <SponsorsCarousel v-else-if="slots.sponsors === 'content'" @open="openSponsor" />
 
-      <!-- Tus sesiones (D-09, sketch 007 A): sesiones de la semana + días L–D + total al pie, sin RPE. La evaluación de nivel (solo si es
-           accionable o está pendiente) pertenece a este bloque. -->
-      <CardSkeleton
-        v-if="slots.weekStrip === 'skeleton'"
-        :height="WEEKSTRIP_SKELETON_PX"
-        :radius="16"
-        label="Cargando tus sesiones"
-      />
-      <!-- Total: solo el que informó el server. Sin stats (pendientes o fallidas) va null y la
-           fila queda reservada pero oculta: nunca se afirma "0 sesiones" (D-07/D-16). Un refresco
-           fallido conserva las stats previas, que siguen siendo el último dato bueno. -->
-      <WeekStrip
-        v-else-if="slots.weekStrip === 'content'"
-        :week-start="weekStartsFor(todayStr)[0]"
-        :today-str="todayStr"
-        :completed-dates="completedDates"
-        :total-sessions="progressionStore.stats?.totalSessions ?? null"
-      />
       <CardSkeleton
         v-if="slots.evaluation === 'skeleton'"
         :height="EVALUATION_SKELETON_PX"
@@ -141,7 +123,7 @@
       />
 
       <!-- Fase 225 (plan 10): «Mi 2026 en El Templo», siempre a mano mientras el alumno sea elegible. Se
-           muestra sola o no (la API decide) y va debajo de Tus sesiones para no mover lo de arriba. -->
+           muestra sola o no (la API decide) y va debajo de la evaluación de nivel para no mover lo de arriba. -->
       <Mi2026Entry />
 
       <!-- Mi Árbol — entry point into the skill-tree advancement view (Phase 127).
@@ -237,7 +219,7 @@
  * MiTemplo page — personalized daily briefing ("Tu Dia").
  *
  * Una sola pantalla con gates (fase 199): card de hoy, El comienzo (fase 222.1), Próximo encuentro, Novedades, Registro del día,
- * Patrocinadores, Tus sesiones (con evaluación si aplica), Para vos y la frase del día.
+ * Patrocinadores, evaluación de nivel (si aplica), Para vos y la frase del día.
  */
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import CardSkeleton from 'src/components/CardSkeleton.vue'
@@ -246,7 +228,6 @@ import { useProgressionStore } from '../stores/progressionStore'
 import { useProgressionApi } from '../composables/useProgressionApi'
 import { useCheckInApi } from '../composables/useCheckInApi'
 import CheckInPanel from '../components/CheckInPanel.vue'
-import WeekStrip from '../components/WeekStrip.vue'
 import { CHECK_IN_QUESTIONS, type CheckInQuestionConfig, type CheckInQuestionType } from '../types'
 import { useUserStore, MEMBER_STATE_MAX_AGE_MS } from 'src/stores/useUserStore'
 import {
@@ -320,8 +301,6 @@ const NOVEDADES_SKELETON_PX = 97
 const CHECKIN_SKELETON_PX = 140
 /** SponsorsCarousel: el `min-height` de `.sp-card`. */
 const SPONSORS_SKELETON_PX = 156
-/** WeekStrip: borde 2 + padding 14 + encabezado ~21 + días 12+30+14 + franja del total ~51. */
-const WEEKSTRIP_SKELETON_PX = 144
 /** EvaluationRequest "Listo para evaluación": padding 32 + título ~18 + botón 12+48. */
 const EVALUATION_SKELETON_PX = 110
 /** Card del riel "Para vos" (ForYouCard con cuerpo de 2 líneas): borde 2 + padding 28 + kicker ~12 + título 6+20 + cuerpo ~36 + botón 2+44. */
@@ -348,9 +327,7 @@ const giftsStore = useAuraGiftsStore()
 const deadline = useLoadDeadline()
 const {
   sessions: weekSessions,
-  completedDates,
   loaded: weekLoaded,
-  hasData: weekHasData,
   error: weekError,
   fetchWeekSessions,
 } = useWeekData()
@@ -706,7 +683,6 @@ const slots = computed(() => {
       ok: progressionStore.checkInOk,
       questions: orderedCheckIns.value.length,
     },
-    week: { loaded: weekLoaded.value, ok: weekError.value === null, hasData: weekHasData.value },
     stats: {
       loaded: progressionStore.statsLoaded,
       ok: progressionStore.statsOk,

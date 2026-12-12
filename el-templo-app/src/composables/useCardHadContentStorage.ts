@@ -26,7 +26,6 @@ export type CardKey =
   | 'encuentro'
   | 'sponsors'
   | 'checkIn'
-  | 'weekStrip'
   | 'evaluation'
   | 'agoraResumen'
 export type CardHadContentMap = Partial<Record<CardKey, boolean>>
@@ -38,7 +37,6 @@ const CARD_KEYS: readonly CardKey[] = [
   'encuentro',
   'sponsors',
   'checkIn',
-  'weekStrip',
   'evaluation',
   'agoraResumen',
 ]
