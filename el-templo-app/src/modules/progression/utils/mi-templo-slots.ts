@@ -5,7 +5,7 @@
  * card de debajo de la card de hoy, si se dibuja un esqueleto, el contenido o nada, más los
  * flags "tuvo contenido" que la página tiene que registrar.
  *
- * - D-02: una card que puede terminar vacía (El comienzo, Novedades, Registro del día, Patrocinadores,
+ * - D-02: una card que puede terminar vacía (Tu 2026, El comienzo, Novedades, Registro del día, Patrocinadores,
  *   Evaluación) reserva su lugar con esqueleto SOLO si la última vez tuvo contenido;
  *   si no, no aparece hasta tener datos.
  * - D-03: solo se manejan booleanos y conteos. Nada del contenido (textos, ids) pasa por acá.
@@ -20,8 +20,9 @@ import { resolveSlot, type SlotState } from 'src/utils/load-slot'
 import type { CardKey } from 'src/composables/useCardHadContentStorage'
 import type { TodayCardKind } from './today-card'
 
-/** Las seis cards con flag, en el orden de la pila. */
+/** Las siete cards con flag, en el orden de la pila. */
 export const MI_TEMPLO_CARD_KEYS: readonly CardKey[] = [
+  'mi2026',
   'comienzo',
   'novedades',
   'encuentro',
@@ -37,6 +38,11 @@ export interface MiTemploSlotsInput {
   todayKind: TodayCardKind
   /** `loaded`: respondió al menos una vez. `ok`: la ÚLTIMA respuesta fue 2xx (null = nunca respondió). */
   novedades: { loaded: boolean; ok: boolean | null; count: number }
+  /**
+   * Entrada «Tu 2026» (resumen del año). `count` = 1 si hay entrada para dibujar, 0 si no (quien no
+   * es elegible o no tiene tarjetas). Solo un conteo, nunca los datos del año (D-03).
+   */
+  mi2026: { loaded: boolean; ok: boolean | null; count: number }
   /**
    * Fase 222.1: El comienzo. `count` = 1 si la tarjeta se dibuja (`comienzoCardVisible`), 0 si no
    * (D-03: solo un conteo, nunca el estado).
@@ -56,7 +62,9 @@ export interface MiTemploSlotsInput {
 }
 
 export interface MiTemploSlots {
-  /** Fase 222.1: "El comienzo", justo debajo de la card de hoy. */
+  /** Entrada «Tu 2026», justo debajo de la card de hoy. */
+  mi2026: SlotState
+  /** Fase 222.1: "El comienzo", debajo de la entrada «Tu 2026». */
   comienzo: SlotState
   novedades: SlotState
   /** Fase 219: "Próximo encuentro", justo debajo de Novedades. */
@@ -79,6 +87,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const todayDefinitive = todayResolved && i.todayKind !== 'neutral'
 
   const novedadesHas = i.novedades.count > 0
+  const mi2026Has = i.mi2026.count > 0
   const comienzoHas = i.comienzo.count > 0
   const encuentroHas = i.encuentro.count > 0
   const sponsorsHas = i.sponsors.count > 0
@@ -89,6 +98,16 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
     settled: i.novedades.loaded,
     hasContent: novedadesHas,
     hadContentLastTime: i.hadContent.novedades === true,
+    deadlinePassed,
+  })
+  // La entrada «Tu 2026» va arriba de todo lo demás: sin lugar reservado empuja la pila entera al llegar.
+  // Una falla de carga no es "no hay entrada": el store conserva lo que tenía, `ok` queda en false y el
+  // flag no se pisa (Pitfall 6).
+  const mi2026 = resolveSlot({
+    reserve: 'if-had-content',
+    settled: i.mi2026.loaded,
+    hasContent: mi2026Has,
+    hadContentLastTime: i.hadContent.mi2026 === true,
     deadlinePassed,
   })
   // Una falla de carga no es "no hay tarjeta": el store deja el estado en null y `ok` en false, la
@@ -145,6 +164,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const paraVos: SlotState = i.deadlinePassed ? 'content' : paraVosWaiting
 
   const records: Partial<Record<CardKey, boolean>> = {}
+  if (i.mi2026.loaded && i.mi2026.ok === true) records.mi2026 = mi2026Has
   if (i.comienzo.loaded && i.comienzo.ok === true) records.comienzo = comienzoHas
   if (i.novedades.loaded && i.novedades.ok === true) records.novedades = novedadesHas
   if (i.encuentro.loaded && i.encuentro.ok === true) records.encuentro = encuentroHas
@@ -153,6 +173,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   if (i.stats.loaded && i.stats.ok === true) records.evaluation = i.stats.evaluationVisible
 
   return {
+    mi2026,
     comienzo,
     novedades,
     encuentro,

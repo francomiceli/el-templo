@@ -55,6 +55,8 @@ export const shareYearCardSchema = {
   properties: {
     n: { type: "integer" },
     ref: { type: "integer" },
+    // Todas: el alumno ya compartió esta tarjeta (la pone la ruta, no los hechos).
+    shared: { type: "boolean" },
     // 1 y 6
     sessions: { type: "integer" },
     weeks: { type: "integer" },

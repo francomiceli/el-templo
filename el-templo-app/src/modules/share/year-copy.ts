@@ -360,10 +360,22 @@ export const YEAR_SCREEN_COPY = {
     button: 'Compartir mi 2026',
     back: 'Volver a Mi Templo',
   },
-  /** Entrada fija en Mi Templo (plan 10): el título es `barTitle`, o `welcome.entryTitle` sin piso. */
+  /**
+   * Entrada de Mi Templo (sketch 060, la elegida): «Tu 2026» grande, «en El Templo» debajo y, abajo a
+   * la izquierda, SOLO la ficha de Aura. Sin «6 tarjetas» ni «2 de 6» (Franco, 2026-12-12).
+   */
   entry: {
-    line: (cards: number): string =>
-      `${cards} ${plural(cards, 'tarjeta', 'tarjetas')} para compartir`,
+    title: 'Tu 2026',
+    sub: 'en El Templo',
+    /** Nombre accesible del botón (las mini tarjetas son decorativas). */
+    label: 'Tu 2026 en El Templo',
+    /** Nombre accesible del lugar reservado mientras carga. */
+    loading: 'Cargando tu 2026',
+    /** Ficha de Aura: «✦ +12» sin compartir nada, «✦ 4 de 12» con tarjetas ya compartidas. */
+    aura: (cards: number, shared: number): string =>
+      shared > 0
+        ? `✦ ${shared * YEAR_CARD_AURA} de ${cards * YEAR_CARD_AURA}`
+        : `✦ +${cards * YEAR_CARD_AURA}`,
   },
   /** Barra de la pantalla de las tarjetas. */
   barTitle: 'Mi 2026 en El Templo',
@@ -372,8 +384,6 @@ export const YEAR_SCREEN_COPY = {
   welcome: {
     /** En la tarjeta que publica el alumno: primera persona. */
     cardTitle: 'Mi camino recién empieza',
-    /** En la entrada de Mi Templo: le habla de vos. */
-    entryTitle: 'Tu camino en El Templo recién empieza',
     // Franco, 2026-12-12: el mínimo de sesiones es información interna; al alumno NUNCA se le nombra.
     notice: 'Tu resumen se arma sesión a sesión',
     button: 'Invitar a entrenar',

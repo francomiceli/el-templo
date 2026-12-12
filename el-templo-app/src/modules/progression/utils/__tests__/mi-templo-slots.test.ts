@@ -7,6 +7,7 @@ function baseInput(over: Partial<MiTemploSlotsInput> = {}): MiTemploSlotsInput {
     deadlinePassed: false,
     todayKind: 'presencial-turno',
     novedades: { loaded: true, ok: true, count: 2 },
+    mi2026: { loaded: true, ok: true, count: 0 },
     comienzo: { loaded: true, ok: true, count: 0 },
     encuentro: { loaded: true, ok: true, count: 1 },
     sponsors: { loaded: true, ok: true, count: 3 },
@@ -106,6 +107,66 @@ describe('resolveMiTemploSlots', () => {
         baseInput({ novedades: { loaded: false, ok: null, count: 0 } }),
       )
       expect(s.records.novedades).toBeUndefined()
+    })
+  })
+
+  describe('Entrada «Tu 2026» (resumen del año)', () => {
+    const pending = { loaded: false, ok: null, count: 0 }
+
+    it('sin respuesta y la última vez hubo entrada: esqueleto (no empuja la pila al llegar)', () => {
+      const s = resolveMiTemploSlots(baseInput({ mi2026: pending, hadContent: { mi2026: true } }))
+      expect(s.mi2026).toBe('skeleton')
+    })
+
+    it('sin respuesta y la última vez no hubo entrada (o sin flag): oculta, sin esqueleto', () => {
+      expect(
+        resolveMiTemploSlots(baseInput({ mi2026: pending, hadContent: { mi2026: false } })).mi2026,
+      ).toBe('hidden')
+      expect(resolveMiTemploSlots(baseInput({ mi2026: pending })).mi2026).toBe('hidden')
+    })
+
+    it('con tope vencido y sin respuesta: oculta aunque la última vez hubo entrada', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ deadlinePassed: true, mi2026: pending, hadContent: { mi2026: true } }),
+      )
+      expect(s.mi2026).toBe('hidden')
+    })
+
+    it('respondió bien con entrada (count 1): contenido y registra true', () => {
+      const s = resolveMiTemploSlots(baseInput({ mi2026: { loaded: true, ok: true, count: 1 } }))
+      expect(s.mi2026).toBe('content')
+      expect(s.records.mi2026).toBe(true)
+    })
+
+    it('respondió bien sin entrada (no elegible): oculta y registra false', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ mi2026: { loaded: true, ok: true, count: 0 }, hadContent: { mi2026: true } }),
+      )
+      expect(s.mi2026).toBe('hidden')
+      expect(s.records.mi2026).toBe(false)
+    })
+
+    it('refresco fallido con dato previo: sigue el contenido y no toca el flag (Pitfall 6)', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ mi2026: { loaded: true, ok: false, count: 1 }, hadContent: { mi2026: true } }),
+      )
+      expect(s.mi2026).toBe('content')
+      expect('mi2026' in s.records).toBe(false)
+    })
+
+    it('primera carga fallida: oculta, sin esqueleto colgado y sin tocar el flag', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ mi2026: { loaded: true, ok: false, count: 0 }, hadContent: { mi2026: true } }),
+      )
+      expect(s.mi2026).toBe('hidden')
+      expect('mi2026' in s.records).toBe(false)
+    })
+
+    it('la entrada no mueve el lugar ni el flag de las demás cards', () => {
+      const con = resolveMiTemploSlots(baseInput({ mi2026: { loaded: true, ok: true, count: 1 } }))
+      const sin = resolveMiTemploSlots(baseInput())
+      expect({ ...con, mi2026: null, records: null }).toEqual({ ...sin, mi2026: null, records: null })
+      expect({ ...con.records, mi2026: null }).toEqual({ ...sin.records, mi2026: null })
     })
   })
 
@@ -365,11 +426,12 @@ describe('resolveMiTemploSlots', () => {
       expect('weekStrip' in s).toBe(false)
     })
 
-    it('la secuencia de esqueletos de carga es: comienzo, encuentro, novedades, registro, patrocinadores, evaluación', () => {
+    it('la secuencia de esqueletos de carga es: Tu 2026, comienzo, encuentro, novedades, registro, patrocinadores, evaluación', () => {
       const pending = { loaded: false, ok: null, count: 0 }
       const s = resolveMiTemploSlots(
         baseInput({
           todayKind: 'cargando',
+          mi2026: pending,
           comienzo: pending,
           encuentro: pending,
           novedades: pending,
@@ -377,6 +439,7 @@ describe('resolveMiTemploSlots', () => {
           checkIn: { settled: false, ok: null, questions: 0 },
           stats: { loaded: false, ok: null, evaluationVisible: false },
           hadContent: {
+            mi2026: true,
             comienzo: true,
             encuentro: true,
             novedades: true,
@@ -388,6 +451,7 @@ describe('resolveMiTemploSlots', () => {
       )
       const cardKeys = Object.keys(s).filter((k) => k !== 'records' && k !== 'paraVos')
       expect(cardKeys).toEqual([
+        'mi2026',
         'comienzo',
         'novedades',
         'encuentro',
@@ -477,16 +541,25 @@ describe('resolveMiTemploSlots', () => {
   describe('Flags (D-03)', () => {
     it('records solo contiene booleanos y claves conocidas', () => {
       const s = resolveMiTemploSlots(baseInput())
-      const known = ['comienzo', 'novedades', 'encuentro', 'sponsors', 'checkIn', 'evaluation']
+      const known = [
+        'mi2026',
+        'comienzo',
+        'novedades',
+        'encuentro',
+        'sponsors',
+        'checkIn',
+        'evaluation',
+      ]
       for (const [key, value] of Object.entries(s.records)) {
         expect(known).toContain(key)
         expect(typeof value).toBe('boolean')
       }
     })
 
-    it('todo resuelto y OK registra las seis cards', () => {
+    it('todo resuelto y OK registra las siete cards', () => {
       const s = resolveMiTemploSlots(baseInput())
       expect(s.records).toEqual({
+        mi2026: false,
         comienzo: false,
         novedades: true,
         encuentro: true,

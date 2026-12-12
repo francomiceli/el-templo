@@ -23,6 +23,8 @@
 //   (20) Cruce del nivel y del día: kairos→alfa, sábado ROM→delta, fechas antes del 23-02 afuera.
 //   (21) Una sola familia: sin tarjeta 4.
 //   (22) Bloques ALT y Deuteros: cuenta lo que el alumno hace, no todo lo que hay en la plani.
+//   (23) Cada tarjeta trae `shared`: false antes de compartir, true solo en la compartida y solo
+//        para quien la compartió (entrada «Tu 2026» de Mi Templo).
 //
 // Todo con `tenantValues` / `tenantWhere`. Ningún id de `users` hardcodeado: los alumnos salen de
 // `createTestMember`. Las fechas son de 2026 a propósito (el año del resumen es una constante del
@@ -95,6 +97,7 @@ interface YearCardBody {
   branch?: { percent: number; name: string } | null;
   all?: number | null;
   lines?: Array<{ family: string; unit: string; atLeast: number }>;
+  shared?: boolean;
 }
 
 interface YearBody {
@@ -1026,5 +1029,41 @@ describe("Compartir: resumen del año (HTTP)", () => {
         { family: "plank", unit: "minutes", atLeast: 10 },
       ]);
     });
+  });
+
+  // ─── (23) tarjetas ya compartidas ─────────────────────────────────────────
+
+  it("(23) `shared` es true solo en la tarjeta compartida y solo para quien la compartió", async () => {
+    const a = await adult();
+    const b = await adult();
+    await seedSessions(a.id, datesOf(12));
+    await seedSessions(b.id, datesOf(12));
+
+    const before = bodyOf(await call(a.token)).cards ?? [];
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every((card) => card.shared === false)).toBe(true);
+
+    addrSeq += 1;
+    const shared = await app.inject({
+      method: "POST",
+      url: "/api/members/share/events",
+      remoteAddress: `10.226.0.${(addrSeq % 250) + 1}`,
+      headers: { authorization: `Bearer ${a.token}` },
+      payload: { kind: "year", ref: 20261, event: "shared" },
+    });
+    expect(shared.statusCode).toBe(200);
+
+    const after = bodyOf(await call(a.token)).cards ?? [];
+    expect(after.find((card) => card.ref === 20261)?.shared).toBe(true);
+    expect(
+      after
+        .filter((card) => card.ref !== 20261)
+        .every((card) => card.shared === false),
+    ).toBe(true);
+
+    // Lo que compartió otro alumno no marca las mías.
+    const other = bodyOf(await call(b.token)).cards ?? [];
+    expect(other.length).toBeGreaterThan(0);
+    expect(other.every((card) => card.shared === false)).toBe(true);
   });
 });

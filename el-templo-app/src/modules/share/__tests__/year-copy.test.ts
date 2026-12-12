@@ -375,9 +375,10 @@ describe('bienvenida', () => {
     expect(welcomeCardSpec({ months: 0, weeks: 0 }).facts).toEqual([])
   })
 
-  it('las dos frases difieren a propósito: la tarjeta en primera persona, la entrada de vos', () => {
+  it('la tarjeta de bienvenida va en primera persona; la entrada de Mi Templo ya no tiene título propio', () => {
     expect(YEAR_SCREEN_COPY.welcome.cardTitle).toBe('Mi camino recién empieza')
-    expect(YEAR_SCREEN_COPY.welcome.entryTitle).toBe('Tu camino en El Templo recién empieza')
+    // Sketch 060: con o sin piso la entrada dice «Tu 2026» / «en El Templo».
+    expect(Object.keys(YEAR_SCREEN_COPY.welcome)).not.toContain('entryTitle')
   })
 })
 
@@ -481,10 +482,22 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
     expect(c.presentation.button).toBe('Ver mi 2026')
   })
 
-  it('la entrada de Mi Templo cuenta las tarjetas en singular y plural', () => {
-    expect(c.entry.line(1)).toBe('1 tarjeta para compartir')
-    expect(c.entry.line(5)).toBe('5 tarjetas para compartir')
-    expect(c.entry.line(5).toLowerCase()).not.toContain('clase')
+  it('la entrada de Mi Templo dice «Tu 2026» / «en El Templo» y lleva solo la ficha de Aura (sketch 060)', () => {
+    expect(c.entry.title).toBe('Tu 2026')
+    expect(c.entry.sub).toBe('en El Templo')
+    expect(c.entry.label).toBe('Tu 2026 en El Templo')
+    expect(c.entry.loading).toBe('Cargando tu 2026')
+    // Sin compartir nada: lo que se puede sumar. Con compartidas: lo sumado sobre el total.
+    expect(c.entry.aura(6, 0)).toBe('✦ +12')
+    expect(c.entry.aura(6, 2)).toBe('✦ 4 de 12')
+    expect(c.entry.aura(6, 6)).toBe('✦ 12 de 12')
+    expect(c.entry.aura(4, 0)).toBe('✦ +8')
+    // Franco, 2026-12-12: ni «6 tarjetas» ni «2 de 6».
+    for (const text of [c.entry.aura(6, 0), c.entry.aura(6, 2), c.entry.title, c.entry.sub]) {
+      expect(text.toLowerCase()).not.toContain('tarjeta')
+      expect(text).not.toContain('2 de 6')
+    }
+    expect(Object.keys(c.entry)).not.toContain('line')
   })
 
   it('la presentación cuenta las tarjetas en singular y plural', () => {
@@ -513,7 +526,7 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
     })
     expect(c.welcome.notice).toBe('Tu resumen se arma sesión a sesión')
     // El mínimo de sesiones es información interna: ningún texto de la bienvenida lo nombra.
-    for (const text of [c.welcome.notice, c.welcome.footer, c.welcome.entryTitle, c.welcome.cardTitle]) {
+    for (const text of [c.welcome.notice, c.welcome.footer, c.welcome.cardTitle]) {
       expect(text).not.toMatch(/\d+\s+sesiones|no llegás/i)
     }
     expect(c.welcome.button).toBe('Invitar a entrenar')
@@ -557,7 +570,10 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
       c.closing.back,
       c.barTitle,
       c.welcome.cardTitle,
-      c.welcome.entryTitle,
+      c.entry.title,
+      c.entry.sub,
+      c.entry.label,
+      c.entry.loading,
       c.welcome.notice,
       c.welcome.button,
       c.welcome.footer,

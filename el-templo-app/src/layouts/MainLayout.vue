@@ -245,6 +245,7 @@ import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useComienzoStore } from 'src/stores/useComienzoStore'
+import { useYearEntryStore } from 'src/stores/useYearEntryStore'
 import { useSponsorsStore } from 'src/stores/useSponsorsStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import { useStretchStore } from 'src/stores/useStretchStore'
@@ -296,6 +297,7 @@ const consentStore = useCommunityConsentStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
 const comienzoStore = useComienzoStore()
+const yearEntryStore = useYearEntryStore()
 const agoraStore = useAgoraStore()
 const sponsorsStore = useSponsorsStore()
 const todayBookingStore = useTodayBookingStore()
@@ -357,6 +359,8 @@ watch(
       encuentrosStore.reset()
       // El comienzo (fase 222.1, T-222.1-29): el avance del socio anterior no se arrastra al siguiente.
       comienzoStore.reset()
+      // Entrada «Tu 2026» de Mi Templo: el año del socio anterior no se arrastra al siguiente.
+      yearEntryStore.reset()
       // Ágora (fase 221, T-221-73): lo que tenía en memoria (conteo, encuentros, Olimpo) no se arrastra al siguiente socio.
       agoraStore.reset()
       // Resumen del plan (fase 220, T-220-01): el plan del alumno anterior no se arrastra al siguiente.

@@ -77,6 +77,14 @@ describe('useCardHadContentStorage (D-02/D-03)', () => {
     expect(await read(2)).toEqual({ novedades: true })
   })
 
+  it('conserva mi2026 (entrada «Tu 2026» de Mi Templo) y descarta un valor no booleano', async () => {
+    const { read, write } = useCardHadContentStorage()
+    await write(1, { mi2026: true, encuentro: false })
+    expect(await read(1)).toEqual({ mi2026: true, encuentro: false })
+    store.set('eltemplo.cardHadContent:2', JSON.stringify({ mi2026: 'si', novedades: true }))
+    expect(await read(2)).toEqual({ novedades: true })
+  })
+
   it('la clave exacta es eltemplo.cardHadContent:<userId> con un JSON por socio', async () => {
     const { write } = useCardHadContentStorage()
     await write(7, { checkIn: true })

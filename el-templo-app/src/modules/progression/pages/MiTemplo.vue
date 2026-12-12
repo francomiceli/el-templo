@@ -4,8 +4,8 @@
          de error. Cada card reserva su lugar (esqueleto) o degrada sola; un fallo de stats solo se
          avisa con el toast de `fetchStats`.
          Orden fijo de la pila (fase 199, D-02):
-         card de hoy → El comienzo (fase 222.1) → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
-         Evaluación de nivel (si aplica) → Mi 2026 → Para vos → Frase del día. El saludo vive en el layout. -->
+         card de hoy → Tu 2026 → El comienzo (fase 222.1) → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
+         Evaluación de nivel (si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
     <div
       class="mi-templo__content"
       :class="{ 'mi-templo__content--fab': todayBookingStore.fabVisible }"
@@ -38,10 +38,20 @@
       />
       <InvitationCodeDialog v-model="invitationCodeOpen" />
 
-      <!-- Fase 225 (plan 10): «Mi 2026 en El Templo», siempre a mano mientras el alumno sea elegible. Se
-           muestra sola o no (la API decide). Franco, 2026-12-12: va justo debajo de la card de hoy (estaba
-           debajo de la evaluación de nivel y casi nadie iba a llegar a verla). -->
-      <Mi2026Entry />
+      <!-- Fase 225 (plan 10) + sketch 060: «Tu 2026», la entrada al resumen del año, mientras el alumno sea
+           elegible (lo decide la API). Franco, 2026-12-12: va justo debajo de la card de hoy. Como está
+           arriba de todo, reserva su lugar con esqueleto si la última vez hubo entrada (fase 203): sin eso
+           empujaba la pila entera al cargar. Quien no es elegible no ve nada, ni esqueleto. -->
+      <CardSkeleton
+        v-if="slots.mi2026 === 'skeleton'"
+        :height="YEAR_ENTRY_HEIGHT_PX"
+        :radius="YEAR_ENTRY_RADIUS_PX"
+        :label="YEAR_SCREEN_COPY.entry.loading"
+      />
+      <Mi2026Entry
+        v-else-if="slots.mi2026 === 'content' && yearEntryStore.model"
+        :model="yearEntryStore.model"
+      />
 
       <!-- El comienzo (fase 222.1, D-01, DP-9): entre la card de hoy y el próximo encuentro. Reserva el lugar
            con esqueleto solo si la última vez hubo tarjeta. Quien no es elegible o ya la cerró no ve nada,
@@ -260,6 +270,9 @@ import SponsorSheet from '../components/SponsorSheet.vue'
 import MemberCard from '../components/MemberCard.vue'
 import ReferralCtaCard from '../components/ReferralCtaCard.vue'
 import Mi2026Entry from '../components/Mi2026Entry.vue'
+import { YEAR_SCREEN_COPY } from 'src/modules/share/year-copy'
+import { YEAR_ENTRY_HEIGHT_PX, YEAR_ENTRY_RADIUS_PX } from 'src/modules/share/year-entry'
+import { useYearEntryStore } from 'src/stores/useYearEntryStore'
 import UpsellBadge from '../components/UpsellBadge.vue'
 import AvisoCard from '../components/AvisoCard.vue'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
@@ -318,6 +331,7 @@ const comienzoStore = useComienzoStore()
 const encuentroActions = useEncuentroActions()
 const sponsorsStore = useSponsorsStore()
 const cardFlags = useCardHadContentStore()
+const yearEntryStore = useYearEntryStore()
 const { fetchStats, requestEvaluation } = useProgressionApi()
 const { fetchTodayCheckIns, submitCheckIn } = useCheckInApi()
 const todayBookingStore = useTodayBookingStore()
@@ -662,6 +676,12 @@ const slots = computed(() => {
       ok: novedadesStore.lastLoadOk,
       count: novedadesStore.novedades.length,
     },
+    // Entrada «Tu 2026»: solo booleanos y un conteo (D-03), nunca los datos del año.
+    mi2026: {
+      loaded: yearEntryStore.loaded,
+      ok: yearEntryStore.lastLoadOk,
+      count: yearEntryStore.hasEntry ? 1 : 0,
+    },
     // Fase 222.1: la tarjeta de El comienzo. Solo booleanos y un conteo (D-03).
     comienzo: {
       loaded: comienzoStore.loaded,
@@ -792,6 +812,9 @@ onMounted(() => {
   // Próximo encuentro (fase 219): fail-open y sin `await`. Sin encuentros o con la carga fallida la
   // tarjeta no aparece (el store deja `next` en null y se loguea).
   void encuentrosStore.load()
+  // Entrada «Tu 2026»: fail-open y sin `await`. En cada montaje, así al volver de compartir una tarjeta
+  // el abanico y la ficha de Aura ya muestran lo nuevo; mientras tanto queda a la vista lo anterior.
+  void yearEntryStore.load()
   // Fase 222.1: fail-open. Con falla la tarjeta no aparece y la marca "tuvo contenido" no se pisa. El store
   // comparte el pedido en vuelo, así que no choca con la carga del layout.
   void comienzoStore.load()

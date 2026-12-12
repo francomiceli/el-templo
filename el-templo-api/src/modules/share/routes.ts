@@ -40,6 +40,7 @@ import {
   recordShareEvent,
   resolveSharingViewer,
 } from "./service";
+import { readYearSharedRefs, withSharedFlag } from "./year-shared";
 import { branchToday, loadYearSummary } from "./year-summary";
 
 export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
@@ -112,7 +113,17 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
           requester.userId,
           today,
         );
-        return { eligible: true, ...facts };
+        // Cada tarjeta dice si ya se compartió (la entrada de Mi Templo las pinta doradas). Sin
+        // tarjetas (bienvenida) no hay nada que marcar y la consulta no se hace.
+        const sharedRefs =
+          facts.cards.length > 0
+            ? await readYearSharedRefs(fastify.db, ctx, requester.userId)
+            : new Set<number>();
+        return {
+          eligible: true,
+          ...facts,
+          cards: withSharedFlag(facts.cards, sharedRefs),
+        };
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "share.member.year");
       }

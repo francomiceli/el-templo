@@ -62,7 +62,7 @@ export interface EarlyLate {
   count: number
 }
 
-export type YearCard =
+type YearCardFacts =
   | {
       n: 1
       ref: number
@@ -111,6 +111,12 @@ export type YearCard =
       hour: string | null
       aura: number | null
     }
+
+/**
+ * Una tarjeta del año. `shared`: el alumno ya la compartió (lo agrega la ruta, espejo de
+ * `withSharedFlag` de `year-shared.ts`). Opcional: una API anterior no lo manda y se lee como «no».
+ */
+export type YearCard = YearCardFacts & { shared?: boolean }
 
 export interface YearSummaryFacts {
   year: number
