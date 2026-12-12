@@ -13,6 +13,10 @@
  *   mínimo de dos líneas: con un solo ejercicio sale una línea y con ninguno la lista queda vacía,
  *   y la pieza muestra solo las sesiones.
  *
+ * La fase 227 (plan 04) suma, al final del archivo, las reglas del ÚLTIMO PERÍODO CERRADO: qué
+ * semana y qué mes se ofrecen, cuántas sesiones piden y hasta qué día vale el aviso del mes. Son
+ * puras y reciben «hoy» (la fecha local de la sede) como parámetro: no leen el reloj.
+ *
  * Límite que no se toca: el calendario de la plani empieza el 2026-02-23 y tiene 52 semanas, así
  * que una ventana fuera de ese rango da sesiones pero ningún ejercicio (`planDayCandidates`).
  */
@@ -104,4 +108,90 @@ export function buildPeriodFacts(input: {
       ? exerciseLinesOf(exerciseTotals, PERIOD_EXERCISE_LINE_RULES)
       : [],
   };
+}
+
+// ─── Fase 227: el último período cerrado ──────────────────────────────────────
+
+/** Qué período se ofrece. */
+export type PeriodKind = "week" | "month";
+
+/**
+ * D-04: sesiones mínimas para que haya pieza, aviso y tarjeta. Con menos no se ve nada. Se cuentan
+ * como siempre: días distintos con sesión.
+ */
+export const PERIOD_MIN_SESSIONS: Readonly<Record<PeriodKind, number>> = {
+  week: 2,
+  month: 4,
+};
+
+/** D-02 (supuesto 3): el aviso de «Mi mes» vale hasta el día 10 del mes siguiente, inclusive. */
+export const MONTH_NOTICE_LAST_DAY = 10;
+
+/** `today` tiene que ser una fecha real 'YYYY-MM-DD'; con otra cosa no hay forma de elegir período. */
+function assertToday(today: string): void {
+  if (!isValidIsoDate(today)) {
+    throw new Error(`Fecha de hoy inválida: ${JSON.stringify(today)}`);
+  }
+}
+
+/**
+ * D-01, D-09: la semana que se ofrece es SIEMPRE la última cerrada, de lunes a domingo. Es la
+ * semana anterior a la de `today`: el lunes de esa semana como YYYYMMDD. Cambia cada lunes (el
+ * domingo todavía se ofrece la semana de antes) y las semanas viejas no se acumulan.
+ */
+export function lastClosedWeekRef(today: string): number {
+  assertToday(today);
+  const monday = shiftDate(mondayOf(today), -7);
+  return Number(monday.replace(/-/g, ""));
+}
+
+/**
+ * D-02, D-09: el mes que se ofrece es SIEMPRE el último cerrado: el anterior al mes de `today`,
+ * como YYYYMM. En enero es diciembre del año anterior.
+ */
+export function lastClosedMonthRef(today: string): number {
+  assertToday(today);
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  return month === 1 ? (year - 1) * 100 + 12 : year * 100 + (month - 1);
+}
+
+/** El ref del último período cerrado del tipo pedido. */
+export function lastClosedRef(kind: PeriodKind, today: string): number {
+  return kind === "week" ? lastClosedWeekRef(today) : lastClosedMonthRef(today);
+}
+
+/** La ventana de fechas de un `ref` del tipo pedido; null si el `ref` no corresponde a un período. */
+export function periodWindowOf(
+  kind: PeriodKind,
+  ref: number,
+): DateWindow | null {
+  return kind === "week" ? weekWindowOf(ref) : monthWindowOf(ref);
+}
+
+/**
+ * D-09, D-10 (validación estricta): `ref` es EXACTAMENTE el último período cerrado de `today`.
+ * Uno viejo, uno en curso, uno futuro o uno que no es un período dan false. El día 10 del aviso del
+ * mes NO interviene acá: la tarjeta sigue mostrando el mes cerrado todo el mes siguiente.
+ */
+export function isLastClosedRef(
+  kind: PeriodKind,
+  ref: number,
+  today: string,
+): boolean {
+  return ref === lastClosedRef(kind, today);
+}
+
+/** D-02 (supuesto 3): el aviso de «Mi mes» está vigente del día 1 al 10 del mes, ambos inclusive. */
+export function monthNoticeIsOpen(today: string): boolean {
+  assertToday(today);
+  return Number(today.slice(8, 10)) <= MONTH_NOTICE_LAST_DAY;
+}
+
+/** D-04: ¿alcanzan las sesiones para que haya pieza? Semana desde 2, mes desde 4. */
+export function meetsPeriodMinimum(
+  kind: PeriodKind,
+  sessions: number,
+): boolean {
+  return sessions >= PERIOD_MIN_SESSIONS[kind];
 }
