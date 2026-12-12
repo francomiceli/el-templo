@@ -17,6 +17,10 @@
 // - Si coinciden dos piezas, gana la de período más largo (D-09), y a igual período
 //   la más reciente. La otra queda para otra apertura.
 // - Un menor nunca recibe el aviso (D-20): se corta antes de correr los proveedores.
+// - D-13 (fase 227): quien no está en el grupo de prueba (ni el gimnasio abrió compartir a
+//   todos) no recibe ninguna pieza. El corte va después del de menores y antes de los
+//   proveedores: con el acceso cerrado no hay más consultas. Un error leyendo el acceso se
+//   registra y no ofrece nada (nunca abre).
 // - Un proveedor que falla se registra y se saltea: nunca tumba la cola de pop-ups.
 
 import { and, eq, isNotNull } from "drizzle-orm";
@@ -24,6 +28,7 @@ import type { MySql2Database } from "drizzle-orm/mysql2";
 import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
+import { isShareEnabledFor, readShareAccess } from "./access";
 import { resolveShareViewer } from "./service";
 import { PIECE_PERIOD_RANK, type PieceKind, type SplashPiece } from "./types";
 
@@ -94,6 +99,17 @@ export async function resolveSplashPiece(
 
   const viewer = await resolveShareViewer(db, ctx, userId);
   if (viewer === null || viewer.minor) return null;
+
+  try {
+    const access = await readShareAccess(db, ctx);
+    if (!isShareEnabledFor(access, userId)) return null;
+  } catch (err: unknown) {
+    log.warn(
+      { err: err instanceof Error ? err.message : String(err), userId },
+      "No se pudo leer el acceso a compartir: no se ofrece ninguna pieza",
+    );
+    return null;
+  }
 
   const pieces: SplashPiece[] = [];
   for (const [kind, provider] of [...providers]) {

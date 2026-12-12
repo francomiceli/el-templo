@@ -21,6 +21,10 @@
 // - D-30: el canal (`target`) se registra si llega y nunca es requisito.
 // - El monto lo decide el servidor (`pieceAuraAmount`); el cliente no manda ninguno.
 //
+// - D-13/D-14 (fase 227): grupo de prueba. Mientras dura, solo comparte quien está en la
+//   lista de prueba o el gimnasio abrió compartir a todos (`share/access.ts`); la
+//   invitación (la pieza `invite` y el pedido sin pieza) pasa SIEMPRE.
+//
 // Privacidad: el alumno sale SIEMPRE del token. Todas las consultas llevan
 // `tenantWhere`.
 
@@ -41,6 +45,11 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
+import {
+  isShareEnabledFor,
+  isTestGroupExempt,
+  readShareAccess,
+} from "./access";
 import { getBranchInstagramHandle } from "./instagram";
 import { getPieceKind, pieceAuraAmount } from "./piece-kinds";
 import { SHARE_REFERENCE } from "./rules";
@@ -138,6 +147,29 @@ export async function resolveEligibleViewer(
   return viewer;
 }
 
+/**
+ * El alumno puede compartir ESTA pieza: es alumno adulto (`resolveEligibleViewer`) y,
+ * mientras dura la prueba, está en el grupo de prueba o el gimnasio abrió compartir a todos.
+ *
+ * D-13: cerrado por defecto, sin filas en `tenant_settings` nadie comparte.
+ * D-14: la invitación es para todos: `pieceKind` `null` (pedido sin pieza) o `invite` pasan
+ * sin leer el acceso.
+ * Un error de la base al leer el acceso se propaga (la ruta responde 500): nunca abre.
+ * Si es menor o no es alumno, el menor corta primero (223 D-20): la lista de prueba no lo salva.
+ */
+export async function resolveSharingViewer(
+  db: DbInstance,
+  ctx: TenantContext,
+  requester: ShareRequester,
+  pieceKind: string | null,
+): Promise<ShareViewer | null> {
+  const viewer = await resolveEligibleViewer(db, ctx, requester);
+  if (viewer === null) return null;
+  if (isTestGroupExempt(pieceKind)) return viewer;
+  const access = await readShareAccess(db, ctx);
+  return isShareEnabledFor(access, requester.userId) ? viewer : null;
+}
+
 /** La definición del tipo, con el ref ya comprobado como real y del alumno. */
 async function assertValidPiece(
   db: DbInstance,
@@ -165,7 +197,12 @@ export async function getShareContext(
   requester: ShareRequester,
   piece: { kind: string; ref: number } | null,
 ): Promise<ShareContext> {
-  const viewer = await resolveEligibleViewer(db, ctx, requester);
+  const viewer = await resolveSharingViewer(
+    db,
+    ctx,
+    requester,
+    piece?.kind ?? null,
+  );
   if (viewer === null) return { ...NOT_ELIGIBLE };
 
   const def =
@@ -249,7 +286,7 @@ export async function recordShareEvent(
     target?: string | null;
   },
 ): Promise<{ auraAwarded: number }> {
-  const viewer = await resolveEligibleViewer(db, ctx, requester);
+  const viewer = await resolveSharingViewer(db, ctx, requester, input.kind);
   if (viewer === null) throw new ForbiddenError("No disponible");
   const def = await assertValidPiece(db, ctx, requester.userId, input);
 

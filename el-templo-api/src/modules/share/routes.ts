@@ -7,7 +7,7 @@
 //   POST /events    se presentó, se abrió, tocó Compartir, a qué app fue
 //
 // El servidor decide todo (D-20 menores fuera, D-22/D-31 Aura una vez por pieza,
-// D-32 el link). Ninguna ruta acepta un id de persona ni un monto: el alumno y el
+// D-32 el link, D-13/D-14 grupo de prueba con la invitación para todos). Ninguna ruta acepta un id de persona ni un monto: el alumno y el
 // rol salen SIEMPRE de `request.user`.
 //
 // Topes: por IP en `config.rateLimit` y, en los eventos, por usuario en el
@@ -22,6 +22,7 @@ import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
 import { withoutSharing } from "./achievement-rules";
 import { loadAchievementFacts } from "./achievement-summary";
+import { isShareEnabledFor, readShareAccess } from "./access";
 import {
   getShareAchievementsSchema,
   getShareContextSchema,
@@ -33,7 +34,7 @@ import {
 import {
   getShareContext,
   recordShareEvent,
-  resolveEligibleViewer,
+  resolveSharingViewer,
 } from "./service";
 import { branchToday, loadYearSummary } from "./year-summary";
 
@@ -78,8 +79,8 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
   );
 
   // GET /year — los hechos de «Mi 2026 en El Templo», calculados al vuelo. Quien no es un alumno
-  // adulto recibe `{ eligible: false }` sin ningún dato (D-14). Ningún parámetro: el alumno y el
-  // rol salen de `request.user`.
+  // adulto, o no es de la prueba mientras dura (D-13), recibe `{ eligible: false }` sin ningún dato
+  // (D-14 de la 225). Ningún parámetro: el alumno y el rol salen de `request.user`.
   fastify.get(
     "/year",
     {
@@ -93,7 +94,12 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
           userId: request.user.userId,
           role: request.user.role,
         };
-        const viewer = await resolveEligibleViewer(fastify.db, ctx, requester);
+        const viewer = await resolveSharingViewer(
+          fastify.db,
+          ctx,
+          requester,
+          "year",
+        );
         if (viewer === null) return { eligible: false };
         const today = await branchToday(fastify.db, ctx, requester.userId);
         const facts = await loadYearSummary(
@@ -112,7 +118,9 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /achievements — las cuatro medallitas del alumno (antigüedad, sesiones, especiales, podio),
   // ganadas o no, solo con hechos: los textos viven en la app (D-14). Quien no es alumno recibe
   // `{ eligible: false }` sin ningún dato. Un menor SÍ ve sus monedas (D-20) pero sin nada para
-  // compartir ni para avisar. Ningún parámetro: el alumno y el gimnasio salen del token.
+  // compartir ni para avisar; lo mismo quien no es de la prueba mientras dura (D-13): ve sus
+  // monedas, `canShare: false` y sin `shareRef`. Un error leyendo el acceso se toma como «sin
+  // acceso» (sigue viendo las monedas). Ningún parámetro: el alumno y el gimnasio salen del token.
   fastify.get(
     "/achievements",
     {
@@ -129,13 +137,25 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
           request.user.userId,
         );
         if (facts === null) return { eligible: false };
+        let canShare = false;
+        if (!facts.minor) {
+          try {
+            const access = await readShareAccess(fastify.db, ctx);
+            canShare = isShareEnabledFor(access, request.user.userId);
+          } catch (accessErr: unknown) {
+            request.log.warn(
+              { err: accessErr },
+              "share.member.achievements: no se pudo leer el acceso, se toma como cerrado",
+            );
+          }
+        }
         return {
           eligible: true,
-          canShare: !facts.minor,
+          canShare,
           podiumsEnabled: facts.gamification,
           auraPerShare: facts.auraPerShare,
           today: facts.today,
-          medals: facts.minor ? withoutSharing(facts.medals) : facts.medals,
+          medals: canShare ? facts.medals : withoutSharing(facts.medals),
         };
       } catch (err: unknown) {
         handleServiceError(
