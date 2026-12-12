@@ -46,6 +46,13 @@ Franco: «me gusta la B, tirame variantes de esa». Botón «Ronda: 2» (es la v
 
 En las cuatro, las tarjetas ya compartidas se ponen doradas y la bienvenida (menos de 10 sesiones) muestra una sola tarjeta con sus sesiones.
 
+## Ronda 3 (2026-12-12): la B3 ajustada
+
+Franco: «iría con la variante B3 con la letra contorneada como en la B original, y que diga Tu 2026 y abajo en El Templo». Botón «Ronda: 3» (vista por defecto; `index.html#ronda=3&est=parcial`). Capturas `07` a `09-ronda3-*.png`.
+
+- Terracota clara y tinta oscura (B3), «Tu 2026» en contorno oscuro, «en El Templo» debajo, las tarjetas en abanico a la derecha y la ficha de Aura abajo a la izquierda.
+- **Regla de Franco del mismo día:** el mínimo de sesiones es información interna y nunca se le muestra al alumno. Salió «Todavía no llegás a las 10 sesiones» de las tres rondas y de la app (`fb80ae08c`); la bienvenida dice «Tu resumen se arma sesión a sesión».
+
 ## What to Look For
 
 - ¿Se nota la entrada sin sacarle el lugar a la card de hoy?

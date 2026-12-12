@@ -120,7 +120,10 @@
   .eC .arrow { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #96593a; color: #fff; display: grid; place-items: center; font: 800 17px 'Montserrat', sans-serif; box-shadow: 0 3px 8px rgba(126,69,41,.4); }
 
   /* ══ RONDA 2: variantes de B · El mazo ══════════════════════════════ */
-  body[data-ronda="1"] .r2, body[data-ronda="2"] .r1, body[data-ronda="2"] .only-r1 { display: none; }
+  body[data-ronda="1"] .r2, body[data-ronda="1"] .r3, body[data-ronda="2"] .r1, body[data-ronda="2"] .r3, body[data-ronda="3"] .r1, body[data-ronda="3"] .r2, body:not([data-ronda="1"]) .only-r1 { display: none; }
+  /* Ronda 3: la B3 con «Tu 2026» en contorno y «en El Templo» debajo */
+  .v3.v3f .y { color: transparent; -webkit-text-stroke: 1.7px #2c2318; font-size: 44px; letter-spacing: -.035em; }
+  .v3.v3f .title { font-size: 17px; margin-top: 5px; }
   .mini { position: absolute; border-radius: 7px; background: #f2ede5; box-shadow: -2px 3px 8px rgba(0,0,0,.4); overflow: hidden; font-style: normal; }
   .mini b { position: absolute; left: 5px; top: 6px; font: 900 16px 'Montserrat', sans-serif; letter-spacing: -.04em; color: #3d3732; }
   .mini::before { content: ''; position: absolute; inset: 36% 0 24% 0; background: url('../../../el-templo-app/public/bars-open.webp') 30% 20% / 190px auto; opacity: .6; }
@@ -188,14 +191,15 @@
   .v4.welcome .fan .mini { transform: rotate(0deg) !important; }
 </style>
 </head>
-<body data-est="nuevo" data-dir="todas" data-ronda="2">
+<body data-est="nuevo" data-dir="todas" data-ronda="3">
 <h1>Sketch 060 · La entrada a «Mi 2026 en El Templo»</h1>
 <!-- Ronda 2 (2026-12-12): Franco eligió la B y pidió variantes. -->
 <p class="intro">La entrada al resumen del año ahora va justo debajo de la card de hoy. Hoy es un renglón crema con una estrella. Tres direcciones de arte para que se note sin pelearse con la card oscura de arriba: cada una con su material, su forma y su letra. Los datos son los de la cuenta de prueba (125 sesiones, 6 tarjetas, ✦2 de Aura por tarjeta).</p>
 <div class="tools">
   <span>Ronda</span>
   <button data-ronda="1">1 · Tres direcciones</button>
-  <button data-ronda="2" class="on">2 · Variantes de B</button>
+  <button data-ronda="2">2 · Variantes de B</button>
+  <button data-ronda="3" class="on">3 · La B3 ajustada</button>
   <i class="gap"></i><span>Estado</span>
   <button data-est="nuevo" class="on">Sin abrir</button>
   <button data-est="parcial">Con 2 de 6 compartidas</button>
@@ -247,7 +251,7 @@ const ENTRIES = {
     <button class="entry eA welcome" data-s="bienvenida"><span class="stone"></span><span class="in">
       <span class="kick">TU 2026 EN EL TEMPLO</span>
       <span class="head">Tu camino en El Templo recién empieza.</span>
-      <span class="foot"><span class="go">Ver</span><span class="meta">Todavía no llegás a las 10 sesiones</span></span></span></button>`,
+      <span class="foot"><span class="go">Ver</span><span class="meta">Tu resumen se arma sesión a sesión</span></span></span></button>`,
   },
   B: {
     name: 'B · El mazo', alto: '156 px',
@@ -262,7 +266,7 @@ const ENTRIES = {
     <button class="entry eB welcome" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
       <span class="deck"><i><b>7</b></i></span>
       <span class="in"><span class="year">2026</span><span class="title">Tu camino recién empieza</span>
-        <span class="meta">Todavía no llegás a las 10 sesiones</span></span></button>`,
+        <span class="meta">Tu resumen se arma sesión a sesión</span></span></button>`,
   },
   C: {
     name: 'C · La inscripción', alto: '92 px',
@@ -291,7 +295,7 @@ const ENTRIES2 = {
         <span class="chip" data-s="nuevo">✦ +12</span><span class="chip" data-s="parcial">✦ 4 de 12</span></span>
       ${both('fan', (d) => minis(d))}</button>
     <button class="entry v v1" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
-      <span class="top"><span><span class="kick">TU 2026 EN EL TEMPLO</span><br><span class="title">Tu camino recién empieza</span><br><span class="small">Todavía no llegás a las 10 sesiones</span></span></span>
+      <span class="top"><span><span class="kick">TU 2026 EN EL TEMPLO</span><br><span class="title">Tu camino recién empieza</span><br><span class="small">Tu resumen se arma sesión a sesión</span></span></span>
       <span class="fan"><i class="mini" style="transform:rotate(4deg)"><b>7</b></i></span></button>` },
   B2: { name: 'B2 · El friso', alto: '164 px', sub: 'Seis metopas en fila sobre el escalón del templo, cada una con su dato y su nombre. Ordenada.',
     html: `<button class="entry v v2" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
@@ -308,7 +312,7 @@ const ENTRIES2 = {
         <span class="small" data-s="nuevo">${META_N}</span><span class="small" data-s="parcial">${META_P}</span></span></button>
     <button class="entry v v3" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
       <span class="fan"><i class="mini" style="transform:rotate(8deg)"><b>7</b></i></span>
-      <span class="in"><span class="y">2026</span><span class="title">Tu camino recién empieza</span><span class="small">Todavía no llegás a las 10 sesiones</span></span></button>` },
+      <span class="in"><span class="y">2026</span><span class="title">Tu camino recién empieza</span><span class="small">Tu resumen se arma sesión a sesión</span></span></button>` },
   B4: { name: 'B4 · El frontón', alto: '184 px', sub: 'Las tarjetas salen de adentro del templo, como de un sobre. La más «regalo».',
     html: `<button class="entry v v4" data-s="nuevo parcial"><span class="temple"></span>
       ${both('fan', (d) => minis(d))}
@@ -316,13 +320,23 @@ const ENTRIES2 = {
         <span class="row small" data-s="nuevo">${META_N}</span><span class="row small" data-s="parcial">${META_P}</span></span></button>
     <button class="entry v v4 welcome" data-s="bienvenida"><span class="temple"></span>
       <span class="fan"><i class="mini"><b>7</b></i></span>
-      <span class="ped-edge"></span><span class="ped"><span class="title">Tu camino recién empieza</span><span class="row small">Todavía no llegás a las 10 sesiones</span></span></button>` },
+      <span class="ped-edge"></span><span class="ped"><span class="title">Tu camino recién empieza</span><span class="row small">Tu resumen se arma sesión a sesión</span></span></button>` },
+}
+const ENTRIES3 = {
+  B3F: { name: 'B3 · La clara, ajustada', alto: '156 px', sub: '«Tu 2026» en contorno, como la B original, y «en El Templo» debajo. Sin nombrar el mínimo de sesiones.',
+    html: `<button class="entry v v3 v3f" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
+      ${both('fan', (d) => minis(d))}
+      <span class="in"><span class="y">Tu 2026</span><span class="title">en El Templo</span>
+        <span class="small" data-s="nuevo">${META_N}</span><span class="small" data-s="parcial">${META_P}</span></span></button>
+    <button class="entry v v3 v3f" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
+      <span class="fan"><i class="mini" style="transform:rotate(8deg)"><b>7</b></i></span>
+      <span class="in"><span class="y">Tu 2026</span><span class="title">en El Templo</span><span class="small">Tu resumen se arma sesión a sesión</span></span></button>` },
 }
 const stage = document.getElementById('stage')
 const tpl = document.getElementById('phone')
-for (const [id, e] of [...Object.entries(ENTRIES), ...Object.entries(ENTRIES2)]) {
+for (const [id, e] of [...Object.entries(ENTRIES), ...Object.entries(ENTRIES2), ...Object.entries(ENTRIES3)]) {
   const dir = document.createElement('section')
-  dir.className = 'dir d' + id + (id in ENTRIES2 ? ' r2' : ' r1')
+  dir.className = 'dir d' + id + (id in ENTRIES3 ? ' r3' : id in ENTRIES2 ? ' r2' : ' r1')
   dir.innerHTML = `<h2>${e.name}</h2><p class="sub">${e.sub}</p>`
   const phone = tpl.content.cloneNode(true)
   const slot = phone.querySelector('slot')
