@@ -39,6 +39,7 @@ const LIGHT_ENTRIES: readonly string[] = [
   // Fase 227 (plan 04): las reglas y lecturas del último período cerrado
   "modules/share/period-rules.ts",
   "modules/share/period-summary.ts",
+  "modules/share/period-piece-state.ts",
 ];
 
 /** Los módulos de hazañas del módulo `share` (los llenan los planes 07 y 08). */

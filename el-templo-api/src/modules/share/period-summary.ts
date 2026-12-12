@@ -6,30 +6,49 @@
 // sesiones) y `loadExerciseTotals` (misma consulta y misma clasificación, con otra ventana). No
 // hay una segunda consulta ni un segundo redondeo.
 //
-// Todavía no hay ruta ni pieza registrada: la fase 227 lo conecta. La ventana la arma quien llama
-// (`weekWindowOf` / `monthWindowOf` de `period-rules.ts`) y se valida acá antes de consultar.
+// La fase 227 lo conecta: lo usan la pieza, la ruta de Ágora y el aviso. La ventana la arma quien
+// llama (`weekWindowOf` / `monthWindowOf` de `period-rules.ts`) y se valida acá antes de consultar.
+// `loadClosedPeriod` arma «la última semana cerrada» o «el último mes cerrado» completos.
 //
-// Sin sesiones en la ventana no hay pieza, así que no se paga la lectura cara de prescripciones.
+// Sin sesiones suficientes no hay pieza, así que no se paga la lectura cara de prescripciones:
+// `minSessions` corta antes de ella y, en el aviso, `stopIfSeen` corta antes de leer sesiones.
 //
 // NO importa `service.ts`, `piece-kinds.ts` ni `year-piece.ts` (ciclos conocidos del share).
 
 import type { TenantContext } from "../shared/tenant";
 import {
+  PERIOD_MIN_SESSIONS,
   buildPeriodFacts,
   isValidWindow,
+  lastClosedRef,
+  meetsPeriodMinimum,
+  periodWindowOf,
   type PeriodFacts,
+  type PeriodKind,
 } from "./period-rules";
+import { readPeriodPieceState } from "./period-piece-state";
 import { loadSessionRows } from "./session-rows";
 import type { DbInstance } from "./year-db";
 import { loadExerciseTotals } from "./year-exercises";
+import type { ExerciseLine } from "./year-exercise-lines";
 import type { DateWindow } from "./year-summary-rules";
 
-/** Sesiones y líneas de ejercicios del alumno en `window`. Rechaza una ventana inválida sin consultar. */
+export {
+  readPeriodPieceState,
+  type PeriodPieceState,
+} from "./period-piece-state";
+
+/**
+ * Sesiones y líneas de ejercicios del alumno en `window`. Rechaza una ventana inválida sin
+ * consultar. Con menos sesiones que `opts.minSessions` (por defecto 1) devuelve las sesiones y NO
+ * lee ejercicios (D-04: por debajo del mínimo no hay pieza y no se paga la lectura cara).
+ */
 export async function loadPeriodFacts(
   db: DbInstance,
   ctx: TenantContext,
   userId: number,
   window: DateWindow,
+  opts: { minSessions?: number } = {},
 ): Promise<PeriodFacts> {
   if (!isValidWindow(window)) {
     throw new Error(
@@ -43,8 +62,89 @@ export async function loadPeriodFacts(
     sessionDates,
     exerciseTotals: null,
   });
-  if (empty.sessions === 0) return { sessions: 0, lines: [] };
+  if (empty.sessions < (opts.minSessions ?? 1)) {
+    return { sessions: empty.sessions, lines: [] };
+  }
 
   const totals = await loadExerciseTotals(db, ctx, userId, rows, window);
   return buildPeriodFacts({ window, sessionDates, exerciseTotals: totals });
+}
+
+/**
+ * Sesiones del alumno en `window`: la misma cuenta que la pieza (fechas distintas dentro de la
+ * ventana), sin leer ejercicios.
+ */
+export async function countPeriodSessions(
+  db: DbInstance,
+  ctx: TenantContext,
+  userId: number,
+  window: DateWindow,
+): Promise<number> {
+  if (!isValidWindow(window)) {
+    throw new Error(
+      `Ventana de fechas inválida: ${window.firstDay} a ${window.lastDay}`,
+    );
+  }
+  const rows = await loadSessionRows(db, ctx, userId, window);
+  return buildPeriodFacts({
+    window,
+    sessionDates: rows.map((r) => r.date),
+    exerciseTotals: null,
+  }).sessions;
+}
+
+/** La última semana cerrada o el último mes cerrado del alumno, con lo que muestra la pieza. */
+export interface ClosedPeriod {
+  kind: PeriodKind;
+  /** YYYYMMDD (el lunes) para la semana, YYYYMM para el mes. */
+  ref: number;
+  start: string;
+  end: string;
+  sessions: number;
+  exercises: ExerciseLine[];
+  presented: boolean;
+  shared: boolean;
+}
+
+/**
+ * D-04, D-09, D-10: el último período cerrado del alumno, o null si no hay nada que ofrecer.
+ * `today` es la fecha local de la sede del alumno (`branchToday`).
+ *
+ * - `stopIfSeen: true` (el aviso, supuesto 4): si la pieza ya se presentó o se compartió, devuelve
+ *   null SIN leer sesiones.
+ * - `stopIfSeen: false` (la tarjeta de Ágora, D-10): devuelve el período aunque ya se haya visto o
+ *   compartido, con `presented` y `shared` para que la tarjeta lo marque.
+ *
+ * Con menos sesiones que el mínimo (2 la semana, 4 el mes) devuelve null sin leer ejercicios.
+ */
+export async function loadClosedPeriod(
+  db: DbInstance,
+  ctx: TenantContext,
+  userId: number,
+  kind: PeriodKind,
+  today: string,
+  opts: { stopIfSeen: boolean },
+): Promise<ClosedPeriod | null> {
+  const ref = lastClosedRef(kind, today);
+  const window = periodWindowOf(kind, ref);
+  if (!window) return null;
+
+  const state = await readPeriodPieceState(db, ctx, userId, kind, ref);
+  if (opts.stopIfSeen && (state.presented || state.shared)) return null;
+
+  const facts = await loadPeriodFacts(db, ctx, userId, window, {
+    minSessions: PERIOD_MIN_SESSIONS[kind],
+  });
+  if (!meetsPeriodMinimum(kind, facts.sessions)) return null;
+
+  return {
+    kind,
+    ref,
+    start: window.firstDay,
+    end: window.lastDay,
+    sessions: facts.sessions,
+    exercises: facts.lines,
+    presented: state.presented,
+    shared: state.shared,
+  };
 }
