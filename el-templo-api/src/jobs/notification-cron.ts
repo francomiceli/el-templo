@@ -5,10 +5,11 @@
  * 1. Queue processor — every 15 min (per D-10) [tz-agnostic]
  * 2. Batch segment recalculation with transition detection — daily at 03:00 AR (per D-09)
  * 3. Morning energy reminder — daily at 08:00 in each branch's timezone (per D-05)
- * 4. Weekly summary — Saturday at 15:00 in each branch's timezone (per D-07)
+ * 4. (weekly_summary: ya no se envía desde la fase 227, D-03; el resumen de la semana
+ *    llega con la app abierta)
  * 5. Program renewal warning — daily at 03:00 AR (per D-08/D-16)
  *
- * Jobs 3 and 4 are user-facing: they fire at the member's branch local time,
+ * Job 3 is user-facing: they fire at the member's branch local time,
  * so a BCN member gets their morning ping at 08:00 Madrid, not 08:00 AR.
  * Internal batch jobs (1, 2, 5) stay anchored to AR to avoid redundant runs.
  * The pushes they ENQUEUE (segment transition, ghost re-attempt, program and
@@ -306,7 +307,7 @@ export async function runMorningEnergyForTenantTz(
 // clases el mismo día, dos recordatorios independientes (uno por bookingId).
 //
 // Corre cada 5 minutos, tz-agnóstico a nivel schedule (a diferencia de
-// morning_energy/weekly_summary no hay un solo huso por corrida: cada
+// morning_energy no hay un solo huso por corrida: cada
 // reserva resuelve su propio horario de envío con la tz de SU sede, adentro
 // de `anticipatedBookingsToday`). Por eso el barrido de acá es un
 // `forEachActiveTenant` liso, sin el loop de timezones de arriba.
@@ -456,81 +457,6 @@ export async function runClassReminders(
   );
 
   return { candidates, queued };
-}
-
-/**
- * Resumen semanal para una zona horaria, barriendo los gimnasios ACTIVOS. La
- * firma `(db, tz)` y el tipo de retorno no cambiaron con el sweep.
- */
-async function runWeeklySummaryForTz(
-  db: MySql2Database<typeof schema>,
-  tz: string,
-): Promise<{ total: number; queued: number }> {
-  let total = 0;
-  let queued = 0;
-
-  await forEachActiveTenant(
-    db,
-    log,
-    "notification-weekly-summary",
-    async (ctx) => {
-      const r = await runWeeklySummaryForTenantTz(db, ctx, tz);
-      total += r.total;
-      queued += r.queued;
-    },
-  );
-
-  return { total, queued };
-}
-
-/**
- * Queue weekly summary notifications for onboarded members in the given
- * branch timezone, for a single gym (tenant).
- */
-async function runWeeklySummaryForTenantTz(
-  db: MySql2Database<typeof schema>,
-  ctx: TenantContext,
-  tz: string,
-): Promise<{ total: number; queued: number }> {
-  log.info({ tenantId: ctx.tenantId, tz }, "Resumen semanal para un gimnasio");
-
-  const notificationService = new NotificationService(db, log);
-
-  const members = await db
-    .select({ userId: s.memberProfiles.userId })
-    .from(s.memberProfiles)
-    .innerJoin(
-      s.users,
-      and(tenantWhere(s.users, ctx), eq(s.users.id, s.memberProfiles.userId)),
-    )
-    .innerJoin(s.branches, eq(s.branches.id, s.users.branchId))
-    .where(
-      and(
-        tenantWhere(s.memberProfiles, ctx),
-        isNotNull(s.memberProfiles.onboardingCompletedAt),
-        eq(s.branches.timezone, tz),
-      ),
-    );
-
-  let queued = 0;
-  for (const member of members) {
-    try {
-      await notificationService.queueNotification({
-        userId: member.userId,
-        templateKey: "weekly_summary",
-      });
-      queued++;
-    } catch (queueErr: unknown) {
-      const qMsg =
-        queueErr instanceof Error ? queueErr.message : "Unknown error";
-      log.warn(
-        { err: qMsg, userId: member.userId, tz },
-        "Failed to queue weekly summary notification",
-      );
-    }
-  }
-
-  return { total: members.length, queued };
 }
 
 /**
@@ -1104,9 +1030,9 @@ export async function startNotificationJobs(
   // itera timezones: barre los gimnasios activos directamente.
 
   // ── 3. Morning Energy Reminder — 08:00 in each branch's local time ────
-  // ── 4. Weekly Summary — Saturday 15:00 in each branch's local time ────
+  // (weekly_summary: ya no se envía desde la fase 227, D-03.)
   //
-  // These are user-facing, so one cron fires per distinct branch timezone
+  // This is user-facing, so one cron fires per distinct branch timezone
   // and targets only the members whose branch uses that tz.
   const tzs = await getDistinctBranchTimezones(db);
 
@@ -1126,23 +1052,6 @@ export async function startNotificationJobs(
             { err: message, tz },
             "Morning energy reminder cron failed",
           );
-        }
-      },
-      { timezone: tz },
-    );
-
-    cron.schedule(
-      "0 15 * * 6",
-      async () => {
-        try {
-          const { total, queued } = await runWeeklySummaryForTz(db, tz);
-          log.info(
-            { tz, totalMembers: total, queued },
-            "Weekly summary notifications processed",
-          );
-        } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : "Unknown error";
-          log.error({ err: message, tz }, "Weekly summary cron failed");
         }
       },
       { timezone: tz },

@@ -213,6 +213,7 @@ export const TEMPLATE_SEEDS: TemplateSeed[] = [
     route: "/mi-templo",
   },
   {
+    // Fase 227 (D-03): ya no se envía; queda para mostrar los avisos viejos de la bandeja.
     templateKey: "weekly_summary",
     category: "entrenamiento",
     title: "Tu resumen semanal",
