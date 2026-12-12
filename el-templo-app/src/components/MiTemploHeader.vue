@@ -41,12 +41,7 @@
           }"
           aria-hidden="true"
         >
-          <template v-if="photoAura !== null">
-            <span class="mth__photo-plus">+{{ photoAura }}</span>
-            <span v-if="!photoLocked" class="mth__photo-cam"
-              ><q-icon name="photo_camera" size="14px"
-            /></span>
-          </template>
+          <span v-if="photoAura !== null" class="mth__photo-plus">+{{ photoAura }}</span>
           <q-icon v-else name="add_a_photo" size="24px" class="mth__photo-add" />
           <!-- Hotfix 2026-12-07: sin aparecer en la comunidad no se sube foto: borroso + candado. -->
           <span v-if="photoLocked" class="mth__photo-lock"><q-icon name="lock" size="20px" /></span>
@@ -297,16 +292,15 @@ function onImageError(): void {
     box-sizing: border-box;
   }
 
-  // Fase 220.1 (UI-SPEC §2.1): quien todavía puede cobrar el Aura de la foto ve "+N" en el círculo
-  // vacío, en marfil con borde dorado lleno. El sketch dibujaba el número en blanco sobre terracota y no
-  // llegaba a 3:1; el UI-SPEC lo cambió por dorado oscuro sobre marfil ($pd-aura-deep: 5.9:1 sobre
-  // #f6e7b9 y 7.3:1 sobre #fffdf8). #f6e7b9 no tiene token. Nada se mueve.
+  // Fase 220.1: quien todavía puede cobrar el Aura de la foto ve "+N" en el círculo vacío. Franco,
+  // 2026-12-12: solo el "+N", en un círculo gris oscuro con borde punteado que se lea como un lugar
+  // que falta llenar (sin renglón de abajo ni insignia de cámara). $pd-gold-bright sobre $pd-ink-2:
+  // ~5:1. Nada se mueve.
   &__photo-empty--aura {
     position: relative;
-    border: 0;
-    background: radial-gradient(circle at 50% 45%, $pd-aura-ivory-a, #f6e7b9);
-    box-shadow: inset 0 0 0 2px $pd-gold;
-    color: $pd-aura-deep;
+    border: 2px dashed rgba($pd-aura-ivory-a, 0.7);
+    background: $pd-ink-2;
+    color: $pd-gold-bright;
   }
 
   &__photo-empty--locked {
@@ -325,11 +319,7 @@ function onImageError(): void {
     display: grid;
     place-items: center;
     border-radius: 50%;
-    color: $brand-terracotta;
-  }
-
-  // Sobre el círculo vacío sin "+N" (terracota translúcido) el candado va en blanco.
-  .mth__photo-empty--locked:not(.mth__photo-empty--aura) .mth__photo-lock {
+    // Blanco sobre los dos fondos: el terracota translúcido y el gris oscuro del "+N".
     color: #fff;
   }
 
@@ -339,20 +329,6 @@ function onImageError(): void {
     font-size: 19px;
     line-height: 1;
     letter-spacing: -0.03em;
-  }
-
-  &__photo-cam {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: $pd-aura-ivory-a;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-    color: $brand-terracotta;
   }
 
   &__text {

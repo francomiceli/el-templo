@@ -84,13 +84,16 @@ describe('MiTemploHeader: el +5 en el círculo de la foto (lectura del .vue)', (
     expect(HEADER.template).not.toMatch(/\+\s*\d/)
   })
 
-  it('con el +5 va la insignia photo_camera; el ícono add_a_photo queda en la rama v-else', () => {
-    const empty = HEADER.template.slice(HEADER.template.indexOf('class="mth__photo-empty"'))
-    expect(empty).toContain('name="photo_camera"')
+  it('el +5 va solo (sin insignia de cámara); el ícono add_a_photo queda en la rama v-else', () => {
+    const empty = HEADER.template.slice(
+      HEADER.template.indexOf('class="mth__photo-empty"'),
+      HEADER.template.indexOf('</button>', HEADER.template.indexOf('class="mth__photo-empty"')),
+    )
+    expect(empty).not.toContain('photo_camera')
+    expect(HEADER.template).not.toContain('mth__photo-cam')
     expect(
       inOrder(empty, [
-        `<template v-if="photoAura !== null">`,
-        'photo_camera',
+        `<span v-if="photoAura !== null" class="mth__photo-plus">`,
         'v-else',
         'add_a_photo',
       ]),
@@ -102,14 +105,17 @@ describe('MiTemploHeader: el +5 en el círculo de la foto (lectura del .vue)', (
     expect(HEADER.template).not.toContain('Subí tu foto de perfil')
   })
 
-  it('estilos: usa los tokens de Aura y no se mueve', () => {
+  it('estilos: gris oscuro punteado con el número en dorado, y no se mueve', () => {
     const from = HEADER.style.indexOf('&__photo-empty--aura')
     const to = HEADER.style.indexOf('&__text {')
     expect(from).toBeGreaterThanOrEqual(0)
     expect(to).toBeGreaterThan(from)
     const styles = HEADER.style.slice(from, to)
-    expect(styles).toContain('$pd-gold')
-    expect(styles).toContain('$pd-aura-deep')
+    // Franco, 2026-12-12: círculo gris oscuro con borde punteado («que dé sensación de falta»).
+    const aura = styles.slice(0, styles.indexOf('}'))
+    expect(aura).toContain('dashed')
+    expect(aura).toContain('$pd-ink-2')
+    expect(aura).toContain('$pd-gold-bright')
     expect(styles).not.toContain('animation')
     expect(styles).not.toContain('transition')
     expect(styles).not.toContain('@keyframes')

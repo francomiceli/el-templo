@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PHOTO_CTA_TEXT, headerSubline, photoCtaText } from '../mi-templo-header'
+import { PHOTO_CTA_TEXT, headerSubline } from '../mi-templo-header'
 
 const base = {
   hasShownPhoto: false,
@@ -30,7 +30,7 @@ describe('headerSubline (#17)', () => {
   })
 })
 
-describe('headerSubline con el Aura de la foto (fase 220.1, UI-SPEC §2.1, DP-16)', () => {
+describe('headerSubline con el Aura de la foto (fase 220.1; sin renglón desde 2026-12-12)', () => {
   it('sin el dato `photoAura`, el texto es el de hoy', () => {
     expect(headerSubline(base)).toEqual({ kind: 'cta', text: 'Subí tu foto y sumá Aura' })
   })
@@ -42,19 +42,15 @@ describe('headerSubline con el Aura de la foto (fase 220.1, UI-SPEC §2.1, DP-16
     })
   })
 
-  it('con `photoAura: 5` y sin foto: dice cuánta Aura suma', () => {
-    expect(headerSubline({ ...base, photoAura: 5 })).toEqual({
-      kind: 'cta',
-      text: 'Subí tu foto y sumá 5 de Aura',
-    })
+  it('con `photoAura: 5` y sin foto: nada, el +5 del círculo alcanza (Franco, 2026-12-12)', () => {
+    expect(headerSubline({ ...base, photoAura: 5 })).toBeNull()
   })
 
   it('con `photoAura: 5` pero con foto a la vista: nada', () => {
     expect(headerSubline({ ...base, hasShownPhoto: true, photoAura: 5 })).toBeNull()
   })
 
-  it('photoCtaText: sin número es el de hoy y con número lo nombra', () => {
-    expect(photoCtaText(null)).toBe(PHOTO_CTA_TEXT)
-    expect(photoCtaText(3)).toBe('Subí tu foto y sumá 3 de Aura')
+  it('con `photoAura: 0` también hay número en el círculo: nada', () => {
+    expect(headerSubline({ ...base, photoAura: 0 })).toBeNull()
   })
 })
