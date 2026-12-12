@@ -4,8 +4,10 @@
  * en `tenant_settings`, "YYYY-MM-DD", día local). Decide qué hazañas son «nuevas»
  * (las que se ganan después del estreno) y qué períodos del Olimpo se guardan.
  *
- * UN SOLO ESCRITOR: el paso del tick de `aura/olimpo-podiums.ts`. La ruta y el aviso
- * solo LEEN (`readAchievementsLaunchDate`); nadie escribe esta fecha dentro de un GET.
+ * DOS ESCRITORES: el paso del tick de `aura/olimpo-podiums.ts` (`ensureAchievementsLaunchDate`,
+ * solo si falta) y el admin el día que abre compartir a todos (`setAchievementsLaunchDate`,
+ * fase 227 D-16: PISA, para que lo ganado antes de abrir no avise). La ruta y el aviso solo LEEN
+ * (`readAchievementsLaunchDate`); nadie escribe esta fecha dentro de un GET.
  *
  * Es un módulo liviano: importa solo el schema, el tenant y tipos. Lo importan el
  * módulo `share` y el cierre de podios; no puede llegar a notificaciones ni a
@@ -74,5 +76,28 @@ export async function ensureAchievementsLaunchDate(
     .onDuplicateKeyUpdate({
       set: { settingKey: ACHIEVEMENTS_LAUNCH_SETTING_KEY },
     });
+  return readAchievementsLaunchDate(db, ctx);
+}
+
+/**
+ * Fija la fecha de estreno aunque ya existiera una (la PISA) y devuelve la vigente. Lo usa el
+ * admin el día que abre compartir a todos (fase 227, D-16): desde esa fecha todo lo nuevo avisa y
+ * lo ganado antes se ve en «Mis hazañas» sin avisar. Lanza `Error` si `date` no es un día real.
+ */
+export async function setAchievementsLaunchDate(
+  db: DbInstance,
+  ctx: TenantContext,
+  date: string,
+): Promise<string | null> {
+  if (!isRealIsoDate(date)) throw new Error("Fecha de estreno inválida");
+  await db
+    .insert(schema.tenantSettings)
+    .values(
+      tenantValues(ctx, {
+        settingKey: ACHIEVEMENTS_LAUNCH_SETTING_KEY,
+        settingValue: date,
+      }),
+    )
+    .onDuplicateKeyUpdate({ set: { settingValue: date } });
   return readAchievementsLaunchDate(db, ctx);
 }

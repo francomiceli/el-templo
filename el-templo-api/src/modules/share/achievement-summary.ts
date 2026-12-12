@@ -313,6 +313,7 @@ export async function loadAchievementFacts(
     },
     sharedRefs,
     launched: launch !== null,
+    launchDate: launch,
   });
 
   return {

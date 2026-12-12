@@ -284,6 +284,12 @@ export interface BuildAchievementMedalsInput {
   sharedRefs: ReadonlySet<number>;
   /** Hay fecha de estreno y ya llegó. Sin eso nada es nuevo. */
   launched: boolean;
+  /**
+   * La fecha de estreno vigente (`YYYY-MM-DD`, día local), o `null` si no hay. Un podio solo es
+   * nuevo si su período termina ese día o después (fase 227, D-16: al abrir compartir a todos el
+   * admin mueve esta fecha, y lo ganado antes no avisa).
+   */
+  launchDate: string | null;
 }
 
 function buildCountMedal(
@@ -336,7 +342,11 @@ export function buildAchievementMedals(
       end: fact.end,
       place: fact.place,
       shared: sharedRefs.has(ref),
-      isNew: launched && fact.start === input.lastClosedStarts[fact.kind],
+      isNew:
+        launched &&
+        input.launchDate !== null &&
+        fact.start === input.lastClosedStarts[fact.kind] &&
+        fact.end >= input.launchDate,
     });
   }
 

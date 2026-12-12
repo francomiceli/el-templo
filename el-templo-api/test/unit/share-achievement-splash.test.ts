@@ -116,6 +116,8 @@ function facts(input: FactsInput = {}): AchievementFacts {
     lastClosedStarts: { week: WEEK_START, month: MONTH_START },
     sharedRefs,
     launched,
+    // Fase 227 (D-16): el estreno es anterior al fin de los podios del caso, así `isNew` no cambia.
+    launchDate: launched ? LAUNCH : null,
   });
   return {
     today: "2026-12-11",

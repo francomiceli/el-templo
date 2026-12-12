@@ -52,6 +52,8 @@ function factsWith(input: {
     lastClosedStarts: { week: WEEK_START, month: MONTH_START },
     sharedRefs: new Set<number>(),
     launched: true,
+    // Fase 227 (D-16): anterior a los podios del caso, así `isNew` no cambia.
+    launchDate: "2026-01-01",
   });
   return {
     today: "2026-12-11",
