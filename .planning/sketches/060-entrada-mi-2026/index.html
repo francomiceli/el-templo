@@ -121,8 +121,7 @@
 
   /* ══ RONDA 2: variantes de B · El mazo ══════════════════════════════ */
   body[data-ronda="1"] .r2, body[data-ronda="1"] .r3, body[data-ronda="2"] .r1, body[data-ronda="2"] .r3, body[data-ronda="3"] .r1, body[data-ronda="3"] .r2, body:not([data-ronda="1"]) .only-r1 { display: none; }
-  /* Ronda 3: la B3 con «Tu 2026» en contorno y «en El Templo» debajo */
-  .v3.v3f .y { color: transparent; -webkit-text-stroke: 1.7px #2c2318; font-size: 44px; letter-spacing: -.035em; }
+  /* Ronda 3: la B3 con «Tu 2026» en letra llena (Franco probó el contorno y volvió a la llena) y «en El Templo» debajo */
   .v3.v3f .title { font-size: 17px; margin-top: 5px; }
   .mini { position: absolute; border-radius: 7px; background: #f2ede5; box-shadow: -2px 3px 8px rgba(0,0,0,.4); overflow: hidden; font-style: normal; }
   .mini b { position: absolute; left: 5px; top: 6px; font: 900 16px 'Montserrat', sans-serif; letter-spacing: -.04em; color: #3d3732; }
@@ -323,7 +322,7 @@ const ENTRIES2 = {
       <span class="ped-edge"></span><span class="ped"><span class="title">Tu camino recién empieza</span><span class="row small">Tu resumen se arma sesión a sesión</span></span></button>` },
 }
 const ENTRIES3 = {
-  B3F: { name: 'B3 · La clara, ajustada', alto: '156 px', sub: '«Tu 2026» en contorno, como la B original, y «en El Templo» debajo. Sin nombrar el mínimo de sesiones.',
+  B3F: { name: 'B3 · La clara, ajustada', alto: '156 px', sub: '«Tu 2026» en letra llena y «en El Templo» debajo. Sin nombrar el mínimo de sesiones.',
     html: `<button class="entry v v3 v3f" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
       ${both('fan', (d) => minis(d))}
       <span class="in"><span class="y">Tu 2026</span><span class="title">en El Templo</span>

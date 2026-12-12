@@ -50,7 +50,8 @@ En las cuatro, las tarjetas ya compartidas se ponen doradas y la bienvenida (men
 
 Franco: «iría con la variante B3 con la letra contorneada como en la B original, y que diga Tu 2026 y abajo en El Templo». Botón «Ronda: 3» (vista por defecto; `index.html#ronda=3&est=parcial`). Capturas `07` a `09-ronda3-*.png`.
 
-- Terracota clara y tinta oscura (B3), «Tu 2026» en contorno oscuro, «en El Templo» debajo, las tarjetas en abanico a la derecha y la ficha de Aura abajo a la izquierda.
+- **Ajuste final de Franco:** vio el contorno y pidió volver a la letra llena. Queda «Tu 2026» en tinta oscura llena.
+- Terracota clara y tinta oscura (B3), «Tu 2026» en letra llena, «en El Templo» debajo, las tarjetas en abanico a la derecha y la ficha de Aura abajo a la izquierda.
 - **Regla de Franco del mismo día:** el mínimo de sesiones es información interna y nunca se le muestra al alumno. Salió «Todavía no llegás a las 10 sesiones» de las tres rondas y de la app (`fb80ae08c`); la bienvenida dice «Tu resumen se arma sesión a sesión».
 
 ## What to Look For
