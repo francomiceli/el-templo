@@ -118,5 +118,9 @@ Deuda anotada:
 - La «×» queda a ras de la esquina de la pieza en los avisos de semana y mes (plan 20).
 - Un archivo de tests tocó una línea más de lo previsto por plan en `hazana-splash-source.test.ts` y en `agora-portada-source.test.ts`, anotado en los SUMMARY 12 y 16.
 
-Revisión visual de capturas: el orquestador miró 3 (`tanda-3-primero`, `tanda-3-mes`, `tarjeta-ambas`) y el plan 21 otras 5 (`tarjeta-ambas`, `tarjeta-compartida-semana`, `tarjeta-ambas-mes-320`, `tanda-3-mes-320`, `tanda-3-hazana-320`).
-Revisión de capturas restantes: ver nota del orquestador.
+Revisión visual de capturas: se miraron todas. El orquestador miró 4, el plan 21 otras 5 (`tarjeta-ambas`, `tarjeta-compartida-semana`, `tarjeta-ambas-mes-320`, `tanda-3-mes-320`, `tanda-3-hazana-320`) y un revisor aparte las 22 restantes.
+- Defecto encontrado y arreglado (plan 21b, commit `d82fd3074`): en pantallas angostas y altas (360 px) el marco de la pieza del aviso de semana y mes perdía la proporción 9:16 (banda oscura arriba y abajo) y quedaba debajo de la «×». Ahora el marco es siempre 9:16 (unidades de contenedor, con respaldo) y empieza 6 px por debajo de la «×». Recapturados 390, 360 y 320 (tanda de 1, 3 y 5): sin bandas ni choques; la hazaña no cambió.
+- `tarjeta-ambas-320.png` era una captura vieja del plan 20 (la demo todavía no se achicaba): se borró; valen `tarjeta-ambas-semana-320` y `tarjeta-ambas-mes-320`.
+- Las capturas «vuelta» y «compartido» muestran el estado ya marcado armado por parámetros de la demo; la reaparición real al volver de compartir se prueba en el teléfono.
+- Preguntas de gusto para Franco (en el UAT): a 320 px el renglón de ejercicios de la tarjeta ocupa 3 renglones (el diseño pedía hasta 2); con el relieve «la barra», el rótulo «MI SEMANA» de la tarjeta cae sobre una zona oscura y se lee con menos contraste.
+- Base de tipos del admin: 44 (no 43).
