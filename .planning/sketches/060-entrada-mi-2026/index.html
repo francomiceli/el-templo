@@ -188,6 +188,12 @@
   .v4 .ped { height: 102px; background: linear-gradient(180deg, #7e4529, #6d3a21); z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 13px; gap: 5px; text-align: center; }
   .v4 .ped .row { display: flex; align-items: center; gap: 8px; }
   .v4.welcome .fan .mini { transform: rotate(0deg) !important; }
+  /* Ronda 3, terracota: la misma composición sobre terracota oscura con letras blancas */
+  .v3.v3t { background: #8f5234; color: #fffaf2; }
+  .v3.v3t .temple { opacity: .5; }
+  .v3.v3t .shade { background: linear-gradient(90deg, rgba(126,69,41,.92) 0%, rgba(126,69,41,.55) 52%, rgba(126,69,41,.1) 100%); }
+  .v3.v3t .y, .v3.v3t .title { color: #fffaf2; }
+  .v3.v3t .small { color: #f6dfc6; }
 </style>
 </head>
 <body data-est="nuevo" data-dir="todas" data-ronda="3">
@@ -331,6 +337,9 @@ const ENTRIES3 = {
       <span class="fan"><i class="mini" style="transform:rotate(8deg)"><b>7</b></i></span>
       <span class="in"><span class="y">Tu 2026</span><span class="title">en El Templo</span><span class="small">Tu resumen se arma sesión a sesión</span></span></button>` },
 }
+ENTRIES3.B3T = { name: 'B3 · En terracota, letras blancas', alto: '156 px', sub: 'La misma composición sobre terracota oscura: «Tu 2026» en blanco lleno. Más impacto.',
+  html: ENTRIES3.B3F.html.replaceAll('v3 v3f"', 'v3 v3f v3t"') }
+ENTRIES3.B3F.name = 'B3 · La clara (la anterior)'
 const stage = document.getElementById('stage')
 const tpl = document.getElementById('phone')
 for (const [id, e] of [...Object.entries(ENTRIES), ...Object.entries(ENTRIES2), ...Object.entries(ENTRIES3)]) {
