@@ -41,7 +41,9 @@ const emit = defineEmits<{ share: []; dismiss: [] }>()
   width: 100%;
   background: transparent;
   color: #f2ede5;
-  padding-top: calc(48px + env(safe-area-inset-top, 0px));
+  // La «×» del carrusel (.batch__x) ocupa de 26 a 70 px desde arriba más el área segura: la pieza
+  // empieza 6 px por debajo de su borde inferior.
+  padding-top: calc(76px + env(safe-area-inset-top, 0px));
   font-family: 'Geologica', sans-serif;
 
   // La pieza ocupa lo que sobra; su tamaño lo resuelve solo CSS (flex + aspect-ratio).
@@ -52,6 +54,11 @@ const emit = defineEmits<{ share: []; dismiss: [] }>()
     align-items: center;
     justify-content: center;
     padding: 0 24px;
+
+    // El marco se dimensiona con las unidades del escenario (ver &__frame).
+    @supports (width: 1cqw) {
+      container-type: size;
+    }
   }
 
   &__frame {
@@ -64,6 +71,14 @@ const emit = defineEmits<{ share: []; dismiss: [] }>()
     overflow: hidden;
     background: rgba(255, 255, 255, 0.05);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+
+    // Siempre 9:16: el ancho es el menor entre el del escenario, el que da su alto y el que da el
+    // tope de 58vh; el alto sale de la proporción. Lo de arriba queda como respaldo.
+    @supports (width: 1cqw) {
+      height: auto;
+      max-height: none;
+      width: min(100cqw, calc(100cqh * 9 / 16), calc(58vh * 9 / 16));
+    }
   }
 
   &__img {

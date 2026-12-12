@@ -137,8 +137,22 @@ describe('PeriodNoticeSlide.vue (fuente)', () => {
     expect(SLIDE).toContain('box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55)')
   })
 
-  it('deja 48 px más el área segura arriba, 32 px antes del pie y fondo transparente', () => {
-    expect(SLIDE).toMatch(/padding-top: calc\(48px \+ env\(safe-area-inset-top/)
+  it('mantiene 9:16 con unidades de contenedor y deja el respaldo con max-height', () => {
+    expect(SLIDE).toMatch(/&__stage \{[\s\S]*?@supports \(width: 1cqw\) \{\s*container-type: size;/)
+    expect(SLIDE).toMatch(
+      /&__frame \{[\s\S]*?height: 100%;[\s\S]*?max-height: 58vh;[\s\S]*?@supports \(width: 1cqw\) \{\s*height: auto;\s*max-height: none;\s*width: min\(100cqw, calc\(100cqh \* 9 \/ 16\), calc\(58vh \* 9 \/ 16\)\);/,
+    )
+  })
+
+  it('el aviso no mide el layout desde JS', () => {
+    expect(SLIDE).not.toMatch(LAYOUT_MEASURES)
+  })
+
+  it('deja la pieza por debajo de la «×»: 76 px más el área segura arriba', () => {
+    expect(SLIDE).toMatch(/padding-top: calc\(76px \+ env\(safe-area-inset-top/)
+  })
+
+  it('deja 32 px antes del pie, fondo transparente y 24 px a los lados', () => {
     expect(SLIDE).toMatch(/&__copy \{[\s\S]*?padding: 16px 24px 32px;/)
     expect(SLIDE).toMatch(/background: transparent;/)
     expect(SLIDE).toContain('padding: 0 24px;')
