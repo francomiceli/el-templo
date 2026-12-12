@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 060 · La entrada a «Mi 2026 en El Templo»</title>
+<style>
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 900; src: url(assets/fonts/montserrat-latin-900-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 900; src: url(assets/fonts/cinzel-latin-900-normal.woff2) format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #e9e2d6; color: #3d3732; font-family: 'Geologica', system-ui, sans-serif; padding: 18px 18px 40px; }
+  h1 { font: 800 19px 'Montserrat', sans-serif; }
+  .intro { font-size: 13.5px; line-height: 1.5; color: #5a5347; max-width: 1000px; margin: 4px 0 12px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-bottom: 18px; font-size: 13px; }
+  .tools span { color: #6b6459; margin-right: 2px; }
+  .tools button { font: 600 13px 'Montserrat', sans-serif; padding: 7px 13px; border-radius: 999px; border: 1px solid #cfc4b3; background: #f7f2ea; color: #3d3732; cursor: pointer; }
+  .tools button.on { background: #3d3732; color: #f7f2ea; border-color: #3d3732; }
+  .tools .gap { width: 14px; }
+  .stage { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; }
+  .dir { width: 390px; }
+  .dir > h2 { font: 800 16px 'Montserrat', sans-serif; text-align: center; }
+  .dir .sub { font-size: 12.5px; color: #6b6459; text-align: center; margin: 3px 0 10px; min-height: 36px; line-height: 1.4; }
+  .dir .alto { font-size: 12px; color: #6b6459; text-align: center; margin-top: 8px; }
+  body[data-dir="A"] .dir:not(.dA), body[data-dir="B"] .dir:not(.dB), body[data-dir="C"] .dir:not(.dC) { display: none; }
+
+  /* ── teléfono ───────────────────────────────────────────── */
+  .phone { width: 390px; height: 780px; border-radius: 34px; overflow: hidden; background: #f2ede5; box-shadow: 0 0 0 9px #17130f, 0 18px 40px rgba(44,35,24,.3); position: relative; margin: 9px 0; }
+  .bar { background: linear-gradient(135deg, #96593a 0%, #8a5a3e 55%, #86603f 100%); color: #fff; padding: 14px 18px 18px; border-radius: 0 0 22px 22px; }
+  .bar .clock { display: flex; justify-content: space-between; font: 700 13px 'Montserrat', sans-serif; margin-bottom: 14px; }
+  .bar .row { display: flex; align-items: center; gap: 12px; }
+  .bar .pic { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6eadb, #d9c3a6); box-shadow: 0 0 0 2px #d4b46a; display: grid; place-items: center; font: 800 19px 'Montserrat', sans-serif; color: #7e4529; flex: none; }
+  .bar .who { flex: 1; min-width: 0; }
+  .bar .who b { display: block; font: 800 21px 'Montserrat', sans-serif; }
+  .bar .coins { display: flex; gap: 8px; margin-top: 5px; }
+  .bar .coins i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e9c98a, #a9763f 70%, #7c5229); box-shadow: inset 0 0 0 1.5px rgba(255,240,210,.45), 0 1px 3px rgba(0,0,0,.35); }
+  .bar .aura { background: linear-gradient(#fffdf8, #f6efdc); color: #6a5217; border-radius: 12px; padding: 7px 13px; text-align: center; box-shadow: 0 0 0 2px #d4b46a, 0 4px 10px rgba(0,0,0,.2); flex: none; }
+  .bar .aura b { display: block; font: 900 19px 'Montserrat', sans-serif; letter-spacing: -.02em; }
+  .bar .aura small { font: 800 9px 'Montserrat', sans-serif; letter-spacing: .16em; }
+  .feed { padding: 16px 16px 0; display: flex; flex-direction: column; gap: 14px; }
+
+  /* card de hoy: copia del sketch 017 (propuesta B, alto fijo) */
+  .card { position: relative; border-radius: 21px; padding: 1.5px; background: linear-gradient(115deg,#4a3a2b 0%,#a35f3c 30%,#f0d2b4 45%,#a35f3c 60%,#4a3a2b 100%); box-shadow: 0 10px 24px rgba(44,35,24,.22); }
+  .surf { position: relative; isolation: isolate; overflow: hidden; background: #2c2318; color: #f0e6d6; border-radius: 20px; padding: 20px 16px 16px; height: 226px; display: flex; flex-direction: column; }
+  .mark { position: absolute; z-index: 1; right: -120px; top: -40px; width: 330px; height: 330px; background: url('../../../el-templo-app/public/logo.webp') center/contain no-repeat; opacity: .12; filter: sepia(.6) saturate(1.6) brightness(1.4); }
+  .halo { position: absolute; z-index: 0; right: -30px; top: 10px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(163,95,60,.38), transparent 65%); opacity: .75; }
+  .card .line { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #a35f3c, #e9bf9b, #a35f3c, transparent); opacity: .9; }
+  .content { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; }
+  .k { font: 700 12px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: #e3c9a8; }
+  .t { margin: 6px 0 6px; max-width: 78%; font: 700 28px/1.15 'Montserrat', sans-serif; letter-spacing: -.01em; }
+  .pill { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: rgba(240,230,214,.12); align-self: flex-start; }
+  .acts { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 12px; }
+  .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 10px; background: linear-gradient(135deg,#a35f3c,#7e4529); color: #fff; font: 600 15px 'Geologica', sans-serif; box-shadow: 0 4px 14px rgba(126,69,41,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+  .lnk { color: #f0e6d6; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* lo que sigue debajo (solo para ver el pliegue) */
+  .next small { display: block; font: 800 11px 'Montserrat', sans-serif; letter-spacing: .16em; color: #c08a6c; margin: 4px 2px 8px; }
+  .next .ph { height: 96px; border-radius: 16px; background: #f8f4ee; border: 1px solid #ebe3d6; padding: 18px; }
+  .next .ph i { display: block; height: 9px; border-radius: 5px; background: #e9e0d2; margin-bottom: 10px; width: 55%; }
+  .next .ph i + i { width: 80%; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #faf7f2; border-top: 1px solid #e6dccd; display: flex; justify-content: space-around; align-items: center; font-size: 11px; color: #8a8472; }
+  .tabs b { color: #96593a; font-weight: 600; }
+
+  /* ── estados de la entrada ──────────────────────────────── */
+  body[data-est="nuevo"] [data-s]:not([data-s~="nuevo"]), body[data-est="parcial"] [data-s]:not([data-s~="parcial"]), body[data-est="bienvenida"] [data-s]:not([data-s~="bienvenida"]) { display: none !important; }
+  .entry { display: block; position: relative; cursor: pointer; text-align: left; width: 100%; border: 0; font-family: 'Geologica', sans-serif; }
+
+  /* ── A · El relieve: la crema del resumen, con la piedra de las anillas ── */
+  .eA { --bg: #f2ede5; height: 168px; border-radius: 18px; overflow: hidden; background: var(--bg); color: #3d3732; box-shadow: 0 0 0 1px rgba(150,89,58,.28), 0 8px 20px rgba(44,35,24,.14); }
+  .eA .stone { position: absolute; inset: 0 0 0 30%; background: url('../../../el-templo-app/public/bars-open.webp') 18% 30% / 330px auto no-repeat; }
+  .eA .stone::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0%, var(--bg) 8%, transparent 70%), linear-gradient(0deg, var(--bg) 0%, transparent 46%); }
+  .eA .in { position: relative; height: 100%; padding: 16px 16px 14px; display: flex; flex-direction: column; }
+  .eA .kick { font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: .2em; color: #96593a; }
+  .eA .head { font: 900 22px/1.08 'Montserrat', sans-serif; letter-spacing: -.02em; margin-top: 6px; max-width: 232px; }
+  .eA .foot { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+  .eA .go { height: 38px; padding: 0 16px; border-radius: 999px; background: #3d3732; color: #f6efe4; font: 800 13.5px 'Montserrat', sans-serif; display: inline-flex; align-items: center; }
+  .eA .meta { font-size: 12.5px; font-weight: 500; color: #4d463f; }
+  .eA .meta b { color: #6a5217; }
+  .eA.welcome { --bg: #fffdf9; }
+  .eA.welcome .stone { opacity: .55; }
+
+  /* ── B · El mazo: terracota en dos tintas, las tarjetas asoman ── */
+  .eB { height: 156px; border-radius: 18px; overflow: hidden; background: #8f5234; color: #fbf3e6; box-shadow: 0 8px 20px rgba(44,35,24,.2); }
+  .eB .temple { position: absolute; inset: 0; background: url('../../../el-templo-app/public/agora-olimpo.webp') 0% 58% / 150% auto no-repeat; filter: grayscale(1) contrast(1.25) brightness(1.05); mix-blend-mode: multiply; opacity: .5; }
+  .eB .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(126,69,41,.92) 0%, rgba(126,69,41,.55) 52%, rgba(126,69,41,.1) 100%); }
+  .eB .in { position: relative; height: 100%; padding: 16px; display: flex; flex-direction: column; }
+  .eB .year { font: 900 46px/0.9 'Montserrat', sans-serif; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1.6px #f6dfc6; }
+  .eB .title { font: 800 15px 'Montserrat', sans-serif; margin-top: 4px; }
+  .eB .meta { margin-top: auto; font-size: 12.5px; font-weight: 500; color: #f6dfc6; display: flex; align-items: center; gap: 8px; }
+  .eB .meta .chip { background: linear-gradient(#fffdf8, #f6efdc); color: #6a5217; font: 800 11.5px 'Montserrat', sans-serif; padding: 3px 8px; border-radius: 999px; box-shadow: 0 0 0 1.5px #d4b46a; }
+  .eB .deck { position: absolute; right: 26px; bottom: -18px; width: 150px; height: 150px; }
+  .eB .deck i { position: absolute; bottom: 0; left: 50%; width: 60px; height: 100px; margin-left: -30px; border-radius: 7px; background: #f2ede5; box-shadow: -2px 3px 8px rgba(0,0,0,.4); transform-origin: 50% 150%; overflow: hidden; font-style: normal; }
+  .eB .deck i::before { content: ''; position: absolute; inset: 36% 0 24% 0; background: url('../../../el-templo-app/public/bars-open.webp') 30% 20% / 190px auto; opacity: .6; }
+  .eB .deck i::after { content: ''; position: absolute; inset: 78% 0 0 0; background: #3d3732; }
+  .eB .deck i b { position: absolute; left: 5px; top: 7px; font: 900 16px 'Montserrat', sans-serif; letter-spacing: -.04em; color: #3d3732; }
+  .eB .deck i:nth-child(1) { transform: rotate(-45deg); } .eB .deck i:nth-child(2) { transform: rotate(-29deg); }
+  .eB .deck i:nth-child(3) { transform: rotate(-13deg); } .eB .deck i:nth-child(4) { transform: rotate(3deg); }
+  .eB .deck i:nth-child(5) { transform: rotate(19deg); } .eB .deck i:nth-child(6) { transform: rotate(35deg); }
+  .eB .deck i.done { background: #f3e2ae; box-shadow: -2px 3px 8px rgba(0,0,0,.4), inset 0 0 0 2px #d4b46a; }
+  .eB .deck i.done b { color: #6a5217; }
+  .eB.welcome .deck i:nth-child(n+2) { display: none; }
+  .eB.welcome .deck i { transform: rotate(8deg); }
+
+  /* ── C · La inscripción: mármol tallado, números romanos ── */
+  .eC { height: 92px; border-radius: 14px; overflow: hidden; color: #3d3732; background: linear-gradient(180deg, #fbf8f3 0%, #ebe3d6 100%); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 #cdbfa9, 0 0 0 1px #d9cfc1, 0 6px 14px rgba(44,35,24,.12); }
+  .eC::before { content: ''; position: absolute; inset: 0; background: linear-gradient(112deg, transparent 0 22%, rgba(150,138,118,.14) 23%, transparent 25% 61%, rgba(150,138,118,.1) 62%, transparent 64%), linear-gradient(74deg, transparent 0 44%, rgba(150,138,118,.09) 45%, transparent 47%); }
+  .eC .in { position: relative; height: 100%; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 14px; }
+  .eC .roman { font: 900 23px/1 'Cinzel', serif; letter-spacing: .01em; color: #b9ab95; text-shadow: 0 1px 0 #fff, 0 -1px 0 rgba(61,55,50,.55); flex: none; }
+  .eC .rule { width: 1px; align-self: stretch; margin: 16px 0; background: linear-gradient(#d9cfc1, #bdb09a, #d9cfc1); flex: none; }
+  .eC .txt { flex: 1; min-width: 0; }
+  .eC .txt b { display: block; font: 800 14px/1.2 'Montserrat', sans-serif; white-space: nowrap; }
+  .eC .txt span { display: block; font-size: 12.5px; color: #5a5347; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eC .txt span em { font-style: normal; font-weight: 600; color: #7d6520; }
+  .eC .arrow { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #96593a; color: #fff; display: grid; place-items: center; font: 800 17px 'Montserrat', sans-serif; box-shadow: 0 3px 8px rgba(126,69,41,.4); }
+</style>
+</head>
+<body data-est="nuevo" data-dir="todas">
+<h1>Sketch 060 · La entrada a «Mi 2026 en El Templo»</h1>
+<p class="intro">La entrada al resumen del año ahora va justo debajo de la card de hoy. Hoy es un renglón crema con una estrella. Tres direcciones de arte para que se note sin pelearse con la card oscura de arriba: cada una con su material, su forma y su letra. Los datos son los de la cuenta de prueba (125 sesiones, 6 tarjetas, ✦2 de Aura por tarjeta).</p>
+<div class="tools">
+  <span>Estado</span>
+  <button data-est="nuevo" class="on">Sin abrir</button>
+  <button data-est="parcial">Con 2 de 6 compartidas</button>
+  <button data-est="bienvenida">Menos de 10 sesiones</button>
+  <i class="gap"></i><span>Dirección</span>
+  <button data-dir="todas" class="on">Las tres</button>
+  <button data-dir="A">A · El relieve</button>
+  <button data-dir="B">B · El mazo</button>
+  <button data-dir="C">C · La inscripción</button>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<template id="phone">
+  <div class="phone">
+    <div class="bar">
+      <div class="clock"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="row">
+        <div class="pic">F</div>
+        <div class="who"><b>Franco</b><div class="coins"><i></i><i></i><i></i><i></i></div></div>
+        <div class="aura"><b>1.240</b><small>✦ AURA</small></div>
+      </div>
+    </div>
+    <div class="feed">
+      <div class="card"><section class="surf"><span class="halo"></span><span class="mark"></span><span class="line"></span>
+        <div class="content"><p class="k">Tu clase de hoy</p><h2 class="t">Combos de potencia</h2>
+          <span class="pill">Empieza en 12 min · Mario Bravo</span>
+          <div class="acts"><span class="btn">Ver la sesión</span><span class="lnk">Cambiar clase</span></div></div></section></div>
+      <slot></slot>
+      <div class="next"><small>PRÓXIMO ENCUENTRO</small><div class="ph"><i></i><i></i></div></div>
+      <div class="next"><small>NOVEDADES</small><div class="ph"><i></i><i></i></div></div>
+    </div>
+    <div class="tabs"><span>Inicio</span><span>Reservas</span><b>Mi Templo</b><span>Ágora</span><span>Perfil</span></div>
+  </div>
+</template>
+
+<script>
+const ENTRIES = {
+  A: {
+    name: 'A · El relieve', alto: '168 px',
+    sub: 'La crema del resumen con la piedra de las anillas: lo que ves es lo que hay adentro.',
+    html: `
+    <button class="entry eA" data-s="nuevo parcial"><span class="stone"></span><span class="in">
+      <span class="kick">TU 2026 EN EL TEMPLO</span>
+      <span class="head">Este 2026 lograste más de lo que creés.</span>
+      <span class="foot"><span class="go">Ver mi 2026</span>
+        <span class="meta" data-s="nuevo">6 tarjetas · <b>✦ +12</b></span>
+        <span class="meta" data-s="parcial">2 de 6 compartidas · <b>✦ 4 de 12</b></span></span></span></button>
+    <button class="entry eA welcome" data-s="bienvenida"><span class="stone"></span><span class="in">
+      <span class="kick">TU 2026 EN EL TEMPLO</span>
+      <span class="head">Tu camino en El Templo recién empieza.</span>
+      <span class="foot"><span class="go">Ver</span><span class="meta">Todavía no llegás a las 10 sesiones</span></span></span></button>`,
+  },
+  B: {
+    name: 'B · El mazo', alto: '156 px',
+    sub: 'Terracota en dos tintas con el templo de Sunión; las seis tarjetas asoman como un mazo.',
+    html: `
+    <button class="entry eB" data-s="nuevo parcial"><span class="temple"></span><span class="shade"></span>
+      <span class="deck" data-s="nuevo"><i><b>125</b></i><i><b>18h</b></i><i><b>3%</b></i><i><b>400</b></i><i><b>319</b></i><i><b>45</b></i></span>
+      <span class="deck" data-s="parcial"><i class="done"><b>125</b></i><i class="done"><b>18h</b></i><i><b>3%</b></i><i><b>400</b></i><i><b>319</b></i><i><b>45</b></i></span>
+      <span class="in"><span class="year">2026</span><span class="title">Mi 2026 en El Templo</span>
+        <span class="meta" data-s="nuevo">6 tarjetas <span class="chip">✦ +12</span></span>
+        <span class="meta" data-s="parcial">2 de 6 <span class="chip">✦ 4 de 12</span></span></span></button>
+    <button class="entry eB welcome" data-s="bienvenida"><span class="temple"></span><span class="shade"></span>
+      <span class="deck"><i><b>7</b></i></span>
+      <span class="in"><span class="year">2026</span><span class="title">Tu camino recién empieza</span>
+        <span class="meta">Todavía no llegás a las 10 sesiones</span></span></button>`,
+  },
+  C: {
+    name: 'C · La inscripción', alto: '92 px',
+    sub: 'Una banda de mármol con el año tallado en números romanos. La más discreta.',
+    html: `
+    <button class="entry eC" data-s="nuevo parcial"><span class="in"><span class="roman">MMXXVI</span><span class="rule"></span>
+      <span class="txt"><b>Mi 2026 en El Templo</b>
+        <span data-s="nuevo">6 tarjetas · <em>✦ +12 de Aura</em></span>
+        <span data-s="parcial">2 de 6 · <em>✦ 4 de 12 de Aura</em></span></span>
+      <span class="arrow">›</span></span></button>
+    <button class="entry eC" data-s="bienvenida"><span class="in"><span class="roman">MMXXVI</span><span class="rule"></span>
+      <span class="txt"><b style="white-space:normal">Tu camino recién empieza</b><span>Faltan sesiones para tu resumen</span></span>
+      <span class="arrow">›</span></span></button>`,
+  },
+}
+const stage = document.getElementById('stage')
+const tpl = document.getElementById('phone')
+for (const [id, e] of Object.entries(ENTRIES)) {
+  const dir = document.createElement('section')
+  dir.className = 'dir d' + id
+  dir.innerHTML = `<h2>${e.name}</h2><p class="sub">${e.sub}</p>`
+  const phone = tpl.content.cloneNode(true)
+  const slot = phone.querySelector('slot')
+  const holder = document.createElement('div')
+  holder.innerHTML = e.html
+  slot.replaceWith(holder)
+  dir.appendChild(phone)
+  dir.insertAdjacentHTML('beforeend', `<p class="alto">Alto de la entrada: ${e.alto}</p>`)
+  stage.appendChild(dir)
+}
+function set(key, value) {
+  document.body.dataset[key] = value
+  document.querySelectorAll(`.tools button[data-${key}]`).forEach((b) => b.classList.toggle('on', b.dataset[key] === value))
+}
+document.querySelectorAll('.tools button').forEach((b) =>
+  b.addEventListener('click', () => (b.dataset.est ? set('est', b.dataset.est) : set('dir', b.dataset.dir))),
+)
+// Vista directa: index.html#est=parcial&dir=B
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k === 'est' || k === 'dir') set(k, v) })
+</script>
+</body>
+</html>

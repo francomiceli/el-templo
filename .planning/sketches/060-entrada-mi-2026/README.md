@@ -1,0 +1,49 @@
+---
+sketch: 060
+name: entrada-mi-2026
+question: "¿Qué dirección de arte tiene la entrada a «Mi 2026 en El Templo» en Mi Templo, ahora que va justo debajo de la card de hoy?"
+winner: null
+tags: [app, mi-templo, mi-2026, resumen-del-ano, entrada, fase-225]
+---
+
+# Sketch 060: La entrada a «Mi 2026 en El Templo»
+
+## Design Question
+
+Franco, 2026-12-12 (probando el milestone en local): la entrada al resumen del año «tiene que estar mucho más arriba, justo abajo de la card premium», y pidió bocetos para rediseñarla. La entrada ya se movió (commit `9389630c7`). Hoy es un renglón crema con una estrella (`Mi2026Entry.vue`), pensado para ir al fondo de la pantalla.
+
+¿Qué forma, material y letra tiene la entrada para que se note en ese lugar sin pelearse con la card oscura de hoy, que sigue siendo la acción principal?
+
+Una ronda, tres direcciones de arte. Las tres muestran Mi Templo en un teléfono de 390 px con la barra, la card de hoy (copia del sketch 017) y la entrada.
+
+## How to View
+
+Abrir `.planning/sketches/060-entrada-mi-2026/index.html` en el navegador. No necesita conexión: las tipografías están en `assets/fonts/` y las imágenes salen de `el-templo-app/public/` con rutas relativas.
+
+Botones de arriba:
+
+- **Estado:** sin abrir · con 2 de 6 tarjetas compartidas · menos de 10 sesiones (la bienvenida).
+- **Dirección:** las tres juntas o una sola.
+
+Vista directa: `index.html#est=parcial&dir=B`.
+
+Capturas en `capturas/`: `01-nuevo.png`, `02-parcial.png`, `03-bienvenida.png`.
+
+## Variants
+
+- **A · El relieve** (168 px). La crema del resumen con la piedra de las anillas a la derecha, la frase de la presentación («Este 2026 lograste más de lo que creés.») y un botón oscuro «Ver mi 2026». Es un pedazo de lo que hay adentro.
+- **B · El mazo** (156 px). Bloque terracota con el templo de Sunión en dos tintas, «2026» en contorno y las seis tarjetas asomando en abanico con su dato (125, 18h, 3%, 400, 319, 45). Las ya compartidas se ponen doradas.
+- **C · La inscripción** (92 px). Banda de mármol con el año tallado en números romanos (MMXXVI), una línea de texto y una flecha terracota. La más discreta y la más baja.
+
+## What to Look For
+
+- ¿Se nota la entrada sin sacarle el lugar a la card de hoy?
+- Cuánto baja lo que viene después (próximo encuentro, novedades): A y B ocupan casi lo mismo que una card entera; C, la mitad.
+- La B adelanta los números del resumen antes de abrirlo. ¿Suma o le quita sorpresa?
+- El estado «2 de 6 compartidas»: ¿hace falta mostrar el avance del Aura en la entrada?
+- La bienvenida (menos de 10 sesiones): ¿merece el mismo lugar arriba, o esa va más chica o más abajo?
+
+## Abierto (no lo resuelve el sketch)
+
+- Hasta cuándo queda arriba. Hoy se muestra siempre que el alumno sea elegible.
+- La entrada carga sola después que el resto: arriba empuja todo hacia abajo al aparecer. Al construir la elegida hay que reservarle el lugar como a las otras tarjetas (fase 203).
