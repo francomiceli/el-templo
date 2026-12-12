@@ -41,6 +41,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import { and, eq } from "drizzle-orm";
 import { cleanAllTestData, createTestApp, createTestMember } from "../helpers";
+import { openShareAccess, setShareAccessRows } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import {
@@ -97,14 +98,20 @@ describe("Fase 226: aviso de hazaña nueva", () => {
   let memberSeq = 0;
   let dayIdSeq = 0;
 
+  let restoreShareAccess: () => Promise<void>;
+
   beforeAll(async () => {
     app = await createTestApp();
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    restoreShareAccess = await openShareAccess(app);
   });
 
   beforeEach(async () => {
     await cleanAllTestData(app);
     await borrarEstreno(SHARE_CTX);
     gym2 = await seedSecondTenant(app);
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    await setShareAccessRows(app, { tenantId: TENANT_DOS }, { open: "1" });
     await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", true);
     const [branch] = await app.db
       .select({
@@ -134,6 +141,7 @@ describe("Fase 226: aviso de hazaña nueva", () => {
     await cleanAllTestData(app);
     await limpiarSegundoGimnasio(app);
     await restoreTemploFlags(app);
+    await restoreShareAccess();
     await app.close();
   });
 

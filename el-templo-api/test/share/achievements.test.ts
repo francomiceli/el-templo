@@ -50,6 +50,7 @@ import {
   createTestMember,
   getAuthToken,
 } from "../helpers";
+import { openShareAccess } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import {
@@ -136,8 +137,12 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
   let dayIdSeq = 0;
   let activitySeq = 0;
 
+  let restoreShareAccess: () => Promise<void>;
+
   beforeAll(async () => {
     app = await createTestApp();
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    restoreShareAccess = await openShareAccess(app);
   });
 
   beforeEach(async () => {
@@ -175,6 +180,7 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
     await cleanAllTestData(app);
     await limpiarSegundoGimnasio(app);
     await restoreTemploFlags(app);
+    await restoreShareAccess();
     await app.close();
   });
 

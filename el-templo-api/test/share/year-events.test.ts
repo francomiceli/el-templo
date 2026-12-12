@@ -38,6 +38,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import { and, eq } from "drizzle-orm";
 import { cleanAllTestData, createTestApp, createTestMember } from "../helpers";
+import { openShareAccess } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
@@ -86,8 +87,12 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
   let dayIdSeq = 0;
   let activitySeq = 0;
 
+  let restoreShareAccess: () => Promise<void>;
+
   beforeAll(async () => {
     app = await createTestApp();
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    restoreShareAccess = await openShareAccess(app);
   });
 
   beforeEach(async () => {
@@ -121,6 +126,7 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
     await clearDayModes(app, SHARE_CTX);
     await limpiarSegundoGimnasio(app);
     await restoreTemploFlags(app);
+    await restoreShareAccess();
     await app.close();
   });
 

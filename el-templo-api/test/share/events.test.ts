@@ -41,6 +41,7 @@ import {
   createTestMember,
   getAuthToken,
 } from "../helpers";
+import { openShareAccess } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantWhere } from "../../src/modules/shared/tenant";
 import {
@@ -76,8 +77,12 @@ describe("Compartir: eventos del alumno (HTTP)", () => {
   let memberSeq = 0;
   const unregisters: Array<() => void> = [];
 
+  let restoreShareAccess: () => Promise<void>;
+
   beforeAll(async () => {
     app = await createTestApp();
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    restoreShareAccess = await openShareAccess(app);
   });
 
   beforeEach(async () => {
@@ -112,6 +117,7 @@ describe("Compartir: eventos del alumno (HTTP)", () => {
     await cleanAllTestData(app);
     await limpiarSegundoGimnasio(app);
     await restoreTemploFlags(app);
+    await restoreShareAccess();
     await app.close();
   });
 

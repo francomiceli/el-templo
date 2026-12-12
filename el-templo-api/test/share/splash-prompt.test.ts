@@ -48,6 +48,7 @@ import {
   getAuthToken,
 } from "../helpers";
 import { createPlan } from "../subscriptions/_helpers";
+import { openShareAccess } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
@@ -107,8 +108,12 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
   const cleanups: Array<() => void> = [];
   const avisoIds: number[] = [];
 
+  let restoreShareAccess: () => Promise<void>;
+
   beforeAll(async () => {
     app = await createTestApp();
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    restoreShareAccess = await openShareAccess(app);
     adminToken = await getAuthToken(app, "admin@test.com", "adminpass123");
   });
 
@@ -136,6 +141,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
 
   afterAll(async () => {
     await cleanAllTestData(app);
+    await restoreShareAccess();
     await app.close();
   });
 

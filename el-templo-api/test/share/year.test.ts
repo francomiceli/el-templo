@@ -42,6 +42,7 @@ import {
   createTestMember,
   getAuthToken,
 } from "../helpers";
+import { openShareAccess, setShareAccessRows } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
@@ -115,8 +116,12 @@ describe("Compartir: resumen del año (HTTP)", () => {
   let dayIdSeq = 0;
   let attendanceSeq = 0;
 
+  let restoreShareAccess: () => Promise<void>;
+
   beforeAll(async () => {
     app = await createTestApp();
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    restoreShareAccess = await openShareAccess(app);
   });
 
   beforeEach(async () => {
@@ -124,6 +129,8 @@ describe("Compartir: resumen del año (HTTP)", () => {
     // La distribución del gimnasio vive en una caché del proceso (10 minutos).
     resetTrainingDistributionCache();
     gym2 = await seedSecondTenant(app);
+    // Fase 227: el grupo de prueba está cerrado por defecto
+    await setShareAccessRows(app, { tenantId: TENANT_DOS }, { open: "1" });
     const [branch] = await app.db
       .select({ id: schema.branches.id })
       .from(schema.branches)
@@ -144,6 +151,7 @@ describe("Compartir: resumen del año (HTTP)", () => {
     // `day_modes` no está en `cleanAllTestData`: se deja en el estado neutro (sin filas).
     await clearDayModes(app, SHARE_CTX);
     await limpiarSegundoGimnasio(app);
+    await restoreShareAccess();
     await app.close();
   });
 
