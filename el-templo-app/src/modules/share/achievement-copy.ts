@@ -367,16 +367,25 @@ export function podiumTitle(item: AchievementPodiumItem): string {
  * (semana); «de noviembre de 2026» (mes).
  */
 export function podiumPeriodText(item: AchievementPodiumItem): string {
-  if (item.kind === 'week') {
-    const a = isoParts(item.start)
-    const b = isoParts(item.end)
+  return periodText(item.kind, item.start, item.end)
+}
+
+/**
+ * El período en minúscula, armado desde las fechas (`YYYY-MM-DD`): «del 16 al 22 de noviembre»,
+ * «del 30 de noviembre al 6 de diciembre» (semana) o «de noviembre de 2026» (mes). Lo comparten el
+ * podio y el aviso de semana y mes (fase 227).
+ */
+export function periodText(kind: 'week' | 'month', start: string, end: string): string {
+  if (kind === 'week') {
+    const a = isoParts(start)
+    const b = isoParts(end)
     if (a !== null && b !== null && a.y === b.y && a.m === b.m) {
-      return `del ${a.d} al ${dayMonthText(item.end)}`
+      return `del ${a.d} al ${dayMonthText(end)}`
     }
-    return `del ${dayMonthText(item.start)} al ${dayMonthText(item.end)}`
+    return `del ${dayMonthText(start)} al ${dayMonthText(end)}`
   }
-  const p = isoParts(item.start)
-  return p === null ? item.start : `de ${MONTHS[p.m - 1]} de ${p.y}`
+  const p = isoParts(start)
+  return p === null ? start : `de ${MONTHS[p.m - 1]} de ${p.y}`
 }
 
 /** El puesto: «1.º», «2.º», «3.º». */
