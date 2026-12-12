@@ -1,12 +1,14 @@
 <!-- Sketch 048 (variante D) y 050 (títulos y contexto): la portada de Ágora. Responde "¿qué encuentros vienen y
-     cuánta Aura sumé este mes, dónde estoy y quiénes van arriba en mi sede?" con dos secciones en este orden fijo:
-     ENCUENTROS (el más cercano en fecha, con la tarjeta de Mi Templo sin su fila de rótulo) y OLIMPO (la tarjeta
-     del mes, un solo botón que abre el detalle). Los nombres de las secciones salen de las tarjetas a la página, con
-     un filete; el enlace "Ver los 2" vive en el rótulo de ENCUENTROS. Arriba de todo, pegada a la barra, va la línea
-     "Ágora · la plaza de El Templo" (es el `<h1>`). Todo lo demás (la lista de 10, las tablas, las sedes, los
-     períodos y los encuentros que ya pasaron) está a un toque, en `/agora/olimpo` y `/agora/encuentros`. Esta
-     página tiene la única instancia de las acciones de un encuentro y refresca solo la tarjeta tocada. Una sola
-     llamada del Olimpo (la tabla del mes): el detalle abre con lo que ya guardó el store. -->
+     cuánta Aura sumé este mes, dónde estoy y quiénes van arriba en mi sede?" con tres secciones en este orden fijo:
+     TU RESUMEN (fase 227, D-09 a D-11: la última semana y el último mes cerrados para compartir; condicional, si no
+     hay nada que compartir ni el título se dibuja y ENCUENTROS queda primero), ENCUENTROS (el más cercano en fecha,
+     con la tarjeta de Mi Templo sin su fila de rótulo) y OLIMPO (la tarjeta del mes, un solo botón que abre el
+     detalle). Los nombres de las secciones salen de las tarjetas a la página, con un filete; el enlace "Ver los 2"
+     vive en el rótulo de ENCUENTROS. Arriba de todo, pegada a la barra, va la línea "Ágora · la plaza de El Templo"
+     (es el `<h1>`). Todo lo demás (la lista de 10, las tablas, las sedes, los períodos y los encuentros que ya
+     pasaron) está a un toque, en `/agora/olimpo` y `/agora/encuentros`. Esta página tiene la única instancia de las
+     acciones de un encuentro y refresca solo la tarjeta tocada. Una sola llamada del Olimpo (la tabla del mes): el
+     detalle abre con lo que ya guardó el store. -->
 <template>
   <q-page class="agora-page">
     <!-- La línea va AFUERA de la pila y es el primer hijo de la página: sin padding de arriba que la despegue de la barra. -->
@@ -17,6 +19,28 @@
     </h1>
 
     <div class="agora-page__stack">
+      <section v-if="resumenVisible" class="agora-page__sec" aria-labelledby="agora-sec-resumen">
+        <header class="agora-page__head">
+          <h2 id="agora-sec-resumen" class="agora-page__title">{{ AGORA_COPY.resumenTitle }}</h2>
+        </header>
+
+        <CardSkeleton
+          v-if="resumenSkeleton"
+          :height="RESUMEN_SKELETON_PX"
+          :radius="16"
+          :label="AGORA_COPY.resumenLoading"
+        />
+        <AgoraPeriodCard
+          v-else-if="resumenView && resumenTab"
+          :tabs="resumenTabs"
+          :selected="resumenTab"
+          :view="resumenView"
+          :relief="resumenRelief"
+          @select="onResumenSelect"
+          @share="onResumenShare"
+        />
+      </section>
+
       <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
         <header class="agora-page__head">
           <h2 id="agora-sec-encuentros" class="agora-page__title">{{ AGORA_COPY.encuentrosTitle }}</h2>
@@ -89,11 +113,18 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CardSkeleton from 'src/components/CardSkeleton.vue'
 import EncuentroCard from 'src/modules/progression/components/EncuentroCard.vue'
+import { useShareReliefStorage } from 'src/composables/useShareReliefStorage'
 import { useTipsSeenStorage } from 'src/composables/useTipsSeenStorage'
 import { AGORA_COPY, AGORA_COVER_COPY } from 'src/constants/agora-copy'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
+import { DEFAULT_PIECE_RELIEF } from 'src/modules/share/piece-card-layout'
+import type { PieceRelief } from 'src/modules/share/piece-card-layout'
+import { periodPendingPiece } from 'src/modules/share/period-notice'
+import type { PeriodKind } from 'src/modules/share/period-notice'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
+import { useCardHadContentStore } from 'src/stores/useCardHadContentStore'
+import { useSharePieceStore } from 'src/stores/useSharePieceStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
 import { useUserStore } from 'src/stores/useUserStore'
 import { parseAgoraDeepLink } from 'src/utils/agora-deep-link'
@@ -113,8 +144,11 @@ import {
 import { olimpoComboKey, olimpoGateRoute } from 'src/utils/olimpo-view'
 import AgoraCoverOlimpo from '../components/AgoraCoverOlimpo.vue'
 import AgoraNotice from '../components/AgoraNotice.vue'
+import AgoraPeriodCard from '../components/AgoraPeriodCard.vue'
 import { useAgoraEncuentroActions } from '../composables/useAgoraEncuentroActions'
 import { useAgoraSeen } from '../composables/useAgoraSeen'
+import { useSharePeriod } from '../composables/useSharePeriod'
+import { initialPeriodTab, periodCardView, periodTabs } from '../utils/agora-period-card'
 
 /** Alto reservado de la tarjeta del Olimpo mientras carga (la de un alumno con puesto, sin desplazar). Sketch 050: 24 px menos que antes (el rótulo y su margen ya no van adentro). */
 const COVER_SKELETON_PX = 348
@@ -125,6 +159,8 @@ const ENCUENTRO_BARE_EXTRA_PX = 4
 /** Alto reservado del encuentro de la portada mientras carga: la tarjeta de Mi Templo sin la fila del rótulo. */
 const ENCUENTRO_COVER_SKELETON_PX =
   ENCUENTRO_CARD_SKELETON_PX - ENCUENTRO_HEAD_PX + ENCUENTRO_BARE_EXTRA_PX
+/** Alto reservado de la tarjeta «Tu resumen» mientras carga (UI-SPEC B: 296 px, solo si la última vez hubo tarjeta). */
+const RESUMEN_SKELETON_PX = 296
 /** La marca de "ya abrió la portada" en este teléfono (primera visita). */
 const FIRST_VISIT_TIP = 'agora-portada'
 
@@ -136,6 +172,73 @@ const route = useRoute()
 const router = useRouter()
 const { busyId, onAttend, onReserve, onOpen, cleanup } = useAgoraEncuentroActions()
 const seen = useAgoraSeen()
+const resumen = useSharePeriod()
+const reliefStorage = useShareReliefStorage()
+const cardFlags = useCardHadContentStore()
+const pieceStore = useSharePieceStore()
+
+// ── Tu resumen (fase 227, D-09 a D-11) ──────────────────────────────────────
+
+// La última semana cerrada y el último mes cerrado: el servidor decide cuáles son (y si el alumno puede compartir).
+// Sin nada que compartir, o con un error al cargar, la sección entera no se dibuja y ENCUENTROS queda primero.
+const resumenTab = ref<PeriodKind | null>(null)
+const resumenRelief = ref<PieceRelief>(DEFAULT_PIECE_RELIEF)
+
+const resumenTabs = computed<PeriodKind[]>(() => {
+  const data = resumen.data.value
+  return data ? periodTabs(data) : []
+})
+
+const resumenItem = computed(() => {
+  const data = resumen.data.value
+  const kind = resumenTab.value
+  if (!data || !data.eligible || !kind) return null
+  return data[kind]
+})
+
+const resumenView = computed(() => {
+  const data = resumen.data.value
+  const kind = resumenTab.value
+  const item = resumenItem.value
+  if (!data || !data.eligible || !kind || !item) return null
+  return periodCardView(kind, item, data.auraPerShare)
+})
+
+// El esqueleto reserva lugar SOLO si la última vez que abrió Ágora la tarjeta tenía contenido.
+const resumenSkeleton = computed(
+  () => resumen.status.value === 'loading' && cardFlags.hadContent('agoraResumen'),
+)
+const resumenReady = computed(() => resumen.status.value === 'ready' && resumenView.value !== null)
+const resumenVisible = computed(() => resumenSkeleton.value || resumenReady.value)
+
+// Al llegar el dato: la pestaña con que abre (no se recuerda entre visitas) y la marca de «tuvo contenido». La marca
+// se escribe SOLO tras una respuesta buena: un error no dice que no haya tarjeta.
+watch(resumen.status, (status) => {
+  if (status !== 'ready') return
+  const data = resumen.data.value
+  const current = resumenTab.value
+  resumenTab.value =
+    current !== null && resumenTabs.value.includes(current)
+      ? current
+      : data
+        ? initialPeriodTab(data)
+        : null
+  cardFlags.record('agoraResumen', resumenTabs.value.length > 0)
+})
+
+function onResumenSelect(kind: PeriodKind): void {
+  resumenTab.value = kind
+}
+
+// Lleva a la pantalla de compartir con la pieza de la pestaña elegida (el mismo camino que la tanda de avisos). La
+// página se monta de nuevo al volver y vuelve a pedir el dato: la tarjeta muestra «ya compartido».
+function onResumenShare(): void {
+  const kind = resumenTab.value
+  const item = resumenItem.value
+  if (!kind || !item) return
+  pieceStore.open(periodPendingPiece(kind, item))
+  void router.push({ name: 'compartir' })
+}
 
 // ── La tarjeta del Olimpo ───────────────────────────────────────────────────
 
@@ -221,6 +324,10 @@ watch(
 )
 
 onMounted(() => {
+  void resumen.load()
+  void reliefStorage.load().then((value) => {
+    resumenRelief.value = value
+  })
   // Cada entrada a la portada arranca en lo que el servidor elige por defecto (Propuesta 23).
   store.resetOlimpo()
   void store.loadOlimpo(COVER_REQUEST)
@@ -242,6 +349,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   cleanup()
+  resumen.cleanup()
 })
 </script>
 

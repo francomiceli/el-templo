@@ -55,9 +55,11 @@ describe('AgoraPage: la portada', () => {
     expect(PAGE.style).not.toContain('agora-page__sr')
   })
 
-  it('dos secciones en orden fijo: ENCUENTROS (título, enlace y tarjeta) y después OLIMPO', () => {
+  it('tres secciones en orden fijo: TU RESUMEN (condicional), ENCUENTROS (título, enlace y tarjeta) y después OLIMPO', () => {
     const order = [
       '<h1',
+      'AGORA_COPY.resumenTitle',
+      '<AgoraPeriodCard',
       'AGORA_COPY.encuentrosTitle',
       'class="agora-page__more"',
       '<EncuentroCard',
@@ -72,8 +74,8 @@ describe('AgoraPage: la portada', () => {
     }
     // El enlace va adentro del encabezado de la sección, antes de la tarjeta.
     const head = PAGE.template.slice(
-      PAGE.template.indexOf('<header'),
-      PAGE.template.indexOf('</header>'),
+      PAGE.template.lastIndexOf('<header', PAGE.template.indexOf('id="agora-sec-encuentros"')),
+      PAGE.template.indexOf('</header>', PAGE.template.indexOf('id="agora-sec-encuentros"')),
     )
     expect(head).toContain('class="agora-page__more"')
     // Ni el panel del Olimpo ni la fila de encuentros ni los pasados: eso está a un toque.
@@ -82,14 +84,80 @@ describe('AgoraPage: la portada', () => {
     }
   })
 
-  it('exactamente dos <h2>, con los títulos de las secciones, Encuentros primero', () => {
+  it('exactamente tres <h2>, con los títulos de las secciones, TU RESUMEN primero (condicional) y después Encuentros', () => {
     const titles = PAGE.template.match(/<h2\b[^>]*>([^<]*)<\/h2>/g) ?? []
-    expect(titles).toHaveLength(2)
-    expect(titles[0]).toContain('{{ AGORA_COPY.encuentrosTitle }}')
-    expect(titles[1]).toContain('{{ AGORA_COPY.olimpoTitle }}')
+    expect(titles).toHaveLength(3)
+    expect(titles[0]).toContain('{{ AGORA_COPY.resumenTitle }}')
+    expect(titles[1]).toContain('{{ AGORA_COPY.encuentrosTitle }}')
+    expect(titles[2]).toContain('{{ AGORA_COPY.olimpoTitle }}')
+    expect(AGORA_COPY.resumenTitle).toBe('TU RESUMEN')
     expect(AGORA_COPY.encuentrosTitle).toBe('Encuentros')
     expect(AGORA_COPY.olimpoTitle).toBe('Olimpo')
-    expect(PAGE.template.match(/<section\b/g) ?? []).toHaveLength(2)
+    expect(PAGE.template.match(/<section\b/g) ?? []).toHaveLength(3)
+  })
+
+  it('TU RESUMEN va primero en la pila y la sección entera es condicional (D-11): sin tarjeta, ni el título', () => {
+    const stack = PAGE.template.indexOf('class="agora-page__stack"')
+    const section = PAGE.template.indexOf('<section', stack)
+    const tag = openingTag(PAGE.template.slice(section), '<section')
+    expect(tag).toContain('v-if="resumenVisible"')
+    expect(tag).toContain('aria-labelledby="agora-sec-resumen"')
+    expect(section).toBeLessThan(PAGE.template.indexOf('agora-sec-encuentros'))
+    expect(PAGE.script).toContain(
+      'const resumenVisible = computed(() => resumenSkeleton.value || resumenReady.value)',
+    )
+    expect(AGORA_COPY.resumenLoading).toBe('Cargando tu resumen')
+  })
+
+  it('TU RESUMEN usa lo del plan 15 y la tarjeta; Compartir abre la pantalla de compartir con la pieza elegida', () => {
+    for (const part of [
+      'useSharePeriod()',
+      'periodTabs(',
+      'initialPeriodTab(',
+      'periodCardView(',
+    ]) {
+      expect(PAGE.script, part).toContain(part)
+    }
+    const tag = openingTag(PAGE.template, '<AgoraPeriodCard')
+    expect(tag).toContain(':tabs="resumenTabs"')
+    expect(tag).toContain(':selected="resumenTab"')
+    expect(tag).toContain(':view="resumenView"')
+    expect(tag).toContain(':relief="resumenRelief"')
+    expect(tag).toContain('@select="onResumenSelect"')
+    expect(tag).toContain('@share="onResumenShare"')
+    const fn = fnBody(PAGE.script, 'function onResumenShare(')
+    expect(fn.indexOf('periodPendingPiece(')).toBeGreaterThanOrEqual(0)
+    expect(fn.indexOf('pieceStore.open(')).toBeLessThan(
+      fn.indexOf("router.push({ name: 'compartir' })"),
+    )
+    expect(fn.indexOf("router.push({ name: 'compartir' })")).toBeGreaterThanOrEqual(0)
+  })
+
+  it('el esqueleto de TU RESUMEN solo si la última vez hubo tarjeta; la marca se guarda solo tras una respuesta buena', () => {
+    expect(PAGE.script).toContain('const RESUMEN_SKELETON_PX = 296')
+    expect(openingTag(PAGE.template, ':height="RESUMEN_SKELETON_PX"')).toContain('<CardSkeleton')
+    expect(PAGE.script).toContain(
+      "resumen.status.value === 'loading' && cardFlags.hadContent('agoraResumen')",
+    )
+    const watchStart = PAGE.script.indexOf('watch(resumen.status')
+    expect(watchStart).toBeGreaterThanOrEqual(0)
+    const body = PAGE.script.slice(watchStart, PAGE.script.indexOf('\n})', watchStart))
+    expect(body).toContain("if (status !== 'ready') return")
+    expect(body).toContain("cardFlags.record('agoraResumen', resumenTabs.value.length > 0)")
+    // El error no es un contenido distinto: no se anota nada fuera de ese watch.
+    expect(PAGE.script.match(/cardFlags\.record\(/g) ?? []).toHaveLength(1)
+  })
+
+  it('TU RESUMEN pide el dato al montar, lo suelta al desmontar y no muestra cuadro de error', () => {
+    const mounted = PAGE.script.slice(PAGE.script.indexOf('onMounted('))
+    expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('resumen.load()')
+    expect(PAGE.script).toMatch(/onBeforeUnmount\(\(\) => \{\s*cleanup\(\)\s*resumen\.cleanup\(\)/)
+    const section = PAGE.template.slice(
+      PAGE.template.indexOf('agora-sec-resumen'),
+      PAGE.template.indexOf('agora-sec-encuentros'),
+    )
+    expect(section).not.toContain('<AgoraNotice')
+    expect(section).not.toContain("'error'")
   })
 
   it('nada se nombra dos veces: la tarjeta del Olimpo no dice OLIMPO y la del encuentro no dice su rótulo', () => {

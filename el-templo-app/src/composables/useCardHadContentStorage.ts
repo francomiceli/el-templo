@@ -28,6 +28,7 @@ export type CardKey =
   | 'checkIn'
   | 'weekStrip'
   | 'evaluation'
+  | 'agoraResumen'
 export type CardHadContentMap = Partial<Record<CardKey, boolean>>
 
 const KEY_PREFIX = 'eltemplo.cardHadContent:'
@@ -39,6 +40,7 @@ const CARD_KEYS: readonly CardKey[] = [
   'checkIn',
   'weekStrip',
   'evaluation',
+  'agoraResumen',
 ]
 const log = createLogger('useCardHadContentStorage')
 
