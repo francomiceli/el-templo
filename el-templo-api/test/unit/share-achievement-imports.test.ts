@@ -34,6 +34,8 @@ const LIGHT_ENTRIES: readonly string[] = [
   "modules/share/achievement-launch.ts",
   "modules/share/achievement-rules.ts",
   "modules/share/achievement-summary.ts",
+  // Fase 227 (plan 01): el grupo de prueba de compartir
+  "modules/share/access.ts",
 ];
 
 /** Los módulos de hazañas del módulo `share` (los llenan los planes 07 y 08). */
