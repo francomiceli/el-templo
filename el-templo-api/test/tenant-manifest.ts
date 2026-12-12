@@ -2235,6 +2235,10 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   // share/instagram.ts.
   "GET /api/admin/share/instagram": { categoria: "tenant-scoped" },
   "PUT /api/admin/share/instagram/:branchId": { categoria: "tenant-scoped" },
+  // Fase 227 (D-15): grupo de prueba de compartir. assertTenant + tenantWhere en
+  // share/access.ts y share/access-admin.ts.
+  "GET /api/admin/share/access": { categoria: "tenant-scoped" },
+  "PUT /api/admin/share/access": { categoria: "tenant-scoped" },
   "GET /api/check-ins/today": {
     categoria: "templo-module",
     modulo: "templo-training",

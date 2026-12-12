@@ -61,3 +61,57 @@ export const updateInstagramSchema = {
     200: branchInstagramItem,
   },
 } as const;
+
+// Fase 227 (plan 03, D-15): grupo de prueba de compartir.
+//   GET /api/admin/share/access   interruptor «abrir a todos» + alumnos de la lista
+//   PUT /api/admin/share/access   guarda lo que venga (open y/o userIds)
+
+export interface UpdateShareAccessBody {
+  open?: boolean;
+  userIds?: number[];
+}
+
+const shareAccessViewSchema = {
+  type: "object",
+  required: ["open", "members"],
+  additionalProperties: false,
+  properties: {
+    open: { type: "boolean" },
+    members: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "firstName", "lastName", "dni"],
+        additionalProperties: false,
+        properties: {
+          id: { type: "integer" },
+          firstName: { type: ["string", "null"] },
+          lastName: { type: ["string", "null"] },
+          dni: { type: ["string", "null"] },
+        },
+      },
+    },
+  },
+} as const;
+
+export const getShareAccessSchema = {
+  response: { 200: shareAccessViewSchema },
+} as const;
+
+export const updateShareAccessSchema = {
+  body: {
+    type: "object",
+    additionalProperties: false,
+    minProperties: 1,
+    properties: {
+      open: { type: "boolean" },
+      userIds: {
+        type: "array",
+        maxItems: 200,
+        uniqueItems: true,
+        items: { type: "integer", minimum: 1 },
+      },
+    },
+  },
+  response: { 200: shareAccessViewSchema },
+} as const;
