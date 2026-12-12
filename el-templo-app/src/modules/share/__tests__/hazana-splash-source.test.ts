@@ -107,86 +107,85 @@ describe('HazanaSplash.vue (fuente)', () => {
   })
 })
 
-describe('SharePieceSplash.vue: rama de la hazaña (fuente)', () => {
-  const prepare = between(SPLASH_SCRIPT, 'async function prepare', 'watch(')
+describe('SharePieceSplash.vue: la hazaña dentro de la tanda (fuente)', () => {
+  const prepareItem = between(
+    SPLASH_SCRIPT,
+    'async function prepareItem',
+    'async function prepareYear',
+  )
 
-  it('arma el aviso con el store de hazañas y achievementNoticeOf (D-20)', () => {
+  it('arma el aviso con el store de hazañas y achievementNoticeOf, cargándolo una sola vez (D-20)', () => {
     const load = between(
       SPLASH_SCRIPT,
-      'async function loadAchievementNotice',
-      'async function prepare',
+      'function loadAchievements',
+      'function achievementNoticeFor',
     )
+    const notice = between(SPLASH_SCRIPT, 'function achievementNoticeFor', 'type Prepared')
     expect(SPLASH_SCRIPT).toContain('const achievementsStore = useAchievementsStore()')
     expect(load).toContain('achievementsStore.load()')
-    expect(load).toContain('achievementNoticeOf(ref, data)')
-    expect(load).toContain("result !== 'ok'")
-    expect(load).toContain('La hazaña ya no está para compartir')
+    expect(load).toContain("result === 'ok'")
+    expect(SPLASH_SCRIPT.match(/achievementsStore\.load\(\)/g) ?? []).toHaveLength(1)
+    expect(notice).toContain('achievementNoticeOf(ref, data)')
+    expect(notice).toContain('La hazaña ya no está para compartir')
     // Sin compositor, sin imagen ni contexto de compartir: solo datos.
-    expect(load).not.toMatch(/composePiece|buildImage|fetchShareContext|createObjectURL/)
+    expect(notice).not.toMatch(/composePiece|buildImage|fetchShareContext|createObjectURL/)
   })
 
   it('la espera de las hazañas tiene el mismo tope que las otras ramas', () => {
     const load = between(
       SPLASH_SCRIPT,
-      'async function loadAchievementNotice',
-      'async function prepare',
+      'function loadAchievements',
+      'function achievementNoticeFor',
     )
     expect(load).toContain('withTimeout(achievementsStore.load(), PREPARE_TIMEOUT_MS)')
   })
 
-  it('prepare ramifica por achievement sin componer imagen y deja la presentada al final', () => {
-    expect(prepare).toContain("piece.kind === 'achievement'")
-    const branch = prepare.slice(
-      prepare.indexOf("piece.kind === 'achievement'"),
-      prepare.indexOf('} else {'),
+  it('prepareItem ramifica por achievement sin componer imagen y arma el BatchItem de hazaña', () => {
+    expect(prepareItem).toContain("piece.kind === 'achievement'")
+    const branch = prepareItem.slice(
+      prepareItem.indexOf("piece.kind === 'achievement'"),
+      prepareItem.indexOf('if (piece.kind !=='),
     )
-    expect(branch).toContain('loadAchievementNotice(piece.ref)')
-    expect(branch).toContain('achievementNotice.value = notice')
-    expect(branch).toContain('auraOffer.value = 0')
+    expect(branch).toContain('achievementNoticeFor(piece.ref, achievementsLoaded)')
     expect(branch).not.toMatch(/buildImage|createObjectURL|composePiece/)
-    expect(prepare.match(/show\.value = true/g) ?? []).toHaveLength(1)
-    expect(prepare.indexOf('markPresented(key)')).toBeGreaterThan(
-      prepare.indexOf('show.value = true'),
+    const batch = between(SPLASH_SCRIPT, 'async function prepareBatch', 'watch(')
+    expect(batch).toMatch(/type: 'achievement',\s*key,\s*notice: prepared\.notice/)
+    expect(batch.match(/show\.value = true/g) ?? []).toHaveLength(1)
+    expect(batch.indexOf('markPresented(keyOf(piece))')).toBeGreaterThan(
+      batch.indexOf('show.value = true'),
     )
   })
 
-  it('el template monta HazanaSplash con el aviso, entre la rama del año y la de la imagen', () => {
-    expect(SPLASH_TEMPLATE).toContain('<HazanaSplash')
-    expect(SPLASH_TEMPLATE).toContain(':notice="achievementNotice"')
-    expect(SPLASH_TEMPLATE).toContain('v-else-if="isAchievement && achievementNotice"')
-    expect(SPLASH_TEMPLATE).toContain('data-testid="share-splash-achievement"')
-    expect(SPLASH_TEMPLATE).toContain('@share="onShareAchievement"')
-    expect(SPLASH_TEMPLATE).toContain('@dismiss="onDismiss"')
-    const year = SPLASH_TEMPLATE.indexOf('v-if="isYear"')
-    const achievement = SPLASH_TEMPLATE.indexOf('v-else-if="isAchievement')
-    const image = SPLASH_TEMPLATE.indexOf('data-testid="share-splash"')
-    expect(year).toBeGreaterThan(0)
-    expect(achievement).toBeGreaterThan(year)
-    expect(image).toBeGreaterThan(achievement)
-    expect(SPLASH).toContain("from 'src/modules/share/components/HazanaSplash.vue'")
+  it('el template monta el carrusel de la tanda, que dibuja HazanaSplash sin fondo propio', () => {
+    expect(SPLASH_TEMPLATE).toContain('<ShareSplashBatch')
+    expect(SPLASH_TEMPLATE).not.toContain('<HazanaSplash')
+    const batchView = read('../components/ShareSplashBatch.vue')
+    expect(batchView).toContain('<HazanaSplash')
+    expect(SPLASH_TEMPLATE.indexOf('v-if="isYear"')).toBeLessThan(
+      SPLASH_TEMPLATE.indexOf('<ShareSplashBatch'),
+    )
   })
 
   it('«Compartir» abre la pantalla de compartir con la hazaña pendiente que arma achievementPendingPiece', () => {
-    const share = between(SPLASH_SCRIPT, 'function onShareAchievement', 'function onOpenYear')
+    const share = between(SPLASH_SCRIPT, 'function onBatchShare', 'function onOpenYear')
     expect(share).toContain('achievementPendingPiece(piece.ref, data)')
     expect(share).toContain('pieceStore.open(pending)')
     expect(share).toContain("name: 'compartir'")
     expect(share).toContain('show.value = false')
     // Sin pieza pendiente (la hazaña ya no se puede compartir) solo se cierra: nada se abre.
-    const guard = share.slice(0, share.indexOf('pieceStore.open'))
+    const guard = share.slice(0, share.indexOf('pieceStore.open(pending)'))
     expect(guard).toContain('if (pending === null)')
     expect(guard).toContain('return')
-    // No manda `presented` otra vez ni baja el pop-up: eso lo hace `prepare` al mostrar.
+    // No manda `presented` otra vez ni baja el pop-up: eso lo hace la tanda al mostrar.
     expect(share).not.toMatch(/markPresented|sendPresented|clearPrompt/)
   })
 
-  it('«Ahora no» y la «×» cierran sin marcar nada más, y onHide suelta el aviso', () => {
+  it('«Ahora no» y la «×» cierran sin marcar nada más, y onHide suelta lo preparado', () => {
     expect(between(SPLASH_SCRIPT, 'function onDismiss', 'function onHide')).not.toMatch(
       /markPresented|sendPresented|clearPrompt/,
     )
     const hide = between(SPLASH_SCRIPT, 'function onHide', 'onBeforeUnmount')
-    expect(hide).toContain('achievementNotice.value = null')
-    expect(hide).toContain('releaseImage()')
+    expect(hide).toContain('releaseImages()')
   })
 
   it('el aviso de la hazaña no pisa los textos del servidor ni usa marcado', () => {

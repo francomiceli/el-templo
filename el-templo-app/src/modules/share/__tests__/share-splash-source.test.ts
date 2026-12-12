@@ -30,15 +30,20 @@ function between(from: string, to: string): string {
 }
 
 describe('SharePieceSplash.vue (fuente)', () => {
-  it('manda "presented" al mostrar (con reintento), una sola vez y sin esperarlo', () => {
+  it('manda "presented" al mostrar (con reintento), un llamado en todo el archivo y sin esperarlo', () => {
     expect(SCRIPT.match(/void sendPresented\(/g) ?? []).toHaveLength(1)
-    // En `prepare`, después de abrir el diálogo; no al pedir el contexto ni al cerrar.
-    const prepare = between('async function prepare', 'watch(')
-    expect(prepare.indexOf('show.value = true')).toBeGreaterThan(0)
-    expect(prepare.indexOf('markPresented(key)')).toBeGreaterThan(
-      prepare.indexOf('show.value = true'),
+    // Un aviso suelto (el año): después de abrir el diálogo; no al pedir el contexto ni al cerrar.
+    const year = between('async function prepareYear', 'async function prepareBatch')
+    expect(year.indexOf('show.value = true')).toBeGreaterThan(0)
+    expect(year.indexOf('markPresented(key)')).toBeGreaterThan(year.indexOf('show.value = true'))
+    expect(year.indexOf('markPresented(key)')).toBeLessThan(year.indexOf('catch'))
+    // La tanda (227): un `presented` por cada aviso mostrado, DESPUÉS de abrir el diálogo.
+    const batch = between('async function prepareBatch', 'watch(')
+    expect(batch.indexOf('show.value = true')).toBeGreaterThan(0)
+    expect(batch.indexOf('markPresented(keyOf(piece))')).toBeGreaterThan(
+      batch.indexOf('show.value = true'),
     )
-    expect(prepare.indexOf('markPresented(key)')).toBeLessThan(prepare.indexOf('catch'))
+    expect(batch).toMatch(/for \(const piece of readyPieces\) markPresented\(keyOf\(piece\)\)/)
     const dismiss = between('function onDismiss', 'function onHide')
     expect(dismiss).not.toContain('markPresented')
     expect(dismiss).not.toContain('sendPresented')
@@ -63,8 +68,9 @@ describe('SharePieceSplash.vue (fuente)', () => {
     )
     expect(SCRIPT).toContain('const reliefStorage = useShareReliefStorage()')
     const build = between('async function buildImage', 'async function loadYearCardCount')
-    // Lo lee junto con el contexto, y lo que lee es lo que le pasa al compositor.
-    expect(build).toMatch(/Promise\.all\(\[fetchShareContext\(key\), reliefStorage\.load\(\)\]\)/)
+    // 227: se lee UNA vez por tanda (en `prepareBatch`) y lo que lee es lo que le pasa al compositor.
+    const batch = between('async function prepareBatch', 'watch(')
+    expect(batch).toContain('const relief = await reliefStorage.load()')
     expect(build).toMatch(/\{ photo: null, relief \}/)
     expect(SCRIPT).not.toContain('DEFAULT_PIECE_RELIEF')
     // La única forma de pasar `relief` al compositor es la leída: ningún fondo escrito a mano.
@@ -79,16 +85,61 @@ describe('SharePieceSplash.vue (fuente)', () => {
     expect(SOURCE).not.toMatch(/localStorage|Preferences/)
   })
 
-  it('si no se puede preparar no se muestra: registra el error, marca presentada y baja el pop-up', () => {
+  it('si un aviso no se puede preparar se omite: registra el error y lo marca presentado, sin bajar la cola (227, D-07)', () => {
     const omit = between('function omit', 'async function buildImage')
     expect(omit).toContain('log.error(')
     expect(omit).toContain('markPresented(key)')
-    expect(omit).toContain('avisosStore.clearPrompt()')
+    // Bajar la cola por un aviso fallido haría desaparecer los demás de la tanda.
+    expect(omit).not.toContain('clearPrompt')
     expect(SCRIPT).toContain('withTimeout(')
   })
 
+  it('prepara TODOS los avisos antes de mostrar, cada uno con su tope, y omite los que fallan (227, D-05)', () => {
+    const batch = between('async function prepareBatch', 'watch(')
+    expect(SCRIPT).toContain('const PREPARE_TIMEOUT_MS = 8000')
+    expect(batch).toContain('Promise.allSettled(')
+    expect(batch).toMatch(
+      /withTimeout\(prepareItem\(piece, relief, achievementsLoaded\), PREPARE_TIMEOUT_MS\)/,
+    )
+    expect(batch.indexOf('Promise.allSettled(')).toBeLessThan(batch.indexOf('show.value = true'))
+    expect(batch).toMatch(
+      /outcome\.status === 'rejected'[\s\S]*omit\(keyOf\(piece\), outcome\.reason\)/,
+    )
+  })
+
+  it('la cola se baja SOLO si no queda ningún aviso para mostrar (227, D-05)', () => {
+    const batch = between('async function prepareBatch', 'watch(')
+    expect(batch.match(/clearPrompt\(\)/g) ?? []).toHaveLength(1)
+    const guard = batch.slice(
+      batch.indexOf('if (ready.length === 0)'),
+      batch.indexOf('items.value = ready'),
+    )
+    expect(guard).toContain('avisosStore.clearPrompt()')
+    expect(guard).toContain('return')
+  })
+
+  it('observa la tanda del store, deja el año solo y manda lo demás a prepareBatch', () => {
+    expect(SCRIPT).toContain('() => avisosStore.sharePieces')
+    expect(SCRIPT).toContain("pieces.length === 1 && first.kind === 'year'")
+    expect(SCRIPT).toContain('void prepareBatch(pieces)')
+    expect(SCRIPT).not.toContain('avisosStore.sharePiece,')
+  })
+
+  it('los textos de semana y mes salen solo de periodNoticeCopy, nunca del servidor', () => {
+    expect(SCRIPT).toContain('periodNoticeCopy(')
+    expect(SCRIPT).toContain('periodWindowOfRef(')
+    expect(SCRIPT).not.toMatch(/piece\.title|piece\.subtitle/)
+  })
+
+  it('las hazañas se cargan una sola vez por tanda y las imágenes se crean después de preparar', () => {
+    expect(SCRIPT.match(/achievementsStore\.load\(\)/g) ?? []).toHaveLength(1)
+    const prep = between('async function prepareItem', 'async function prepareYear')
+    expect(prep).not.toContain('createObjectURL')
+    expect(SCRIPT.match(/URL\.createObjectURL/g) ?? []).toHaveLength(1)
+  })
+
   it('"Compartir" abre la pantalla Compartir con esa pieza', () => {
-    const share = between('function onShare', 'function onDismiss')
+    const share = between('function onBatchShare', 'function onOpenYear')
     expect(share).toContain('pieceStore.open(')
     expect(share).toContain("name: 'compartir'")
     expect(share).toContain('compact: false')
@@ -98,8 +149,8 @@ describe('SharePieceSplash.vue (fuente)', () => {
     expect(SCRIPT).toContain('URL.revokeObjectURL')
     expect(SCRIPT).toContain('URL.createObjectURL')
     expect(TEMPLATE).toContain('@hide="onHide"')
-    expect(between('function onHide', 'onBeforeUnmount')).toContain('releaseImage()')
-    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*releaseImage\(\)[\s\S]*\}\)/)
+    expect(between('function onHide', 'onBeforeUnmount')).toContain('releaseImages()')
+    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*releaseImages\(\)[\s\S]*\}\)/)
   })
 
   it('atiende cada pieza una sola vez y descarta lo que llega tarde', () => {
@@ -129,17 +180,21 @@ describe('SharePieceSplash.vue (fuente)', () => {
     )
   })
 
-  it('los textos del servidor van como texto, nunca como marcado', () => {
+  it('los textos van como texto, nunca como marcado, y la tanda monta el carrusel (227)', () => {
     expect(TEMPLATE).not.toContain('v-html')
-    expect(TEMPLATE).toContain('{{ titleText }}')
-    expect(TEMPLATE).toContain('{{ subtitleText }}')
+    expect(TEMPLATE).toContain('<ShareSplashBatch')
+    expect(TEMPLATE).toContain('v-else-if="items.length > 0"')
+    expect(TEMPLATE).toContain('v-model:index="index"')
+    expect(TEMPLATE).toContain('@share="onBatchShare"')
+    expect(TEMPLATE).toContain('@dismiss="onDismiss"')
+    expect(SOURCE).toContain("from 'src/modules/share/components/ShareSplashBatch.vue'")
   })
 
-  it('los botones y el indicador de Aura usan los textos y el componente de la fase', () => {
-    expect(TEMPLATE).toContain('SHARE_COPY.splashCta')
-    expect(TEMPLATE).toContain('SHARE_COPY.splashDismiss')
-    expect(TEMPLATE).toContain('<AuraPickup')
-    expect(TEMPLATE).toContain('v-if="auraOffer > 0"')
+  it('los botones «Compartir» y «Ahora no» y la ficha de Aura ya no se dibujan acá: son del pie común', () => {
+    expect(TEMPLATE).not.toContain('SHARE_COPY.splashCta')
+    expect(TEMPLATE).not.toContain('<AuraPickup')
+    expect(read('../components/SplashFooter.vue')).toContain('SHARE_COPY.splashCta')
+    expect(read('../components/SplashFooter.vue')).toContain('SHARE_COPY.splashDismiss')
   })
 
   it('es un diálogo a pantalla completa y respeta las áreas seguras', () => {
@@ -156,30 +211,29 @@ describe('SharePieceSplash.vue (fuente)', () => {
 
   // Fase 225, plan 10 (D-25, D-27): el aviso del resumen del año.
   describe('rama year (225)', () => {
-    const prepare = between('async function prepare', 'watch(')
-    const yearBranch = prepare.slice(
-      prepare.indexOf("if (piece.kind === 'year')"),
-      prepare.indexOf('} else {'),
-    )
-    const elseBranch = prepare.slice(
-      prepare.indexOf('} else {'),
-      prepare.indexOf('show.value = true'),
-    )
+    // 227: el año va por su propia función (`prepareYear`) y nunca entra en la tanda.
+    const prepare = between('async function prepareYear', 'async function prepareBatch')
+    const watcher = between('watch(', 'function onBatchShare')
 
-    it('ramifica por kind === year en prepare, antes de armar cualquier imagen', () => {
-      expect(prepare).toContain("piece.kind === 'year'")
-      expect(prepare.indexOf("piece.kind === 'year'")).toBeLessThan(prepare.indexOf('buildImage('))
+    it('el año se atiende en prepareYear, solo y antes de la tanda, sin armar ninguna imagen', () => {
+      expect(watcher).toContain("pieces.length === 1 && first.kind === 'year'")
+      expect(watcher.indexOf("first.kind === 'year'")).toBeLessThan(
+        watcher.indexOf('prepareBatch(pieces)'),
+      )
+      expect(prepare).not.toContain('buildImage')
     })
 
     it('en la rama year no compone imagen ni pide el contexto de compartir', () => {
-      expect(yearBranch.length).toBeGreaterThan(0)
-      expect(yearBranch).toContain('loadYearCardCount()')
-      expect(yearBranch).not.toContain('buildImage')
-      expect(yearBranch).not.toContain('composePiece')
-      expect(yearBranch).not.toContain('createObjectURL')
+      expect(prepare).toContain('loadYearCardCount()')
+      expect(prepare).not.toContain('buildImage')
+      expect(prepare).not.toContain('composePiece')
+      expect(prepare).not.toContain('createObjectURL')
       // La imagen sigue saliendo del generador único para las demás piezas.
-      expect(elseBranch).toContain('buildImage(piece)')
-      expect(elseBranch).toContain('URL.createObjectURL')
+      const batch = between('async function prepareBatch', 'watch(')
+      expect(batch).toContain('URL.createObjectURL')
+      expect(between('async function prepareItem', 'async function prepareYear')).toContain(
+        'buildImage(piece, relief)',
+      )
     })
 
     it('el contenido mínimo del servidor no se dibuja: solo se cuentan las tarjetas del resumen', () => {
@@ -193,8 +247,10 @@ describe('SharePieceSplash.vue (fuente)', () => {
 
     it('si el resumen no se puede preparar, la pieza se omite como cualquier otra', () => {
       expect(prepare).toContain('omit(key, err)')
-      // Mismo tope de espera para las dos ramas.
-      expect(prepare.match(/withTimeout\(/g) ?? []).toHaveLength(2)
+      // Como es el único aviso, la cola se baja (no queda nada para mostrar).
+      expect(prepare).toContain('avisosStore.clearPrompt()')
+      // Mismo tope de espera que la tanda.
+      expect(prepare).toContain('withTimeout(loadYearCardCount(), PREPARE_TIMEOUT_MS)')
     })
 
     it('muestra la presentación de la 225 con el componente compartido y textos de YEAR_SCREEN_COPY', () => {
