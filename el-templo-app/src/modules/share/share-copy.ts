@@ -45,6 +45,9 @@ export const SHARE_COPY = {
   shareLinkOnly: 'Compartir solo el link',
   linkCopied: 'Copiamos tu link. Pegalo donde quieras compartirlo.',
   linkShareFailed: 'No pudimos compartir el link. Probá de nuevo.',
+  // Fase 227 (A11): la semana o el mes cerraron con la pantalla abierta.
+  periodClosedWeek: 'Esa semana ya cerró: se compartió sin sumar Aura.',
+  periodClosedMonth: 'Ese mes ya cerró: se compartió sin sumar Aura.',
   retry: 'Reintentar',
   close: 'Cerrar',
   pieceAlt: 'Tu pieza para compartir',

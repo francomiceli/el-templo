@@ -416,6 +416,17 @@ function onFileChange(ev: Event): void {
 
 // ── Compartir ────────────────────────────────────────────────────────────────
 
+/**
+ * Fase 227 (A11): si el servidor rechazó el `shared` de una semana o un mes (ya no es el último
+ * cerrado), el alumno igual compartió pero no suma Aura. `null` si no corresponde avisar.
+ */
+function periodClosedNotice(rejected: boolean): Notice | null {
+  if (!rejected || !piece) return null
+  if (piece.key.kind === 'week') return { tone: 'info', text: SHARE_COPY.periodClosedWeek }
+  if (piece.key.kind === 'month') return { tone: 'info', text: SHARE_COPY.periodClosedMonth }
+  return null
+}
+
 /** Lo que el alumno ve después de un toque de Compartir (con imagen o solo el link). */
 function applyShareResult(auraAwarded: number): void {
   auraTapped.value = true
@@ -436,9 +447,10 @@ async function onShare(): Promise<void> {
   notice.value = null
   const text = shareText(piece.content.messageLead, ctx.shareUrl)
   try {
-    const { outcome, auraAwarded } = await runShare({ key: piece.key, blob, text })
+    const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text })
     if (disposed) return
     applyShareResult(auraAwarded)
+    notice.value = periodClosedNotice(rejected)
     if (outcome.kind === 'downloaded') {
       // Último respaldo: el menú no se pudo abrir. El link no se pierde: queda copiado.
       const copied = await copyWithFallback(text)
@@ -472,9 +484,10 @@ async function onShareLink(): Promise<void> {
   notice.value = null
   const text = shareText(piece.content.messageLead, ctx.shareUrl)
   try {
-    const { outcome, auraAwarded } = await runShareLink({ key: piece.key, text })
+    const { outcome, auraAwarded, rejected } = await runShareLink({ key: piece.key, text })
     if (disposed) return
     applyShareResult(auraAwarded)
+    notice.value = periodClosedNotice(rejected)
     if (outcome.kind === 'failed') {
       const copied = await copyWithFallback(text)
       if (disposed) return

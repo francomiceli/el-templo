@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
 import type { PieceKey } from './types'
@@ -26,7 +27,21 @@ const DEFAULT_DEPS: PresentDeps = {
 }
 
 /**
- * Manda `presented` y lo reintenta si falla (3 intentos en total). Nunca lanza: devuelve `true` si
+ * El servidor contestó que ese aviso no corresponde (400 a 499, salvo el 429). Un 400 de `presented`
+ * es un aviso que ya no vale (la semana o el mes dejaron de ser el último cerrado, la pieza no
+ * existe): repetir el pedido no cambia la respuesta y solo suma eventos contra el tope por alumno.
+ * El 429 sí se reintenta: es ese mismo tope y se levanta con el minuto. Los cortes de red (sin
+ * respuesta) y los 5xx también.
+ */
+export function isRejectedByServer(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false
+  const status = err.response?.status
+  return status !== undefined && status >= 400 && status <= 499 && status !== 429
+}
+
+/**
+ * Manda `presented` y lo reintenta si falla (3 intentos en total, salvo un rechazo del servidor:
+ * ese corta al primer intento). Nunca lanza: devuelve `true` si
  * el servidor lo recibió. Un evento que falla jamás frena al alumno.
  */
 export async function sendPresented(
@@ -43,6 +58,7 @@ export async function sendPresented(
         attempt: attempt + 1,
         message: err instanceof Error ? err.message : String(err),
       })
+      if (isRejectedByServer(err)) return false
     }
     const delay = PRESENTED_RETRY_DELAYS_MS[attempt]
     if (delay === undefined) break

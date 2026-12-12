@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
 import type { ShareEventResult } from './share-api'
@@ -27,6 +28,11 @@ export interface RunShareResult {
   outcome: SendOutcome
   /** Aura que el servidor acreditó en ESTE toque (0 si ya estaba cobrada o si el evento falló). */
   auraAwarded: number
+  /**
+   * Fase 227 (A11): el servidor rechazó el evento `shared` con un 400 (p. ej. la semana o el mes
+   * ya dejaron de ser el último cerrado). El menú igual se abrió; la pantalla avisa que no suma Aura.
+   */
+  rejected: boolean
 }
 
 const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage }
@@ -47,17 +53,22 @@ async function runGesture(
   postEvent: RunShareDeps['postEvent'],
   open: () => Promise<SendOutcome>,
 ): Promise<RunShareResult> {
-  const sharedEvent: Promise<ShareEventResult> = postEvent(key, 'shared').catch(
-    (err: unknown): ShareEventResult => {
+  // `shared` nunca lanza ni frena al alumno: solo informa si el servidor lo rechazó con un 400.
+  const sharedEvent: Promise<ShareEventResult & { rejected: boolean }> = postEvent(
+    key,
+    'shared',
+  ).then(
+    (result) => ({ ...result, rejected: false }),
+    (err: unknown) => {
       log.warn('No se pudo registrar el compartido', {
         message: err instanceof Error ? err.message : String(err),
       })
-      return { auraAwarded: 0 }
+      return { auraAwarded: 0, rejected: axios.isAxiosError(err) && err.response?.status === 400 }
     },
   )
 
   const outcome = await open()
-  const { auraAwarded } = await sharedEvent
+  const { auraAwarded, rejected } = await sharedEvent
 
   if (outcome.kind === 'shared' && outcome.target) {
     postEvent(key, 'shared_result', outcome.target).catch((err: unknown) => {
@@ -67,7 +78,7 @@ async function runGesture(
     })
   }
 
-  return { outcome, auraAwarded: Number.isFinite(auraAwarded) ? auraAwarded : 0 }
+  return { outcome, auraAwarded: Number.isFinite(auraAwarded) ? auraAwarded : 0, rejected }
 }
 
 export async function runShare(
