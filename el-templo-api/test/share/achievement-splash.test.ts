@@ -18,6 +18,12 @@
 //   (13) Fase 227 (D-16): un podio cuyo período terminó ANTES del estreno no avisa; con el estreno
 //        el último día del período sí (los dos lados del borde).
 //
+// Fase 227 (plan 08): `adult()` deja ya presentadas la última semana y el último mes cerrados (como ya
+// hacía con el año): con los proveedores reales de `week` y `month` los casos (1), (3), (4), (5) y
+// (11), que afirman `prompt` null con sesiones de los últimos días, habrían dado una tanda con la
+// semana (y el mes del día 1 al 10); los que afirman qué hazaña sale primero ((2), (6), (9), (10),
+// (12)) habrían probado con otra tanda.
+//
 // Todo con `tenantValues` / `tenantWhere`. Ningún id de `users` fijo: los alumnos salen de
 // `createTestMember`. Las fechas se calculan desde «hoy» en la zona de la sede del fixture
 // (`todayInTz`) y la fecha de estreno se FIJA en cada caso; nunca `toISOString()` contra columnas
@@ -60,6 +66,10 @@ import {
   achievementRef,
   podiumRefOf,
 } from "../../src/modules/share/achievement-rules";
+import {
+  lastClosedMonthRef,
+  lastClosedWeekRef,
+} from "../../src/modules/share/period-rules";
 import type { SplashPiece } from "../../src/modules/share/types";
 import { restoreTemploFlags, setModuleFlag } from "../fixtures/module-flags";
 import {
@@ -184,6 +194,12 @@ describe("Fase 226: aviso de hazaña nueva", () => {
    * Un adulto de la sede. Por defecto con la entrada del resumen del año YA presentada: el aviso
    * del año gana a la hazaña (período más largo) y, con sesiones de los últimos meses, taparía lo
    * que estos casos quieren ver. El caso (9) pide `yearPending` para probar justo eso.
+   *
+   * Fase 227: también deja ya presentadas la última semana y el último mes cerrados. Estos casos
+   * siembran sesiones diarias hasta ayer o anteayer, así que sin esto el proveedor real de `week` (y
+   * el de `month`, del día 1 al 10) sumaría su aviso a la tanda y los casos que esperan `prompt`
+   * null dejarían de dar null según el día. Con la semana y el mes ya vistos, la tanda es la misma
+   * que antes de la 227 y los casos siguen mirando solo las hazañas.
    */
   async function adult(
     options: { yearPending?: boolean } = {},
@@ -195,16 +211,23 @@ describe("Fase 226: aviso de hazaña nueva", () => {
       lastName: `Hazana${memberSeq}X`,
     });
     await makeAdultWithDob(app, member.id);
+    const seen: Array<{ pieceKind: string; pieceRef: number }> = [
+      // Fase 227: la semana y el mes cerrados ya vistos, para que estos casos sigan mirando solo las hazañas.
+      { pieceKind: "week", pieceRef: lastClosedWeekRef(today()) },
+      { pieceKind: "month", pieceRef: lastClosedMonthRef(today()) },
+    ];
     if (options.yearPending !== true) {
-      await app.db.insert(schema.sharePieces).values(
+      seen.push({ pieceKind: "year", pieceRef: YEAR_ENTRY });
+    }
+    await app.db.insert(schema.sharePieces).values(
+      seen.map((piece) =>
         tenantValues(SHARE_CTX, {
           userId: member.id,
-          pieceKind: "year",
-          pieceRef: YEAR_ENTRY,
+          ...piece,
           firstPresentedAt: new Date(),
         }),
-      );
-    }
+      ),
+    );
     return { id: member.id, token: member.token };
   }
 

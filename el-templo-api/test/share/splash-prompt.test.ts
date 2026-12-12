@@ -1,9 +1,12 @@
 // Fase 223, plan 07 — la pieza lista para compartir en la cola de pop-ups
 // (GET /api/communications/me/prompt?pieces=1) contra MySQL real.
 //
-// Los casos 1 a 13 registran proveedores de prueba (`week` y `month`) y los quitan en el `afterEach`.
+// Los casos 1 a 13 ponen proveedores de prueba (`week` y `month`) y los restauran en el `afterEach`.
 // Desde la fase 225 el proveedor REAL de `year` está registrado siempre (lo carga `prompt-service`):
-// con alumnos sin sesiones de 2026 devuelve null y no cambia esos casos.
+// con alumnos sin sesiones de 2026 devuelve null y no cambia esos casos. Desde la 227 (plan 08)
+// también están registrados los REALES de `week` y `month`: por eso los de prueba se ponen con
+// `replaceSplashProviderForTests` (registrar otro lanzaría «ya registrado») y, con alumnos sin
+// sesiones en la última semana ni el último mes cerrados, los reales devuelven null.
 //
 // Casos:
 //   (1)  Sin proveedores y con `?pieces=1`: la misma respuesta que sin el parámetro.
@@ -62,7 +65,6 @@ import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
 import {
-  registerSplashProvider,
   replaceSplashProviderForTests,
   type SplashProvider,
 } from "../../src/modules/share/splash-providers";
@@ -194,14 +196,14 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     });
   }
 
-  /** Registra un proveedor de prueba y se asegura de quitarlo. */
-  function provide(kind: PieceKind, provider: SplashProvider): void {
-    cleanups.push(registerSplashProvider(kind, provider));
-  }
-
   /** Reemplaza el proveedor REAL de `kind` por uno de mentira y lo restaura al terminar el caso. */
   function replaceProvider(kind: PieceKind, provider: SplashProvider): void {
     cleanups.push(replaceSplashProviderForTests(kind, provider));
+  }
+
+  /** Pone un proveedor de prueba en lugar del real y se asegura de restaurarlo (fase 227). */
+  function provide(kind: PieceKind, provider: SplashProvider): void {
+    replaceProvider(kind, provider);
   }
 
   function provideFixed(kind: PieceKind, ref: number): void {
