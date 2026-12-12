@@ -98,7 +98,7 @@ describe('MiTemplo.vue incluye la entrada (fuente)', () => {
     expect(PAGE_TEMPLATE.match(/<Mi2026Entry\s*\/>/g) ?? []).toHaveLength(1)
   })
 
-  it('va después de Tus sesiones y antes de Mi Árbol, sin tocar lo de arriba', () => {
+  it('va después de la evaluación de nivel y antes de Mi Árbol, sin tocar lo de arriba', () => {
     const at = PAGE_TEMPLATE.indexOf('<Mi2026Entry')
     expect(at).toBeGreaterThan(PAGE_TEMPLATE.indexOf('<GeneralContent'))
     expect(at).toBeLessThan(PAGE_TEMPLATE.indexOf('class="mi-arbol-card"'))
