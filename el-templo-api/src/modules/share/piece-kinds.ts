@@ -5,8 +5,8 @@
 // referencias inventadas (T-223-10). Cada tipo declara cómo comprobar que el
 // `ref` es real y del alumno que lo pide. En la 223 queda registrado SOLO
 // `invite`; la 225 suma `year` (year-piece.ts), la 226 suma `achievement`
-// (achievement-piece.ts) y la 227 registra `week` y `month` con
-// `registerPieceKind`.
+// (achievement-piece.ts) y la 227 suma `week` y `month` (period-piece.ts). Desde la 227 están
+// registrados todos los tipos del catálogo.
 
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import type * as schema from "../../db/schema";
@@ -14,6 +14,7 @@ import type { TenantContext } from "../shared/tenant";
 import { SHARE_PIECE_AURA } from "../aura/amounts";
 import type { PieceKind } from "./types";
 import { registerAchievementPiece } from "./achievement-piece";
+import { registerPeriodPieces } from "./period-piece";
 import { registerYearPiece } from "./year-piece";
 
 type DbInstance = MySql2Database<typeof schema>;
@@ -56,6 +57,22 @@ export function registerPieceKind(def: PieceKindDefinition): () => void {
   };
 }
 
+/**
+ * SOLO para tests. Pone `def` en el lugar de lo que hubiera para ese tipo y devuelve la función que
+ * deja el registro como estaba (o borra el tipo si no había nada). Existe porque los tipos reales
+ * están todos registrados y `registerPieceKind` lanza si el tipo ya está: un test que necesita un
+ * validador de mentira para `week` o `month` no puede usarla.
+ */
+export function replacePieceKindForTests(def: PieceKindDefinition): () => void {
+  const before = registry.get(def.kind);
+  registry.set(def.kind, def);
+  return () => {
+    if (registry.get(def.kind) !== def) return;
+    if (before === undefined) registry.delete(def.kind);
+    else registry.set(def.kind, before);
+  };
+}
+
 /** La definición del tipo, o null si no está registrado (el servidor lo rechaza). */
 export function getPieceKind(kind: string): PieceKindDefinition | null {
   return registry.get(kind) ?? null;
@@ -79,3 +96,6 @@ registerYearPiece();
 // Igual con `achievement` (fase 226): su archivo importa este módulo, así que se registra desde
 // acá y no con un efecto de importación.
 registerAchievementPiece();
+// Igual con `week` y `month` (fase 227): su archivo importa este módulo, así que se registran desde
+// acá y no con un efecto de importación.
+registerPeriodPieces();
