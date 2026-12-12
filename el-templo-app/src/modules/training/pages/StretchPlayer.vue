@@ -120,10 +120,13 @@
         </button>
         <div
           class="stretch-player__hint"
-          :class="{ 'stretch-player__hint--ok': auraReady }"
+          :class="{
+            'stretch-player__hint--ok': hint.tone === 'ok',
+            'stretch-player__hint--neutral': hint.tone === 'neutral',
+          }"
           aria-live="polite"
         >
-          {{ auraReady ? 'Ya sumás AURA al terminar' : 'Con 3 minutos sumás AURA' }}
+          {{ hint.text }}
         </div>
       </div>
 
@@ -156,7 +159,10 @@ import { createLogger } from 'src/utils/logger'
 import { confirmDialog, type ConfirmDialogOptions } from 'src/utils/confirm-dialog'
 import { formatElapsedTime } from '../utils/formatTime'
 import {
+  EARLY_FINISH_TITLE,
   isStretchExpiredMessage,
+  needsEarlyFinishConfirm,
+  stretchAuraHint,
   stretchAuraReady,
   stretchDoneMinutesLabel,
   stretchBadge,
@@ -191,6 +197,10 @@ const stage = ref<Stage>('loading')
 const offerId = ref<number | null>(null)
 const localDate = ref('')
 const missingText = ref(MSG_NO_DISPONIBLE)
+/** Tope mensual de estiramientos con AURA que informó el servidor con la oferta (null sin el dato) */
+const auraMonthlyCap = ref<number | null>(null)
+/** El servidor dijo que el alumno ya llegó al tope del mes: el player no promete AURA (D-18) */
+const auraCapReached = ref(false)
 /** Respuesta del servidor al cierre: manda la pantalla final */
 const lastResult = ref<StretchCompleteResponse | null>(null)
 /** El alumno ya confirmó que sale: el guard de la ruta lo deja pasar */
@@ -209,6 +219,15 @@ const auraReady = computed(() => {
   return stretchAuraReady(completion.startedConfirmedAt.value, Date.now())
 })
 
+/** Aviso debajo de "Terminar": el tope del mes gana sobre el tiempo (UI-SPEC superficie E) */
+const hint = computed(() =>
+  stretchAuraHint({
+    ready: auraReady.value,
+    capReached: auraCapReached.value,
+    cap: auraMonthlyCap.value,
+  }),
+)
+
 function goToMiTemplo(): void {
   void router.push('/mi-templo')
 }
@@ -221,7 +240,7 @@ const exitDialogOpts: ConfirmDialogOptions = {
 }
 
 const earlyFinishDialogOpts: ConfirmDialogOptions = {
-  title: 'Todavía no llegaste a los 3 minutos',
+  title: EARLY_FINISH_TITLE,
   message: 'Si terminás ahora no sumás AURA.',
   okLabel: 'Terminar igual',
   cancelLabel: 'Seguir estirando',
@@ -295,10 +314,14 @@ async function closeStretch(): Promise<void> {
   })
 }
 
-/** "Terminar": directo con el AURA asegurado; antes de los 3 minutos pide confirmar (T-213-44) */
+/**
+ * "Terminar": directo con el AURA asegurado o sin AURA que perder (tope del mes); antes del tiempo
+ * mínimo pide confirmar (T-213-44)
+ */
 function onFinish(): void {
   if (stage.value !== 'playing') return
-  if (stretchAuraReady(completion.startedConfirmedAt.value, Date.now())) {
+  const ready = stretchAuraReady(completion.startedConfirmedAt.value, Date.now())
+  if (!needsEarlyFinishConfirm({ ready, capReached: auraCapReached.value })) {
     void closeStretch()
     return
   }
@@ -340,6 +363,11 @@ onMounted(async () => {
 
   offerId.value = today.offerId
   localDate.value = today.localDate
+  // El tope lo informa el servidor: la app no lo duplica. Sin el dato (servidor viejo) = no llegó.
+  if (typeof today.auraMonthlyCap === 'number') {
+    auraMonthlyCap.value = today.auraMonthlyCap
+    auraCapReached.value = today.auraMonthlyCapReached === true
+  }
   // Cada entrada empieza de cero: si abandonó antes no hay nada que retomar
   player.setExercises(today.exercises)
   stage.value = 'playing'
@@ -594,6 +622,11 @@ onUnmounted(() => {
 .stretch-player__hint--ok {
   color: $pd-terra-ink;
   font-weight: 700;
+}
+
+// Tope del mes alcanzado: mismo color que el aviso pendiente, sin énfasis (UI-SPEC superficie E)
+.stretch-player__hint--neutral {
+  color: $pd-ink-2;
 }
 
 .stretch-player__saving {

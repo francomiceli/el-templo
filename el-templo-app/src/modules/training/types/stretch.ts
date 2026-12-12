@@ -38,6 +38,10 @@ export interface StretchTodayResponse {
   exercises: StretchExercise[]
   completedAt: string | null
   auraAwarded: boolean
+  /** Tope de estiramientos con AURA por mes; lo informa el servidor (un servidor viejo no lo manda) */
+  auraMonthlyCap?: number
+  /** El alumno ya llegó al tope este mes: el player no promete AURA (sin el dato, se asume que no) */
+  auraMonthlyCapReached?: boolean
 }
 
 export type StretchEventType = 'card_seen' | 'started' | 'push_opened'

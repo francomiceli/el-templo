@@ -10,21 +10,55 @@ import { contractionBadge } from './contraction'
 import { SECONDS_MARK } from './exerciseCard'
 import { footerValueSize, type FooterBadge, type PlayerFooter } from './playerFooter'
 
-/** Segundos medidos por el servidor (desde el último `started`) que dan AURA. */
-export const STRETCH_AURA_SECONDS = 180
+/**
+ * Segundos medidos por el servidor (desde el último `started`) que dan AURA. D-18 de la fase 227:
+ * 300 (5 minutos), antes 180. Tiene que coincidir con `STRETCH_AURA_MIN_SECONDS` de la API.
+ */
+export const STRETCH_AURA_SECONDS = 300
 /**
  * Margen extra antes de prometer el AURA en pantalla: el servidor mide desde que recibió el
- * `started`, no desde nuestro reloj, así que a los 180 s justos todavía puede medir 179.
+ * `started`, no desde nuestro reloj, así que a los 300 s justos todavía puede medir 299.
  */
 export const STRETCH_AURA_MARGIN_SECONDS = 2
 
 /**
  * true cuando ya se puede decir "Ya sumás AURA": el servidor confirmó el `started` y pasaron
- * 180 s + margen desde ESE momento (no desde el reloj visible). Sin confirmación, nunca.
+ * 300 s + margen desde ESE momento (no desde el reloj visible). Sin confirmación, nunca.
  */
 export function stretchAuraReady(startedConfirmedAt: number | null, nowMs: number): boolean {
   if (startedConfirmedAt === null) return false
   return nowMs - startedConfirmedAt >= (STRETCH_AURA_SECONDS + STRETCH_AURA_MARGIN_SECONDS) * 1000
+}
+
+/** Minutos que hacen falta para sumar AURA (sale de `STRETCH_AURA_SECONDS`). */
+const AURA_MINUTES = STRETCH_AURA_SECONDS / 60
+
+/** Título de la confirmación al terminar antes de tiempo: "Todavía no llegaste a los 5 minutos". */
+export const EARLY_FINISH_TITLE = `Todavía no llegaste a los ${AURA_MINUTES} minutos`
+
+/** Aviso debajo de "Terminar": el texto y su estilo (`ok` dorado, `pending` y `neutral` sin énfasis). */
+export type StretchAuraHint = { text: string; tone: 'pending' | 'ok' | 'neutral' }
+
+/**
+ * Aviso de AURA del reproductor. Con el tope del mes alcanzado (dato del servidor) nunca promete
+ * AURA: gana el tope aunque ya haya pasado el tiempo. Sin `cap` (servidor viejo) el tope se trata
+ * como no alcanzado.
+ */
+export function stretchAuraHint(input: {
+  ready: boolean
+  capReached: boolean
+  cap: number | null
+}): StretchAuraHint {
+  if (input.capReached && input.cap !== null) {
+    return { text: `Este mes ya sumaste AURA en ${input.cap} estiramientos`, tone: 'neutral' }
+  }
+  if (input.ready) return { text: 'Ya sumás AURA al terminar', tone: 'ok' }
+  return { text: `Con ${AURA_MINUTES} minutos sumás AURA`, tone: 'pending' }
+}
+
+/** "Terminar" pide confirmar solo si todavía hay AURA que perder: no llegó al tiempo y no está en el tope. */
+export function needsEarlyFinishConfirm(input: { ready: boolean; capReached: boolean }): boolean {
+  return !input.ready && !input.capReached
 }
 
 /** "7 minutos de estiramiento" / "1 minuto de estiramiento" (nunca menos de 1). */

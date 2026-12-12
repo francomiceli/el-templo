@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import type { StretchDose, StretchExercise } from '../../types/stretch'
 import {
+  EARLY_FINISH_TITLE,
   isStretchExpiredMessage,
+  needsEarlyFinishConfirm,
   STRETCH_AURA_MARGIN_SECONDS,
   STRETCH_AURA_SECONDS,
   STRETCH_CLOSING_PHRASES,
+  stretchAuraHint,
   stretchAuraReady,
   stretchClosingPhrase,
   stretchDoneMinutesLabel,
@@ -27,8 +30,8 @@ describe('stretchAuraReady', () => {
   const T0 = 1_700_000_000_000
   const NEEDED_MS = (STRETCH_AURA_SECONDS + STRETCH_AURA_MARGIN_SECONDS) * 1000
 
-  it('los 180 s del servidor más 2 s de margen', () => {
-    expect(STRETCH_AURA_SECONDS).toBe(180)
+  it('los 300 s del servidor (5 minutos, D-18) más 2 s de margen', () => {
+    expect(STRETCH_AURA_SECONDS).toBe(300)
     expect(STRETCH_AURA_MARGIN_SECONDS).toBe(2)
   })
 
@@ -36,7 +39,8 @@ describe('stretchAuraReady', () => {
     expect(stretchAuraReady(null, T0 + NEEDED_MS * 10)).toBe(false)
   })
 
-  it('a los 180 s justos todavía no (el servidor puede medir 179 s)', () => {
+  it('a los 300 s justos todavía no (el servidor puede medir 299 s)', () => {
+    expect(stretchAuraReady(T0, T0 + 300_000)).toBe(false)
     expect(stretchAuraReady(T0, T0 + 180_000)).toBe(false)
   })
 
@@ -44,13 +48,77 @@ describe('stretchAuraReady', () => {
     expect(stretchAuraReady(T0, T0 + NEEDED_MS - 1)).toBe(false)
   })
 
-  it('a los 182 s en adelante sí', () => {
+  it('a los 302 s en adelante sí', () => {
+    expect(NEEDED_MS).toBe(302_000)
     expect(stretchAuraReady(T0, T0 + NEEDED_MS)).toBe(true)
     expect(stretchAuraReady(T0, T0 + NEEDED_MS + 60_000)).toBe(true)
   })
 
   it('un reloj que retrocede no da AURA', () => {
     expect(stretchAuraReady(T0, T0 - 5_000)).toBe(false)
+  })
+})
+
+describe('stretchAuraHint (aviso debajo de Terminar, D-18)', () => {
+  it('antes del tiempo promete AURA con 5 minutos, en tono pendiente', () => {
+    expect(stretchAuraHint({ ready: false, capReached: false, cap: 10 })).toEqual({
+      text: 'Con 5 minutos sumás AURA',
+      tone: 'pending',
+    })
+  })
+
+  it('el 5 sale de la constante de segundos', () => {
+    expect(STRETCH_AURA_SECONDS / 60).toBe(5)
+  })
+
+  it('pasado el tiempo dice que ya suma, en tono ok', () => {
+    expect(stretchAuraHint({ ready: true, capReached: false, cap: 10 })).toEqual({
+      text: 'Ya sumás AURA al terminar',
+      tone: 'ok',
+    })
+  })
+
+  it('con el tope del mes alcanzado dice el tope que informó el servidor, en tono neutro', () => {
+    expect(stretchAuraHint({ ready: false, capReached: true, cap: 10 })).toEqual({
+      text: 'Este mes ya sumaste AURA en 10 estiramientos',
+      tone: 'neutral',
+    })
+    expect(stretchAuraHint({ ready: false, capReached: true, cap: 7 }).text).toBe(
+      'Este mes ya sumaste AURA en 7 estiramientos',
+    )
+  })
+
+  it('con el tope alcanzado gana el tope aunque ya haya pasado el tiempo: nunca promete AURA', () => {
+    const hint = stretchAuraHint({ ready: true, capReached: true, cap: 10 })
+    expect(hint.tone).toBe('neutral')
+    expect(hint.text).not.toMatch(/Ya sumás AURA al terminar/)
+  })
+
+  it('sin el tope informado (servidor viejo) se trata como no alcanzado', () => {
+    expect(stretchAuraHint({ ready: false, capReached: true, cap: null })).toEqual({
+      text: 'Con 5 minutos sumás AURA',
+      tone: 'pending',
+    })
+    expect(stretchAuraHint({ ready: true, capReached: false, cap: null }).tone).toBe('ok')
+  })
+})
+
+describe('needsEarlyFinishConfirm y EARLY_FINISH_TITLE', () => {
+  it('no listo y sin tope pide confirmar', () => {
+    expect(needsEarlyFinishConfirm({ ready: false, capReached: false })).toBe(true)
+  })
+
+  it('listo no pide confirmar', () => {
+    expect(needsEarlyFinishConfirm({ ready: true, capReached: false })).toBe(false)
+  })
+
+  it('con el tope alcanzado no pide confirmar: no hay AURA que perder', () => {
+    expect(needsEarlyFinishConfirm({ ready: false, capReached: true })).toBe(false)
+    expect(needsEarlyFinishConfirm({ ready: true, capReached: true })).toBe(false)
+  })
+
+  it('el título de la confirmación dice 5 minutos', () => {
+    expect(EARLY_FINISH_TITLE).toBe('Todavía no llegaste a los 5 minutos')
   })
 })
 
