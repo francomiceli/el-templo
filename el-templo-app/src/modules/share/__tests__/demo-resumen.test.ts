@@ -16,6 +16,7 @@ describe('lectura de la URL', () => {
       caso: 'ambas',
       relieve: 'anillas',
       pestana: null,
+      ancho: 390,
     })
   })
 
@@ -30,6 +31,7 @@ describe('lectura de la URL', () => {
         caso: 'compartida',
         relieve: 'atleta',
         pestana: 'week',
+        ancho: '320',
       }),
     ).toEqual({
       vista: 'tarjeta',
@@ -40,6 +42,7 @@ describe('lectura de la URL', () => {
       caso: 'compartida',
       relieve: 'atleta',
       pestana: 'week',
+      ancho: 320,
     })
   })
 
@@ -53,6 +56,7 @@ describe('lectura de la URL', () => {
       caso: 7,
       relieve: 'azul',
       pestana: 'year',
+      ancho: '500',
     })
     expect(query.vista).toBe('tanda')
     expect(query.avisos).toBe(3)
@@ -62,6 +66,17 @@ describe('lectura de la URL', () => {
     expect(query.caso).toBe('ambas')
     expect(query.relieve).toBe('anillas')
     expect(query.pestana).toBeNull()
+    expect(query.ancho).toBe(390)
+  })
+
+  it('`ancho` solo acepta 320, 360, 390 y 430; lo demás cae a 390', () => {
+    for (const ancho of [320, 360, 390, 430]) {
+      expect(parseResumenDemoQuery({ ancho: String(ancho) }).ancho).toBe(ancho)
+    }
+    for (const raro of ['0', '321', '-360', 'ancho', '', '390px']) {
+      expect(parseResumenDemoQuery({ ancho: raro }).ancho, raro).toBe(390)
+    }
+    expect(parseResumenDemoQuery({ ancho: ['360', '430'] }).ancho).toBe(360)
   })
 
   it('un parámetro repetido toma el primero', () => {

@@ -32,6 +32,10 @@ export const DEMO_RELIEVES = [
   'atleta',
 ] as const satisfies readonly PieceRelief[]
 
+/** Los anchos del marco que se pueden pedir con `ancho` (px). */
+export const DEMO_ANCHOS = [320, 360, 390, 430] as const
+export type DemoAncho = (typeof DEMO_ANCHOS)[number]
+
 export interface ResumenDemoQuery {
   vista: DemoResumenVista
   avisos: DemoAvisos
@@ -45,6 +49,8 @@ export interface ResumenDemoQuery {
   relieve: PieceRelief
   /** La pestaña con que abre la tarjeta; null deja la que elige la regla real. */
   pestana: PeriodKind | null
+  /** El ancho real del marco del teléfono, en px. */
+  ancho: DemoAncho
 }
 
 /** El primer valor de un parámetro, solo si es texto. */
@@ -78,6 +84,10 @@ function sharedOf(value: string | null, count: number): number[] {
   return [...new Set(indexes)].sort((a, b) => a - b)
 }
 
+function anchoOf(value: string | null): DemoAncho {
+  return DEMO_ANCHOS.find((candidate) => String(candidate) === value) ?? 390
+}
+
 /**
  * DE MENTIRA: lee la URL de la pantalla de prueba. Un valor ausente o fuera de la lista cae al de
  * por defecto, cada uno por su cuenta; un parámetro repetido toma el primero. `en` y `compartido`
@@ -95,6 +105,7 @@ export function parseResumenDemoQuery(query: Record<string, unknown>): ResumenDe
     caso: oneOf(firstText(query, 'caso'), DEMO_CASOS, 'ambas'),
     relieve: oneOf(firstText(query, 'relieve'), DEMO_RELIEVES, 'anillas'),
     pestana: pestana === 'week' || pestana === 'month' ? pestana : null,
+    ancho: anchoOf(firstText(query, 'ancho')),
   }
 }
 

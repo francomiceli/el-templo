@@ -16,6 +16,7 @@
        caso       ambas | mes | compartida | nada (solo en `tarjeta`)
        pestana    week | month: la pestaña con que abre la tarjeta (sin esto, la regla real)
        relieve    anillas | barra | atleta
+       ancho      320 | 360 | 390 | 430: el ancho real del marco (390 por defecto)
      URLs de las capturas: ver la lista del resumen del plan 19. -->
 <template>
   <div class="rd" data-testid="resumen-demo">
@@ -32,6 +33,7 @@
     <div
       v-if="query.vista === 'tanda'"
       class="rd__phone rd__phone--tanda"
+      :style="phoneStyle"
       data-testid="resumen-demo-tanda"
     >
       <ShareSplashBatch
@@ -49,7 +51,12 @@
     </div>
 
     <!-- La portada de Ágora: TU RESUMEN (si hay algo) y ENCUENTROS de relleno. -->
-    <div v-else class="rd__phone rd__phone--agora" data-testid="resumen-demo-tarjeta">
+    <div
+      v-else
+      class="rd__phone rd__phone--agora"
+      :style="phoneStyle"
+      data-testid="resumen-demo-tarjeta"
+    >
       <div class="rd__stack">
         <section v-if="cardView && cardTab" class="rd__sec" data-testid="resumen-demo-seccion">
           <header class="rd__title-row">
@@ -114,6 +121,9 @@ interface DemoLink {
 const log = createLogger('ResumenDemoPage')
 const route = useRoute()
 const query = parseResumenDemoQuery(route.query)
+
+/** El ancho REAL del marco (`ancho` de la URL; 390 por defecto). */
+const phoneStyle = { width: `${query.ancho}px` }
 
 // ── La tanda ─────────────────────────────────────────────────────────────────
 

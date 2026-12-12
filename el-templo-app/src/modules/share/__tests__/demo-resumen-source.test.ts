@@ -171,6 +171,9 @@ describe('la página', () => {
 
   it('el marco del teléfono es de 390 por 844 y sin azul', () => {
     expect(PAGE_CODE).toMatch(/width: 390px;\s*height: 844px;/)
+    // `ancho` de la URL cambia el ancho REAL del marco, en los dos marcos.
+    expect(PAGE_CODE).toContain('const phoneStyle = { width: `${query.ancho}px` }')
+    expect(PAGE_CODE.match(/:style="phoneStyle"/g)).toHaveLength(2)
     expect(PAGE_CODE).not.toMatch(/\bblue\b|\bazul\b/i)
   })
 })
