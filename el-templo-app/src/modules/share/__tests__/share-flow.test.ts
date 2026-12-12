@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { AxiosError } from 'axios'
 import { runShare, runShareLink } from '../share-flow'
 import type { RunShareDeps, RunShareLinkDeps } from '../share-flow'
 import type { SendOutcome } from '../send-image'
@@ -59,7 +60,11 @@ describe('runShare', () => {
     expect(send).toHaveBeenCalledTimes(1)
     expect(send).toHaveBeenCalledWith(BLOB, TEXT)
     event.resolve({ auraAwarded: 2 })
-    await expect(run).resolves.toEqual({ outcome: { kind: 'canceled' }, auraAwarded: 2 })
+    await expect(run).resolves.toEqual({
+      outcome: { kind: 'canceled' },
+      auraAwarded: 2,
+      rejected: false,
+    })
   })
 
   it('el evento sale antes que el envío', async () => {
@@ -83,7 +88,7 @@ describe('runShare', () => {
     const outcome: SendOutcome = { kind: 'shared', target: 'com.whatsapp', withImage: true }
     const { deps, postEvent } = makeDeps({ outcome, shared: Promise.resolve({ auraAwarded: 2 }) })
     const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
-    expect(result).toEqual({ outcome, auraAwarded: 2 })
+    expect(result).toEqual({ outcome, auraAwarded: 2, rejected: false })
     expect(postEvent).toHaveBeenCalledTimes(2)
     expect(postEvent).toHaveBeenLastCalledWith(KEY, 'shared_result', 'com.whatsapp')
   })
@@ -119,6 +124,7 @@ describe('runShare', () => {
     expect(result).toEqual({
       outcome: { kind: 'shared', target: null, withImage: true },
       auraAwarded: 0,
+      rejected: false,
     })
   })
 
@@ -133,7 +139,7 @@ describe('runShare', () => {
     // Deja correr el rechazo atajado: no tiene que quedar sin manejar.
     await Promise.resolve()
     expect(postEvent).toHaveBeenCalledTimes(2)
-    expect(result).toEqual({ outcome, auraAwarded: 2 })
+    expect(result).toEqual({ outcome, auraAwarded: 2, rejected: false })
   })
 
   it('devuelve el número de Aura que mandó el servidor', async () => {
@@ -152,6 +158,55 @@ describe('runShare', () => {
     })
     const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
     expect(result.auraAwarded).toBe(0)
+  })
+})
+
+/** Un error de axios con la respuesta del servidor (o un corte de red si no hay `status`). */
+function axiosError(status?: number): AxiosError {
+  const response =
+    status === undefined
+      ? undefined
+      : ({ status, data: {}, statusText: '', headers: {}, config: {} } as AxiosError['response'])
+  return new AxiosError('fallo', 'ERR_BAD_REQUEST', undefined, null, response)
+}
+
+describe('runShare: el servidor rechaza el evento «shared» (fase 227, A11)', () => {
+  const OUTCOME: SendOutcome = { kind: 'shared', target: null, withImage: true }
+
+  it('con un 400 el menú igual se abrió y el resultado trae rejected: true y 0 de Aura', async () => {
+    const { deps, send } = makeDeps({ outcome: OUTCOME, shared: Promise.reject(axiosError(400)) })
+    const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(result).toEqual({ outcome: OUTCOME, auraAwarded: 0, rejected: true })
+  })
+
+  it.each([500, 429, 403])('con un %i no es un período cerrado: rejected false', async (status) => {
+    const { deps } = makeDeps({ outcome: OUTCOME, shared: Promise.reject(axiosError(status)) })
+    const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
+    expect(result.rejected).toBe(false)
+  })
+
+  it('un corte de red (sin respuesta) tampoco lo es', async () => {
+    const { deps } = makeDeps({ outcome: OUTCOME, shared: Promise.reject(axiosError()) })
+    const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
+    expect(result.rejected).toBe(false)
+  })
+
+  it('con éxito rejected es false', async () => {
+    const { deps } = makeDeps({ outcome: OUTCOME, shared: Promise.resolve({ auraAwarded: 2 }) })
+    const result = await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
+    expect(result.rejected).toBe(false)
+  })
+
+  it('runShareLink lo propaga igual', async () => {
+    const postEvent = vi.fn(() => Promise.reject(axiosError(400)))
+    const sendText = vi.fn(() => Promise.resolve(OUTCOME))
+    const result = await runShareLink(
+      { key: KEY, text: TEXT },
+      { postEvent: postEvent as unknown as PostEvent, sendText },
+    )
+    expect(sendText).toHaveBeenCalledTimes(1)
+    expect(result.rejected).toBe(true)
   })
 })
 
@@ -191,6 +246,7 @@ describe('runShareLink (respaldo sin imagen)', () => {
     await expect(run).resolves.toEqual({
       outcome: { kind: 'shared', target: null, withImage: false },
       auraAwarded: 2,
+      rejected: false,
     })
   })
 

@@ -37,6 +37,8 @@ describe('SHARE_COPY', () => {
   it('los textos clave son los acordados', () => {
     expect(SHARE_COPY.button).toBe('Compartir')
     expect(SHARE_COPY.splashDismiss).toBe('Ahora no')
+    expect(SHARE_COPY.periodClosedWeek).toBe('Esa semana ya cerró: se compartió sin sumar Aura.')
+    expect(SHARE_COPY.periodClosedMonth).toBe('Ese mes ya cerró: se compartió sin sumar Aura.')
     expect(SHARE_COPY.withCode).toBe('Con mi código')
     expect(SHARE_COPY.withoutCode).toBe('Sin mi código')
     expect(SHARE_COPY.addPhoto).toBe('Poné tu foto')

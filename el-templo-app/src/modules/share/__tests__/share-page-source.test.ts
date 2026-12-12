@@ -251,3 +251,19 @@ describe('SharePage.vue: anota lo compartido para la tanda (fase 227, D-08)', ()
     expect(body).toMatch(/if \(piece\)|piece !== null|piece\s*&&/)
   })
 })
+
+describe('SharePage.vue: la semana o el mes ya cerraron (fase 227, A11)', () => {
+  it('si el evento volvió rechazado y la pieza es semana o mes, avisa con el texto corto', () => {
+    expect(SCRIPT).toContain('SHARE_COPY.periodClosedWeek')
+    expect(SCRIPT).toContain('SHARE_COPY.periodClosedMonth')
+    expect(SCRIPT).toMatch(/rejected/)
+    expect(SCRIPT).toMatch(/kind === 'week'/)
+    expect(SCRIPT).toMatch(/kind === 'month'/)
+  })
+
+  it('el aviso es informativo (no es un error) y los dos caminos lo usan', () => {
+    const uses = SCRIPT.match(/periodClosedNotice\(/g) ?? []
+    expect(uses.length).toBeGreaterThanOrEqual(3)
+    expect(SCRIPT).toMatch(/tone: 'info', text: SHARE_COPY\.periodClosed|periodClosedNotice/)
+  })
+})
