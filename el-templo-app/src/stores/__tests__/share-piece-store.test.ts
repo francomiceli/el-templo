@@ -60,10 +60,31 @@ describe('useSharePieceStore', () => {
     expect(store.pending).toBeNull()
   })
 
+  it('markShared() anota la pieza una sola vez y wasShared() la reconoce', () => {
+    const store = useSharePieceStore()
+    store.markShared({ kind: 'week', ref: 20261207 })
+    store.markShared({ kind: 'week', ref: 20261207 })
+    expect(store.sharedKeys).toHaveLength(1)
+    expect(store.wasShared({ kind: 'week', ref: 20261207 })).toBe(true)
+    expect(store.wasShared({ kind: 'month', ref: 20261207 })).toBe(false)
+    expect(store.wasShared({ kind: 'week', ref: 20261130 })).toBe(false)
+  })
+
+  it('clear() NO borra lo compartido; reset() sí (T-227-30)', () => {
+    const store = useSharePieceStore()
+    store.open(PIECE)
+    store.markShared({ kind: 'month', ref: 202611 })
+    store.clear()
+    expect(store.wasShared({ kind: 'month', ref: 202611 })).toBe(true)
+    store.reset()
+    expect(store.wasShared({ kind: 'month', ref: 202611 })).toBe(false)
+    expect(store.sharedKeys).toEqual([])
+  })
+
   it('el estado del store no tiene ningún campo de foto', () => {
     const store = useSharePieceStore()
     store.open(PIECE)
-    expect(Object.keys(store.$state)).toEqual(['pending'])
+    expect(Object.keys(store.$state)).toEqual(['pending', 'sharedKeys'])
     expect(JSON.stringify(store.$state)).not.toMatch(/photo|foto/i)
   })
 

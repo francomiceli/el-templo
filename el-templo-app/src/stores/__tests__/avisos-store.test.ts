@@ -482,3 +482,72 @@ describe('useAvisosStore: la pieza para compartir (fase 223, D-09)', () => {
     expect(api.get).toHaveBeenCalledTimes(2)
   })
 })
+
+// Fase 227 (plan 11; D-05, A3): la app lee la tanda completa y, con un servidor viejo, arma una de uno.
+function splashPiece(kind: 'week' | 'month', ref: number) {
+  return { ...SHARE_PIECE_PROMPT.prompt.piece, kind, ref }
+}
+
+describe('useAvisosStore: la tanda de piezas (fase 227, D-05, A3)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.post).mockReset()
+  })
+
+  it('con piece y pieces de 3 devuelve las 3 en orden', async () => {
+    const pieces = [
+      splashPiece('month', 202611),
+      splashPiece('week', 20261207),
+      splashPiece('week', 20261130),
+    ]
+    vi.mocked(api.get).mockResolvedValue({
+      data: { prompt: { kind: 'share_piece', piece: pieces[0], pieces } },
+    })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.sharePieces.map((item) => `${item.kind}:${item.ref}`)).toEqual([
+      'month:202611',
+      'week:20261207',
+      'week:20261130',
+    ])
+    expect(store.sharePiece?.ref).toBe(202611)
+  })
+
+  it('un servidor viejo que solo manda piece arma una tanda de uno', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: SHARE_PIECE_PROMPT })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.sharePieces).toHaveLength(1)
+    expect(store.sharePieces[0]?.ref).toBe(20260101)
+  })
+
+  it('pieces vacío cae a [piece]', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { prompt: { ...SHARE_PIECE_PROMPT.prompt, pieces: [] } },
+    })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.sharePieces).toHaveLength(1)
+    expect(store.sharePieces[0]?.ref).toBe(20260101)
+  })
+
+  it('otro tipo de aviso, o sin aviso, no tiene tanda', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: RATING_PROMPT })
+    vi.mocked(api.post).mockResolvedValue({ data: { success: true } })
+    const store = useAvisosStore()
+    expect(store.sharePieces).toEqual([])
+    await store.evaluate()
+    expect(store.sharePieces).toEqual([])
+  })
+
+  it('clearPrompt() vacía la tanda', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: SHARE_PIECE_PROMPT })
+    const store = useAvisosStore()
+    await store.evaluate()
+    expect(store.sharePieces).toHaveLength(1)
+    store.clearPrompt()
+    expect(store.sharePieces).toEqual([])
+    expect(store.sharePiece).toBeNull()
+  })
+})

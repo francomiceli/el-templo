@@ -242,3 +242,12 @@ describe('ruta compartir', () => {
     expect(ROUTES).toContain('pages/SharePage.vue')
   })
 })
+
+describe('SharePage.vue: anota lo compartido para la tanda (fase 227, D-08)', () => {
+  it('applyShareResult anota la pieza en el store, solo si hay pieza', () => {
+    const start = SCRIPT.indexOf('function applyShareResult')
+    const body = SCRIPT.slice(start, SCRIPT.indexOf('\n}', start))
+    expect(body).toContain('pieceStore.markShared(')
+    expect(body).toMatch(/if \(piece\)|piece !== null|piece\s*&&/)
+  })
+})
