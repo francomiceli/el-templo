@@ -205,6 +205,18 @@ const routes: RouteRecordRaw[] = [
       ]
     : []),
 
+  // Fase 227 (plan 19): la pantalla de prueba de la tanda de avisos y de la tarjeta de Ágora, con datos de
+  // MENTIRA y SOLO desarrollo. Sin layout y sin sesión, igual que las de arriba.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/resumen-demo',
+          name: 'resumen-demo',
+          component: () => import('pages/ResumenDemoPage.vue'),
+        },
+      ]
+    : []),
+
   // Catch-all
   {
     path: '/:catchAll(.*)*',

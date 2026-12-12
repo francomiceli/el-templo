@@ -98,7 +98,8 @@ export function parseResumenDemoQuery(query: Record<string, unknown>): ResumenDe
   }
 }
 
-const AURA_PER_SHARE = 2
+/** DE MENTIRA: el Aura por compartir que informa el servidor de ejemplo. */
+export const DEMO_AURA_PER_SHARE = 2
 const DEMO_TODAY = '2026-12-14'
 
 function weekItem(shared: boolean): PeriodItem {
@@ -131,7 +132,7 @@ function monthItem(withExercises: boolean): PeriodItem {
 
 /** DE MENTIRA: la respuesta de `GET /members/share/period` para el caso pedido. */
 export function demoPeriodResponse(caso: DemoCaso): SharePeriodResponse {
-  const base = { eligible: true, today: DEMO_TODAY, auraPerShare: AURA_PER_SHARE } as const
+  const base = { eligible: true, today: DEMO_TODAY, auraPerShare: DEMO_AURA_PER_SHARE } as const
   switch (caso) {
     case 'mes':
       return { ...base, week: null, month: monthItem(false) }

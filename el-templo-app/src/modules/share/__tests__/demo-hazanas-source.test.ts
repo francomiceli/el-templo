@@ -89,7 +89,7 @@ describe('pantalla de prueba de las hazañas: solo en desarrollo y sin sesión',
     expect(
       filesContaining(
         /HazanasDemoPage|demo-hazanas/,
-        /(router[\\/]routes\.ts|HazanasDemoPage\.vue|demo-hazanas\.ts|demo-piece\.ts)$/,
+        /(router[\\/]routes\.ts|HazanasDemoPage\.vue|demo-hazanas\.ts|demo-piece\.ts|demo-resumen\.ts)$/,
       ),
     ).toEqual([])
   })

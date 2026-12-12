@@ -78,7 +78,7 @@ describe('pantalla de prueba de las piezas: solo en desarrollo y sin sesión', (
     expect(
       filesContaining(
         /ShareDemoPage|demo-piece|demo-photo/,
-        /(router[\\/]routes\.ts|ShareDemoPage\.vue|demo-piece\.ts|demo-photo\.ts)$/,
+        /(router[\\/]routes\.ts|ShareDemoPage\.vue|demo-piece\.ts|demo-photo\.ts|demo-resumen\.ts)$/,
       ),
     ).toEqual([])
   })
@@ -87,7 +87,7 @@ describe('pantalla de prueba de las piezas: solo en desarrollo y sin sesión', (
     expect(
       filesContaining(
         /demo-shared/,
-        /(demo-shared\.ts|demo-year\.ts|demo-piece\.ts|ShareDemoPage\.vue)$/,
+        /(demo-shared\.ts|demo-year\.ts|demo-piece\.ts|ShareDemoPage\.vue|ResumenDemoPage\.vue)$/,
       ),
     ).toEqual([])
   })

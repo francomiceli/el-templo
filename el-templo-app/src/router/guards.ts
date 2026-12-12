@@ -35,6 +35,7 @@ export const publicRoutes = ['login', 'register', 'forgot-password']
  * Fase 225.1 (plan 09): la pantalla de prueba de las piezas tampoco pide sesión y su ruta también
  * existe solo en desarrollo.
  * Fase 226 (plan 16): la pantalla de prueba de las hazañas, igual (solo desarrollo, sin sesión).
+ * Fase 227 (plan 19): la pantalla de prueba de la tanda de avisos y de la tarjeta de Ágora, igual.
  */
 export const authAgnosticRoutes = [
   'magic-link',
@@ -42,6 +43,7 @@ export const authAgnosticRoutes = [
   'mi-2026-demo',
   'compartir-demo',
   'hazanas-demo',
+  'resumen-demo',
 ]
 
 /**
