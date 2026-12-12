@@ -44,6 +44,9 @@ function input(
     lastClosedStarts: { week: "2026-12-07", month: "2026-12-01" },
     sharedRefs: new Set<number>(),
     launched: true,
+    // Fase 227 (D-16): anterior a todas las fechas de los casos de este archivo, así la regla
+    // `fact.end >= launchDate` no cambia ningún resultado previo.
+    launchDate: "2026-01-01",
     ...over,
   };
 }
@@ -699,5 +702,76 @@ describe("achievement-rules.ts es un archivo hoja", () => {
 
   it("no usa la palabra «clase» (siempre «sesión»)", () => {
     expect(text.toLowerCase()).not.toContain("clase");
+  });
+});
+
+// ─── fase 227: un podio anterior a la apertura no avisa (D-16) ─────────────────
+
+describe("Fase 227: podio anterior a la apertura (D-16)", () => {
+  const WEEK = "2026-12-07";
+
+  /** Un podio semanal que empieza el lunes WEEK y termina el domingo `end`. */
+  function weekPodium(end: string): PodiumFact {
+    return { kind: "week", start: WEEK, end, place: 1, aura: 10 };
+  }
+
+  function isNewWith(
+    end: string,
+    launchDate: string | null,
+    launched = true,
+  ): boolean {
+    const m = buildAchievementMedals(
+      input({ podiums: [weekPodium(end)], launchDate, launched }),
+    );
+    return m.podium.recent[0].isNew;
+  }
+
+  it("un período que terminó ANTES de la fecha de estreno no es nuevo aunque haya estreno", () => {
+    expect(isNewWith("2026-12-13", "2026-12-14")).toBe(false);
+    expect(isNewWith("2026-12-13", "2027-01-01")).toBe(false);
+  });
+
+  it("un período que termina el día del estreno SÍ es nuevo (borde inclusivo)", () => {
+    expect(isNewWith("2026-12-13", "2026-12-13")).toBe(true);
+  });
+
+  it("un período que terminó después del estreno es nuevo", () => {
+    expect(isNewWith("2026-12-13", "2026-12-12")).toBe(true);
+    expect(isNewWith("2026-12-13", "2026-01-01")).toBe(true);
+  });
+
+  it("sin fecha de estreno (launchDate null) ningún podio es nuevo", () => {
+    expect(isNewWith("2026-12-13", null)).toBe(false);
+    expect(isNewWith("2026-12-13", null, false)).toBe(false);
+  });
+
+  it("sigue exigiendo ser el último período cerrado", () => {
+    const m = buildAchievementMedals(
+      input({
+        podiums: [
+          {
+            kind: "week",
+            start: "2026-11-30",
+            end: "2026-12-06",
+            place: 1,
+            aura: 10,
+          },
+        ],
+        launchDate: "2026-01-01",
+      }),
+    );
+    expect(m.podium.recent[0].isNew).toBe(false);
+  });
+
+  it("el estreno solo mira los podios: los escalones siguen con su propia regla", () => {
+    const m = buildAchievementMedals(
+      input({
+        sessions: { count: 26, countBeforeLaunch: 24 },
+        podiums: [weekPodium("2026-12-13")],
+        launchDate: "2030-01-01",
+      }),
+    );
+    expect(m.sessions.isNew).toBe(true);
+    expect(m.podium.recent[0].isNew).toBe(false);
   });
 });
