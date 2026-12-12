@@ -42,7 +42,8 @@ export type PromptResult =
   | { kind: 'rating'; aviso: PromptAviso; pending: PendingRatingPrompt }
   | { kind: 'improvement'; aviso: PromptAviso }
   // Fase 223 (D-09): pieza lista para compartir. NO trae `aviso`: no se reporta con `reportEvent`.
-  | { kind: 'share_piece'; piece: SplashPiece }
+  // Fase 227 (D-05, A3): `pieces` es la tanda completa; un servidor viejo solo manda `piece`.
+  | { kind: 'share_piece'; piece: SplashPiece; pieces?: SplashPiece[] }
   | null
 
 /** Lo que llega del servidor: puede traer un `kind` que esta versión de la app no conoce. */
@@ -109,6 +110,14 @@ export const useAvisosStore = defineStore('avisos', () => {
   const sharePiece = computed<SplashPiece | null>(() =>
     prompt.value?.kind === 'share_piece' ? prompt.value.piece : null,
   )
+  // Fase 227 (D-05, A3): la tanda de avisos. Lee `pieces ?? [piece]`: una API vieja no manda `pieces`
+  // (o la manda vacía) y la tanda es de una sola pieza. Cualquier otro aviso no tiene tanda.
+  const sharePieces = computed<SplashPiece[]>(() => {
+    const current = prompt.value
+    if (current?.kind !== 'share_piece') return []
+    const pieces = current.pieces
+    return Array.isArray(pieces) && pieces.length > 0 ? pieces : [current.piece]
+  })
 
   /** Las 4 tarjetas fijas se identifican por su `code` de sistema (`card_*`). */
   function tarjetaByCode(code: string): PromptAviso | null {
@@ -241,6 +250,7 @@ export const useAvisosStore = defineStore('avisos', () => {
     isImprovement,
     isSharePiece,
     sharePiece,
+    sharePieces,
     tarjetasLibres,
     evaluate,
     loadTarjetas,

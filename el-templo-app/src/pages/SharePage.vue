@@ -419,6 +419,8 @@ function onFileChange(ev: Event): void {
 /** Lo que el alumno ve después de un toque de Compartir (con imagen o solo el link). */
 function applyShareResult(auraAwarded: number): void {
   auraTapped.value = true
+  // Fase 227 (D-08): la tanda de avisos muestra «ya compartido» al volver.
+  if (piece) pieceStore.markShared(piece.key)
   if (auraAwarded > 0) {
     auraGot.value = true
     void userStore.refreshProfile()
