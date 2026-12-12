@@ -6,14 +6,14 @@
 // (evento `presented`). La app no usa el `content` que viaja acá: busca el `ref` en
 // `GET /api/members/share/achievements` y dibuja la moneda con esos datos.
 //
-// Uno por apertura (D-21): `pendingAchievementNotices` devuelve la lista ENTERA y ORDENADA de
-// pendientes (podios, sesiones, especiales, antigüedad) y este proveedor toma solo el primero. La
-// lista completa existe para que la fase 227 pueda mostrar varios avisos juntos SIN cambiar las
-// reglas de qué cuenta como pendiente; el resto espera a la apertura siguiente, sin perderse.
-// Con el resumen del año pendiente, `resolveSplashPiece` prefiere el año (período más largo) y la
-// hazaña espera su turno.
+// Todas las pendientes (fase 227, D-05, D-06): `pendingAchievementNotices` devuelve la lista ENTERA y
+// ORDENADA de pendientes (podios, sesiones, especiales, antigüedad) y este proveedor las aporta
+// todas, en ese orden, para que la tanda de avisos las muestre juntas. Qué entra en la tanda y en
+// qué orden respecto de «Mi mes» y «Mi semana» lo decide `orderSplashBatch` (`splash-order.ts`); acá
+// no se recorta nada. Con el resumen del año pendiente, la tanda es solo el año (A3) y las hazañas
+// esperan su turno sin perderse.
 //
-// Por qué corta barato: `resolveSplashPiece` corre TODOS los proveedores en cada apertura de la
+// Por qué corta barato: `resolveSplashPieces` corre TODOS los proveedores en cada apertura de la
 // app de todos los alumnos. El orden de los cortes va de lo más barato a lo más caro:
 //   1. sin fecha de estreno (una lectura de `tenant_settings`) → null, sin cargar nada más;
 //   2. alumno inexistente o menor (D-20) → null;
@@ -49,9 +49,9 @@ registerSplashProvider("achievement", async (db, ctx, userId) => {
   if (pending.length === 0) return null;
 
   // La app no compone imagen con lo que viene acá (plan 15): `content` es el mínimo válido.
-  return {
-    kind: "achievement",
-    ref: pending[0],
+  return pending.map((ref) => ({
+    kind: "achievement" as const,
+    ref,
     title: "Nueva hazaña",
     subtitle: "",
     content: {
@@ -60,5 +60,5 @@ registerSplashProvider("achievement", async (db, ctx, userId) => {
       exercises: [],
       messageLead: "",
     },
-  };
+  }));
 });

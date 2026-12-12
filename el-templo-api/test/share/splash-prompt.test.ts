@@ -24,6 +24,15 @@
 //   (15) Fase 225: tras el evento `presented` de year/20260 el aviso no vuelve a salir.
 //   (16) Fase 225: con 9 sesiones no recibe el aviso.
 //   (17) Fase 225: un menor con 10 sesiones tampoco.
+//   (18) Fase 227: la tanda: hazañas, mes y semana juntos y en ese orden (`pieces`); `piece` es
+//        `pieces[0]`. La hazaña de mentira se pone con `replaceSplashProviderForTests` (el
+//        proveedor REAL de `achievement` ya está registrado).
+//   (19) Fase 227: con el año pendiente la tanda es SOLO el año; presentado el año, vuelve el resto.
+//   (20) Fase 227: un aviso presentado de la tanda no vuelve a entrar; los demás siguen.
+//   (21) Fase 227: con el acceso a compartir cerrado no hay `share_piece` ni tanda.
+//   (22) Fase 227: sin tope: seis hazañas más mes y semana entran las ocho.
+//
+// Los casos 2 a 13 también afirman el contrato nuevo: `prompt.pieces[0]` es igual a `prompt.piece`.
 //
 // COMO CORRERLO
 // -------------
@@ -48,12 +57,13 @@ import {
   getAuthToken,
 } from "../helpers";
 import { createPlan } from "../subscriptions/_helpers";
-import { openShareAccess } from "../fixtures/share-access";
+import { closeShareAccess, openShareAccess } from "../fixtures/share-access";
 import * as schema from "../../src/db/schema";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
 import {
   registerSplashProvider,
+  replaceSplashProviderForTests,
   type SplashProvider,
 } from "../../src/modules/share/splash-providers";
 import type { PieceKind, SplashPiece } from "../../src/modules/share/types";
@@ -78,6 +88,7 @@ interface PromptBody {
     aviso?: { id: number; title: string };
     daysRemaining?: number;
     piece?: SplashPiece;
+    pieces?: SplashPiece[];
   } | null;
 }
 
@@ -186,6 +197,11 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
   /** Registra un proveedor de prueba y se asegura de quitarlo. */
   function provide(kind: PieceKind, provider: SplashProvider): void {
     cleanups.push(registerSplashProvider(kind, provider));
+  }
+
+  /** Reemplaza el proveedor REAL de `kind` por uno de mentira y lo restaura al terminar el caso. */
+  function replaceProvider(kind: PieceKind, provider: SplashProvider): void {
+    cleanups.push(replaceSplashProviderForTests(kind, provider));
   }
 
   function provideFixed(kind: PieceKind, ref: number): void {
@@ -298,6 +314,8 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     expect(res.body.prompt?.kind).toBe("share_piece");
     expect(res.body.prompt?.aviso).toBeUndefined();
     expect(res.body.prompt?.piece).toEqual(samplePiece("week", ref));
+    expect(res.body.prompt?.pieces).toEqual([samplePiece("week", ref)]);
+    expect(res.body.prompt?.pieces?.[0]).toEqual(res.body.prompt?.piece);
   });
 
   // ─── (3) app vieja ────────────────────────────────────────────────────────
@@ -331,7 +349,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
 
   // ─── (5) gana el período más largo ────────────────────────────────────────
 
-  it("(5) con semana y mes sale el mes, y presentado el mes sale la semana", async () => {
+  it("(5) con semana y mes salen juntos (el mes primero), y presentado el mes queda la semana", async () => {
     const a = await adult();
     const weekRef = fakeWeek();
     const monthRef = fakeMonth(a.id);
@@ -341,12 +359,19 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     const first = await getPrompt(a.token, "?pieces=1");
     expect(first.body.prompt?.piece?.kind).toBe("month");
     expect(first.body.prompt?.piece?.ref).toBe(monthRef);
+    // Fase 227: salen las dos juntas, el mes primero; `piece` es `pieces[0]`.
+    expect(first.body.prompt?.pieces?.map((p) => p.kind)).toEqual([
+      "month",
+      "week",
+    ]);
+    expect(first.body.prompt?.pieces?.[0]).toEqual(first.body.prompt?.piece);
 
     expect((await presented(a.token, "month", monthRef)).statusCode).toBe(200);
 
     const second = await getPrompt(a.token, "?pieces=1");
     expect(second.body.prompt?.piece?.kind).toBe("week");
     expect(second.body.prompt?.piece?.ref).toBe(weekRef);
+    expect(second.body.prompt?.pieces?.map((p) => p.ref)).toEqual([weekRef]);
 
     expect((await presented(a.token, "week", weekRef)).statusCode).toBe(200);
 
@@ -379,6 +404,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
 
     const con = await getPrompt(a.token, "?pieces=1");
     expect(con.body.prompt?.kind).toBe("share_piece");
+    expect(con.body.prompt?.pieces?.[0]).toEqual(con.body.prompt?.piece);
 
     const sin = await getPrompt(a.token);
     expect(sin.body.prompt?.kind).toBe("aviso");
@@ -428,6 +454,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     const res = await getPrompt(a.token, "?pieces=1");
     expect(res.status).toBe(200);
     expect(res.body.prompt?.piece?.kind).toBe("month");
+    expect(res.body.prompt?.pieces?.map((p) => p.kind)).toEqual(["month"]);
   });
 
   // ─── (10) valores raros del parámetro ─────────────────────────────────────
@@ -513,6 +540,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     offered = ref;
     const next = await getPrompt(a.token, "?pieces=1");
     expect(next.body.prompt?.piece?.ref).toBe(ref);
+    expect(next.body.prompt?.pieces?.[0]?.ref).toBe(ref);
   });
 
   // ─── (14) a (17) el aviso del resumen del año (fase 225) ──────────────────
@@ -526,6 +554,9 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     expect(res.body.prompt?.kind).toBe("share_piece");
     expect(res.body.prompt?.piece?.kind).toBe("year");
     expect(res.body.prompt?.piece?.ref).toBe(YEAR_ENTRY);
+    expect(res.body.prompt?.pieces?.map((p) => `${p.kind}/${p.ref}`)).toEqual([
+      `year/${YEAR_ENTRY}`,
+    ]);
 
     // Sin ?pieces=1 (app vieja) no se ofrece.
     const sin = await getPrompt(a.token);
@@ -564,6 +595,126 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
     const res = await getPrompt(a.token, "?pieces=1");
     expect(res.status).toBe(200);
     expect(res.body.prompt).toBeNull();
+  });
+
+  // ─── (18) a (22) la tanda de avisos (fase 227) ────────────────────────────
+
+  /** Hazañas de mentira con los refs dados: reemplazan al proveedor real de `achievement`. */
+  function fakeAchievements(refs: number[]): void {
+    replaceProvider("achievement", async () =>
+      refs.map((ref) => samplePiece("achievement", ref)),
+    );
+  }
+
+  const tanda = (res: { body: PromptBody }): string[] =>
+    (res.body.prompt?.pieces ?? []).map((p) => `${p.kind}/${p.ref}`);
+
+  it("(18) hazañas, mes y semana llegan juntos y en ese orden; `piece` es el primero", async () => {
+    const a = await adult();
+    const weekRef = fakeWeek();
+    const monthRef = fakeMonth(a.id);
+    provideFixed("week", weekRef);
+    provideFixed("month", monthRef);
+    fakeAchievements([101, 102]);
+
+    const res = await getPrompt(a.token, "?pieces=1");
+    expect(res.status).toBe(200);
+    expect(res.body.prompt?.kind).toBe("share_piece");
+    expect(tanda(res)).toEqual([
+      "achievement/101",
+      "achievement/102",
+      `month/${monthRef}`,
+      `week/${weekRef}`,
+    ]);
+    expect(res.body.prompt?.piece).toEqual(res.body.prompt?.pieces?.[0]);
+    expect(res.body.prompt?.piece?.kind).toBe("achievement");
+
+    // Una app vieja (sin pieces=1) no recibe nada de esto.
+    expect((await getPrompt(a.token)).body.prompt).toBeNull();
+  });
+
+  it("(19) con el año pendiente la tanda es solo el año; presentado, vuelve el resto", async () => {
+    const a = await adult();
+    await seedYearSessions(a.id, 10);
+    const weekRef = fakeWeek();
+    const monthRef = fakeMonth(a.id);
+    provideFixed("week", weekRef);
+    provideFixed("month", monthRef);
+    fakeAchievements([101]);
+
+    const first = await getPrompt(a.token, "?pieces=1");
+    expect(tanda(first)).toEqual([`year/${YEAR_ENTRY}`]);
+    expect(first.body.prompt?.piece?.ref).toBe(YEAR_ENTRY);
+
+    expect((await presented(a.token, "year", YEAR_ENTRY)).statusCode).toBe(200);
+
+    const second = await getPrompt(a.token, "?pieces=1");
+    expect(tanda(second)).toEqual([
+      "achievement/101",
+      `month/${monthRef}`,
+      `week/${weekRef}`,
+    ]);
+  });
+
+  it("(20) un aviso ya presentado no vuelve a entrar en la tanda y los demás siguen", async () => {
+    const a = await adult();
+    const weekRef = fakeWeek();
+    const monthRef = fakeMonth(a.id);
+    provideFixed("week", weekRef);
+    provideFixed("month", monthRef);
+    fakeAchievements([101]);
+
+    expect(tanda(await getPrompt(a.token, "?pieces=1"))).toEqual([
+      "achievement/101",
+      `month/${monthRef}`,
+      `week/${weekRef}`,
+    ]);
+
+    expect((await presented(a.token, "month", monthRef)).statusCode).toBe(200);
+
+    const after = await getPrompt(a.token, "?pieces=1");
+    expect(tanda(after)).toEqual(["achievement/101", `week/${weekRef}`]);
+    expect(after.body.prompt?.piece?.kind).toBe("achievement");
+  });
+
+  it("(21) con el acceso a compartir cerrado no hay share_piece ni tanda", async () => {
+    const a = await adult();
+    provideFixed("week", fakeWeek());
+    fakeAchievements([101]);
+
+    const restore = await closeShareAccess(app);
+    try {
+      const res = await getPrompt(a.token, "?pieces=1");
+      expect(res.status).toBe(200);
+      expect(res.body.prompt).toBeNull();
+    } finally {
+      await restore();
+    }
+
+    // Reabierto, la misma tanda vuelve.
+    const open = await getPrompt(a.token, "?pieces=1");
+    expect(open.body.prompt?.kind).toBe("share_piece");
+  });
+
+  it("(22) sin tope: seis hazañas más mes y semana entran las ocho", async () => {
+    const a = await adult();
+    const weekRef = fakeWeek();
+    const monthRef = fakeMonth(a.id);
+    provideFixed("week", weekRef);
+    provideFixed("month", monthRef);
+    fakeAchievements([1, 2, 3, 4, 5, 6]);
+
+    const res = await getPrompt(a.token, "?pieces=1");
+    expect(tanda(res)).toEqual([
+      "achievement/1",
+      "achievement/2",
+      "achievement/3",
+      "achievement/4",
+      "achievement/5",
+      "achievement/6",
+      `month/${monthRef}`,
+      `week/${weekRef}`,
+    ]);
   });
 });
 

@@ -4,6 +4,7 @@
 // la app nunca lo recibiría.
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import Fastify from "fastify";
 import { describe, it, expect, vi } from "vitest";
 
 // `share/schemas.ts` importa `./service`, que arrastra la base y el resto del módulo.
@@ -14,7 +15,10 @@ vi.mock("../../src/modules/share/service", () => ({
 
 import { EXERCISE_LINE_SCHEMA } from "../../src/modules/share/year-exercise-lines";
 import { shareYearCardSchema } from "../../src/modules/share/schemas";
-import { promptResponseSchema } from "../../src/modules/communications/schemas";
+import {
+  promptQuerySchema,
+  promptResponseSchema,
+} from "../../src/modules/communications/schemas";
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null) {
@@ -57,6 +61,137 @@ describe("esquema del aviso de pieza: content", () => {
 
   it("ya no declara routes", () => {
     expect(contentProps).not.toHaveProperty("routes");
+  });
+});
+
+// ─── la tanda: `pieces` (fase 227, plan 07, A3) ──────────────────────────────
+
+const promptProps = propsAt(promptResponseSchema[200], ["prompt"]);
+
+/** Valida un cuerpo contra el objeto `prompt` de la respuesta (200 si es válido, 400 si no). */
+async function promptValidates(payload: unknown): Promise<boolean> {
+  const app = Fastify();
+  app.post(
+    "/",
+    {
+      schema: {
+        body: asRecord(asRecord(promptResponseSchema[200].properties).prompt),
+      },
+    },
+    async () => ({ ok: true }),
+  );
+  const res = await app.inject({
+    method: "POST",
+    url: "/",
+    payload: payload as object,
+  });
+  await app.close();
+  return res.statusCode === 200;
+}
+
+/** Lo que sale por la respuesta después del serializador (borra lo no declarado). */
+async function promptSerialized(prompt: unknown): Promise<unknown> {
+  const app = Fastify();
+  app.get("/", { schema: { response: promptResponseSchema } }, async () => ({
+    prompt,
+  }));
+  const res = await app.inject({ method: "GET", url: "/" });
+  await app.close();
+  return res.json();
+}
+
+function samplePiece(ref: number): Record<string, unknown> {
+  return {
+    kind: "achievement",
+    ref,
+    title: "Nueva hazaña",
+    subtitle: "",
+    content: {
+      kicker: "",
+      hero: { value: "4", unit: "sesiones" },
+      exercises: [{ family: "pullUps", unit: "reps", atLeast: 15 }],
+      messageLead: "Mirá",
+    },
+  };
+}
+
+describe("esquema del aviso de pieza: la tanda `pieces`", () => {
+  it("`piece` y `pieces.items` son el MISMO schema (una sola definición)", () => {
+    const piece = asRecord(promptProps.piece);
+    const pieces = asRecord(promptProps.pieces);
+    expect(pieces.type).toBe("array");
+    expect(pieces.minItems).toBe(1);
+    expect(pieces.items).toBe(piece);
+  });
+
+  it("`pieces` no tiene tope de elementos (D-05)", () => {
+    expect(asRecord(promptProps.pieces)).not.toHaveProperty("maxItems");
+  });
+
+  it("acepta `pieces` con 1 y con 8 elementos", async () => {
+    const one = [samplePiece(1)];
+    const eight = Array.from({ length: 8 }, (_, i) => samplePiece(i + 1));
+    expect(
+      await promptValidates({
+        kind: "share_piece",
+        piece: one[0],
+        pieces: one,
+      }),
+    ).toBe(true);
+    expect(
+      await promptValidates({
+        kind: "share_piece",
+        piece: eight[0],
+        pieces: eight,
+      }),
+    ).toBe(true);
+  });
+
+  it("rechaza `pieces` vacío y un elemento con `content` que no es un objeto", async () => {
+    expect(
+      await promptValidates({
+        kind: "share_piece",
+        piece: samplePiece(1),
+        pieces: [],
+      }),
+    ).toBe(false);
+    expect(
+      await promptValidates({
+        kind: "share_piece",
+        piece: samplePiece(1),
+        pieces: [{ ...samplePiece(1), content: "roto" }],
+      }),
+    ).toBe(false);
+  });
+
+  it("el serializador conserva `piece` y las 8 `pieces` y borra lo no declarado", async () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({
+      ...samplePiece(i + 1),
+      intruso: "x",
+    }));
+    const out = (await promptSerialized({
+      kind: "share_piece",
+      piece: eight[0],
+      pieces: eight,
+    })) as { prompt: { piece: unknown; pieces: unknown[] } };
+
+    const clean = Array.from({ length: 8 }, (_, i) => samplePiece(i + 1));
+    expect(out.prompt.pieces).toEqual(clean);
+    expect(out.prompt.piece).toEqual(clean[0]);
+  });
+
+  it("un pedido de una app vieja (sin `pieces` en el cuerpo) sigue sirviendo `piece`", async () => {
+    const out = (await promptSerialized({
+      kind: "share_piece",
+      piece: samplePiece(3),
+    })) as { prompt: Record<string, unknown> };
+    expect(out.prompt.piece).toEqual(samplePiece(3));
+    expect(out.prompt).not.toHaveProperty("pieces");
+  });
+
+  it("la query sigue aceptando solo `pieces=1` (el contrato de entrada no cambia)", () => {
+    const pieces = asRecord(propsAt(promptQuerySchema, []).pieces);
+    expect(pieces.enum).toEqual(["1"]);
   });
 });
 

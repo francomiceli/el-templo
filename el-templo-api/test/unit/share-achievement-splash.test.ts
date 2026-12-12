@@ -7,6 +7,10 @@
  * producción. Que el cargador filtre por alumno y gimnasio lo prueba la integración
  * (`test/share/achievement-splash.test.ts`, corre en CI).
  *
+ * Fase 227 (plan 07): el proveedor devuelve TODAS las pendientes (la tanda de avisos), en el
+ * orden de `pendingAchievementNotices`; el recorte y el orden respecto de mes y semana los hace
+ * `orderSplashBatch` (`share-splash-order.test.ts`).
+ *
  * El proveedor registrado se captura con un `registerSplashProvider` de mentira (`vi.doMock`) y
  * se llama a mano, igual que en `share-year-splash.test.ts`.
  */
@@ -23,6 +27,7 @@ import {
 } from "../../src/modules/share/achievement-rules";
 import type { AchievementFacts } from "../../src/modules/share/achievement-summary";
 import type { SplashProvider } from "../../src/modules/share/splash-providers";
+import type { SplashPiece } from "../../src/modules/share/types";
 
 const mocks = vi.hoisted(() => ({
   readAchievementsLaunchDate: vi.fn<() => Promise<string | null>>(),
@@ -156,6 +161,20 @@ async function provider(): Promise<SplashProvider> {
   return fn;
 }
 
+/** Lo que ofrece el proveedor como lista (null si no ofrece nada); una pieza suelta es un error. */
+async function offer(
+  run?: SplashProvider,
+  userId = 7,
+): Promise<SplashPiece[] | null> {
+  const fn = run ?? (await provider());
+  const out = await fn(noDb, ctx, userId);
+  if (out !== null) expect(Array.isArray(out)).toBe(true);
+  return out === null ? null : ([] as SplashPiece[]).concat(out);
+}
+
+const refsOf = (list: SplashPiece[] | null): number[] =>
+  (list ?? []).map((p) => p.ref);
+
 describe("aviso de hazaña: cortes baratos (D-20, D-21, T-226-21)", () => {
   it("sin fecha de estreno devuelve null y ni siquiera carga los hechos", async () => {
     mocks.readAchievementsLaunchDate.mockResolvedValue(null);
@@ -163,7 +182,7 @@ describe("aviso de hazaña: cortes baratos (D-20, D-21, T-226-21)", () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [100, 99] }),
     );
-    const piece = await (await provider())(noDb, ctx, 7);
+    const piece = await offer();
 
     expect(piece).toBeNull();
     expect(mocks.readAchievementsLaunchDate).toHaveBeenCalledTimes(1);
@@ -172,7 +191,7 @@ describe("aviso de hazaña: cortes baratos (D-20, D-21, T-226-21)", () => {
 
   it("un alumno que no existe devuelve null", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(null);
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("un menor devuelve null aunque tenga un escalón nuevo y un podio nuevo (D-20)", async () => {
@@ -183,13 +202,11 @@ describe("aviso de hazaña: cortes baratos (D-20, D-21, T-226-21)", () => {
         minor: true,
       }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("pasa el gimnasio y el alumno a la fecha de estreno y a los hechos", async () => {
-    await (
-      await provider()
-    )(noDb, ctx, 42);
+    await offer(undefined, 42);
     expect(mocks.readAchievementsLaunchDate).toHaveBeenCalledWith(noDb, ctx);
     expect(mocks.loadAchievementFacts).toHaveBeenCalledTimes(1);
     expect(mocks.loadAchievementFacts).toHaveBeenCalledWith(noDb, ctx, 42);
@@ -201,7 +218,7 @@ describe("aviso de hazaña: qué se ofrece (D-21)", () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [30, 30], tenure: { months: 6, stepAtLaunch: 6 } }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("todo lo ganado antes del estreno (inclusive el día) no avisa", async () => {
@@ -214,33 +231,32 @@ describe("aviso de hazaña: qué se ofrece (D-21)", () => {
         tenure: { months: 24, stepAtLaunch: 24 },
       }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("sin estreno en los hechos (launched: false) nada es nuevo y devuelve null", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [100, 99], launched: false }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("sesiones nuevas: ofrece el ref del escalón con kind achievement", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [100, 99] }),
     );
-    const piece = await (await provider())(noDb, ctx, 7);
+    const list = await offer();
 
-    expect(piece).not.toBeNull();
-    expect(piece?.kind).toBe("achievement");
-    expect(piece?.ref).toBe(SESSIONS_100);
+    expect(list).toHaveLength(1);
+    expect(list?.[0].kind).toBe("achievement");
+    expect(refsOf(list)).toEqual([SESSIONS_100]);
   });
 
-  it("sesiones nuevas y un podio nuevo: ofrece el del podio (primero de la lista)", async () => {
+  it("sesiones nuevas y un podio nuevo: ofrece los dos, el podio primero", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [100, 99], podiums: [WEEK_PODIUM] }),
     );
-    const piece = await (await provider())(noDb, ctx, 7);
-    expect(piece?.ref).toBe(WEEK_REF);
+    expect(refsOf(await offer())).toEqual([WEEK_REF, SESSIONS_100]);
   });
 
   it("con el podio ya presentado ofrece el de sesiones", async () => {
@@ -251,8 +267,7 @@ describe("aviso de hazaña: qué se ofrece (D-21)", () => {
         presentedRefs: [WEEK_REF],
       }),
     );
-    const piece = await (await provider())(noDb, ctx, 7);
-    expect(piece?.ref).toBe(SESSIONS_100);
+    expect(refsOf(await offer())).toEqual([SESSIONS_100]);
   });
 
   it("todo lo nuevo ya presentado devuelve null", async () => {
@@ -264,14 +279,14 @@ describe("aviso de hazaña: qué se ofrece (D-21)", () => {
         presentedRefs: [WEEK_REF, SESSIONS_100, SPECIALS_5],
       }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("sesiones nuevas ya COMPARTIDAS (sin presentar) no avisan", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [100, 99], sharedRefs: [SESSIONS_100] }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("sesiones compartidas y especiales nuevas sin compartir: ofrece las especiales", async () => {
@@ -282,15 +297,14 @@ describe("aviso de hazaña: qué se ofrece (D-21)", () => {
         sharedRefs: [SESSIONS_100],
       }),
     );
-    const piece = await (await provider())(noDb, ctx, 7);
-    expect(piece?.ref).toBe(SPECIALS_5);
+    expect(refsOf(await offer())).toEqual([SPECIALS_5]);
   });
 
   it("un podio nuevo ya compartido no avisa", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ podiums: [WEEK_PODIUM], sharedRefs: [WEEK_REF] }),
     );
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 
   it("un podio de un período anterior al último cerrado no avisa", async () => {
@@ -302,11 +316,11 @@ describe("aviso de hazaña: qué se ofrece (D-21)", () => {
       aura: 10,
     };
     mocks.loadAchievementFacts.mockResolvedValue(facts({ podiums: [vieja] }));
-    expect(await (await provider())(noDb, ctx, 7)).toBeNull();
+    expect(await offer()).toBeNull();
   });
 });
 
-describe("aviso de hazaña: uno solo por apertura (D-21, la lista completa es de la 227)", () => {
+describe("aviso de hazaña: todas las pendientes juntas (fase 227, D-05, D-06)", () => {
   const everything = (): AchievementFacts =>
     facts({
       sessions: [100, 99],
@@ -314,43 +328,53 @@ describe("aviso de hazaña: uno solo por apertura (D-21, la lista completa es de
       tenure: { months: 12, stepAtLaunch: 9 },
       podiums: [WEEK_PODIUM, MONTH_PODIUM],
     });
+  const ORDER = [WEEK_REF, MONTH_REF, SESSIONS_100, SPECIALS_5, TENURE_12];
 
-  it("con cinco hazañas nuevas ofrece UNA sola, la primera de la lista ordenada", async () => {
+  it("con cinco hazañas nuevas ofrece las CINCO, en el orden podios, sesiones, especiales, antigüedad", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(everything());
-    const piece = await (await provider())(noDb, ctx, 7);
 
     // El mes (2026-11-01) empieza antes que la semana (2026-11-30): la semana es el podio más
     // reciente y va primero.
-    expect(piece?.ref).toBe(WEEK_REF);
+    expect(refsOf(await offer())).toEqual(ORDER);
   });
 
-  it("las presentadas van saliendo de a una, en el orden podios, sesiones, especiales, antigüedad", async () => {
+  it("las presentadas van saliendo de la lista, sin cambiar el orden de las demás", async () => {
     const run = await provider();
-    const order = [WEEK_REF, MONTH_REF, SESSIONS_100, SPECIALS_5, TENURE_12];
     const presentedRefs: number[] = [];
-    for (const expected of order) {
-      const base = everything();
+    for (let i = 0; i < ORDER.length; i += 1) {
       mocks.loadAchievementFacts.mockResolvedValue({
-        ...base,
+        ...everything(),
         presentedRefs: new Set(presentedRefs),
       });
-      const piece = await run(noDb, ctx, 7);
-      expect(piece?.ref).toBe(expected);
-      presentedRefs.push(expected);
+      expect(refsOf(await offer(run))).toEqual(ORDER.slice(i));
+      presentedRefs.push(ORDER[i]);
     }
     mocks.loadAchievementFacts.mockResolvedValue({
       ...everything(),
       presentedRefs: new Set(presentedRefs),
     });
-    expect(await run(noDb, ctx, 7)).toBeNull();
+    expect(await offer(run)).toBeNull();
   });
 
-  it("ofrecer el aviso no lo consume: el proveedor no escribe, la app lo marca presentado", async () => {
+  it("una presentada del medio se saltea y las otras siguen en orden", async () => {
+    mocks.loadAchievementFacts.mockResolvedValue({
+      ...everything(),
+      presentedRefs: new Set([SESSIONS_100]),
+    });
+    expect(refsOf(await offer())).toEqual([
+      WEEK_REF,
+      MONTH_REF,
+      SPECIALS_5,
+      TENURE_12,
+    ]);
+  });
+
+  it("ofrecer los avisos no los consume: el proveedor no escribe, la app los marca presentados", async () => {
     mocks.loadAchievementFacts.mockResolvedValue(everything());
     const run = await provider();
-    const first = await run(noDb, ctx, 7);
-    const second = await run(noDb, ctx, 7);
-    expect(second?.ref).toBe(first?.ref);
+    const first = await offer(run);
+    const second = await offer(run);
+    expect(refsOf(second)).toEqual(refsOf(first));
   });
 });
 
@@ -359,7 +383,7 @@ describe("aviso de hazaña: la pieza que devuelve", () => {
     mocks.loadAchievementFacts.mockResolvedValue(
       facts({ sessions: [100, 99] }),
     );
-    const piece = await (await provider())(noDb, ctx, 7);
+    const piece = (await offer())?.[0];
 
     expect(piece?.title.length).toBeGreaterThan(0);
     expect(piece?.title).toBe("Nueva hazaña");
@@ -451,8 +475,10 @@ describe("aviso de hazaña: fuente (T-226-15, T-226-38)", () => {
     expect(achievement).toBeGreaterThan(year);
   });
 
-  it("toma solo el primero de la lista (un aviso por apertura)", () => {
+  it("aporta toda la lista, sin recortar (el orden y el recorte son de la tanda)", () => {
     expect(code).toMatch(/pendingAchievementNotices\(/);
-    expect(code).toMatch(/\[0\]/);
+    expect(code).toMatch(/pending\.map\(/);
+    expect(code).not.toMatch(/pending\[0\]/);
+    expect(code).not.toMatch(/\.slice\(/);
   });
 });

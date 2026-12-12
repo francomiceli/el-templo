@@ -17,10 +17,13 @@
  * -------------------------------------------------------------------
  *   1. plan_expiry     — `SubscriptionService.getCoveredUntil` + `wholeDaysUntil`
  *                         (0 <= daysRemaining <= 3, D-10 fijo en código).
- *   1b. share_piece    — fase 223 (D-10): una pieza lista para compartir, una
+ *   1b. share_piece    — fase 223 (D-10): piezas listas para compartir, una
  *                         vez por pieza. Solo si la app pide `pieces=1` y hay
- *                         proveedores registrados (hoy no hay ninguno). Sin eso,
- *                         el método hace las mismas consultas que antes.
+ *                         proveedores registrados. Sin eso, el método hace las
+ *                         mismas consultas que antes. Fase 227 (D-05, D-06): es
+ *                         la TANDA entera (`pieces`, ordenada: hazañas, mes,
+ *                         semana; el año va solo); `piece` es `pieces[0]` y
+ *                         queda para las apps viejas.
  *   2. aviso vigente    — el primer `placement:'popup'` custom o `card_*`-ajeno
  *                         (excluyendo los 3 codes orquestados acá) que matchea
  *                         alcance (D-13), vigencia (D-14) y frecuencia (D-11).
@@ -71,7 +74,7 @@ import { SubscriptionService } from "../subscriptions/service";
 import { wholeDaysUntil } from "../subscriptions/member-routes";
 import {
   hasSplashProviders,
-  resolveSplashPiece,
+  resolveSplashPieces,
 } from "../share/splash-providers";
 // Registra el proveedor del aviso del resumen del año (225-04), después de que existe el registro.
 import "../share/year-splash";
@@ -130,7 +133,7 @@ export interface PromptAviso {
 /** Unión discriminada por `kind` — a lo sumo UN pop-up por apertura (D-07). */
 export type PromptResult =
   | { kind: "plan_expiry"; aviso: PromptAviso; daysRemaining: number }
-  | { kind: "share_piece"; piece: SplashPiece }
+  | { kind: "share_piece"; piece: SplashPiece; pieces: SplashPiece[] }
   | { kind: "aviso"; aviso: PromptAviso }
   | { kind: "rating"; aviso: PromptAviso; pending: PendingRating }
   | { kind: "improvement"; aviso: PromptAviso }
@@ -164,8 +167,10 @@ export class PromptService {
     // declaró que entiende la variante (`pieces`) y hay proveedores registrados;
     // si no, este método hace exactamente las mismas consultas que antes.
     if (opts.pieces === true && hasSplashProviders()) {
-      const piece = await resolveSplashPiece(this.db, this.log, ctx, userId);
-      if (piece) return { kind: "share_piece", piece };
+      const pieces = await resolveSplashPieces(this.db, this.log, ctx, userId);
+      if (pieces.length > 0) {
+        return { kind: "share_piece", piece: pieces[0], pieces };
+      }
     }
 
     const avisoVigente = await this.resolveAvisoVigente(ctx, userId, now);

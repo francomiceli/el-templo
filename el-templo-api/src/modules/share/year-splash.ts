@@ -5,7 +5,7 @@
 // (`year/20260`), la cola de pop-ups le ofrece el aviso. Una sola vez: marcarla como
 // presentada es trabajo de la app (evento `presented`).
 //
-// Por qué corta barato: `resolveSplashPiece` corre TODOS los proveedores en cada apertura
+// Por qué corta barato: `resolveSplashPieces` corre TODOS los proveedores en cada apertura
 // de la app de todos los alumnos. Este hace como mucho dos consultas indexadas
 // (`wasYearEntryPresented`, `countYearSessions`) y nunca arma el resumen completo:
 // eso lo hace la pantalla del resumen cuando el alumno la abre.

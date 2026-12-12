@@ -9,6 +9,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SplashProvider } from "../../src/modules/share/splash-providers";
+import type { SplashPiece } from "../../src/modules/share/types";
 
 const mocks = vi.hoisted(() => ({
   wasYearEntryPresented: vi.fn<() => Promise<boolean>>(),
@@ -85,7 +86,9 @@ describe("orden de carga de los módulos (fase 225, T-225-29)", () => {
 
 describe("proveedor del aviso del año: corte barato (fase 225, T-225-12)", () => {
   /** El proveedor `year` que `year-splash` le pasa al registro (registro de mentira). */
-  async function provider(): Promise<SplashProvider> {
+  async function provider(): Promise<
+    (...args: Parameters<SplashProvider>) => Promise<SplashPiece | null>
+  > {
     const register = vi.fn<(kind: string, fn: SplashProvider) => () => void>(
       () => () => undefined,
     );
@@ -99,7 +102,12 @@ describe("proveedor del aviso del año: corte barato (fase 225, T-225-12)", () =
     expect(register).toHaveBeenCalledTimes(1);
     const [kind, fn] = register.mock.calls[0];
     expect(kind).toBe("year");
-    return fn;
+    // Fase 227 (plan 07): el tipo del proveedor admite una lista; el del año devuelve UNA pieza.
+    return async (...args) => {
+      const out = await fn(...args);
+      expect(Array.isArray(out)).toBe(false);
+      return out as SplashPiece | null;
+    };
   }
 
   it("con la entrada ya presentada devuelve null y ni cuenta las sesiones", async () => {

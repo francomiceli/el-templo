@@ -13,7 +13,6 @@ import {
   replacePieceKindForTests,
   type PieceKindDefinition,
 } from "../../src/modules/share/piece-kinds";
-import { PIECE_PERIOD_RANK } from "../../src/modules/share/types";
 import { SHARE_PIECE_AURA } from "../../src/modules/aura/amounts";
 import {
   YEAR_CARD_COUNT,
@@ -245,11 +244,5 @@ describe("registro de tipos de pieza (fase 223)", () => {
       year: 2,
       achievement: 2,
     });
-  });
-
-  it("PIECE_PERIOD_RANK: gana el periodo mas largo", () => {
-    expect(PIECE_PERIOD_RANK.year).toBeGreaterThan(PIECE_PERIOD_RANK.month);
-    expect(PIECE_PERIOD_RANK.month).toBeGreaterThan(PIECE_PERIOD_RANK.week);
-    expect(PIECE_PERIOD_RANK.week).toBeGreaterThan(PIECE_PERIOD_RANK.invite);
   });
 });

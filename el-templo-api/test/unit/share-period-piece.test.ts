@@ -268,11 +268,25 @@ describe("la API de tests no existe en produccion (T-227-18)", () => {
     return out;
   }
 
-  it("ningun archivo de src/ salvo piece-kinds.ts nombra una funcion ForTests(", () => {
+  it("ningun archivo de src/ salvo piece-kinds.ts y splash-providers.ts nombra una funcion ForTests(", () => {
     const src = join(__dirname, "../../src");
     const offenders = sourceFiles(src)
       .filter((file) => readFileSync(file, "utf8").includes("ForTests("))
       .map((file) => file.slice(src.length + 1));
-    expect(offenders).toEqual(["modules/share/piece-kinds.ts"]);
+    // Fase 227 (plan 07): `replaceSplashProviderForTests` vive en el registro de proveedores.
+    expect(offenders.sort()).toEqual([
+      "modules/share/piece-kinds.ts",
+      "modules/share/splash-providers.ts",
+    ]);
+  });
+
+  it("ningun archivo de src/ salvo splash-providers.ts nombra replaceSplashProviderForTests", () => {
+    const src = join(__dirname, "../../src");
+    const offenders = sourceFiles(src)
+      .filter((file) =>
+        readFileSync(file, "utf8").includes("replaceSplashProviderForTests"),
+      )
+      .map((file) => file.slice(src.length + 1));
+    expect(offenders).toEqual(["modules/share/splash-providers.ts"]);
   });
 });

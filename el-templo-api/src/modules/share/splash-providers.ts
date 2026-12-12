@@ -1,21 +1,22 @@
-// Module: share — proveedores del aviso a pantalla completa (fase 223, plan 07)
+// Module: share — proveedores del aviso a pantalla completa (fase 223, plan 07; fase 227, plan 07)
 //
 // La cola de pop-ups del servidor (`communications/prompt-service.ts`) decide UN
-// solo aviso por apertura de la app. Cuando le toca el turno a "hay una pieza
-// lista para compartir" (D-09, D-10), este registro dice cuál.
+// solo pop-up por apertura de la app. Cuando le toca el turno a "hay piezas
+// listas para compartir" (D-09, D-10), este registro dice cuáles.
 //
 // En la 223 el registro arranca VACÍO a propósito: `invite` no se ofrece a
-// pantalla completa y las piezas de semana y mes son de otras fases. Las fases
-// 225 a 227 registran su proveedor junto con su `registerPieceKind`. Mientras no
-// haya ninguno, la cola no hace ninguna consulta extra y ningún alumno ve nada.
+// pantalla completa. Las fases 225 a 227 registran su proveedor junto con su
+// `registerPieceKind`. Mientras no haya ninguno, la cola no hace ninguna consulta
+// extra y ningún alumno ve nada.
 //
 // Reglas:
 // - Una vez por pieza: una pieza con `first_presented_at` puesto no vuelve a salir.
 //   Marcarla como presentada es trabajo de la app (evento `presented` del plan 06),
-//   en el momento en que el aviso se muestra. Si la cola eligió otro aviso, la pieza
+//   en el momento en que el aviso se muestra. Si la cola eligió otro pop-up, la pieza
 //   no se marca y espera a la próxima apertura.
-// - Si coinciden dos piezas, gana la de período más largo (D-09), y a igual período
-//   la más reciente. La otra queda para otra apertura.
+// - Fase 227 (D-05, D-06): la cola entrega la TANDA de avisos pendientes, no uno solo. Cada
+//   proveedor puede aportar una pieza o varias; `orderSplashBatch` (`splash-order.ts`) descarta las
+//   presentadas, deja el año solo (A3) y ordena hazañas, mes y semana, sin tope.
 // - Un menor nunca recibe el aviso (D-20): se corta antes de correr los proveedores.
 // - D-13 (fase 227): quien no está en el grupo de prueba (ni el gimnasio abrió compartir a
 //   todos) no recibe ninguna pieza. El corte va después del de menores y antes de los
@@ -30,16 +31,17 @@ import * as schema from "../../db/schema";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { isShareEnabledFor, readShareAccess } from "./access";
 import { resolveShareViewer } from "./service";
-import { PIECE_PERIOD_RANK, type PieceKind, type SplashPiece } from "./types";
+import { orderSplashBatch, splashPieceKey } from "./splash-order";
+import type { PieceKind, SplashPiece } from "./types";
 
 type DbInstance = MySql2Database<typeof schema>;
 
-/** Devuelve la pieza lista del alumno para ese tipo, o null si no tiene. */
+/** Devuelve las piezas listas del alumno para ese tipo (una, varias), o null si no tiene. */
 export type SplashProvider = (
   db: DbInstance,
   ctx: TenantContext,
   userId: number,
-) => Promise<SplashPiece | null>;
+) => Promise<SplashPiece | SplashPiece[] | null>;
 
 const providers = new Map<PieceKind, SplashProvider>();
 
@@ -65,57 +67,56 @@ export function hasSplashProviders(): boolean {
   return providers.size > 0;
 }
 
-function pieceKey(piece: { kind: string; ref: number }): string {
-  return `${piece.kind}:${piece.ref}`;
+/**
+ * SOLO PARA TESTS. Pone `provider` en lugar del que hubiera para `kind` (los reales se registran al
+ * cargar la app y `registerSplashProvider` lanza si ya hay uno). Devuelve la función que deja todo
+ * como estaba: el proveedor de antes, o ninguno si no había.
+ */
+export function replaceSplashProviderForTests(
+  kind: PieceKind,
+  provider: SplashProvider,
+): () => void {
+  const previous = providers.get(kind);
+  providers.set(kind, provider);
+  return () => {
+    if (previous === undefined) providers.delete(kind);
+    else providers.set(kind, previous);
+  };
 }
 
 /**
- * Elige la pieza a ofrecer: descarta las ya presentadas (claves `kind:ref`),
- * gana el período más largo y, a igual período, el `ref` más alto (la más reciente).
+ * La tanda de avisos del alumno, ordenada (hazañas, mes, semana; el año solo), o `[]`. Sin
+ * proveedores no consulta la base.
  */
-export function pickSplashCandidate(
-  pieces: SplashPiece[],
-  presented: ReadonlySet<string>,
-): SplashPiece | null {
-  const pending = pieces.filter((p) => !presented.has(pieceKey(p)));
-  if (pending.length === 0) return null;
-  pending.sort(
-    (a, b) =>
-      PIECE_PERIOD_RANK[b.kind] - PIECE_PERIOD_RANK[a.kind] || b.ref - a.ref,
-  );
-  return pending[0];
-}
-
-/**
- * La pieza que le toca al alumno, o null. Sin proveedores no consulta la base.
- */
-export async function resolveSplashPiece(
+export async function resolveSplashPieces(
   db: DbInstance,
   log: FastifyBaseLogger,
   ctx: TenantContext,
   userId: number,
-): Promise<SplashPiece | null> {
-  if (!hasSplashProviders()) return null;
+): Promise<SplashPiece[]> {
+  if (!hasSplashProviders()) return [];
 
   const viewer = await resolveShareViewer(db, ctx, userId);
-  if (viewer === null || viewer.minor) return null;
+  if (viewer === null || viewer.minor) return [];
 
   try {
     const access = await readShareAccess(db, ctx);
-    if (!isShareEnabledFor(access, userId)) return null;
+    if (!isShareEnabledFor(access, userId)) return [];
   } catch (err: unknown) {
     log.warn(
       { err: err instanceof Error ? err.message : String(err), userId },
       "No se pudo leer el acceso a compartir: no se ofrece ninguna pieza",
     );
-    return null;
+    return [];
   }
 
   const pieces: SplashPiece[] = [];
   for (const [kind, provider] of [...providers]) {
     try {
-      const piece = await provider(db, ctx, userId);
-      if (piece !== null) pieces.push(piece);
+      const offered = await provider(db, ctx, userId);
+      if (offered === null) continue;
+      if (Array.isArray(offered)) pieces.push(...offered);
+      else pieces.push(offered);
     } catch (err: unknown) {
       log.warn(
         { err: err instanceof Error ? err.message : String(err), kind, userId },
@@ -123,7 +124,7 @@ export async function resolveSplashPiece(
       );
     }
   }
-  if (pieces.length === 0) return null;
+  if (pieces.length === 0) return [];
 
   const rows = await db
     .select({
@@ -139,8 +140,8 @@ export async function resolveSplashPiece(
       ),
     );
   const presented = new Set(
-    rows.map((r) => pieceKey({ kind: r.pieceKind, ref: r.pieceRef })),
+    rows.map((r) => splashPieceKey({ kind: r.pieceKind, ref: r.pieceRef })),
   );
 
-  return pickSplashCandidate(pieces, presented);
+  return orderSplashBatch(pieces, presented);
 }

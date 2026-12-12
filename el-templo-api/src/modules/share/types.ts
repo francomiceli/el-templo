@@ -28,18 +28,6 @@ export interface PieceKey {
 }
 
 /**
- * D-09: si dos piezas coinciden, gana la de período más largo. La invitación y
- * el logro no son de un período (0), después semana, mes y año.
- */
-export const PIECE_PERIOD_RANK: Record<PieceKind, number> = {
-  invite: 0,
-  achievement: 0,
-  week: 1,
-  month: 2,
-  year: 3,
-};
-
-/**
  * Contenido que la app dibuja de una pieza (fase 223, plan 07). `exercises` son las líneas
  * «+ de N» del resumen del año (225.1, D-14): las piezas `week` y `month` traen acá las suyas,
  * como máximo 4 (una por familia); `invite` y `year` mandan `[]`. El título y la unidad de la

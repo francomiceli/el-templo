@@ -310,6 +310,36 @@ const promptAvisoResponseProperties = {
 
 // ── GET /me/prompt ───────────────────────────────────────────────────────
 
+/** Una pieza lista para compartir tal como la entrega la cola de avisos (fase 223 y 227). */
+const SPLASH_PIECE_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { type: "string" },
+    ref: { type: "integer" },
+    title: { type: "string" },
+    subtitle: { type: "string" },
+    content: {
+      type: "object",
+      properties: {
+        kicker: { type: "string" },
+        hero: {
+          type: "object",
+          properties: {
+            value: { type: "string" },
+            unit: { type: "string" },
+          },
+        },
+        exercises: {
+          type: "array",
+          maxItems: 4,
+          items: EXERCISE_LINE_SCHEMA,
+        },
+        messageLead: { type: "string" },
+      },
+    },
+  },
+} as const;
+
 /**
  * `pieces=1`: la app declara que entiende la variante `share_piece` (fase 223,
  * D-10). Sin `additionalProperties: false` para no rechazar a ningún cliente
@@ -340,34 +370,9 @@ export const promptResponseSchema = {
             ],
           },
           // Solo kind: 'share_piece' (sin `aviso`). Fastify borra lo que no figura acá.
-          piece: {
-            type: "object",
-            properties: {
-              kind: { type: "string" },
-              ref: { type: "integer" },
-              title: { type: "string" },
-              subtitle: { type: "string" },
-              content: {
-                type: "object",
-                properties: {
-                  kicker: { type: "string" },
-                  hero: {
-                    type: "object",
-                    properties: {
-                      value: { type: "string" },
-                      unit: { type: "string" },
-                    },
-                  },
-                  exercises: {
-                    type: "array",
-                    maxItems: 4,
-                    items: EXERCISE_LINE_SCHEMA,
-                  },
-                  messageLead: { type: "string" },
-                },
-              },
-            },
-          },
+          // `piece` es `pieces[0]` (apps viejas); las apps nuevas leen `pieces` (fase 227, A3).
+          piece: SPLASH_PIECE_SCHEMA,
+          pieces: { type: "array", minItems: 1, items: SPLASH_PIECE_SCHEMA },
           aviso: {
             type: "object",
             properties: promptAvisoResponseProperties,
