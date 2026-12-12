@@ -2,7 +2,7 @@
 sketch: 060
 name: entrada-mi-2026
 question: "¿Qué dirección de arte tiene la entrada a «Mi 2026 en El Templo» en Mi Templo, ahora que va justo debajo de la card de hoy?"
-winner: null
+winner: "B3 en terracota oscura, «Tu 2026» en blanco lleno, «en El Templo» debajo, solo la ficha de Aura"
 tags: [app, mi-templo, mi-2026, resumen-del-ano, entrada, fase-225]
 ---
 
@@ -52,6 +52,7 @@ Franco: «iría con la variante B3 con la letra contorneada como en la B origina
 
 - **Ajuste final de Franco:** vio el contorno y pidió volver a la letra llena. Queda «Tu 2026» en tinta oscura llena.
 - **Último ajuste de Franco:** «va mejor en fondo terracota y letras blancas, tiene más impacto». La ronda 3 muestra las dos juntas: la clara (anterior) y la terracota oscura con «Tu 2026» en blanco lleno. La elegida es la terracota.
+- **CERRADO (Franco, 2026-12-12): «vamos con esta elección».** Sale «6 tarjetas» (y «2 de 6»): abajo a la izquierda queda solo la ficha de Aura («✦ +12», o «✦ 4 de 12» con tarjetas ya compartidas).
 - Terracota clara y tinta oscura (B3), «Tu 2026» en letra llena, «en El Templo» debajo, las tarjetas en abanico a la derecha y la ficha de Aura abajo a la izquierda.
 - **Regla de Franco del mismo día:** el mínimo de sesiones es información interna y nunca se le muestra al alumno. Salió «Todavía no llegás a las 10 sesiones» de las tres rondas y de la app (`fb80ae08c`); la bienvenida dice «Tu resumen se arma sesión a sesión».
 

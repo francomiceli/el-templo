@@ -337,7 +337,9 @@ const ENTRIES3 = {
       <span class="fan"><i class="mini" style="transform:rotate(8deg)"><b>7</b></i></span>
       <span class="in"><span class="y">Tu 2026</span><span class="title">en El Templo</span><span class="small">Tu resumen se arma sesión a sesión</span></span></button>` },
 }
-ENTRIES3.B3T = { name: 'B3 · En terracota, letras blancas', alto: '156 px', sub: 'La misma composición sobre terracota oscura: «Tu 2026» en blanco lleno. Más impacto.',
+// Franco, cierre: sin «6 tarjetas» ni «2 de 6»; queda solo la ficha de Aura.
+ENTRIES3.B3F.html = ENTRIES3.B3F.html.replace('6 tarjetas ', '').replace('2 de 6 ', '')
+ENTRIES3.B3T = { name: '★ La elegida · terracota, letras blancas', alto: '156 px', sub: 'La misma composición sobre terracota oscura: «Tu 2026» en blanco lleno. Más impacto.',
   html: ENTRIES3.B3F.html.replaceAll('v3 v3f"', 'v3 v3f v3t"') }
 ENTRIES3.B3F.name = 'B3 · La clara (la anterior)'
 const stage = document.getElementById('stage')
