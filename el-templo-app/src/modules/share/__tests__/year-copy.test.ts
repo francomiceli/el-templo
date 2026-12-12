@@ -511,10 +511,14 @@ describe('YEAR_SCREEN_COPY (D-27, carácter a carácter)', () => {
       shareAgain: 'Compartir de nuevo',
       earned: 'Sumaste ✦2',
     })
-    expect(c.welcome.notice).toBe('Todavía no llegás a las 10 sesiones del resumen')
+    expect(c.welcome.notice).toBe('Tu resumen se arma sesión a sesión')
+    // El mínimo de sesiones es información interna: ningún texto de la bienvenida lo nombra.
+    for (const text of [c.welcome.notice, c.welcome.footer, c.welcome.entryTitle, c.welcome.cardTitle]) {
+      expect(text).not.toMatch(/\d+\s+sesiones|no llegás/i)
+    }
     expect(c.welcome.button).toBe('Invitar a entrenar')
     expect(c.welcome.footer).toBe(
-      'Cuando llegues a 10 sesiones vas a tener tu resumen del año, con una tarjeta por cada cosa que hiciste.',
+      'Seguí entrenando: tu resumen del año va a tener una tarjeta por cada cosa que hiciste.',
     )
   })
 

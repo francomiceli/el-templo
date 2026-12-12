@@ -374,10 +374,11 @@ export const YEAR_SCREEN_COPY = {
     cardTitle: 'Mi camino recién empieza',
     /** En la entrada de Mi Templo: le habla de vos. */
     entryTitle: 'Tu camino en El Templo recién empieza',
-    notice: 'Todavía no llegás a las 10 sesiones del resumen',
+    // Franco, 2026-12-12: el mínimo de sesiones es información interna; al alumno NUNCA se le nombra.
+    notice: 'Tu resumen se arma sesión a sesión',
     button: 'Invitar a entrenar',
     footer:
-      'Cuando llegues a 10 sesiones vas a tener tu resumen del año, con una tarjeta por cada cosa que hiciste.',
+      'Seguí entrenando: tu resumen del año va a tener una tarjeta por cada cosa que hiciste.',
   },
   buttons: {
     share: 'Compartir',
