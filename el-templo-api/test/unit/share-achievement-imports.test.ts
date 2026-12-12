@@ -46,6 +46,8 @@ const LIGHT_ENTRIES: readonly string[] = [
 const SHARE_ENTRIES: readonly string[] = [
   "modules/share/achievement-piece.ts",
   "modules/share/achievement-splash.ts",
+  // Fase 227 (plan 05): las piezas de semana y mes
+  "modules/share/period-piece.ts",
 ];
 
 /** Reglas de ruta (relativas a `src/`) que ningún módulo liviano puede alcanzar. */

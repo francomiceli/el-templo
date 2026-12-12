@@ -10,6 +10,7 @@ import {
   getPieceKind,
   pieceAuraAmount,
   registerPieceKind,
+  replacePieceKindForTests,
   type PieceKindDefinition,
 } from "../../src/modules/share/piece-kinds";
 import { PIECE_PERIOD_RANK } from "../../src/modules/share/types";
@@ -28,6 +29,13 @@ import {
 vi.mock("../../src/modules/share/year-summary", () => ({
   branchToday: vi.fn(async () => "2026-12-10"),
   loadYearSummary: vi.fn(),
+}));
+
+// Fase 227: las piezas `week` y `month` reales no se registran en este archivo, así los casos del
+// registro genérico siguen teniendo esos dos tipos libres (su registro real se prueba en
+// `share-period-piece.test.ts`).
+vi.mock("../../src/modules/share/period-piece", () => ({
+  registerPeriodPieces: vi.fn(() => () => undefined),
 }));
 
 function factsWithCards(ns: number[]): YearSummaryFacts {
@@ -199,6 +207,29 @@ describe("registro de tipos de pieza (fase 223)", () => {
     expect(getPieceKind("month")?.ledgerDescription).toBe("b");
     second();
     expect(getPieceKind("month")).toBeNull();
+  });
+
+  it("replacePieceKindForTests pone el tipo y devuelve la funcion que deja lo de antes", async () => {
+    // `week` no tiene nadie registrado en este archivo: la restauracion lo borra.
+    const restoreFree = replacePieceKindForTests({
+      kind: "week",
+      ledgerDescription: "de prueba",
+      validateRef: async () => true,
+    });
+    expect(getPieceKind("week")?.ledgerDescription).toBe("de prueba");
+    restoreFree();
+    expect(getPieceKind("week")).toBeNull();
+
+    // `invite` ya estaba: la restauracion vuelve a dejar el original.
+    const original = getPieceKind("invite");
+    const restoreTaken = replacePieceKindForTests({
+      kind: "invite",
+      ledgerDescription: "otra",
+      validateRef: async () => false,
+    });
+    expect(getPieceKind("invite")?.ledgerDescription).toBe("otra");
+    restoreTaken();
+    expect(getPieceKind("invite")).toBe(original);
   });
 
   it("pieceAuraAmount: semana 2, mes 2, año 2, hazaña 2 y la invitación sin monto", () => {
