@@ -170,6 +170,9 @@ describe('SharePieceSplash.vue: la hazaña dentro de la tanda (fuente)', () => {
     const share = between(SPLASH_SCRIPT, 'function onBatchShare', 'function onOpenYear')
     expect(share).toContain('achievementPendingPiece(piece.ref, data)')
     expect(share).toContain('pieceStore.open(pending)')
+    // Recuerda a qué aviso volver (227-14b, D-08) antes de abrir la pieza y navegar.
+    expect(share.indexOf('awaiting = {')).toBeGreaterThan(share.indexOf('if (pending === null)'))
+    expect(share.indexOf('awaiting = {')).toBeLessThan(share.indexOf('pieceStore.open(pending)'))
     expect(share).toContain("name: 'compartir'")
     expect(share).toContain('show.value = false')
     // Sin pieza pendiente (la hazaña ya no se puede compartir) solo se cierra: nada se abre.

@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { createLogger } from 'src/utils/logger'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
@@ -58,7 +58,7 @@ import { achievementNoticeOf } from 'src/modules/share/achievement-notice'
 import type { AchievementNotice } from 'src/modules/share/achievement-notice'
 import { useAchievementsStore } from 'src/stores/useAchievementsStore'
 import { periodNoticeCopy, periodWindowOfRef } from 'src/modules/share/period-notice'
-import { batchIdOf } from 'src/modules/share/splash-batch'
+import { batchIdOf, returnStep } from 'src/modules/share/splash-batch'
 import type { BatchItem } from 'src/modules/share/splash-batch-types'
 import { fetchYearSummary } from 'src/modules/share/year-api'
 import { yearCardSpecs } from 'src/modules/share/year-copy'
@@ -86,6 +86,7 @@ import type { PieceKey, SplashPiece } from 'src/modules/share/types'
 
 const log = createLogger('share-splash')
 const router = useRouter()
+const route = useRoute()
 const avisosStore = useAvisosStore()
 const pieceStore = useSharePieceStore()
 // Solo lee el último fondo que eligió el alumno en la pantalla Compartir; este aviso nunca lo guarda.
@@ -107,6 +108,12 @@ let shownPieces: SplashPiece[] = []
 const active = shallowRef<SplashPiece | null>(null)
 /** Tarjetas del resumen del año (solo para `year`: el renglón y las barras de la presentación). */
 const cardCount = ref(0)
+
+/**
+ * El aviso que se fue a compartir (D-08): su posición en la tanda y su pieza. Mientras haya uno, el
+ * diálogo está cerrado pero la tanda NO suelta sus imágenes ni sus avisos: al volver se reabre.
+ */
+let awaiting: { index: number; key: PieceKey } | null = null
 
 /** Una tanda se atiende una sola vez por apertura aunque el `watch` vuelva a correr. */
 let handledId: string | null = null
@@ -312,12 +319,13 @@ watch(
 )
 
 /**
- * «Compartir» de un aviso de la tanda: abre la pieza en la pantalla de compartir (la memoria de a qué
- * aviso volver es del plan 14b).
+ * «Compartir» de un aviso de la tanda (D-08): recuerda cuál era, abre la pieza en la pantalla de
+ * compartir y deja la tanda en pie (no suelta imágenes ni avisos) para reabrirla al volver.
  */
 function onBatchShare(position: number): void {
   const piece = shownPieces[position]
   if (!piece) return
+  const key = keyOf(piece)
   if (piece.kind === 'achievement') {
     const data = achievementsStore.data
     const pending = data ? achievementPendingPiece(piece.ref, data) : null
@@ -325,12 +333,20 @@ function onBatchShare(position: number): void {
       show.value = false
       return
     }
+    awaiting = { index: position, key }
     pieceStore.open(pending)
   } else {
-    pieceStore.open({ key: keyOf(piece), content: piece.content, compact: false })
+    awaiting = { index: position, key }
+    pieceStore.open({ key, content: piece.content, compact: false })
   }
   show.value = false
-  void router.push({ name: 'compartir' })
+  void router.push({ name: 'compartir' }).then((failure) => {
+    // La pantalla de compartir no se abrió: la tanda sigue donde estaba, no se pierde.
+    if (failure && awaiting !== null && awaiting.key === key) {
+      awaiting = null
+      show.value = true
+    }
+  })
 }
 
 /** «Ver mi 2026»: cierra el aviso y entra a la primera tarjeta (la presentación ya se vio). */
@@ -344,19 +360,49 @@ function onDismiss(): void {
   show.value = false
 }
 
-/** Se dispara siempre que el diálogo se cierra (botón, atrás o ir a Compartir). */
+/**
+ * Se dispara siempre que el diálogo se cierra (botón, atrás o ir a Compartir). Si el alumno se fue a
+ * compartir (hay `awaiting`) o la tanda ya se reabrió, no suelta nada: lo necesita para volver.
+ */
 function onHide(): void {
+  if (awaiting !== null || show.value) return
   releaseImages()
 }
 
 onBeforeUnmount(() => {
   disposed = true
   turn++
+  awaiting = null
   releaseImages()
   // Cerrar sesión o salir del layout: no deja una pieza ofrecida para el próximo alumno. Solo baja
   // este pop-up: si hay otro (vencimiento, aviso del staff), no se toca.
   if (avisosStore.isSharePiece) avisosStore.clearPrompt()
 })
+
+// D-08: al salir de la pantalla de compartir, la tanda vuelve parada donde dice `returnStep` y con los
+// avisos ya compartidos marcados. No manda ningún evento: cada aviso ya quedó presentado al mostrarse.
+watch(
+  () => route.name,
+  (now, before) => {
+    const pending = awaiting
+    if (before !== 'compartir' || now === 'compartir' || pending === null) return
+    awaiting = null
+    const step = returnStep({
+      index: pending.index,
+      count: items.value.length,
+      tapped: pieceStore.wasShared(pending.key),
+    })
+    if (!step.reopen) {
+      releaseImages()
+      return
+    }
+    items.value = items.value.map((item) => ({ ...item, shared: pieceStore.wasShared(item.key) }))
+    index.value = step.index
+    hint.value = false
+    animate.value = false
+    show.value = true
+  },
+)
 </script>
 
 <style scoped lang="scss">

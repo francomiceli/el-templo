@@ -145,6 +145,71 @@ describe('SharePieceSplash.vue (fuente)', () => {
     expect(share).toContain('compact: false')
   })
 
+  // Fase 227, plan 14b (D-07, D-08): ir a compartir desde la tanda y volver.
+  describe('ida y vuelta de compartir (227, D-08)', () => {
+    const back = SCRIPT.slice(SCRIPT.indexOf('() => route.name'))
+
+    it('«Compartir» recuerda el aviso ANTES de navegar y abre la pieza', () => {
+      const share = between('function onBatchShare', 'function onOpenYear')
+      expect(share).toContain('awaiting = { index: position, key }')
+      expect(share).toContain('pieceStore.open(')
+      expect(share.indexOf('awaiting = {')).toBeLessThan(share.indexOf('pieceStore.open('))
+      expect(share.indexOf('awaiting = {')).toBeLessThan(
+        share.indexOf("router.push({ name: 'compartir' })"),
+      )
+      expect(share.indexOf('awaiting = {')).toBeLessThan(share.lastIndexOf('show.value = false'))
+      // Sin soltar imágenes: el cierre del diálogo no las libera mientras hay `awaiting`.
+      expect(share).not.toContain('releaseImages')
+    })
+
+    it('si la pantalla de compartir no se abre, la tanda vuelve a mostrarse', () => {
+      const share = between('function onBatchShare', 'function onOpenYear')
+      expect(share).toMatch(/\.then\(\(failure\) =>/)
+      expect(share).toMatch(/awaiting = null\s*show\.value = true/)
+    })
+
+    it('un watch de la ruta decide la vuelta con returnStep y wasShared', () => {
+      expect(back).toContain("before !== 'compartir'")
+      expect(back).toContain("now === 'compartir'")
+      expect(back).toContain('returnStep(')
+      expect(back).toContain('pieceStore.wasShared(pending.key)')
+      expect(back).toContain('items.value.length')
+    })
+
+    it('al reabrir marca los compartidos, queda en el índice de returnStep y sin pista ni animación', () => {
+      expect(back).toContain('shared: pieceStore.wasShared(item.key)')
+      expect(back).toContain('if (!step.reopen)')
+      // `step.index` se lee solo cuando la tanda reabre.
+      expect(back.indexOf('step.index')).toBeGreaterThan(back.indexOf('if (!step.reopen)'))
+      expect(back).toContain('index.value = step.index')
+      expect(back).toContain('hint.value = false')
+      expect(back).toContain('animate.value = false')
+      expect(back).toContain('show.value = true')
+      expect(back).toContain('awaiting = null')
+    })
+
+    it('la vuelta no manda `presented` ni baja la cola', () => {
+      expect(back).not.toMatch(
+        /sendPresented|markPresented|clearPrompt|prepareBatch|createObjectURL/,
+      )
+    })
+
+    it('onHide no suelta nada si hay un aviso esperando', () => {
+      const hide = between('function onHide', 'onBeforeUnmount')
+      expect(hide).toContain('awaiting !== null')
+      expect(hide.indexOf('awaiting !== null')).toBeLessThan(hide.indexOf('releaseImages()'))
+    })
+
+    it('el desmontaje olvida el aviso esperando y suelta todo', () => {
+      const unmount = SCRIPT.slice(
+        SCRIPT.indexOf('onBeforeUnmount(() =>'),
+        SCRIPT.indexOf('() => route.name'),
+      )
+      expect(unmount).toContain('awaiting = null')
+      expect(unmount).toContain('releaseImages()')
+    })
+  })
+
   it('libera la URL de objeto al cerrar y al desmontar', () => {
     expect(SCRIPT).toContain('URL.revokeObjectURL')
     expect(SCRIPT).toContain('URL.createObjectURL')
