@@ -50,13 +50,15 @@ import type {
 
 // ─── relieves (D-02) ─────────────────────────────────────────────────────────
 
-export type PieceRelief = 'anillas' | 'barra' | 'atleta'
+export type PieceRelief = 'anillas' | 'barra' | 'templo'
 
-export const PIECE_RELIEF_IDS: readonly PieceRelief[] = ['anillas', 'barra', 'atleta']
+export const PIECE_RELIEF_IDS: readonly PieceRelief[] = ['anillas', 'barra', 'templo']
 export const DEFAULT_PIECE_RELIEF: PieceRelief = 'anillas'
 
-/** `RELIEVES` del sketch: la barra y el atleta comparten el filtro, más claro que el de las anillas. */
+/** `RELIEVES` del sketch: el filtro de la barra, más claro que el de las anillas. */
 const BAR_FILTER = 'grayscale(.55) sepia(.3) brightness(1.5) contrast(.82)'
+/** El templo es una foto a color: gris completo y sepia. */
+const TEMPLE_FILTER = 'grayscale(1) sepia(.62) brightness(1.24) contrast(.9)'
 
 /**
  * Las tres imágenes de relieve. `width` es el ancho ya escalado (`size` del sketch por 1080: 170%
@@ -82,13 +84,15 @@ export const PIECE_RELIEFS: Record<
     posY: 0.04,
     filter: BAR_FILTER,
   },
-  atleta: {
-    label: 'El atleta',
-    src: '/bar-train3.webp',
-    width: 1620,
-    posX: 0.66,
-    posY: 0.02,
-    filter: BAR_FILTER,
+  // Franco, 2026-12-12: en lugar de «El atleta», un templo de los que ya tiene la app. Es una foto
+  // con cielo: va en gris completo y sepia para que se lea como los otros dos relieves.
+  templo: {
+    label: 'El templo',
+    src: '/temple3.webp',
+    width: 1300,
+    posX: 0.5,
+    posY: 0.1,
+    filter: TEMPLE_FILTER,
   },
 }
 

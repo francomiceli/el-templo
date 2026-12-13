@@ -105,7 +105,7 @@ describe('parseDemoQuery: valores por defecto', () => {
     expect([...DEMO_BACKGROUND_IDS]).toEqual([
       'anillas',
       'barra',
-      'atleta',
+      'templo',
       'foto-clara',
       'foto-oscura',
       'foto-color',
@@ -182,7 +182,7 @@ describe('parseDemoQuery: los valores inválidos caen al de por defecto, cada un
   })
 
   it('fondo', () => {
-    expect(parseDemoQuery({ fondo: 'templo' }).fondo).toBe('anillas')
+    expect(parseDemoQuery({ fondo: 'sunion' }).fondo).toBe('anillas')
   })
 
   it('un valor que no es texto se ignora', () => {
@@ -208,10 +208,10 @@ describe('parseDemoQuery: los valores inválidos caen al de por defecto, cada un
 
 describe('parseDemoQuery: parámetros repetidos', () => {
   it('un arreglo toma el primero', () => {
-    expect(parseDemoQuery({ pieza: ['mes', 'semana'], fondo: ['atleta', 'barra'] })).toEqual({
+    expect(parseDemoQuery({ pieza: ['mes', 'semana'], fondo: ['templo', 'barra'] })).toEqual({
       ...DEFAULTS,
       pieza: 'mes',
-      fondo: 'atleta',
+      fondo: 'templo',
     })
   })
 

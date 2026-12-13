@@ -29,7 +29,7 @@ export type DemoCaso = (typeof DEMO_CASOS)[number]
 export const DEMO_RELIEVES = [
   'anillas',
   'barra',
-  'atleta',
+  'templo',
 ] as const satisfies readonly PieceRelief[]
 
 /** Los anchos del marco que se pueden pedir con `ancho` (px). */

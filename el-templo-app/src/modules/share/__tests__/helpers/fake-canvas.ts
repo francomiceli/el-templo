@@ -119,6 +119,7 @@ const NATURAL_SIZES: [string, [number, number]][] = [
   ['bars-open.webp', [1536, 1024]],
   ['bar-train2.webp', [1536, 1024]],
   ['bar-train3.webp', [1536, 1024]],
+  ['temple3.webp', [960, 640]],
   ['el-templo.png', [958, 216]],
 ]
 const PHOTO_SIZE: [number, number] = [1200, 1600]

@@ -35,7 +35,7 @@ const INVITATION: PieceCard = plainCard('Te invito a El Templo', {
   value: '3',
   unit: 'sesiones gratis\nde prueba',
 })
-const RELIEFS: PieceRelief[] = ['anillas', 'barra', 'atleta']
+const RELIEFS: PieceRelief[] = ['anillas', 'barra', 'templo']
 
 const NO_PHOTO = (relief: PieceRelief): PieceSurface => ({ photo: false, relief })
 
@@ -443,7 +443,7 @@ describe('composePieceCard: cuando algo no carga', () => {
   })
 
   it.each([
-    ['sin foto', { photo: null, relief: 'atleta' }],
+    ['sin foto', { photo: null, relief: 'templo' }],
     ['con foto', WITH_PHOTO],
   ] as const)(
     'si el logo no carga %s, rechaza con un mensaje propio (UAT 15)',

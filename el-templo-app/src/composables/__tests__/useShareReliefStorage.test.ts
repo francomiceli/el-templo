@@ -68,7 +68,7 @@ describe('useShareReliefStorage: en la web (localStorage)', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it.each(['anillas', 'barra', 'atleta'] as const)(
+  it.each(['anillas', 'barra', 'templo'] as const)(
     'guarda «%s» tal cual y lo vuelve a leer',
     async (id) => {
       const { load, save } = useShareReliefStorage()
@@ -81,11 +81,11 @@ describe('useShareReliefStorage: en la web (localStorage)', () => {
   it('la última elección pisa a la anterior', async () => {
     const { load, save } = useShareReliefStorage()
     await save('barra')
-    await save('atleta')
-    expect(await load()).toBe('atleta')
+    await save('templo')
+    expect(await load()).toBe('templo')
   })
 
-  it.each(['templo', '', 'BARRA', ' barra', 'barra\n'])(
+  it.each(['sunion', '', 'BARRA', ' barra', 'barra\n'])(
     'un valor guardado inválido (%j) cae a «anillas»',
     async (basura) => {
       store.set(SHARE_RELIEF_KEY, basura)
@@ -144,9 +144,9 @@ describe('useShareReliefStorage: en el teléfono (Preferences)', () => {
   })
 
   it('load lee la clave con Preferences y no toca localStorage', async () => {
-    get.mockResolvedValue({ value: 'atleta' })
+    get.mockResolvedValue({ value: 'templo' })
     const { load } = useShareReliefStorage()
-    expect(await load()).toBe('atleta')
+    expect(await load()).toBe('templo')
     expect(get).toHaveBeenCalledWith({ key: SHARE_RELIEF_KEY })
     expect(store.size).toBe(0)
   })
@@ -154,8 +154,8 @@ describe('useShareReliefStorage: en el teléfono (Preferences)', () => {
   it('save escribe con Preferences y no toca localStorage', async () => {
     set.mockResolvedValue(undefined)
     const { save } = useShareReliefStorage()
-    await save('atleta')
-    expect(set).toHaveBeenCalledWith({ key: SHARE_RELIEF_KEY, value: 'atleta' })
+    await save('templo')
+    expect(set).toHaveBeenCalledWith({ key: SHARE_RELIEF_KEY, value: 'templo' })
     expect(store.size).toBe(0)
   })
 
@@ -166,7 +166,7 @@ describe('useShareReliefStorage: en el teléfono (Preferences)', () => {
   })
 
   it('un valor inválido guardado cae a «anillas»', async () => {
-    get.mockResolvedValue({ value: 'templo' })
+    get.mockResolvedValue({ value: 'sunion' })
     const { load } = useShareReliefStorage()
     expect(await load()).toBe('anillas')
   })

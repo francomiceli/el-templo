@@ -78,8 +78,8 @@ export interface PeriodNoticeCopy {
 }
 
 const NOTICE_TITLES: Record<PeriodKind, string> = {
-  week: 'Tu semana está lista',
-  month: 'Tu mes está listo',
+  week: 'Tu semana en El Templo',
+  month: 'Tu mes en El Templo',
 }
 
 const NOTICE_ASK_WITH_AURA = 'Ponele una foto tuya, compartila y sumá Aura.'

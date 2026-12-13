@@ -15,7 +15,7 @@
        pista      1 muestra la pista de deslizar
        caso       ambas | mes | compartida | nada (solo en `tarjeta`)
        pestana    week | month: la pestaña con que abre la tarjeta (sin esto, la regla real)
-       relieve    anillas | barra | atleta
+       relieve    anillas | barra | templo
        ancho      320 | 360 | 390 | 430: el ancho real del marco (390 por defecto)
      URLs de las capturas: ver la lista del resumen del plan 19. -->
 <template>

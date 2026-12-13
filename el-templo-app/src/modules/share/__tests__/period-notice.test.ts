@@ -66,7 +66,7 @@ describe('periodRangeText', () => {
 describe('periodNoticeCopy', () => {
   it('semana con Aura', () => {
     expect(periodNoticeCopy('week', '2026-12-07', '2026-12-13', 2)).toEqual({
-      title: 'Tu semana está lista',
+      title: 'Tu semana en El Templo',
       body: 'Del 7 al 13 de diciembre. Ponele una foto tuya, compartila y sumá Aura.',
     })
   })
@@ -80,7 +80,7 @@ describe('periodNoticeCopy', () => {
 
   it('mes', () => {
     expect(periodNoticeCopy('month', '2026-11-01', '2026-11-30', 2)).toEqual({
-      title: 'Tu mes está listo',
+      title: 'Tu mes en El Templo',
       body: 'Noviembre de 2026. Ponele una foto tuya, compartila y sumá Aura.',
     })
     expect(periodNoticeCopy('month', '2026-11-01', '2026-11-30', null).body).toBe(

@@ -28,7 +28,7 @@ export type DemoPieceId = (typeof DEMO_PIECE_IDS)[number]
 export const DEMO_BACKGROUND_IDS = [
   'anillas',
   'barra',
-  'atleta',
+  'templo',
   'foto-clara',
   'foto-oscura',
   'foto-color',

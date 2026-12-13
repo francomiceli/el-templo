@@ -11,12 +11,12 @@
        cifras     1 o 4: números de cuatro cifras (1000, 120)
        sesiones   0 a 999 (el dato grande; 1 prueba el singular)
        codigo     normal (FRAN-7K2Q, también 1) | largo (ALEJANDRA-7K2Q) | sin (también 0)
-       fondo      anillas | barra | atleta | foto-clara | foto-oscura | foto-color | foto-bn
+       fondo      anillas | barra | templo | foto-clara | foto-oscura | foto-color | foto-bn
      Ejemplos:
        /compartir-demo
        /compartir-demo?vista=pieza&pieza=mes&ejercicios=3&sesiones=1&fondo=barra
        /compartir-demo?vista=pieza&pieza=semana&cifras=1&fondo=foto-clara&codigo=largo
-       /compartir-demo?vista=app&pieza=semana&fondo=atleta
+       /compartir-demo?vista=app&pieza=semana&fondo=templo
      En `app` la foto no se puede inyectar (la pone el alumno con la cámara): `foto-*` se trata como
      `anillas`. -->
 <template>
@@ -118,7 +118,7 @@ function buildGroups(): DemoGroup[] {
   const reliefs = [
     { id: 'anillas', name: 'Las anillas' },
     { id: 'barra', name: 'La barra' },
-    { id: 'atleta', name: 'El atleta' },
+    { id: 'templo', name: 'El templo' },
   ] as const
   const photos = [
     { id: 'foto-clara', name: 'foto clara' },

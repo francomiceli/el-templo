@@ -87,7 +87,7 @@ export async function drawRelief(
   try {
     // La imagen se corre DENTRO del recorte (`imageOffsetY`) y el recorte se pega en `el.y`. Antes
     // se usaba `el.y` en los dos lados, lo que solo era correcto con `y = 0` (el año). Los relieves
-    // «La barra» y «El atleta» necesitan correr la imagen sin mover la zona visible.
+    // «La barra» y «El templo» necesitan correr la imagen sin mover la zona visible.
     auxCtx.drawImage(img, el.x, el.imageOffsetY ?? 0, el.width, height)
   } finally {
     if (filterable) auxCtx.filter = 'none'

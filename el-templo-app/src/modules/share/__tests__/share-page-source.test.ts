@@ -137,7 +137,7 @@ describe('SharePage.vue: el relieve de fondo (D-02, D-03)', () => {
   it('los chips recorren PIECE_RELIEF_IDS y muestran la etiqueta del relieve, sin nombres a mano', () => {
     expect(GROUP).toContain('v-for="id in PIECE_RELIEF_IDS"')
     expect(GROUP).toContain('PIECE_RELIEFS[id].label')
-    expect(SOURCE).not.toMatch(/Las anillas|La barra|El atleta/)
+    expect(SOURCE).not.toMatch(/Las anillas|La barra|El templo/)
   })
 
   it('cada chip dice si está elegido, se puede probar por id y se frena mientras se comparte', () => {

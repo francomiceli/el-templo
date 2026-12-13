@@ -29,7 +29,7 @@ describe('lectura de la URL', () => {
         compartido: '0,3',
         pista: '1',
         caso: 'compartida',
-        relieve: 'atleta',
+        relieve: 'templo',
         pestana: 'week',
         ancho: '320',
       }),
@@ -40,7 +40,7 @@ describe('lectura de la URL', () => {
       compartido: [0, 3],
       pista: true,
       caso: 'compartida',
-      relieve: 'atleta',
+      relieve: 'templo',
       pestana: 'week',
       ancho: 320,
     })

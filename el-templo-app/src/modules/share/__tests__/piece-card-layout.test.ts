@@ -413,16 +413,16 @@ describe('los tres relieves (D-02)', () => {
   const EXPECTED: Record<PieceRelief, { src: string; width: number }> = {
     anillas: { src: '/bars-open.webp', width: 1836 },
     barra: { src: '/bar-train2.webp', width: 1620 },
-    atleta: { src: '/bar-train3.webp', width: 1620 },
+    templo: { src: '/temple3.webp', width: 1300 },
   }
 
   it('hay tres relieves y se abre en «Las anillas»', () => {
-    expect(PIECE_RELIEF_IDS).toEqual(['anillas', 'barra', 'atleta'])
+    expect(PIECE_RELIEF_IDS).toEqual(['anillas', 'barra', 'templo'])
     expect(DEFAULT_PIECE_RELIEF).toBe('anillas')
     expect(PIECE_RELIEF_IDS.map((id) => PIECE_RELIEFS[id].label)).toEqual([
       'Las anillas',
       'La barra',
-      'El atleta',
+      'El templo',
     ])
   })
 
@@ -478,14 +478,15 @@ describe('los tres relieves (D-02)', () => {
     expect(relief(layoutOf(week(FOUR))).x).toBeCloseTo(YEAR_LAYOUT.relief.x, 5)
   })
 
-  it('la barra y el atleta comparten el filtro, distinto del de las anillas', () => {
-    expect(PIECE_RELIEFS.barra.filter).toBe(PIECE_RELIEFS.atleta.filter)
+  it('cada relieve tiene su filtro; el templo (una foto con cielo) va en gris completo', () => {
     expect(PIECE_RELIEFS.barra.filter).not.toBe(PIECE_RELIEFS.anillas.filter)
+    expect(PIECE_RELIEFS.templo.filter).not.toBe(PIECE_RELIEFS.barra.filter)
+    expect(PIECE_RELIEFS.templo.filter).toContain('grayscale(1)')
   })
 
   it('cambiar de relieve no mueve ningún otro elemento', () => {
     const base = layoutOf(week(FOUR), INVITE, { photo: false, relief: 'anillas' })
-    for (const id of ['barra', 'atleta'] as const) {
+    for (const id of ['barra', 'templo'] as const) {
       const other = layoutOf(week(FOUR), INVITE, { photo: false, relief: id })
       expect(other.elements.filter((e) => e.kind !== 'relief')).toEqual(
         base.elements.filter((e) => e.kind !== 'relief'),
