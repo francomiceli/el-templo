@@ -57,6 +57,7 @@ const renewalRowSchema = {
     reasonId: { type: ["integer", "null"] },
     reasonLabel: { type: ["string", "null"] },
     reasonNote: { type: ["string", "null"] },
+    expectedReturnDate: { type: ["string", "null"] },
     manualStatus: { type: "string", enum: ["en_proceso", "no_renovo"] },
     manualOverridden: { type: "boolean" },
     paraCerrar: { type: "boolean" },
@@ -151,6 +152,7 @@ export const renewalFollowupUpdateSchema = {
       manualStatus: { type: "string", enum: ["en_proceso", "no_renovo"] },
       reasonId: { type: ["integer", "null"] },
       reasonNote: { type: ["string", "null"], maxLength: 500 },
+      expectedReturnDate: { type: ["string", "null"], format: "date" },
     },
   },
   response: {
@@ -207,6 +209,7 @@ const renewalReasonSchema = {
     label: { type: "string" },
     sortOrder: { type: "integer" },
     isActive: { type: "boolean" },
+    expectsReturn: { type: "boolean" },
   },
 } as const;
 
@@ -231,6 +234,7 @@ export const renewalReasonCreateSchema = {
     required: ["label"],
     properties: {
       label: { type: "string", minLength: 1, maxLength: 80 },
+      expectsReturn: { type: "boolean" },
     },
   },
   response: {
@@ -257,6 +261,7 @@ export const renewalReasonUpdateSchema = {
       label: { type: "string", minLength: 1, maxLength: 80 },
       sortOrder: { type: "integer" },
       isActive: { type: "boolean" },
+      expectsReturn: { type: "boolean" },
     },
   },
   response: {
@@ -288,6 +293,7 @@ export interface RenewalFollowupBody {
   manualStatus?: "en_proceso" | "no_renovo";
   reasonId?: number | null;
   reasonNote?: string | null;
+  expectedReturnDate?: string | null;
 }
 
 export interface RenewalNoteBody {
@@ -300,6 +306,7 @@ export interface RenewalReasonQuery {
 
 export interface RenewalReasonCreateBody {
   label: string;
+  expectsReturn?: boolean;
 }
 
 export interface RenewalReasonParams {
@@ -310,4 +317,5 @@ export interface RenewalReasonUpdateBody {
   label?: string;
   sortOrder?: number;
   isActive?: boolean;
+  expectsReturn?: boolean;
 }

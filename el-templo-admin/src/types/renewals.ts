@@ -46,6 +46,8 @@ export interface RenewalRow {
   reasonId: number | null;
   reasonLabel: string | null;
   reasonNote: string | null;
+  /** Cuándo dijo que vuelve (YYYY-MM-DD), solo con un motivo que `expectsReturn`. */
+  expectedReturnDate: string | null;
   /** Lo persistido en `renewal_followups.manual_status`, SIN pisar por el derivado. */
   manualStatus: RenewalManualStatus;
   /** `true` cuando lo manual dice 'no_renovo' pero el derivado (`status`, arriba) ganó y pisó lo manual. */
@@ -117,6 +119,8 @@ export interface RenewalFollowupUpdateInput {
   manualStatus?: RenewalManualStatus;
   reasonId?: number | null;
   reasonNote?: string | null;
+  /** YYYY-MM-DD o null. La API la anula si el motivo no espera vuelta. */
+  expectedReturnDate?: string | null;
 }
 
 export interface RenewalNote {
@@ -134,14 +138,18 @@ export interface RenewalReason {
   label: string;
   sortOrder: number;
   isActive: boolean;
+  /** El motivo implica que la persona avisó que vuelve. */
+  expectsReturn: boolean;
 }
 
 export interface RenewalReasonCreateInput {
   label: string;
+  expectsReturn?: boolean;
 }
 
 export interface RenewalReasonUpdateInput {
   label?: string;
   sortOrder?: number;
   isActive?: boolean;
+  expectsReturn?: boolean;
 }

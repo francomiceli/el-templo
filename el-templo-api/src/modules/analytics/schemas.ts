@@ -760,6 +760,12 @@ const churnedMemberRowSchema = {
     tenureMonths: { type: "integer" },
     membershipsPaid: { type: "integer" },
     lastEndDate: { type: "string" },
+    endedByCancellation: { type: "boolean" },
+    returnedOn: { type: ["string", "null"] },
+    followupStatus: { type: ["string", "null"] },
+    followupReason: { type: ["string", "null"] },
+    followupNote: { type: ["string", "null"] },
+    followupReturnDate: { type: ["string", "null"] },
   },
 } as const;
 

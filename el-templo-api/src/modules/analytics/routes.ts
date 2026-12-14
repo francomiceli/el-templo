@@ -660,6 +660,15 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
           { header: "Membresias pagadas", key: "membershipsPaid", width: 18 },
           { header: "Socio desde", key: "memberSince", width: 14 },
           { header: "Fecha de baja", key: "lastEndDate", width: 14 },
+          { header: "Como se fue", key: "endKind", width: 14 },
+          { header: "Volvio el", key: "returnedOn", width: 14 },
+          { header: "Motivo (Renovaciones)", key: "followupReason", width: 22 },
+          { header: "Nota", key: "followupNote", width: 40 },
+          {
+            header: "Avisó que vuelve el",
+            key: "followupReturnDate",
+            width: 18,
+          },
         ];
 
         styleHeaderRow(sheet);
@@ -676,6 +685,11 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
             membershipsPaid: m.membershipsPaid,
             memberSince: m.memberSince,
             lastEndDate: m.lastEndDate,
+            endKind: m.endedByCancellation ? "Cancelada" : "Vencio",
+            returnedOn: m.returnedOn ?? "",
+            followupReason: m.followupReason ?? "",
+            followupNote: m.followupNote ?? "",
+            followupReturnDate: m.followupReturnDate ?? "",
           });
         }
 

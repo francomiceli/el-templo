@@ -668,8 +668,28 @@ export interface ChurnedMemberRow {
   tenureMonths: number;
   /** Membership periods the person got to have (proxy for "cuántas pagó"). */
   membershipsPaid: number;
-  /** The expiry date that became the baja (`YYYY-MM-DD`). */
+  /**
+   * The date the coverage really ended and became the baja (`YYYY-MM-DD`): the
+   * EFFECTIVE end — the cancellation day for a cancelled membership, not its
+   * original expiry (see `expiry-cohort.ts`).
+   */
   lastEndDate: string;
+  /** TRUE when the coverage ended by a cancellation (not by plain expiry). */
+  endedByCancellation: boolean;
+  /**
+   * When the person came back (`YYYY-MM-DD`, first membership start after the
+   * baja), or null if they have not. A return after the renewal window is a
+   * baja in this month AND an alta (reingreso) in the month they returned.
+   */
+  returnedOn: string | null;
+  /** Seguimiento de Renovaciones de la membresía que se cortó (null si nadie lo cargó). */
+  followupStatus: "en_proceso" | "no_renovo" | null;
+  /** Motivo elegido en Renovaciones ("Viaje", "Lesión"...). */
+  followupReason: string | null;
+  /** Nota libre del seguimiento. */
+  followupNote: string | null;
+  /** Cuándo avisó que vuelve (motivo "Vacaciones / vuelve"), YYYY-MM-DD. */
+  followupReturnDate: string | null;
 }
 
 /**

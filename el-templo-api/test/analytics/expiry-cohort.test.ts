@@ -7,8 +7,11 @@ import {
   lastExpiryPerPersonExpr,
   retainedExpr,
   maturedExpr,
+  effectiveEndExpr,
+  returnedOnExpr,
   RENOVATION_WINDOW_DEFAULT_DAYS,
   CHURN_COMPARISON_WINDOWS,
+  ANNULMENT_GRACE_DAYS,
 } from "../../src/modules/analytics/expiry-cohort";
 import { subscriptions } from "../../src/db/schema/subscriptions";
 import { subscriptionPlans } from "../../src/db/schema/subscription-plans";
@@ -37,6 +40,11 @@ const CTX: TenantContext = { tenantId: TENANT_TEMPLO };
  *      the only later sub starts after the window.
  *   5. D-08: maturedExpr TRUE for an expiry windowDays+ days before today, FALSE for
  *      one inside the grace window.
+ *   6. Cobertura real (rediseño 2026-12-14): fin EFECTIVO (cancelación, cambio de
+ *      plan, pausa), cargas anuladas, continuidad en OTRA sede y con otra
+ *      etiqueta, clase única fuera, colapso por persona en todo el gimnasio y
+ *      fecha de regreso (`returnedOnExpr`). Cada caso es una baja falsa medida
+ *      en prod.
  *
  * TZ note (MEMORY analytics seed flake): all endDate/startDate seeds are derived in
  * SQL from CURDATE() so the test stays aligned with maturedExpr's CURDATE() and does
@@ -47,8 +55,10 @@ const CTX: TenantContext = { tenantId: TENANT_TEMPLO };
 describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
   let app: FastifyInstance;
   let branchA: number;
+  let branchB: number;
   let monthlyPlanId: number;
   let longTermPlanId: number;
+  let oneOffPlanId: number;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -58,6 +68,17 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
       .from(branches)
       .where(eq(branches.code, "TEST"));
     branchA = a.id;
+
+    // Segunda sede AR (idempotente por code), para los cambios de sede.
+    await app.db
+      .insert(branches)
+      .values({ name: "Sede B Test", code: "TESTB", country: "AR" })
+      .onDuplicateKeyUpdate({ set: { name: "Sede B Test" } });
+    const [b] = await app.db
+      .select({ id: branches.id })
+      .from(branches)
+      .where(eq(branches.code, "TESTB"));
+    branchB = b.id;
   });
 
   afterAll(async () => {
@@ -68,6 +89,7 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
     await cleanAllTestData(app);
     monthlyPlanId = await insertPlan("EC Monthly", 30);
     longTermPlanId = await insertPlan("EC LongTerm", 120);
+    oneOffPlanId = await insertPlan("EC Clase unica", 1);
   });
 
   async function insertPlan(
@@ -106,6 +128,12 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
   async function insertSub(opts: {
     userId: number;
     planId?: number;
+    branchId?: number;
+    /** `YYYY-MM-DD HH:MM:SS` (UTC del server de tests). */
+    cancelledAt?: string;
+    pauseEndDate?: string;
+    previousSubscriptionId?: number;
+    membershipKind?: "paga" | "bonificada" | "staff";
     status?:
       | "active"
       | "paused"
@@ -121,15 +149,76 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
       tenantId: CTX.tenantId,
       userId: opts.userId,
       planId: opts.planId ?? monthlyPlanId,
-      branchId: branchA,
+      branchId: opts.branchId ?? branchA,
       status: opts.status ?? "expired",
       startDate: opts.startDate,
       endDate: opts.endDate,
       pricePaid: 15000,
       currency: "ARS",
       priceTypeApplied: "regular",
+      membershipKind: opts.membershipKind ?? "paga",
+      pauseEndDate: opts.pauseEndDate ?? null,
+      previousSubscriptionId: opts.previousSubscriptionId ?? null,
     });
-    return (s as { insertId: number }).insertId;
+    const id = (s as { insertId: number }).insertId;
+    if (opts.cancelledAt !== undefined) {
+      await app.db
+        .update(subscriptions)
+        .set({ cancelledAt: sql`${opts.cancelledAt}` })
+        .where(
+          and(
+            eq(subscriptions.tenantId, CTX.tenantId),
+            eq(subscriptions.id, id),
+          ),
+        );
+    }
+    return id;
+  }
+
+  /** `retainedExpr` (0/1) por id de fila, con la ventana oficial. */
+  async function retainedById(ids: number[]): Promise<Map<number, number>> {
+    const rows = await app.db
+      .select({
+        id: subscriptions.id,
+        retained: sql<number>`CASE WHEN ${retainedExpr(CTX, RENOVATION_WINDOW_DEFAULT_DAYS)} THEN 1 ELSE 0 END`,
+      })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.tenantId, CTX.tenantId),
+          sql`${subscriptions.id} IN (${sql.join(
+            ids.map((i) => sql`${i}`),
+            sql`, `,
+          )})`,
+        ),
+      );
+    return new Map(rows.map((r) => [r.id, Number(r.retained)]));
+  }
+
+  /** Filas de la cohorte (con colapso por persona) de `[from, to)`. */
+  async function cohortRows(
+    from: string,
+    to: string,
+  ): Promise<Array<{ id: number; userId: number; end: string }>> {
+    const rows = await app.db
+      .select({
+        id: subscriptions.id,
+        userId: subscriptions.userId,
+        end: sql<string>`DATE_FORMAT(${effectiveEndExpr()}, '%Y-%m-%d')`,
+      })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.tenantId, CTX.tenantId),
+          ...expiryCohortConditions(CTX, from, to),
+          lastExpiryPerPersonExpr(CTX, from, to),
+        ),
+      );
+    return rows.map((r) => ({
+      id: r.id,
+      userId: r.userId,
+      end: String(r.end),
+    }));
   }
 
   /** Resolve `DATE_ADD/SUB(CURDATE(), INTERVAL n DAY)` to a literal YYYY-MM-DD. */
@@ -174,7 +263,7 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
       .where(
         and(
           eq(subscriptions.tenantId, CTX.tenantId),
-          ...expiryCohortConditions(from, to),
+          ...expiryCohortConditions(CTX, from, to),
         ),
       );
 
@@ -218,7 +307,7 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
       .where(
         and(
           eq(subscriptions.tenantId, CTX.tenantId),
-          ...expiryCohortConditions(from, to),
+          ...expiryCohortConditions(CTX, from, to),
         ),
       );
 
@@ -251,7 +340,7 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
       .where(
         and(
           eq(subscriptions.tenantId, CTX.tenantId),
-          ...expiryCohortConditions(from, to),
+          ...expiryCohortConditions(CTX, from, to),
           lastExpiryPerPersonExpr(CTX, from, to),
         ),
       );
@@ -366,5 +455,272 @@ describe("expiry-cohort engine primitives (Phase 121 Plan 01)", () => {
     const byId = new Map(rows.map((r) => [r.id, Number(r.matured)]));
     expect(byId.get(maturedSub)).toBe(1); // window+5 days old → matured
     expect(byId.get(graceSub)).toBe(0); // window-5 days old → still in grace
+  });
+  // ═══════════════════════════════════════════════════════════════════════
+  // Cobertura real (rediseño 2026-12-14): bajas falsas medidas en prod
+  // ═══════════════════════════════════════════════════════════════════════
+
+  it("caso real: membresía cargada en una sede, cancelada y recargada en otra → NO es baja", async () => {
+    // Socia que renovó en julio: la carga en la sede A se canceló al mes, la
+    // vigente quedó en la sede B. La fila de A NO puede ser baja en su
+    // vencimiento original (ni en el día de la cancelación).
+    const member = await insertMember("ec-teresita@test.com");
+    const wrongBranch = await insertSub({
+      userId: member,
+      branchId: branchA,
+      planId: longTermPlanId,
+      status: "cancelled",
+      startDate: "2026-07-13",
+      endDate: "2026-11-10",
+      cancelledAt: "2026-08-07 19:28:25",
+    });
+    await insertSub({
+      userId: member,
+      branchId: branchB,
+      planId: longTermPlanId,
+      status: "completed",
+      startDate: "2026-07-13",
+      endDate: "2026-12-10",
+    });
+
+    // El fin efectivo de la fila cancelada es el día de la cancelación.
+    const nov = await cohortRows("2026-11-01", "2026-12-01");
+    expect(nov.map((r) => r.id)).not.toContain(wrongBranch);
+    const aug = await cohortRows("2026-08-01", "2026-09-01");
+    expect(aug.find((r) => r.id === wrongBranch)?.end).toBe("2026-08-07");
+    // Y está retenida: la sede B la cubre más allá del 07-08.
+    expect((await retainedById([wrongBranch])).get(wrongBranch)).toBe(1);
+  });
+
+  it("cambio de sede: la continuación en OTRA sede retiene (ya no hace falta la misma sede)", async () => {
+    const mover = await insertMember("ec-mover@test.com");
+    const oldBranch = await insertSub({
+      userId: mover,
+      branchId: branchA,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+    });
+    await insertSub({
+      userId: mover,
+      branchId: branchB,
+      status: "active",
+      startDate: "2026-06-05",
+      endDate: "2026-07-05",
+    });
+    expect((await retainedById([oldBranch])).get(oldBranch)).toBe(1);
+  });
+
+  it("una cancelación a mitad de período corta la cobertura ese día (no en el vencimiento original)", async () => {
+    const quitter = await insertMember("ec-quit@test.com");
+    const sub = await insertSub({
+      userId: quitter,
+      planId: longTermPlanId,
+      status: "cancelled",
+      startDate: "2026-04-01",
+      endDate: "2026-07-30",
+      cancelledAt: "2026-05-20 15:00:00",
+    });
+    const may = await cohortRows("2026-05-01", "2026-06-01");
+    expect(may.find((r) => r.id === sub)?.end).toBe("2026-05-20");
+    const jul = await cohortRows("2026-07-01", "2026-08-01");
+    expect(jul.map((r) => r.id)).not.toContain(sub);
+  });
+
+  it("una cancelada legacy (sin cancelled_at) conserva su end_date real", async () => {
+    const legacy = await insertMember("ec-legacy-cancel@test.com");
+    const sub = await insertSub({
+      userId: legacy,
+      status: "cancelled",
+      startDate: "2026-05-01",
+      endDate: "2026-06-10",
+    });
+    const jun = await cohortRows("2026-06-01", "2026-07-01");
+    expect(jun.find((r) => r.id === sub)?.end).toBe("2026-06-10");
+  });
+
+  it(`una carga ANULADA (cancelada hasta ${ANNULMENT_GRACE_DAYS} día después de empezar) no es baja ni continuidad`, async () => {
+    // Persona 1: su única fila del mes es una carga anulada → fuera de la cohorte.
+    const annulledOnly = await insertMember("ec-annul-only@test.com");
+    const annulled = await insertSub({
+      userId: annulledOnly,
+      status: "cancelled",
+      startDate: "2026-06-10",
+      endDate: "2026-07-10",
+      // Día siguiente al inicio en UTC: anulación nocturna en AR.
+      cancelledAt: "2026-06-11 01:30:00",
+    });
+    const jun = await cohortRows("2026-06-01", "2026-08-01");
+    expect(jun.map((r) => r.id)).not.toContain(annulled);
+
+    // Persona 2: venció y la "renovación" se anuló → NO cuenta como continuidad.
+    const fakeRenewal = await insertMember("ec-annul-renewal@test.com");
+    const expired = await insertSub({
+      userId: fakeRenewal,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+    });
+    await insertSub({
+      userId: fakeRenewal,
+      status: "cancelled",
+      startDate: "2026-06-01",
+      endDate: "2026-07-01",
+      cancelledAt: "2026-05-30 12:00:00", // cancelada antes de arrancar
+    });
+    expect((await retainedById([expired])).get(expired)).toBe(0);
+  });
+
+  it("cambio de plan: la fila `changed` termina cuando arranca la sucesora (salvo que la sucesora se anule)", async () => {
+    const changer = await insertMember("ec-changed@test.com");
+    const old = await insertSub({
+      userId: changer,
+      planId: longTermPlanId,
+      status: "changed",
+      startDate: "2026-04-01",
+      endDate: "2026-07-30",
+    });
+    const successor = await insertSub({
+      userId: changer,
+      status: "cancelled",
+      startDate: "2026-05-15",
+      endDate: "2026-09-15",
+      previousSubscriptionId: old,
+      cancelledAt: "2026-06-20 15:00:00", // se fue a mitad del plan nuevo
+    });
+    // La cobertura vieja termina el 15-05 (arranque de la sucesora), la
+    // sucesora el 20-06: baja en junio, no en julio.
+    const jun = await cohortRows("2026-06-01", "2026-07-01");
+    expect(jun.map((r) => r.id)).toEqual([successor]);
+    const jul = await cohortRows("2026-07-01", "2026-08-01");
+    expect(jul).toHaveLength(0);
+
+    // Sucesora ANULADA: la `changed` vuelve a cubrir hasta su end_date.
+    const changer2 = await insertMember("ec-changed-annul@test.com");
+    const old2 = await insertSub({
+      userId: changer2,
+      planId: longTermPlanId,
+      status: "changed",
+      startDate: "2026-04-01",
+      endDate: "2026-07-30",
+    });
+    await insertSub({
+      userId: changer2,
+      status: "cancelled",
+      startDate: "2026-05-15",
+      endDate: "2026-09-15",
+      previousSubscriptionId: old2,
+      cancelledAt: "2026-05-15 15:00:00",
+    });
+    const jul2 = await cohortRows("2026-07-01", "2026-08-01");
+    expect(jul2.find((r) => r.id === old2)?.end).toBe("2026-07-30");
+  });
+
+  it("una membresía en PAUSA cubre al menos hasta hoy: es continuidad y no vence", async () => {
+    const pauser = await insertMember("ec-pause-cont@test.com");
+    const before = await insertSub({
+      userId: pauser,
+      startDate: "2026-04-01",
+      endDate: "2026-05-01",
+    });
+    // Renovó y pausó: el end_date guardado ya pasó, pero la pausa sigue.
+    await insertSub({
+      userId: pauser,
+      status: "paused",
+      startDate: "2026-05-01",
+      endDate: "2026-05-31",
+    });
+    expect((await retainedById([before])).get(before)).toBe(1);
+  });
+
+  it("pasar a una membresía bonificada es continuidad, pero la bonificada no es sujeto de baja", async () => {
+    const gifted = await insertMember("ec-gifted@test.com");
+    const paid = await insertSub({
+      userId: gifted,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+    });
+    const gift = await insertSub({
+      userId: gifted,
+      membershipKind: "bonificada",
+      startDate: "2026-06-01",
+      endDate: "2026-06-20",
+    });
+    expect((await retainedById([paid])).get(paid)).toBe(1);
+    const jun = await cohortRows("2026-06-01", "2026-07-01");
+    expect(jun.map((r) => r.id)).not.toContain(gift);
+  });
+
+  it("la clase única no es sujeto de baja ni continuidad", async () => {
+    const oneOff = await insertMember("ec-oneoff@test.com");
+    const expired = await insertSub({
+      userId: oneOff,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+    });
+    const single = await insertSub({
+      userId: oneOff,
+      planId: oneOffPlanId,
+      startDate: "2026-06-05",
+      endDate: "2026-06-06",
+    });
+    expect((await retainedById([expired])).get(expired)).toBe(0);
+    const jun = await cohortRows("2026-06-01", "2026-07-01");
+    expect(jun.map((r) => r.id)).toEqual([expired]);
+    expect(jun.map((r) => r.id)).not.toContain(single);
+  });
+
+  it("colapsa por persona en TODO el gimnasio: dos fines en sedes distintas del mismo mes = una fila", async () => {
+    const twoBranches = await insertMember("ec-two-branches@test.com");
+    await insertSub({
+      userId: twoBranches,
+      branchId: branchA,
+      startDate: "2026-05-01",
+      endDate: "2026-06-05",
+    });
+    const later = await insertSub({
+      userId: twoBranches,
+      branchId: branchB,
+      startDate: "2026-05-20",
+      endDate: "2026-06-20",
+    });
+    const jun = await cohortRows("2026-06-01", "2026-07-01");
+    expect(jun).toHaveLength(1);
+    expect(jun[0].id).toBe(later);
+  });
+
+  it("returnedOnExpr: fecha del regreso después de la baja, NULL si no volvió", async () => {
+    const back = await insertMember("ec-back@test.com");
+    const left = await insertSub({
+      userId: back,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+    });
+    await insertSub({
+      userId: back,
+      branchId: branchB,
+      status: "active",
+      startDate: "2026-07-10",
+      endDate: "2026-08-10",
+    });
+    const gone = await insertMember("ec-gone@test.com");
+    const goneSub = await insertSub({
+      userId: gone,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+    });
+
+    const rows = await app.db
+      .select({ id: subscriptions.id, returnedOn: returnedOnExpr(CTX) })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.tenantId, CTX.tenantId),
+          sql`${subscriptions.id} IN (${left}, ${goneSub})`,
+        ),
+      );
+    const byId = new Map(rows.map((r) => [r.id, r.returnedOn]));
+    expect(byId.get(left)).toBe("2026-07-10");
+    expect(byId.get(goneSub)).toBeNull();
+    // Volvió fuera de la ventana: igual fue baja (no retenida).
+    expect((await retainedById([left])).get(left)).toBe(0);
   });
 });

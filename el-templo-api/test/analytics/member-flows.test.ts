@@ -17,6 +17,10 @@
  *     `bajasEnGracia` (not in `bajas`); an early renewer counts in neither.
  *   - Churned-members detail carries the ficha context (tenure, memberships
  *     paid, price) and excludes renewers.
+ *   - Cobertura real (2026-12-14): cambio de sede no es baja ni alta, una
+ *     cancelación corta la cobertura el día que se canceló, una carga anulada
+ *     no es alta ni baja, la lista excluye lo mismo que el gráfico
+ *     (bonificadas) y marca a quien volvió (`returnedOn`).
  *   - Auth: gestion gets 403 (ADMIN_ROLES-only); admin 200; export streams an
  *     XLSX content type.
  *
@@ -40,6 +44,7 @@ import { subscriptions } from "../../src/db/schema/subscriptions";
 import { subscriptionPlans } from "../../src/db/schema/subscription-plans";
 import { branches } from "../../src/db/schema/branches";
 import { users } from "../../src/db/schema/users";
+import { renewalFollowups, renewalReasons } from "../../src/db/schema/renewals";
 import {
   tenantWhere,
   type TenantContext,
@@ -60,6 +65,7 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
   let app: FastifyInstance;
   let svc: MemberFlowsService;
   let branchA: number;
+  let branchB: number;
   let planId: number;
 
   beforeAll(async () => {
@@ -71,6 +77,17 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
       .from(branches)
       .where(eq(branches.code, "TEST"));
     branchA = a.id;
+
+    // Segunda sede AR (idempotente por code), para los cambios de sede.
+    await app.db
+      .insert(branches)
+      .values({ name: "Sede B Test", code: "TESTB", country: "AR" })
+      .onDuplicateKeyUpdate({ set: { name: "Sede B Test" } });
+    const [b] = await app.db
+      .select({ id: branches.id })
+      .from(branches)
+      .where(eq(branches.code, "TESTB"));
+    branchB = b.id;
   });
 
   afterAll(async () => {
@@ -110,15 +127,20 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
     userId: number;
     startDate: string;
     endDate: string;
-    status?: "active" | "expired" | "paused";
+    status?: "active" | "expired" | "paused" | "cancelled" | "completed";
     /** Simula una fila de la importación legacy: `createdAt` pre-cutoff. */
     legacy?: boolean;
+    branchId?: number;
+    membershipKind?: "paga" | "bonificada" | "staff";
+    /** Días desde hoy del `cancelled_at` (mediodía, lejos de cortes de TZ). */
+    cancelledDaysAgo?: number;
   }): Promise<void> {
     const [r] = await app.db.insert(subscriptions).values({
       tenantId: CTX.tenantId,
       userId: opts.userId,
       planId,
-      branchId: branchA,
+      branchId: opts.branchId ?? branchA,
+      membershipKind: opts.membershipKind ?? "paga",
       status: opts.status ?? "expired",
       startDate: opts.startDate,
       endDate: opts.endDate,
@@ -126,6 +148,20 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
       currency: "ARS",
       priceTypeApplied: "regular",
     });
+    if (opts.cancelledDaysAgo !== undefined) {
+      const ago = sql.raw(String(opts.cancelledDaysAgo));
+      await app.db
+        .update(subscriptions)
+        .set({
+          cancelledAt: sql`TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL ${ago} DAY), '12:00:00')`,
+        })
+        .where(
+          and(
+            eq(subscriptions.tenantId, CTX.tenantId),
+            eq(subscriptions.id, (r as { insertId: number }).insertId),
+          ),
+        );
+    }
     if (opts.legacy) {
       // Bien lejos del cutoff (2026-03-17) para que ningún corrimiento de TZ
       // lo cruce.
@@ -438,6 +474,236 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
     // ~360 días entre registro (-400d) y baja (-40d) → 11 o 12 meses.
     expect(row.tenureMonths).toBeGreaterThanOrEqual(11);
     expect(row.tenureMonths).toBeLessThanOrEqual(12);
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Cobertura real (rediseño 2026-12-14)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  it("caso real: carga en una sede cancelada y recargada en otra → ni baja ni alta extra", async () => {
+    const member = await insertMember();
+    // Período anterior, renovado (en cadena) por las dos cargas de abajo.
+    await insertSub({
+      userId: member,
+      startDate: await dateOffset(-110),
+      endDate: await dateOffset(-80),
+    });
+    // Renovación cargada en la sede A, cancelada a los 25 días...
+    await insertSub({
+      userId: member,
+      branchId: branchA,
+      status: "cancelled",
+      startDate: await dateOffset(-80),
+      endDate: await dateOffset(-30),
+      cancelledDaysAgo: 55,
+    });
+    // ...y la vigente, en la sede B.
+    await insertSub({
+      userId: member,
+      branchId: branchB,
+      status: "active",
+      startDate: await dateOffset(-80),
+      endDate: await dateOffset(30),
+    });
+
+    const range = await wideRange();
+    expect(await svc.getChurnedMembers(CTX, range)).toHaveLength(0);
+    const t = totals((await svc.getMonthlyFlows(CTX, range)).series);
+    expect(t.bajas).toBe(0);
+    // Una sola alta: la primera sub. Ni la carga en A ni la de B arrancan racha.
+    expect(t.altas).toBe(1);
+
+    // Tampoco es baja mirando solo la sede A.
+    expect(
+      await svc.getChurnedMembers(CTX, { ...range, branchId: branchA }),
+    ).toHaveLength(0);
+  });
+
+  it("una cancelación a mitad de período es baja el día que se canceló, marcada como cancelada", async () => {
+    const quitter = await insertMember();
+    await insertSub({
+      userId: quitter,
+      status: "cancelled",
+      startDate: await dateOffset(-60),
+      // Vencimiento original en el futuro: antes no era baja de nada.
+      endDate: await dateOffset(30),
+      cancelledDaysAgo: 40,
+    });
+
+    const members = await svc.getChurnedMembers(CTX, await wideRange());
+    expect(members).toHaveLength(1);
+    expect(members[0].lastEndDate).toBe(await dateOffset(-40));
+    expect(members[0].endedByCancellation).toBe(true);
+    expect(members[0].returnedOn).toBeNull();
+  });
+
+  it("una carga anulada (cancelada antes de arrancar) no es alta ni baja", async () => {
+    const ghost = await insertMember();
+    await insertSub({
+      userId: ghost,
+      status: "cancelled",
+      startDate: await dateOffset(-60),
+      endDate: await dateOffset(-30),
+      cancelledDaysAgo: 61,
+    });
+
+    const range = await wideRange();
+    const t = totals((await svc.getMonthlyFlows(CTX, range)).series);
+    expect(t.altas).toBe(0);
+    expect(t.bajas).toBe(0);
+    expect(await svc.getChurnedMembers(CTX, range)).toHaveLength(0);
+  });
+
+  it("quien volvió después de la ventana es baja con fecha de regreso, y alta al volver", async () => {
+    const back = await insertMember();
+    await insertSub({
+      userId: back,
+      startDate: await dateOffset(-100),
+      endDate: await dateOffset(-70),
+    });
+    await insertSub({
+      userId: back,
+      branchId: branchB, // volvió en otra sede: igual es la misma persona
+      status: "active",
+      startDate: await dateOffset(-20),
+      endDate: await dateOffset(10),
+    });
+
+    const range = await wideRange();
+    const members = await svc.getChurnedMembers(CTX, range);
+    expect(members).toHaveLength(1);
+    expect(members[0].returnedOn).toBe(await dateOffset(-20));
+    expect(members[0].endedByCancellation).toBe(false);
+    const t = totals((await svc.getMonthlyFlows(CTX, range)).series);
+    expect(t.bajas).toBe(1);
+    expect(t.altas).toBe(2);
+  });
+
+  it("la lista excluye lo mismo que el gráfico: una bonificada que vence no es baja en ninguno", async () => {
+    const gifted = await insertMember();
+    await insertSub({
+      userId: gifted,
+      membershipKind: "bonificada",
+      startDate: await dateOffset(-70),
+      endDate: await dateOffset(-40),
+    });
+
+    const range = await wideRange();
+    expect(await svc.getChurnedMembers(CTX, range)).toHaveLength(0);
+    expect(totals((await svc.getMonthlyFlows(CTX, range)).series).bajas).toBe(
+      0,
+    );
+  });
+
+  it("la lista suma exactamente las bajas del gráfico", async () => {
+    // Mezcla: 2 bajas reales, 1 renovador, 1 cambio de sede.
+    for (let i = 0; i < 2; i++) {
+      const c = await insertMember();
+      await insertSub({
+        userId: c,
+        startDate: await dateOffset(-70 - i * 10),
+        endDate: await dateOffset(-40 - i * 10),
+      });
+    }
+    const renewer = await insertMember();
+    await insertSub({
+      userId: renewer,
+      startDate: await dateOffset(-60),
+      endDate: await dateOffset(-30),
+    });
+    await insertSub({
+      userId: renewer,
+      status: "active",
+      startDate: await dateOffset(-30),
+      endDate: await dateOffset(5),
+    });
+    const mover = await insertMember();
+    await insertSub({
+      userId: mover,
+      branchId: branchA,
+      startDate: await dateOffset(-60),
+      endDate: await dateOffset(-30),
+    });
+    await insertSub({
+      userId: mover,
+      branchId: branchB,
+      status: "active",
+      startDate: await dateOffset(-28),
+      endDate: await dateOffset(5),
+    });
+
+    const range = await wideRange();
+    const t = totals((await svc.getMonthlyFlows(CTX, range)).series);
+    const members = await svc.getChurnedMembers(CTX, range);
+    expect(t.bajas).toBe(2);
+    expect(members).toHaveLength(t.bajas);
+  });
+
+  it("quien se va dos veces en meses distintos cuenta una baja en CADA mes (la barra = la lista)", async () => {
+    const twice = await insertMember();
+    await insertSub({
+      userId: twice,
+      startDate: await dateOffset(-110),
+      endDate: await dateOffset(-80),
+    });
+    await insertSub({
+      userId: twice,
+      startDate: await dateOffset(-50),
+      endDate: await dateOffset(-20),
+    });
+
+    const range = await wideRange();
+    const res = await svc.getMonthlyFlows(CTX, range);
+    expect(totals(res.series).bajas).toBe(2);
+    for (const days of [-80, -20]) {
+      const bucket = await monthBucket(days);
+      const point = res.series.find((p) => p.bucket === bucket);
+      const [y, m] = bucket.split("-").map(Number);
+      const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+      const list = await svc.getChurnedMembers(CTX, {
+        dateFrom: `${bucket}-01`,
+        dateTo: next,
+      });
+      expect(point?.bajas).toBe(list.length);
+    }
+  });
+
+  it("la lista trae el motivo y la nota del seguimiento de Renovaciones", async () => {
+    const churner = await insertMember();
+    await insertSub({
+      userId: churner,
+      startDate: await dateOffset(-70),
+      endDate: await dateOffset(-40),
+    });
+    const [sub] = await app.db
+      .select({ id: subscriptions.id })
+      .from(subscriptions)
+      .where(
+        and(tenantWhere(subscriptions, CTX), eq(subscriptions.userId, churner)),
+      );
+    // Catálogo sembrado por migración (no se limpia entre tests): se usa
+    // un motivo existente en vez de crear uno.
+    const [reason] = await app.db
+      .select({ id: renewalReasons.id, label: renewalReasons.label })
+      .from(renewalReasons)
+      .where(tenantWhere(renewalReasons, CTX))
+      .limit(1);
+    await app.db.insert(renewalFollowups).values({
+      tenantId: CTX.tenantId,
+      subscriptionId: sub.id,
+      userId: churner,
+      manualStatus: "no_renovo",
+      reasonId: reason.id,
+      reasonNote: "Vacaciones, vuelve en enero",
+      expectedReturnDate: await dateOffset(20),
+    });
+
+    const members = await svc.getChurnedMembers(CTX, await wideRange());
+    expect(members).toHaveLength(1);
+    expect(members[0].followupStatus).toBe("no_renovo");
+    expect(members[0].followupReason).toBe(reason.label);
+    expect(members[0].followupNote).toBe("Vacaciones, vuelve en enero");
+    expect(members[0].followupReturnDate).toBe(await dateOffset(20));
   });
 
   // ═══════════════════════════════════════════════════════════════════════

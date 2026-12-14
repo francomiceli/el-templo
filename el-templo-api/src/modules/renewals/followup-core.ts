@@ -24,7 +24,11 @@ import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
 import { BadRequestError, NotFoundError } from "../shared/errors";
 import { assertBranchInEnforcedScope } from "../shared/branch-access";
-import { tenantValues, tenantWhere, type TenantContext } from "../shared/tenant";
+import {
+  tenantValues,
+  tenantWhere,
+  type TenantContext,
+} from "../shared/tenant";
 import { auditLog, type AuditAction } from "../shared/audit-log";
 import type { TxHandle } from "../finance/balance-service";
 import type {
@@ -100,7 +104,10 @@ export interface ApplyFollowupParams {
    */
   inTransaction?: (
     tx: TxHandle,
-    change: { before: RenewalFollowupRecord | null; after: RenewalFollowupRecord },
+    change: {
+      before: RenewalFollowupRecord | null;
+      after: RenewalFollowupRecord;
+    },
   ) => Promise<void>;
 }
 
@@ -134,6 +141,7 @@ export async function applyFollowupUpdate(
 
   let resolvedReasonId: number | null;
   let resolvedReasonNote: string | null;
+  let resolvedExpectedReturnDate: string | null;
 
   if (finalManualStatus === "no_renovo") {
     // Resuelto EXPLÍCITAMENTE contra `input.reasonId` (incluso si vino
@@ -172,6 +180,23 @@ export async function applyFollowupUpdate(
         throw new ReasonRequiredError("Motivo inválido o inactivo");
       }
     }
+    // La fecha de vuelta solo vale con un motivo que `expectsReturn` (se
+    // consulta aparte: el motivo puede estar inactivo si este PATCH no lo toca).
+    const [chosenReason] = await db
+      .select({ expectsReturn: schema.renewalReasons.expectsReturn })
+      .from(schema.renewalReasons)
+      .where(
+        and(
+          tenantWhere(schema.renewalReasons, ctx),
+          eq(schema.renewalReasons.id, resolvedReasonId),
+        ),
+      )
+      .limit(1);
+    resolvedExpectedReturnDate = chosenReason?.expectsReturn
+      ? input.expectedReturnDate !== undefined
+        ? input.expectedReturnDate
+        : (before?.expectedReturnDate ?? null)
+      : null;
     resolvedReasonNote =
       input.reasonNote !== undefined
         ? input.reasonNote
@@ -181,6 +206,7 @@ export async function applyFollowupUpdate(
     // que venga en el body.
     resolvedReasonId = null;
     resolvedReasonNote = null;
+    resolvedExpectedReturnDate = null;
   }
 
   const finalMessageCount = input.messageCount ?? before?.messageCount ?? 0;
@@ -203,6 +229,7 @@ export async function applyFollowupUpdate(
           manualStatus: finalManualStatus,
           reasonId: resolvedReasonId,
           reasonNote: resolvedReasonNote,
+          expectedReturnDate: resolvedExpectedReturnDate,
           updatedBy: actorId,
         }),
       )
@@ -213,6 +240,7 @@ export async function applyFollowupUpdate(
           manualStatus: finalManualStatus,
           reasonId: resolvedReasonId,
           reasonNote: resolvedReasonNote,
+          expectedReturnDate: resolvedExpectedReturnDate,
           updatedBy: actorId,
         },
       });

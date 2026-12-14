@@ -293,7 +293,12 @@
       </template>
 
       <template #body-cell-reasonLabel="props">
-        <q-td :props="props">{{ props.row.reasonLabel ?? '—' }}</q-td>
+        <q-td :props="props">
+          {{ props.row.reasonLabel ?? '—' }}
+          <div v-if="props.row.expectedReturnDate" class="text-caption text-grey-7">
+            Vuelve ~{{ formatDate(props.row.expectedReturnDate) }}
+          </div>
+        </q-td>
       </template>
 
       <!-- Observación editable en la celda: el gesto vive en FollowupNoteCell (lo

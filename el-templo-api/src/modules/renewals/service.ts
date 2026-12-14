@@ -151,6 +151,7 @@ interface ExpiringRow {
   manualStatus: RenewalManualStatus | null;
   reasonId: number | null;
   reasonNote: string | null;
+  expectedReturnDate: string | null;
   reasonLabel: string | null;
   followupUpdatedAt: Date | null;
   editorFirstName: string | null;
@@ -296,6 +297,7 @@ function deriveRow(
     reasonId: status === "no_renovo" ? e.reasonId : null,
     reasonLabel: status === "no_renovo" ? e.reasonLabel : null,
     reasonNote: status === "no_renovo" ? e.reasonNote : null,
+    expectedReturnDate: status === "no_renovo" ? e.expectedReturnDate : null,
     manualStatus,
     manualOverridden,
     paraCerrar,
@@ -554,6 +556,7 @@ export class RenewalsService {
         manualStatus: schema.renewalFollowups.manualStatus,
         reasonId: schema.renewalFollowups.reasonId,
         reasonNote: schema.renewalFollowups.reasonNote,
+        expectedReturnDate: schema.renewalFollowups.expectedReturnDate,
         reasonLabel: schema.renewalReasons.label,
         followupUpdatedAt: schema.renewalFollowups.updatedAt,
         editorFirstName: editor.firstName,
@@ -862,6 +865,7 @@ export class RenewalsService {
         label: schema.renewalReasons.label,
         sortOrder: schema.renewalReasons.sortOrder,
         isActive: schema.renewalReasons.isActive,
+        expectsReturn: schema.renewalReasons.expectsReturn,
       })
       .from(schema.renewalReasons)
       .where(
@@ -885,6 +889,8 @@ export class RenewalsService {
       throw new BadRequestError("La etiqueta no puede estar vacía");
     }
 
+    const expectsReturn = input.expectsReturn ?? false;
+
     const [{ maxSort }] = await this.db
       .select({
         maxSort: schema.renewalReasons.sortOrder,
@@ -896,11 +902,21 @@ export class RenewalsService {
       .then((rows) => (rows.length > 0 ? rows : [{ maxSort: -1 }]));
 
     try {
-      const result = await this.db
-        .insert(schema.renewalReasons)
-        .values(tenantValues(ctx, { label, sortOrder: maxSort + 1 }));
+      const result = await this.db.insert(schema.renewalReasons).values(
+        tenantValues(ctx, {
+          label,
+          sortOrder: maxSort + 1,
+          expectsReturn,
+        }),
+      );
       const id = Number(result[0].insertId);
-      return { id, label, sortOrder: maxSort + 1, isActive: true };
+      return {
+        id,
+        label,
+        sortOrder: maxSort + 1,
+        isActive: true,
+        expectsReturn,
+      };
     } catch (err: unknown) {
       const { isDuplicate } = isDuplicateKeyError(err);
       if (isDuplicate) {
@@ -943,6 +959,9 @@ export class RenewalsService {
             ? { sortOrder: input.sortOrder }
             : {}),
           ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          ...(input.expectsReturn !== undefined
+            ? { expectsReturn: input.expectsReturn }
+            : {}),
         })
         .where(
           and(
@@ -964,6 +983,7 @@ export class RenewalsService {
         label: schema.renewalReasons.label,
         sortOrder: schema.renewalReasons.sortOrder,
         isActive: schema.renewalReasons.isActive,
+        expectsReturn: schema.renewalReasons.expectsReturn,
       })
       .from(schema.renewalReasons)
       .where(

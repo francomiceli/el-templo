@@ -35,7 +35,15 @@ import * as schema from "../../db/schema";
  * Alias de `subscriptions` admitidos en los fragmentos de abajo. Unión CERRADA:
  * por eso `sql.raw(alias)` es seguro (nunca llega texto del cliente).
  */
-export type SubAlias = "s" | "s2" | "subscriptions";
+export type SubAlias =
+  | "s"
+  | "s2"
+  | "s_next"
+  | "s_prev"
+  | "s_ret"
+  | "s_paid"
+  | "s_succ"
+  | "subscriptions";
 
 /**
  * La sub NO es de un plan `is_trial` (correlacionado por `plan_id`; misma forma

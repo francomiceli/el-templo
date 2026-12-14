@@ -119,6 +119,7 @@ function rowToCells(r: RenewalRow): Record<string, unknown> {
     renewedAt: wallClockInTz(r.renewedAt, r.branchTimezone),
     reasonLabel: r.reasonLabel ?? "",
     reasonNote: r.reasonNote ?? "",
+    expectedReturnDate: dateOnly(r.expectedReturnDate),
     lastNote: r.lastNote?.content ?? "",
     lastNoteAt: wallClockInTz(r.lastNote?.createdAt ?? null, r.branchTimezone),
     lastNoteAuthor: r.lastNote?.authorName ?? "",
@@ -163,6 +164,7 @@ function addRowsSheet(workbook: Workbook, rows: RenewalRow[]): void {
     },
     { header: "Motivo", key: "reasonLabel", width: 24 },
     { header: "Detalle del motivo", key: "reasonNote", width: 36 },
+    { header: "Vuelve el", key: "expectedReturnDate", width: 14 },
     { header: "Observación", key: "lastNote", width: 50 },
     {
       header: "Fecha de la observación",

@@ -6,7 +6,8 @@
  * SECOND consumer of the Plan 01 expiry-cohort engine (`expiry-cohort.ts`),
  * composing the SAME injection-safe predicates as `ChurnService` (Plan 02) so
  * renovación and churn sit on the EXACT SAME denominator (RENOV-01):
- *   - `expiryCohortConditions` (D-01/D-03): the cohort by `endDate ∈ [from, to)`,
+ *   - `expiryCohortConditions` (D-01/D-03): the cohort by EFFECTIVE end ∈ [from, to)
+ *     (fin real de la cobertura; el motor decide el sujeto — ver expiry-cohort.ts),
  *     paused excluded.
  *   - `lastExpiryPerPersonExpr` (D-04): one row per person, their last in-range expiry.
  *   - `maturedExpr` (D-08): only persons whose grace window has elapsed enter num+den.
@@ -58,7 +59,6 @@ import {
   subscriptionPlanFilter,
   RENOVATION_WINDOW_DEFAULT_DAYS,
 } from "./expiry-cohort";
-import { excludeEspecialSubs, excludeTrialSubs } from "./especial-exclusion";
 import type {
   AnalyticsFilters,
   RenewalAnalytics,
@@ -168,13 +168,8 @@ export class RenewalService {
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: el pase especial no cuenta en la renovación de membresía.
-          excludeEspecialSubs(ctx),
-          // Fase 194 D-03: una sub is_trial (invitación) no es membresía que
-          // vence ni que se renueva.
-          excludeTrialSubs(),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),
@@ -264,10 +259,8 @@ export class RenewalService {
         and(
           tenantWhere(schema.subscriptions, ctx),
           tenantWhere(schema.subscriptionPlans, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: excluir el pase especial de los breakdowns de renovación.
-          ne(schema.subscriptionPlans.planCategory, "especial"),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),

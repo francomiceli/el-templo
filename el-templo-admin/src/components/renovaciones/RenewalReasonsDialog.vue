@@ -58,6 +58,14 @@
                 @update:model-value="(v) => onLabelChange(reason, String(v ?? ''))"
               />
             </q-item-section>
+            <q-item-section side>
+              <q-checkbox
+                :model-value="reason.expectsReturn"
+                dense
+                label="Avisó que vuelve"
+                @update:model-value="(v) => onExpectsReturnChange(reason, Boolean(v))"
+              />
+            </q-item-section>
             <q-item-section side style="width: 84px">
               <q-input
                 :model-value="reason.sortOrder"
@@ -124,7 +132,9 @@ async function onShow() {
   try {
     reasons.value = await renewalsApi.listReasons(true);
   } catch (err: unknown) {
-    log.error('Error cargando motivos', { error: err instanceof Error ? err.message : String(err) });
+    log.error('Error cargando motivos', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     $q.notify({ type: 'negative', message: 'No se pudieron cargar los motivos' });
   } finally {
     loading.value = false;
@@ -165,7 +175,10 @@ async function onLabelChange(reason: RenewalReason, label: string) {
     log.error('Error renombrando motivo', {
       error: err instanceof Error ? err.message : String(err),
     });
-    $q.notify({ type: 'negative', message: renewalsApi.error.value ?? 'No se pudo renombrar el motivo' });
+    $q.notify({
+      type: 'negative',
+      message: renewalsApi.error.value ?? 'No se pudo renombrar el motivo',
+    });
   }
 }
 
@@ -179,6 +192,18 @@ async function onSortOrderChange(reason: RenewalReason, sortOrder: number) {
       error: err instanceof Error ? err.message : String(err),
     });
     $q.notify({ type: 'negative', message: 'No se pudo reordenar el motivo' });
+  }
+}
+
+async function onExpectsReturnChange(reason: RenewalReason, expectsReturn: boolean) {
+  try {
+    const updated = await renewalsApi.updateReason(reason.id, { expectsReturn });
+    replaceReason(updated);
+  } catch (err: unknown) {
+    log.error('Error cambiando si el motivo espera vuelta', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    $q.notify({ type: 'negative', message: 'No se pudo actualizar el motivo' });
   }
 }
 

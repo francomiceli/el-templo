@@ -57,6 +57,8 @@ import {
   lastExpiryPerPersonExpr,
   retainedExpr,
   maturedExpr,
+  coverageRowSql,
+  effectiveEndExpr,
   subscriptionPlanFilter,
   RENOVATION_WINDOW_DEFAULT_DAYS,
 } from "./expiry-cohort";
@@ -211,9 +213,13 @@ export class LtvService {
    * The survival cohort (LTV-02/03, D-122-02/04). One row per person from the SAME
    * expiry-cohort scan churn uses (D-04), enriched with the person's FIRST start and
    * LAST expiry (for the duration span) plus the breakdown columns. Scope on
-   * `subscriptions.branchId` (subscription-based metric, matching churn). The first
-   * start / last end are correlated subqueries over the SAME-branch, non-paused rows
-   * so the life span stays inside the active scope (consistent with the cohort engine).
+   * `subscriptions.branchId` (subscription-based metric, matching churn).
+   *
+   * Rediseño 2026-12-14 (cobertura real, ver expiry-cohort.ts): la vida va del
+   * PRIMER inicio de cualquier fila de cobertura de la persona en el gimnasio
+   * (cualquier sede: cambiar de sede no reinicia la vida, igual que no es baja)
+   * al fin EFECTIVO de la última (el día de la cancelación, no el vencimiento
+   * original). Las cargas anuladas no inician vidas.
    */
   private async cohortLives(
     ctx: TenantContext,
@@ -230,13 +236,13 @@ export class LtvService {
       .select({
         userId: schema.subscriptions.userId,
         currency: schema.subscriptions.currency,
-        // Fase 174.1-03 (D-02): `s_life` es `subscriptions` (self-join,
-        // boundary) — filtro explícito por `tenant_id`, y el `NOT IN` sobre
-        // `subscription_plans` (otra tabla del boundary) también.
+        // `s_prev` es `subscriptions` (self-join, boundary) — filtro
+        // explícito por `tenant_id`; `coverageRowSql` filtra los planes
+        // (especial, is_trial, clase única) también por `tenant_id`.
         firstStart: sql<
           string | null
-        >`(SELECT MIN(s_life.start_date) FROM subscriptions s_life WHERE s_life.user_id = ${schema.subscriptions.userId} AND s_life.tenant_id = ${ctx.tenantId} AND s_life.branch_id = ${schema.subscriptions.branchId} AND s_life.subscription_status <> 'paused' AND s_life.plan_id NOT IN (SELECT id FROM subscription_plans WHERE plan_category = 'especial' AND tenant_id = ${ctx.tenantId}))`,
-        lastEnd: schema.subscriptions.endDate,
+        >`(SELECT DATE_FORMAT(MIN(s_prev.start_date), '%Y-%m-%d') FROM subscriptions s_prev WHERE s_prev.user_id = subscriptions.user_id AND s_prev.tenant_id = ${ctx.tenantId} AND ${coverageRowSql(ctx, "s_prev")})`,
+        lastEnd: sql<string>`DATE_FORMAT(${effectiveEndExpr()}, '%Y-%m-%d')`,
         today: sql<string>`DATE_FORMAT(CURDATE(), '%Y-%m-%d')`,
         matured: maturedExpr(window),
         retained: retainedExpr(ctx, window),
@@ -258,11 +264,8 @@ export class LtvService {
         and(
           tenantWhere(schema.subscriptions, ctx),
           tenantWhere(schema.subscriptionPlans, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: el pase especial no cuenta en el LTV de membresía (la plata
-          // igual cuenta en caja/cobros/advanced-finance, que no se tocan).
-          ne(schema.subscriptionPlans.planCategory, "especial"),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),

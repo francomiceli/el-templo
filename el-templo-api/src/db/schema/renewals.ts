@@ -24,6 +24,7 @@ import {
   boolean,
   timestamp,
   tinyint,
+  date,
   mysqlEnum,
   uniqueIndex,
   index,
@@ -57,6 +58,9 @@ export const renewalReasons = mysqlTable(
     label: varchar("label", { length: 80 }).notNull(),
     sortOrder: int("sort_order").default(0).notNull(),
     isActive: boolean("is_active").default(true).notNull(),
+    // El motivo implica que la persona avisó que vuelve (mig 0389): habilita la
+    // fecha de vuelta opcional en el seguimiento.
+    expectsReturn: boolean("expects_return").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
   },
@@ -92,6 +96,8 @@ export const renewalFollowups = mysqlTable(
     manualStatus: renewalManualStatusEnum.default("en_proceso").notNull(),
     reasonId: int("reason_id").references(() => renewalReasons.id),
     reasonNote: varchar("reason_note", { length: 500 }),
+    // Cuándo dijo que vuelve (mig 0389). Solo con un motivo expects_return.
+    expectedReturnDate: date("expected_return_date", { mode: "string" }),
     updatedBy: int("updated_by").references(() => users.id),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
@@ -101,10 +107,7 @@ export const renewalFollowups = mysqlTable(
       table.tenantId,
       table.subscriptionId,
     ),
-    index("idx_renewal_followups_tenant_user").on(
-      table.tenantId,
-      table.userId,
-    ),
+    index("idx_renewal_followups_tenant_user").on(table.tenantId, table.userId),
   ],
 );
 
