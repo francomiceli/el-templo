@@ -47,6 +47,8 @@ import {
   expiringReportSchema,
   expiredMembersSchema,
   inactiveReportSchema,
+  inactivePendingCountSchema,
+  inactiveFollowupPatchSchema,
   outstandingBalancesSchema,
   outstandingBalancesExportSchema,
   trialConversionReportSchema,
@@ -66,6 +68,12 @@ import {
 import { CAJA_ROLES, ADMIN_ROLES } from "../shared/permissions";
 import { attachCountryScope } from "../shared/country-scope";
 import { assertTenant } from "../shared/tenant";
+import { ForbiddenError } from "../shared/errors";
+import {
+  countUncontactedAbsent,
+  updateAbsenceFollowup,
+  type AbsenceScope,
+} from "./absences";
 import {
   enforceBranchScope,
   enforcedBranchIds,
@@ -77,6 +85,27 @@ import {
 } from "./trial-followup-service";
 import type { TrialFollowupUpdateInput } from "./types";
 import type { TrialSessionStatus } from "./trial-cadence";
+
+/**
+ * Alcance de los ausentes (lista, pelotita y contador): `admin_sede` ve solo
+ * SUS sedes, gestión/admin las de su país y el owner todo el gimnasio. Sale
+ * del scope server-side: el `branchId` del query solo estrecha dentro de él.
+ * Un admin/gestión sin país cargado es dato corrupto: falla cerrado (403).
+ */
+function absenceScopeOf(
+  request: FastifyRequest,
+  branchId?: number,
+): AbsenceScope {
+  const branchIds = enforcedBranchIds(request.scope);
+  if (branchIds !== null) return { branchIds, branchId };
+  if (request.scope.isOwner) {
+    return { branchId, country: request.scope.country ?? undefined };
+  }
+  if (request.scope.country === null) {
+    throw new ForbiddenError("Tu usuario no tiene un país asignado");
+  }
+  return { branchId, country: request.scope.country };
+}
 
 export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
   const reportsService = new ReportsService(fastify.db, fastify.log);
@@ -293,14 +322,63 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const filters: InactiveReportFilters = {
-          branchId: request.query.branchId,
-          country: request.scope.country ?? undefined,
+          ...absenceScopeOf(request, request.query.branchId),
           daysThreshold: request.query.daysThreshold,
         };
         const ctx = assertTenant(request.scope, "reports.inactive");
         return await reportsService.getInactiveMembers(ctx, filters);
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "get inactive report");
+      }
+    },
+  );
+
+  // GET /inactive/pending-count — pelotita de Reportes: ausentes (umbral por
+  // defecto, ver absences.ts) a los que todavía no se les mandó ningún mensaje
+  // en este episodio. Mismo alcance que la lista.
+  fastify.get(
+    "/inactive/pending-count",
+    { schema: inactivePendingCountSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "reports.inactive.pending");
+        return await countUncontactedAbsent(
+          fastify.db,
+          ctx,
+          absenceScopeOf(request),
+        );
+      } catch (err: unknown) {
+        handleServiceError(
+          err,
+          reply,
+          request.log,
+          "count uncontacted absent members",
+        );
+      }
+    },
+  );
+
+  // PATCH /inactive/:userId/followup — contador de mensajes (0-4) del episodio
+  // de ausencia actual del socio. 404 fuera de alcance o sin membresía
+  // presencial vigente, 409 si volvió a venir desde que se cargó la lista.
+  fastify.patch<{
+    Params: { userId: number };
+    Body: { absentSince: string; messageCount: number };
+  }>(
+    "/inactive/:userId/followup",
+    { schema: inactiveFollowupPatchSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "reports.inactive.followup");
+        return await updateAbsenceFollowup(fastify.db, ctx, {
+          userId: request.params.userId,
+          absentSince: request.body.absentSince,
+          messageCount: request.body.messageCount,
+          actorId: request.user.userId,
+          scope: absenceScopeOf(request),
+        });
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "update absence followup");
       }
     },
   );
@@ -851,8 +929,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const filters: InactiveReportFilters = {
-          branchId: request.query.branchId,
-          country: request.scope.country ?? undefined,
+          ...absenceScopeOf(request, request.query.branchId),
           daysThreshold: request.query.daysThreshold,
         };
         const ctx = assertTenant(request.scope, "reports.export-inactive");
@@ -869,6 +946,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
           { header: "Ultima asistencia", key: "lastCheckIn", width: 22 },
           { header: "Dias sin ir", key: "daysSinceCheckIn", width: 15 },
           { header: "Telefono", key: "phone", width: 18 },
+          { header: "Mensajes enviados", key: "messageCount", width: 18 },
         ];
 
         styleHeaderRow(sheet);
@@ -877,9 +955,10 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
           sheet.addRow({
             memberName: row.memberName,
             planName: row.planName,
-            lastCheckIn: row.lastCheckIn ?? "Sin registro",
+            lastCheckIn: row.lastCheckIn?.slice(0, 10) ?? "Sin registro",
             daysSinceCheckIn: row.daysSinceCheckIn,
             phone: row.phone ?? "",
+            messageCount: row.messageCount,
           });
         }
 

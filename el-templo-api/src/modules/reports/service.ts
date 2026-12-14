@@ -27,12 +27,12 @@ import { firmMoneySqlFor } from "../finance/firm-money";
 import { upsertDebtManagement } from "../finance/debt-management-upsert";
 import { buildMemberNameSearchCondition } from "../shared/member-search";
 import { activeMemberExists } from "../shared/active-member";
-import { notTrialPlanSql } from "../shared/membership";
 import { WELLHUB_ATTENDANCE_SOURCES } from "../shared/wellhub-sources";
 import { ForbiddenError, NotFoundError } from "../shared/errors";
 import { assertBranchInEnforcedScope } from "../shared/branch-access";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { runReassignMultibranch } from "../../jobs/reassign-multibranch";
+import { DEFAULT_ABSENCE_DAYS, listAbsentMembers } from "./absences";
 // Atribución de profe por roster: misma regla que usan las puntuaciones.
 import {
   RosterAttributionIndex,
@@ -1042,85 +1042,25 @@ export class ReportsService {
 
   // ─── Inactive Members ────────────────────────────────────────────────────
 
-  // Fase 173 (ADO-02, D-02 acotado): `ctx` PRIMERO — deuda documentada por la
-  // 173-05 (`users`/`subscriptions` sin filtro en este método) que este plan
-  // cierra con cirugía mínima: único call site en routes.ts, sin tocar el
-  // resto del archivo (ver docblock previo del 173-05-SUMMARY).
+  /**
+   * Ausentes del tab Inactivos: la definición (presencial `active` vigente,
+   * umbral, 1 clase por semana, episodio y seguimiento) vive en
+   * `absences.ts`, compartida con la pelotita y la escritura del contador.
+   */
   async getInactiveMembers(
     ctx: TenantContext,
     filters: InactiveReportFilters,
   ): Promise<InactiveReportRow[]> {
-    const daysThreshold = filters.daysThreshold ?? 14;
-
-    const branchCondition =
-      filters.branchId !== undefined
-        ? sql`AND s.branch_id = ${filters.branchId}`
-        : sql``;
-
-    const countryCondition =
-      filters.country !== undefined
-        ? sql`AND b.country = ${filters.country}`
-        : sql``;
-
-    const rows = await this.db.execute(sql`
-      SELECT
-        s.user_id AS userId,
-        CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) AS memberName,
-        sp.name AS planName,
-        MAX(a.checked_in_at) AS lastCheckIn,
-        u.phone,
-        s.start_date AS startDate
-      FROM subscriptions s
-      INNER JOIN users u ON u.id = s.user_id AND u.tenant_id = ${ctx.tenantId}
-      INNER JOIN branches b ON b.id = s.branch_id
-      INNER JOIN subscription_plans sp ON sp.id = s.plan_id
-      LEFT JOIN attendance a ON a.member_id = s.user_id
-      WHERE s.subscription_status IN ('active', 'paused')
-        AND s.tenant_id = ${ctx.tenantId}
-        AND ${notTrialPlanSql("s")}
-        ${branchCondition}
-        ${countryCondition}
-      GROUP BY s.user_id, u.first_name, u.last_name, sp.name, u.phone, s.start_date
-      HAVING lastCheckIn IS NULL
-        OR DATEDIFF(CURDATE(), lastCheckIn) >= ${daysThreshold}
-      ORDER BY
-        CASE WHEN lastCheckIn IS NULL
-          THEN DATEDIFF(CURDATE(), s.start_date)
-          ELSE DATEDIFF(CURDATE(), lastCheckIn)
-        END DESC
-    `);
-
-    const resultRows = (rows as unknown as [Array<Record<string, unknown>>])[0];
-
-    return (resultRows ?? []).map((r: Record<string, unknown>) => {
-      const lastCheckIn = r.lastCheckIn ? String(r.lastCheckIn) : null;
-      const startDate = String(r.startDate);
-
-      // Calculate daysSinceCheckIn
-      let daysSinceCheckIn: number;
-      if (lastCheckIn) {
-        const checkInDate = new Date(lastCheckIn);
-        const now = new Date();
-        daysSinceCheckIn = Math.floor(
-          (now.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24),
-        );
-      } else {
-        const start = new Date(startDate);
-        const now = new Date();
-        daysSinceCheckIn = Math.floor(
-          (now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24),
-        );
-      }
-
-      return {
-        userId: Number(r.userId),
-        memberName: String(r.memberName).trim(),
-        planName: String(r.planName),
-        lastCheckIn,
-        daysSinceCheckIn,
-        phone: r.phone ? String(r.phone) : null,
-      };
-    });
+    return listAbsentMembers(
+      this.db,
+      ctx,
+      {
+        branchId: filters.branchId,
+        branchIds: filters.branchIds,
+        country: filters.country,
+      },
+      filters.daysThreshold ?? DEFAULT_ABSENCE_DAYS,
+    );
   }
 
   // ─── Outstanding Balances / Deudas (CAJA-03 — Phase 109-02) ──────────────

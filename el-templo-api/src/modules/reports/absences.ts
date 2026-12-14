@@ -1,0 +1,339 @@
+/**
+ * Ausentes del tab Inactivos de Reportes (pedido de Franco, 2026-12-14).
+ *
+ * Quién es "ausente":
+ *   - tiene una membresía PRESENCIAL `active` que rige hoy (empezó y no venció),
+ *     que no es de prueba (`is_trial`). Pausadas, online, especial y paquetes
+ *     quedan afuera;
+ *   - y falta hace al menos `daysThreshold` días (default 7). A quien tiene
+ *     solo planes de 1 clase por semana se le da el doble de días (7 → 14):
+ *     una semana sin venir es normal para él.
+ *
+ * Desde cuándo falta (`absentSince`): el día de su última asistencia en
+ * cualquier sede del gimnasio (QR, manual o Wellhub: todas son visitas
+ * reales), o el inicio de su membresía vigente más vieja si nunca vino.
+ *
+ * Seguimiento: `absence_followups` (mig 0390) guarda el contador 0-4 por
+ * EPISODIO (socio + `absentSince`). Cuando el socio vuelve, su `absentSince`
+ * cambia y el contador viejo deja de aplicar solo.
+ *
+ * Toda la lectura sale de `absentEpisodesSql` para que la lista, la pelotita
+ * y la escritura usen exactamente la misma definición.
+ */
+import { and, eq, sql, type SQL } from "drizzle-orm";
+import type { MySql2Database } from "drizzle-orm/mysql2";
+import * as schema from "../../db/schema";
+import { ConflictError, NotFoundError } from "../shared/errors";
+import {
+  tenantValues,
+  tenantWhere,
+  type TenantContext,
+} from "../shared/tenant";
+import { auditLog } from "../shared/audit-log";
+import type { TxHandle } from "../finance/balance-service";
+import type { CountryCode } from "../shared/country-scope";
+import type { InactiveReportRow } from "./types";
+
+type DbInstance = MySql2Database<typeof schema>;
+
+/** Días sin venir a partir de los cuales alguien es "ausente" (tab y pelotita). */
+export const DEFAULT_ABSENCE_DAYS = 7;
+
+/** Tope del contador de mensajes (mismo que Renovaciones e Invitaciones). */
+export const MAX_ABSENCE_MESSAGES = 4;
+
+/**
+ * Recorte por sede/país. `branchIds` (alcance forzado de `admin_sede`) y
+ * `branchId` (filtro de la pantalla) se combinan: la sede tiene que cumplir
+ * los dos. Un `branchIds` vacío no ve a nadie (falla cerrado).
+ */
+export interface AbsenceScope {
+  branchId?: number;
+  branchIds?: readonly number[];
+  country?: CountryCode;
+}
+
+interface EpisodeQueryOptions {
+  scope: AbsenceScope;
+  /** `undefined` = sin umbral (la escritura busca el episodio de un socio puntual). */
+  daysThreshold?: number;
+  userId?: number;
+}
+
+/** Fila cruda que devuelve `absentEpisodesSql`. */
+interface EpisodeRow {
+  userId: number;
+  memberName: string;
+  planName: string;
+  phone: string | null;
+  lastCheckIn: Date | string | null;
+  absentSince: string;
+  daysAbsent: number;
+  onePerWeek: number;
+  messageCount: number;
+  lastMessageAt: Date | string | null;
+}
+
+function scopeConditions(scope: AbsenceScope): SQL {
+  const parts: SQL[] = [];
+  if (scope.branchIds !== undefined) {
+    parts.push(
+      scope.branchIds.length === 0
+        ? sql`AND 1 = 0`
+        : sql`AND s.branch_id IN (${sql.join(
+            scope.branchIds.map((id) => sql`${id}`),
+            sql`, `,
+          )})`,
+    );
+  }
+  if (scope.branchId !== undefined) {
+    parts.push(sql`AND s.branch_id = ${scope.branchId}`);
+  }
+  if (scope.country !== undefined) {
+    parts.push(sql`AND b.country = ${scope.country}`);
+  }
+  return sql.join(parts, sql` `);
+}
+
+/**
+ * Una fila por socio con membresía presencial vigente, con su episodio de
+ * ausencia y el seguimiento de ESE episodio. Ordenado de quien más falta a
+ * quien menos.
+ */
+function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
+  const userCondition =
+    opts.userId !== undefined ? sql`AND s.user_id = ${opts.userId}` : sql``;
+  // 1 clase por semana = TODAS sus membresías vigentes son de 1 por semana
+  // (un plan sin tope semanal cuenta como "más de 1").
+  const thresholdCondition =
+    opts.daysThreshold !== undefined
+      ? sql`WHERE e.daysAbsent >= CASE WHEN e.onePerWeek = 1
+            THEN ${opts.daysThreshold * 2} ELSE ${opts.daysThreshold} END`
+      : sql``;
+
+  return sql`
+    SELECT
+      e.userId, e.memberName, e.planName, e.phone, e.lastCheckIn,
+      DATE_FORMAT(e.absentSince, '%Y-%m-%d') AS absentSince,
+      e.daysAbsent, e.onePerWeek,
+      COALESCE(af.message_count, 0) AS messageCount,
+      af.last_message_at AS lastMessageAt
+    FROM (
+      SELECT
+        m.userId,
+        CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) AS memberName,
+        m.planName,
+        u.phone,
+        m.lastCheckIn,
+        COALESCE(DATE(m.lastCheckIn), m.startDate) AS absentSince,
+        DATEDIFF(CURDATE(), COALESCE(DATE(m.lastCheckIn), m.startDate)) AS daysAbsent,
+        m.onePerWeek
+      FROM (
+        SELECT
+          s.user_id AS userId,
+          MIN(sp.name) AS planName,
+          MIN(s.start_date) AS startDate,
+          MAX(COALESCE(sp.classes_per_week, 99)) = 1 AS onePerWeek,
+          (
+            SELECT MAX(a.checked_in_at)
+            FROM attendance a
+            WHERE a.member_id = s.user_id AND a.tenant_id = ${ctx.tenantId}
+          ) AS lastCheckIn
+        FROM subscriptions s
+        INNER JOIN subscription_plans sp
+          ON sp.id = s.plan_id AND sp.tenant_id = ${ctx.tenantId}
+        INNER JOIN branches b
+          ON b.id = s.branch_id AND b.tenant_id = ${ctx.tenantId}
+        WHERE s.tenant_id = ${ctx.tenantId}
+          AND s.subscription_status = 'active'
+          AND s.start_date <= CURDATE()
+          AND (s.end_date IS NULL OR s.end_date >= CURDATE())
+          AND sp.plan_category = 'presencial'
+          AND sp.is_trial = 0
+          ${scopeConditions(opts.scope)}
+          ${userCondition}
+        GROUP BY s.user_id
+      ) m
+      INNER JOIN users u ON u.id = m.userId AND u.tenant_id = ${ctx.tenantId}
+    ) e
+    LEFT JOIN absence_followups af
+      ON af.tenant_id = ${ctx.tenantId}
+      AND af.user_id = e.userId
+      AND af.absent_since = e.absentSince
+    ${thresholdCondition}
+    ORDER BY e.daysAbsent DESC, e.userId ASC
+  `;
+}
+
+async function fetchEpisodes(
+  db: DbInstance,
+  ctx: TenantContext,
+  opts: EpisodeQueryOptions,
+): Promise<EpisodeRow[]> {
+  const result = await db.execute(absentEpisodesSql(ctx, opts));
+  const rows = (result as unknown as [Array<Record<string, unknown>>])[0];
+  return (rows ?? []).map((r) => ({
+    userId: Number(r.userId),
+    memberName: String(r.memberName ?? ""),
+    planName: String(r.planName ?? ""),
+    phone: r.phone ? String(r.phone) : null,
+    lastCheckIn: (r.lastCheckIn as Date | string | null) ?? null,
+    absentSince: String(r.absentSince),
+    daysAbsent: Number(r.daysAbsent),
+    onePerWeek: Number(r.onePerWeek),
+    messageCount: Number(r.messageCount),
+    lastMessageAt: (r.lastMessageAt as Date | string | null) ?? null,
+  }));
+}
+
+function toIso(value: Date | string | null): string | null {
+  if (value === null) return null;
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+/** Lista del tab Inactivos (y su Excel). */
+export async function listAbsentMembers(
+  db: DbInstance,
+  ctx: TenantContext,
+  scope: AbsenceScope,
+  daysThreshold: number = DEFAULT_ABSENCE_DAYS,
+): Promise<InactiveReportRow[]> {
+  const rows = await fetchEpisodes(db, ctx, { scope, daysThreshold });
+  return rows.map((r) => ({
+    userId: r.userId,
+    memberName: r.memberName.trim(),
+    planName: r.planName,
+    lastCheckIn: toIso(r.lastCheckIn),
+    daysSinceCheckIn: r.daysAbsent,
+    phone: r.phone,
+    absentSince: r.absentSince,
+    onePerWeek: r.onePerWeek === 1,
+    messageCount: r.messageCount,
+    lastMessageAt: toIso(r.lastMessageAt),
+  }));
+}
+
+/**
+ * Pelotita: ausentes con el umbral por defecto a los que todavía no se les
+ * mandó ningún mensaje en este episodio.
+ */
+export async function countUncontactedAbsent(
+  db: DbInstance,
+  ctx: TenantContext,
+  scope: AbsenceScope,
+): Promise<{ uncontacted: number }> {
+  const rows = await fetchEpisodes(db, ctx, {
+    scope,
+    daysThreshold: DEFAULT_ABSENCE_DAYS,
+  });
+  return { uncontacted: rows.filter((r) => r.messageCount === 0).length };
+}
+
+export interface AbsenceFollowupView {
+  userId: number;
+  absentSince: string;
+  messageCount: number;
+  lastMessageAt: string | null;
+}
+
+/**
+ * Guarda el contador de mensajes del episodio ACTUAL del socio.
+ *
+ * `absentSince` es el episodio que tenía la pantalla: si el socio volvió a
+ * venir desde entonces (su episodio cambió), devuelve 409 en vez de anotar
+ * mensajes sobre una ausencia que ya terminó. Un socio fuera del alcance del
+ * actor, o sin membresía presencial vigente, da 404 (nunca 403).
+ */
+export async function updateAbsenceFollowup(
+  db: DbInstance,
+  ctx: TenantContext,
+  params: {
+    userId: number;
+    absentSince: string;
+    messageCount: number;
+    actorId: number;
+    scope: AbsenceScope;
+  },
+): Promise<AbsenceFollowupView> {
+  const { userId, absentSince, messageCount, actorId } = params;
+
+  const [episode] = await fetchEpisodes(db, ctx, {
+    scope: params.scope,
+    userId,
+  });
+  if (!episode) {
+    throw new NotFoundError("Socio no encontrado");
+  }
+  if (episode.absentSince !== absentSince) {
+    throw new ConflictError(
+      "El socio volvió a venir: actualizá la lista antes de anotar mensajes",
+    );
+  }
+
+  return db.transaction(async (tx: TxHandle) => {
+    const [before] = await tx
+      .select()
+      .from(schema.absenceFollowups)
+      .where(
+        and(
+          tenantWhere(schema.absenceFollowups, ctx),
+          eq(schema.absenceFollowups.userId, userId),
+          eq(schema.absenceFollowups.absentSince, absentSince),
+        ),
+      )
+      .limit(1);
+    const messageChanged = messageCount !== (before?.messageCount ?? 0);
+    const lastMessageAt = messageChanged
+      ? new Date()
+      : (before?.lastMessageAt ?? null);
+
+    await tx
+      .insert(schema.absenceFollowups)
+      .values(
+        tenantValues(ctx, {
+          userId,
+          absentSince,
+          messageCount,
+          lastMessageAt,
+          updatedBy: actorId,
+        }),
+      )
+      .onDuplicateKeyUpdate({
+        set: {
+          messageCount,
+          ...(messageChanged ? { lastMessageAt } : {}),
+          updatedBy: actorId,
+        },
+      });
+
+    const [after] = await tx
+      .select()
+      .from(schema.absenceFollowups)
+      .where(
+        and(
+          tenantWhere(schema.absenceFollowups, ctx),
+          eq(schema.absenceFollowups.userId, userId),
+          eq(schema.absenceFollowups.absentSince, absentSince),
+        ),
+      )
+      .limit(1);
+    if (!after) {
+      throw new Error("No se pudo leer el seguimiento recién guardado");
+    }
+
+    await auditLog.write(ctx, tx, {
+      actorId,
+      action: "absence_followup_updated",
+      targetKind: "absence_followup",
+      targetId: after.id,
+      payload: { before: before ?? null, after },
+    });
+
+    return {
+      userId,
+      absentSince,
+      messageCount: after.messageCount,
+      lastMessageAt: toIso(after.lastMessageAt),
+    };
+  });
+}

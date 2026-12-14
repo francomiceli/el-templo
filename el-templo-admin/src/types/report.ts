@@ -54,6 +54,20 @@ export interface InactiveReportRow {
   lastCheckIn: string | null;
   daysSinceCheckIn: number;
   phone: string | null;
+  /** Inicio de esta ausencia (YYYY-MM-DD): el contador de mensajes es de ESTA ausencia. */
+  absentSince: string;
+  /** Solo tiene planes de 1 clase por semana: aparece con el doble de días. */
+  onePerWeek: boolean;
+  /** Mensajes mandados en esta ausencia (0-4). */
+  messageCount: number;
+  lastMessageAt: string | null;
+}
+
+export interface InactiveFollowupResult {
+  userId: number;
+  absentSince: string;
+  messageCount: number;
+  lastMessageAt: string | null;
 }
 
 // -- Paginated Result --------------------------------------------------------

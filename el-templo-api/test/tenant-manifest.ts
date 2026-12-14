@@ -885,6 +885,12 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "GET /api/admin/reports/expiring/export": { categoria: "tenant-scoped" },
   "GET /api/admin/reports/inactive": { categoria: "tenant-scoped" },
   "GET /api/admin/reports/inactive/export": { categoria: "tenant-scoped" },
+  "GET /api/admin/reports/inactive/pending-count": {
+    categoria: "tenant-scoped",
+  },
+  "PATCH /api/admin/reports/inactive/:userId/followup": {
+    categoria: "tenant-scoped",
+  },
   "GET /api/admin/reports/multibranch-reassignment-preview": {
     categoria: "tenant-scoped",
   },

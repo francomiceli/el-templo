@@ -388,7 +388,9 @@ describe("Fase 194 D-03 — is_trial da acceso, nunca membresía", () => {
 
   it("cobertura de MEMBRESÍA ignora la sub is_trial; la de ACCESO la cuenta (solo is_trial)", async () => {
     const trial = await createTrialPlan(ctx);
-    const member = await createMemberInPhysicalBranch(ctx, { status: "prueba" });
+    const member = await createMemberInPhysicalBranch(ctx, {
+      status: "prueba",
+    });
     const sub = await createActiveSub(ctx, {
       userId: member.id,
       planId: trial.id,
@@ -422,7 +424,9 @@ describe("Fase 194 D-03 — is_trial da acceso, nunca membresía", () => {
   it("con presencial + is_trial que vence después: MEMBRESÍA = fin de la presencial, ACCESO = el máximo", async () => {
     const trial = await createTrialPlan(ctx);
     const membership = await createMembershipPlan(ctx);
-    const member = await createMemberInPhysicalBranch(ctx, { status: "prueba" });
+    const member = await createMemberInPhysicalBranch(ctx, {
+      status: "prueba",
+    });
     const presencial = await createActiveSub(ctx, {
       userId: member.id,
       planId: membership.id,
@@ -538,9 +542,11 @@ describe("Fase 194 D-03 — is_trial da acceso, nunca membresía", () => {
     await createActiveSub(ctx, { userId: invitado.id, planId: trial.id });
     await createActiveSub(ctx, { userId: socio.id, planId: membership.id });
 
+    // Desde la mig 0390 quien nunca vino cuenta desde el inicio de su
+    // membresía (2 días acá): umbral de 1 día para que el socio entre.
     const rows = await new ReportsService(app.db, app.log).getInactiveMembers(
       ctx.tenant,
-      {},
+      { daysThreshold: 1 },
     );
     const ids = rows.map((r) => r.userId);
     expect(ids).toContain(socio.id);

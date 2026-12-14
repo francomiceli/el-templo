@@ -12,6 +12,7 @@ import type {
   ChargeReportRow,
   ExpiringReportRow,
   InactiveReportRow,
+  InactiveFollowupResult,
   PaginatedResult,
   AccessReportParams,
   ChargeReportParams,
@@ -427,6 +428,22 @@ export function useReportsApi() {
     }
   }
 
+  /**
+   * Contador de mensajes de la ausencia ACTUAL del socio. `absentSince` es la ausencia
+   * que mostraba la fila: si el socio volvió a venir, la API responde 409 (el llamador
+   * recarga la lista). Los errores se propagan con su status (axios).
+   */
+  async function updateInactiveFollowup(
+    userId: number,
+    input: { absentSince: string; messageCount: number }
+  ): Promise<InactiveFollowupResult> {
+    const { data } = await api.patch<InactiveFollowupResult>(
+      `/admin/reports/inactive/${userId}/followup`,
+      input
+    );
+    return data;
+  }
+
   async function exportInactiveMembers(params: InactiveReportParams = {}): Promise<Blob> {
     loading.value = true;
     error.value = null;
@@ -677,6 +694,7 @@ export function useReportsApi() {
     exportChargeHistory,
     exportExpiringMemberships,
     exportInactiveMembers,
+    updateInactiveFollowup,
     fetchTrialSessions,
     exportTrialSessions,
     fetchAppTrialsPendingCount,

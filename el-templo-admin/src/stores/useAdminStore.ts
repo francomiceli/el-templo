@@ -30,8 +30,13 @@ export const useAdminStore = defineStore('admin', () => {
   // sin ningún mensaje, tanto los que terminaron sus accesos como los que se activaron
   // por la app y no reservan (hay que contactarlos MIENTRAS tienen accesos).
   const invitationsBadgeCount = computed(
-    () => invitationsPending.value.uncontacted + invitationsPending.value.selfActivatedWithoutBooking
+    () =>
+      invitationsPending.value.uncontacted + invitationsPending.value.selfActivatedWithoutBooking
   );
+  // Ausentes del tab Inactivos (presencial activo que falta hace 7+ días) a los que
+  // todavía no se les mandó ningún mensaje en esta ausencia. Suma a la pelotita de
+  // Reportes. El API ya lo acota por rol/sede.
+  const inactivePendingCount = ref(0);
   // Pelotitas del grupo Landing: leads del sitio público todavía en estado
   // "new" (Academy, Labs, Franquicias). Un solo request para las tres.
   const landingInbox = ref<LandingInboxCounts>({ academy: 0, labs: 0, franchise: 0 });
@@ -81,6 +86,18 @@ export const useAdminStore = defineStore('admin', () => {
     } catch {
       // Silently fail - badge will show 0
       invitationsPending.value = emptyInvitationsPending();
+    }
+  }
+
+  async function fetchInactivePendingCount() {
+    try {
+      const { data } = await api.get<{ uncontacted: number }>(
+        '/admin/reports/inactive/pending-count'
+      );
+      inactivePendingCount.value = data.uncontacted;
+    } catch {
+      // Silently fail - badge will show 0
+      inactivePendingCount.value = 0;
     }
   }
 
@@ -161,6 +178,7 @@ export const useAdminStore = defineStore('admin', () => {
     appTrialsPendingCount,
     invitationsPending,
     invitationsBadgeCount,
+    inactivePendingCount,
     landingInbox,
     conquerRequestsCount,
     conquerCorrectionsCount,
@@ -169,6 +187,7 @@ export const useAdminStore = defineStore('admin', () => {
     fetchPendingCount,
     fetchAppTrialsPendingCount,
     fetchInvitationsPendingCount,
+    fetchInactivePendingCount,
     fetchLandingInbox,
     fetchConquerRequestsCount,
     fetchConquerCorrectionsCount,

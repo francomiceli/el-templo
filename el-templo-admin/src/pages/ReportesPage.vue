@@ -60,7 +60,17 @@
       <q-tab name="cobros" label="Cobros" icon="payments" />
       <q-tab name="vencimientos" label="Vencimientos" icon="event_busy" />
       <q-tab name="renovaciones" label="Renovaciones" icon="autorenew" />
-      <q-tab name="inactivos" label="Inactivos" icon="person_off" />
+      <!-- Pelotita: ausentes (presencial activo, 7+ días sin venir) a los que todavía no se
+           les mandó ningún mensaje en esta ausencia. También suma a Reportes en el menú. -->
+      <q-tab name="inactivos" label="Inactivos" icon="person_off">
+        <q-badge
+          v-if="adminStore.inactivePendingCount > 0"
+          color="negative"
+          floating
+          rounded
+          :label="adminStore.inactivePendingCount"
+        />
+      </q-tab>
       <q-tab name="deudas" label="Deudas" icon="request_quote" />
       <q-tab name="conversion" label="Conversión" icon="trending_up" />
       <!-- Badge de SP de app pendientes de contactar (misma pelotita que Reportes
@@ -528,7 +538,7 @@
             <q-input
               v-model.number="inactiveDaysThreshold"
               type="number"
-              label="Dias sin asistir"
+              label="Días sin venir"
               dense
               outlined
               :min="1"
@@ -536,6 +546,10 @@
               style="width: 180px"
               @update:model-value="fetchInactiveData"
             />
+          </div>
+          <div class="col-auto text-caption text-grey-7" style="max-width: 360px">
+            Solo membresías presenciales activas. A quien viene 1 vez por semana se le dan el doble
+            de días.
           </div>
 
           <q-space />
@@ -562,6 +576,23 @@
           :pagination="{ rowsPerPage: 0 }"
           hide-pagination
         >
+          <template #body-cell-planName="props">
+            <q-td :props="props">
+              {{ props.row.planName }}
+              <div v-if="props.row.onePerWeek" class="text-caption text-grey-7">
+                1 vez por semana
+              </div>
+            </q-td>
+          </template>
+          <template #body-cell-mensajes="props">
+            <q-td :props="props">
+              <MessageCounter
+                :count="props.row.messageCount"
+                :disabled="savingInactiveUserId === props.row.userId"
+                @set="(n) => onInactiveMessageSet(props.row, n)"
+              />
+            </q-td>
+          </template>
           <template #body-cell-acciones="props">
             <q-td :props="props">
               <q-btn
@@ -579,7 +610,7 @@
           </template>
           <template #no-data>
             <div class="full-width text-center q-pa-lg text-grey-6">
-              No hay miembros inactivos con los filtros seleccionados
+              No hay socios ausentes con los filtros seleccionados
             </div>
           </template>
         </q-table>
@@ -826,6 +857,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { isAxiosError } from 'axios';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
 import { useReportsApi } from 'src/composables/useReportsApi';
 import { useAnalyticsApi } from 'src/composables/useAnalyticsApi';
@@ -864,6 +896,7 @@ import AsistenciaTab from 'src/components/analytics/AsistenciaTab.vue';
 import PorDeudaTab from 'src/components/deudas/PorDeudaTab.vue';
 import RenovacionesTab from 'src/components/renovaciones/RenovacionesTab.vue';
 import InvitationsReport from 'src/components/reports/InvitationsReport.vue';
+import MessageCounter from 'src/components/seguimiento/MessageCounter.vue';
 import WellhubReport from 'src/components/reports/WellhubReport.vue';
 
 // -- Setup -------------------------------------------------------------------
@@ -1537,7 +1570,10 @@ async function onExportExpiring() {
 // INACTIVOS TAB
 // ============================================================================
 
-const inactiveDaysThreshold = ref(14);
+// Mismo default que la API y la pelotita (DEFAULT_ABSENCE_DAYS en reports/absences.ts).
+const inactiveDaysThreshold = ref(7);
+// Fila cuyo contador se está guardando (evita dos clics seguidos sobre la misma).
+const savingInactiveUserId = ref<number | null>(null);
 const inactiveRows = ref<InactiveReportRow[]>([]);
 const loadingInactive = ref(false);
 const exportingInactive = ref(false);
@@ -1552,7 +1588,7 @@ const inactiveColumns: QTableColumn[] = [
     align: 'left',
     format: (val: string | null) => (val ? formatDate(val) : 'Sin registros'),
   },
-  { name: 'daysSinceCheckIn', label: 'Dias sin ir', field: 'daysSinceCheckIn', align: 'center' },
+  { name: 'daysSinceCheckIn', label: 'Días sin venir', field: 'daysSinceCheckIn', align: 'center' },
   {
     name: 'phone',
     label: 'Telefono',
@@ -1560,6 +1596,7 @@ const inactiveColumns: QTableColumn[] = [
     align: 'left',
     format: (val: string | null) => val ?? '-',
   },
+  { name: 'mensajes', label: 'Mensajes', field: 'messageCount', align: 'center' },
   { name: 'acciones', label: 'Acciones', field: 'userId', align: 'center' },
 ];
 
@@ -1576,6 +1613,36 @@ async function fetchInactiveData() {
     log.error('Error fetching inactive report', { error: message });
   } finally {
     loadingInactive.value = false;
+  }
+}
+
+/**
+ * Contador de mensajes de la ausencia actual. Si el socio volvió a venir desde que se
+ * cargó la lista (409), se avisa y se recarga: ya no corresponde anotarle mensajes.
+ */
+async function onInactiveMessageSet(row: InactiveReportRow, messageCount: number) {
+  savingInactiveUserId.value = row.userId;
+  try {
+    const updated = await reportsApi.updateInactiveFollowup(row.userId, {
+      absentSince: row.absentSince,
+      messageCount,
+    });
+    row.messageCount = updated.messageCount;
+    row.lastMessageAt = updated.lastMessageAt;
+    void adminStore.fetchInactivePendingCount();
+  } catch (err: unknown) {
+    if (isAxiosError(err) && err.response?.status === 409) {
+      $q.notify({ type: 'info', message: 'Volvió a venir: se actualizó la lista' });
+      void fetchInactiveData();
+      void adminStore.fetchInactivePendingCount();
+      return;
+    }
+    log.error('Error guardando mensajes de ausente', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    $q.notify({ type: 'negative', message: 'No se pudo guardar' });
+  } finally {
+    savingInactiveUserId.value = null;
   }
 }
 
@@ -1810,6 +1877,7 @@ onMounted(async () => {
   // sin depender de que el layout ya la haya cargado.
   void adminStore.fetchAppTrialsPendingCount();
   if (invitationsTabVisible.value) void adminStore.fetchInvitationsPendingCount();
+  void adminStore.fetchInactivePendingCount();
   await fetchBranches();
   await fetchTabData();
 });

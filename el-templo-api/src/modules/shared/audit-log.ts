@@ -54,6 +54,8 @@ export type AuditAction =
   // sub de accesos de la invitación, con acción propia para distinguirlo de Renovaciones.
   // `audit_log.action` es varchar(50): sin migración.
   | "invitation_followup_updated"
+  // Ausentes del tab Inactivos (mig 0390): contador de mensajes por episodio.
+  | "absence_followup_updated"
   // Cadencia de mensajes en Sesiones de Prueba (brief Nacho, 2026-09-26):
   // cualquier cambio manual sobre un trial_followup (marcar/desmarcar
   // M1/M2/M3, Respondió, Perdida+motivo).
@@ -83,6 +85,7 @@ export type AuditTargetKind =
   | "transaction"
   | "member"
   | "renewal_followup"
+  | "absence_followup"
   | "trial_followup"
   | "booking"
   | "staff_shift"

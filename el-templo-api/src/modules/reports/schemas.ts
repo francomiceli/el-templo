@@ -312,11 +312,66 @@ export const inactiveReportSchema = {
           lastCheckIn: { type: ["string", "null"] },
           daysSinceCheckIn: { type: "integer" },
           phone: { type: ["string", "null"] },
+          absentSince: { type: "string" },
+          onePerWeek: { type: "boolean" },
+          messageCount: { type: "integer" },
+          lastMessageAt: { type: ["string", "null"] },
         },
       },
     },
     401: errorSchema,
     403: errorSchema,
+    500: errorSchema,
+  },
+} as const;
+
+// GET /inactive/pending-count — pelotita de ausentes sin contactar.
+export const inactivePendingCountSchema = {
+  response: {
+    200: {
+      type: "object",
+      required: ["uncontacted"],
+      properties: { uncontacted: { type: "integer" } },
+    },
+    401: errorSchema,
+    403: errorSchema,
+    500: errorSchema,
+  },
+} as const;
+
+// PATCH /inactive/:userId/followup — contador de mensajes del episodio actual.
+// `absentSince` es el episodio que mostraba la pantalla: si el socio volvió,
+// 409 en vez de anotar mensajes sobre una ausencia terminada.
+export const inactiveFollowupPatchSchema = {
+  params: {
+    type: "object",
+    required: ["userId"],
+    properties: { userId: { type: "integer", minimum: 1 } },
+  },
+  body: {
+    type: "object",
+    required: ["absentSince", "messageCount"],
+    additionalProperties: false,
+    properties: {
+      absentSince: { type: "string", format: "date" },
+      messageCount: { type: "integer", minimum: 0, maximum: 4 },
+    },
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        userId: { type: "integer" },
+        absentSince: { type: "string" },
+        messageCount: { type: "integer" },
+        lastMessageAt: { type: ["string", "null"] },
+      },
+    },
+    400: errorSchema,
+    401: errorSchema,
+    403: errorSchema,
+    404: errorSchema,
+    409: errorSchema,
     500: errorSchema,
   },
 } as const;

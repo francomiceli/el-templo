@@ -95,6 +95,7 @@ export * from "./tv";
 export * from "./communications";
 export * from "./staff-shifts";
 export * from "./renewals";
+export * from "./absence-followups";
 export * from "./trial-followups";
 export * from "./sponsors";
 export * from "./conquer";

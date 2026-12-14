@@ -67,6 +67,9 @@
  * alfabético para que el diff de un alta futura sea de una sola línea.
  */
 export const GYM_OWNED_TABLES = [
+  // Seguimiento de ausentes del tab Inactivos (mig 0390): nace con tenant_id
+  // y strict (módulo `absence-followups`).
+  "absence_followups",
   "academy_inquiries",
   "activities",
   // Gasto publicitario diario por campaña (fase 195, plan 08, migración 0273):
@@ -818,6 +821,9 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   // deuda previa que tolerar (mismo criterio que `communications`/
   // `staff-attendance`).
   renewals: ["renewal_followups", "renewal_reasons"],
+  // 2026-12-14 (mig 0390): seguimiento de ausentes del tab Inactivos. Nace
+  // strict, sin deuda previa.
+  "absence-followups": ["absence_followups"],
   // Fase 199: el módulo nace strict.
   sponsors: ["sponsor_views"],
   // 2026-09-07: el modulo nace strict, no hay deuda previa que tolerar

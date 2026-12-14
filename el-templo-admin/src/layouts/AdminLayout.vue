@@ -107,7 +107,11 @@ function badgeCount(item: NavItem): number {
     case 'app-trials':
       return adminStore.appTrialsPendingCount;
     case 'reportes':
-      return adminStore.appTrialsPendingCount + adminStore.invitationsBadgeCount;
+      return (
+        adminStore.appTrialsPendingCount +
+        adminStore.invitationsBadgeCount +
+        adminStore.inactivePendingCount
+      );
     case 'landing-academy':
       return adminStore.landingInbox.academy;
     case 'landing-labs':
@@ -178,6 +182,7 @@ onMounted(() => {
   if (canSeeReports.value) {
     adminStore.fetchAppTrialsPendingCount();
     adminStore.fetchInvitationsPendingCount();
+    adminStore.fetchInactivePendingCount();
   }
   if (canSeeLanding.value) {
     adminStore.fetchLandingInbox();
@@ -204,6 +209,7 @@ watch(
     if (canSeeReports.value) {
       adminStore.fetchAppTrialsPendingCount();
       adminStore.fetchInvitationsPendingCount();
+      adminStore.fetchInactivePendingCount();
     }
     if (canSeeLanding.value) {
       adminStore.fetchLandingInbox();

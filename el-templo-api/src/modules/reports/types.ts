@@ -63,8 +63,10 @@ export interface ExpiringReportFilters {
 
 export interface InactiveReportFilters {
   branchId?: number;
+  /** Alcance forzado de `admin_sede` (vacío = no ve a nadie). */
+  branchIds?: readonly number[];
   country?: "AR" | "ES";
-  daysThreshold?: number; // default 14
+  daysThreshold?: number; // default DEFAULT_ABSENCE_DAYS (7), ver absences.ts
 }
 
 // -- Response Row Types ------------------------------------------------------
@@ -122,6 +124,13 @@ export interface InactiveReportRow {
   lastCheckIn: string | null;
   daysSinceCheckIn: number;
   phone: string | null;
+  /** Inicio del episodio de ausencia (YYYY-MM-DD): clave del seguimiento. */
+  absentSince: string;
+  /** Solo tiene planes de 1 clase por semana (se le dio el doble de días). */
+  onePerWeek: boolean;
+  /** Mensajes mandados en ESTE episodio (0-4). */
+  messageCount: number;
+  lastMessageAt: string | null;
 }
 
 // -- Trial Conversion (Phase 102-07) ----------------------------------------
