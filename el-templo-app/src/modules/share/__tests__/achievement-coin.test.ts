@@ -8,7 +8,7 @@ import {
   COIN_SYMBOLS,
   coinDataUrl,
   coinMetalOf,
-  coinPolygon,
+  COIN_RADIUS,
   coinSvg,
   contramarkSvg,
   haloSvg,
@@ -17,7 +17,7 @@ import {
 import type { CoinMetal } from '../achievement-coin'
 
 // Fase 226, plan 09 (D-22, D-23, D-25): la moneda de las hazañas, una sola fuente en SVG. Dirección
-// A del sketch 059 (dracma acuñado), en bronce, plata y oro (Franco, 2026-12-14), sin texto
+// A del sketch 059 con borde redondo, en bronce, plata y oro (Franco, 2026-12-14), sin texto
 // adentro y con tamaño explícito (WebKit dibuja un SVG sin tamaño como 0 x 0 en el lienzo).
 
 // El oro viejo del sketch: las cuatro paradas del degradé, la base y la luz.
@@ -49,9 +49,23 @@ describe('coinSvg: forma del SVG', () => {
     expect(a).toContain('id="coin-tenure-bronce"')
   })
 
-  it('el borde irregular depende de la medallita', () => {
-    const polys = new Set(MEDAL_ORDER.map((_, i) => coinPolygon(i + 1)))
-    expect(polys.size).toBe(4)
+  it('el borde es un círculo, igual en todas las medallitas y metales (sin borde irregular)', () => {
+    const metales: CoinMetal[] = ['bronce', 'plata', 'oro', 'gris']
+    for (const key of MEDAL_ORDER) {
+      for (const metal of metales) {
+        const svg = coinSvg({ key, metal, size: 34 })
+        expect(svg).not.toContain('<polygon')
+        expect(svg).toContain(
+          `<circle cx="50" cy="50" r="${COIN_RADIUS}" fill="url(#coin-${key}-${metal})"/>`,
+        )
+      }
+    }
+  })
+
+  it('el borde y su sombra entran en la caja de 100 x 100', () => {
+    // La sombra va corrida 1.5 a la derecha y 2.5 abajo.
+    expect(50 + COIN_RADIUS + 2.5).toBeLessThanOrEqual(100)
+    expect(50 - COIN_RADIUS).toBeGreaterThanOrEqual(0)
   })
 
   it('con size inválido lanza', () => {
@@ -227,22 +241,6 @@ describe('símbolos (D-25)', () => {
     const d = COIN_SYMBOLS.podium('#000')
     const estrella = d.slice(d.lastIndexOf('d="') + 3, d.lastIndexOf('"'))
     expect(count(estrella, 'L')).toBe(9)
-  })
-})
-
-describe('coinPolygon', () => {
-  it('son 44 puntos dentro de 0..100 y siempre los mismos', () => {
-    const poly = coinPolygon(1)
-    const pares = poly.split(' ')
-    expect(pares).toHaveLength(44)
-    for (const par of pares) {
-      const [x, y] = par.split(',').map(Number)
-      expect(x).toBeGreaterThanOrEqual(0)
-      expect(x).toBeLessThanOrEqual(100)
-      expect(y).toBeGreaterThanOrEqual(0)
-      expect(y).toBeLessThanOrEqual(100)
-    }
-    expect(coinPolygon(1)).toBe(poly)
   })
 })
 

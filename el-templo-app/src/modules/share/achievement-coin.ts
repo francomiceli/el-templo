@@ -2,8 +2,9 @@
 // Templo, «Mis hazañas», el aviso y la pieza que se comparte usan este mismo SVG (si se dibujara una
 // vez para la pantalla y otra para el lienzo, se desalinearían).
 //
-// Dirección de arte A del sketch 059 («Monedas»), portada línea por línea: borde irregular de
-// dracma, gráfila de puntos, símbolo en relieve de tres capas. La que todavía no se ganó es un
+// Dirección de arte A del sketch 059 («Monedas»): gráfila de puntos y símbolo en relieve de tres
+// capas. El borde es un círculo (Franco, 2026-12-14): el borde irregular de dracma del sketch, a 34 px
+// en la barra, se veía serruchado y no antiguo. La que todavía no se ganó es un
 // cospel gris sin acuñar con el símbolo apenas insinuado. «La Histórica» lleva un reloj de arena
 // (D-25). Metales (Franco, 2026-12-14): bronce, plata y oro según el escalón. Antes eran bronce y
 // cobre, con el dorado reservado al Aura, pero en la barra las cuatro monedas se veían casi iguales.
@@ -21,7 +22,6 @@
 //
 // Archivo puro: sin DOM, sin lienzo, sin efectos.
 
-import { MEDAL_ORDER } from './achievement-types'
 import type { MedalKey } from './achievement-types'
 
 export type CoinMetal = 'bronce' | 'plata' | 'oro' | 'gris'
@@ -128,19 +128,8 @@ export const COIN_SYMBOLS: Record<MedalKey, (color: string) => string> = {
     `<g fill="${c}"><path d="M8 58 H33 V88 H8 Z M37 40 H63 V88 H37 Z M67 66 H92 V88 H67 Z"/><path d="${starPath(50, 22, 12, 5)}"/></g>`,
 }
 
-/** Borde irregular de dracma: 44 puntos, siempre los mismos para la misma semilla. */
-export function coinPolygon(seed: number): string {
-  const points: string[] = []
-  for (let i = 0; i < 44; i++) {
-    const angle = (i / 44) * Math.PI * 2
-    const noise = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453
-    const radius = 46.5 + (noise - Math.floor(noise) - 0.5) * 4.2 + Math.sin(angle * 3 + seed) * 1.4
-    points.push(
-      `${(50 + radius * Math.cos(angle)).toFixed(1)},${(50 + radius * Math.sin(angle)).toFixed(1)}`,
-    )
-  }
-  return points.join(' ')
-}
+/** Radio del borde de la moneda, en la caja de 100 x 100. */
+export const COIN_RADIUS = 46.5
 
 const MIN_SIZE = 8
 const MAX_SIZE = 1080
@@ -158,7 +147,6 @@ export function coinSvg(input: { key: MedalKey; metal: CoinMetal; size: number }
   const colors = COIN_METALS[metal]
   const earned = metal !== 'gris'
   const id = `coin-${key}-${metal}`
-  const seed = MEDAL_ORDER.indexOf(key) + 1
   const symbol = COIN_SYMBOLS[key]
   const big = size >= 60
 
@@ -176,7 +164,6 @@ export function coinSvg(input: { key: MedalKey; metal: CoinMetal; size: number }
     ? `<g transform="${place}"><g transform="translate(2.6 3.2)" opacity=".85">${symbol(colors.lo)}</g><g transform="translate(-1.6 -1.6)">${symbol(colors.hi)}</g>${symbol(colors.base)}</g>`
     : `<g transform="${place}" opacity=".5"><g transform="translate(1.4 1.6)">${symbol('#7c766d')}</g>${symbol('#b2aba1')}</g><path d="M24 30 L40 24 M62 74 L78 64 M30 70 L36 76" stroke="#9c958b" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`
 
-  const poly = coinPolygon(seed)
   const inner = earned
     ? `<circle cx="50" cy="50" r="38" fill="none" stroke="${colors.lo}" stroke-width="1.2" opacity=".35"/>`
     : ''
@@ -184,8 +171,8 @@ export function coinSvg(input: { key: MedalKey; metal: CoinMetal; size: number }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">` +
     `<defs><radialGradient id="${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="${colors.g[0]}"/><stop offset=".45" stop-color="${colors.g[1]}"/><stop offset=".85" stop-color="${colors.g[2]}"/><stop offset="1" stop-color="${colors.g[3]}"/></radialGradient></defs>` +
-    `<polygon points="${poly}" fill="${colors.g[3]}" transform="translate(1.5 2.5)" opacity="${earned ? '.55' : '.25'}"/>` +
-    `<polygon points="${poly}" fill="url(#${id})"/>` +
+    `<circle cx="51.5" cy="52.5" r="${COIN_RADIUS}" fill="${colors.g[3]}" opacity="${earned ? '.55' : '.25'}"/>` +
+    `<circle cx="50" cy="50" r="${COIN_RADIUS}" fill="url(#${id})"/>` +
     `${inner}${beads}${relief}</svg>`
   )
 }
