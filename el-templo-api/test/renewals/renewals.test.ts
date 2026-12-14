@@ -1134,7 +1134,7 @@ describe("Renewals API (módulo de Renovaciones)", () => {
       // `renewal_reasons` es catálogo sembrado, no se limpia entre tests (ver
       // docblock de TABLES_TO_CLEAN) — reactiva "Otro" para no dejarlo
       // inactivo para el resto del archivo (rompería "GET /reasons trae los
-      // 6 motivos seed activos", más abajo en "Motivos de no renovación").
+      // 7 motivos seed activos", más abajo en "Motivos de no renovación").
       await app.db
         .update(schema.renewalReasons)
         .set({ isActive: true })
@@ -1319,6 +1319,139 @@ describe("Renewals API (módulo de Renovaciones)", () => {
       expect(row?.followupUpdatedAt).toBe(patched.followupUpdatedAt);
     });
 
+    describe("fecha de vuelta (expectedReturnDate)", () => {
+      async function reasonIdByLabel(label: string): Promise<number> {
+        const [reasonRow] = await app.db
+          .select({ id: schema.renewalReasons.id })
+          .from(schema.renewalReasons)
+          .where(
+            and(
+              tenantWhere(schema.renewalReasons, TEMPLO_CTX),
+              eq(schema.renewalReasons.label, label),
+            ),
+          )
+          .limit(1);
+        return reasonRow.id;
+      }
+
+      async function patch(
+        subId: number,
+        payload: Record<string, unknown>,
+      ): Promise<{ statusCode: number; body: string }> {
+        return app.inject({
+          method: "PATCH",
+          url: `${BASE}/${subId}`,
+          headers: { Authorization: `Bearer ${adminToken}` },
+          payload,
+        });
+      }
+
+      it("guarda la fecha con un motivo que espera vuelta y la devuelve en el PATCH y en el listado", async () => {
+        const subId = await makeExpiringRow();
+        const reasonId = await reasonIdByLabel("Vacaciones / vuelve");
+        const vuelve = dateOffsetStr(45);
+
+        const res = await patch(subId, {
+          manualStatus: "no_renovo",
+          reasonId,
+          expectedReturnDate: vuelve,
+        });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).expectedReturnDate).toBe(vuelve);
+
+        const list = await app.inject({
+          method: "GET",
+          url: `${BASE}?dateFrom=${todayStr()}&dateTo=${todayStr()}`,
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        expect(list.statusCode).toBe(200);
+        const rows: RenewalRow[] = JSON.parse(list.body).rows;
+        const row = rows.find((r) => r.subscriptionId === subId);
+        expect(row?.expectedReturnDate).toBe(vuelve);
+      });
+
+      it("la fecha es opcional: sin fecha queda null", async () => {
+        const subId = await makeExpiringRow();
+        const reasonId = await reasonIdByLabel("Vacaciones / vuelve");
+        const res = await patch(subId, { manualStatus: "no_renovo", reasonId });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).expectedReturnDate).toBeNull();
+      });
+
+      it("un PATCH que solo mueve el contador conserva la fecha ya cargada", async () => {
+        const subId = await makeExpiringRow();
+        const reasonId = await reasonIdByLabel("Vacaciones / vuelve");
+        const vuelve = dateOffsetStr(30);
+        await patch(subId, {
+          manualStatus: "no_renovo",
+          reasonId,
+          expectedReturnDate: vuelve,
+        });
+        const res = await patch(subId, { messageCount: 2 });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).expectedReturnDate).toBe(vuelve);
+      });
+
+      it("se anula si el motivo elegido NO espera vuelta", async () => {
+        const subId = await makeExpiringRow();
+        const reasonId = await reasonIdByLabel("Viaje");
+        const res = await patch(subId, {
+          manualStatus: "no_renovo",
+          reasonId,
+          expectedReturnDate: dateOffsetStr(45),
+        });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).expectedReturnDate).toBeNull();
+
+        const [followup] = await app.db
+          .select({ d: schema.renewalFollowups.expectedReturnDate })
+          .from(schema.renewalFollowups)
+          .where(
+            and(
+              tenantWhere(schema.renewalFollowups, TEMPLO_CTX),
+              eq(schema.renewalFollowups.subscriptionId, subId),
+            ),
+          );
+        expect(followup.d).toBeNull();
+      });
+
+      it("cambiar a un motivo que no espera vuelta borra la fecha previa", async () => {
+        const subId = await makeExpiringRow();
+        await patch(subId, {
+          manualStatus: "no_renovo",
+          reasonId: await reasonIdByLabel("Vacaciones / vuelve"),
+          expectedReturnDate: dateOffsetStr(45),
+        });
+        const res = await patch(subId, {
+          reasonId: await reasonIdByLabel("Precio"),
+        });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).expectedReturnDate).toBeNull();
+      });
+
+      it("volver a en_proceso borra la fecha", async () => {
+        const subId = await makeExpiringRow();
+        await patch(subId, {
+          manualStatus: "no_renovo",
+          reasonId: await reasonIdByLabel("Vacaciones / vuelve"),
+          expectedReturnDate: dateOffsetStr(45),
+        });
+        const res = await patch(subId, { manualStatus: "en_proceso" });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).expectedReturnDate).toBeNull();
+      });
+
+      it("fecha con formato inválido → 400", async () => {
+        const subId = await makeExpiringRow();
+        const res = await patch(subId, {
+          manualStatus: "no_renovo",
+          reasonId: await reasonIdByLabel("Vacaciones / vuelve"),
+          expectedReturnDate: "31/01/2027",
+        });
+        expect(res.statusCode).toBe(400);
+      });
+    });
+
     it("subscriptionId inexistente → 404", async () => {
       const res = await app.inject({
         method: "PATCH",
@@ -1409,7 +1542,7 @@ describe("Renewals API (módulo de Renovaciones)", () => {
   // ─── Motivos y plantillas ──────────────────────────────────────────────
 
   describe("Motivos de no renovación", () => {
-    it("GET /reasons trae los 6 motivos seed activos por default", async () => {
+    it("GET /reasons trae los 7 motivos seed activos por default", async () => {
       const res = await app.inject({
         method: "GET",
         url: `${BASE}/reasons`,
@@ -1417,7 +1550,14 @@ describe("Renewals API (módulo de Renovaciones)", () => {
       });
       expect(res.statusCode).toBe(200);
       const reasons = JSON.parse(res.body);
-      expect(reasons.length).toBe(6);
+      expect(reasons.length).toBe(7);
+      // Solo "Vacaciones / vuelve" implica que la persona avisó que vuelve.
+      const expectReturn = reasons.filter(
+        (r: { expectsReturn: boolean }) => r.expectsReturn,
+      );
+      expect(expectReturn.map((r: { label: string }) => r.label)).toEqual([
+        "Vacaciones / vuelve",
+      ]);
       expect(reasons.every((r: { isActive: boolean }) => r.isActive)).toBe(
         true,
       );
@@ -1432,6 +1572,7 @@ describe("Renewals API (módulo de Renovaciones)", () => {
       });
       expect(res.statusCode).toBe(201);
       expect(JSON.parse(res.body).label).toBe("Horarios");
+      expect(JSON.parse(res.body).expectsReturn).toBe(false);
 
       // `renewal_reasons` es catálogo SEMBRADO (no está en TABLES_TO_CLEAN,
       // ver docblock de test/helpers.ts) — se limpia acá para que una
@@ -1443,6 +1584,37 @@ describe("Renewals API (módulo de Renovaciones)", () => {
           and(
             tenantWhere(schema.renewalReasons, TEMPLO_CTX),
             eq(schema.renewalReasons.label, "Horarios"),
+          ),
+        );
+    });
+
+    it("POST con expectsReturn=true y PATCH para cambiarlo (ADMIN_ROLES)", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: `${BASE}/reasons`,
+        headers: { Authorization: `Bearer ${adminToken}` },
+        payload: { label: "Licencia", expectsReturn: true },
+      });
+      expect(res.statusCode).toBe(201);
+      const created = JSON.parse(res.body);
+      expect(created.expectsReturn).toBe(true);
+
+      const patched = await app.inject({
+        method: "PATCH",
+        url: `${BASE}/reasons/${created.id}`,
+        headers: { Authorization: `Bearer ${adminToken}` },
+        payload: { expectsReturn: false },
+      });
+      expect(patched.statusCode).toBe(200);
+      expect(JSON.parse(patched.body).expectsReturn).toBe(false);
+
+      // Catálogo sembrado, no se limpia entre tests (ver el POST de arriba).
+      await app.db
+        .delete(schema.renewalReasons)
+        .where(
+          and(
+            tenantWhere(schema.renewalReasons, TEMPLO_CTX),
+            eq(schema.renewalReasons.label, "Licencia"),
           ),
         );
     });
@@ -1632,6 +1804,7 @@ describe("Renewals API (módulo de Renovaciones)", () => {
       "Renovó el",
       "Motivo",
       "Detalle del motivo",
+      "Vuelve el",
       "Observación",
       "Fecha de la observación",
       "Autor de la observación",

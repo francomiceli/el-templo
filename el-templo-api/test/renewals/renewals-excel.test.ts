@@ -46,6 +46,7 @@ function makeRow(overrides: Partial<RenewalRow> = {}): RenewalRow {
     reasonId: null,
     reasonLabel: null,
     reasonNote: null,
+    expectedReturnDate: null,
     manualStatus: "en_proceso",
     manualOverridden: false,
     paraCerrar: false,

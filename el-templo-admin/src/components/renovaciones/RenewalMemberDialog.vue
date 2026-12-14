@@ -97,6 +97,30 @@
         <div class="text-subtitle2 q-mb-xs">No renueva</div>
         <div class="text-body2">{{ row.reasonLabel ?? 'Sin motivo' }}</div>
         <div v-if="row.reasonNote" class="text-caption text-grey-7">{{ row.reasonNote }}</div>
+        <div v-if="row.expectedReturnDate" class="text-caption text-grey-7">
+          Vuelve ~{{ formatDate(row.expectedReturnDate) }}
+        </div>
+        <div v-if="currentReasonExpectsReturn" class="row q-col-gutter-sm items-center q-mt-xs">
+          <div class="col">
+            <q-input
+              v-model="expectedReturnDraft"
+              type="date"
+              dense
+              outlined
+              label="¿Cuándo vuelve? (opcional)"
+            />
+          </div>
+          <div class="col-auto">
+            <q-btn
+              flat
+              dense
+              color="primary"
+              label="Guardar fecha"
+              :loading="savingFollowup"
+              @click="onSaveReturnDate"
+            />
+          </div>
+        </div>
         <q-btn
           flat
           dense
@@ -120,6 +144,15 @@
           dense
           outlined
           label="Motivo"
+          class="q-mb-sm"
+        />
+        <q-input
+          v-if="selectedReasonExpectsReturn"
+          v-model="expectedReturnDraft"
+          type="date"
+          dense
+          outlined
+          label="¿Cuándo vuelve? (opcional)"
           class="q-mb-sm"
         />
         <q-input
@@ -233,11 +266,20 @@ const daysRemainingLabel = computed(() => {
   return `vencido hace ${Math.abs(d)}d`;
 });
 
+const selectedReasonExpectsReturn = computed(
+  () => props.reasons.find((r) => r.id === selectedReasonId.value)?.expectsReturn ?? false
+);
+
+const currentReasonExpectsReturn = computed(
+  () => props.reasons.find((r) => r.id === props.row?.reasonId)?.expectsReturn ?? false
+);
+
 const reasonOptions = computed(() => props.reasons.map((r) => ({ label: r.label, value: r.id })));
 
 // ─── Estado del form "No renovó" ────────────────────────────────────────
 const selectedReasonId = ref<number | null>(null);
 const reasonNoteDraft = ref('');
+const expectedReturnDraft = ref('');
 const savingFollowup = ref(false);
 // Estado de "Observación": declarado ANTES del watch inmediato de abajo, que lo
 // resetea en setup (declararlo después tiraba TDZ y rompía el diálogo).
@@ -250,6 +292,7 @@ watch(
   () => {
     selectedReasonId.value = props.row?.reasonId ?? null;
     reasonNoteDraft.value = props.row?.reasonNote ?? '';
+    expectedReturnDraft.value = props.row?.expectedReturnDate ?? '';
     noteDraft.value = '';
   },
   { immediate: true }
@@ -265,6 +308,9 @@ async function onMarkNoRenovo() {
       manualStatus: 'no_renovo',
       reasonId,
       reasonNote: reasonNoteDraft.value.trim() || null,
+      expectedReturnDate: selectedReasonExpectsReturn.value
+        ? expectedReturnDraft.value || null
+        : null,
     });
     emit('row-updated', updated, true);
     $q.notify({ type: 'positive', message: 'Marcado como No renueva' });
@@ -275,6 +321,29 @@ async function onMarkNoRenovo() {
     $q.notify({
       type: 'negative',
       message: renewalsApi.error.value ?? 'No se pudo marcar No renueva',
+    });
+  } finally {
+    savingFollowup.value = false;
+  }
+}
+
+async function onSaveReturnDate() {
+  const row = props.row;
+  if (!row) return;
+  savingFollowup.value = true;
+  try {
+    const updated = await renewalsApi.updateFollowup(row.subscriptionId, {
+      expectedReturnDate: expectedReturnDraft.value || null,
+    });
+    emit('row-updated', updated, false);
+    $q.notify({ type: 'positive', message: 'Fecha de vuelta guardada' });
+  } catch (err: unknown) {
+    log.error('Error guardando la fecha de vuelta', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    $q.notify({
+      type: 'negative',
+      message: renewalsApi.error.value ?? 'No se pudo guardar la fecha',
     });
   } finally {
     savingFollowup.value = false;
