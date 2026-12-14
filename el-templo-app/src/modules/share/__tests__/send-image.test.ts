@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
+  isWindowsUserAgent,
   sendImage,
   sendTextOnly,
   SHARE_CACHE_PATH,
@@ -30,6 +31,7 @@ function makeDeps(over: Partial<SendDeps> = {}): SendDeps {
     webShare: vi.fn(async () => undefined),
     webCanShareText: vi.fn(() => true),
     webShareText: vi.fn(async () => undefined),
+    webConfirmsShare: vi.fn(() => true),
     toDataUrl: vi.fn(async () => DATA_URL),
     toBase64: vi.fn(async () => BASE64),
     download: vi.fn(),
@@ -484,5 +486,90 @@ describe('sendTextOnly (respaldo de la pantalla Compartir)', () => {
       }),
     })
     await expect(sendTextOnly(TEXT, deps)).resolves.toEqual({ kind: 'failed' })
+  })
+})
+
+// Franco, 2026-12-14: en el navegador de Windows abría el menú, salía sin compartir y sumaba Aura
+// igual. Ahí el navegador da por «compartido» apenas se abre el panel: no se puede saber si compartió.
+describe('sendImage: navegador que no confirma si se compartió (Windows)', () => {
+  const blob = new Blob(['x'], { type: 'image/jpeg' })
+
+  it('con imagen: el menú se abrió pero el resultado queda sin confirmar', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webConfirmsShare: vi.fn(() => false),
+    })
+    expect(await sendImage(blob, TEXT, deps)).toEqual({ kind: 'unconfirmed' })
+    expect(deps.webShare).toHaveBeenCalledTimes(1)
+    expect(deps.download).not.toHaveBeenCalled()
+  })
+
+  it('solo texto: también queda sin confirmar', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webCanShareFile: vi.fn(() => false),
+      webConfirmsShare: vi.fn(() => false),
+    })
+    expect(await sendImage(blob, TEXT, deps)).toEqual({ kind: 'unconfirmed' })
+    expect(deps.webShareText).toHaveBeenCalledTimes(1)
+  })
+
+  it('cerrar el panel con error de cancelación sigue siendo cancelado', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => false),
+      webConfirmsShare: vi.fn(() => false),
+      webShare: vi.fn(async () => {
+        throw new DOMException('Share canceled', 'AbortError')
+      }),
+    })
+    expect(await sendImage(blob, TEXT, deps)).toEqual({ kind: 'canceled' })
+  })
+
+  it('en la app del teléfono no se consulta: el menú nativo sí avisa la cancelación', async () => {
+    const deps = makeDeps({
+      isNative: vi.fn(() => true),
+      webConfirmsShare: vi.fn(() => false),
+    })
+    const out = await sendImage(blob, TEXT, deps)
+    expect(out.kind).toBe('shared')
+    expect(deps.webConfirmsShare).not.toHaveBeenCalled()
+  })
+
+  it('un navegador que sí confirma (teléfono, Mac) sigue contando como compartido', async () => {
+    const deps = makeDeps({ isNative: vi.fn(() => false) })
+    expect(await sendImage(blob, TEXT, deps)).toEqual({
+      kind: 'shared',
+      target: null,
+      withImage: true,
+    })
+  })
+})
+
+describe('isWindowsUserAgent', () => {
+  it('reconoce Chrome y Edge en Windows', () => {
+    expect(
+      isWindowsUserAgent(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      ),
+    ).toBe(true)
+  })
+
+  it('no confunde teléfonos ni Mac', () => {
+    expect(
+      isWindowsUserAgent(
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      ),
+    ).toBe(false)
+    expect(
+      isWindowsUserAgent(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+      ),
+    ).toBe(false)
+    expect(
+      isWindowsUserAgent(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+      ),
+    ).toBe(false)
+    expect(isWindowsUserAgent('')).toBe(false)
   })
 })

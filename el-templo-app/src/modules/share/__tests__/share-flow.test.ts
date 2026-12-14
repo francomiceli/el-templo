@@ -269,8 +269,16 @@ describe('runShareLink (respaldo sin imagen)', () => {
   })
 
   it('cancelar y failed se devuelven tal cual, sin ningún evento y sin Aura', async () => {
-    for (const outcome of [{ kind: 'canceled' }, { kind: 'failed' }] as SendOutcome[]) {
-      const { deps, postEvent } = makeLinkDeps({ outcome, shared: Promise.resolve({ auraAwarded: 2 }) })
+    // `unconfirmed` (navegador de Windows: el menú se abrió y no se sabe si compartió) tampoco cuenta.
+    for (const outcome of [
+      { kind: 'canceled' },
+      { kind: 'failed' },
+      { kind: 'unconfirmed' },
+    ] as SendOutcome[]) {
+      const { deps, postEvent } = makeLinkDeps({
+        outcome,
+        shared: Promise.resolve({ auraAwarded: 2 }),
+      })
       const result = await runShareLink({ key: KEY, text: TEXT }, deps)
       expect(result).toEqual({ outcome, auraAwarded: 0, rejected: false })
       expect(postEvent).not.toHaveBeenCalled()

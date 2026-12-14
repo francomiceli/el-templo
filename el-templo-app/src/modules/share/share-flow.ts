@@ -45,7 +45,8 @@ const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage 
  *     `shared` para que el servidor ya tenga la pieza como compartida.
  *
  * Reemplaza D-31 (Franco, 2026-12-12, al probar en local: «me tomó como si lo hubiese compartido
- * cuando en realidad no sucedió»): cerrar el menú sin elegir nada (`canceled`), la descarga de
+ * cuando en realidad no sucedió»): cerrar el menú sin elegir nada (`canceled`), el menú de un
+ * navegador que no avisa si se compartió (`unconfirmed`, Windows; 2026-12-14), la descarga de
  * respaldo (`downloaded`) y el fallo (`failed`) NO cuentan: ni Aura ni «ya compartido». El menú del
  * sistema sí avisa la cancelación (iOS/Android: "Share canceled"; web: `AbortError`), a diferencia de
  * los botones por canal de D-25. Nunca lanza: un evento que falla jamás frena al alumno.

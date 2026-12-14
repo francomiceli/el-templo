@@ -32,8 +32,15 @@ export const SHARE_CACHE_PATH = 'share/el-templo.jpg'
 const SHARE_TITLE = 'El Templo'
 const SHARE_DIALOG_TITLE = 'Compartir'
 
+/**
+ * `unconfirmed`: el menú se abrió, pero la plataforma no avisa si después se compartió o se cerró
+ * sin elegir nada. Pasa en los navegadores de Windows, que dan por «compartido» apenas aparece el
+ * panel (Franco, 2026-12-14: abría el menú, salía sin compartir y sumaba Aura igual). No cuenta
+ * como compartido: ni Aura ni «ya compartido».
+ */
 export type SendOutcome =
   | { kind: 'shared'; target: string | null; withImage: boolean }
+  | { kind: 'unconfirmed' }
   | { kind: 'canceled' }
   | { kind: 'downloaded' }
   | { kind: 'failed' }
@@ -50,6 +57,11 @@ export interface SendDeps {
   webShare(data: { files: File[]; text: string }): Promise<void>
   webCanShareText(): boolean
   webShareText(text: string): Promise<void>
+  /**
+   * En el navegador: ¿la promesa de compartir recién se cumple cuando el alumno eligió una app?
+   * Falso en Windows, donde se cumple apenas se abre el panel.
+   */
+  webConfirmsShare(): boolean
   toDataUrl(blob: Blob): Promise<string>
   toBase64(blob: Blob): Promise<string>
   download(blob: Blob, filename: string): void
@@ -112,10 +124,24 @@ export function defaultSendDeps(): SendDeps {
       }
       await navigator.share({ text })
     },
+    webConfirmsShare: () =>
+      typeof navigator === 'undefined' || !isWindowsUserAgent(navigator.userAgent),
     toDataUrl: blobToDataUrl,
     toBase64: blobToBase64,
     download: downloadBlob,
   }
+}
+
+/** Puro: ¿este navegador corre en Windows? (ahí compartir se da por hecho al abrir el panel). */
+export function isWindowsUserAgent(userAgent: string): boolean {
+  return /\bWindows\b/i.test(userAgent)
+}
+
+/** Resultado de un compartir del navegador que terminó sin error. */
+function webShared(withImage: boolean, deps: SendDeps): SendOutcome {
+  return deps.webConfirmsShare()
+    ? { kind: 'shared', target: null, withImage }
+    : { kind: 'unconfirmed' }
 }
 
 function errMessage(err: unknown): string {
@@ -164,7 +190,7 @@ async function shareWithImage(
     const file = new File([blob], SHARE_FILE_NAME, { type: 'image/jpeg' })
     if (!deps.webCanShareFile(file)) return null
     await deps.webShare({ files: [file], text })
-    return { kind: 'shared', target: null, withImage: true }
+    return webShared(true, deps)
   } catch (err: unknown) {
     if (isShareCanceled(err)) return { kind: 'canceled' }
     log.warn('share with image failed → text only', { err: errMessage(err) })
@@ -181,7 +207,7 @@ async function shareTextOnly(text: string, deps: SendDeps): Promise<SendOutcome 
     }
     if (!deps.webCanShareText()) return null
     await deps.webShareText(text)
-    return { kind: 'shared', target: null, withImage: false }
+    return webShared(false, deps)
   } catch (err: unknown) {
     if (isShareCanceled(err)) return { kind: 'canceled' }
     log.warn('share text only failed → download', { err: errMessage(err) })
@@ -191,7 +217,7 @@ async function shareTextOnly(text: string, deps: SendDeps): Promise<SendOutcome 
 
 /**
  * Entrega la imagen al menú de compartir del teléfono junto con `text` (la frase y el link).
- * No lanza nunca: termina en compartido, cancelado, descargado o fallado.
+ * No lanza nunca: termina en compartido, sin confirmar, cancelado, descargado o fallado.
  */
 export async function sendImage(
   blob: Blob,
