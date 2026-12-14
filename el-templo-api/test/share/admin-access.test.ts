@@ -378,12 +378,14 @@ describe("Fase 227: grupo de prueba en el admin", () => {
     expect((await readShareAccessRows(app)).testGroup).toBeNull();
   });
 
-  it("(5) el schema rechaza el pedido vacío, los repetidos, las claves extra y lo que no son enteros", async () => {
+  // Las claves extra NO dan 400: Fastify arma Ajv con `removeAdditional`, así que con
+  // `additionalProperties: false` la clave de más se descarta antes de llegar al servicio (nunca se
+  // guarda). Por eso `{ open: true, otraCosa: 1 }` no va en esta lista: es un pedido válido.
+  it("(5) el schema rechaza el pedido vacío, los repetidos y lo que no son enteros", async () => {
     const a = await newMember("A");
     for (const payload of [
       {},
       { userIds: [a.id, a.id] },
-      { open: true, otraCosa: 1 },
       { userIds: [1.5] },
       { userIds: [0] },
       { userIds: ["x"] },
