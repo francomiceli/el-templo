@@ -711,9 +711,9 @@ const navTabs = computed(() =>
 // título: su imagen se escala dentro del espacio que queda (`object-fit: contain`), nunca se corta
 // ni se oculta. Cuentas del espacio para el título en Entrenar (con selector), con el relleno lateral
 // de la barra y el aire del título que se ajustan por debajo de 400 px:
-//   320 px: 320 - 16 - 132 - 56 - 6 - 32 - 6 = 72 px (se ve al 68 %)
-//   360 px: 360 - 16 - 132 - 56 - 6 - 32 - 6 = 112 px (alcanza el tamaño completo, 106 px)
-//   375 px: 127 px (tamaño completo)
+//   320 px: 320 - 20 - 132 - 56 - 6 - 32 - 6 = 68 px (se ve al 64 %)
+//   360 px: 360 - 24 - 132 - 56 - 6 - 32 - 6 = 104 px (al 98 %; el tamaño completo son 106 px)
+//   375 px: 119 px (tamaño completo)
 // Fuera de Entrenar (sin selector) sobran 56 px más.
 .header-title {
   display: flex;
@@ -733,14 +733,27 @@ const navTabs = computed(() =>
   object-position: left center;
 }
 
+// 2026-12-14 (Franco): el logo y el título arrancan donde arranca la foto de la barra de Mi Templo
+// (`.mth` en MiTemploHeader.vue: 16 px de relleno, 12 por debajo de 360). Si cambia uno, cambia el
+// otro: lo cuida `mi-templo-medals-source.test.ts`. El título pierde esos píxeles (4 a 320 px, 8 entre
+// 360 y 399) y se escala solo; el lado derecho no cambia.
+.main-header :deep(.q-toolbar) {
+  padding-left: 16px;
+}
+
 @media (max-width: 399px) {
   .header-title {
     gap: 6px;
   }
 
   .main-header :deep(.q-toolbar) {
-    padding-left: 8px;
     padding-right: 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  .main-header :deep(.q-toolbar) {
+    padding-left: 12px;
   }
 }
 

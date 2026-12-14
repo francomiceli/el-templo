@@ -35,11 +35,16 @@
     <template v-if="query.vista === 'barra'">
       <section v-for="student in students" :key="student.id" class="hd__block">
         <p class="hd__label hd__pad">{{ student.id }} · {{ width }} px</p>
-        <div class="hd__bar" :style="{ width: `${width}px` }" :data-testid="`barra-${student.id}`">
+        <div
+          class="hd__bar"
+          :class="{ 'hd__bar--narrow': width < 360 }"
+          :style="{ width: `${width}px` }"
+          :data-testid="`barra-${student.id}`"
+        >
           <span class="hd__photo" aria-hidden="true">{{ student.name.charAt(0) }}</span>
           <div class="hd__text">
             <p class="hd__name">
-              <span class="hd__name-text">{{ student.name }}</span>
+              <span class="hd__name-text" :style="nameStyle(student.name)">{{ student.name }}</span>
             </p>
             <AchievementMedals :data="student.data" :loading="false" />
           </div>
@@ -76,6 +81,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { createLogger } from 'src/utils/logger'
 import AuraChip from 'src/components/AuraChip.vue'
+import { headerNameFit } from 'src/utils/mi-templo-header'
 import AchievementMedals from 'src/modules/share/components/AchievementMedals.vue'
 import HazanaCards from 'src/modules/share/components/HazanaCards.vue'
 import HazanaSplash from 'src/modules/share/components/HazanaSplash.vue'
@@ -97,6 +103,11 @@ interface DemoLink {
 const log = createLogger('HazanasDemoPage')
 const route = useRoute()
 const query = parseHazanasDemoQuery(route.query)
+
+/** La letra del nombre se ajusta igual que en la barra real (`MiTemploHeader.vue`). */
+function nameStyle(name: string): Record<string, string> {
+  return { '--name-em': String(headerNameFit(name).widthEm) }
+}
 
 /** El ancho del teléfono: el pedido, o 360 en la barra (el caso justo) y 390 en el resto. */
 const width = query.ancho ?? (query.vista === 'barra' ? 360 : 390)
@@ -198,22 +209,31 @@ function onDismiss(): void {
   }
 
   // La barra de Mi Templo: mismas medidas que `.mth` de `MiTemploHeader.vue` (relleno, separación,
-  // foto de 52 px, texto que se achica y ficha de Aura que no).
+  // foto, nombre + monedas y ficha de Aura de 56 px de alto, y la letra del nombre que se ajusta).
   &__bar {
+    --aura-chip-height: 56px;
+
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     box-sizing: border-box;
     padding: 8px 16px 16px;
     background: linear-gradient(135deg, $brand-terracotta 0%, $brand-aged-gold 100%);
+
+    // Lo que `.mth` hace por debajo de 360 px (acá el ancho es un estilo, no la ventana).
+    &--narrow {
+      gap: 10px;
+      padding-right: 12px;
+      padding-left: 12px;
+    }
   }
 
   &__photo {
     flex: none;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.18);
     color: #fff;
@@ -224,24 +244,31 @@ function onDismiss(): void {
 
   &__text {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     min-width: 0;
+    min-height: 56px;
   }
 
   &__name {
+    container-type: inline-size;
     display: flex;
     align-items: center;
     min-width: 0;
+    height: 24px;
     margin: 0;
     font-family: 'Montserrat', sans-serif;
-    font-size: 22px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 24px;
     color: #fff;
   }
 
   &__name-text {
     min-width: 0;
     overflow: hidden;
+    padding-right: 0.1em;
+    font-size: clamp(13px, calc(100cqw / (var(--name-em, 4) + 0.1)), 22px);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

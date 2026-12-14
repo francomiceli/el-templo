@@ -12,7 +12,9 @@
     <!-- Fase 215 (#33): el "+N" que sube de la ficha durante la celebración de Aura. -->
     <span v-if="plus" class="aura-chip__plus" aria-hidden="true">+{{ plus }}</span>
     <span class="aura-chip__inner">
-      <span class="aura-chip__num">{{ formatAura(value) }}</span>
+      <span class="aura-chip__num" :class="{ 'aura-chip__num--long': isLong }">{{
+        formatAura(value)
+      }}</span>
       <span class="aura-chip__label"
         ><span class="aura-chip__spark" aria-hidden="true">✦</span> AURA</span
       >
@@ -37,6 +39,10 @@ const emit = defineEmits<{
   open: []
 }>()
 
+// Con cinco cifras o más («12.480») el número baja un escalón: así la ficha no les saca a las monedas
+// de al lado el lugar que necesitan para seguir en un renglón en los teléfonos de 320 px.
+const isLong = computed(() => Math.abs(props.value) >= 10000)
+
 const ariaLabel = computed(() => `Tu Aura: ${formatAura(props.value)}. Ver el detalle`)
 </script>
 
@@ -49,10 +55,13 @@ const ariaLabel = computed(() => `Tu Aura: ${formatAura(props.value)}. Ver el de
   position: relative;
   flex: none;
   display: block;
+  // Quien la contiene puede fijarle el alto (la barra de Mi Templo la iguala a la foto y al nombre con
+  // las monedas); sin la variable mide lo que pide su contenido.
+  height: var(--aura-chip-height, auto);
   min-height: 44px;
   padding: 2px;
   border: none;
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 6px 16px rgba(60, 40, 15, 0.22);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -93,26 +102,36 @@ const ariaLabel = computed(() => `Tu Aura: ${formatAura(props.value)}. Ver el de
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-width: 80px;
-    padding: 8px 16px;
-    border-radius: 14px;
+    box-sizing: border-box;
+    height: 100%;
+    // 2026-12-14 (Franco): ficha más chica (era de 80 de ancho mínimo, relleno 8/12 y número de 22).
+    // Con cuatro cifras («1.234») mide unos 78 px, menos que antes con tres: las monedas de al lado
+    // siguen entrando en un renglón a 320 px. El mínimo es lo que pide el rótulo «✦ AURA».
+    min-width: 64px;
+    padding: 6px 8px;
+    border-radius: 12px;
     background: linear-gradient(180deg, $pd-aura-ivory-a, $pd-gold-tint);
   }
 
   &__num {
     font-family: 'Montserrat', sans-serif;
     font-weight: 800;
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1;
     color: $pd-aura-deep;
     font-variant-numeric: tabular-nums;
+
+    &--long {
+      font-size: 17px;
+    }
   }
 
   &__label {
     @include pd-kicker-light;
 
-    margin-top: 4px;
-    letter-spacing: 0.18em;
+    margin-top: 3px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
     color: $pd-gold-ink;
     white-space: nowrap;
   }

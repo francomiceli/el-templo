@@ -30,7 +30,8 @@ import type { MedalKey } from '../achievement-types'
 // Con `fluid` (la barra de Mi Templo, plan 16b) la moneda no mide `size` px: mide lo que diga la
 // variable CSS `--coin` que pone quien la contiene (la fila de monedas la calcula del ancho real que
 // le deja la columna del nombre), y la contramarca se achica con ella en las mismas proporciones que
-// a 34 px (letra 10, corrimiento 8, relleno de abajo 4). `size` sigue siendo el tamaño del SVG y de los
+// a 34 px (letra 10, corrimiento 8; sin relleno de abajo: la contramarca va al ras de la moneda).
+// `size` sigue siendo el tamaño del SVG y de los
 // atributos `width`/`height` (WebKit); el CSS los pisa. Sin `--coin` definida no se ve nada: usar solo
 // dentro de `AchievementMedals`.
 //
@@ -80,12 +81,12 @@ const cmStyle = computed(() => (props.fluid ? {} : { fontSize: `${fontSize.value
   display: block;
 }
 
-// A 34 px: letra 10, corrimiento 8 y relleno de abajo 4. La letra no baja de 8 px para que el número
-// siga legible con la moneda más chica.
+// A 34 px: letra 10 y corrimiento 8. La contramarca va al ras del borde de abajo de la moneda, sin
+// relleno (2026-12-13: subió 4 px para que la fila de la barra mida lo que mide la moneda). La letra no
+// baja de 8 px para que el número siga legible con la moneda más chica.
 .coin--fluid {
   &.coin--face {
     padding-right: calc(var(--coin) * 8 / 34);
-    padding-bottom: calc(var(--coin) * 4 / 34);
   }
 
   .coin__img {

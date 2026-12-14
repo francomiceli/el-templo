@@ -56,7 +56,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-type AvatarSize = 28 | 32 | 40 | 52 | 56 | 64 | 120 | 160
+type AvatarSize = 28 | 32 | 40 | 48 | 52 | 56 | 64 | 120 | 160
 
 const props = withDefaults(
   defineProps<{
@@ -128,12 +128,14 @@ const ringClass = computed(() => (props.ring ? `member-avatar--ring-${props.ring
 
 const showBadge = computed(() => props.size !== 28 && props.size !== 32 && props.size !== 40)
 
-// Label numérico 13 para 32 y 40 (fase 215), Heading 18 para la cara de 56 y Display 22 para el
+// Label numérico 13 para 32 y 40 (fase 215), Heading 18 para las caras de 48 y 56 y Display 22 para el
 // resto (UI-SPEC, Tipografía).
 const initialsClass = computed(() => {
   if (props.size === 28) return 'member-avatar__initials--tiny'
   if (props.size === 32 || props.size === 40) return 'member-avatar__initials--label'
-  return props.size === 56 ? 'member-avatar__initials--heading' : 'member-avatar__initials--display'
+  return props.size === 48 || props.size === 56
+    ? 'member-avatar__initials--heading'
+    : 'member-avatar__initials--display'
 })
 
 function onImageError(): void {

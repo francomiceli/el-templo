@@ -7,12 +7,12 @@
   <div class="mth">
     <!-- Cargando: esqueleto con el alto final, sin saltos (D-08) -->
     <template v-if="!profile">
-      <q-skeleton animation="none" type="circle" size="52px" class="mth__sk-photo" />
+      <q-skeleton animation="none" type="circle" class="mth__sk-photo" />
       <div class="mth__text">
         <q-skeleton animation="none" type="text" class="mth__sk-name" />
         <AchievementMedals :data="null" :loading="true" />
       </div>
-      <q-skeleton animation="none" type="rect" width="80px" height="56px" class="mth__sk-chip" />
+      <q-skeleton animation="none" type="rect" width="68px" class="mth__sk-chip" />
     </template>
 
     <template v-else>
@@ -24,7 +24,7 @@
       >
         <MemberAvatar
           v-if="shownUrl"
-          :size="52"
+          :size="PHOTO_SIZE"
           :url="shownUrl"
           :first-name="profile.firstName ?? null"
           :last-initial="lastInitial"
@@ -50,7 +50,7 @@
 
       <div class="mth__text">
         <h1 class="mth__name">
-          <span class="mth__name-text">{{ firstName }}</span>
+          <span class="mth__name-text" :style="nameStyle">{{ firstName }}</span>
         </h1>
         <AchievementMedals :data="achievementsStore.data" :loading="achievementsStore.loading" />
         <!-- #17: sin foto, la invitación a subirla, en su propio renglón debajo de las monedas. -->
@@ -91,7 +91,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from 'src/stores/useUserStore'
 import { useAchievementsStore } from 'src/stores/useAchievementsStore'
-import { headerSubline } from 'src/utils/mi-templo-header'
+import { headerFirstName, headerNameFit, headerSubline } from 'src/utils/mi-templo-header'
 import { photoButtonAria } from 'src/utils/photo-aura-hint'
 import { LOCKED_PHOTO_ARIA } from 'src/utils/photo-upload-lock'
 import { shownPhotoUrl } from 'src/utils/bar-profile-photo'
@@ -118,7 +118,19 @@ const pendingUrl = computed(() => photo.value?.pendingUrl ?? null)
 // Con una aprobada se muestra esa; si solo hay una pendiente, se muestra la pendiente con la insignia.
 const shownUrl = computed(() => shownPhotoUrl(photo.value))
 
-const firstName = computed(() => profile.value?.firstName ?? 'Atleta')
+// 2026-12-13 (pedido de Franco): la foto con su aro, el nombre con las monedas y la ficha de Aura
+// miden lo mismo de alto (`--mth-bar` en los estilos). El aro sale 4 px por lado afuera de la foto,
+// así que la foto mide 8 px menos que la barra. 2026-12-14: la barra bajó de 64 a 56 px.
+const PHOTO_SIZE = 48
+
+// 2026-12-14 (Franco): solo el nombre, sin apellido. Si es largo ("María de los Ángeles") se achica
+// la letra hasta que entre: los estilos dividen el ancho de la columna por el ancho estimado del
+// nombre (`--name-em`); `--name-fallback` es el tamaño fijo para los navegadores sin `cqw`.
+const firstName = computed(() => headerFirstName(profile.value?.firstName))
+const nameStyle = computed(() => {
+  const fit = headerNameFit(firstName.value)
+  return { '--name-em': String(fit.widthEm), '--name-fallback': `${fit.fallbackPx}px` }
+})
 const lastInitial = computed(() => profile.value?.lastName?.trim().charAt(0) ?? null)
 
 // null con el módulo apagado (o sin dato): no hay ficha y el aro de la foto es blanco.
@@ -253,20 +265,38 @@ function onImageError(): void {
 
 .mth {
   // La tarjeta de celebración de Aura (fase 215, #33) cuelga de acá.
+  // Alto común de los tres bloques: la foto con su aro, nombre + monedas y la ficha de Aura.
+  // 56 = foto de 48 con su aro = renglón del nombre (24) + moneda más grande (32).
+  --mth-bar: 56px;
+  --aura-chip-height: var(--mth-bar);
+
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  // Los 16 de los costados (12 por debajo de 360) son los mismos de la barra del logo en
+  // MainLayout.vue: el logo arranca donde arranca la foto.
   padding: 8px 16px 16px;
   border-radius: inherit;
   background: linear-gradient(135deg, $brand-terracotta 0%, $brand-aged-gold 100%);
 
+  // Pantallas angostas: menos aire a los costados y entre bloques, para que las cuatro monedas sigan
+  // entrando en un renglón.
+  @media (max-width: 359px) {
+    gap: 10px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
   &__photo {
     flex: none;
-    // El aro dorado/blanco sale 4 px afuera de la foto: no cuenta para el área tocable (52).
+    // El botón mide el alto de la barra. La foto va centrada y mide 8 px menos: su aro dorado/blanco
+    // (4 px por lado) llega justo al borde del botón. El círculo vacío ocupa el botón entero.
     position: relative;
-    width: 52px;
-    height: 52px;
+    display: grid;
+    place-items: center;
+    width: var(--mth-bar);
+    height: var(--mth-bar);
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -276,7 +306,7 @@ function onImageError(): void {
 
     &:focus-visible {
       outline: 2px solid #fff;
-      outline-offset: 6px;
+      outline-offset: 2px;
     }
   }
 
@@ -331,28 +361,48 @@ function onImageError(): void {
     letter-spacing: -0.03em;
   }
 
+  // El nombre arriba y las monedas abajo, al ras de la foto y de la ficha. Con la invitación de la
+  // foto (un renglón más) la columna crece: por eso es un alto mínimo.
   &__text {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     min-width: 0;
+    min-height: var(--mth-bar);
   }
 
+  // El renglón del nombre es un contenedor de tamaño en línea: su ancho (el de la columna, ya
+  // recortado por la foto y la ficha) es el `100cqw` con el que se calcula la letra. Nada se mide
+  // desde JavaScript.
   &__name {
+    container-type: inline-size;
     display: flex;
     align-items: center;
     min-width: 0;
+    height: 24px;
     margin: 0;
     font-family: 'Montserrat', sans-serif;
-    font-size: 22px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 24px;
     color: #fff;
   }
 
+  // La letra: 22 px, o menos si el nombre es largo, con piso en 13 (ahí recién corta con puntos
+  // suspensivos). Sin `cqw` (iOS 15 o menos) queda el tamaño fijo que calculó `headerNameFit`.
   &__name-text {
     min-width: 0;
     overflow: hidden;
+    // Un poco de aire a la derecha: sin esto la caja mide justo lo que el texto y le recorta el borde
+    // a la última letra. La cuenta de la letra lo descuenta (el `+ 0.1`), así no corta antes.
+    padding-right: 0.1em;
+    font-size: var(--name-fallback, 22px);
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    @supports (width: 1cqw) {
+      font-size: clamp(13px, calc(100cqw / (var(--name-em, 4) + 0.1)), 22px);
+    }
   }
 
   // #17: invitación a subir la foto, en su propio renglón debajo de las monedas; el área
@@ -360,8 +410,7 @@ function onImageError(): void {
   &__cta {
     display: block;
     max-width: 100%;
-    // Sube 8 px sobre el hueco que deja la fila de monedas debajo de cada moneda.
-    margin: -8px 0 -14px;
+    margin: -4px 0 -14px;
     padding: 14px 0;
     border: 0;
     background: none;
@@ -385,6 +434,8 @@ function onImageError(): void {
   // Esqueletos (D-08): anchos fijos con tope al ancho disponible para que a 360 px nada desborde.
   &__sk-photo {
     flex: none;
+    width: var(--mth-bar);
+    height: var(--mth-bar);
   }
 
   &__sk-name {
@@ -394,7 +445,8 @@ function onImageError(): void {
 
   &__sk-chip {
     flex: none;
-    border-radius: 16px;
+    height: var(--mth-bar);
+    border-radius: 14px;
   }
 }
 </style>
