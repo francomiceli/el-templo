@@ -477,6 +477,15 @@ export async function cleanAllTestData(app: FastifyInstance): Promise<void> {
     await conn.query(
       "UPDATE `users` SET boarding_pass_used = 0 WHERE email = 'admin@test.com' AND tenant_id = 1",
     );
+    // `tenant_settings` no está en TABLES_TO_CLEAN (es KV compartido con los
+    // flags de módulos), pero los parámetros de invitaciones SÍ se limpian:
+    // varios archivos dejan el cupo mensual en 1 y el siguiente archivo del
+    // mismo worker leía 1 en vez del default 2 (member-endpoint.test.ts:218,
+    // tercer CI rojo de compartir logros). Ninguna migración siembra estas
+    // filas, así que sin ellas rige el default.
+    await conn.query(
+      "DELETE /* tenant-safe: limpieza global de la base de test (todos los gimnasios): parámetros de invitaciones vuelven al default */ FROM `tenant_settings` WHERE setting_key LIKE 'invitations.%'",
+    );
     await conn.query("SET FOREIGN_KEY_CHECKS=1");
   } finally {
     conn.release();

@@ -215,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: compartir logros (1.10.2), tercer redeploy tras CI rojo por el cupo de invitaciones que quedaba en 1 entre tests (paths-filter, 2026-12-14)
 // deploy: compartir logros (1.10.2), segundo redeploy tras CI rojo de admin-access.test en staging (paths-filter, 2026-12-14)
 // deploy: compartir logros + resumen del año + hazañas (1.10.2), redeploy tras CI rojo de tests de share en staging (paths-filter, 2026-12-14)
 // deploy: frases 2026-12 + búsqueda por teléfono, redeploy tras CI rojo de members.test y con-06 (paths-filter, 2026-12-10)
