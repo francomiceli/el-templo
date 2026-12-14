@@ -2,7 +2,7 @@
 sketch: 061
 name: recorrido-mi-2026
 question: "¿Cómo se recorren las tarjetas de «Mi 2026» para que primero se vean bien, pensadas para el alumno, y qué pasa con la tarjeta al tocar «Compartir»?"
-winner: null
+winner: "B"
 tags: [app, mi-2026, resumen-del-ano, recorrido, compartir, fase-225]
 ---
 
@@ -35,3 +35,16 @@ Abrir `.planning/sketches/061-recorrido-mi-2026/index.html`. Botón «Momento»:
 
 - Compartir solo cuenta si el menú termina en compartido (`share-flow.ts`, commit `a7a1fcfdf`): por eso el ✦ +2 nunca se festeja al tocar el botón, recién a la vuelta del menú.
 - Hoy la tarjeta que se ve es la imagen compuesta (JPEG 1080x1920). En A y C lo que se ve pasa a ser HTML de la app y la imagen se compone solo para mandarla; en B se puede seguir usando la imagen.
+
+## Cierre (2026-12-14)
+
+Franco eligió la **B · La mesa**. Construida ese mismo día en `el-templo-app/src/pages/Mi2026Page.vue`:
+
+- Fondo terracota, arriba el nombre de la tarjeta y «2 de 6»; la tarjeta es la imagen que se manda, casi a todo el ancho, con las vecinas asomando a los costados.
+- Se pasa deslizando (la tarjeta sigue al dedo; el gesto lo decide `src/modules/share/swipe.ts`, sin medir nada en pantalla), tocando una vecina, con los puntos o con las flechas del teclado. En la primera y en la última tarjeta el costado lleva a la presentación y al cierre.
+- Puntos debajo: el de la tarjeta actual es una barrita; los de las ya compartidas van en dorado.
+- «Compartir» con la ficha «✦ +2» adentro abre directo el menú del teléfono. Mientras está abierto, la tarjeta se achica, se inclina y se aleja hacia arriba y todo lo demás se apaga. Con «reducir movimiento» no se mueve.
+- El código es un renglón: «Con tu código · Sin código».
+- Se fueron de la pantalla las fichas «+2» por tarjeta, el contador «✦ 4 / 12» y el pie que explicaba el Aura.
+
+Capturas reales en `.docs/capturas-recorrido/` (local, sin commitear).

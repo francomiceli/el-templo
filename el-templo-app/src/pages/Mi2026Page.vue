@@ -1,5 +1,16 @@
 <template>
-  <div class="m26" role="dialog" aria-modal="true" :aria-label="YEAR_SCREEN_COPY.barTitle">
+  <!-- El gesto de deslizar vale en toda la pantalla: presentación, tarjetas y cierre se recorren
+       como una sola tira, tipo historias (Franco, 2026-12-14). -->
+  <div
+    class="m26"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="YEAR_SCREEN_COPY.barTitle"
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="endDrag"
+  >
     <!-- Preparando el resumen (o saliendo, si el alumno no lo tiene). -->
     <div v-if="phase === 'loading' || phase === 'hidden'" class="m26__center" role="status">
       <q-spinner color="white" size="36px" />
@@ -43,9 +54,36 @@
       >
         <q-icon name="close" size="24px" />
       </button>
+      <!-- Tocar el costado también pasa de pantalla (Franco, 2026-12-14): en la presentación el
+           borde derecho lleva a la primera tarjeta y en el cierre el izquierdo vuelve a la última,
+           igual que tocar una vecina en las tarjetas. Son botones invisibles con ancho de CSS (no se
+           mide dónde cayó el dedo). Cada uno con su propio v-if, sin v-else. -->
+      <button
+        v-if="step.kind === 'presentation'"
+        class="m26__edge m26__edge--next"
+        type="button"
+        :aria-label="YEAR_SCREEN_COPY.nav.next"
+        data-testid="m26-edge-next"
+        @click="onPeek(stepIndex + 1, $event)"
+      ></button>
+      <button
+        v-if="step.kind === 'closing'"
+        class="m26__edge m26__edge--prev"
+        type="button"
+        :aria-label="YEAR_SCREEN_COPY.nav.prev"
+        data-testid="m26-edge-prev"
+        @click="onPeek(stepIndex - 1, $event)"
+      ></button>
 
-      <!-- Vista de tarjeta: la imagen tal como va a salir, con su Aura a la vista. -->
-      <template v-if="(step.kind === 'card' || step.kind === 'welcome') && current">
+      <!-- Vista de tarjeta (sketch 061, dirección B · La mesa): la tarjeta es un objeto grande sobre
+           la mesa, con las vecinas asomando a los costados. Se pasa deslizando, tocando una vecina o
+           con los puntos. Al compartir, la tarjeta se achica, se inclina y se aleja hacia arriba
+           mientras sube el menú del teléfono, y todo lo demás se apaga. -->
+      <div
+        v-if="(step.kind === 'card' || step.kind === 'welcome') && current"
+        class="m26__mesa"
+        :class="{ 'm26__mesa--sharing': sharing }"
+      >
         <header class="m26__bar">
           <button
             class="m26__x"
@@ -56,107 +94,92 @@
           >
             <q-icon name="close" size="24px" />
           </button>
-          <h1 class="m26__title">{{ YEAR_SCREEN_COPY.barTitle }}</h1>
-          <span v-if="showAura" class="m26__total" data-testid="m26-total">
-            <span class="m26__spark" aria-hidden="true">✦</span> {{ auraTotal }}
-            <small>/ {{ auraMax }}</small>
-          </span>
+          <div class="m26__head m26__fade">
+            <h1 class="m26__title" data-testid="m26-name">{{ headTitle }}</h1>
+            <p v-if="isWelcome" class="m26__count" data-testid="m26-welcome-notice">
+              {{ YEAR_SCREEN_COPY.welcome.notice }}
+            </p>
+            <p v-else class="m26__count" data-testid="m26-count">{{ position }}</p>
+          </div>
         </header>
 
-        <div class="m26__stage">
-          <button
-            v-if="!isWelcome"
-            class="m26__arrow"
-            type="button"
-            :aria-label="YEAR_SCREEN_COPY.nav.prev"
-            data-testid="m26-prev"
-            @click="prev"
-          >
-            <q-icon name="chevron_left" size="28px" />
-          </button>
-
-          <div class="m26__frame">
-            <img
-              v-if="current.url"
-              class="m26__img"
-              :src="current.url"
-              :alt="SHARE_COPY.pieceAlt"
-            />
+        <div class="m26__stage" data-testid="m26-stage">
+          <div class="m26__track" :class="{ 'm26__track--drag': dragging }" :style="trackStyle">
             <div
-              v-if="current.status === 'pending' || current.status === 'composing'"
-              class="m26__spin"
-              role="status"
-              aria-live="polite"
+              v-for="slot in slots"
+              :key="slot.step"
+              class="m26__slot"
+              :class="{ 'm26__slot--cur': slot.current }"
             >
-              <q-spinner color="white" size="34px" />
-            </div>
-            <!-- Nunca una tarjeta en blanco: si no se pudo armar, se dice y se reintenta. -->
-            <div v-else-if="current.status === 'error'" class="m26__spin" role="alert">
-              <p class="m26__msg">{{ SHARE_COPY.composeError }}</p>
+              <!-- La tarjeta de este paso: la imagen tal como va a salir. -->
+              <template v-if="slot.current">
+                <img
+                  v-if="current.url"
+                  class="m26__img"
+                  :src="current.url"
+                  :alt="SHARE_COPY.pieceAlt"
+                  draggable="false"
+                />
+                <div
+                  v-if="current.status === 'pending' || current.status === 'composing'"
+                  class="m26__spin"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <q-spinner color="white" size="34px" />
+                </div>
+                <!-- Nunca una tarjeta en blanco: si no se pudo armar, se dice y se reintenta. -->
+                <div v-else-if="current.status === 'error'" class="m26__spin" role="alert">
+                  <p class="m26__msg">{{ SHARE_COPY.composeError }}</p>
+                  <button
+                    class="m26__plain"
+                    type="button"
+                    data-testid="m26-retry"
+                    @click="year.retry(currentIndex ?? 0)"
+                  >
+                    {{ SHARE_COPY.retry }}
+                  </button>
+                </div>
+              </template>
+              <!-- Una vecina: asoma al costado y, tocándola, se pasa a ella. Si su imagen ya está
+                   armada se ve; si no, queda la silueta. -->
               <button
-                class="m26__plain"
+                v-else-if="slot.near"
+                class="m26__peek"
                 type="button"
-                data-testid="m26-retry"
-                @click="year.retry(currentIndex ?? 0)"
+                :aria-label="slot.label"
+                :data-testid="slot.before ? 'm26-prev' : 'm26-next'"
+                @click="onPeek(slot.step, $event)"
               >
-                {{ SHARE_COPY.retry }}
+                <img v-if="slot.url" class="m26__img" :src="slot.url" alt="" draggable="false" />
               </button>
             </div>
           </div>
+        </div>
 
+        <!-- Un punto por tarjeta: el de la actual es una barrita, los de las ya compartidas van en dorado. -->
+        <div
+          v-if="!isWelcome"
+          class="m26__dots m26__fade"
+          role="group"
+          :aria-label="YEAR_SCREEN_COPY.barTitle"
+        >
           <button
-            v-if="!isWelcome"
-            class="m26__arrow"
+            v-for="(card, i) in cards"
+            :key="card.spec.ref"
+            class="m26__dot"
+            :class="{ 'm26__dot--on': i === currentIndex, 'm26__dot--ok': isDone(i) }"
             type="button"
-            :aria-label="YEAR_SCREEN_COPY.nav.next"
-            data-testid="m26-next"
-            @click="next"
+            :aria-label="YEAR_SCREEN_COPY.screenTitle(card.spec.title, i + 1, cards.length)"
+            :aria-current="i === currentIndex ? 'step' : undefined"
+            data-testid="m26-dot"
+            @click="goTo(i + 1)"
           >
-            <q-icon name="chevron_right" size="28px" />
+            <i aria-hidden="true"></i>
           </button>
         </div>
 
-        <div class="m26__tray">
-          <!-- Una ficha por tarjeta: «+2» si falta compartirla, «✓» si ya suma. -->
-          <div v-if="showAura" class="m26__fichas" role="group">
-            <button
-              v-for="(card, i) in cards"
-              :key="card.spec.ref"
-              class="m26__ficha"
-              :class="{
-                'm26__ficha--ok': isDone(i),
-                'm26__ficha--cur': i === currentIndex,
-              }"
-              type="button"
-              :aria-label="YEAR_SCREEN_COPY.screenTitle(card.spec.title, i + 1, cards.length)"
-              :aria-current="i === currentIndex ? 'step' : undefined"
-              data-testid="m26-ficha"
-              @click="goTo(i + 1)"
-            >
-              <template v-if="isDone(i)">✓</template>
-              <template v-else>+{{ YEAR_CARD_AURA }}</template>
-            </button>
-          </div>
-
-          <p v-if="isWelcome" class="m26__name" data-testid="m26-welcome-notice">
-            {{ YEAR_SCREEN_COPY.welcome.notice }}
-          </p>
-          <p v-else class="m26__name" data-testid="m26-name">{{ screenTitle }}</p>
-
-          <button
-            v-if="hasCode"
-            class="m26__chip"
-            type="button"
-            role="switch"
-            :aria-checked="withCode"
-            :disabled="sharing"
-            data-testid="m26-code-switch"
-            @click="setWithCode(!withCode)"
-          >
-            {{ withCode ? SHARE_COPY.withCode : SHARE_COPY.withoutCode }}
-            <span class="m26__sw" :class="{ 'm26__sw--on': withCode }" aria-hidden="true"></span>
-          </button>
-
+        <div class="m26__foot m26__fade">
           <p
             v-if="notice"
             class="m26__small"
@@ -174,34 +197,42 @@
             </button>
           </p>
 
-          <div class="m26__go-wrap">
-            <button
-              class="m26__go"
-              :class="{ 'm26__go--gold': justSharedHere }"
-              type="button"
-              :disabled="current.status !== 'ready' || sharing"
-              :aria-busy="sharing"
-              data-testid="m26-share"
-              @click="onShare"
-            >
-              <q-spinner v-if="sharing" size="18px" />
-              <q-icon v-else name="ios_share" size="20px" />
-              {{ shareLabel }}
-            </button>
-            <AuraPickup
-              v-if="showPickup"
-              class="m26__pickup"
-              :amount="pickupAmount"
-              :got="justSharedHere"
-            />
-          </div>
+          <!-- «Compartir» abre directo el menú del teléfono. La ficha «✦ +2» va adentro del botón
+               mientras la tarjeta todavía no sumó; al sumar, el botón se vuelve dorado. -->
+          <button
+            class="m26__go"
+            :class="{ 'm26__go--gold': justSharedHere }"
+            type="button"
+            :disabled="current.status !== 'ready' || sharing"
+            :aria-busy="sharing"
+            data-testid="m26-share"
+            @click="onShare"
+          >
+            {{ shareLabel }}
+            <AuraPickup v-if="showPickup" :amount="pickupAmount" :got="false" />
+          </button>
 
-          <p v-if="showAura" class="m26__foot" data-testid="m26-footer">{{ footer }}</p>
-          <p v-else-if="isWelcome" class="m26__foot" data-testid="m26-welcome-footer">
+          <!-- Con código o sin código: un renglón chico, no una ficha. Vale para todas las tarjetas. -->
+          <button
+            v-if="hasCode"
+            class="m26__code"
+            type="button"
+            role="switch"
+            :aria-checked="withCode"
+            :aria-label="YEAR_SCREEN_COPY.codeLine.label"
+            :disabled="sharing"
+            data-testid="m26-code-switch"
+            @click="setWithCode(!withCode)"
+          >
+            {{ withCode ? YEAR_SCREEN_COPY.codeLine.on : YEAR_SCREEN_COPY.codeLine.off }} ·
+            <u>{{ withCode ? YEAR_SCREEN_COPY.codeLine.off : YEAR_SCREEN_COPY.codeLine.on }}</u>
+          </button>
+
+          <p v-if="isWelcome" class="m26__note" data-testid="m26-welcome-footer">
             {{ YEAR_SCREEN_COPY.welcome.footer }}
           </p>
         </div>
-      </template>
+      </div>
     </template>
   </div>
 </template>
@@ -214,6 +245,7 @@ import { copyWithFallback } from 'src/utils/clipboard'
 import { useUserStore } from 'src/stores/useUserStore'
 import { SHARE_COPY } from 'src/modules/share/share-copy'
 import { useYear2026 } from 'src/modules/share/useYear2026'
+import { resolveSwipe, swipeIntent } from 'src/modules/share/swipe'
 import { YEAR_SCREEN_COPY } from 'src/modules/share/year-copy'
 import { YEAR_CARD_AURA } from 'src/modules/share/year-types'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
@@ -223,7 +255,13 @@ import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'
 // año del alumno: presentación, sus tarjetas de a una y el cierre (o solo la bienvenida si no
 // llega al piso de sesiones). Cada tarjeta se comparte con el menú del teléfono (`runShare` de la
 // 223, vía `useYear2026`) y suma Aura la primera vez, bien a la vista. Sin entrada directa a
-// ninguna red social. Se pasa de tarjeta con las flechas (sin gesto de deslizar).
+// ninguna red social.
+//
+// 2026-12-14 (sketch 061, Franco eligió la B · La mesa): la tarjeta ya no se ve dentro de una vista
+// previa de compartir. Es un objeto grande sobre un fondo terracota, con las vecinas asomando a los
+// costados; se pasa deslizando (el gesto lo resuelve `swipe.ts`, sin medir nada en pantalla), tocando
+// una vecina, con los puntos o con las flechas del teclado. «Compartir» abre directo el menú del
+// teléfono y, mientras está abierto, la tarjeta se achica, se inclina y se aleja hacia arriba.
 
 const log = createLogger('Mi2026Page')
 const route = useRoute()
@@ -254,15 +292,11 @@ const {
   step,
   current,
   currentIndex,
-  screenTitle,
   withCode,
   hasCode,
   sharing,
   justShared,
   showAura,
-  auraTotal,
-  auraMax,
-  footer,
   isDone,
   goTo,
   goToGeneral,
@@ -280,10 +314,11 @@ const justSharedHere = computed(() => {
   const idx = currentIndex.value
   return idx !== null && justShared.value === idx
 })
+/** La ficha «✦ +2» dentro del botón: solo mientras esta tarjeta todavía no sumó su Aura. */
 const showPickup = computed(() => {
   const idx = currentIndex.value
   if (!showAura.value || idx === null) return false
-  return justSharedHere.value || !isDone(idx)
+  return !isDone(idx)
 })
 const pickupAmount = computed(() => current.value?.context?.auraOffer ?? YEAR_CARD_AURA)
 const shareLabel = computed(() => {
@@ -293,6 +328,134 @@ const shareLabel = computed(() => {
   if (idx !== null && isDone(idx)) return YEAR_SCREEN_COPY.buttons.shareAgain
   return YEAR_SCREEN_COPY.buttons.share
 })
+
+// ── La mesa: título, vecinas y gesto de deslizar ─────────────────────────────
+
+/** Arriba: el nombre de la tarjeta («Mi entrenamiento»); en la bienvenida, el de la pantalla. */
+const headTitle = computed(() =>
+  isWelcome.value || !current.value ? YEAR_SCREEN_COPY.barTitle : current.value.spec.title,
+)
+/** Debajo del nombre: «2 de 6». */
+const position = computed(() =>
+  YEAR_SCREEN_COPY.position((currentIndex.value ?? 0) + 1, cards.value.length),
+)
+
+interface Slot {
+  /** Paso al que lleva (0 = presentación, 1..n = tarjetas, n + 1 = cierre). */
+  step: number
+  current: boolean
+  /** Vecina inmediata: es la que asoma y se puede tocar. */
+  near: boolean
+  before: boolean
+  /** Imagen ya armada de esa tarjeta, si la hay (el composable arma la actual y la siguiente). */
+  url: string | null
+  label: string
+}
+
+/**
+ * Un lugar en la mesa por cada paso, en orden. La presentación y el cierre también tienen el suyo
+ * (una silueta sin imagen): así en la primera y en la última tarjeta sigue asomando algo a cada
+ * costado y deslizar hacia ahí lleva a esas pantallas.
+ */
+const slots = computed<Slot[]>(() =>
+  steps.value.map((s, i) => {
+    const before = i < stepIndex.value
+    const view = s.kind === 'card' ? (cards.value[s.index] ?? null) : null
+    let label: string = before ? YEAR_SCREEN_COPY.nav.prev : YEAR_SCREEN_COPY.nav.next
+    if (s.kind === 'presentation') label = YEAR_SCREEN_COPY.edges.presentation
+    if (s.kind === 'closing') label = YEAR_SCREEN_COPY.edges.closing
+    return {
+      step: i,
+      current: i === stepIndex.value,
+      near: Math.abs(i - stepIndex.value) === 1,
+      before,
+      url: view?.url ?? null,
+      label,
+    }
+  }),
+)
+
+/** Cuánto corrió el dedo la mesa, en px (0 = en su lugar). */
+const dragX = ref(0)
+const dragging = ref(false)
+/** Los estilos ubican la mesa con estas dos variables: qué paso va al centro y el corrimiento del dedo. */
+const trackStyle = computed(() => ({
+  '--i': String(stepIndex.value),
+  '--drag': `${dragX.value}px`,
+}))
+
+interface DragStart {
+  id: number
+  x: number
+  y: number
+  at: number
+}
+let dragStart: DragStart | null = null
+/** Momento en que terminó el último arrastre: el toque que llega pegado no cuenta como toque. */
+let lastDragEnd = Number.NEGATIVE_INFINITY
+
+function endDrag(): void {
+  dragStart = null
+  dragging.value = false
+  dragX.value = 0
+}
+
+function onPointerDown(event: PointerEvent): void {
+  // En la bienvenida hay una sola tarjeta; con el menú abierto no se pasa de tarjeta.
+  if (isWelcome.value || sharing.value) return
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  dragStart = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp }
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (!dragStart || event.pointerId !== dragStart.id) return
+  const dx = event.clientX - dragStart.x
+  const dy = event.clientY - dragStart.y
+  if (!dragging.value) {
+    const intent = swipeIntent(dx, dy)
+    if (intent === 'wait') return
+    if (intent === 'ignore') {
+      dragStart = null
+      return
+    }
+    dragging.value = true
+  }
+  dragX.value = dx
+}
+
+function onPointerUp(event: PointerEvent): void {
+  if (!dragStart || event.pointerId !== dragStart.id) return
+  const wasDragging = dragging.value
+  const result = wasDragging
+    ? resolveSwipe({
+        dx: event.clientX - dragStart.x,
+        dy: event.clientY - dragStart.y,
+        ms: event.timeStamp - dragStart.at,
+      })
+    : null
+  endDrag()
+  if (wasDragging) lastDragEnd = event.timeStamp
+  if (result === 'next') next()
+  else if (result === 'prev') prev()
+}
+
+/**
+ * Tocar una vecina (o el costado de la presentación o del cierre) lleva a ese paso. Si el «toque»
+ * es el final de un arrastre, no cuenta.
+ */
+function onPeek(target: number, event: MouseEvent): void {
+  if (sharing.value) return
+  if (event.timeStamp - lastDragEnd < 350) return
+  goTo(target)
+}
+
+/** Flechas del teclado, para quien no desliza (escritorio, teclado externo). */
+function onKeydown(event: KeyboardEvent): void {
+  // Vale en todos los pasos: también desde la presentación y desde el cierre.
+  if (sharing.value || isWelcome.value) return
+  if (event.key === 'ArrowRight') next()
+  else if (event.key === 'ArrowLeft') prev()
+}
 
 // Cualquier cambio de paso borra el aviso de la tarjeta anterior.
 watch(
@@ -360,21 +523,31 @@ async function onShare(): Promise<void> {
 // ── Ciclo de vida ────────────────────────────────────────────────────────────
 
 onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
   void year.load()
 })
 
 onBeforeUnmount(() => {
   disposed = true
+  window.removeEventListener('keydown', onKeydown)
   year.cleanup()
 })
 </script>
 
 <style scoped lang="scss">
-$bg: #14100d;
-$cream: #f2ede5;
+// Sketch 061, dirección B · La mesa. Fondo terracota (no el negro de una vista previa), letras crema.
+$ink: #2c2318;
+$cream: #fbf3e6;
+$cream-soft: #f6dfc6;
+$button: #f6efe4;
+$slab: #d8cfc0;
 $gold: #ecc977;
-$gold-line: rgba(220, 180, 92, 0.55);
 $ink-gold: #3a2a08;
+
+// Separación entre un lugar de la mesa y el siguiente, y lo que queda libre a cada costado de la
+// tarjeta (ahí asoman las vecinas).
+$slot-gap: 4px;
+$side-room: 72px;
 
 .m26 {
   position: fixed;
@@ -382,7 +555,11 @@ $ink-gold: #3a2a08;
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  background: $bg;
+  // Las tarjetas que quedan fuera de la pantalla se cortan acá.
+  overflow: hidden;
+  // El gesto de costado es nuestro en toda la pantalla (presentación, tarjetas y cierre).
+  touch-action: pan-y;
+  background: radial-gradient(120% 70% at 50% 30%, #8f5234 0%, #5a3220 55%, $ink 100%);
   color: $cream;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -404,7 +581,7 @@ $ink-gold: #3a2a08;
     margin: 0;
     font-size: 14px;
     line-height: 1.4;
-    color: rgba(242, 237, 229, 0.85);
+    color: rgba($cream, 0.9);
   }
 
   &__plain {
@@ -420,20 +597,39 @@ $ink-gold: #3a2a08;
     cursor: pointer;
   }
 
-  // ── barra superior: cerrar, título, total de Aura ──
+  // ── la mesa: ocupa toda la pantalla, en columna ──
+  &__mesa {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  // Lo que se apaga mientras el menú del teléfono está abierto (queda solo la tarjeta).
+  &__fade {
+    transition: opacity 220ms ease;
+  }
+
+  &__mesa--sharing &__fade {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // ── arriba: cerrar, nombre de la tarjeta y «2 de 6» ──
   &__bar {
     position: relative;
     flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 54px;
+    height: 64px;
   }
 
   &__x {
     position: absolute;
-    left: 4px;
-    top: 5px;
+    left: 6px;
+    top: 10px;
+    z-index: 2;
     width: 44px;
     height: 44px;
     display: flex;
@@ -457,86 +653,163 @@ $ink-gold: #3a2a08;
     color: $cream;
   }
 
-  &__title {
-    margin: 0;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    line-height: 1;
-    color: $cream;
-  }
-
-  &__total {
+  // Costado tocable de la presentación y del cierre: invisible, por encima de la pantalla completa
+  // y por debajo de la X. El ancho sale de CSS, con un mínimo cómodo para el dedo.
+  &__edge {
     position: absolute;
-    right: 14px;
-    top: 10px;
-    min-width: 62px;
-    padding: 5px 10px;
-    border-radius: 14px;
-    background: rgba(220, 180, 92, 0.16);
-    border: 1px solid $gold-line;
-    color: $gold;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
-    font-size: 12px;
-    line-height: 1.1;
-    text-align: center;
-    white-space: nowrap;
+    top: 0;
+    bottom: 0;
+    z-index: 4;
+    width: 22%;
+    min-width: 64px;
+    max-width: 120px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
-    small {
-      font-size: 10px;
-      opacity: 0.7;
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -4px;
+    }
+
+    // Presentación (crema): llega hasta abajo. Si pisa la punta de «Ver mi 2026» no importa,
+    // los dos llevan a la primera tarjeta.
+    &--next {
+      right: 0;
+      color: #3d3732;
+    }
+
+    // Cierre (oscuro): termina arriba del botón y de «Volver a Mi Templo», que hacen otra cosa.
+    &--prev {
+      left: 0;
+      bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+      color: $cream;
     }
   }
 
-  &__spark {
-    font-size: 0.85em;
+  &__head {
+    min-width: 0;
+    padding: 0 56px;
+    text-align: center;
   }
 
-  // ── la tarjeta: ocupa lo que sobra; el tamaño sale solo de CSS (nada de medir el layout) ──
+  &__title {
+    margin: 0;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    line-height: 1.2;
+    color: $cream;
+  }
+
+  &__count {
+    margin: 3px 0 0;
+    font-weight: 500;
+    font-size: 12.5px;
+    line-height: 1.2;
+    color: $cream-soft;
+  }
+
+  // ── la mesa propiamente dicha ──
+  // Ocupa lo que sobra. Es un contenedor de tamaño: la tarjeta sale de sus medidas con CSS (nada de
+  // medir el layout). `pan-y`: el navegador no se queda con el gesto de costado.
   &__stage {
     flex: 1;
     min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 4px 6px 10px;
-    // Contenedor de tamaño para que el marco calce 9:16 en las dos medidas sin medir el layout.
     container-type: size;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
-  &__arrow {
-    flex: none;
-    width: 40px;
-    height: 56px;
+  // La fila de lugares. `--w` es el ancho de una tarjeta: el que deja la pantalla con sus dos
+  // costados libres o, si la pantalla es baja, el que da el alto (siempre 9:16). `--i` (qué paso va
+  // al centro) y `--drag` (el corrimiento del dedo) los pone la página.
+  &__track {
+    // Sin unidades de contenedor (iOS 15 o menos): se estima con la ventana; 270 px es lo que ocupan
+    // la barra de arriba, los puntos y el pie.
+    --w: min(100vw - #{$side-room}, (100vh - 270px) * 9 / 16);
+    --center: 50vw;
+
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: $slot-gap;
+    height: 100%;
+    transform: translateX(
+      calc(
+        var(--center) - var(--w) / 2 - var(--i, 0) * (var(--w) + #{$slot-gap}) + var(--drag, 0px)
+      )
+    );
+    transition: transform 340ms cubic-bezier(0.22, 0.8, 0.3, 1);
+
+    @supports (width: 1cqw) {
+      --w: min(100cqw - #{$side-room}, (100cqh - 28px) * 9 / 16);
+      --center: 50cqw;
+    }
+
+    // Con el dedo apoyado la mesa lo sigue al instante.
+    &--drag {
+      transition: none;
+    }
+  }
+
+  // Un lugar de la mesa. El que no es el actual es una silueta más chica y apagada (la vecina).
+  &__slot {
+    position: relative;
+    flex: none;
+    width: var(--w);
+    aspect-ratio: 9 / 16;
+    border-radius: 18px;
+    overflow: hidden;
+    background: $slab;
+    opacity: 0.55;
+    transform: scale(0.91);
+    transform-origin: 50% 0;
+    transition:
+      transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 240ms ease;
+
+    &--cur {
+      background: rgba($cream, 0.08);
+      opacity: 1;
+      transform: none;
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  // El lugar se achica desde el centro salvo al compartir, que sale desde arriba.
+  &__slot:not(&__slot--cur) {
+    transform-origin: 50% 50%;
+  }
+
+  // Al compartir: la tarjeta se achica, se inclina y se aleja hacia arriba; las vecinas se apagan.
+  &__mesa--sharing &__slot {
+    opacity: 0;
+  }
+
+  &__mesa--sharing &__slot--cur {
+    opacity: 1;
+    transform: translateY(-36px) scale(0.66) rotate(-4deg);
+  }
+
+  &__peek {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
     border: 0;
     background: none;
-    color: rgba(242, 237, 229, 0.8);
     cursor: pointer;
-  }
+    -webkit-tap-highlight-color: transparent;
 
-  &__frame {
-    position: relative;
-    height: 100%;
-    max-width: calc(100% - 88px);
-    aspect-ratio: 9 / 16;
-    border-radius: 14px;
-    overflow: hidden;
-    background: rgba(242, 237, 229, 0.05);
-    box-shadow:
-      0 10px 30px rgba(0, 0, 0, 0.6),
-      0 0 0 1px rgba(242, 237, 229, 0.16);
-
-    // Con `height: 100%` y `max-width` a la vez, cuando el ancho limita el marco queda más alto
-    // que 9:16 y la imagen deja franjas vacías. Donde hay unidades de contenedor, el marco toma
-    // la menor de las dos medidas posibles (88px = las dos flechas y sus separaciones).
-    @supports (width: 1cqw) {
-      height: auto;
-      width: min(calc(100cqw - 88px), calc(100cqh * 9 / 16));
+    &:focus-visible {
+      outline: 2px solid $cream;
+      outline-offset: -4px;
+      border-radius: 18px;
     }
   }
 
@@ -545,7 +818,9 @@ $ink-gold: #3a2a08;
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
   }
 
   &__spin {
@@ -560,116 +835,75 @@ $ink-gold: #3a2a08;
     text-align: center;
   }
 
-  // ── bandeja inferior ──
-  &__tray {
+  // ── los puntos ──
+  &__dots {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 28px;
+  }
+
+  // El botón es más grande que el punto, para poder tocarlo.
+  &__dot {
+    display: grid;
+    place-items: center;
+    min-width: 14px;
+    height: 28px;
+    padding: 0 3.5px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    i {
+      display: block;
+      width: 7px;
+      height: 7px;
+      border-radius: 4px;
+      background: rgba($cream, 0.35);
+      transition:
+        width 220ms ease,
+        background-color 220ms ease;
+    }
+
+    &--ok i {
+      background: $gold;
+    }
+
+    &--on i {
+      width: 20px;
+      background: $cream;
+    }
+
+    &--on#{&}--ok i {
+      background: $gold;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $cream;
+      outline-offset: -4px;
+      border-radius: 8px;
+    }
+  }
+
+  // ── abajo: avisos, «Compartir» y el renglón del código ──
+  &__foot {
     flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
-    padding: 0 16px 14px;
-  }
-
-  &__fichas {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-  }
-
-  // Ficha dorada «+2»: lo que falta sumar. La tildada («✓») es solo el aro.
-  &__ficha {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #f5dc93, #c79a3c 80%);
-    color: $ink-gold;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 900;
-    font-size: 11.5px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-    cursor: pointer;
-
-    &--ok {
-      background: none;
-      border: 1.5px solid $gold-line;
-      color: #dcb45c;
-      box-shadow: none;
-      font-size: 14px;
-    }
-
-    &--cur {
-      outline: 2px solid $cream;
-      outline-offset: 3px;
-    }
-  }
-
-  &__name {
-    margin: 0;
-    font-size: 11.5px;
-    font-weight: 500;
-    color: rgba(242, 237, 229, 0.75);
-  }
-
-  &__chip {
-    display: inline-flex;
-    align-items: center;
     gap: 6px;
-    height: 34px;
-    padding: 0 14px;
-    border-radius: 17px;
-    border: 1px solid rgba(242, 237, 229, 0.22);
-    background: rgba(242, 237, 229, 0.1);
-    color: $cream;
-    font-family: 'Geologica', sans-serif;
-    font-weight: 500;
-    font-size: 12.5px;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-  }
-
-  &__sw {
-    position: relative;
-    width: 28px;
-    height: 16px;
-    border-radius: 8px;
-    background: rgba(242, 237, 229, 0.28);
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: $cream;
-    }
-
-    &--on {
-      background: $cream;
-
-      &::after {
-        left: 14px;
-        background: #7e4529;
-      }
-    }
+    padding: 6px 20px 14px;
   }
 
   &__small {
-    margin: 0;
+    margin: 0 0 2px;
     max-width: 360px;
     font-size: 12.5px;
     line-height: 1.4;
     text-align: center;
-    color: rgba(242, 237, 229, 0.72);
+    color: $cream-soft;
 
     &--err {
       color: #f1b9a6;
@@ -687,26 +921,21 @@ $ink-gold: #3a2a08;
     cursor: pointer;
   }
 
-  &__go-wrap {
-    position: relative;
-    width: 100%;
-    max-width: 480px;
-  }
-
   &__go {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
-    height: 50px;
+    max-width: 480px;
+    height: 56px;
     border: 0;
-    border-radius: 26px;
-    background: $cream;
-    color: #2c2318;
+    border-radius: 14px;
+    background: $button;
+    color: $ink;
     font-family: 'Montserrat', sans-serif;
     font-weight: 800;
-    font-size: 15px;
+    font-size: 17px;
     cursor: pointer;
 
     &--gold {
@@ -720,19 +949,50 @@ $ink-gold: #3a2a08;
     }
   }
 
-  &__pickup {
-    position: absolute;
-    top: -13px;
-    right: 14px;
+  // «Con tu código · Sin código»: un renglón, con área tocable de 44 px.
+  &__code {
+    min-height: 44px;
+    margin-bottom: -10px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: $cream-soft;
+    font-family: 'Geologica', sans-serif;
+    font-size: 12.5px;
+    cursor: pointer;
+
+    u {
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
   }
 
-  &__foot {
-    margin: 0;
+  &__note {
+    margin: 4px 0 0;
     max-width: 340px;
     text-align: center;
-    font-size: 10.5px;
+    font-size: 11.5px;
     line-height: 1.35;
-    color: rgba(242, 237, 229, 0.72);
+    color: $cream-soft;
+  }
+}
+
+// Movimiento reducido: nada se desliza ni se aleja; la tarjeta cambia en el lugar.
+@media (prefers-reduced-motion: reduce) {
+  .m26__track,
+  .m26__slot,
+  .m26__fade,
+  .m26__dot i {
+    transition: none;
+  }
+
+  .m26__mesa--sharing .m26__slot--cur {
+    transform: none;
   }
 }
 </style>

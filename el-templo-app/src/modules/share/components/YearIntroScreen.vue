@@ -31,14 +31,18 @@
     </div>
 
     <div class="yi__foot">
-      <button class="yi__btn" type="button" data-testid="year-intro-primary" @click="emit('primary')">
+      <button
+        class="yi__btn"
+        type="button"
+        data-testid="year-intro-primary"
+        @click="emit('primary')"
+      >
         {{ copy.button }}
       </button>
-      <p v-if="variant === 'presentation'" class="yi__sub" data-testid="year-intro-sub">
-        {{ YEAR_SCREEN_COPY.presentation.sub(cardCount) }}
-      </p>
+      <!-- 2026-12-14 (Franco): se fue el renglón «6 tarjetas · compartí la que más te guste…» de la
+           presentación. El botón secundario va solo en el cierre. -->
       <button
-        v-else
+        v-if="isClosing"
         class="yi__sub yi__sub--link"
         type="button"
         data-testid="year-intro-secondary"

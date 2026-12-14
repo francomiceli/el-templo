@@ -379,7 +379,7 @@ export const YEAR_SCREEN_COPY = {
   },
   /** Barra de la pantalla de las tarjetas. */
   barTitle: 'Mi 2026 en El Templo',
-  /** Nombres accesibles de las flechas (plan 09: se pasa de tarjeta sin deslizar). */
+  /** Nombres accesibles de las tarjetas vecinas (sketch 061 B: asoman a los costados y se tocan). */
   nav: { prev: 'Anterior', next: 'Siguiente' },
   welcome: {
     /** En la tarjeta que publica el alumno: primera persona. */
@@ -398,6 +398,20 @@ export const YEAR_SCREEN_COPY = {
   /** «Mi momento · 2 de 6». */
   screenTitle: (title: string, index: number, total: number): string =>
     `${title} · ${index} de ${total}`,
+  /** «2 de 6»: el lugar de la tarjeta, debajo de su nombre (sketch 061, dirección B). */
+  position: (index: number, total: number): string => `${index} de ${total}`,
+  /**
+   * Renglón del código debajo de «Compartir» (sketch 061 B): cómo sale la tarjeta ahora y, subrayado,
+   * lo que se puede elegir en su lugar.
+   */
+  codeLine: {
+    on: 'Con tu código',
+    off: 'Sin código',
+    /** Nombre accesible del interruptor. */
+    label: 'Compartir con tu código',
+  },
+  /** Nombres accesibles de los costados de la mesa cuando llevan a la presentación o al cierre. */
+  edges: { presentation: 'Volver a la presentación', closing: 'Ir al cierre' },
   /** Pie del Aura de la pantalla de las tarjetas (las tres frases de `appScreen()` del sketch). */
   auraFooter: ({ total, shared, currentShared, justShared }: AuraFooterInput): string => {
     const aura = YEAR_CARD_AURA

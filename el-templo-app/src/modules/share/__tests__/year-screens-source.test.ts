@@ -39,7 +39,9 @@ describe('YearIntroScreen.vue (fuente)', () => {
     expect(INTRO_TEMPLATE).toContain('copy.title')
     expect(INTRO_TEMPLATE).toContain('copy.body')
     expect(INTRO_TEMPLATE).toContain('copy.button')
-    expect(INTRO_TEMPLATE).toContain('YEAR_SCREEN_COPY.presentation.sub(cardCount)')
+    // 2026-12-14 (Franco): el renglón «6 tarjetas · compartí la que más te guste…» se fue.
+    expect(INTRO_TEMPLATE).not.toContain('presentation.sub')
+    expect(INTRO_TEMPLATE).not.toContain('year-intro-sub')
     expect(INTRO_TEMPLATE).toContain('YEAR_SCREEN_COPY.closing.back')
   })
 
@@ -66,7 +68,11 @@ describe('YearIntroScreen.vue (fuente)', () => {
     expect(INTRO).toContain("'yi--closing'")
     expect(INTRO).toContain("(e: 'primary'): void")
     expect(INTRO).toContain("(e: 'secondary'): void")
-    expect(INTRO_TEMPLATE).toContain("variant === 'presentation'")
+    // La variante se decide en el script (el renglón que la miraba en la plantilla se fue el 2026-12-14).
+    expect(INTRO).toContain("props.variant === 'closing'")
+    // «Volver a Mi Templo» va solo en el cierre, con su propio v-if (un v-else suelto no compila).
+    expect(INTRO_TEMPLATE).toContain('v-if="isClosing"')
+    expect(INTRO_TEMPLATE).not.toMatch(/v-else/)
   })
 
   it('la presentación es crema y el cierre es oscuro #2e2a26', () => {
@@ -122,7 +128,9 @@ describe('YearIntroScreen.vue (fuente)', () => {
 
 describe('Mi2026Page.vue (fuente): presentación, cierre y bienvenida', () => {
   it('usa YearIntroScreen en sus dos variantes con la cantidad de pasos y de tarjetas', () => {
-    expect(PAGE_SCRIPT).toContain("import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'")
+    expect(PAGE_SCRIPT).toContain(
+      "import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'",
+    )
     expect(PAGE_TEMPLATE).toContain('variant="presentation"')
     expect(PAGE_TEMPLATE).toContain('variant="closing"')
     expect(PAGE_TEMPLATE.match(/:steps="steps\.length"/g)).toHaveLength(2)
@@ -136,7 +144,9 @@ describe('Mi2026Page.vue (fuente): presentación, cierre y bienvenida', () => {
 
   it('«Volver a Mi Templo» navega a Mi Templo', () => {
     expect(PAGE_TEMPLATE).toMatch(/variant="closing"[\s\S]*?@secondary="goToMiTemplo"/)
-    expect(PAGE_SCRIPT).toMatch(/function goToMiTemplo\(\): void \{\s*void router\.replace\('\/mi-templo'\)/)
+    expect(PAGE_SCRIPT).toMatch(
+      /function goToMiTemplo\(\): void \{\s*void router\.replace\('\/mi-templo'\)/,
+    )
   })
 
   it('la bienvenida usa su aviso, su botón y su pie de YEAR_SCREEN_COPY', () => {
@@ -146,12 +156,13 @@ describe('Mi2026Page.vue (fuente): presentación, cierre y bienvenida', () => {
     expect(PAGE_SCRIPT).toContain('YEAR_SCREEN_COPY.welcome.button')
   })
 
-  it('la bienvenida no tiene fichas, contador, chip del Aura ni flechas', () => {
-    // Todo lo del Aura cuelga de `showAura` (falso en la bienvenida) y las flechas de `!isWelcome`.
-    expect(PAGE_TEMPLATE).toMatch(/v-if="showAura"[^>]*class="m26__total"/)
-    expect(PAGE_TEMPLATE).toMatch(/v-if="showAura"[^>]*class="m26__fichas"/)
+  it('la bienvenida no tiene puntos, ficha del Aura ni vecinas, y no se desliza', () => {
+    // La ficha cuelga de `showAura` (falso en la bienvenida) y los puntos de `!isWelcome`. La
+    // bienvenida es un solo paso: la mesa tiene un solo lugar, sin vecinas.
+    expect(PAGE_TEMPLATE).toMatch(/v-if="!isWelcome"\s+class="m26__dots m26__fade"/)
     expect(PAGE_SCRIPT).toMatch(/if \(!showAura\.value \|\| idx === null\) return false/)
-    expect(PAGE_TEMPLATE.match(/v-if="!isWelcome"/g)).toHaveLength(2)
+    expect(PAGE_SCRIPT).toMatch(/if \(isWelcome\.value \|\| sharing\.value\) return/)
+    expect(PAGE_TEMPLATE.match(/v-if="!isWelcome"/g)).toHaveLength(1)
   })
 
   it('la bienvenida comparte la tarjeta con el mismo flujo (sin pantalla aparte)', () => {
