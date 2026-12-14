@@ -123,6 +123,9 @@ describe('AgoraPage: la portada', () => {
     expect(tag).toContain(':selected="resumenTab"')
     expect(tag).toContain(':view="resumenView"')
     expect(tag).toContain(':relief="resumenRelief"')
+    // La tarjeta va siempre con «Las anillas»: no lee el fondo que el alumno eligió al compartir.
+    expect(PAGE.script).toContain('const resumenRelief = DEFAULT_PIECE_RELIEF')
+    expect(PAGE.script).not.toMatch(/useShareReliefStorage|reliefStorage/)
     expect(tag).toContain('@select="onResumenSelect"')
     expect(tag).toContain('@share="onResumenShare"')
     const fn = fnBody(PAGE.script, 'function onResumenShare(')

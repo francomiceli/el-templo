@@ -113,13 +113,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CardSkeleton from 'src/components/CardSkeleton.vue'
 import EncuentroCard from 'src/modules/progression/components/EncuentroCard.vue'
-import { useShareReliefStorage } from 'src/composables/useShareReliefStorage'
 import { useTipsSeenStorage } from 'src/composables/useTipsSeenStorage'
 import { AGORA_COPY, AGORA_COVER_COPY } from 'src/constants/agora-copy'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
 import { DEFAULT_PIECE_RELIEF } from 'src/modules/share/piece-card-layout'
-import type { PieceRelief } from 'src/modules/share/piece-card-layout'
 import { periodPendingPiece } from 'src/modules/share/period-notice'
 import type { PeriodKind } from 'src/modules/share/period-notice'
 import { useAgoraStore } from 'src/stores/useAgoraStore'
@@ -173,7 +171,6 @@ const router = useRouter()
 const { busyId, onAttend, onReserve, onOpen, cleanup } = useAgoraEncuentroActions()
 const seen = useAgoraSeen()
 const resumen = useSharePeriod()
-const reliefStorage = useShareReliefStorage()
 const cardFlags = useCardHadContentStore()
 const pieceStore = useSharePieceStore()
 
@@ -182,7 +179,9 @@ const pieceStore = useSharePieceStore()
 // La última semana cerrada y el último mes cerrado: el servidor decide cuáles son (y si el alumno puede compartir).
 // Sin nada que compartir, o con un error al cargar, la sección entera no se dibuja y ENCUENTROS queda primero.
 const resumenTab = ref<PeriodKind | null>(null)
-const resumenRelief = ref<PieceRelief>(DEFAULT_PIECE_RELIEF)
+// La tarjeta va SIEMPRE con «Las anillas» (Franco, 2026-12-14): antes tomaba el último fondo que el alumno había usado
+// al compartir. Esa elección sigue valiendo en la pantalla de compartir, no acá.
+const resumenRelief = DEFAULT_PIECE_RELIEF
 
 const resumenTabs = computed<PeriodKind[]>(() => {
   const data = resumen.data.value
@@ -325,9 +324,6 @@ watch(
 
 onMounted(() => {
   void resumen.load()
-  void reliefStorage.load().then((value) => {
-    resumenRelief.value = value
-  })
   // Cada entrada a la portada arranca en lo que el servidor elige por defecto (Propuesta 23).
   store.resetOlimpo()
   void store.loadOlimpo(COVER_REQUEST)
