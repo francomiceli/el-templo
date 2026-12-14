@@ -119,6 +119,25 @@ function sofiaPodiums(): AchievementPodiumItem[] {
   ]
 }
 
+/**
+ * Diez podios, el tope de lo que lista «Mis hazañas»: para mirar la lista que se desliza por dentro
+ * de la tarjeta. El más nuevo primero; las semanas arrancan en lunes reales.
+ */
+function manyPodiums(): AchievementPodiumItem[] {
+  return [
+    podium('week', 261130, { start: '2026-11-30', end: '2026-12-06' }, 1, { isNew: true }),
+    podium('month', 2611, { start: '2026-11-01', end: '2026-11-30' }, 2),
+    podium('week', 261123, { start: '2026-11-23', end: '2026-11-29' }, 2),
+    podium('week', 261116, { start: '2026-11-16', end: '2026-11-22' }, 3, { shared: true }),
+    podium('week', 261109, { start: '2026-11-09', end: '2026-11-15' }, 1),
+    podium('week', 261102, { start: '2026-11-02', end: '2026-11-08' }, 2, { shared: true }),
+    podium('month', 2610, { start: '2026-10-01', end: '2026-10-31' }, 1, { shared: true }),
+    podium('week', 261019, { start: '2026-10-19', end: '2026-10-25' }, 3),
+    podium('week', 261012, { start: '2026-10-12', end: '2026-10-18' }, 1, { shared: true }),
+    podium('month', 2609, { start: '2026-09-01', end: '2026-09-30' }, 3),
+  ]
+}
+
 function build(options: {
   canShare: boolean
   tenure: TenureInput
@@ -208,7 +227,7 @@ export const DEMO_STUDENTS: Record<DemoStudentId, DemoStudent> = {
       tenure: { months: 124, step: 120, nextStep: 132, shared: true },
       sessions: { count: 57, step: 50, nextStep: 100, shared: true },
       specials: { count: 25, step: 25, nextStep: null, shared: true },
-      podiums: sofiaPodiums(),
+      podiums: manyPodiums(),
       podiumCount: 12,
     }),
   },

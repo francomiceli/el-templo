@@ -60,42 +60,57 @@
           />
           <span v-else-if="card.share.shared && sharedText" class="hz__done">{{ sharedText }}</span>
         </div>
-
-        <!-- Podio: una fila por podio ganado, cada una con su «Compartir» (D-17). Los más nuevos arriba. -->
-        <ul v-if="card.key === 'podium' && podiums.length > 0" class="hz__podiums">
-          <li
-            v-for="item in podiums"
-            :key="item.ref"
-            class="hz__podium"
-            :data-testid="`hazana-podium-${item.ref}`"
-          >
-            <span class="hz__podium-text">
-              {{ podiumPlace(item.place) }} · {{ podiumTitle(item) }} {{ podiumPeriodText(item) }}
-            </span>
-            <div v-if="data.canShare" class="hz__share">
-              <button
-                type="button"
-                class="hz-btn"
-                :class="{ 'hz-btn--out': item.shared }"
-                :data-testid="`hazana-share-podium-${item.ref}`"
-                :aria-label="`Compartir ${podiumTitle(item)} ${podiumPeriodText(item)}`"
-                @click="emit('share', item.ref)"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-                </svg>
-                {{ shareLabel }}
-              </button>
-              <AuraPickup
-                v-if="data.auraPerShare !== null && showPick(item.shared)"
-                :amount="data.auraPerShare"
-                :got="false"
-              />
-              <span v-else-if="item.shared && sharedText" class="hz__done">{{ sharedText }}</span>
-            </div>
-          </li>
-        </ul>
       </div>
+
+      <!-- Podio: una fila por podio ganado, cada una con su «Compartir» (D-17). Los más nuevos arriba.
+           2026-12-14 (Franco, con 7 podios la lista era demasiado larga): filas compactas a todo el
+           ancho de la tarjeta (texto a la izquierda, «Compartir» a la derecha) y, con más de
+           PODIUMS_IN_VIEW, la lista tiene alto fijo y se desliza por dentro. -->
+      <ul
+        v-if="card.key === 'podium' && podiums.length > 0"
+        class="hz__podiums"
+        :class="{ 'hz__podiums--scroll': podiums.length > PODIUMS_IN_VIEW }"
+        data-testid="hazana-podiums"
+      >
+        <li
+          v-for="item in podiums"
+          :key="item.ref"
+          class="hz__podium"
+          :data-testid="`hazana-podium-${item.ref}`"
+        >
+          <div class="hz__podium-text">
+            <span class="hz__podium-title">
+              {{ podiumPlace(item.place) }} · {{ podiumTitle(item) }}
+            </span>
+            <span class="hz__podium-when">{{ podiumPeriodText(item) }}</span>
+          </div>
+          <div
+            v-if="data.canShare"
+            class="hz__podium-share"
+            :class="{ 'hz__podium-share--done': item.shared && sharedText }"
+          >
+            <button
+              type="button"
+              class="hz-btn hz-btn--sm"
+              :class="{ 'hz-btn--out': item.shared }"
+              :data-testid="`hazana-share-podium-${item.ref}`"
+              :aria-label="`Compartir ${podiumTitle(item)} ${podiumPeriodText(item)}`"
+              @click="emit('share', item.ref)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+              </svg>
+              {{ shareLabel }}
+            </button>
+            <AuraPickup
+              v-if="data.auraPerShare !== null && showPick(item.shared)"
+              :amount="data.auraPerShare"
+              :got="false"
+            />
+            <span v-else-if="item.shared && sharedText" class="hz__done">{{ sharedText }}</span>
+          </div>
+        </li>
+      </ul>
     </article>
   </div>
 </template>
@@ -142,6 +157,8 @@ const emit = defineEmits<{ share: [ref: number] }>()
 
 /** Los podios que se listan: el servidor los manda del más nuevo al más viejo. */
 const PODIUMS_SHOWN = 10
+/** Hasta acá la lista de podios se ve entera; con más, tiene alto fijo y se desliza por dentro. */
+const PODIUMS_IN_VIEW = 3
 
 interface CardShare {
   ref: number
@@ -330,17 +347,52 @@ $line: #e5dbcd;
     white-space: nowrap;
   }
 
+  // La lista de podios va debajo de la moneda y del texto, a todo el ancho de la tarjeta.
   &__podiums {
+    grid-column: 1 / -1;
     list-style: none;
-    margin: 10px 0 0;
+    margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    border-top: 1px solid $line;
+
+    // Más de tres podios: se ven tres filas y un poco de la cuarta (para que se note que sigue) y el
+    // resto se desliza por dentro de la tarjeta. Abajo, un degradé fijo hacia el color de la tarjeta.
+    &--scroll {
+      max-height: 206px;
+      // Un poco de aire a los costados (compensado con margen) para que no se corte la sombra de la
+      // ficha «+2».
+      margin: 0 -8px;
+      padding: 0 8px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+
+      &::after {
+        content: '';
+        position: sticky;
+        bottom: 0;
+        display: block;
+        height: 22px;
+        margin-top: -22px;
+        background: linear-gradient(rgba(251, 248, 243, 0), #fbf8f3);
+        pointer-events: none;
+      }
+    }
+
+    // Al llegar al final, el degradé cae sobre este espacio y no sobre el último podio.
+    &--scroll > li:last-child {
+      margin-bottom: 16px;
+    }
   }
 
+  // Una fila: qué podio fue a la izquierda, «Compartir» a la derecha. Todas del mismo alto mínimo.
   &__podium {
-    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 58px;
+    padding: 7px 0;
     border-top: 1px solid $line;
 
     &:first-child {
@@ -349,14 +401,57 @@ $line: #e5dbcd;
   }
 
   &__podium-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  &__podium-title {
     font:
-      600 12.5px/1.35 'Geologica',
+      600 12.5px/1.3 'Geologica',
       sans-serif;
     color: $ink;
   }
 
-  &__podium &__share {
-    margin-top: 8px;
+  &__podium-when {
+    font:
+      400 11.5px/1.3 'Geologica',
+      sans-serif;
+    color: #5f584d;
+  }
+
+  &__podium-share {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    // Ya compartido: «Ya sumaste el +2» va chico debajo del botón, alineado a la derecha.
+    &--done {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+  }
+
+  &__podium-share &__done {
+    font-size: 10.5px;
+  }
+
+  // Pantallas angostas (hasta 360 px de ancho inclusive): la ficha «+2» baja debajo del botón, así
+  // «1.º · Podio de la semana» entra en un renglón.
+  @media (max-width: 369px) {
+    &__podium-share {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    // Las filas quedan más altas: la lista crece lo justo para seguir mostrando tres y un poco más.
+    &__podiums--scroll {
+      max-height: 262px;
+    }
   }
 }
 
@@ -389,6 +484,26 @@ $line: #e5dbcd;
     background: transparent;
     color: $terracotta;
     box-shadow: inset 0 0 0 1.5px #c9a98a;
+  }
+
+  // El de cada fila de podio: más bajo y angosto. El área tocable sigue llegando a 44 px de alto.
+  &--sm {
+    position: relative;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12.5px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px 0;
+    }
   }
 }
 </style>

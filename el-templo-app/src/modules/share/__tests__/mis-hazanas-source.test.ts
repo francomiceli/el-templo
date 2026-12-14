@@ -34,6 +34,7 @@ const COIN_TEMPLATE = templateOf(COIN)
 const COIN_SCRIPT = scriptOf(COIN)
 const CARDS_TEMPLATE = templateOf(CARDS)
 const CARDS_SCRIPT = scriptOf(CARDS)
+const CARDS_STYLE = CARDS.slice(CARDS.indexOf('<style'))
 const PAGE_TEMPLATE = templateOf(PAGE)
 const PAGE_SCRIPT = scriptOf(PAGE)
 
@@ -139,6 +140,41 @@ describe('HazanaCards.vue (fuente)', () => {
     expect(CARDS_TEMPLATE).toContain('v-for="item in podiums"')
     expect(CARDS_TEMPLATE).toContain("emit('share', item.ref)")
     expect(CARDS_TEMPLATE).toContain('hazana-share-podium-')
+  })
+
+  it('con más de tres podios la lista tiene alto fijo y se desliza por dentro de la tarjeta', () => {
+    expect(CARDS_SCRIPT).toContain('PODIUMS_IN_VIEW = 3')
+    expect(CARDS_TEMPLATE).toContain(
+      ':class="{ \'hz__podiums--scroll\': podiums.length > PODIUMS_IN_VIEW }"',
+    )
+    const scroll = CARDS_STYLE.slice(CARDS_STYLE.indexOf('&--scroll {'))
+    expect(scroll.slice(0, scroll.indexOf('&::after'))).toMatch(/max-height: 206px/)
+    expect(scroll.slice(0, scroll.indexOf('&::after'))).toMatch(/overflow-y: auto/)
+    // El degradé de abajo avisa que la lista sigue, y al final no tapa el último podio.
+    expect(scroll).toMatch(/&::after \{[^}]*position: sticky;[^}]*bottom: 0/)
+    expect(CARDS_STYLE).toMatch(/&--scroll > li:last-child \{\s*margin-bottom: 16px/)
+  })
+
+  it('la lista de podios va a todo el ancho de la tarjeta, fuera de la columna del texto', () => {
+    const body = CARDS_TEMPLATE.slice(
+      CARDS_TEMPLATE.indexOf('class="hz__body"'),
+      CARDS_TEMPLATE.indexOf('class="hz__podiums"'),
+    )
+    // El cuerpo se cierra antes de la lista: la lista es hija directa de la tarjeta.
+    expect(body.trimEnd()).toMatch(
+      /<\/div>\s*<ul\s+v-if="card\.key === 'podium' && podiums\.length > 0"$/,
+    )
+    expect(CARDS_STYLE).toMatch(/&__podiums \{\s*grid-column: 1 \/ -1/)
+  })
+
+  it('cada fila es compacta: el texto a la izquierda y un «Compartir» chico a la derecha, tocable a 44 px', () => {
+    expect(CARDS_TEMPLATE).toContain('class="hz-btn hz-btn--sm"')
+    expect(CARDS_STYLE).toMatch(
+      /&__podium \{[^}]*display: flex;[^}]*justify-content: space-between/,
+    )
+    const small = CARDS_STYLE.slice(CARDS_STYLE.indexOf('&--sm {'))
+    expect(small).toMatch(/height: 32px/)
+    expect(small).toMatch(/&::after \{[^}]*inset: -6px 0/)
   })
 
   it('cada fila del podio dice puesto, título y período con las palabras compartidas', () => {
