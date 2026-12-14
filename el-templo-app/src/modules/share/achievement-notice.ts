@@ -1,4 +1,4 @@
-import { coinMetalOf } from './achievement-coin'
+import { coinMetalOf, podiumPlaceMetal } from './achievement-coin'
 import type { CoinMetal } from './achievement-coin'
 import { coinFace, coinMetalValue, noticeCopy } from './achievement-copy'
 import { achievementFamilyOf, medalKeyOfFamily } from './achievement-types'
@@ -28,11 +28,6 @@ export interface AchievementNotice {
   aura: number | null
 }
 
-/** Cobre el primer puesto, bronce el segundo y el tercero: igual que la pieza que se comparte. */
-function podiumMetal(place: number): CoinMetal {
-  return place === 1 ? 'cobre' : 'bronce'
-}
-
 /** El Aura que se muestra: solo un monto positivo que mandó el servidor. */
 function auraOf(auraPerShare: number | null): number | null {
   return auraPerShare !== null && auraPerShare > 0 ? auraPerShare : null
@@ -55,7 +50,7 @@ export function achievementNoticeOf(ref: number, data: AchievementsData): Achiev
   if (key === 'podium') {
     const item = data.medals.podium.recent.find((p) => p.ref === ref)
     if (item === undefined) return null
-    return { ref, medalKey: key, metal: podiumMetal(item.place), face: null, ...copy, aura }
+    return { ref, medalKey: key, metal: podiumPlaceMetal(item.place), face: null, ...copy, aura }
   }
 
   // Tres monedas de escalón: solo el escalón ACTUAL se puede avisar.

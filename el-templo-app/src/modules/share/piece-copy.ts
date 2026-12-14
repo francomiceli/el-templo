@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_NAMES, podiumFootText, tenureFace } from './achievement-copy'
-import { coinMetalOf } from './achievement-coin'
+import { coinMetalOf, podiumPlaceMetal } from './achievement-coin'
 import type { CoinMetal } from './achievement-coin'
 import { achievementDatoOf, achievementFamilyOf, medalKeyOfFamily } from './achievement-types'
 import type { MedalKey } from './achievement-types'
@@ -184,11 +184,11 @@ function achievementMark(key: MedalKey, dato: number): AchievementCard['mark'] {
 
 /**
  * Metal de la moneda de la pieza: antigüedad, sesiones y especiales cortan por el escalón del `ref`
- * (el mismo que dibuja la moneda en pantalla). El podio no tiene escalón: el primer puesto va en
- * cobre y el segundo y el tercero en bronce (decisión del planificador, a confirmar en el UAT).
+ * (el mismo que dibuja la moneda en pantalla). El podio no tiene escalón: sale del puesto (1.º oro,
+ * 2.º plata, 3.º bronce).
  */
 function achievementMetal(key: MedalKey, dato: number, place: string): CoinMetal {
-  if (key === 'podium') return place === '1' ? 'cobre' : 'bronce'
+  if (key === 'podium') return podiumPlaceMetal(Number(place))
   return coinMetalOf(key, dato)
 }
 

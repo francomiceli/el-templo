@@ -86,7 +86,7 @@ describe('achievementNoticeOf: una moneda de escalón', () => {
     expect(notice).toEqual({
       ref: 2000100,
       medalKey: 'sessions',
-      metal: 'cobre',
+      metal: 'plata',
       face: { value: '100', unit: '' },
       kicker: 'NUEVA HAZAÑA',
       title: '100 sesiones',
@@ -133,7 +133,7 @@ describe('achievementNoticeOf: una moneda de escalón', () => {
     const notice = achievementNoticeOf(1000024, data)
     expect(notice?.medalKey).toBe('tenure')
     expect(notice?.name).toBe('La Histórica')
-    expect(notice?.metal).toBe('cobre')
+    expect(notice?.metal).toBe('oro')
     expect(notice?.face).toEqual(coinFace('tenure', data.medals))
     expect(notice?.note).toBeNull()
   })
@@ -164,10 +164,10 @@ describe('achievementNoticeOf: un podio', () => {
     expect(notice?.aura).toBe(2)
   })
 
-  it('el metal sale del puesto: el 1.º en cobre y el 2.º en bronce', () => {
+  it('el metal sale del puesto: el 1.º en oro y el 2.º en plata', () => {
     const data = dataDe()
-    expect(achievementNoticeOf(MONTH_PODIUM.ref, data)?.metal).toBe('cobre')
-    expect(achievementNoticeOf(WEEK_PODIUM.ref, data)?.metal).toBe('bronce')
+    expect(achievementNoticeOf(MONTH_PODIUM.ref, data)?.metal).toBe('oro')
+    expect(achievementNoticeOf(WEEK_PODIUM.ref, data)?.metal).toBe('plata')
     expect(achievementNoticeOf(MONTH_PODIUM.ref, data)?.title).toBe('Podio del mes')
   })
 

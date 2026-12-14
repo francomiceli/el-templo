@@ -145,17 +145,17 @@ describe('relieve, halo y moneda (S3 del sketch 059, por 3)', () => {
     expect(coin.svg).toContain('height="450"')
   })
 
-  it('la moneda sale de coinSvg con su metal: sesiones en cobre, el podio del 2.º en bronce', () => {
-    expect(parts(layout).coin.svg).toContain('coin-sessions-cobre')
-    expect(parts(layoutOf(PODIUM())).coin.svg).toContain('coin-podium-bronce')
+  it('la moneda sale de coinSvg con su metal: sesiones en plata, el podio del 2.º en plata y el del 1.º en oro', () => {
+    expect(parts(layout).coin.svg).toContain('coin-sessions-plata')
+    expect(parts(layoutOf(PODIUM())).coin.svg).toContain('coin-podium-plata')
     expect(
       parts(layoutOf(achievementCard(4261130, '1', 'PODIO\nDE LA SEMANA'))).coin.svg,
-    ).toContain('coin-podium-cobre')
+    ).toContain('coin-podium-oro')
   })
 
   it('la moneda de antigüedad es el reloj de arena (D-25)', () => {
     const { coin } = parts(layoutOf(TENURE()))
-    expect(coin.svg).toContain('coin-tenure-cobre')
+    expect(coin.svg).toContain('coin-tenure-oro')
     expect(coin.svg).toContain('M27 12 H73 M27 88 H73')
   })
 

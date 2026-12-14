@@ -5,8 +5,9 @@
 // Dirección de arte A del sketch 059 («Monedas»), portada línea por línea: borde irregular de
 // dracma, gráfila de puntos, símbolo en relieve de tres capas. La que todavía no se ganó es un
 // cospel gris sin acuñar con el símbolo apenas insinuado. «La Histórica» lleva un reloj de arena
-// (D-25). Metales: bronce para los escalones bajos y cobre para los altos. El dorado es del Aura y
-// no entra acá (el cobre es una propuesta a confirmar en el teléfono).
+// (D-25). Metales (Franco, 2026-12-14): bronce, plata y oro según el escalón. Antes eran bronce y
+// cobre, con el dorado reservado al Aura, pero en la barra las cuatro monedas se veían casi iguales.
+// El oro de las monedas es el «oro viejo» del sketch 059, más oscuro que la ficha de Aura.
 //
 // Por qué el SVG no lleva texto y sí ancho y alto explícitos: un SVG usado como imagen no usa las
 // fuentes de la página (el número saldría en una tipografía cualquiera) y WebKit dibuja en el
@@ -23,7 +24,7 @@
 import { MEDAL_ORDER } from './achievement-types'
 import type { MedalKey } from './achievement-types'
 
-export type CoinMetal = 'bronce' | 'cobre' | 'gris'
+export type CoinMetal = 'bronce' | 'plata' | 'oro' | 'gris'
 
 interface CoinMetalColors {
   /** Cuatro paradas del degradé radial, de la luz a la sombra. */
@@ -34,7 +35,10 @@ interface CoinMetalColors {
   rim: string
 }
 
-/** Bronce y gris: los valores de `METALS` del sketch 059. Cobre: propuesta a confirmar en teléfono. */
+/**
+ * Bronce, oro y gris: los valores de `METALS` del sketch 059. Plata: una plata cálida (sin azul),
+ * bien más clara y con más contraste que el gris de la moneda sin ganar.
+ */
 export const COIN_METALS: Record<CoinMetal, CoinMetalColors> = {
   bronce: {
     g: ['#f3c99c', '#c98a55', '#99592f', '#6a3a1d'],
@@ -43,12 +47,19 @@ export const COIN_METALS: Record<CoinMetal, CoinMetalColors> = {
     lo: '#46220c',
     rim: '#7a4423',
   },
-  cobre: {
-    g: ['#f6c2a6', '#d07a52', '#a24a2c', '#6e2a17'],
-    base: '#bd6440',
-    hi: '#ffd6c0',
-    lo: '#4a1a0a',
-    rim: '#83361d',
+  plata: {
+    g: ['#fdfcf9', '#d9d5cd', '#a8a39a', '#6b665f'],
+    base: '#c9c4bb',
+    hi: '#ffffff',
+    lo: '#3f3b36',
+    rim: '#77726a',
+  },
+  oro: {
+    g: ['#fbe9b4', '#ddb86a', '#b0843e', '#7d5a26'],
+    base: '#cfa452',
+    hi: '#fff4cc',
+    lo: '#5a3c12',
+    rim: '#8a642c',
   },
   gris: {
     g: ['#c9c2b8', '#aca59b', '#938c82', '#7a746b'],
@@ -59,12 +70,15 @@ export const COIN_METALS: Record<CoinMetal, CoinMetalColors> = {
   },
 }
 
-/** Desde qué valor la moneda pasa de bronce a cobre (los cortes del oro del sketch). */
-const COPPER_FROM: Record<MedalKey, number> = {
-  tenure: 12,
-  sessions: 100,
-  specials: 5,
-  podium: 5,
+/**
+ * Desde qué valor la moneda sube de metal; por debajo de `plata` es bronce. Antigüedad en meses (1
+ * año plata, 2 años oro), sesiones por escalón, especiales y podio por cantidad.
+ */
+const METAL_FROM: Record<MedalKey, { plata: number; oro: number }> = {
+  tenure: { plata: 12, oro: 24 },
+  sessions: { plata: 100, oro: 200 },
+  specials: { plata: 5, oro: 10 },
+  podium: { plata: 3, oro: 5 },
 }
 
 /**
@@ -73,7 +87,18 @@ const COPPER_FROM: Record<MedalKey, number> = {
  */
 export function coinMetalOf(key: MedalKey, value: number | null): CoinMetal {
   if (value === null || !(value > 0)) return 'gris'
-  return value >= COPPER_FROM[key] ? 'cobre' : 'bronce'
+  const from = METAL_FROM[key]
+  if (value >= from.oro) return 'oro'
+  return value >= from.plata ? 'plata' : 'bronce'
+}
+
+/**
+ * Metal de UN podio puntual (la pieza que se comparte y su aviso): sale del puesto, como en un
+ * podio de verdad. 1.º oro, 2.º plata y 3.º bronce.
+ */
+export function podiumPlaceMetal(place: number): CoinMetal {
+  if (place === 1) return 'oro'
+  return place === 2 ? 'plata' : 'bronce'
 }
 
 /** Estrella de diez puntas (R punta, r hueco), igual que `star` del sketch. */

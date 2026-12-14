@@ -375,12 +375,12 @@ describe('el archivo de las palabras', () => {
 })
 
 describe('pieceCardOf: hazañas (fase 226)', () => {
-  it('100 sesiones: la moneda de sesiones en cobre, el número y el nombre en el pie', () => {
+  it('100 sesiones: la moneda de sesiones en plata, el número y el nombre en el pie', () => {
     const card = achievement(achievementSpec(2000100, '100', 'SESIONES\nEN EL TEMPLO'))
     expect(card).toEqual({
       kind: 'achievement',
       medalKey: 'sessions',
-      metal: 'cobre',
+      metal: 'plata',
       mark: { value: '100', unit: '' },
       title: 'MI HAZAÑA',
       hero: { value: '100', sup: '', unitLines: ['SESIONES', 'EN EL TEMPLO'] },
@@ -388,17 +388,18 @@ describe('pieceCardOf: hazañas (fase 226)', () => {
     })
   })
 
-  it('sesiones: bronce hasta 50 y cobre desde 100', () => {
+  it('sesiones: bronce hasta 50, plata desde 100 y oro en 200', () => {
     expect(achievement(achievementSpec(2000025, '25', 'SESIONES')).metal).toBe('bronce')
     expect(achievement(achievementSpec(2000050, '50', 'SESIONES')).metal).toBe('bronce')
-    expect(achievement(achievementSpec(2000150, '150', 'SESIONES')).metal).toBe('cobre')
+    expect(achievement(achievementSpec(2000150, '150', 'SESIONES')).metal).toBe('plata')
+    expect(achievement(achievementSpec(2000200, '200', 'SESIONES')).metal).toBe('oro')
   })
 
-  it('antigüedad: «2 años» en cobre con el reloj de arena, «6 meses» en bronce', () => {
+  it('antigüedad: «2 años» en oro con el reloj de arena, «6 meses» en bronce', () => {
     const years = achievement(achievementSpec(1000024, '2', 'AÑOS\nEN EL TEMPLO'))
     expect(years.medalKey).toBe('tenure')
     expect(years.mark).toEqual({ value: '2', unit: 'años' })
-    expect(years.metal).toBe('cobre')
+    expect(years.metal).toBe('oro')
     expect(years.foot).toEqual({ name: 'LA HISTÓRICA', period: null })
     const months = achievement(achievementSpec(1000006, '6', 'MESES\nEN EL TEMPLO'))
     expect(months.metal).toBe('bronce')
@@ -409,11 +410,11 @@ describe('pieceCardOf: hazañas (fase 226)', () => {
     })
   })
 
-  it('especiales: la contramarca es «×N», bronce con 1 y cobre desde 5', () => {
+  it('especiales: la contramarca es «×N», bronce con 1 y plata desde 5', () => {
     const five = achievement(achievementSpec(3000005, '5', 'ACTIVIDADES\nESPECIALES'))
     expect(five.medalKey).toBe('specials')
     expect(five.mark).toEqual({ value: '×5', unit: '' })
-    expect(five.metal).toBe('cobre')
+    expect(five.metal).toBe('plata')
     expect(five.foot.name).toBe('LA AVENTURERA')
     const one = achievement(achievementSpec(3000001, '1', 'ACTIVIDAD\nESPECIAL'))
     expect(one.metal).toBe('bronce')
@@ -424,13 +425,14 @@ describe('pieceCardOf: hazañas (fase 226)', () => {
     const card = achievement(achievementSpec(4261130, '2', 'PODIO\nDE LA SEMANA'))
     expect(card.medalKey).toBe('podium')
     expect(card.mark).toBeNull()
-    expect(card.metal).toBe('bronce')
+    expect(card.metal).toBe('plata')
     expect(card.hero).toEqual({ value: '2', sup: 'º', unitLines: ['PODIO', 'DE LA SEMANA'] })
     expect(card.foot).toEqual({ name: 'LA OLÍMPICA', period: 'AURA SUMADA · 30 NOV AL 6 DIC' })
   })
 
-  it('podio: el primer puesto es cobre y el segundo o el tercero bronce', () => {
-    expect(achievement(achievementSpec(4261130, '1', 'PODIO\nDE LA SEMANA')).metal).toBe('cobre')
+  it('podio: el metal sale del puesto: 1.º oro, 2.º plata y 3.º bronce', () => {
+    expect(achievement(achievementSpec(4261130, '1', 'PODIO\nDE LA SEMANA')).metal).toBe('oro')
+    expect(achievement(achievementSpec(4261130, '2', 'PODIO\nDE LA SEMANA')).metal).toBe('plata')
     expect(achievement(achievementSpec(4261130, '3', 'PODIO\nDE LA SEMANA')).metal).toBe('bronce')
   })
 

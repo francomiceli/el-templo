@@ -12,14 +12,16 @@ import {
   coinSvg,
   contramarkSvg,
   haloSvg,
+  podiumPlaceMetal,
 } from '../achievement-coin'
 import type { CoinMetal } from '../achievement-coin'
 
 // Fase 226, plan 09 (D-22, D-23, D-25): la moneda de las hazañas, una sola fuente en SVG. Dirección
-// A del sketch 059 (dracma acuñado), bronce y cobre, sin oro (el dorado es del Aura), sin texto
+// A del sketch 059 (dracma acuñado), en bronce, plata y oro (Franco, 2026-12-14), sin texto
 // adentro y con tamaño explícito (WebKit dibuja un SVG sin tamaño como 0 x 0 en el lienzo).
 
-const ORO = ['#cfa452', '#ddb86a', '#b0843e', '#fbe9b4']
+// El oro viejo del sketch: las cuatro paradas del degradé, la base y la luz.
+const ORO_DEL_SKETCH = ['#fbe9b4', '#ddb86a', '#b0843e', '#7d5a26', '#cfa452', '#fff4cc']
 const BRONCE_DEL_SKETCH = ['#f3c99c', '#c98a55', '#99592f', '#6a3a1d', '#b8723f', '#ffdcb6']
 // En la gris solo cuentan las paradas del degradé: el símbolo lleva sus propios grises fijos.
 const GRIS_DEL_SKETCH = ['#c9c2b8', '#aca59b', '#938c82', '#7a746b']
@@ -71,8 +73,8 @@ describe('coinSvg: ganada y sin ganar', () => {
   })
 
   it('el corte entre chica y grande es 60 px', () => {
-    expect(count(coinSvg({ key: 'podium', metal: 'cobre', size: 59 }), 'r="1.7"')).toBe(22)
-    expect(count(coinSvg({ key: 'podium', metal: 'cobre', size: 60 }), 'r="1.3"')).toBe(36)
+    expect(count(coinSvg({ key: 'podium', metal: 'oro', size: 59 }), 'r="1.7"')).toBe(22)
+    expect(count(coinSvg({ key: 'podium', metal: 'oro', size: 60 }), 'r="1.3"')).toBe(36)
   })
 
   it('la gris no lleva gráfila ni círculo interior; lleva las rayas y el símbolo al .5', () => {
@@ -99,35 +101,46 @@ describe('coinSvg: ganada y sin ganar', () => {
   })
 })
 
-describe('metales: bronce y cobre, sin oro', () => {
-  it('bronce y gris llevan los colores exactos del sketch', () => {
+describe('metales: bronce, plata y oro', () => {
+  it('bronce, oro y gris llevan los colores exactos del sketch', () => {
+    const oro = coinSvg({ key: 'tenure', metal: 'oro', size: 72 })
+    for (const color of ORO_DEL_SKETCH) expect(oro).toContain(color)
     const bronce = coinSvg({ key: 'tenure', metal: 'bronce', size: 72 })
     for (const color of BRONCE_DEL_SKETCH) expect(bronce).toContain(color)
     const gris = coinSvg({ key: 'tenure', metal: 'gris', size: 72 })
     for (const color of GRIS_DEL_SKETCH) expect(gris).toContain(color)
   })
 
-  it('el cobre lleva los colores de COIN_METALS.cobre', () => {
-    const cobre = COIN_METALS.cobre
-    expect(cobre.g).toEqual(['#f6c2a6', '#d07a52', '#a24a2c', '#6e2a17'])
-    expect(cobre.base).toBe('#bd6440')
-    const svg = coinSvg({ key: 'podium', metal: 'cobre', size: 72 })
-    for (const color of [...cobre.g, cobre.base, cobre.hi, cobre.lo, cobre.rim]) {
+  it('la plata lleva los colores de COIN_METALS.plata', () => {
+    const plata = COIN_METALS.plata
+    expect(plata.g).toEqual(['#fdfcf9', '#d9d5cd', '#a8a39a', '#6b665f'])
+    expect(plata.base).toBe('#c9c4bb')
+    const svg = coinSvg({ key: 'podium', metal: 'plata', size: 72 })
+    for (const color of [...plata.g, plata.base, plata.hi, plata.lo, plata.rim]) {
       expect(svg).toContain(color)
     }
   })
 
-  it('ninguna combinación de medallita, metal y tamaño contiene el oro del sketch', () => {
-    const metales: CoinMetal[] = ['bronce', 'cobre', 'gris']
+  it('los cuatro metales son distintos entre sí, y el cobre ya no existe', () => {
+    const metales: CoinMetal[] = ['bronce', 'plata', 'oro', 'gris']
+    expect(Object.keys(COIN_METALS).sort()).toEqual([...metales].sort())
+    const bases = metales.map((metal) => COIN_METALS[metal].base)
+    expect(new Set(bases).size).toBe(4)
     for (const key of MEDAL_ORDER) {
-      for (const metal of metales) {
-        for (const size of [34, 72, 300]) {
-          const svg = coinSvg({ key, metal, size }).toLowerCase()
-          for (const oro of ORO) expect(svg).not.toContain(oro)
-        }
-      }
+      const svgs = metales.map((metal) => coinSvg({ key, metal, size: 34 }))
+      expect(new Set(svgs).size).toBe(4)
     }
-    expect(JSON.stringify(COIN_METALS).toLowerCase()).not.toMatch(/cfa452|ddb86a|b0843e|fbe9b4/)
+  })
+
+  it('la plata se distingue de la gris sin ganar: bastante más clara y con relieve oscuro', () => {
+    const luz = (hex: string): number =>
+      parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16)
+    const { plata, gris } = COIN_METALS
+    // La cara de la moneda (las dos primeras paradas del degradé) es claramente más clara.
+    expect(luz(plata.g[0]) - luz(gris.g[0])).toBeGreaterThan(120)
+    expect(luz(plata.g[1]) - luz(gris.g[1])).toBeGreaterThan(100)
+    // Y la sombra del símbolo, mucho más oscura: el símbolo de la plata se lee, el de la gris apenas.
+    expect(luz(gris.lo) - luz(plata.lo)).toBeGreaterThan(200)
   })
 
   it('ningún color de la paleta de monedas es azul', () => {
@@ -148,25 +161,51 @@ describe('coinMetalOf', () => {
     expect(coinMetalOf('tenure', null)).toBe('gris')
   })
 
-  it('sesiones: bronce hasta 50, cobre desde 100', () => {
+  it('sesiones: bronce hasta 50, plata en 100 y 150, oro en 200', () => {
     expect(coinMetalOf('sessions', 25)).toBe('bronce')
     expect(coinMetalOf('sessions', 50)).toBe('bronce')
-    expect(coinMetalOf('sessions', 100)).toBe('cobre')
-    expect(coinMetalOf('sessions', 150)).toBe('cobre')
+    expect(coinMetalOf('sessions', 100)).toBe('plata')
+    expect(coinMetalOf('sessions', 150)).toBe('plata')
+    expect(coinMetalOf('sessions', 200)).toBe('oro')
   })
 
-  it('antigüedad: bronce a los 6 meses, cobre desde el año', () => {
+  it('antigüedad: bronce a los 3 y 6 meses, plata al año, oro desde los 2 años', () => {
     expect(coinMetalOf('tenure', 3)).toBe('bronce')
     expect(coinMetalOf('tenure', 6)).toBe('bronce')
-    expect(coinMetalOf('tenure', 12)).toBe('cobre')
-    expect(coinMetalOf('tenure', 24)).toBe('cobre')
+    expect(coinMetalOf('tenure', 12)).toBe('plata')
+    expect(coinMetalOf('tenure', 24)).toBe('oro')
+    expect(coinMetalOf('tenure', 120)).toBe('oro')
   })
 
-  it('especiales y podio: la cantidad, cobre desde 5', () => {
+  it('especiales: la cantidad, plata desde 5 y oro desde 10', () => {
     expect(coinMetalOf('specials', 1)).toBe('bronce')
-    expect(coinMetalOf('specials', 5)).toBe('cobre')
-    expect(coinMetalOf('podium', 4)).toBe('bronce')
-    expect(coinMetalOf('podium', 5)).toBe('cobre')
+    expect(coinMetalOf('specials', 4)).toBe('bronce')
+    expect(coinMetalOf('specials', 5)).toBe('plata')
+    expect(coinMetalOf('specials', 9)).toBe('plata')
+    expect(coinMetalOf('specials', 10)).toBe('oro')
+    expect(coinMetalOf('specials', 25)).toBe('oro')
+  })
+
+  it('podio: la cantidad, plata desde 3 y oro desde 5', () => {
+    expect(coinMetalOf('podium', 1)).toBe('bronce')
+    expect(coinMetalOf('podium', 2)).toBe('bronce')
+    expect(coinMetalOf('podium', 3)).toBe('plata')
+    expect(coinMetalOf('podium', 4)).toBe('plata')
+    expect(coinMetalOf('podium', 5)).toBe('oro')
+  })
+})
+
+describe('podiumPlaceMetal: el metal de un podio puntual sale del puesto', () => {
+  it('1.º oro, 2.º plata y 3.º bronce', () => {
+    expect(podiumPlaceMetal(1)).toBe('oro')
+    expect(podiumPlaceMetal(2)).toBe('plata')
+    expect(podiumPlaceMetal(3)).toBe('bronce')
+  })
+
+  it('un puesto que no es del podio (o un dato roto) cae en bronce, nunca rompe', () => {
+    expect(podiumPlaceMetal(0)).toBe('bronce')
+    expect(podiumPlaceMetal(7)).toBe('bronce')
+    expect(podiumPlaceMetal(Number.NaN)).toBe('bronce')
   })
 })
 
@@ -250,7 +289,7 @@ describe('contramarkSvg', () => {
 
 describe('coinDataUrl', () => {
   it('es un data URL que decodificado devuelve el mismo SVG', () => {
-    const svg = coinSvg({ key: 'podium', metal: 'cobre', size: 34 })
+    const svg = coinSvg({ key: 'podium', metal: 'oro', size: 34 })
     const url = coinDataUrl(svg)
     const prefijo = 'data:image/svg+xml;charset=utf-8,'
     expect(url.startsWith(prefijo)).toBe(true)
@@ -270,9 +309,9 @@ describe('fuente del archivo', () => {
     }
   })
 
-  it('no dibuja texto y no nombra el oro del sketch', () => {
+  it('no dibuja texto, y ya no queda nada del cobre', () => {
     expect(SOURCE).not.toContain('<text')
-    for (const oro of ORO) expect(SOURCE.toLowerCase()).not.toContain(oro)
+    expect(SOURCE).not.toMatch(/cobre:|'cobre'|COPPER/)
   })
 
   it('no hay ningún búho', () => {
