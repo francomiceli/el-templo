@@ -32,6 +32,7 @@ import { isWellhubAttendanceSql } from "../shared/wellhub-sources";
 import { firmMoneySqlFor } from "../finance/firm-money";
 import { resolveEffectiveCapacity } from "../scheduling/capacity";
 import { applyScope } from "./scope";
+import { MemberFlowsService } from "./member-flows-service";
 import { inclusiveRangeConditions } from "./cohorts";
 // Path directo, NUNCA por el barrel `shared/index.ts`: el módulo `tenant` no se
 // exporta desde ahí a propósito (fase 169).
@@ -143,25 +144,20 @@ export class AnalyticsService {
     const branchId = filters.branchId;
     const country = filters.country;
 
-    const [
-      newMembers,
-      churnedMembers,
-      retentionRate,
-      planDistribution,
-      attentionList,
-      renewalRate,
-    ] = await Promise.all([
-      this.countNewMembers(ctx, branchId, country, dateFrom, dateTo),
-      this.countChurnedMembers(ctx, branchId, country, dateFrom, dateTo),
-      this.computeRetentionRate(ctx, branchId, country, dateFrom, dateTo),
-      this.getPlanDistribution(ctx, branchId, country),
-      this.getAttentionList(ctx, branchId, country),
-      this.getRenewalRate(ctx, branchId, country),
-    ]);
+    const [flows, retentionRate, planDistribution, attentionList, renewalRate] =
+      await Promise.all([
+        this.flowTotals(ctx, branchId, country, dateFrom, dateTo),
+        this.computeRetentionRate(ctx, branchId, country, dateFrom, dateTo),
+        this.getPlanDistribution(ctx, branchId, country),
+        this.getAttentionList(ctx, branchId, country),
+        this.getRenewalRate(ctx, branchId, country),
+      ]);
 
     return {
-      newMembers,
-      churnedMembers,
+      // Altas/bajas sobre la cobertura real: los mismos números que el tab
+      // Miembros (bajas confirmadas, sin las que siguen en gracia).
+      newMembers: flows.altas,
+      churnedMembers: flows.bajas,
       retentionRate,
       planDistribution,
       attentionList,
@@ -262,20 +258,18 @@ export class AnalyticsService {
     const currentCount = breakdown.paying;
     // For trend: estimate prior period active members by subtracting
     // new members added during current period and adding back churned ones
-    const newInPeriod = await this.countNewMembers(
+    // Altas y bajas del período sobre la COBERTURA REAL (mismo motor que el
+    // tab Miembros). Para reconstruir los activos al inicio del período
+    // cuentan también las bajas en gracia: hoy ya no tienen membresía.
+    const flows = await this.flowTotals(
       ctx,
       branchId,
       country,
       dateFrom,
       dateTo,
     );
-    const churnedInPeriod = await this.countChurnedMembers(
-      ctx,
-      branchId,
-      country,
-      dateFrom,
-      dateTo,
-    );
+    const newInPeriod = flows.altas;
+    const churnedInPeriod = flows.bajas + flows.bajasEnGracia;
     const priorCount = currentCount - newInPeriod + churnedInPeriod;
 
     return {
@@ -567,101 +561,41 @@ export class AnalyticsService {
   // Private Member Analytics Helpers
   // ═══════════════════════════════════════════════════════════════════════════
 
-  private async countNewMembers(
-    ctx: TenantContext,
-    branchId: number | undefined,
-    country: "AR" | "ES" | undefined,
-    dateFrom: string,
-    dateTo: string,
-  ): Promise<number> {
-    // Phase 117 D-06: count only NEW members who are also ACTIVE (canonical
-    // predicate), not every role='member' created in the window — which would
-    // include freemium/prueba leads and made getActiveMembersKpi's prior-period
-    // estimate circular. Phase 117 D-08: half-open [dateFrom, dateTo+1) range so
-    // the createdAt index is usable (no DATE() wrapper).
-    const conditions: SQL[] = [
-      // Fase 173 (D-02): redundante con el `tenantWhere` del `.where(...)` de
-      // abajo, pero ESTE array se construye en su propio statement de JS
-      // (con dos `sql\`...\`` sobre `users.createdAt`), que el lint mira
-      // aparte del statement final.
-      tenantWhere(schema.users, ctx),
-      eq(schema.users.role, "member") as unknown as SQL,
-      // D-11: miembros activos / altas de membresía NO cuentan al que tiene solo
-      // el pase especial (externo-solo-pase). Un socio con presencial + pase SÍ
-      // cuenta (su presencial satisface el EXISTS). La plata del pase igual entra
-      // por caja/cobros/advanced-finance, que NO se tocan.
-      // Membresías internas (staff/bonificadas) tampoco cuentan (2026-08-07).
-      activePayingNonEspecialMemberExists(schema.users.id, ctx),
-      sql`${schema.users.createdAt} >= ${dateFrom}`,
-      sql`${schema.users.createdAt} < ${nextDay(dateTo)}`,
-    ];
-
-    if (branchId !== undefined) {
-      conditions.push(eq(schema.users.branchId, branchId) as unknown as SQL);
-    }
-    if (country !== undefined) {
-      conditions.push(eq(schema.branches.country, country) as unknown as SQL);
-    }
-
-    // Fase 173 (D-02): `tenantWhere` INLINE, mismo tratamiento que countActiveMembers.
-    const [result] = await this.db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(schema.users)
-      .innerJoin(schema.branches, eq(schema.branches.id, schema.users.branchId))
-      .where(and(tenantWhere(schema.users, ctx), ...conditions));
-
-    return Number(result?.count ?? 0);
-  }
-
   /**
-   * @deprecated Phase 121 D-09: legacy churn metric keyed off `updatedAt` of
-   * `cancelled` subscriptions — fragile and NOT person-based. Superseded by the
-   * canonical person-based churn at `GET /api/admin/analytics/churn`
-   * (`ChurnService.getChurn`), which counts DISTINCT persons whose membership
-   * expired by `endDate` in `[from, to)` and did not renew within the configured
-   * window (churn maduro). Kept live during Phase 121 so the current admin
-   * dashboard does not break; physical removal happens in the admin-UI phase when
-   * the cards reconnect to `/churn`. Do NOT add new callers.
+   * Altas y bajas del período `[dateFrom, dateTo]` (borde superior INCLUSIVO,
+   * como el resto de los KPIs del tablero) calculadas con el MISMO motor de
+   * cobertura real que el tab Miembros (`MemberFlowsService`): reemplaza a
+   * `countNewMembers` (registros) y `countChurnedMembers` (canceladas por
+   * `updated_at`), que contaban otra cosa que la pantalla de bajas.
+   * `bajas` = bajas confirmadas, `bajasEnGracia` = se quedaron sin membresía
+   * hace menos de la ventana (todavía pueden volver).
    */
-  // @deprecated Phase 121 D-09: use ChurnService / GET /churn
-  private async countChurnedMembers(
+  private async flowTotals(
     ctx: TenantContext,
     branchId: number | undefined,
     country: "AR" | "ES" | undefined,
     dateFrom: string,
     dateTo: string,
-  ): Promise<number> {
-    // Fase 174.1-03 (D-02): prefijo LITERAL `subscriptions.updated_at` (no
-    // `${schema.subscriptions.updatedAt}` interpolado) — mismo idioma que
-    // `especial-exclusion.ts`: un fragmento `sql` con columna interpolada
-    // cuenta como acceso propio para el lint, en un statement que el
-    // `tenantWhere` del `.where(...)` de abajo no puede cubrir.
-    const conditions: SQL[] = [
-      eq(schema.subscriptions.status, "cancelled"),
-      // Fase 194 D-03: la baja de una sub is_trial (invitación) no es baja de
-      // membresía.
-      membershipPlanCondition(),
-      sql`DATE(subscriptions.updated_at) >= ${dateFrom}`,
-      sql`DATE(subscriptions.updated_at) <= ${dateTo}`,
-    ];
-
-    if (branchId !== undefined) {
-      conditions.push(eq(schema.subscriptions.branchId, branchId));
-    }
-    if (country !== undefined) {
-      conditions.push(eq(schema.branches.country, country));
-    }
-
-    const [result] = await this.db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(schema.subscriptions)
-      .innerJoin(
-        schema.branches,
-        eq(schema.branches.id, schema.subscriptions.branchId),
-      )
-      .where(and(tenantWhere(schema.subscriptions, ctx), ...conditions));
-
-    return Number(result?.count ?? 0);
+  ): Promise<{ altas: number; bajas: number; bajasEnGracia: number }> {
+    const exclusiveTo = new Date(`${dateTo}T00:00:00Z`);
+    exclusiveTo.setUTCDate(exclusiveTo.getUTCDate() + 1);
+    const flows = await new MemberFlowsService(
+      this.db,
+      this.log,
+    ).getMonthlyFlows(ctx, {
+      branchId,
+      country,
+      dateFrom,
+      dateTo: exclusiveTo.toISOString().slice(0, 10),
+    });
+    return flows.series.reduce(
+      (acc, p) => ({
+        altas: acc.altas + p.altas,
+        bajas: acc.bajas + p.bajas,
+        bajasEnGracia: acc.bajasEnGracia + p.bajasEnGracia,
+      }),
+      { altas: 0, bajas: 0, bajasEnGracia: 0 },
+    );
   }
 
   /**
