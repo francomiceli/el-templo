@@ -172,6 +172,12 @@
                 </span>
               </span>
               <span v-else class="text-grey-5">Sin seguimiento</span>
+              <div
+                v-if="slotProps.row.followupReturnDate && !slotProps.row.returnedOn"
+                class="text-caption text-warning"
+              >
+                Avisó que vuelve ~{{ formatDate(slotProps.row.followupReturnDate) }}
+              </div>
             </q-td>
           </template>
           <template #body-cell-precio="slotProps">

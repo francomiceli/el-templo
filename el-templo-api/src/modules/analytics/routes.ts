@@ -664,6 +664,11 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
           { header: "Volvio el", key: "returnedOn", width: 14 },
           { header: "Motivo (Renovaciones)", key: "followupReason", width: 22 },
           { header: "Nota", key: "followupNote", width: 40 },
+          {
+            header: "Avisó que vuelve el",
+            key: "followupReturnDate",
+            width: 18,
+          },
         ];
 
         styleHeaderRow(sheet);
@@ -684,6 +689,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
             returnedOn: m.returnedOn ?? "",
             followupReason: m.followupReason ?? "",
             followupNote: m.followupNote ?? "",
+            followupReturnDate: m.followupReturnDate ?? "",
           });
         }
 

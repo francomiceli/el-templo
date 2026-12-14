@@ -765,6 +765,7 @@ const churnedMemberRowSchema = {
     followupStatus: { type: ["string", "null"] },
     followupReason: { type: ["string", "null"] },
     followupNote: { type: ["string", "null"] },
+    followupReturnDate: { type: ["string", "null"] },
   },
 } as const;
 

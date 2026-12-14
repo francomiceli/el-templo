@@ -469,6 +469,7 @@ export class MemberFlowsService {
         followupStatus: schema.renewalFollowups.manualStatus,
         followupReason: schema.renewalReasons.label,
         followupNote: schema.renewalFollowups.reasonNote,
+        followupReturnDate: schema.renewalFollowups.expectedReturnDate,
       })
       .from(schema.subscriptions)
       .innerJoin(
@@ -541,6 +542,10 @@ export class MemberFlowsService {
         followupStatus: r.followupStatus ?? null,
         followupReason: r.followupReason ?? null,
         followupNote: r.followupNote ?? null,
+        followupReturnDate:
+          r.followupReturnDate === null || r.followupReturnDate === undefined
+            ? null
+            : String(r.followupReturnDate).slice(0, 10),
       };
     });
   }

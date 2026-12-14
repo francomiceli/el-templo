@@ -767,6 +767,8 @@ export interface ChurnedMemberRow {
   followupReason: string | null;
   /** Nota libre del seguimiento. */
   followupNote: string | null;
+  /** Cuándo avisó que vuelve (motivo "Vacaciones / vuelve"), YYYY-MM-DD. */
+  followupReturnDate: string | null;
 }
 
 // -- Filter params -------------------------------------------------------

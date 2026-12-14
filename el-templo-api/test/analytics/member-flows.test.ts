@@ -695,6 +695,7 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
       manualStatus: "no_renovo",
       reasonId: reason.id,
       reasonNote: "Vacaciones, vuelve en enero",
+      expectedReturnDate: await dateOffset(20),
     });
 
     const members = await svc.getChurnedMembers(CTX, await wideRange());
@@ -702,6 +703,7 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
     expect(members[0].followupStatus).toBe("no_renovo");
     expect(members[0].followupReason).toBe(reason.label);
     expect(members[0].followupNote).toBe("Vacaciones, vuelve en enero");
+    expect(members[0].followupReturnDate).toBe(await dateOffset(20));
   });
 
   // ═══════════════════════════════════════════════════════════════════════
