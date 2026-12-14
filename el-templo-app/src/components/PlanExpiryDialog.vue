@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { navigateToAvisoDestination } from 'src/utils/aviso-navigation'
 import { Preferences } from '@capacitor/preferences'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
 import { createLogger } from 'src/utils/logger'
@@ -88,13 +89,7 @@ async function onRenew(): Promise<void> {
   show.value = false
 
   // El botón usa el destino del aviso (WhatsApp de ventas por defecto, D-20).
-  const destination = c.aviso.destination
-  if (destination.type === 'whatsapp_sales') {
-    const text = destination.whatsappText ?? ''
-    void router.push(`${destination.route}?text=${encodeURIComponent(text)}`)
-  } else {
-    void router.push(destination.route)
-  }
+  navigateToAvisoDestination(router, c.aviso.destination)
 }
 
 async function onSkip(): Promise<void> {

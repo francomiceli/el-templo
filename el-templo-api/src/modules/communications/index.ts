@@ -15,6 +15,7 @@ export {
   appSectionForRoute,
   resolveDestinationRoute,
   fallbackRouteFor,
+  appPayloadRouteFor,
   validateWhatsAppText,
   validateDestination,
 } from "./destinations";

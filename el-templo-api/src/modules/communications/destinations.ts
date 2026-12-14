@@ -25,7 +25,7 @@
 // destino roto no puede tumbar el render de un pop-up o una tarjeta.
 
 /**
- * Las 11 secciones curadas de la app a las que puede apuntar un destino
+ * Las secciones curadas de la app a las que puede apuntar un destino
  * `app_section`. Agregar una sección es un cambio de código chico: sumar un
  * valor acá (y en los dos espejos).
  */
@@ -44,12 +44,36 @@ export type AppSectionKey =
   // Fase 201 D-11: destino del pop-up de lanzamiento de Conquer.
   | "conquer"
   // Fase 213 D-12: deep link del push ¿Estiraste?.
-  | "estirar";
+  | "estirar"
+  // 2026-12-13 (pedido de Franco): los destinos que faltaban en el selector
+  // del admin. Los de pantallas recientes llevan `legacyRoute` (ver AppSection).
+  | "mi_2026"
+  | "mis_hazanas"
+  | "agora"
+  | "olimpo"
+  | "encuentros"
+  | "oraculo"
+  | "entrenar"
+  | "perfil";
 
 export interface AppSection {
   key: AppSectionKey;
   label: string;
   route: string;
+  /**
+   * A dónde va una app que NO conoce esta sección (un build publicado antes
+   * de que la sección existiera). Esa app no resuelve por `key`: navega a la
+   * ruta que le manda el servidor, y si la ruta no existe en ese build
+   * termina en la página de 404. Con `legacyRoute`, el servidor le manda esta
+   * ruta (ver {@link fallbackRouteFor}) y la app que sí conoce la sección
+   * resuelve `route` por su `key`. Sin el campo, viaja `route` (las secciones
+   * anteriores al 2026-12-13 y las que apuntan a una pantalla que existe
+   * desde siempre, como Entrenar o Perfil).
+   *
+   * Toda sección NUEVA cuya pantalla no esté en todos los builds publicados lo
+   * lleva: no hay actualización forzada de la app.
+   */
+  legacyRoute?: string;
 }
 
 /**
@@ -131,6 +155,59 @@ export const APP_SECTIONS: readonly AppSection[] = [
     label: "Estirar después de clase",
     route: "/training/estirar?from=push",
   },
+  // 2026-12-13 (pedido de Franco): destinos que el selector del admin no
+  // ofrecía. Un build viejo (anterior a la app 1.11.0) no conoce estas keys:
+  // recibe `legacyRoute` y abre Mi Templo, nunca un 404 (Ágora existe recién
+  // desde la 1.9.10; «Tu 2026» y Mis hazañas, desde la 1.11.0). Entrenar y
+  // Perfil existen en todos los builds: no lo necesitan. Si el alumno no puede
+  // ver «Tu 2026» (pocas sesiones, función cerrada) la propia página lo lleva
+  // a Mi Templo.
+  {
+    key: "mi_2026",
+    label: "Tu 2026",
+    route: "/mi-2026",
+    legacyRoute: "/mi-templo",
+  },
+  {
+    key: "mis_hazanas",
+    label: "Mis hazañas",
+    route: "/mis-hazanas",
+    legacyRoute: "/mi-templo",
+  },
+  {
+    key: "agora",
+    label: "Ágora",
+    route: "/agora",
+    legacyRoute: "/mi-templo",
+  },
+  {
+    key: "olimpo",
+    label: "Ágora: Olimpo",
+    route: "/agora/olimpo",
+    legacyRoute: "/mi-templo",
+  },
+  {
+    key: "encuentros",
+    label: "Ágora: Encuentros",
+    route: "/agora/encuentros",
+    legacyRoute: "/mi-templo",
+  },
+  {
+    key: "oraculo",
+    label: "Oráculo",
+    route: "/training/guia/inicio",
+    legacyRoute: "/mi-templo",
+  },
+  {
+    key: "entrenar",
+    label: "Entrenar",
+    route: "/training",
+  },
+  {
+    key: "perfil",
+    label: "Perfil",
+    route: "/profile",
+  },
 ];
 
 /** Los dos tipos de destino (D-01). */
@@ -168,7 +245,15 @@ const APP_SECTION_ROUTE_BY_KEY: ReadonlyMap<AppSectionKey, string> = new Map(
   APP_SECTIONS.map((section) => [section.key, section.route]),
 );
 
-/** Type guard: si `value` es una de las 11 keys curadas de {@link APP_SECTIONS}. */
+const APP_SECTION_LEGACY_ROUTE_BY_KEY: ReadonlyMap<AppSectionKey, string> =
+  new Map(
+    APP_SECTIONS.map((section) => [
+      section.key,
+      section.legacyRoute ?? section.route,
+    ]),
+  );
+
+/** Type guard: si `value` es una de las keys curadas de {@link APP_SECTIONS}. */
 export function isAppSectionKey(value: unknown): value is AppSectionKey {
   return typeof value === "string" && APP_SECTION_KEYS.has(value);
 }
@@ -223,14 +308,37 @@ export function resolveDestinationRoute(destination: Destination): string {
 
 /**
  * La ruta que viaja en `data.route` del payload FCM para apps viejas (D-04):
- * la propia ruta de la sección para `app_section`, y {@link FALLBACK_ROUTE}
- * para `whatsapp_sales` (una app vieja no sabe abrir WhatsApp desde acá).
+ * para `app_section`, la `legacyRoute` de la sección si la tiene y si no su
+ * propia ruta; {@link FALLBACK_ROUTE} para `whatsapp_sales` (una app vieja no
+ * sabe abrir WhatsApp desde acá). La app que conoce la sección no usa esta
+ * ruta: resuelve por `destinationSection`. Nunca lanza.
  */
 export function fallbackRouteFor(destination: Destination): string {
-  if (destination.type === "app_section") {
-    return resolveDestinationRoute(destination);
+  if (destination.type !== "app_section") {
+    return FALLBACK_ROUTE;
+  }
+  if (destination.section && isAppSectionKey(destination.section)) {
+    return (
+      APP_SECTION_LEGACY_ROUTE_BY_KEY.get(destination.section) ?? FALLBACK_ROUTE
+    );
   }
   return FALLBACK_ROUTE;
+}
+
+/**
+ * La `route` que se le manda a la app dentro del destino de un aviso pop-up,
+ * una tarjeta de Mi Templo o una novedad (2026-12-13). Esos tres no pasan por
+ * el payload de una push, pero tienen el mismo problema: un build viejo hace
+ * `router.push(route)` sin mirar la sección. Por eso para una sección viaja la
+ * ruta segura para builds viejos ({@link fallbackRouteFor}) y la app que conoce
+ * la sección resuelve por `section`. WhatsApp sigue llevando
+ * {@link CONTACT_SALES_ROUTE}: la app le agrega el texto.
+ */
+export function appPayloadRouteFor(destination: Destination): string {
+  if (destination.type === "whatsapp_sales") {
+    return CONTACT_SALES_ROUTE;
+  }
+  return fallbackRouteFor(destination);
 }
 
 /** Longitud máxima del texto de WhatsApp editable (D-02). */

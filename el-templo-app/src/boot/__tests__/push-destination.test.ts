@@ -58,6 +58,44 @@ describe('resolveTapRoute (D-03/D-04 — destino nuevo con fallback, nunca 404)'
     )
   })
 
+  // 2026-12-13: los destinos que faltaban en el selector del admin. El servidor manda en `route` la
+  // ruta de respaldo de los builds viejos (Mi Templo); este build resuelve por la clave.
+  it.each([
+    ['mi_2026', '/mi-templo', '/mi-2026'],
+    ['mis_hazanas', '/mi-templo', '/mis-hazanas'],
+    ['agora', '/mi-templo', '/agora'],
+    ['olimpo', '/mi-templo', '/agora/olimpo'],
+    ['encuentros', '/mi-templo', '/agora/encuentros'],
+    ['oraculo', '/mi-templo', '/training/guia/inicio'],
+    ['entrenar', '/training', '/training'],
+    ['perfil', '/profile', '/profile'],
+  ])('la sección %s (route del servidor %s) abre %s', (destinationSection, route, expected) => {
+    expect(resolveTapRoute({ destination: 'app_section', destinationSection, route })).toBe(
+      expected,
+    )
+  })
+
+  it('un build que no conoce «Tu 2026» abre la ruta de respaldo que manda el servidor, no un 404', () => {
+    // Así ve el payload un build anterior a la 1.11.0: la clave no está en su lista.
+    expect(
+      resolveTapRoute({
+        destination: 'app_section',
+        destinationSection: 'clave_que_este_build_no_conoce',
+        route: '/mi-templo',
+      }),
+    ).toBe('/mi-templo')
+  })
+
+  it('un envío manual a un encuentro puntual abre la página del encuentro', () => {
+    expect(
+      resolveTapRoute({
+        destination: 'app_section',
+        destinationSection: 'mi_templo',
+        route: '/encuentros/42',
+      }),
+    ).toBe('/encuentros/42')
+  })
+
   it('un build viejo que no conoce estirar cae al route de la plantilla (Fase 213 D-12)', () => {
     expect(
       resolveTapRoute({

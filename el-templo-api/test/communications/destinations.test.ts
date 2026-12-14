@@ -11,6 +11,7 @@ import {
   appSectionForRoute,
   resolveDestinationRoute,
   fallbackRouteFor,
+  appPayloadRouteFor,
   validateWhatsAppText,
   validateDestination,
   type Destination,
@@ -19,8 +20,118 @@ import {
 describe("communications/destinations", () => {
   // 2026-10-22 (Fase 201 D-11): 9 -> 10 con el destino `conquer`.
   // 2026-11-11 (Fase 213 D-12): 10 -> 11 con el destino `estirar`.
-  it("APP_SECTIONS tiene exactamente 11 entradas", () => {
-    expect(APP_SECTIONS).toHaveLength(11);
+  // 2026-12-13: 11 -> 19 con los destinos que faltaban en el selector del admin.
+  it("APP_SECTIONS tiene exactamente 19 entradas", () => {
+    expect(APP_SECTIONS).toHaveLength(19);
+  });
+
+  it("no hay dos secciones con la misma key", () => {
+    const keys = APP_SECTIONS.map((section) => section.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  describe("destinos nuevos del 2026-12-13 (Tu 2026, Ágora, Oráculo…)", () => {
+    // key, ruta de la sección, ruta que viaja para un build que no la conoce.
+    const NUEVOS: Array<[string, string, string]> = [
+      ["mi_2026", "/mi-2026", "/mi-templo"],
+      ["mis_hazanas", "/mis-hazanas", "/mi-templo"],
+      ["agora", "/agora", "/mi-templo"],
+      ["olimpo", "/agora/olimpo", "/mi-templo"],
+      ["encuentros", "/agora/encuentros", "/mi-templo"],
+      ["oraculo", "/training/guia/inicio", "/mi-templo"],
+      // Entrenar y Perfil existen en todos los builds: viaja su propia ruta.
+      ["entrenar", "/training", "/training"],
+      ["perfil", "/profile", "/profile"],
+    ];
+
+    it.each(NUEVOS)(
+      "%s es una key válida y resuelve %s",
+      (key, route) => {
+        const destination = {
+          type: "app_section",
+          section: key,
+          whatsappText: null,
+        } as Destination;
+        expect(isAppSectionKey(key)).toBe(true);
+        expect(resolveDestinationRoute(destination)).toBe(route);
+        expect(validateDestination(destination)).toEqual({
+          ok: true,
+          value: destination,
+        });
+      },
+    );
+
+    it.each(NUEVOS)(
+      "%s: a un build que no la conoce le viaja la ruta segura (push y avisos)",
+      (key, _route, legacy) => {
+        const destination = {
+          type: "app_section",
+          section: key,
+          whatsappText: null,
+        } as Destination;
+        expect(fallbackRouteFor(destination)).toBe(legacy);
+        expect(appPayloadRouteFor(destination)).toBe(legacy);
+      },
+    );
+
+    it("«Tu 2026» tiene ese rótulo en el selector", () => {
+      const section = APP_SECTIONS.find((s) => s.key === "mi_2026");
+      expect(section?.label).toBe("Tu 2026");
+    });
+
+    it("toda legacyRoute es la ruta de una sección anterior al 2026-12-13 (existe en los builds viejos)", () => {
+      const viejas = new Set(
+        APP_SECTIONS.filter((s) => s.legacyRoute === undefined).map(
+          (s) => s.route,
+        ),
+      );
+      for (const section of APP_SECTIONS) {
+        if (section.legacyRoute === undefined) continue;
+        expect(viejas.has(section.legacyRoute)).toBe(true);
+      }
+    });
+  });
+
+  describe("fallbackRouteFor y appPayloadRouteFor", () => {
+    it("las secciones sin legacyRoute siguen viajando con su propia ruta", () => {
+      for (const section of APP_SECTIONS) {
+        if (section.legacyRoute !== undefined) continue;
+        const destination: Destination = {
+          type: "app_section",
+          section: section.key,
+          whatsappText: null,
+        };
+        expect(fallbackRouteFor(destination)).toBe(section.route);
+        expect(appPayloadRouteFor(destination)).toBe(section.route);
+      }
+    });
+
+    it("WhatsApp: la push lleva /mi-templo de respaldo y el aviso lleva /contacto-ventas", () => {
+      const destination: Destination = {
+        type: "whatsapp_sales",
+        section: null,
+        whatsappText: null,
+      };
+      expect(fallbackRouteFor(destination)).toBe(FALLBACK_ROUTE);
+      expect(appPayloadRouteFor(destination)).toBe(CONTACT_SALES_ROUTE);
+    });
+
+    it("una key desconocida cae en /mi-templo en las dos (nunca lanza)", () => {
+      const destination = {
+        type: "app_section",
+        section: "no-existe",
+        whatsappText: null,
+      } as unknown as Destination;
+      expect(fallbackRouteFor(destination)).toBe(FALLBACK_ROUTE);
+      expect(appPayloadRouteFor(destination)).toBe(FALLBACK_ROUTE);
+      const sinSeccion: Destination = {
+        type: "app_section",
+        section: null,
+        whatsappText: null,
+      };
+      expect(fallbackRouteFor(sinSeccion)).toBe(FALLBACK_ROUTE);
+      expect(appPayloadRouteFor(sinSeccion)).toBe(FALLBACK_ROUTE);
+    });
   });
 
   it("el destino estirar lleva al player de estiramiento y es una key válida", () => {

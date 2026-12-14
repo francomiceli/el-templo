@@ -41,6 +41,9 @@ import {
   fallbackRouteFor,
   type Destination,
 } from "../communications";
+// 2026-12-13: el envío manual puede llevar a un encuentro puntual, con el mismo
+// destino y la misma ruta que los avisos automáticos de encuentros.
+import { ENCUENTRO_DESTINATION, encuentroRoute } from "../encuentros/notices";
 
 const AR_TZ = "America/Argentina/Buenos_Aires";
 
@@ -415,6 +418,9 @@ const sendSegmentSchema = {
         minItems: 1,
       },
       destination: destinationSchema,
+      // 2026-12-13: en lugar de `destination`, un encuentro puntual del
+      // gimnasio. El servidor arma la ruta: nunca llega una ruta de texto libre.
+      encuentroId: { type: "integer", minimum: 1 },
     },
     additionalProperties: false,
   },
@@ -1211,6 +1217,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       bodyFemale?: string;
       segmentIds: MemberSegment[];
       destination?: unknown;
+      encuentroId?: number;
     };
   }>(
     "/admin/send-segment",
@@ -1230,29 +1237,71 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       await attachCountryScope(request, fastify.db);
       const ctx = assertTenant(request.scope, "notifications.sendSegment");
 
-      const { title, body, segmentIds, titleFemale, bodyFemale } = request.body;
+      const { title, body, segmentIds, titleFemale, bodyFemale, encuentroId } =
+        request.body;
 
-      // Fase 193 (D-01/D-05): destino validado contra la lista curada —
-      // nunca una ruta de texto libre (T-193-21). `destination` es opcional
-      // a nivel de schema (compat con callers viejos que todavía no lo
-      // mandan) — sin él, cae al mismo default que tenía `route` antes de
-      // esta fase (mi_templo == "/mi-templo").
-      const destinationResult = validateDestination(
-        normalizeDestinationInput(
-          request.body.destination ?? {
-            type: "app_section",
-            section: "mi_templo",
-            whatsappText: null,
-          },
-        ),
-      );
-      if (!destinationResult.ok) {
-        return reply.code(400).send({
-          error: "Destino inválido",
-          message: destinationResult.reason,
-        });
+      let destination: Destination;
+      // Solo con `encuentroId`: la ruta de la página del encuentro (ver abajo).
+      let routeOverride: string | undefined;
+
+      if (encuentroId !== undefined) {
+        // 2026-12-13: un encuentro puntual. Va en lugar del destino, no junto
+        // con él: si llegan los dos no se adivina cuál quiso el staff.
+        if (request.body.destination !== undefined) {
+          return reply.code(400).send({
+            error: "Destino inválido",
+            message: "Elegí un destino o un encuentro, no los dos",
+          });
+        }
+        // El encuentro tiene que ser de este gimnasio y seguir en pie: un aviso
+        // nunca lleva a un encuentro de otro gimnasio ni a uno cancelado.
+        const [encuentro] = await fastify.db
+          .select({
+            id: schema.encuentros.id,
+            status: schema.encuentros.status,
+          })
+          .from(schema.encuentros)
+          .where(
+            and(
+              tenantWhere(schema.encuentros, ctx),
+              eq(schema.encuentros.id, encuentroId),
+            ),
+          )
+          .limit(1);
+        if (!encuentro || encuentro.status !== "activo") {
+          return reply.code(400).send({
+            error: "Destino inválido",
+            message: "El encuentro no existe o está cancelado",
+          });
+        }
+        // Mismo armado que los avisos automáticos de encuentros (fase 219,
+        // Hallazgo 1): destino `mi_templo` para la app vieja, que abre Mi
+        // Templo, y la ruta del encuentro para la app que tiene esa página.
+        destination = ENCUENTRO_DESTINATION;
+        routeOverride = encuentroRoute(encuentro.id);
+      } else {
+        // Fase 193 (D-01/D-05): destino validado contra la lista curada —
+        // nunca una ruta de texto libre (T-193-21). `destination` es opcional
+        // a nivel de schema (compat con callers viejos que todavía no lo
+        // mandan) — sin él, cae al mismo default que tenía `route` antes de
+        // esta fase (mi_templo == "/mi-templo").
+        const destinationResult = validateDestination(
+          normalizeDestinationInput(
+            request.body.destination ?? {
+              type: "app_section",
+              section: "mi_templo",
+              whatsappText: null,
+            },
+          ),
+        );
+        if (!destinationResult.ok) {
+          return reply.code(400).send({
+            error: "Destino inválido",
+            message: destinationResult.reason,
+          });
+        }
+        destination = destinationResult.value;
       }
-      const destination: Destination = destinationResult.value;
 
       // Query members in the selected segments with their gender (per D-12)
       const members = await fastify.db
@@ -1288,6 +1337,7 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
             body: useFemale ? bodyFemale : body,
             category: "anuncios",
             destination,
+            ...(routeOverride !== undefined ? { routeOverride } : {}),
           },
           ctx,
         );
@@ -1298,7 +1348,12 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       request.log.info(
-        { segmentIds, totalMembers: members.length, queued },
+        {
+          segmentIds,
+          totalMembers: members.length,
+          queued,
+          ...(encuentroId !== undefined ? { encuentroId } : {}),
+        },
         "Segment notification send completed",
       );
 

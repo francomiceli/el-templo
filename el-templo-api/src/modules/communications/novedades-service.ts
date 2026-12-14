@@ -48,7 +48,7 @@ import {
 import { BadRequestError, NotFoundError } from "../shared/errors";
 import {
   DEFAULT_WHATSAPP_TEXT,
-  resolveDestinationRoute,
+  appPayloadRouteFor,
   validateDestination,
   type AppSectionKey,
   type Destination,
@@ -658,7 +658,9 @@ export class NovedadesService {
       destination = {
         type: base.type,
         section: base.section,
-        route: resolveDestinationRoute(base),
+        // 2026-12-13: la ruta segura para builds viejos. La app que conoce la
+        // sección resuelve por `section`.
+        route: appPayloadRouteFor(base),
         whatsappText:
           base.type === "whatsapp_sales"
             ? (base.whatsappText ?? DEFAULT_WHATSAPP_TEXT)

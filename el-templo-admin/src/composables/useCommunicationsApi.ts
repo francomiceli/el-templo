@@ -204,13 +204,18 @@ export interface RestoreSystemResult {
   keys: string[];
 }
 
+/**
+ * Body de `POST /notifications/admin/send-segment`. Lleva a una sección de la app (`destination`) o a
+ * un encuentro puntual (`encuentroId`, 2026-12-13): uno u otro, la API rechaza los dos juntos.
+ */
 export interface SendSegmentInput {
   title: string;
   body: string;
   titleFemale?: string;
   bodyFemale?: string;
   segmentIds: MemberSegmentKey[];
-  destination: Destination;
+  destination?: Destination;
+  encuentroId?: number;
 }
 
 // ── Avisos de TV (el-templo-api/src/modules/communications/tv-avisos-service.ts) ──

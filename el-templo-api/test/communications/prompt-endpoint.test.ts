@@ -195,7 +195,11 @@ function postComo(
 interface PromptBody {
   prompt: {
     kind: "plan_expiry" | "aviso" | "rating" | "improvement";
-    aviso: { id: number; title: string };
+    aviso: {
+      id: number;
+      title: string;
+      destination?: { type: string; section: string | null; route: string };
+    };
     daysRemaining?: number;
     pending?: { sessionDate: string; scheduleId: number; activityName: string };
   } | null;
@@ -518,6 +522,46 @@ describe("frecuencia — GET /api/communications/me/prompt (D-11)", () => {
     const res2 = await getComo(app, "/me/prompt", member.token);
     const body2 = JSON.parse(res2.body) as PromptBody;
     expect(body2.prompt?.aviso.id).toBe(avisoId);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (2 bis) Destinos nuevos del 2026-12-13: la ruta que viaja es la segura
+// ═══════════════════════════════════════════════════════════════════════════
+
+describe("destino del aviso — secciones nuevas (2026-12-13)", () => {
+  it("«Tu 2026»: viaja la sección y, como ruta, la de respaldo de los builds viejos", async () => {
+    const member = await createTestMember(app, { branchId: 1 });
+    const avisoId = await crearAvisoCustom(app, `${MARCA} Destino Tu 2026`, {
+      destinationSection: "mi_2026",
+    });
+
+    const res = await getComo(app, "/me/prompt", member.token);
+    const body = JSON.parse(res.body) as PromptBody;
+
+    expect(body.prompt?.aviso.id).toBe(avisoId);
+    expect(body.prompt?.aviso.destination).toMatchObject({
+      type: "app_section",
+      section: "mi_2026",
+      route: "/mi-templo",
+    });
+  });
+
+  it("una sección de siempre (Reservas) sigue viajando con su propia ruta", async () => {
+    const member = await createTestMember(app, { branchId: 1 });
+    const avisoId = await crearAvisoCustom(app, `${MARCA} Destino Reservas`, {
+      destinationSection: "reservas",
+    });
+
+    const res = await getComo(app, "/me/prompt", member.token);
+    const body = JSON.parse(res.body) as PromptBody;
+
+    expect(body.prompt?.aviso.id).toBe(avisoId);
+    expect(body.prompt?.aviso.destination).toMatchObject({
+      type: "app_section",
+      section: "reservas",
+      route: "/reservas",
+    });
   });
 });
 

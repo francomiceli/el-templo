@@ -44,7 +44,46 @@
           />
         </q-expansion-item>
 
-        <DestinoSelector v-model="form.destination" />
+        <!-- 2026-12-13: la notificación lleva a una sección de la app o a un encuentro puntual. -->
+        <div>
+          <div class="text-subtitle2 q-mb-sm">¿A dónde lleva al tocarla?</div>
+          <q-btn-toggle
+            v-model="form.targetMode"
+            :options="[...SEND_TARGET_OPTIONS]"
+            no-caps
+            unelevated
+            spread
+            toggle-color="primary"
+            color="grey-3"
+            text-color="grey-9"
+            class="q-mb-md"
+          />
+          <DestinoSelector v-if="form.targetMode === 'section'" v-model="form.destination" />
+          <template v-else>
+            <q-select
+              v-model="form.encuentroId"
+              :options="encuentroOptions"
+              :loading="loadingEncuentros"
+              :disable="loadingEncuentros || encuentroOptions.length === 0"
+              label="Encuentro"
+              dense
+              outlined
+              emit-value
+              map-options
+              :hint="encuentroHint"
+            />
+            <q-btn
+              v-if="encuentrosFailed"
+              flat
+              dense
+              no-caps
+              color="primary"
+              label="Volver a cargar los encuentros"
+              class="q-mt-sm"
+              @click="loadEncuentros"
+            />
+          </template>
+        </div>
 
         <div>
           <div class="text-subtitle2 q-mb-sm">Segmentos destino</div>
@@ -77,19 +116,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { createLogger } from 'src/utils/logger';
 import { extractError } from 'src/utils/extract-error';
 import DestinoSelector from 'src/components/comunicaciones/DestinoSelector.vue';
 import { useCommunicationsApi } from 'src/composables/useCommunicationsApi';
-import type { MemberSegmentKey } from 'src/composables/useCommunicationsApi';
+import { useEncuentrosApi } from 'src/composables/useEncuentrosApi';
 import { MEMBER_SEGMENT_OPTIONS } from 'src/config/rule-triggers';
 import type { Destination } from 'src/config/destinations';
+import {
+  SEND_TARGET_OPTIONS,
+  buildSendSegmentPayload,
+  canSendSegment,
+  encuentrosRange,
+  localDateString,
+  upcomingEncuentroOptions,
+} from 'src/utils/send-segment';
+import type { SendSegmentForm } from 'src/utils/send-segment';
 
 const log = createLogger('SendSegmentDialog');
 const $q = useQuasar();
 const commsApi = useCommunicationsApi();
+const encuentrosApi = useEncuentrosApi();
 
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
@@ -103,46 +152,72 @@ function emptyDestination(): Destination {
   return { type: 'app_section', section: 'mi_templo', whatsappText: null };
 }
 
-function emptyForm() {
+function emptyForm(): SendSegmentForm {
   return {
     title: '',
     body: '',
     titleFemale: '',
     bodyFemale: '',
+    targetMode: 'section',
     destination: emptyDestination(),
-    segmentIds: [] as MemberSegmentKey[],
+    encuentroId: null,
+    segmentIds: [],
   };
 }
 
-const form = reactive(emptyForm());
+const form = reactive<SendSegmentForm>(emptyForm());
 const sending = ref(false);
 
-const canSend = computed(
-  () => form.title.trim().length > 0 && form.body.trim().length > 0 && form.segmentIds.length > 0,
+// Encuentros próximos para la opción "Un encuentro". Se piden la primera vez que se elige esa opción
+// y cada vez que se vuelve a abrir el diálogo con ella elegida (pudo haberse creado o cancelado uno).
+const encuentroOptions = ref<Array<{ label: string; value: number }>>([]);
+const loadingEncuentros = ref(false);
+const encuentrosFailed = ref(false);
+
+const encuentroHint = computed(() => {
+  if (loadingEncuentros.value) return 'Cargando los encuentros…';
+  if (encuentrosFailed.value) return 'No se pudieron cargar los encuentros';
+  if (encuentroOptions.value.length === 0) return 'No hay encuentros próximos para elegir';
+  return 'Al tocar la notificación se abre la página de ese encuentro';
+});
+
+async function loadEncuentros(): Promise<void> {
+  loadingEncuentros.value = true;
+  encuentrosFailed.value = false;
+  try {
+    const today = new Date();
+    const { from, to } = encuentrosRange(today);
+    const encuentros = await encuentrosApi.list(from, to);
+    encuentroOptions.value = upcomingEncuentroOptions(encuentros, localDateString(today));
+    // El elegido pudo cancelarse o pasar: si ya no está en la lista, se suelta.
+    if (!encuentroOptions.value.some((option) => option.value === form.encuentroId)) {
+      form.encuentroId = null;
+    }
+  } catch (err: unknown) {
+    encuentrosFailed.value = true;
+    encuentroOptions.value = [];
+    form.encuentroId = null;
+    log.error('Error cargando los encuentros para el envío', {
+      error: extractError(err, 'No se pudieron cargar los encuentros'),
+    });
+  } finally {
+    loadingEncuentros.value = false;
+  }
+}
+
+watch(
+  () => [localOpen.value, form.targetMode] as const,
+  ([open, mode]) => {
+    if (open && mode === 'encuentro') void loadEncuentros();
+  },
 );
+
+const canSend = computed(() => canSendSegment(form));
 
 async function handleSend() {
   sending.value = true;
   try {
-    const payload: {
-      title: string;
-      body: string;
-      segmentIds: MemberSegmentKey[];
-      destination: Destination;
-      titleFemale?: string;
-      bodyFemale?: string;
-    } = {
-      title: form.title.trim(),
-      body: form.body.trim(),
-      segmentIds: form.segmentIds,
-      destination: form.destination,
-    };
-    if (form.titleFemale.trim() && form.bodyFemale.trim()) {
-      payload.titleFemale = form.titleFemale.trim();
-      payload.bodyFemale = form.bodyFemale.trim();
-    }
-
-    const data = await commsApi.sendSegment(payload);
+    const data = await commsApi.sendSegment(buildSendSegmentPayload(form));
     $q.notify({ type: 'positive', message: `${data.queued} notificaciones enviadas` });
 
     Object.assign(form, emptyForm());

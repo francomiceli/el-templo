@@ -19,6 +19,14 @@ export type AppSectionKey =
   | 'empeza_aca'
   | 'conquer'
   | 'estirar'
+  | 'mi_2026'
+  | 'mis_hazanas'
+  | 'agora'
+  | 'olimpo'
+  | 'encuentros'
+  | 'oraculo'
+  | 'entrenar'
+  | 'perfil'
 
 export interface AppSection {
   key: AppSectionKey
@@ -93,6 +101,48 @@ export const APP_SECTIONS: readonly AppSection[] = [
     label: 'Estirar después de clase',
     route: '/training/estirar?from=push',
   },
+  // 2026-12-13: destinos que el selector del admin no ofrecía. La API les suma una ruta de respaldo
+  // para los builds que no los conocen (`legacyRoute`), que este espejo no necesita.
+  {
+    key: 'mi_2026',
+    label: 'Tu 2026',
+    route: '/mi-2026',
+  },
+  {
+    key: 'mis_hazanas',
+    label: 'Mis hazañas',
+    route: '/mis-hazanas',
+  },
+  {
+    key: 'agora',
+    label: 'Ágora',
+    route: '/agora',
+  },
+  {
+    key: 'olimpo',
+    label: 'Ágora: Olimpo',
+    route: '/agora/olimpo',
+  },
+  {
+    key: 'encuentros',
+    label: 'Ágora: Encuentros',
+    route: '/agora/encuentros',
+  },
+  {
+    key: 'oraculo',
+    label: 'Oráculo',
+    route: '/training/guia/inicio',
+  },
+  {
+    key: 'entrenar',
+    label: 'Entrenar',
+    route: '/training',
+  },
+  {
+    key: 'perfil',
+    label: 'Perfil',
+    route: '/profile',
+  },
 ]
 
 export type DestinationType = 'app_section' | 'whatsapp_sales'
@@ -129,6 +179,19 @@ export function resolveDestinationRoute(destination: Destination): string {
     return APP_SECTION_ROUTE_BY_KEY.get(destination.section) ?? FALLBACK_ROUTE
   }
   return FALLBACK_ROUTE
+}
+
+/**
+ * 2026-12-13: la ruta de un destino de sección que llega del servidor (aviso pop-up, tarjeta de Mi
+ * Templo, novedad). Si este build conoce la sección, va a SU ruta; si no (dato corrupto o una sección
+ * más nueva que este build), a la que mandó el servidor. Hace falta porque para las secciones nuevas
+ * el servidor manda en `route` la ruta de respaldo de los builds viejos (Mi Templo), no la de la
+ * sección.
+ */
+export function routeForSection(section: string | null | undefined, serverRoute: string): string {
+  const known = APP_SECTIONS.find((candidate) => candidate.key === section)
+  if (known) return known.route
+  return serverRoute.trim() !== '' ? serverRoute : FALLBACK_ROUTE
 }
 
 export function fallbackRouteFor(destination: Destination): string {

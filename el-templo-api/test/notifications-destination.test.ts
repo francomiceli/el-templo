@@ -25,8 +25,14 @@ import {
 import { buildPushData, NotificationService } from "../src/modules/notifications/service";
 import { DEFAULT_WHATSAPP_TEXT } from "../src/modules/communications";
 import * as schema from "../src/db/schema";
-import { tenantWhere } from "../src/modules/shared/tenant";
+import { tenantValues, tenantWhere } from "../src/modules/shared/tenant";
 import { and, eq } from "drizzle-orm";
+import { seedEncuentro } from "./encuentros/_fixtures";
+import {
+  TENANT_DOS,
+  limpiarSegundoGimnasio,
+  seedSecondTenant,
+} from "./fixtures/second-tenant";
 
 // El gimnasio de los fixtures (El Templo = tenant 1).
 const CTX = { tenantId: 1 };
@@ -446,6 +452,199 @@ describe("Notifications — Destino común (Fase 193)", () => {
         );
       expect(row.route).toBe("/mi-templo");
       expect(row.destinationType).toBe("app_section");
+    });
+
+    // ── POST /admin/send-segment a un encuentro puntual (2026-12-13) ──────
+
+    /** Deja al socio de la batería en el segmento «óptima» y con un teléfono registrado. */
+    async function socioListoParaRecibir(tokenSuffix: string): Promise<void> {
+      await app.db.insert(schema.memberProfiles).values({
+        userId: memberId,
+        segment: "optima",
+        segmentUpdatedAt: new Date(),
+      });
+      const service = new NotificationService(app.db, app.log, true);
+      await service.registerToken(
+        memberId,
+        `fcm-dest-encuentro-${tokenSuffix}-abcdef123456789012345678901234567890`,
+        "android",
+      );
+    }
+
+    async function filasEncoladasDelSocio() {
+      return app.db
+        .select()
+        .from(schema.pendingNotifications)
+        .where(
+          and(
+            tenantWhere(schema.pendingNotifications, CTX),
+            eq(schema.pendingNotifications.userId, memberId),
+          ),
+        );
+    }
+
+    function enviarAEncuentro(payloadExtra: Record<string, unknown>) {
+      return app.inject({
+        method: "POST",
+        url: "/api/notifications/admin/send-segment",
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: {
+          title: "Se viene el encuentro",
+          body: "Anotate desde la app",
+          segmentIds: ["optima"],
+          ...payloadExtra,
+        },
+      });
+    }
+
+    it("POST /admin/send-segment con encuentroId encola la ruta del encuentro con destino mi_templo", async () => {
+      await socioListoParaRecibir("ok");
+      const { encuentroIds } = await seedEncuentro(app);
+      const encuentroId = encuentroIds[0];
+
+      const res = await enviarAEncuentro({ encuentroId });
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).queued).toBeGreaterThanOrEqual(1);
+
+      const rows = await filasEncoladasDelSocio();
+      expect(rows).toHaveLength(1);
+      // La app vieja mira la sección (Mi Templo) y la nueva la ruta (el encuentro).
+      expect(rows[0].route).toBe(`/encuentros/${encuentroId}`);
+      expect(rows[0].destinationType).toBe("app_section");
+      expect(rows[0].destinationSection).toBe("mi_templo");
+      expect(rows[0].whatsappText).toBeNull();
+
+      const route = rows[0].route;
+      if (route === null) throw new Error("la fila encolada no tiene ruta");
+      const data = buildPushData({
+        route,
+        destinationType: rows[0].destinationType,
+        destinationSection: rows[0].destinationSection,
+        whatsappText: rows[0].whatsappText,
+        notificationId: rows[0].id,
+      });
+      expect(data.route).toBe(`/encuentros/${encuentroId}`);
+      expect(data.destinationSection).toBe("mi_templo");
+    });
+
+    it("POST /admin/send-segment con un encuentroId que no existe devuelve 400 y no encola nada", async () => {
+      await socioListoParaRecibir("no-existe");
+
+      const res = await enviarAEncuentro({ encuentroId: 987654321 });
+
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toBe(
+        "El encuentro no existe o está cancelado",
+      );
+      expect(await filasEncoladasDelSocio()).toHaveLength(0);
+    });
+
+    it("POST /admin/send-segment con un encuentro cancelado devuelve 400 y no encola nada", async () => {
+      await socioListoParaRecibir("cancelado");
+      const { encuentroIds } = await seedEncuentro(app);
+      await app.db
+        .update(schema.encuentros)
+        .set({ status: "cancelado", cancelledAt: new Date() })
+        .where(
+          and(
+            tenantWhere(schema.encuentros, CTX),
+            eq(schema.encuentros.id, encuentroIds[0]),
+          ),
+        );
+
+      const res = await enviarAEncuentro({ encuentroId: encuentroIds[0] });
+
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toBe(
+        "El encuentro no existe o está cancelado",
+      );
+      expect(await filasEncoladasDelSocio()).toHaveLength(0);
+    });
+
+    it("POST /admin/send-segment con el encuentro de OTRO gimnasio devuelve 400 (no se filtra que existe)", async () => {
+      await socioListoParaRecibir("otro-gimnasio");
+      const otro = await seedSecondTenant(app);
+      try {
+        const ctxDos = { tenantId: TENANT_DOS };
+        const [grupo] = await app.db
+          .insert(schema.encuentroGrupos)
+          .values(
+            tenantValues(ctxDos, {
+              signupMode: "asisto" as const,
+              scheduleId: null,
+              auraAmount: 1,
+              whoCanJoin: "activos" as const,
+              notifyOnPublish: false,
+            }),
+          )
+          .$returningId();
+        const [ajeno] = await app.db
+          .insert(schema.encuentros)
+          .values(
+            tenantValues(ctxDos, {
+              groupId: grupo.id,
+              title: "Encuentro del otro gimnasio",
+              description: "No tiene que poder elegirse desde El Templo.",
+              encuentroDate: "2099-01-15",
+              startTime: "21:00",
+              branchId: otro.branchId,
+              scopeBranchIds: [otro.branchId],
+              country: "AR",
+              timezone: "America/Argentina/Buenos_Aires",
+            }),
+          )
+          .$returningId();
+
+        const res = await enviarAEncuentro({ encuentroId: ajeno.id });
+
+        expect(res.statusCode).toBe(400);
+        expect(JSON.parse(res.body).message).toBe(
+          "El encuentro no existe o está cancelado",
+        );
+        expect(await filasEncoladasDelSocio()).toHaveLength(0);
+      } finally {
+        await limpiarSegundoGimnasio(app);
+      }
+    });
+
+    it("POST /admin/send-segment con encuentroId Y destination devuelve 400: es uno o el otro", async () => {
+      await socioListoParaRecibir("los-dos");
+      const { encuentroIds } = await seedEncuentro(app);
+
+      const res = await enviarAEncuentro({
+        encuentroId: encuentroIds[0],
+        destination: { type: "app_section", section: "reservas" },
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(JSON.parse(res.body).message).toBe(
+        "Elegí un destino o un encuentro, no los dos",
+      );
+      expect(await filasEncoladasDelSocio()).toHaveLength(0);
+    });
+
+    it.each([0, -3, 1.5, "12"])(
+      "POST /admin/send-segment con encuentroId %s devuelve 400 del schema",
+      async (encuentroId) => {
+        const res = await enviarAEncuentro({ encuentroId });
+        expect(res.statusCode).toBe(400);
+      },
+    );
+
+    it("POST /admin/send-segment con el destino nuevo «Tu 2026» encola la ruta de respaldo y la sección", async () => {
+      await socioListoParaRecibir("tu-2026");
+
+      const res = await enviarAEncuentro({
+        destination: { type: "app_section", section: "mi_2026" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const rows = await filasEncoladasDelSocio();
+      expect(rows).toHaveLength(1);
+      // Un build que no conoce la sección abre Mi Templo. El que la conoce, /mi-2026.
+      expect(rows[0].route).toBe("/mi-templo");
+      expect(rows[0].destinationSection).toBe("mi_2026");
     });
 
     it("POST /admin/send-segment con rol coach devuelve 403", async () => {

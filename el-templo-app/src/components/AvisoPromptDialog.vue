@@ -17,7 +17,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAvisosStore } from 'src/stores/useAvisosStore'
-import { CONTACT_SALES_ROUTE } from 'src/config/destinations'
+import { navigateToAvisoDestination } from 'src/utils/aviso-navigation'
 import { createLogger } from 'src/utils/logger'
 import PremiumDialogCard from 'src/components/PremiumDialogCard.vue'
 
@@ -71,13 +71,7 @@ function onAccept(): void {
   void avisosStore.reportClicked(current.id)
   show.value = false
 
-  const destination = current.destination
-  if (destination.type === 'whatsapp_sales') {
-    const text = destination.whatsappText ?? ''
-    void router.push(`${CONTACT_SALES_ROUTE}?text=${encodeURIComponent(text)}`)
-  } else {
-    void router.push(destination.route)
-  }
+  navigateToAvisoDestination(router, current.destination)
 }
 </script>
 

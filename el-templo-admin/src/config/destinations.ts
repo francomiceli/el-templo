@@ -18,7 +18,15 @@ export type AppSectionKey =
   | 'guia'
   | 'empeza_aca'
   | 'conquer'
-  | 'estirar';
+  | 'estirar'
+  | 'mi_2026'
+  | 'mis_hazanas'
+  | 'agora'
+  | 'olimpo'
+  | 'encuentros'
+  | 'oraculo'
+  | 'entrenar'
+  | 'perfil';
 
 export interface AppSection {
   key: AppSectionKey;
@@ -88,6 +96,48 @@ export const APP_SECTIONS: readonly AppSection[] = [
     key: 'estirar',
     label: 'Estirar después de clase',
     route: '/training/estirar?from=push',
+  },
+  // 2026-12-13: destinos que el selector del admin no ofrecía. La API les suma una ruta de respaldo
+  // para los builds que no los conocen (`legacyRoute`), que este espejo no necesita.
+  {
+    key: 'mi_2026',
+    label: 'Tu 2026',
+    route: '/mi-2026',
+  },
+  {
+    key: 'mis_hazanas',
+    label: 'Mis hazañas',
+    route: '/mis-hazanas',
+  },
+  {
+    key: 'agora',
+    label: 'Ágora',
+    route: '/agora',
+  },
+  {
+    key: 'olimpo',
+    label: 'Ágora: Olimpo',
+    route: '/agora/olimpo',
+  },
+  {
+    key: 'encuentros',
+    label: 'Ágora: Encuentros',
+    route: '/agora/encuentros',
+  },
+  {
+    key: 'oraculo',
+    label: 'Oráculo',
+    route: '/training/guia/inicio',
+  },
+  {
+    key: 'entrenar',
+    label: 'Entrenar',
+    route: '/training',
+  },
+  {
+    key: 'perfil',
+    label: 'Perfil',
+    route: '/profile',
   },
 ];
 

@@ -59,7 +59,7 @@ import { todayInTz } from "../shared/date-utils";
 import type { CountryCode } from "../shared/country-scope";
 import type { MemberSegment } from "../segmentation/types";
 import {
-  resolveDestinationRoute,
+  appPayloadRouteFor,
   DEFAULT_WHATSAPP_TEXT,
   type AppSectionKey,
   type DestinationType,
@@ -590,7 +590,9 @@ function buildPromptAviso(
     section: row.destinationSection as AppSectionKey | null,
     whatsappText: row.whatsappText,
   };
-  const route = resolveDestinationRoute(destination);
+  // 2026-12-13: la ruta segura para builds viejos. La app que conoce la sección
+  // resuelve por `section`.
+  const route = appPayloadRouteFor(destination);
 
   const aviso: PromptAviso = {
     id: row.id,
