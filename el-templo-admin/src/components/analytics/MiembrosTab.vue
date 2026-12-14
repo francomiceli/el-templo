@@ -76,8 +76,14 @@
           <div class="col">
             <div class="text-subtitle2">Bajas del mes</div>
             <div class="text-caption text-grey-6">
-              Socios cuyo plan venció en el mes y no renovaron dentro de la ventana. Los que todavía
-              están en gracia no aparecen (pueden volver).
+              Socios que se quedaron sin membresía en el mes (venció o se canceló) y no tuvieron
+              otra en ninguna sede dentro de los 15 días siguientes. Cambiar de sede o de plan no es
+              baja, y una carga anulada no cuenta. Los que todavía están en esos 15 días no aparecen
+              (pueden volver).
+            </div>
+            <div v-if="churnedReturnedCount > 0" class="text-caption text-grey-7 q-mt-xs">
+              {{ churnedReturnedCount }} de {{ churnedMembers.length }} volvieron después: cuentan
+              como baja de este mes y como alta del mes en que volvieron.
             </div>
           </div>
           <div class="col-auto">
@@ -134,6 +140,38 @@
                 {{ slotProps.row.phone }}
               </a>
               <span v-else class="text-grey-5">—</span>
+            </q-td>
+          </template>
+          <template #body-cell-baja="slotProps">
+            <q-td :props="slotProps">
+              {{ formatDate(slotProps.row.lastEndDate) }}
+              <q-chip
+                v-if="slotProps.row.endedByCancellation"
+                dense
+                size="sm"
+                color="grey-3"
+                text-color="grey-9"
+                label="Cancelada"
+              />
+            </q-td>
+          </template>
+          <template #body-cell-volvio="slotProps">
+            <q-td :props="slotProps">
+              <span v-if="slotProps.row.returnedOn" class="text-positive">
+                {{ formatDate(slotProps.row.returnedOn) }}
+              </span>
+              <span v-else class="text-grey-5">—</span>
+            </q-td>
+          </template>
+          <template #body-cell-motivo="slotProps">
+            <q-td :props="slotProps" style="white-space: normal; max-width: 260px">
+              <span v-if="slotProps.row.followupReason || slotProps.row.followupNote">
+                {{ slotProps.row.followupReason ?? '' }}
+                <span v-if="slotProps.row.followupNote" class="text-grey-7">
+                  {{ slotProps.row.followupReason ? '· ' : '' }}{{ slotProps.row.followupNote }}
+                </span>
+              </span>
+              <span v-else class="text-grey-5">Sin seguimiento</span>
             </q-td>
           </template>
           <template #body-cell-precio="slotProps">
@@ -290,6 +328,7 @@ import { Bar, Doughnut } from 'vue-chartjs';
 import { COLORS, chartColors } from 'src/utils/chart-colors';
 import { createLogger } from 'src/utils/logger';
 import { extractError } from 'src/utils/extract-error';
+import { formatDate } from 'src/utils/format-date';
 import { useAnalyticsApi } from 'src/composables/useAnalyticsApi';
 import { SEGMENT_LABELS, SEGMENT_COLORS, type MemberSegment } from 'src/types/member';
 import type {
@@ -531,7 +570,25 @@ const churnedColumns = [
     align: 'left' as const,
     sortable: true,
   },
+  {
+    name: 'volvio',
+    label: 'Volvió el',
+    field: 'returnedOn',
+    align: 'left' as const,
+    sortable: true,
+  },
+  {
+    name: 'motivo',
+    label: 'Motivo (Renovaciones)',
+    field: 'followupReason',
+    align: 'left' as const,
+    sortable: true,
+  },
 ];
+
+const churnedReturnedCount = computed(
+  () => churnedMembers.value.filter((m) => m.returnedOn !== null).length
+);
 
 function formatChurnedPrice(row: ChurnedMemberRow): string {
   return `$${row.pricePaid.toLocaleString('es-AR')} ${row.currency}`;

@@ -172,12 +172,13 @@ export function inclusiveRangeConditions(
  *                 week-based year, `%v` = ISO week number 01..53 with weeks
  *                 starting Monday) — e.g. `2026-W23`.
  *
- * @param dateColumn the date/datetime column to bucket.
+ * @param dateColumn the date/datetime column (or SQL date expression, e.g. the
+ *   cohort engine's effective end) to bucket.
  * @param bucket the granularity.
  * @returns the SQL expression to use in both `.select(...)` and `.groupBy(...)`.
  */
 export function bucketExpr(
-  dateColumn: AnyColumn,
+  dateColumn: AnyColumn | SQL,
   bucket: CohortBucket,
 ): SQL<string> {
   if (bucket === "monthly") {

@@ -755,7 +755,18 @@ export interface ChurnedMemberRow {
   memberSince: string; // YYYY-MM-DD
   tenureMonths: number;
   membershipsPaid: number;
+  /** Día real en que se cortó la membresía (si se canceló, el día de la cancelación). */
   lastEndDate: string; // YYYY-MM-DD
+  /** TRUE si la membresía se cortó por una cancelación (no por vencimiento). */
+  endedByCancellation: boolean;
+  /** Cuándo volvió (YYYY-MM-DD) después de la baja, o null si no volvió. */
+  returnedOn: string | null;
+  /** Seguimiento de Renovaciones de la membresía que se cortó (null si nadie lo cargó). */
+  followupStatus: 'en_proceso' | 'no_renovo' | null;
+  /** Motivo elegido en Renovaciones ("Viaje", "Lesión"...). */
+  followupReason: string | null;
+  /** Nota libre del seguimiento. */
+  followupNote: string | null;
 }
 
 // -- Filter params -------------------------------------------------------

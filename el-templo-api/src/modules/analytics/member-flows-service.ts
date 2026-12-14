@@ -14,10 +14,13 @@
  * legacy `countNewMembers`/`countChurnedMembers` (deprecated en 121 D-09) como
  * fuente de Nuevos/Bajas del tab Miembros.
  *
- * Definiciones:
- *   - BAJA CONFIRMADA (mes M): persona cuyo ÚLTIMO vencimiento cayó en M
- *     (D-04) y que NO renovó dentro de la ventana (D-05), contada solo si su
- *     ventana de gracia ya venció (D-08).
+ * Definiciones (sobre la COBERTURA REAL de la persona en todo el gimnasio —
+ * fin efectivo, cargas anuladas fuera, cambio de sede = continuidad; ver
+ * `expiry-cohort.ts`):
+ *   - BAJA CONFIRMADA (mes M): persona cuya cobertura se cortó en M (último
+ *     fin efectivo, D-04) y que NO tuvo otra membresía dentro de la ventana
+ *     (D-05), contada solo si su ventana de gracia ya venció (D-08). Si vuelve
+ *     más tarde es baja en M y alta (reingreso) en el mes en que volvió.
  *   - BAJA EN GRACIA (mes M): último vencimiento en M que YA OCURRIÓ
  *     (`endDate < hoy`), hace menos de `ventana` días y sin renovar — puede
  *     volver. Va aparte (`bajasEnGracia`, no suma a `bajas`) y el mes queda
@@ -25,10 +28,12 @@
  *     baja de ningún tipo (todavía no venció): solo marca el mes provisional.
  *   - ALTA (mes M): unión person-based de dos fuentes:
  *       (a) inicio de racha de cobertura en M — `startDate` cae en M y NO
- *           existe otra sub previa de la persona cuyo `endDate` llegue hasta
- *           `startDate - ventana` días. Una renovación encadenada NUNCA cuenta
- *           como alta; un reingreso post-churn SÍ. Solo considera subs creadas
- *           DESPUÉS de la importación legacy (ver LEGACY_IMPORT_CUTOFF).
+ *           existe otra fila de cobertura previa de la persona (cualquier
+ *           sede) cuyo fin efectivo llegue hasta `startDate - ventana` días.
+ *           Una renovación encadenada, un cambio de plan o de sede NUNCA
+ *           cuentan como alta; un reingreso post-churn SÍ; una carga anulada
+ *           no es alta. Solo considera subs creadas DESPUÉS de la importación
+ *           legacy (ver LEGACY_IMPORT_CUTOFF).
  *       (b) personas importadas del sistema anterior: alta en el mes de su
  *           registro (`users.createdAt`), la única fecha de inicio real que
  *           sobrevivió a la importación.
@@ -43,9 +48,10 @@
  * → las bajas usan toda la historia sin filtro. Si algún día se re-importa la
  * historia completa de períodos, la fuente (b) se elimina.
  *
- * NO usa `user_status_history`: `users.status` queda stale hasta que una
- * acción toca la sub (no hay cron de recompute), así que las transiciones no
- * son confiables para el timing de la baja. Las suscripciones son la verdad.
+ * NO usa `user_status_history` ni `users.status`: el estado se recalcula al
+ * tocar una sub y en el cron diario, pero no registra el día real en que la
+ * cobertura se cortó (una cancelación cargada tarde, una anulación). Las
+ * suscripciones son la verdad.
  *
  * SQL-injection: fechas via parámetros (rangeConditions); `windowDays` es un
  * entero validado/acotado en la ruta y pasa por `sql.raw(String(n))` (mismo
@@ -62,16 +68,20 @@ import * as schema from "../../db/schema";
 import { applyScope } from "./scope";
 // Path directo, NUNCA por el barrel `shared/index.ts` (fase 169).
 import { tenantWhere, type TenantContext } from "../shared/tenant";
-import {
-  excludeEspecialSubs,
-  excludeInternalSubs,
-} from "./especial-exclusion";
+import { excludeEspecialSubs, excludeInternalSubs } from "./especial-exclusion";
 import { bucketExpr, rangeConditions } from "./cohorts";
 import {
   expiryCohortConditions,
   lastExpiryPerPersonExpr,
   retainedExpr,
   maturedExpr,
+  alreadyEndedExpr,
+  annulledSubSql,
+  coverageRowSql,
+  effectiveEndExpr,
+  effectiveEndSql,
+  membershipSubjectSql,
+  returnedOnExpr,
   RENOVATION_WINDOW_DEFAULT_DAYS,
 } from "./expiry-cohort";
 import type {
@@ -168,12 +178,16 @@ export class MemberFlowsService {
 
   /**
    * Fuente (a): inicios de racha de cobertura. El NOT EXISTS excluye subs
-   * encadenadas a una cobertura previa (renovaciones, cambios de plan) — solo
-   * sobrevive la PRIMERA sub de cada racha. Sin filtro de status: una sub
-   * luego cancelada/expirada igualmente fue un alta cuando arrancó. Las subs
-   * importadas quedan fuera como CANDIDATAS (startDate no confiable) pero el
-   * NOT EXISTS sí las ve: la renovación post-importación de un importado
-   * activo encadena con su sub importada y no cuenta como alta.
+   * encadenadas a una cobertura previa (renovaciones, cambios de plan o de
+   * sede) — solo sobrevive la PRIMERA sub de cada racha. La previa es
+   * cualquier fila de COBERTURA (`coverageRowSql`: cualquier sede y etiqueta,
+   * no anulada) con su fin EFECTIVO — la misma vara de "¿seguía adentro?" que
+   * usan las bajas, así una persona nunca es alta sin haber sido baja antes.
+   * Una sub luego cancelada/expirada igualmente fue un alta cuando arrancó,
+   * pero una carga ANULADA no (nunca dio cobertura). Las subs importadas
+   * quedan fuera como CANDIDATAS (startDate no confiable) pero el NOT EXISTS
+   * sí las ve: la renovación post-importación de un importado activo encadena
+   * con su sub importada y no cuenta como alta.
    */
   private async streakAltasRows(
     ctx: TenantContext,
@@ -198,8 +212,9 @@ export class MemberFlowsService {
       WHERE s_prev.user_id = subscriptions.user_id
         AND s_prev.tenant_id = ${ctx.tenantId}
         AND s_prev.id <> subscriptions.id
+        AND ${coverageRowSql(ctx, "s_prev")}
         AND s_prev.start_date < subscriptions.start_date
-        AND s_prev.end_date >= DATE_SUB(subscriptions.start_date, INTERVAL ${n} DAY)
+        AND ${effectiveEndSql("s_prev")} >= DATE_SUB(subscriptions.start_date, INTERVAL ${n} DAY)
     )`;
 
     const bucket = bucketExpr(schema.subscriptions.startDate, "monthly");
@@ -223,9 +238,9 @@ export class MemberFlowsService {
           ),
           sql`${schema.subscriptions.createdAt} >= ${LEGACY_IMPORT_CUTOFF}`,
           streakStartExpr,
-          // D-11: el pase especial no cuenta como alta de membresía.
-          excludeEspecialSubs(ctx),
-          excludeInternalSubs(),
+          // Mismo SUJETO que las bajas: membresía paga, no pase especial
+          // (D-11), no is_trial, no clase única, no carga anulada.
+          membershipSubjectSql(ctx, "subscriptions"),
           ...scopeConditions,
         ),
       )
@@ -326,7 +341,8 @@ export class MemberFlowsService {
       branchColumn: schema.subscriptions.branchId,
     });
 
-    const bucket = bucketExpr(schema.subscriptions.endDate, "monthly");
+    // Bucket por fin EFECTIVO (el día en que la cobertura se cortó).
+    const bucket = bucketExpr(effectiveEndExpr(), "monthly");
 
     // `.where(...)` va ANTES de `.$dynamic()` (mismo statement que `.from(...)`,
     // D-02 fase 174.1-03 — ver el docblock de `officialAndGrace` en
@@ -336,19 +352,23 @@ export class MemberFlowsService {
         bucket,
         matured: maturedExpr(window),
         retained: retainedExpr(ctx, window),
-        // Literal qualifier (misma convención que maturedExpr): un end_date en
-        // el futuro dentro del rango pedido es una sub VIGENTE, no una baja.
-        expired: sql<number>`(subscriptions.end_date < CURDATE())`,
+        // Un fin en el futuro dentro del rango pedido es una sub VIGENTE, no
+        // una baja.
+        expired: alreadyEndedExpr(),
       })
       .from(schema.subscriptions)
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
-          lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: el vencimiento de un pase especial no es una baja de membresía.
-          excludeEspecialSubs(ctx),
-          excludeInternalSubs(),
+          // El motor decide el SUJETO (paga, no especial/is_trial/clase única,
+          // no anulada): mismas personas que churn, renovación y la lista.
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
+          lastExpiryPerPersonExpr(
+            ctx,
+            filters.dateFrom,
+            filters.dateTo,
+            "monthly",
+          ),
           ...scopeConditions,
         ),
       )
@@ -393,8 +413,13 @@ export class MemberFlowsService {
    * Detalle de las bajas de `[dateFrom, dateTo)`: una fila por persona
    * churneada (madura y no retenida — las en-gracia NO aparecen, todavía
    * pueden renovar), con el contexto de ficha que pide el staff. La cohorte es
-   * la misma del churn/serie de arriba, así la tabla siempre suma lo que el
-   * gráfico muestra.
+   * EXACTAMENTE la del gráfico (`bajasSeries`) y la del churn: el motor decide
+   * el sujeto, así la tabla siempre suma lo que el gráfico muestra.
+   *
+   * Cada fila trae además cómo se cortó la cobertura (`endedByCancellation`) y
+   * si la persona volvió después (`returnedOn`): una baja que regresó pasada la
+   * ventana sigue siendo baja de este mes (y alta del mes en que volvió), pero
+   * el staff no tiene que ir a buscarla.
    *
    * Fase 173 (D-02): `ctx` PRIMERO, `tenantWhere(schema.users, ctx)` en el ON
    * del INNER JOIN a `users` (mismo idioma que un LEFT, para que el próximo
@@ -411,16 +436,19 @@ export class MemberFlowsService {
       branchColumn: schema.subscriptions.branchId,
     });
 
-    // Períodos de membresía que la persona llegó a tener (proxy de "cuántas
-    // membresías pagó"). Excluye 'scheduled' (todavía no arrancó). Prefijo
-    // literal `subscriptions.` obligatorio: está en .select() (ver module doc).
-    // Fase 174.1-03 (D-02): `sc` es `subscriptions` (self-join, boundary) —
-    // `ctx` disponible, filtro explícito por `tenant_id`.
+    // Períodos de membresía PAGOS que la persona llegó a tener (proxy de
+    // "cuántas membresías pagó"): sujeto de membresía (paga, no especial/
+    // is_trial/clase única, no anulada), sin 'scheduled' (todavía no arrancó)
+    // ni 'changed' (un cambio de plan continúa el mismo período, no es otro).
+    // Prefijo literal `subscriptions.` obligatorio: está en .select() (ver
+    // module doc). `s_paid` es `subscriptions` (self-join, boundary): filtro
+    // explícito por `tenant_id`.
     const membershipsPaidExpr = sql<number>`(
-      SELECT COUNT(*) FROM subscriptions sc
-      WHERE sc.user_id = subscriptions.user_id
-        AND sc.tenant_id = ${ctx.tenantId}
-        AND sc.subscription_status <> 'scheduled'
+      SELECT COUNT(*) FROM subscriptions s_paid
+      WHERE s_paid.user_id = subscriptions.user_id
+        AND s_paid.tenant_id = ${ctx.tenantId}
+        AND s_paid.subscription_status NOT IN ('scheduled', 'changed')
+        AND ${membershipSubjectSql(ctx, "s_paid")}
     )`;
 
     const rows = await this.db
@@ -434,8 +462,13 @@ export class MemberFlowsService {
         planName: schema.subscriptionPlans.name,
         pricePaid: schema.subscriptions.pricePaid,
         currency: schema.subscriptions.currency,
-        lastEndDate: schema.subscriptions.endDate,
+        lastEndDate: sql<string>`DATE_FORMAT(${effectiveEndExpr()}, '%Y-%m-%d')`,
+        endedByCancellation: sql<number>`(subscriptions.subscription_status = 'cancelled' AND subscriptions.cancelled_at IS NOT NULL AND NOT ${annulledSubSql("subscriptions")})`,
+        returnedOn: returnedOnExpr(ctx),
         membershipsPaid: membershipsPaidExpr,
+        followupStatus: schema.renewalFollowups.manualStatus,
+        followupReason: schema.renewalReasons.label,
+        followupNote: schema.renewalFollowups.reasonNote,
       })
       .from(schema.subscriptions)
       .innerJoin(
@@ -453,26 +486,43 @@ export class MemberFlowsService {
         schema.subscriptionPlans,
         eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
       )
+      // Seguimiento de Renovaciones de la membresía que se cortó (una fila
+      // por sub, unique tenant+subscription): lo que el staff anotó al
+      // llamar — "no renovó · Viaje", la nota. Pedido de Franco 2026-12-14:
+      // ver en la lista de bajas por qué se fue cada uno sin ir a buscarlo.
+      .leftJoin(
+        schema.renewalFollowups,
+        and(
+          tenantWhere(schema.renewalFollowups, ctx),
+          eq(schema.renewalFollowups.subscriptionId, schema.subscriptions.id),
+        ),
+      )
+      .leftJoin(
+        schema.renewalReasons,
+        and(
+          tenantWhere(schema.renewalReasons, ctx),
+          eq(schema.renewalReasons.id, schema.renewalFollowups.reasonId),
+        ),
+      )
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
           tenantWhere(schema.subscriptionPlans, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
           sql`(${maturedExpr(window)})`,
           sql`NOT (${retainedExpr(ctx, window)})`,
-          // D-11: excluir el pase especial del detalle de bajas de membresía.
-          ne(schema.subscriptionPlans.planCategory, "especial"),
           ...scopeConditions,
         ),
       )
-      .orderBy(sql`subscriptions.end_date DESC`);
+      .orderBy(sql`${effectiveEndExpr()} DESC`);
 
     return rows.map((r) => {
       const memberSince =
         r.memberSince instanceof Date
           ? r.memberSince.toISOString().split("T")[0]
           : String(r.memberSince);
+      const lastEndDate = String(r.lastEndDate);
       return {
         userId: r.userId,
         firstName: r.firstName ?? "",
@@ -483,9 +533,14 @@ export class MemberFlowsService {
         pricePaid: r.pricePaid,
         currency: r.currency,
         memberSince,
-        tenureMonths: monthsBetween(memberSince, String(r.lastEndDate)),
+        tenureMonths: monthsBetween(memberSince, lastEndDate),
         membershipsPaid: Number(r.membershipsPaid ?? 0),
-        lastEndDate: String(r.lastEndDate),
+        lastEndDate,
+        endedByCancellation: Number(r.endedByCancellation) === 1,
+        returnedOn: r.returnedOn === null ? null : String(r.returnedOn),
+        followupStatus: r.followupStatus ?? null,
+        followupReason: r.followupReason ?? null,
+        followupNote: r.followupNote ?? null,
       };
     });
   }

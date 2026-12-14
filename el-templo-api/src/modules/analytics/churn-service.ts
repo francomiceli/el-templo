@@ -62,14 +62,11 @@ import {
   lastExpiryPerPersonExpr,
   retainedExpr,
   maturedExpr,
+  effectiveEndExpr,
   subscriptionPlanFilter,
   RENOVATION_WINDOW_DEFAULT_DAYS,
   CHURN_COMPARISON_WINDOWS,
 } from "./expiry-cohort";
-import {
-  excludeEspecialSubs,
-  excludeInternalSubs,
-} from "./especial-exclusion";
 import type {
   AnalyticsFilters,
   ChurnAnalytics,
@@ -199,11 +196,8 @@ export class ChurnService {
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: el pase especial no cuenta en el churn/no-renovación de membresía.
-          excludeEspecialSubs(ctx),
-          excludeInternalSubs(),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),
@@ -277,11 +271,8 @@ export class ChurnService {
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: el pase especial no cuenta en el churn/no-renovación de membresía.
-          excludeEspecialSubs(ctx),
-          excludeInternalSubs(),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),
@@ -309,7 +300,7 @@ export class ChurnService {
 
   /**
    * The monthly churn series by expiry-cohort bucket (CHURN-05). Buckets the
-   * cohort by `bucketExpr(endDate, "monthly")`; per bucket reports churn over the
+   * cohort by `bucketExpr(effectiveEnd, "monthly")` (fin efectivo de la cobertura); per bucket reports churn over the
    * matured rows. A bucket is `provisional` when its cohort has not yet fully
    * matured — i.e. any expiry in that month is still within `window` days of today
    * (detected via the persisted per-row `matured` flag: a bucket with at least one
@@ -326,7 +317,7 @@ export class ChurnService {
       branchColumn: schema.subscriptions.branchId,
     });
 
-    const bucket = bucketExpr(schema.subscriptions.endDate, "monthly");
+    const bucket = bucketExpr(effectiveEndExpr(), "monthly");
 
     // Join `branches` only under an active country filter (see officialAndGrace).
     // `.where(...)` va ANTES de `.$dynamic()` (mismo statement que `.from(...)`,
@@ -341,11 +332,14 @@ export class ChurnService {
       .where(
         and(
           tenantWhere(schema.subscriptions, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
-          lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: el pase especial no cuenta en el churn/no-renovación de membresía.
-          excludeEspecialSubs(ctx),
-          excludeInternalSubs(),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
+          // Colapso POR MES: cada punto de la serie es el churn de ese mes.
+          lastExpiryPerPersonExpr(
+            ctx,
+            filters.dateFrom,
+            filters.dateTo,
+            "monthly",
+          ),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),
@@ -446,10 +440,8 @@ export class ChurnService {
         and(
           tenantWhere(schema.subscriptions, ctx),
           tenantWhere(schema.subscriptionPlans, ctx),
-          ...expiryCohortConditions(filters.dateFrom, filters.dateTo),
+          ...expiryCohortConditions(ctx, filters.dateFrom, filters.dateTo),
           lastExpiryPerPersonExpr(ctx, filters.dateFrom, filters.dateTo),
-          // D-11: excluir el pase especial de los breakdowns de churn de membresía.
-          ne(schema.subscriptionPlans.planCategory, "especial"),
           ...scopeConditions,
           ...subscriptionPlanFilter(filters.planId),
         ),

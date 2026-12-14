@@ -20,6 +20,10 @@
  * documentado en expiry-cohort.ts / member-flows-service.ts). Un `plan_id`
  * sin calificar resolvería mal dentro de subqueries correlacionadas.
  *
+ * `alias` (default `subscriptions`) permite aplicarlo a una fila correlacionada
+ * del motor de cohorte (`s2`, `s_next`...): unión cerrada `SubAlias`, nunca
+ * texto del cliente, por eso `sql.raw` es seguro.
+ *
  * Para las queries user-based (miembros activos KPI) que no tienen `subscriptions`
  * como tabla base, usar `activeNonEspecialMemberExists` (shared/active-member.ts).
  *
@@ -31,10 +35,13 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import type { TenantContext } from "../shared/tenant";
-import { notTrialPlanSql } from "../shared/membership";
+import { notTrialPlanSql, type SubAlias } from "../shared/membership";
 
-export function excludeEspecialSubs(ctx: TenantContext): SQL {
-  return sql`subscriptions.plan_id NOT IN (
+export function excludeEspecialSubs(
+  ctx: TenantContext,
+  alias: SubAlias = "subscriptions",
+): SQL {
+  return sql`${sql.raw(alias)}.plan_id NOT IN (
     SELECT id FROM subscription_plans
     WHERE plan_category = 'especial' AND tenant_id = ${ctx.tenantId}
   )`;
@@ -57,7 +64,8 @@ export function excludeEspecialSubs(ctx: TenantContext): SQL {
  * (`uo.` / `subscriptions.`) por el gotcha de des-calificación de Drizzle
  * documentado arriba.
  */
-export function excludeInternalSubs(): SQL {
+export function excludeInternalSubs(alias: SubAlias = "subscriptions"): SQL {
+  const a = sql.raw(alias);
   /* tenant-safe: subquery correlacionada por user_id (PK globalmente única
      desde la fase 166) — uo.id = subscriptions.user_id encierra el override en
      el MISMO tenant que la sub externa por FK, así que nunca cruza gimnasios.
@@ -66,10 +74,10 @@ export function excludeInternalSubs(): SQL {
      No se agrega uo.tenant_id: el repo nunca lo hace (redundante con la PK). */
   return sql`COALESCE(
     (SELECT uo.membership_kind_override FROM users AS uo
-      WHERE uo.id = subscriptions.user_id),
-    subscriptions.membership_kind
+      WHERE uo.id = ${a}.user_id),
+    ${a}.membership_kind
   ) = 'paga'
-  AND ${excludeTrialSubs()}`;
+  AND ${excludeTrialSubs(alias)}`;
 }
 
 /**
@@ -81,6 +89,6 @@ export function excludeInternalSubs(): SQL {
  * usa suelto en la renovación. Misma subquery por PK de plan que el helper
  * canónico `shared/membership.ts` (fuente única de "membresía").
  */
-export function excludeTrialSubs(): SQL {
-  return notTrialPlanSql("subscriptions");
+export function excludeTrialSubs(alias: SubAlias = "subscriptions"): SQL {
+  return notTrialPlanSql(alias);
 }
