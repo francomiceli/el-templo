@@ -49,6 +49,8 @@ import {
   countSharePieces,
   makeAdultWithDob,
   makeMinor,
+  pauseSeededAvisos,
+  restoreSeededAvisos,
   readSharePiece,
 } from "./_helpers";
 
@@ -130,6 +132,7 @@ describe("Fase 227: grupo de prueba de compartir", () => {
 
   beforeEach(async () => {
     await cleanAllTestData(app);
+    await pauseSeededAvisos(app);
     // Cada caso parte cerrado, haya dejado lo que haya dejado el anterior.
     await setShareAccessRows(app, SHARE_CTX, { open: null, testGroup: null });
     // Después de sembrar: `seedSecondTenant` borra los ajustes del segundo gimnasio (queda cerrado).
@@ -150,6 +153,7 @@ describe("Fase 227: grupo de prueba de compartir", () => {
   });
 
   afterAll(async () => {
+    await restoreSeededAvisos(app);
     await cleanAllTestData(app);
     await limpiarSegundoGimnasio(app);
     await restoreShareAccess();

@@ -6,7 +6,7 @@
  * su propia IP para no gastar el tope por IP; el caso del 429 usa una exclusiva.
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { createTestApp, cleanAllTestData } from "../helpers";
 import * as schema from "../../src/db/schema";
@@ -154,7 +154,10 @@ describe("POST /api/public/invitations/:code/opens", () => {
     const res = await open("ZZZZ-NOEXISTE", { kind: "week", ref: 1 });
     expect(res.statusCode).toBe(204);
 
-    const rows = await app.db.select().from(schema.invitationLinkOpens);
+    const rows = await app.db
+      .select()
+      .from(schema.invitationLinkOpens)
+      .where(tenantWhere(schema.invitationLinkOpens, ctx.tenant));
     expect(rows).toHaveLength(0);
   });
 
@@ -197,7 +200,12 @@ describe("POST /api/public/invitations/:code/opens", () => {
     expect(await opensOf(gym2.socios[0].id, ctx.tenant.tenantId)).toHaveLength(
       0,
     );
-    const all = await app.db.select().from(schema.invitationLinkOpens);
+    const all = await app.db
+      .select()
+      .from(schema.invitationLinkOpens)
+      .where(
+        sql`/* tenant-safe: el test verifica que no quedó ninguna fila en NINGÚN gimnasio */ 1 = 1`,
+      );
     expect(all).toHaveLength(0);
   });
 

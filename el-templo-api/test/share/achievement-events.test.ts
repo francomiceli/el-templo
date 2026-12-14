@@ -237,7 +237,7 @@ describe("Fase 226: compartir una hazaña (HTTP)", () => {
       branchId,
       name: `Especial compartida ${activitySeq}`,
       isSpecial: true,
-      startTime: "18:00:00",
+      startTime: "18:00",
     });
     await seedAttendanceDays(app, SHARE_CTX, {
       userId,

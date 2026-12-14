@@ -84,6 +84,8 @@ import {
   YEAR_FIRST_DATE,
   makeAdultWithDob,
   makeMinor,
+  pauseSeededAvisos,
+  restoreSeededAvisos,
   trainingDates,
 } from "./_helpers";
 
@@ -118,6 +120,7 @@ describe("Fase 226: aviso de hazaña nueva", () => {
 
   beforeEach(async () => {
     await cleanAllTestData(app);
+    await pauseSeededAvisos(app);
     await borrarEstreno(SHARE_CTX);
     gym2 = await seedSecondTenant(app);
     // Fase 227: el grupo de prueba está cerrado por defecto
@@ -147,6 +150,7 @@ describe("Fase 226: aviso de hazaña nueva", () => {
   });
 
   afterAll(async () => {
+    await restoreSeededAvisos(app);
     await borrarEstreno(SHARE_CTX);
     await cleanAllTestData(app);
     await limpiarSegundoGimnasio(app);

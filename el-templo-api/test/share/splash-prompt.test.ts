@@ -73,6 +73,8 @@ import {
   SHARE_CTX,
   localToday,
   makeAdultWithDob,
+  pauseSeededAvisos,
+  restoreSeededAvisos,
   makeMinor,
   readSharePiece,
   registerFakeMonthOwnedBy,
@@ -132,6 +134,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
 
   beforeEach(async () => {
     await cleanAllTestData(app);
+    await pauseSeededAvisos(app);
   });
 
   // Los proveedores y los tipos falsos se quitan siempre: son de módulo y se comparten con los
@@ -153,6 +156,7 @@ describe("Compartir: la pieza lista en la cola de pop-ups (HTTP)", () => {
   });
 
   afterAll(async () => {
+    await restoreSeededAvisos(app);
     await cleanAllTestData(app);
     await restoreShareAccess();
     await app.close();

@@ -218,8 +218,8 @@ describe("Compartir: Aura de las tarjetas del resumen del año (HTTP)", () => {
           branchId,
           activityId: activity.id,
           dayOfWeek: 1,
-          startTime: "18:00:00",
-          endTime: "19:00:00",
+          startTime: "18:00",
+          endTime: "19:00",
         }),
       )
       .$returningId();

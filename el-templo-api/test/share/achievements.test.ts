@@ -296,7 +296,7 @@ describe("Fase 226: GET /api/members/share/achievements", () => {
       branchId,
       name: `${isSpecial ? "Especial" : "Comun"} logros ${activitySeq}`,
       isSpecial,
-      startTime: "18:00:00",
+      startTime: "18:00",
     });
   }
 

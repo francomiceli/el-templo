@@ -215,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: compartir logros + resumen del año + hazañas (1.10.2), redeploy tras CI rojo de tests de share en staging (paths-filter, 2026-12-14)
 // deploy: frases 2026-12 + búsqueda por teléfono, redeploy tras CI rojo de members.test y con-06 (paths-filter, 2026-12-10)
 // deploy: hotfix doble reserva + "Sin novedades", redeploy por las dudas tras CI rojo por el manifiesto de tenancy (paths-filter, 2026-12-07)
 // deploy: release 222 + 222.1 + enlace en lugar de Voy (1.10.0), redeploy tras CI rojo en master por la semana de Auckland en gifts-by-coach (paths-filter, 2026-12-06)

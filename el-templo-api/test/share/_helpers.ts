@@ -5,7 +5,7 @@
  * las fechas de nacimiento y la semana se calculan a partir de hoy en la sede.
  */
 import type { FastifyInstance } from "fastify";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import * as schema from "../../src/db/schema";
 import {
   tenantValues,
@@ -26,6 +26,62 @@ import { seedApprovedSession } from "../helpers";
 
 export const SHARE_CTX: TenantContext = { tenantId: TENANT_TEMPLO };
 const SEDE_TZ = "America/Argentina/Buenos_Aires";
+
+/** Ids de los avisos que `pauseSeededAvisos` apagó y `restoreSeededAvisos` tiene que prender. */
+const pausedSeededAvisoIds = new Set<number>();
+
+/**
+ * Apaga los avisos que las migraciones dejan vigentes y que ganan la cola de pop-ups antes que las
+ * piezas de compartir: los `custom` (p. ej. `mudanza_alem_jbj_2026_09`, 0232) y los de sistema
+ * `rating_prompt` / `improvement_prompt`. `avisos` no está en `cleanAllTestData`, así que sin esto
+ * un alumno recién creado recibe uno de ellos en vez de `null` o de la pieza. Se deja `plan_expiry`
+ * a propósito (un test lo ejercita). Pausar (y no borrar) deja la fila semilla: los tests que lo
+ * llaman en `beforeEach` deben llamar a `restoreSeededAvisos` en su `afterAll`, porque otros
+ * archivos del mismo worker (communications/prompt-endpoint) cuentan con el rating vigente.
+ */
+export async function pauseSeededAvisos(
+  app: FastifyInstance,
+  ctx: TenantContext = SHARE_CTX,
+): Promise<void> {
+  const rows = await app.db
+    .select({ id: schema.avisos.id })
+    .from(schema.avisos)
+    .where(
+      and(
+        tenantWhere(schema.avisos, ctx),
+        eq(schema.avisos.status, "active"),
+        or(
+          eq(schema.avisos.kind, "custom"),
+          inArray(schema.avisos.code, ["rating_prompt", "improvement_prompt"]),
+        ),
+      ),
+    );
+  if (rows.length === 0) return;
+  const ids = rows.map((row) => row.id);
+  for (const id of ids) pausedSeededAvisoIds.add(id);
+  await app.db
+    .update(schema.avisos)
+    .set({ status: "paused" })
+    .where(
+      and(tenantWhere(schema.avisos, ctx), inArray(schema.avisos.id, ids)),
+    );
+}
+
+/** Vuelve a prender lo que `pauseSeededAvisos` apagó (no toca avisos que el test borró). */
+export async function restoreSeededAvisos(
+  app: FastifyInstance,
+  ctx: TenantContext = SHARE_CTX,
+): Promise<void> {
+  const ids = [...pausedSeededAvisoIds];
+  pausedSeededAvisoIds.clear();
+  if (ids.length === 0) return;
+  await app.db
+    .update(schema.avisos)
+    .set({ status: "active" })
+    .where(
+      and(tenantWhere(schema.avisos, ctx), inArray(schema.avisos.id, ids)),
+    );
+}
 
 /** Hoy en la sede. */
 export function localToday(): string {

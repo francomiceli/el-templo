@@ -69,6 +69,8 @@ import {
   localToday,
   makeAdultWithDob,
   makeMinor,
+  pauseSeededAvisos,
+  restoreSeededAvisos,
   seedCompletedSessionDays,
 } from "./_helpers";
 
@@ -117,6 +119,7 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
 
   beforeEach(async () => {
     await cleanAllTestData(app);
+    await pauseSeededAvisos(app);
     await borrarEstreno();
   });
 
@@ -125,6 +128,7 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
   });
 
   afterAll(async () => {
+    await restoreSeededAvisos(app);
     await cleanAllTestData(app);
     await borrarEstreno();
     if (originalLaunch !== null) {

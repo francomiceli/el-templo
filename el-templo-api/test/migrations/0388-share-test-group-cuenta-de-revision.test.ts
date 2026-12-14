@@ -77,8 +77,8 @@ describe("Migración 0388 — la cuenta de revisión en el grupo de prueba de co
   /** Saca el mail de revisión de cualquier cuenta que lo tenga (de esta corrida o de una anterior). */
   async function releaseReviewEmail(): Promise<void> {
     await app.dbPool.query(
-      "UPDATE users SET email = CONCAT('ex-review-', id, '@test.com') WHERE email = ?",
-      [REVIEW_EMAIL],
+      "UPDATE users SET email = CONCAT('ex-review-', id, '@test.com') WHERE tenant_id = ? AND email = ?",
+      [TENANT_ID, REVIEW_EMAIL],
     );
   }
 
@@ -187,24 +187,26 @@ describe("Migración 0388 — la cuenta de revisión en el grupo de prueba de co
       await runMigration();
       expect(await storedValue()).toBeNull();
     } finally {
-      await app.dbPool.query("UPDATE users SET email = ? WHERE id = ?", [
-        REVIEW_EMAIL,
-        reviewId,
-      ]);
+      await app.dbPool.query(
+        "UPDATE users SET email = ? WHERE tenant_id = ? AND id = ?",
+        [REVIEW_EMAIL, TENANT_ID, reviewId],
+      );
     }
   });
 
   it("una cuenta de staff con ese mail no entra al grupo (solo alumnos)", async () => {
-    await app.dbPool.query("UPDATE users SET role = 'coach' WHERE id = ?", [
-      reviewId,
-    ]);
+    await app.dbPool.query(
+      "UPDATE users SET role = 'coach' WHERE tenant_id = ? AND id = ?",
+      [TENANT_ID, reviewId],
+    );
     try {
       await runMigration();
       expect(await storedValue()).toBeNull();
     } finally {
-      await app.dbPool.query("UPDATE users SET role = 'member' WHERE id = ?", [
-        reviewId,
-      ]);
+      await app.dbPool.query(
+        "UPDATE users SET role = 'member' WHERE tenant_id = ? AND id = ?",
+        [TENANT_ID, reviewId],
+      );
     }
   });
 
