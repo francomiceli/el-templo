@@ -32,7 +32,7 @@ import { ForbiddenError, NotFoundError } from "../shared/errors";
 import { assertBranchInEnforcedScope } from "../shared/branch-access";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { runReassignMultibranch } from "../../jobs/reassign-multibranch";
-import { DEFAULT_ABSENCE_DAYS, listAbsentMembers } from "./absences";
+import { listAbsentMembers, resolveAbsenceWindow } from "./absences";
 // Atribución de profe por roster: misma regla que usan las puntuaciones.
 import {
   RosterAttributionIndex,
@@ -1059,7 +1059,7 @@ export class ReportsService {
         branchIds: filters.branchIds,
         country: filters.country,
       },
-      filters.daysThreshold ?? DEFAULT_ABSENCE_DAYS,
+      resolveAbsenceWindow(filters.daysThreshold, filters.maxDays),
     );
   }
 

@@ -536,20 +536,38 @@
         <div class="row items-center q-gutter-sm q-mb-md">
           <div class="col-auto">
             <q-input
-              v-model.number="inactiveDaysThreshold"
+              v-model.number="inactiveMinDays"
               type="number"
-              label="Días sin venir"
+              label="Desde (días sin venir)"
               dense
               outlined
               :min="1"
-              :max="365"
+              :max="999"
               style="width: 180px"
               @update:model-value="fetchInactiveData"
             />
           </div>
-          <div class="col-auto text-caption text-grey-7" style="max-width: 360px">
+          <div class="col-auto">
+            <q-input
+              v-model.number="inactiveMaxDays"
+              type="number"
+              label="Hasta (días sin venir)"
+              dense
+              outlined
+              :min="1"
+              :max="999"
+              style="width: 180px"
+              :error="inactiveWindow === null"
+              error-message="Tiene que ser igual o mayor que el desde"
+              hide-bottom-space
+              @update:model-value="fetchInactiveData"
+            />
+          </div>
+          <div class="col-auto text-caption text-grey-7" style="max-width: 420px">
             Solo membresías presenciales activas. A quien viene 1 vez por semana se le dan el doble
-            de días.
+            de días. El número rojo de pendientes cuenta siempre a quienes faltan entre
+            {{ INACTIVE_DEFAULT_MIN_DAYS }} y {{ INACTIVE_DEFAULT_MAX_DAYS }} días y todavía no
+            recibieron mensaje.
           </div>
 
           <q-space />
@@ -561,6 +579,7 @@
               label="Exportar Excel"
               color="primary"
               :loading="exportingInactive"
+              :disable="inactiveWindow === null"
               @click="onExportInactive"
             />
           </div>
@@ -1570,8 +1589,29 @@ async function onExportExpiring() {
 // INACTIVOS TAB
 // ============================================================================
 
-// Mismo default que la API y la pelotita (DEFAULT_ABSENCE_DAYS en reports/absences.ts).
-const inactiveDaysThreshold = ref(7);
+// Mismos defaults que la API y la pelotita (DEFAULT_ABSENCE_DAYS y DEFAULT_ABSENCE_MAX_DAYS
+// en reports/absences.ts). Los dos campos cambian lo que muestra la lista y su Excel; la
+// pelotita cuenta siempre la ventana por defecto.
+const INACTIVE_DEFAULT_MIN_DAYS = 14;
+const INACTIVE_DEFAULT_MAX_DAYS = 30;
+// Un campo numérico vacío llega como '' (por eso el tipo no es solo number).
+const inactiveMinDays = ref<number | string | null>(INACTIVE_DEFAULT_MIN_DAYS);
+const inactiveMaxDays = ref<number | string | null>(INACTIVE_DEFAULT_MAX_DAYS);
+
+function toPositiveInt(value: number | string | null): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : null;
+}
+
+/**
+ * Ventana lista para mandarle a la API, o null si falta un número o el "hasta" es menor
+ * que el "desde" (la API lo rechaza con 400): en ese caso no se pide nada y se marca el campo.
+ */
+const inactiveWindow = computed<{ daysThreshold: number; maxDays: number } | null>(() => {
+  const minDays = toPositiveInt(inactiveMinDays.value);
+  const maxDays = toPositiveInt(inactiveMaxDays.value);
+  if (minDays === null || maxDays === null || maxDays < minDays) return null;
+  return { daysThreshold: minDays, maxDays };
+});
 // Fila cuyo contador se está guardando (evita dos clics seguidos sobre la misma).
 const savingInactiveUserId = ref<number | null>(null);
 const inactiveRows = ref<InactiveReportRow[]>([]);
@@ -1601,12 +1641,14 @@ const inactiveColumns: QTableColumn[] = [
 ];
 
 async function fetchInactiveData() {
+  const range = inactiveWindow.value;
+  if (range === null) return;
   loadingInactive.value = true;
   try {
     inactiveRows.value = await reportsApi.getInactiveMembers({
       branchId: selectedBranchId.value,
       country: countryScope.value,
-      daysThreshold: inactiveDaysThreshold.value,
+      ...range,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error desconocido';
@@ -1647,12 +1689,14 @@ async function onInactiveMessageSet(row: InactiveReportRow, messageCount: number
 }
 
 async function onExportInactive() {
+  const range = inactiveWindow.value;
+  if (range === null) return;
   exportingInactive.value = true;
   try {
     const blob = await reportsApi.exportInactiveMembers({
       branchId: selectedBranchId.value,
       country: countryScope.value,
-      daysThreshold: inactiveDaysThreshold.value,
+      ...range,
     });
     const today = new Date().toISOString().split('T')[0];
     downloadBlob(blob, `reportes-inactivos-${today}.xlsx`);

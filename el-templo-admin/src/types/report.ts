@@ -123,7 +123,10 @@ export interface ExpiringReportParams {
 export interface InactiveReportParams {
   branchId?: number;
   country?: 'AR' | 'ES';
+  /** Mínimo de días sin venir (default de la API: 14). */
   daysThreshold?: number;
+  /** Tope de días sin venir (default de la API: 30). */
+  maxDays?: number;
 }
 
 // Phase 102-07: Trial Conversion report.

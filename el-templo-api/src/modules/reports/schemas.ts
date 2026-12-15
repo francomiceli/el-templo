@@ -298,6 +298,7 @@ export const inactiveReportSchema = {
     properties: {
       branchId: { type: "integer" },
       daysThreshold: { type: "integer", minimum: 1 },
+      maxDays: { type: "integer", minimum: 1 },
     },
   },
   response: {
@@ -319,6 +320,7 @@ export const inactiveReportSchema = {
         },
       },
     },
+    400: errorSchema,
     401: errorSchema,
     403: errorSchema,
     500: errorSchema,

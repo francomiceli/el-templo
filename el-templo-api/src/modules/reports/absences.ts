@@ -5,9 +5,12 @@
  *   - tiene una membresía PRESENCIAL `active` que rige hoy (empezó y no venció),
  *     que no es de prueba (`is_trial`). Pausadas, online, especial y paquetes
  *     quedan afuera;
- *   - y falta hace al menos `daysThreshold` días (default 7). A quien tiene
- *     solo planes de 1 clase por semana se le da el doble de días (7 → 14):
- *     una semana sin venir es normal para él.
+ *   - y falta hace entre `minDays` y `maxDays` días (default 14 a 30). Antes
+ *     del mínimo es muy probable que vuelva solo (en prod, la mitad de los que
+ *     faltan una semana vuelven a la siguiente). Pasado el tope ya no se lo
+ *     pide contactar: sigue apareciendo solo si la pantalla sube el tope. A
+ *     quien tiene solo planes de 1 clase por semana se le da el doble de días
+ *     en las dos puntas (14 a 30 → 28 a 60).
  *
  * Desde cuándo falta (`absentSince`): el día de su última asistencia en
  * cualquier sede del gimnasio (QR, manual o Wellhub: todas son visitas
@@ -23,7 +26,11 @@
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../../db/schema";
-import { ConflictError, NotFoundError } from "../shared/errors";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from "../shared/errors";
 import {
   tenantValues,
   tenantWhere,
@@ -37,7 +44,33 @@ import type { InactiveReportRow } from "./types";
 type DbInstance = MySql2Database<typeof schema>;
 
 /** Días sin venir a partir de los cuales alguien es "ausente" (tab y pelotita). */
-export const DEFAULT_ABSENCE_DAYS = 7;
+export const DEFAULT_ABSENCE_DAYS = 14;
+
+/** Días sin venir pasados los cuales ya no se lo pide contactar (tab y pelotita). */
+export const DEFAULT_ABSENCE_MAX_DAYS = 30;
+
+/** Ventana de días sin venir, las dos puntas incluidas. */
+export interface AbsenceWindow {
+  minDays: number;
+  maxDays: number;
+}
+
+/**
+ * Ventana pedida por la pantalla, con los defaults de la pelotita para lo que
+ * no venga. Un tope menor que el mínimo es un pedido inválido (400): devolver
+ * una lista vacía escondería el error de carga.
+ */
+export function resolveAbsenceWindow(
+  minDays: number = DEFAULT_ABSENCE_DAYS,
+  maxDays: number = DEFAULT_ABSENCE_MAX_DAYS,
+): AbsenceWindow {
+  if (maxDays < minDays) {
+    throw new BadRequestError(
+      "El tope de días sin venir no puede ser menor que el mínimo",
+    );
+  }
+  return { minDays, maxDays };
+}
 
 /** Tope del contador de mensajes (mismo que Renovaciones e Invitaciones). */
 export const MAX_ABSENCE_MESSAGES = 4;
@@ -55,8 +88,8 @@ export interface AbsenceScope {
 
 interface EpisodeQueryOptions {
   scope: AbsenceScope;
-  /** `undefined` = sin umbral (la escritura busca el episodio de un socio puntual). */
-  daysThreshold?: number;
+  /** `undefined` = sin ventana (la escritura busca el episodio de un socio puntual). */
+  window?: AbsenceWindow;
   userId?: number;
 }
 
@@ -105,10 +138,12 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
     opts.userId !== undefined ? sql`AND s.user_id = ${opts.userId}` : sql``;
   // 1 clase por semana = TODAS sus membresías vigentes son de 1 por semana
   // (un plan sin tope semanal cuenta como "más de 1").
-  const thresholdCondition =
-    opts.daysThreshold !== undefined
+  const windowCondition =
+    opts.window !== undefined
       ? sql`WHERE e.daysAbsent >= CASE WHEN e.onePerWeek = 1
-            THEN ${opts.daysThreshold * 2} ELSE ${opts.daysThreshold} END`
+            THEN ${opts.window.minDays * 2} ELSE ${opts.window.minDays} END
+          AND e.daysAbsent <= CASE WHEN e.onePerWeek = 1
+            THEN ${opts.window.maxDays * 2} ELSE ${opts.window.maxDays} END`
       : sql``;
 
   return sql`
@@ -160,7 +195,7 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
       ON af.tenant_id = ${ctx.tenantId}
       AND af.user_id = e.userId
       AND af.absent_since = e.absentSince
-    ${thresholdCondition}
+    ${windowCondition}
     ORDER BY e.daysAbsent DESC, e.userId ASC
   `;
 }
@@ -196,9 +231,9 @@ export async function listAbsentMembers(
   db: DbInstance,
   ctx: TenantContext,
   scope: AbsenceScope,
-  daysThreshold: number = DEFAULT_ABSENCE_DAYS,
+  window: AbsenceWindow = resolveAbsenceWindow(),
 ): Promise<InactiveReportRow[]> {
-  const rows = await fetchEpisodes(db, ctx, { scope, daysThreshold });
+  const rows = await fetchEpisodes(db, ctx, { scope, window });
   return rows.map((r) => ({
     userId: r.userId,
     memberName: r.memberName.trim(),
@@ -214,8 +249,9 @@ export async function listAbsentMembers(
 }
 
 /**
- * Pelotita: ausentes con el umbral por defecto a los que todavía no se les
- * mandó ningún mensaje en este episodio.
+ * Pelotita: ausentes dentro de la ventana por defecto (14 a 30 días) a los que
+ * todavía no se les mandó ningún mensaje en este episodio. No sigue los
+ * números que alguien pruebe en la pantalla: es la misma para todos.
  */
 export async function countUncontactedAbsent(
   db: DbInstance,
@@ -224,7 +260,7 @@ export async function countUncontactedAbsent(
 ): Promise<{ uncontacted: number }> {
   const rows = await fetchEpisodes(db, ctx, {
     scope,
-    daysThreshold: DEFAULT_ABSENCE_DAYS,
+    window: resolveAbsenceWindow(),
   });
   return { uncontacted: rows.filter((r) => r.messageCount === 0).length };
 }

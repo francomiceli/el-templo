@@ -5,8 +5,10 @@
  *   - GET  /api/admin/reports/inactive/pending-count       pelotita (sin contactar)
  *   - PATCH /api/admin/reports/inactive/:userId/followup   contador por episodio
  *
- * Márgenes de días amplios a propósito (10 vs 7, 16 vs 14, 2 vs 7): `CURDATE()`
- * de MySQL y el día de la sede pueden diferir de noche.
+ * Ventana por defecto: falta hace 14 a 30 días (el doble, 28 a 60, con planes de
+ * 1 clase por semana). Márgenes de días amplios a propósito (20 vs 14 y 30,
+ * 8 vs 14, 40 vs 30): `CURDATE()` de MySQL y el día de la sede pueden diferir
+ * de noche.
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
@@ -133,9 +135,9 @@ function patchFollowup(
 }
 
 describe("GET /inactive — quién es ausente", () => {
-  it("lista al presencial activo que falta hace 10 días con el umbral por defecto (7)", async () => {
+  it("lista al presencial activo que falta hace 20 días con la ventana por defecto (14 a 30)", async () => {
     const absent = await presencialMember();
-    const lastDay = await attendedDaysAgo(absent, 10);
+    const lastDay = await attendedDaysAgo(absent, 20);
     const recent = await presencialMember();
     await attendedDaysAgo(recent, 2);
 
@@ -144,8 +146,8 @@ describe("GET /inactive — quién es ausente", () => {
     expect(rows.map((r) => r.userId)).toEqual([absent]);
     const [row] = rows;
     expect(row.absentSince).toBe(lastDay);
-    expect(row.daysSinceCheckIn).toBeGreaterThanOrEqual(9);
-    expect(row.daysSinceCheckIn).toBeLessThanOrEqual(11);
+    expect(row.daysSinceCheckIn).toBeGreaterThanOrEqual(19);
+    expect(row.daysSinceCheckIn).toBeLessThanOrEqual(21);
     expect(row.lastCheckIn).not.toBeNull();
     expect(row.onePerWeek).toBe(false);
     expect(row.messageCount).toBe(0);
@@ -213,7 +215,7 @@ describe("GET /inactive — quién es ausente", () => {
       userId: neverCame.id,
       planId: plan.id,
       branchId,
-      startOffsetDays: -10,
+      startOffsetDays: -20,
       endOffsetDays: 20,
     });
     const justStarted = await createMemberInPhysicalBranch(ctx, {
@@ -234,20 +236,30 @@ describe("GET /inactive — quién es ausente", () => {
   });
 
   it("a quien tiene solo planes de 1 clase por semana le da el doble de días", async () => {
-    const weekly10 = await presencialMember({ classesPerWeek: 1 });
-    await attendedDaysAgo(weekly10, 10);
-    const weekly16 = await presencialMember({ classesPerWeek: 1 });
-    await attendedDaysAgo(weekly16, 16);
+    // 20 días: adentro de la ventana común (14 a 30), pero el de 1 por semana
+    // necesita 28. 40 días: afuera de la común, adentro de la suya (28 a 60).
+    const weekly20 = await presencialMember({ classesPerWeek: 1 });
+    await attendedDaysAgo(weekly20, 20);
+    const weekly40 = await presencialMember({ classesPerWeek: 1 });
+    await attendedDaysAgo(weekly40, 40);
 
     const { rows } = await getList(owner);
-    expect(rows.map((r) => r.userId)).toEqual([weekly16]);
+    expect(rows.map((r) => r.userId)).toEqual([weekly40]);
     expect(rows[0].onePerWeek).toBe(true);
+    expect(await pendingCount(owner)).toBe(1);
 
-    // Con un umbral pedido de 4 días, el de 1 por semana necesita 8.
+    // Con un mínimo pedido de 4 días, el de 1 por semana necesita 8.
     const { rows: rows4 } = await getList(owner, "?daysThreshold=4");
     expect(rows4.map((r) => r.userId).sort()).toEqual(
-      [weekly10, weekly16].sort(),
+      [weekly20, weekly40].sort(),
     );
+
+    // Con un tope pedido de 15 días, el suyo es 30: el de 40 queda afuera.
+    const { rows: rows15 } = await getList(
+      owner,
+      "?daysThreshold=4&maxDays=15",
+    );
+    expect(rows15.map((r) => r.userId)).toEqual([weekly20]);
   });
 
   it("un socio con dos membresías presenciales vigentes aparece una sola vez", async () => {
@@ -262,7 +274,7 @@ describe("GET /inactive — quién es ausente", () => {
       startOffsetDays: -30,
       endOffsetDays: 30,
     });
-    await attendedDaysAgo(member, 12);
+    await attendedDaysAgo(member, 20);
 
     const { rows } = await getList(owner);
     expect(rows.filter((r) => r.userId === member)).toHaveLength(1);
@@ -282,12 +294,102 @@ describe("GET /inactive — quién es ausente", () => {
   });
 });
 
+describe("ventana de días — mínimo y tope", () => {
+  it("por defecto deja afuera a quien falta hace poco (8 días) y a quien pasó el tope (40 días), en la lista y en la pelotita", async () => {
+    const tooRecent = await presencialMember();
+    await attendedDaysAgo(tooRecent, 8);
+    const inWindow = await presencialMember();
+    await attendedDaysAgo(inWindow, 20);
+    const tooOld = await presencialMember();
+    await attendedDaysAgo(tooOld, 40);
+
+    const { rows } = await getList(owner);
+    expect(rows.map((r) => r.userId)).toEqual([inWindow]);
+    expect(await pendingCount(owner)).toBe(1);
+  });
+
+  it("la pantalla puede bajar el mínimo y subir el tope; la pelotita no cambia", async () => {
+    const tooRecent = await presencialMember();
+    await attendedDaysAgo(tooRecent, 8);
+    const inWindow = await presencialMember();
+    await attendedDaysAgo(inWindow, 20);
+    const tooOld = await presencialMember();
+    await attendedDaysAgo(tooOld, 40);
+
+    const lower = await getList(owner, "?daysThreshold=4");
+    expect(lower.rows.map((r) => r.userId).sort()).toEqual(
+      [tooRecent, inWindow].sort(),
+    );
+
+    const higher = await getList(owner, "?maxDays=50");
+    // De quien más falta a quien menos.
+    expect(higher.rows.map((r) => r.userId)).toEqual([tooOld, inWindow]);
+
+    const both = await getList(owner, "?daysThreshold=4&maxDays=50");
+    expect(both.rows).toHaveLength(3);
+
+    expect(await pendingCount(owner)).toBe(1);
+  });
+
+  it("a quien pasó el tope se le puede anotar un mensaje igual (el contador no mira la ventana)", async () => {
+    const tooOld = await presencialMember();
+    const since = await attendedDaysAgo(tooOld, 40);
+
+    const res = await patchFollowup(owner, tooOld, {
+      absentSince: since,
+      messageCount: 1,
+    });
+    expect(res.statusCode).toBe(200);
+    const { rows } = await getList(owner, "?maxDays=50");
+    expect(rows.find((r) => r.userId === tooOld)?.messageCount).toBe(1);
+  });
+
+  it("400 si el tope es menor que el mínimo, también contra los valores por defecto", async () => {
+    expect(
+      (await getList(owner, "?daysThreshold=20&maxDays=10")).statusCode,
+    ).toBe(400);
+    // Mínimo 45 sin tope: el tope por defecto (30) queda por debajo.
+    expect((await getList(owner, "?daysThreshold=45")).statusCode).toBe(400);
+    // Tope 10 sin mínimo: el mínimo por defecto (14) queda por encima.
+    expect((await getList(owner, "?maxDays=10")).statusCode).toBe(400);
+    expect((await getList(owner, "?maxDays=0")).statusCode).toBe(400);
+    expect(
+      (
+        await sendJson(
+          app,
+          "GET",
+          `${BASE}/export?daysThreshold=20&maxDays=10`,
+          owner,
+        )
+      ).statusCode,
+    ).toBe(400);
+  });
+
+  it("mínimo y tope iguales traen solo a quien falta exactamente esos días", async () => {
+    const member = await presencialMember();
+    await attendedDaysAgo(member, 20);
+    const other = await presencialMember();
+    await attendedDaysAgo(other, 26);
+
+    const { rows } = await getList(owner, "?daysThreshold=14&maxDays=30");
+    const days = rows.find((r) => r.userId === member)?.daysSinceCheckIn;
+    expect(days).toBeDefined();
+
+    const exact = await getList(
+      owner,
+      `?daysThreshold=${days}&maxDays=${days}`,
+    );
+    expect(exact.statusCode).toBe(200);
+    expect(exact.rows.map((r) => r.userId)).toEqual([member]);
+  });
+});
+
 describe("seguimiento por episodio — PATCH /inactive/:userId/followup", () => {
   it("guarda el contador, baja la pelotita y deja registro en audit_log", async () => {
     const a = await presencialMember();
-    const since = await attendedDaysAgo(a, 10);
+    const since = await attendedDaysAgo(a, 18);
     const b = await presencialMember();
-    await attendedDaysAgo(b, 12);
+    await attendedDaysAgo(b, 20);
     expect(await pendingCount(owner)).toBe(2);
 
     const res = await patchFollowup(owner, a, {
@@ -350,8 +452,8 @@ describe("seguimiento por episodio — PATCH /inactive/:userId/followup", () => 
     });
     expect(res.statusCode).toBe(200);
 
-    // Vino hace 10 días: episodio nuevo, todavía ausente.
-    const secondSince = await attendedDaysAgo(member, 10);
+    // Vino hace 18 días: episodio nuevo, todavía ausente.
+    const secondSince = await attendedDaysAgo(member, 18);
     const { rows } = await getList(owner);
     const row = rows.find((r) => r.userId === member);
     expect(row?.absentSince).toBe(secondSince);
@@ -428,9 +530,9 @@ describe("alcance y roles", () => {
       timezone: "America/Argentina/Buenos_Aires",
     });
     const mine = await presencialMember({ atBranchId: otherBranch });
-    await attendedDaysAgo(mine, 10, otherBranch);
+    await attendedDaysAgo(mine, 20, otherBranch);
     const foreign = await presencialMember();
-    const foreignSince = await attendedDaysAgo(foreign, 10);
+    const foreignSince = await attendedDaysAgo(foreign, 20);
 
     const sedeToken = await createStaffToken(ctx, "admin_sede", {
       branchId: otherBranch,
@@ -450,7 +552,7 @@ describe("alcance y roles", () => {
 
   it("gestión de España no ve a los ausentes de Argentina", async () => {
     const member = await presencialMember();
-    const since = await attendedDaysAgo(member, 10);
+    const since = await attendedDaysAgo(member, 20);
     const esBranch = await ensurePhysicalBranch(ctx, "ES");
     const gestionEs = await createStaffToken(ctx, "gestion", {
       branchId: esBranch.id,

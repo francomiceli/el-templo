@@ -66,7 +66,8 @@ export interface InactiveReportFilters {
   /** Alcance forzado de `admin_sede` (vacío = no ve a nadie). */
   branchIds?: readonly number[];
   country?: "AR" | "ES";
-  daysThreshold?: number; // default DEFAULT_ABSENCE_DAYS (7), ver absences.ts
+  daysThreshold?: number; // mínimo, default DEFAULT_ABSENCE_DAYS (14), ver absences.ts
+  maxDays?: number; // tope, default DEFAULT_ABSENCE_MAX_DAYS (30), ver absences.ts
 }
 
 // -- Response Row Types ------------------------------------------------------

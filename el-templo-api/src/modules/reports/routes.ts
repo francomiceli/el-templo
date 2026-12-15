@@ -309,6 +309,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
     Querystring: {
       branchId?: number;
       daysThreshold?: number;
+      maxDays?: number;
     };
   }>(
     "/inactive",
@@ -324,6 +325,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
         const filters: InactiveReportFilters = {
           ...absenceScopeOf(request, request.query.branchId),
           daysThreshold: request.query.daysThreshold,
+          maxDays: request.query.maxDays,
         };
         const ctx = assertTenant(request.scope, "reports.inactive");
         return await reportsService.getInactiveMembers(ctx, filters);
@@ -333,9 +335,9 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
-  // GET /inactive/pending-count — pelotita de Reportes: ausentes (umbral por
-  // defecto, ver absences.ts) a los que todavía no se les mandó ningún mensaje
-  // en este episodio. Mismo alcance que la lista.
+  // GET /inactive/pending-count — pelotita de Reportes: ausentes (ventana por
+  // defecto de 14 a 30 días, ver absences.ts) a los que todavía no se les mandó
+  // ningún mensaje en este episodio. Mismo alcance que la lista.
   fastify.get(
     "/inactive/pending-count",
     { schema: inactivePendingCountSchema },
@@ -916,6 +918,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
     Querystring: {
       branchId?: number;
       daysThreshold?: number;
+      maxDays?: number;
     };
   }>(
     "/inactive/export",
@@ -931,6 +934,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
         const filters: InactiveReportFilters = {
           ...absenceScopeOf(request, request.query.branchId),
           daysThreshold: request.query.daysThreshold,
+          maxDays: request.query.maxDays,
         };
         const ctx = assertTenant(request.scope, "reports.export-inactive");
         const rows = await reportsService.exportInactiveMembers(ctx, filters);
