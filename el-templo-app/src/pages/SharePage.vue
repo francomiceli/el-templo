@@ -156,7 +156,8 @@
           {{ photoState.error.value }}
         </p>
 
-        <p v-if="hint" class="share__small" data-testid="share-tag-hint">{{ hint }}</p>
+        <!-- Sketch 062: «Etiquetá o mencioná a @cuenta», fijo y sin paso extra antes del menú. -->
+        <ShareTagBand v-if="tagHandleOf" :handle="tagHandleOf" :disabled="sharing" />
 
         <!-- Avisos de lo que pasó al compartir. Van acá y no en un toast: este panel va por encima. -->
         <p
@@ -219,7 +220,8 @@ import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
 import { runShare, runShareLink } from 'src/modules/share/share-flow'
-import { SHARE_COPY, shareText, tagHint } from 'src/modules/share/share-copy'
+import { SHARE_COPY, shareText, tagHandle } from 'src/modules/share/share-copy'
+import ShareTagBand from 'src/modules/share/components/ShareTagBand.vue'
 import { useSharePhoto } from 'src/modules/share/useSharePhoto'
 import {
   claimRestoredPhoto,
@@ -278,7 +280,7 @@ let openedSent = false
 // Fase 226: la hazaña no lleva foto, la moneda es la protagonista (decisión del planificador, a
 // confirmar en el UAT). Sin foto no hay chips de foto ni selector: quedan el relieve y el código.
 const allowsPhoto = computed(() => piece?.key.kind !== 'achievement')
-const hint = computed(() => tagHint(context.value?.instagramHandle ?? null))
+const tagHandleOf = computed(() => tagHandle(context.value?.instagramHandle ?? null))
 const offer = computed(() => context.value?.auraOffer ?? null)
 const showPickup = computed(() => auraGot.value || ((offer.value ?? 0) > 0 && !auraTapped.value))
 const pickupAmount = computed(() => offer.value ?? 0)

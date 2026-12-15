@@ -274,3 +274,15 @@ describe('ruta mi-2026', () => {
     expect(ROUTES.indexOf("path: 'mi-2026'")).toBeGreaterThan(ROUTES.indexOf("path: 'compartir'"))
   })
 })
+
+describe('Mi2026Page.vue (fuente): franja de etiquetar (sketch 062)', () => {
+  it('muestra «Etiquetá o mencioná» con la cuenta de la sede de la tarjeta, arriba de Compartir', () => {
+    expect(SCRIPT).toContain('tagHandle(current.value?.context?.instagramHandle ?? null)')
+    expect(TEMPLATE).toContain('<ShareTagBand v-if="tagHandleOf" :handle="tagHandleOf"')
+    expect(TEMPLATE.indexOf('<ShareTagBand')).toBeLessThan(TEMPLATE.indexOf('data-testid="m26-share"'))
+  })
+
+  it('no agrega ningún diálogo antes del menú de compartir', () => {
+    expect(TEMPLATE).not.toContain('q-dialog')
+  })
+})

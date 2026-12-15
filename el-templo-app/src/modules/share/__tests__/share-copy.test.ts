@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { SHARE_COPY, shareText, tagHint } from '../share-copy'
+import {
+  SHARE_COPY,
+  shareText,
+  tagClipboardText,
+  tagCopiedNotice,
+  tagHandle,
+} from '../share-copy'
 
 const HANDLE = 'eltemplomdp'
 
@@ -15,16 +21,27 @@ describe('shareText', () => {
   })
 })
 
-describe('tagHint', () => {
-  it('nombra la cuenta de la sede', () => {
-    expect(tagHint(HANDLE)).toBe(
-      'Etiquetá a @eltemplomdp. Si nos etiquetás, la compartimos en la cuenta de El Templo.',
-    )
+describe('tagHandle (sketch 062)', () => {
+  it('devuelve la cuenta de la sede sin arroba ni espacios', () => {
+    expect(tagHandle(HANDLE)).toBe('eltemplomdp')
+    expect(tagHandle('  @@eltemplobcn ')).toBe('eltemplobcn')
   })
 
-  it('sin cuenta no hay aviso', () => {
-    expect(tagHint(null)).toBeNull()
-    expect(tagHint('')).toBeNull()
+  it('sin cuenta no hay franja', () => {
+    expect(tagHandle(null)).toBeNull()
+    expect(tagHandle('')).toBeNull()
+    expect(tagHandle('   ')).toBeNull()
+    expect(tagHandle('@')).toBeNull()
+  })
+})
+
+describe('tagClipboardText y tagCopiedNotice', () => {
+  it('«Copiar» deja la cuenta con arroba, lista para pegar en Instagram', () => {
+    expect(tagClipboardText(HANDLE)).toBe('@eltemplomdp')
+  })
+
+  it('el aviso de éxito nombra la cuenta copiada', () => {
+    expect(tagCopiedNotice('eltemplobcn')).toBe('@eltemplobcn copiado en el portapapeles')
   })
 })
 
@@ -45,5 +62,12 @@ describe('SHARE_COPY', () => {
     expect(SHARE_COPY.changePhoto).toBe('Cambiar foto')
     expect(SHARE_COPY.showCode).toBe('Mostrar mi código')
     expect(SHARE_COPY.reliefGroup).toBe('Fondo de la pieza')
+  })
+
+  it('la franja de etiquetar dice «Etiquetá o mencioná» (Franco, 2026-12-15)', () => {
+    expect(SHARE_COPY.tagLead).toBe('Etiquetá o mencioná a')
+    expect(SHARE_COPY.tagSub).toBe('y compartimos tu historia')
+    expect(SHARE_COPY.tagCopy).toBe('Copiar')
+    expect(SHARE_COPY.tagCopied).toBe('Copiado')
   })
 })

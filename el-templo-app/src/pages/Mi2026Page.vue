@@ -197,6 +197,9 @@
             </button>
           </p>
 
+          <!-- Sketch 062: «Etiquetá o mencioná a @cuenta», fijo y sin paso extra antes del menú. -->
+          <ShareTagBand v-if="tagHandleOf" :handle="tagHandleOf" :disabled="sharing" />
+
           <!-- «Compartir» abre directo el menú del teléfono. La ficha «✦ +2» va adentro del botón
                mientras la tarjeta todavía no sumó; al sumar, el botón se vuelve dorado. -->
           <button
@@ -243,12 +246,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { createLogger } from 'src/utils/logger'
 import { copyWithFallback } from 'src/utils/clipboard'
 import { useUserStore } from 'src/stores/useUserStore'
-import { SHARE_COPY } from 'src/modules/share/share-copy'
+import { SHARE_COPY, tagHandle } from 'src/modules/share/share-copy'
 import { useYear2026 } from 'src/modules/share/useYear2026'
 import { resolveSwipe, swipeIntent } from 'src/modules/share/swipe'
 import { YEAR_SCREEN_COPY } from 'src/modules/share/year-copy'
 import { YEAR_CARD_AURA } from 'src/modules/share/year-types'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
+import ShareTagBand from 'src/modules/share/components/ShareTagBand.vue'
 import YearIntroScreen from 'src/modules/share/components/YearIntroScreen.vue'
 
 // Fase 225 (plan 09, D-03, D-15, D-25): «Mi 2026 en El Templo». Una pantalla con el resumen del
@@ -321,6 +325,8 @@ const showPickup = computed(() => {
   return !isDone(idx)
 })
 const pickupAmount = computed(() => current.value?.context?.auraOffer ?? YEAR_CARD_AURA)
+/** La cuenta de la sede para la franja de etiquetar (null: la sede no tiene cuenta). */
+const tagHandleOf = computed(() => tagHandle(current.value?.context?.instagramHandle ?? null))
 const shareLabel = computed(() => {
   if (isWelcome.value) return YEAR_SCREEN_COPY.welcome.button
   const idx = currentIndex.value

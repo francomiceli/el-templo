@@ -33,10 +33,26 @@ describe('SharePage.vue (fuente)', () => {
     expect(TEMPLATE).toContain('@click="onShare"')
   })
 
-  it('arma la pieza con composePieceCard y buildPieceSpec, y el aviso sale de tagHint', () => {
+  it('arma la pieza con composePieceCard y buildPieceSpec', () => {
     expect(SCRIPT).toContain('composePieceCard(pieceCardOf(spec), spec.invite')
     expect(SCRIPT).toContain('buildPieceSpec(')
-    expect(SCRIPT).toContain('tagHint(')
+  })
+
+  it('la franja «Etiquetá o mencioná» va fija arriba de Compartir, con la cuenta de la sede (sketch 062)', () => {
+    expect(SCRIPT).toContain('tagHandle(context.value?.instagramHandle ?? null)')
+    expect(TEMPLATE).toContain('<ShareTagBand v-if="tagHandleOf" :handle="tagHandleOf"')
+    expect(TEMPLATE.indexOf('<ShareTagBand')).toBeLessThan(TEMPLATE.indexOf('data-testid="share-go"'))
+    // La línea chica de antes se fue: la franja la reemplaza.
+    expect(SOURCE).not.toContain('share-tag-hint')
+    expect(SOURCE).not.toContain('tagHint')
+  })
+
+  it('Compartir abre el menú de una: ningún diálogo ni paso entre el toque y runShare (sketch 062, ronda 1 descartada)', () => {
+    expect(TEMPLATE).not.toContain('q-dialog')
+    expect(SCRIPT).not.toMatch(/Dialog/)
+    const onShare = SCRIPT.slice(SCRIPT.indexOf('async function onShare'), SCRIPT.indexOf('async function onShareLink'))
+    expect(onShare).toContain('runShare(')
+    expect(onShare).not.toMatch(/copyWithFallback\(tag|tagClipboardText/)
   })
 
   it('ya no usa el generador de la 223 ni le pasa el género del alumno (225.1)', () => {

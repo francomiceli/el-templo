@@ -16,11 +16,22 @@ export function shareText(messageLead: string, shareUrl: string | null): string 
   return shareUrl ? `${messageLead} ${shareUrl}` : messageLead
 }
 
-/** Aviso de etiquetar a la cuenta de la sede; null si la sede no tiene cuenta cargada. */
-export function tagHint(handle: string | null): string | null {
-  const clean = handle?.trim().replace(/^@+/, '')
-  if (!clean) return null
-  return `Etiquetá a @${clean}. Si nos etiquetás, la compartimos en la cuenta de El Templo.`
+/**
+ * Cuenta de la sede para la franja «Etiquetá o mencioná» (sketch 062), sin arroba; null si la sede
+ * no tiene cuenta cargada (y entonces la franja no se muestra).
+ */
+export function tagHandle(handle: string | null): string | null {
+  return handle?.trim().replace(/^@+/, '') || null
+}
+
+/** Lo que «Copiar» deja en el portapapeles: la cuenta con arroba, lista para pegar en Instagram. */
+export function tagClipboardText(handle: string): string {
+  return `@${handle}`
+}
+
+/** El aviso de éxito al copiar. */
+export function tagCopiedNotice(handle: string): string {
+  return `@${handle} copiado en el portapapeles`
 }
 
 /** Textos fijos de la pantalla de compartir (sketch 056, variante A). */
@@ -56,4 +67,11 @@ export const SHARE_COPY = {
   splashSubtitle: 'Ponele una foto tuya y compartila.',
   splashCta: 'Compartir',
   splashDismiss: 'Ahora no',
+  // Sketch 062 (Franco, 2026-12-15): franja fija arriba de «Compartir», sin paso extra.
+  tagLead: 'Etiquetá o mencioná a',
+  tagSub: 'y compartimos tu historia',
+  tagCopy: 'Copiar',
+  tagCopied: 'Copiado',
+  tagCopyLabel: 'Copiar la cuenta',
+  tagCopyFailed: 'No pudimos copiarla. Escribila en tu historia.',
 } as const
