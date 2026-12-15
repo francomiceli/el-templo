@@ -62,7 +62,7 @@
       <q-tab name="renovaciones" label="Renovaciones" icon="autorenew" />
       <!-- Pelotita: ausentes (presencial activo, 7+ días sin venir) a los que todavía no se
            les mandó ningún mensaje en esta ausencia. También suma a Reportes en el menú. -->
-      <q-tab name="inactivos" label="Inactivos" icon="person_off">
+      <q-tab name="inactivos" label="Sin asistencia" icon="person_off">
         <q-badge
           v-if="adminStore.inactivePendingCount > 0"
           color="negative"
@@ -595,6 +595,19 @@
           :pagination="{ rowsPerPage: 0 }"
           hide-pagination
         >
+          <!-- Franco, 2026-12-15: el nombre lleva a la ficha del alumno. -->
+          <template #body-cell-memberName="props">
+            <q-td :props="props">
+              <router-link
+                :to="`/alumnos/${props.row.userId}`"
+                class="text-primary text-weight-medium"
+                style="text-decoration: none"
+                data-testid="sin-asistencia-nombre"
+              >
+                {{ props.row.memberName }}
+              </router-link>
+            </q-td>
+          </template>
           <template #body-cell-planName="props">
             <q-td :props="props">
               {{ props.row.planName }}
@@ -1699,7 +1712,7 @@ async function onExportInactive() {
       ...range,
     });
     const today = new Date().toISOString().split('T')[0];
-    downloadBlob(blob, `reportes-inactivos-${today}.xlsx`);
+    downloadBlob(blob, `reportes-sin-asistencia-${today}.xlsx`);
     $q.notify({ type: 'positive', message: 'Exportacion completada' });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error desconocido';

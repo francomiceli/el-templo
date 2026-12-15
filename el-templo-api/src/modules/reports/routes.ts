@@ -942,7 +942,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
         const workbook = new Workbook();
         workbook.creator = "El Templo";
         workbook.created = new Date();
-        const sheet = workbook.addWorksheet("Inactivos");
+        const sheet = workbook.addWorksheet("Sin asistencia");
 
         sheet.columns = [
           { header: "Miembro", key: "memberName", width: 30 },

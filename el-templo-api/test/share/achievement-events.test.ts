@@ -616,7 +616,7 @@ describe("Fase 226: compartir una hazaña (HTTP)", () => {
       if (table === undefined) continue;
       const window = olimpoPeriodWindow(table.period, sedeTz, now, "esta");
       const totals = await weeklyAuraTotals(app.db, SHARE_CTX, table, window);
-      expect(totals.get(a.id), key).toBe(total);
+      expect(totals.get(a.id)?.aura, key).toBe(total);
     }
   });
 
