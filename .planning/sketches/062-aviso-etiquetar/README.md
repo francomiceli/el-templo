@@ -36,3 +36,13 @@ Abrir `index.html`. Arriba se elige la sede (Mar del Plata / Barcelona) y el mom
 - Olimpo: el +2 de compartir es `manual_adjustment` con `referenceType = 'share_piece'` y queda fuera de `weekFilter()` (`aura/olimpo-tables.ts`) por la lista cerrada. Test que lo fija: `test/share/achievement-events.test.ts` caso (14).
 
 Textos propuestos por Claude, sin revisar por Franco.
+
+## Ronda 2 (2026-12-15): fijo en la pantalla, sin paso extra
+
+Franco descartó el aviso al tocar «Compartir»: suma un paso y hace que el alumno desista. Pidió que la etiqueta quede en la pantalla de compartir como texto legible, que diga «Etiquetá o mencioná» y que esa parte tenga un fondo distinto para que se lea. La ronda 1 quedó en `ronda-1.html` y `capturas/ronda-1/`. En ella la línea chica de hoy aparecía tachada para marcar que se sacaba.
+
+Es una franja con fondo propio, justo arriba de «Compartir», que reemplaza la línea chica gris. Trae el botón opcional «Copiar», que deja la cuenta lista para pegar en Instagram. «Compartir» sigue abriendo el menú del teléfono de una.
+
+- **A · La cinta**: terracota, con la @ en un círculo crema y la cuenta en una línea propia.
+- **B · La placa**: crema, con el relieve de las anillas al costado y la cuenta grande en terracota.
+- **C · El oro**: dorada como el Aura, con una moneda @ y todo en una frase.
