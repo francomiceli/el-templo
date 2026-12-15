@@ -46,3 +46,7 @@ Es una franja con fondo propio, justo arriba de «Compartir», que reemplaza la 
 - **A · La cinta**: terracota, con la @ en un círculo crema y la cuenta en una línea propia.
 - **B · La placa**: crema, con el relieve de las anillas al costado y la cuenta grande en terracota.
 - **C · El oro**: dorada como el Aura, con una moneda @ y todo en una frase.
+
+## Ronda 3 (2026-12-15): ★ A · La cinta + aviso de copiado
+
+Franco eligió la A. Al tocar «Copiar» aparece un aviso de éxito, «✓ @eltemplomdp copiado en el portapapeles», sobre la franja, y el botón pasa a «Copiado». En la app el aviso tiene que vivir dentro de la pantalla de compartir y no en un `Notify` de Quasar, porque la pantalla va por encima de todo (z-index 9999). Capturas: `capturas/3-*` y `capturas/4-*`.

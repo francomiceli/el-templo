@@ -84,15 +84,23 @@
   .tc .copyb { background: rgba(59,35,15,.12); color: #3b230f; }
   .tc .copyb.done { background: #3b230f; color: #f5dc9c; }
 
+
+  .flash { position: absolute; left: 14px; right: 14px; bottom: 168px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    padding: 10px 12px 10px 10px; border-radius: 22px; background: #2f4a2a; color: #eef5e6; font: 500 12.5px 'Geologica';
+    box-shadow: 0 8px 22px rgba(0,0,0,.5), inset 0 0 0 1px rgba(214,234,196,.18); animation: fl 2.6s ease both; }
+  .flash i { width: 22px; height: 22px; border-radius: 50%; background: #8fbf6e; color: #1f3319; display: grid; place-items: center; font-style: normal; }
+  .flash b { font: 800 12.5px 'Montserrat'; }
+  @keyframes fl { 0% { opacity: 0; transform: translateY(10px); } 12%, 100% { opacity: 1; transform: translateY(0); } }
   .notes { margin-top: 26px; max-width: 1170px; font-size: 13px; line-height: 1.5; color: #4f463e; background: #f4ede3; border: 1px solid #d9ccbb; border-radius: 12px; padding: 12px 16px; }
   .notes b { color: var(--ink); }
 </style>
 </head>
 <body>
-<h1>Sketch 062 · Ronda 2 · «Etiquetá o mencioná» en la pantalla de compartir</h1>
+<h1>Sketch 062 · Ronda 3 · «Etiquetá o mencioná» en la pantalla de compartir</h1>
 <p class="sub">Fijo en la pantalla, sin paso extra: «Compartir» sigue abriendo el menú del teléfono de una. La franja tiene su propio fondo para que se lea. La cuenta sale de la sede del alumno. Tocar «Copiar» deja la cuenta lista para pegar en Instagram (opcional, no frena nada).</p>
 <div class="ctl" id="c-sede"><span>Sede del alumno:</span></div>
 <div class="ctl" id="c-est"><span>Estado:</span></div>
+<div class="ctl" id="c-solo"><span>Variantes:</span></div>
 <div class="stage" id="stage"></div>
 <div class="notes">
   <b>Igual en las tres:</b> la franja reemplaza a la línea chica gris de hoy y va justo arriba del botón, en todas las piezas nuevas (semana, mes, hazañas) y también en Mi 2026, que hoy no la muestra. Si la sede no tiene cuenta, no aparece.<br>
@@ -100,7 +108,7 @@
 </div>
 
 <script>
-const S = { sede: 'mdp', est: 'normal', solo: '' }
+const S = { sede: 'mdp', est: 'copiado', solo: 'A' }
 location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v !== undefined) S[k] = v })
 
 const SEDES = { mdp: ['Mar del Plata', 'eltemplomdp'], bcn: ['Barcelona', 'eltemplobcn'] }
@@ -113,7 +121,7 @@ const CP = '<svg viewBox="0 0 24 24" width="14" height="14"><rect x="8" y="8" wi
 
 const copyBtn = () => S.est === 'copiado' ? `<span class="copyb done">${CHECK} Copiado</span>` : `<span class="copyb">${CP} Copiar</span>`
 
-function screen(tag) {
+function screen(tag, flash) {
   return `<div class="sh-bar"><i>${X}</i>Compartir</div>
   <div class="sh-stage"><div class="sh-frame"></div></div>
   <div class="sh-tray">
@@ -121,7 +129,7 @@ function screen(tag) {
     <div class="chips"><span class="chip on">Las anillas</span><span class="chip">La barra</span><span class="chip">El atleta</span></div>
     ${tag}
     <div class="go">${SHARE} Compartir <span class="aura">+2 ✦</span></div>
-  </div>`
+  </div>${flash && S.est === 'copiado' ? `<div class="flash"><i>${CHECK}</i><span><b>@${SEDES[S.sede][1]}</b> copiado en el portapapeles</span></div>` : ''}`
 }
 
 const A = (h) => `<div class="ta"><div class="at">@</div><div class="tx"><div class="l1">Etiquetá o mencioná a</div><div class="l2">@${h}</div><div class="l3">y compartimos tu historia</div></div>${copyBtn()}</div>`
@@ -129,7 +137,7 @@ const B = (h) => `<div class="tb"><div class="tx"><div class="k">Etiquetá o men
 const C = (h) => `<div class="tc"><div class="coin">@</div><div class="tx"><div class="l1">Etiquetá o mencioná a <b>@${h}</b></div><div class="l3">y compartimos tu historia</div></div>${copyBtn()}</div>`
 
 const DIRS = [
-  ['A', 'A · La cinta', 'Terracota, el color de la marca, con la @ en un círculo crema. La cuenta en una línea propia.', A],
+  ['A', '★ A · La cinta', 'Terracota, el color de la marca, con la @ en un círculo crema. La cuenta en una línea propia.', A],
   ['B', 'B · La placa', 'Crema con el relieve de las anillas al costado, como las piezas: la cuenta grande, tallada en terracota.', B],
   ['C', 'C · El oro', 'Dorada como el Aura, con una moneda @: todo en una frase, de un vistazo.', C],
 ]
@@ -143,9 +151,10 @@ function render() {
   const [, h] = SEDES[S.sede]
   ctl('c-sede', Object.entries(SEDES).map(([k, [n, hh]]) => [k, `${n} · @${hh}`]), 'sede')
   ctl('c-est', ESTS, 'est')
+  ctl('c-solo', [['A', '★ Solo la A (elegida)'], ['', 'Las tres']], 'solo')
   document.getElementById('stage').innerHTML = DIRS.filter(([v]) => !S.solo || S.solo === v).map(([v, t, d, fn]) =>
-    `<div class="col"><h2>${t}</h2><p class="d">${d}</p><div class="phone"><div class="scr">${screen(fn(h))}</div></div></div>`).join('')
-  location.hash = Object.entries(S).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join('&')
+    `<div class="col"><h2>${t}</h2><p class="d">${d}</p><div class="phone"><div class="scr">${screen(fn(h), v === 'A')}</div></div></div>`).join('')
+  location.hash = Object.entries(S).map(([k, v]) => `${k}=${v}`).join('&')
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-k]'); if (b) { S[b.dataset.k] = b.dataset.v; render(); return }
