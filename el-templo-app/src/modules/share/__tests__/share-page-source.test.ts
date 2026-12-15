@@ -273,3 +273,52 @@ describe('SharePage.vue: la semana o el mes ya cerraron (fase 227, A11)', () => 
     expect(SCRIPT).toMatch(/tone: 'info', text: SHARE_COPY\.periodClosed|periodClosedNotice/)
   })
 })
+
+describe('SharePage.vue: volver acá si el teléfono cierra la app con la cámara abierta', () => {
+  const PICK = SCRIPT.slice(
+    SCRIPT.indexOf('async function pickPhoto('),
+    SCRIPT.indexOf('const stopRestoredPhoto'),
+  )
+
+  it('anota la pieza ANTES de abrir la cámara o la galería, con el origen correcto', () => {
+    const save = PICK.indexOf(
+      "await saveResumePoint(piece, source === 'camera' ? 'camera' : 'photos')",
+    )
+    expect(save).toBeGreaterThanOrEqual(0)
+    expect(PICK.indexOf('photoState.pickFromCamera()')).toBeGreaterThan(save)
+    expect(PICK.indexOf('photoState.pickFromGallery()')).toBeGreaterThan(save)
+  })
+
+  it('lo anotado se borra cuando la foto vuelve, falle o no', () => {
+    expect(PICK).toMatch(/finally \{[\s\S]*await clearResumePoint\(\)[\s\S]*\}/)
+  })
+
+  it('un segundo toque mientras se abre la cámara no entra', () => {
+    expect(PICK).toContain('if (!piece || choosingPhoto) return')
+    expect(PICK.indexOf('choosingPhoto = true')).toBeLessThan(PICK.indexOf('await saveResumePoint'))
+    expect(PICK).toMatch(/finally \{[\s\S]*choosingPhoto = false/)
+  })
+
+  it('lo que se anota es la pieza: la foto no pasa por ahí', () => {
+    const calls = SCRIPT.match(/saveResumePoint\([^)]*\)/g) ?? []
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toMatch(/^saveResumePoint\(piece, /)
+    expect(calls[0]).not.toMatch(/photoState|photo\.value|dataUrl|base64/)
+  })
+
+  it('toma la foto recuperada y deja de esperarla al salir', () => {
+    expect(SCRIPT).toContain(
+      'const stopRestoredPhoto = claimRestoredPhoto((restored) => photoState.adopt(restored))',
+    )
+    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*stopRestoredPhoto\(\)[\s\S]*\}\)/)
+  })
+
+  it('al salir de la pantalla no queda nada anotado', () => {
+    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*clearResumePoint\(\)[\s\S]*\}\)/)
+  })
+
+  it('la página no toca el almacenamiento a mano: pasa por share-resume', () => {
+    expect(SCRIPT).toContain("from 'src/modules/share/share-resume'")
+    expect(SOURCE).not.toMatch(/localStorage|Preferences/)
+  })
+})

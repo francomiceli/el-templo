@@ -394,3 +394,11 @@ describe('MainLayout: la pieza lista para compartir (fase 223, D-09, T-223-61)',
     expect(SCRIPT).not.toContain("name: 'compartir'")
   })
 })
+
+describe('MainLayout: sin avisos encima de Compartir al volver de la cámara', () => {
+  it('la cola de avisos no se evalúa si la apertura arrancó volviendo a Compartir', () => {
+    expect(SCRIPT).toContain('if (!sharePieceStore.resumed) void avisosStore.evaluate()')
+    // Es la única llamada: no queda otra sin la condición.
+    expect(SCRIPT.match(/avisosStore\.evaluate\(\)/g) ?? []).toHaveLength(1)
+  })
+})

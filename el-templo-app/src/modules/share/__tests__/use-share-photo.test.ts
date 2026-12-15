@@ -166,6 +166,33 @@ describe('useSharePhoto (nativo)', () => {
     resolvePhoto({ base64String: 'QUJD', format: 'jpeg' })
     expect(await first).toBe(true)
   })
+
+  it('adopt(): la foto que el teléfono devolvió tras reiniciar la app queda como cualquier otra', () => {
+    const p = useSharePhoto()
+    p.error.value = 'un error viejo'
+    p.adopt({ kind: 'photo', dataUrl: 'data:image/jpeg;base64,QUJD' })
+    expect(p.photo.value).toBe('data:image/jpeg;base64,QUJD')
+    expect(p.error.value).toBeNull()
+    p.cleanup()
+    expect(p.photo.value).toBeNull()
+  })
+
+  it('adopt(): si el alumno había cancelado, no cambia nada', () => {
+    const p = useSharePhoto()
+    p.adopt({ kind: 'canceled' })
+    expect(p.photo.value).toBeNull()
+    expect(p.error.value).toBeNull()
+  })
+
+  it('adopt(): si la foto se perdió, queda el aviso para elegirla de nuevo y ninguna foto', () => {
+    const p = useSharePhoto()
+    p.adopt({ kind: 'lost' })
+    expect(p.photo.value).toBeNull()
+    expect(p.error.value).toBe('No pudimos traer tu foto. Elegila de nuevo.')
+    // Elegir otra foto limpia el aviso.
+    p.clear()
+    expect(p.error.value).toBeNull()
+  })
 })
 
 describe('fitWithin', () => {

@@ -34,6 +34,7 @@ export default defineConfig((/* ctx */) => {
       'notify',
       'push-notifications',
       'deep-links',
+      'share-resume',
       'staging-marker',
     ],
 

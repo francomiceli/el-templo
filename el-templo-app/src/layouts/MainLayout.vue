@@ -396,7 +396,9 @@ watch(
   () => consentStore.gate,
   (gate) => {
     if (gate === 'clear' && authStore.isAuthenticated) {
-      void avisosStore.evaluate()
+      // Si esta apertura arrancó volviendo a Compartir (el teléfono cerró la app con la cámara
+      // abierta), no se abre ningún aviso: quedaría tapado por esa pantalla y se daría por visto.
+      if (!sharePieceStore.resumed) void avisosStore.evaluate()
       // Fase 221 D-24: conteo del punto de Ágora. Acción automática: espera al consentimiento (220 D-04). No lanza.
       void agoraStore.refreshUnseenCount()
       // Fase 222.1 (DP-8): la apertura de Empezá acá espera este dato. Fail-open: con falla, todo sigue como

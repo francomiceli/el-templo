@@ -221,6 +221,11 @@ import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
 import { runShare, runShareLink } from 'src/modules/share/share-flow'
 import { SHARE_COPY, shareText, tagHint } from 'src/modules/share/share-copy'
 import { useSharePhoto } from 'src/modules/share/useSharePhoto'
+import {
+  claimRestoredPhoto,
+  clearResumePoint,
+  saveResumePoint,
+} from 'src/modules/share/share-resume'
 import { useShareReliefStorage } from 'src/composables/useShareReliefStorage'
 import type { ShareContext } from 'src/modules/share/types'
 import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
@@ -399,11 +404,31 @@ function onPhotoChip(): void {
   fileInput.value?.click()
 }
 
+/** Un segundo toque mientras se abre la cámara no entra: borraría lo anotado para volver. */
+let choosingPhoto = false
+
+/**
+ * El teléfono puede cerrar la app mientras la cámara o la galería están abiertas y abrirla de cero
+ * al terminar. Antes de salir se anota qué pieza está en pantalla (nunca la foto) para volver acá;
+ * si la foto vuelve normalmente, lo anotado se borra.
+ */
 async function pickPhoto(source: 'camera' | 'gallery'): Promise<void> {
   pickerOpen.value = false
-  if (source === 'camera') await photoState.pickFromCamera()
-  else await photoState.pickFromGallery()
+  if (!piece || choosingPhoto) return
+  choosingPhoto = true
+  try {
+    await saveResumePoint(piece, source === 'camera' ? 'camera' : 'photos')
+    if (source === 'camera') await photoState.pickFromCamera()
+    else await photoState.pickFromGallery()
+  } finally {
+    choosingPhoto = false
+    await clearResumePoint()
+  }
 }
+
+// Si esta apertura arrancó volviendo de la cámara (`boot/share-resume`), la foto recuperada llega
+// acá, antes o después de montar la pantalla. El watch de la foto arma la pieza de nuevo.
+const stopRestoredPhoto = claimRestoredPhoto((restored) => photoState.adopt(restored))
 
 function onFileChange(ev: Event): void {
   const input = ev.target
@@ -521,9 +546,12 @@ onMounted(() => {
 onBeforeUnmount(() => {
   disposed = true
   turn++
+  stopRestoredPhoto()
   releaseImageUrl()
   photoState.cleanup()
   pieceStore.clear()
+  // Al salir de la pantalla no queda nada anotado para volver.
+  void clearResumePoint()
 })
 </script>
 

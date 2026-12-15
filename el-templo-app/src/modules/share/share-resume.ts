@@ -1,0 +1,239 @@
+import { Capacitor } from '@capacitor/core'
+import { Preferences } from '@capacitor/preferences'
+import { createLogger } from 'src/utils/logger'
+import type { PendingPiece } from './piece-spec'
+import { PIECE_KINDS, type PieceContent, type PieceKey } from './types'
+import type { ExerciseLine } from './year-types'
+
+// Volver a Compartir cuando el teléfono cerró la app con la cámara abierta.
+//
+// La cámara del teléfono es pesada: en un teléfono con poca memoria el sistema cierra la app que
+// quedó esperando la foto y, al terminar, la abre de cero. Sin esto el alumno caía en Mi Templo (o
+// en el aviso del que venía) y perdía la pieza que estaba armando.
+//
+// Qué se guarda en el teléfono: solo QUÉ PIEZA estaba abierta y de dónde iba a salir la foto, por
+// unos minutos. La foto NO se guarda nunca (D-13): si el teléfono la devuelve al reabrir la app
+// (cámara de Android, evento `appRestoredResult`) pasa de mano en mano por memoria; si no la
+// devuelve (galería de Android, iPhone) el alumno vuelve a Compartir sin foto y la elige otra vez.
+
+const log = createLogger('share-resume')
+
+export const SHARE_RESUME_KEY = 'eltemplo.shareResume'
+
+/**
+ * Cuánto vale lo guardado. Sacar o elegir una foto lleva segundos: pasado este tiempo, lo guardado
+ * es de un intento abandonado y no se usa.
+ */
+export const SHARE_RESUME_TTL_MS = 10 * 60 * 1000
+
+/** De dónde iba a salir la foto cuando se cerró la app. */
+export type ResumeSource = 'camera' | 'photos'
+
+export interface ResumePoint {
+  source: ResumeSource
+  piece: PendingPiece
+}
+
+/**
+ * Qué pasó con la foto que se estaba eligiendo cuando la app se cerró: llegó, el alumno canceló, o
+ * se perdió (el teléfono no la devolvió o no se pudo procesar).
+ */
+export type RestoredPhoto =
+  | { kind: 'photo'; dataUrl: string }
+  | { kind: 'canceled' }
+  | { kind: 'lost' }
+
+// ── Validación de lo guardado ────────────────────────────────────────────────
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isPieceKey(value: unknown): value is PieceKey {
+  return (
+    isRecord(value) &&
+    PIECE_KINDS.some((kind) => kind === value.kind) &&
+    typeof value.ref === 'number' &&
+    Number.isInteger(value.ref)
+  )
+}
+
+/** Chequeo de forma: la familia la escribió esta misma app unos minutos antes. */
+function isExerciseLine(value: unknown): value is ExerciseLine {
+  return (
+    isRecord(value) &&
+    typeof value.family === 'string' &&
+    (value.unit === 'reps' || value.unit === 'minutes') &&
+    typeof value.atLeast === 'number' &&
+    Number.isFinite(value.atLeast)
+  )
+}
+
+function isPieceContent(value: unknown): value is PieceContent {
+  return (
+    isRecord(value) &&
+    typeof value.kicker === 'string' &&
+    isRecord(value.hero) &&
+    typeof value.hero.value === 'string' &&
+    typeof value.hero.unit === 'string' &&
+    Array.isArray(value.exercises) &&
+    value.exercises.every(isExerciseLine) &&
+    typeof value.messageLead === 'string'
+  )
+}
+
+function isPendingPiece(value: unknown): value is PendingPiece {
+  return (
+    isRecord(value) &&
+    isPieceKey(value.key) &&
+    isPieceContent(value.content) &&
+    typeof value.compact === 'boolean'
+  )
+}
+
+function isResumeSource(value: unknown): value is ResumeSource {
+  return value === 'camera' || value === 'photos'
+}
+
+/**
+ * Lee lo guardado. `null` si no hay nada, si no es lo que esta versión guarda o si ya venció. Puro.
+ */
+export function parseResumePoint(raw: string | null, now: number): ResumePoint | null {
+  if (!raw) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!isRecord(parsed) || parsed.v !== 1) return null
+  const { at, source, piece } = parsed
+  if (typeof at !== 'number' || !Number.isFinite(at)) return null
+  // Vencido, o guardado "en el futuro" (cambió el reloj del teléfono): no se usa.
+  if (Math.abs(now - at) > SHARE_RESUME_TTL_MS) return null
+  if (!isResumeSource(source) || !isPendingPiece(piece)) return null
+  return { source, piece }
+}
+
+// ── Lo que queda en el teléfono (solo en la app instalada) ───────────────────
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
+
+/**
+ * Anota qué pieza está abierta, justo antes de abrir la cámara o la galería. Mejor esfuerzo: si no
+ * se puede guardar, la foto se elige igual. No rechaza.
+ */
+export async function saveResumePoint(
+  piece: PendingPiece,
+  source: ResumeSource,
+  now: number = Date.now(),
+): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    const value = JSON.stringify({
+      v: 1,
+      at: now,
+      source,
+      piece: { key: piece.key, content: piece.content, compact: piece.compact },
+    })
+    await Preferences.set({ key: SHARE_RESUME_KEY, value })
+  } catch (err: unknown) {
+    log.warn('save failed', { err: messageOf(err) })
+  }
+}
+
+/** Borra lo anotado: la foto ya volvió, el alumno salió de Compartir o cerró sesión. No rechaza. */
+export async function clearResumePoint(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    await Preferences.remove({ key: SHARE_RESUME_KEY })
+  } catch (err: unknown) {
+    log.warn('clear failed', { err: messageOf(err) })
+  }
+}
+
+/**
+ * Al abrir la app: devuelve lo anotado y lo borra en el mismo paso (se usa una sola vez, así una
+ * falla al volver a Compartir no se repite en cada apertura). No rechaza.
+ */
+export async function takeResumePoint(now: number = Date.now()): Promise<ResumePoint | null> {
+  if (!Capacitor.isNativePlatform()) return null
+  try {
+    const { value } = await Preferences.get({ key: SHARE_RESUME_KEY })
+    if (value === null) return null
+    await Preferences.remove({ key: SHARE_RESUME_KEY })
+    return parseResumePoint(value, now)
+  } catch (err: unknown) {
+    log.warn('take failed', { err: messageOf(err) })
+    return null
+  }
+}
+
+// ── La foto que Android devuelve al reabrir la app ───────────────────────────
+
+/**
+ * Traduce el evento `appRestoredResult` de Capacitor. `null` si no es el resultado de pedir una
+ * foto (`Camera.getPhoto`). Puro.
+ */
+export function restoredPhotoOf(event: unknown): RestoredPhoto | null {
+  if (!isRecord(event) || event.pluginId !== 'Camera' || event.methodName !== 'getPhoto') {
+    return null
+  }
+  if (event.success === true) {
+    const base64 = isRecord(event.data) ? event.data.base64String : null
+    if (typeof base64 === 'string' && base64 !== '') {
+      return { kind: 'photo', dataUrl: `data:image/jpeg;base64,${base64}` }
+    }
+    return { kind: 'lost' }
+  }
+  const message = isRecord(event.error) ? event.error.message : null
+  // Cancelar la cámara no es un error.
+  if (typeof message === 'string' && /cancel/i.test(message)) return { kind: 'canceled' }
+  return { kind: 'lost' }
+}
+
+// Pasamanos en memoria entre el arranque (que recibe la foto) y la pantalla de Compartir (que la
+// usa). La foto puede llegar antes o después de que la pantalla exista: sirve en los dos órdenes.
+// Solo la toma la primera pantalla de Compartir de la apertura; cuando esa pantalla se cierra, lo
+// que llegue después se descarta.
+
+type RestoredPhotoListener = (photo: RestoredPhoto) => void
+
+let offered: RestoredPhoto | null = null
+let waiting: RestoredPhotoListener | null = null
+let closed = false
+
+/** El arranque deja la foto (o el aviso de que se perdió) para la pantalla de Compartir. */
+export function offerRestoredPhoto(photo: RestoredPhoto): void {
+  if (closed) return
+  if (waiting !== null) {
+    const deliver = waiting
+    waiting = null
+    deliver(photo)
+    return
+  }
+  offered = photo
+}
+
+/**
+ * La pantalla de Compartir pide la foto recuperada. Si ya llegó, la recibe en el acto; si no, cuando
+ * llegue. Devuelve la función para dejar de esperar (al salir de la pantalla), que además descarta
+ * lo que no se usó.
+ */
+export function claimRestoredPhoto(listener: RestoredPhotoListener): () => void {
+  if (closed) return () => undefined
+  if (offered !== null) {
+    const photo = offered
+    offered = null
+    listener(photo)
+  } else {
+    waiting = listener
+  }
+  return () => {
+    closed = true
+    offered = null
+    waiting = null
+  }
+}

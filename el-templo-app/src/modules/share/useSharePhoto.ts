@@ -5,6 +5,8 @@ import { loadImage, releaseImage } from 'src/utils/canvas-compose'
 import { photoFailureCause } from 'src/utils/photo-failure'
 import { photoErrorMessage } from 'src/utils/photo-messages'
 import { createLogger } from 'src/utils/logger'
+import { SHARE_COPY } from './share-copy'
+import type { RestoredPhoto } from './share-resume'
 
 // Fase 223 (plan 11): la foto opcional de la pieza para compartir (D-12, D-13, D-33).
 //
@@ -155,11 +157,7 @@ export function useSharePhoto() {
     let img: HTMLImageElement | null = null
     try {
       img = await loadImage(url)
-      const { width, height } = fitWithin(
-        img.naturalWidth,
-        img.naturalHeight,
-        SHARE_PHOTO_MAX_SIDE,
-      )
+      const { width, height } = fitWithin(img.naturalWidth, img.naturalHeight, SHARE_PHOTO_MAX_SIDE)
       const canvas = document.createElement('canvas')
       canvas.width = width
       canvas.height = height
@@ -185,6 +183,21 @@ export function useSharePhoto() {
     }
   }
 
+  /**
+   * Lo que pasó con la foto que se estaba eligiendo cuando el teléfono cerró la app (ver
+   * `share-resume.ts`). Si llegó, queda como cualquier otra: solo en memoria. Si el alumno había
+   * cancelado no cambia nada, y si se perdió queda el aviso para que la elija otra vez.
+   */
+  function adopt(restored: RestoredPhoto): void {
+    if (restored.kind === 'canceled') return
+    if (restored.kind === 'photo') {
+      error.value = null
+      photo.value = restored.dataUrl
+      return
+    }
+    error.value = SHARE_COPY.photoLost
+  }
+
   /** Saca la foto elegida. */
   function clear(): void {
     photo.value = null
@@ -207,6 +220,7 @@ export function useSharePhoto() {
     pickFromCamera,
     pickFromGallery,
     pickFromFile,
+    adopt,
     clear,
     cleanup,
   }

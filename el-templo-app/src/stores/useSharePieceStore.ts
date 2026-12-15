@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { PendingPiece } from 'src/modules/share/piece-spec'
+import { clearResumePoint } from 'src/modules/share/share-resume'
 import type { PieceKey } from 'src/modules/share/types'
 
 // Fase 223 (plan 11): solo recuerda "qué pieza se va a compartir". Cualquier parte de la app llama
@@ -13,6 +14,9 @@ export const useSharePieceStore = defineStore('sharePiece', () => {
   // avisos muestre «ya compartido» al volver. `clear()` NO las borra (la pantalla de compartir
   // limpia `pending` al salir y justo ahí la tanda las necesita); `reset()` sí (T-227-30).
   const sharedKeys = ref<string[]>([])
+  // El teléfono cerró la app con la cámara abierta y esta apertura arrancó volviendo a Compartir
+  // (`boot/share-resume`). Vale para toda la apertura: el layout no muestra avisos encima.
+  const resumed = ref(false)
 
   function keyOf(key: PieceKey): string {
     return `${key.kind}:${key.ref}`
@@ -21,6 +25,12 @@ export const useSharePieceStore = defineStore('sharePiece', () => {
   /** Deja la pieza lista para que la pantalla de compartir la tome. */
   function open(piece: PendingPiece): void {
     pending.value = piece
+  }
+
+  /** Al arrancar: la pieza que estaba abierta cuando el teléfono cerró la app. */
+  function resume(piece: PendingPiece): void {
+    pending.value = piece
+    resumed.value = true
   }
 
   /** La pantalla ya la tomó (o se cerró): ya no hay pieza pendiente. */
@@ -42,7 +52,10 @@ export const useSharePieceStore = defineStore('sharePiece', () => {
   function reset(): void {
     pending.value = null
     sharedKeys.value = []
+    resumed.value = false
+    // Lo anotado en el teléfono para volver a Compartir tampoco pasa al próximo alumno.
+    void clearResumePoint()
   }
 
-  return { pending, sharedKeys, open, clear, markShared, wasShared, reset }
+  return { pending, sharedKeys, resumed, open, resume, clear, markShared, wasShared, reset }
 })

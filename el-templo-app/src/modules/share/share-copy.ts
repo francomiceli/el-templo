@@ -32,6 +32,8 @@ export const SHARE_COPY = {
   removePhoto: 'Sacar foto',
   fromCamera: 'Sacar una foto',
   fromGallery: 'Elegir de la galería',
+  // El teléfono cerró la app mientras se elegía la foto y no la devolvió.
+  photoLost: 'No pudimos traer tu foto. Elegila de nuevo.',
   withCode: 'Con mi código',
   withoutCode: 'Sin mi código',
   showCode: 'Mostrar mi código',
