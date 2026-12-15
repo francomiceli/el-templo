@@ -16,7 +16,8 @@
 //   (11) Gamificación apagada: `shared` da 200 sin movimiento de Aura.
 //   (12) Menor: 403 en `presented` y `shared`, sin filas y sin Aura (D-20).
 //   (13) La invitación sigue en 0: `shared` de invite/0 no crea movimiento (D-19).
-//   (14) El +2 de compartir no entra al Olimpo: la tabla de la semana y la del mes no lo cuentan.
+//   (14) El +2 de compartir entra al Olimpo (Franco, 2026-12-15): las tablas de Aura sumada de la
+//        semana y del mes lo cuentan, las de Aura recibida no.
 //   (15) Otro gimnasio: el socio del gimnasio 2 comparte lo suyo en su gimnasio, y las sesiones
 //        guardadas en otro gimnasio no cuentan para un alumno del primero.
 //
@@ -594,22 +595,28 @@ describe("Fase 226: compartir una hazaña (HTTP)", () => {
     expect(await readShareLedger(app, a.id)).toHaveLength(1);
   });
 
-  // ─── (14) el Olimpo no cuenta el +2 de compartir ──────────────────────────
+  // ─── (14) el Olimpo cuenta el +2 de compartir ─────────────────────────────
 
-  it("(14) el +2 de compartir no entra a las tablas de Aura sumada del Olimpo", async () => {
+  it("(14) el +2 de compartir entra a las tablas de Aura sumada del Olimpo y no a las de recibida", async () => {
     const a = await withSessions(110);
     const res = await shareAchievement(a.token, 2000100);
     expect(awarded(res)).toBe(2);
     expect(await readShareLedger(app, a.id)).toHaveLength(1);
 
     const now = new Date();
-    for (const key of ["semana", "mes"]) {
+    const expected: Record<string, number | undefined> = {
+      semana: 2,
+      mes: 2,
+      recibida: undefined,
+      recibida_mes: undefined,
+    };
+    for (const [key, total] of Object.entries(expected)) {
       const table = OLIMPO_TABLES.find((t) => t.key === key);
       expect(table, key).toBeDefined();
       if (table === undefined) continue;
       const window = olimpoPeriodWindow(table.period, sedeTz, now, "esta");
       const totals = await weeklyAuraTotals(app.db, SHARE_CTX, table, window);
-      expect(totals.get(a.id), key).toBeUndefined();
+      expect(totals.get(a.id), key).toBe(total);
     }
   });
 

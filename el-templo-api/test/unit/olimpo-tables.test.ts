@@ -17,6 +17,7 @@ import {
 } from "../../src/modules/aura/olimpo-tables";
 import { GRANT_REFERENCE } from "../../src/modules/aura/grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
+import { SHARE_REFERENCE } from "../../src/modules/share/rules";
 
 /** Tipos del libro que NO cuentan en "Aura de la semana" (decisión explícita). */
 const OUT_OF_WEEK = [
@@ -162,6 +163,7 @@ describe("el SQL de cada filtro", () => {
     "attendance_reversal",
     "aura_grant",
     "aura_grant_void",
+    SHARE_REFERENCE,
   ];
   const dialect = new MySqlDialect();
   const render = (key: string) => {
@@ -186,6 +188,15 @@ describe("el SQL de cada filtro", () => {
     expect(OLIMPO_WEEK_SOURCES).not.toContain("manual_adjustment");
     // Recibida no la cuenta.
     expect(render("recibida").params).not.toContain(GRANT_REFERENCE.grant);
+  });
+
+  it("semana: el Aura por compartir entra por referencia (manual_adjustment + share_piece, con <=>) y recibida no la cuenta", () => {
+    const q = render("semana");
+    expect(SHARE_REFERENCE).toBe("share_piece");
+    expect(q.params).toContain(SHARE_REFERENCE);
+    expect(q.sql.match(/<=>/g)).toHaveLength(2);
+    expect(OLIMPO_WEEK_SOURCES).not.toContain("manual_adjustment");
+    expect(render("recibida").params).not.toContain(SHARE_REFERENCE);
   });
 
   it("mes: el mismo SQL y los mismos parámetros que semana, y no el de recibida (D-29)", () => {

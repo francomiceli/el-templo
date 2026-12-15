@@ -11,7 +11,8 @@
  *
  * Quedan AFUERA los premios de una sola vez y lo que no es actividad semanal:
  * `streak_bonus`, `referral`, `subscription_discount`, `manual_adjustment` (salvo
- * la reversa de asistencia y el Aura que da el gimnasio, `aura_grant`/`aura_grant_void`),
+ * la reversa de asistencia, el Aura que da el gimnasio, `aura_grant`/`aura_grant_void`,
+ * y el Aura por compartir una pieza, `share_piece`),
  * `program_completion`, `tenure_milestone`, `profile_photo` y `comienzo` (D-02, fase 222.1 DP-5).
  *
  * D-03b: los movimientos en contra restan en la semana en que ocurren. Casi todos
@@ -19,7 +20,8 @@
  * regaló retirado). El único guardado con otro tipo es la reversa de una
  * asistencia (`manual_adjustment` + `ATTENDANCE_REVERSAL_REFERENCE`): se agrega
  * al filtro como par explícito. Lo mismo el Aura del gimnasio y su anulación
- * (`manual_adjustment` + `GRANT_REFERENCE`, 2026-12-08).
+ * (`manual_adjustment` + `GRANT_REFERENCE`, 2026-12-08) y el Aura por compartir
+ * (`manual_adjustment` + `SHARE_REFERENCE`, Franco 2026-12-15).
  *
  * D-29: "Sumada · mes" suma lo mismo que "Sumada · semana" acumulado en el mes
  * calendario. Comparte A PROPÓSITO el filtro de la semanal (una sola definición de
@@ -37,6 +39,7 @@ import { and, inArray, or, sql, type SQL } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { GIFT_REFERENCE } from "./gift-rules";
 import { GRANT_REFERENCE } from "./grant-rules";
+import { SHARE_REFERENCE } from "../share/rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 import type { OlimpoPeriodKind } from "./olimpo-period";
 import type { AuraSourceType } from "./types";
@@ -79,9 +82,9 @@ export const OLIMPO_WEEK_SOURCES = [
 ] as const satisfies readonly AuraSourceType[];
 
 /**
- * Aura de la semana: la lista cerrada, más la reversa de asistencia (D-03b) y
- * el Aura que da el gimnasio con su anulación (`aura_grant`, `aura_grant_void`).
- * También la usa `mes` (D-29).
+ * Aura de la semana: la lista cerrada, más la reversa de asistencia (D-03b), el
+ * Aura que da el gimnasio con su anulación (`aura_grant`, `aura_grant_void`) y
+ * el Aura por compartir una pieza (`share_piece`). También la usa `mes` (D-29).
  */
 function weekFilter(): SQL {
   /* tenant-safe: fragmento de WHERE que solo nombra columnas, no lee filas. Quien lo usa lo combina SIEMPRE con tenantWhere(schema.auraTransactions, ctx) (weeklyAuraTotals, plan 03) */
@@ -100,10 +103,18 @@ function weekFilter(): SQL {
       GRANT_REFERENCE.void,
     ]),
   );
+  // 2026-12-15 (Franco): el Aura por compartir una pieza cuenta como sumada.
+  // Misma forma que la del gimnasio: por referencia, no por fuente.
+  /* tenant-safe: fragmento de WHERE que solo nombra columnas, no lee filas. Quien lo usa lo combina SIEMPRE con tenantWhere(schema.auraTransactions, ctx) (weeklyAuraTotals, plan 03) */
+  const sharePiece = and(
+    sql`${schema.auraTransactions.sourceType} = 'manual_adjustment'`,
+    sql`${schema.auraTransactions.referenceType} <=> ${SHARE_REFERENCE}`,
+  );
   return or(
     inArray(schema.auraTransactions.sourceType, [...OLIMPO_WEEK_SOURCES]),
     reversal,
     gymGrant,
+    sharePiece,
   ) as SQL;
 }
 

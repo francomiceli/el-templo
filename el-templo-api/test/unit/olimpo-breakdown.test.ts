@@ -13,6 +13,7 @@ import { ENCUENTRO_AURA_REFERENCE } from "../../src/modules/encuentros/rules";
 import { GIFT_REFERENCE } from "../../src/modules/aura/gift-rules";
 import { GRANT_REFERENCE } from "../../src/modules/aura/grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "../../src/modules/aura/ledger-references";
+import { SHARE_REFERENCE } from "../../src/modules/share/rules";
 import {
   OLIMPO_BREAKDOWN_GROUPS,
   buildOlimpoBreakdown,
@@ -191,6 +192,24 @@ describe("buildOlimpoBreakdown", () => {
     expect(view.total).toBe(15);
   });
 
+  it("el Aura por compartir va en un solo renglón «Compartir», sin decir qué pieza", () => {
+    const view = buildOlimpoBreakdown(
+      [
+        row("manual_adjustment", 2, SHARE_REFERENCE, 31),
+        row("attendance", 5),
+        row("manual_adjustment", 2, SHARE_REFERENCE, 32),
+        row("manual_adjustment", 3, "otro_ajuste", 7),
+      ],
+      new Map(),
+    );
+    expect(view.lines).toEqual([
+      { key: "asistencia", label: "Asistencia a clase", aura: 5 },
+      { key: "compartir", label: "Compartir", aura: 4 },
+      { key: "otros", label: "Otra Aura", aura: 3 },
+    ]);
+    expect(view.total).toBe(12);
+  });
+
   it("los grupos fijos salen en su orden, sin importar el orden del libro", () => {
     const view = buildOlimpoBreakdown(
       [
@@ -202,6 +221,7 @@ describe("buildOlimpoBreakdown", () => {
         row("goal_plan_completion", 3),
         row("training_completion", 3),
         row("social", 1, GIFT_REFERENCE.giver),
+        row("manual_adjustment", 2, SHARE_REFERENCE, 31),
         row("attendance", 5),
       ],
       new Map(),

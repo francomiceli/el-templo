@@ -11,6 +11,8 @@
  * - El Aura que da el gimnasio (`aura_grant`) sí va con su motivo, un renglón
  *   por entrega. El motivo sale de `aura_grants.reason` (el `description` del
  *   libro está escrito en segunda persona: "El Templo te dio Aura · …").
+ * - El Aura por compartir una pieza (`share_piece`, 2026-12-15) va en un solo
+ *   renglón "Compartir", sin decir qué pieza.
  * - Cada encuentro va en su renglón con su título (`encuentro:<id>`): el
  *   `reference_id` de esas filas es la inscripción, y el título sale de
  *   `encuentroLabelInfo`. Sin título (encuentro borrado) se juntan en
@@ -28,6 +30,7 @@ import { tenantWhere, type TenantContext } from "../shared/tenant";
 import type { EncuentroLabelInfo } from "./encuentro-label-inputs";
 import { GIFT_REFERENCE } from "./gift-rules";
 import { GRANT_REFERENCE } from "./grant-rules";
+import { SHARE_REFERENCE } from "../share/rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 import type { OLIMPO_WEEK_SOURCES, OlimpoTableDef } from "./olimpo-tables";
 
@@ -41,6 +44,7 @@ export const OLIMPO_BREAKDOWN_GROUPS = [
   { key: "bloque_libre", label: "Bloque libre" },
   { key: "estiramiento", label: "Estiramiento" },
   { key: "programa", label: "Semana de programa" },
+  { key: "compartir", label: "Compartir" },
   { key: "dada", label: "Aura dada" },
   { key: "recibida", label: "Aura recibida" },
 ] as const;
@@ -157,6 +161,7 @@ export function olimpoBreakdownGroupKey(
     if (isGrantReference(row.referenceType)) {
       return `${GRANT_KEY_PREFIX}${row.referenceId ?? 0}`;
     }
+    if (row.referenceType === SHARE_REFERENCE) return "compartir";
     return OTHER_GROUP.key;
   }
   return (
