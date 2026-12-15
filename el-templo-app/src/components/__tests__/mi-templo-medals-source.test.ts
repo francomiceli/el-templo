@@ -229,7 +229,9 @@ describe('MiTemploHeader: los tres bloques miden lo mismo de alto (lectura del .
     expect(rule).not.toMatch(/(?<!-)height:/)
   })
 
-  it('el renglón del nombre más la moneda más grande llenan justo la barra', () => {
+  // 2026-12-14 (noche, Franco): poco aire entre el nombre y las monedas. La barra creció de 56 a 62 px
+  // y el renglón del nombre y la moneda no: lo que sobra queda de aire entre los dos.
+  it('el renglón del nombre más la moneda más grande dejan aire en la barra (6 px)', () => {
     const line = Number(/&__name \{[^}]*line-height: (\d+)px/.exec(style)?.[1])
     const coin = Number(
       /--coin: clamp\(25px, calc\(\(100cqw - 9px\) \/ 4\.9412\), (\d+)px\)/.exec(
@@ -238,7 +240,7 @@ describe('MiTemploHeader: los tres bloques miden lo mismo de alto (lectura del .
     )
     expect(line).toBeGreaterThan(0)
     expect(coin).toBeGreaterThan(0)
-    expect(line + coin).toBe(bar)
+    expect(bar - (line + coin)).toBe(6)
   })
 
   it('los esqueletos de la foto y de la ficha miden el mismo alto: nada salta al cargar', () => {

@@ -120,8 +120,9 @@ const shownUrl = computed(() => shownPhotoUrl(photo.value))
 
 // 2026-12-13 (pedido de Franco): la foto con su aro, el nombre con las monedas y la ficha de Aura
 // miden lo mismo de alto (`--mth-bar` en los estilos). El aro sale 4 px por lado afuera de la foto,
-// así que la foto mide 8 px menos que la barra. 2026-12-14: la barra bajó de 64 a 56 px.
-const PHOTO_SIZE = 48
+// así que la foto mide 8 px menos que la barra. 2026-12-14: la barra bajó de 64 a 56 px; esa noche
+// volvió a 62 (Franco: poco aire entre el nombre y las monedas; la foto y la ficha crecen igual).
+const PHOTO_SIZE = 54
 
 // 2026-12-14 (Franco): solo el nombre, sin apellido. Si es largo ("María de los Ángeles") se achica
 // la letra hasta que entre: los estilos dividen el ancho de la columna por el ancho estimado del
@@ -267,7 +268,7 @@ function onImageError(): void {
   // La tarjeta de celebración de Aura (fase 215, #33) cuelga de acá.
   // Alto común de los tres bloques: la foto con su aro, nombre + monedas y la ficha de Aura.
   // 56 = foto de 48 con su aro = renglón del nombre (24) + moneda más grande (32).
-  --mth-bar: 56px;
+  --mth-bar: 62px;
   --aura-chip-height: var(--mth-bar);
 
   position: relative;

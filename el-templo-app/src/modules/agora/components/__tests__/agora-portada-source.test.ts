@@ -55,16 +55,17 @@ describe('AgoraPage: la portada', () => {
     expect(PAGE.style).not.toContain('agora-page__sr')
   })
 
-  it('tres secciones en orden fijo: TU RESUMEN (condicional), ENCUENTROS (título, enlace y tarjeta) y después OLIMPO', () => {
+  // 2026-12-14 (Franco): Encuentros pasa debajo de Olimpo.
+  it('tres secciones en orden fijo: TU RESUMEN (condicional), OLIMPO y después ENCUENTROS (título, enlace y tarjeta)', () => {
     const order = [
       '<h1',
       'AGORA_COPY.resumenTitle',
       '<AgoraPeriodCard',
+      'AGORA_COPY.olimpoTitle',
+      '<AgoraCoverOlimpo',
       'AGORA_COPY.encuentrosTitle',
       'class="agora-page__more"',
       '<EncuentroCard',
-      'AGORA_COPY.olimpoTitle',
-      '<AgoraCoverOlimpo',
     ]
     let cursor = -1
     for (const part of order) {
@@ -84,12 +85,12 @@ describe('AgoraPage: la portada', () => {
     }
   })
 
-  it('exactamente tres <h2>, con los títulos de las secciones, TU RESUMEN primero (condicional) y después Encuentros', () => {
+  it('exactamente tres <h2>, con los títulos de las secciones, TU RESUMEN primero (condicional), Olimpo y Encuentros', () => {
     const titles = PAGE.template.match(/<h2\b[^>]*>([^<]*)<\/h2>/g) ?? []
     expect(titles).toHaveLength(3)
     expect(titles[0]).toContain('{{ AGORA_COPY.resumenTitle }}')
-    expect(titles[1]).toContain('{{ AGORA_COPY.encuentrosTitle }}')
-    expect(titles[2]).toContain('{{ AGORA_COPY.olimpoTitle }}')
+    expect(titles[1]).toContain('{{ AGORA_COPY.olimpoTitle }}')
+    expect(titles[2]).toContain('{{ AGORA_COPY.encuentrosTitle }}')
     expect(AGORA_COPY.resumenTitle).toBe('TU RESUMEN')
     expect(AGORA_COPY.encuentrosTitle).toBe('Encuentros')
     expect(AGORA_COPY.olimpoTitle).toBe('Olimpo')
@@ -102,7 +103,7 @@ describe('AgoraPage: la portada', () => {
     const tag = openingTag(PAGE.template.slice(section), '<section')
     expect(tag).toContain('v-if="resumenVisible"')
     expect(tag).toContain('aria-labelledby="agora-sec-resumen"')
-    expect(section).toBeLessThan(PAGE.template.indexOf('agora-sec-encuentros'))
+    expect(section).toBeLessThan(PAGE.template.indexOf('agora-sec-olimpo'))
     expect(PAGE.script).toContain(
       'const resumenVisible = computed(() => resumenSkeleton.value || resumenReady.value)',
     )
@@ -157,7 +158,7 @@ describe('AgoraPage: la portada', () => {
     expect(PAGE.script).toMatch(/onBeforeUnmount\(\(\) => \{\s*cleanup\(\)\s*resumen\.cleanup\(\)/)
     const section = PAGE.template.slice(
       PAGE.template.indexOf('agora-sec-resumen'),
-      PAGE.template.indexOf('agora-sec-encuentros'),
+      PAGE.template.indexOf('agora-sec-olimpo'),
     )
     expect(section).not.toContain('<AgoraNotice')
     expect(section).not.toContain("'error'")

@@ -41,6 +41,26 @@
         />
       </section>
 
+      <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
+        <header class="agora-page__head">
+          <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
+        </header>
+
+        <CardSkeleton
+          v-if="coverState === 'loading'"
+          :height="COVER_SKELETON_PX"
+          :radius="21"
+          :label="AGORA_COVER_COPY.loading"
+        />
+        <AgoraNotice
+          v-else-if="coverState === 'error'"
+          :text="AGORA_COPY.olimpoLoadError"
+          :retry-label="ENCUENTROS_COPY.retry"
+          @retry="onRetryOlimpo"
+        />
+        <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
+      </section>
+
       <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
         <header class="agora-page__head">
           <h2 id="agora-sec-encuentros" class="agora-page__title">{{ AGORA_COPY.encuentrosTitle }}</h2>
@@ -83,26 +103,6 @@
           @attend="onAttend(next.encuentro, $event)"
           @reserve="onReserve(next.encuentro)"
         />
-      </section>
-
-      <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
-        <header class="agora-page__head">
-          <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
-        </header>
-
-        <CardSkeleton
-          v-if="coverState === 'loading'"
-          :height="COVER_SKELETON_PX"
-          :radius="21"
-          :label="AGORA_COVER_COPY.loading"
-        />
-        <AgoraNotice
-          v-else-if="coverState === 'error'"
-          :text="AGORA_COPY.olimpoLoadError"
-          :retry-label="ENCUENTROS_COPY.retry"
-          @retry="onRetryOlimpo"
-        />
-        <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
       </section>
     </div>
   </q-page>
