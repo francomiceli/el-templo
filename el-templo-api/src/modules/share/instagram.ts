@@ -101,8 +101,10 @@ export async function setBranchInstagram(
 }
 
 /**
- * Cuenta que nombra la imagen compartida: null si no hay sede, si la sede es
- * virtual o si no tiene cuenta cargada. La usa el plan 06.
+ * Cuenta que nombran la imagen compartida y la franja «Etiquetá o mencioná» de la
+ * pantalla de compartir: null si no hay sede o si no tiene cuenta cargada. La
+ * sede virtual también la nombra (Franco, 2026-12-15: el alumno online etiqueta
+ * la cuenta de su país, mig 0391).
  */
 export async function getBranchInstagramHandle(
   db: DbInstance,
@@ -111,13 +113,9 @@ export async function getBranchInstagramHandle(
 ): Promise<string | null> {
   if (branchId === null) return null;
   const [row] = await db
-    .select({
-      isVirtual: branches.isVirtual,
-      instagramHandle: branches.instagramHandle,
-    })
+    .select({ instagramHandle: branches.instagramHandle })
     .from(branches)
     .where(and(tenantWhere(branches, ctx), eq(branches.id, branchId)))
     .limit(1);
-  if (!row || row.isVirtual) return null;
-  return row.instagramHandle;
+  return row?.instagramHandle ?? null;
 }

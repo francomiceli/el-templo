@@ -56,7 +56,6 @@
               :disable="row.saving"
               :error="fieldError(row) !== null"
               :error-message="fieldError(row) ?? undefined"
-              :hint="row.isVirtual ? VIRTUAL_HINT : undefined"
               @update:model-value="row.saveError = null"
               @keyup.enter="handleSave(row)"
             />
@@ -92,8 +91,6 @@ interface BranchRow extends BranchInstagram {
   /** Motivo del último guardado fallido (lo muestra el campo). */
   saveError: string | null;
 }
-
-const VIRTUAL_HINT = 'Sede virtual: la imagen no nombra esta cuenta';
 
 const log = createLogger('AjustesInstagram');
 const $q = useQuasar();

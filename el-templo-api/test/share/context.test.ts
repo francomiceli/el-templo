@@ -285,6 +285,36 @@ describe("Compartir: contexto del alumno (HTTP)", () => {
     expect(bodyOf(await call(a.token)).instagramHandle).toBe("eltemplomdp");
   });
 
+  it("(8b) la sede virtual también nombra su cuenta (Franco, 2026-12-15: el alumno online etiqueta la cuenta de su país)", async () => {
+    const [virtual] = await app.db
+      .select({ id: schema.branches.id })
+      .from(schema.branches)
+      .where(
+        and(
+          tenantWhere(schema.branches, SHARE_CTX),
+          eq(schema.branches.isVirtual, true),
+        ),
+      )
+      .limit(1);
+    expect(virtual, "el gimnasio 1 no tiene sede virtual").toBeDefined();
+    memberSeq += 1;
+    const member = await createTestMember(app, {
+      branchId: virtual.id,
+      firstName: "Contexto",
+      lastName: `Online${memberSeq}`,
+    });
+    await makeAdultWithDob(app, member.id);
+    try {
+      expect(bodyOf(await call(member.token)).instagramHandle).toBeNull();
+      await setBranchHandle(app, virtual.id, "eltemplomdp");
+      expect(bodyOf(await call(member.token)).instagramHandle).toBe(
+        "eltemplomdp",
+      );
+    } finally {
+      await setBranchHandle(app, virtual.id, null);
+    }
+  });
+
   // ─── (9) sesiones gratis por invitación ───────────────────────────────────
 
   it("(9) las sesiones gratis salen del plan Invitación del país de la sede", async () => {
