@@ -83,7 +83,7 @@ describe('AgoraPeriodCard: el relieve, el botón y el estado compartido', () => 
     expect(CARD.script).toContain('PIECE_RELIEFS[props.relief]')
     expect(CARD.script).toContain('backgroundSize')
     expect(CARD.script).toContain('backgroundPosition')
-    expect(styleBlock(CARD.style, '.apc__strip')).toContain('height: 64px')
+    expect(styleBlock(CARD.style, '.apc__strip')).toContain('height: 46px')
     expect(CARD.style).toContain(
       'filter: grayscale(0.6) sepia(0.28) brightness(1.06) contrast(0.96)',
     )
@@ -96,6 +96,15 @@ describe('AgoraPeriodCard: el relieve, el botón y el estado compartido', () => 
     expect(label).toContain('font-size: 12px')
     expect(label).toContain('font-weight: 800')
     expect(label).toContain('color: $pd-terra-ink')
+  })
+
+  it('el rótulo va en la misma fila que el control de semana y mes (2026-12-14)', () => {
+    const label = styleBlock(CARD.style, '.apc__label')
+    const tabs = styleBlock(CARD.style, '.apc__tabs')
+    expect(label).toContain('top: 8px')
+    expect(tabs).toContain('top: 8px')
+    expect(label).toContain('line-height: 38px')
+    expect(label).not.toContain('bottom:')
   })
 
   it('«Compartir» con ícono ios_share y pd-cta de 44 px; avisa con `share`', () => {

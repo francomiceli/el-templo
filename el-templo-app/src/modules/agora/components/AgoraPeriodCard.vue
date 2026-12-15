@@ -138,10 +138,12 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
   background: $pd-light-surface;
 }
 
-// Franja de relieve de 64 px: la imagen funde al crema hacia abajo; el rótulo y el control van encima, sin filtro.
+// Franja de relieve de 46 px: la imagen funde al crema hacia abajo; el rótulo y el control van encima, sin filtro.
+// 2026-12-14 (Franco): lo más bajo posible, con el rótulo en la misma fila que el control (era de 64 px y el
+// rótulo iba abajo, en su propia fila). 46 = 8 de margen arriba + 38 del control.
 .apc__strip {
   position: relative;
-  height: 64px;
+  height: 46px;
 }
 
 .apc__relief {
@@ -157,11 +159,11 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
 .apc__label {
   position: absolute;
   left: 16px;
-  bottom: 4px;
+  top: 8px;
   font-family: 'Geologica', sans-serif;
   font-size: 12px;
   font-weight: 800;
-  line-height: 16px;
+  line-height: 38px;
   letter-spacing: 0.08em;
   color: $pd-terra-ink;
 }

@@ -107,8 +107,10 @@ const ariaLabel = computed(() => `Tu Aura: ${formatAura(props.value)}. Ver el de
     // 2026-12-14 (Franco): ficha más chica (era de 80 de ancho mínimo, relleno 8/12 y número de 22).
     // Con cuatro cifras («1.234») mide unos 78 px, menos que antes con tres: las monedas de al lado
     // siguen entrando en un renglón a 320 px. El mínimo es lo que pide el rótulo «✦ AURA».
-    min-width: 64px;
-    padding: 6px 8px;
+    // 2026-12-14 (noche): la ficha creció a 62 de alto con la barra; 4 px más por lado la dejan con
+    // la misma proporción que tenía a 56.
+    min-width: 72px;
+    padding: 6px 12px;
     border-radius: 12px;
     background: linear-gradient(180deg, $pd-aura-ivory-a, $pd-gold-tint);
   }

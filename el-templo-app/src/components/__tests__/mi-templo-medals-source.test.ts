@@ -327,8 +327,8 @@ describe('AuraChip: ficha más chica (Franco, 2026-12-14) (lectura del .vue)', (
   it('el número y el rótulo bajaron de tamaño y el ancho mínimo también', () => {
     expect(style).toMatch(/&__num \{[^}]*font-size: 20px/)
     expect(style).toMatch(/&__label \{[^}]*font-size: 10px/)
-    expect(style).toMatch(/&__inner \{[^}]*min-width: 64px/)
-    expect(style).toMatch(/&__inner \{[^}]*padding: 6px 8px/)
+    expect(style).toMatch(/&__inner \{[^}]*min-width: 72px/)
+    expect(style).toMatch(/&__inner \{[^}]*padding: 6px 12px/)
   })
 
   it('con cinco cifras o más el número baja un escalón', () => {
