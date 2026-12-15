@@ -132,7 +132,10 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
   @include pd-frame-light;
 }
 
+// 2026-12-14 (Franco): el relieve baja hasta el botón y se funde justo arriba de él. Se ubica respecto de
+// la tarjeta entera (no de la franja): `bottom` deja afuera el botón (44) y el margen de abajo (12).
 .apc__body {
+  position: relative;
   overflow: hidden;
   border-radius: 16px;
   background: $pd-light-surface;
@@ -142,13 +145,15 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
 // 2026-12-14 (Franco): lo más bajo posible, con el rótulo en la misma fila que el control (era de 64 px y el
 // rótulo iba abajo, en su propia fila). 46 = 8 de margen arriba + 38 del control.
 .apc__strip {
-  position: relative;
   height: 46px;
 }
 
 .apc__relief {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 56px;
+  left: 0;
   background-repeat: no-repeat;
   filter: grayscale(0.6) sepia(0.28) brightness(1.06) contrast(0.96);
   -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
@@ -217,7 +222,9 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
 }
 
 .apc__content {
-  padding: 0 16px 16px;
+  // Encima del relieve, que ahora le pasa por detrás.
+  position: relative;
+  padding: 0 16px 12px;
 }
 
 .apc__hero {
@@ -244,7 +251,7 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
 }
 
 .apc__range {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-size: 14px;
   line-height: 20px;
   color: $pd-ink-2;
@@ -270,7 +277,7 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
 
 .apc__cta-wrap {
   position: relative;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .apc__cta {
