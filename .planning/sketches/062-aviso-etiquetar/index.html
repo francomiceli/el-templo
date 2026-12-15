@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sketch 062 · Aviso de etiquetar a El Templo</title>
+<style>
+  @font-face { font-family: 'Montserrat'; font-weight: 700; src: url(assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 800; src: url(assets/fonts/montserrat-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 900; src: url(assets/fonts/montserrat-latin-900-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 400; src: url(assets/fonts/geologica-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 500; src: url(assets/fonts/geologica-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Geologica'; font-weight: 600; src: url(assets/fonts/geologica-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 900; src: url(assets/fonts/cinzel-latin-900-normal.woff2) format('woff2'); }
+
+  :root { --bg: #14100d; --cream: #fbf3e6; --terra: #7e4529; --terra2: #a0583a; --ink: #2d2722; --gold: #c99a4b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px 18px 40px; background: #e9e1d6; font-family: 'Geologica', sans-serif; color: var(--ink); }
+  h1 { margin: 0 0 4px; font-family: 'Montserrat'; font-weight: 800; font-size: 21px; }
+  .sub { margin: 0 0 12px; font-size: 13px; color: #6b5e52; max-width: 1100px; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; }
+  .ctl span { color: #6b5e52; margin-right: 2px; }
+  .ctl button { font: 500 13px 'Geologica'; padding: 6px 13px; border-radius: 16px; border: 1px solid #cfc2b2; background: #f7f1e8; color: var(--ink); cursor: pointer; }
+  .ctl button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .stage { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 14px; }
+  .col { width: 372px; }
+  .col h2 { margin: 0; text-align: center; font: 800 16px 'Montserrat'; }
+  .col p.d { margin: 3px 0 10px; text-align: center; font-size: 12px; color: #6b5e52; min-height: 32px; }
+
+  /* Teléfono */
+  .phone { position: relative; width: 372px; height: 772px; border-radius: 46px; background: #15110e; padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .scr { position: relative; width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: var(--bg); color: #fff; }
+
+  /* Pantalla de compartir (la real: sketch 056 A) */
+  .sh-bar { height: 54px; display: flex; align-items: center; justify-content: center; position: relative; margin-top: 26px; font: 700 15px 'Montserrat'; }
+  .sh-bar i { position: absolute; left: 16px; top: 15px; width: 24px; height: 24px; }
+  .sh-stage { display: flex; justify-content: center; padding: 4px 24px 10px; }
+  .sh-frame { width: 252px; height: 448px; border-radius: 14px; overflow: hidden; background: url(assets/pieza-semana.webp) center/cover; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  .sh-tray { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 16px 0; }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip { height: 32px; padding: 0 13px; border-radius: 16px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1); font: 500 12px 'Geologica'; display: inline-flex; align-items: center; gap: 6px; }
+  .chip.on { background: var(--cream); color: var(--terra); border-color: var(--cream); font-weight: 700; }
+  .go { position: relative; width: 100%; height: 50px; border-radius: 25px; background: var(--cream); color: var(--terra); font: 800 15px 'Montserrat'; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .go .aura { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 800 12px 'Montserrat'; background: linear-gradient(180deg,#f2d38b,#c99a4b); color: #4a2d12; border-radius: 12px; padding: 4px 9px; }
+  .hint { font-size: 12px; color: rgba(255,255,255,.7); text-align: center; max-width: 320px; line-height: 1.4; }
+  .hint.gone { text-decoration: line-through; opacity: .35; }
+  .tapdot { position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); left: 50%; bottom: 16px; transform: translateX(-50%); }
+
+  .scrim { position: absolute; inset: 0; background: rgba(10,7,5,.62); }
+  svg { display: block; }
+
+  /* ── A · La mención ─────────────────────────────── */
+  .a-card { position: absolute; left: 16px; right: 16px; bottom: 22px; border-radius: 28px; background: #fff; color: #231d18; padding: 18px 20px 16px; box-shadow: 0 -8px 30px rgba(0,0,0,.35); }
+  .a-mock { position: relative; height: 214px; margin: 0 -4px 14px; border-radius: 18px; background: #1d1712; overflow: hidden; }
+  .a-mock .mini { position: absolute; left: 50%; top: 14px; width: 112px; height: 200px; transform: translateX(-50%); border-radius: 10px; background: url(assets/pieza-semana.webp) center/cover; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  .a-mock .ig-top { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; }
+  .a-mock .ig-top b { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; font: 700 11px 'Geologica'; color: #fff; }
+  .a-mock .ig-tools { position: absolute; right: 12px; top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .a-mock .ig-tools i { width: 24px; height: 24px; border-radius: 7px; background: rgba(255,255,255,.14); display: grid; place-items: center; color: #fff; font: 700 12px 'Geologica'; font-style: normal; }
+  .a-mock .ig-tools i.hl { background: #fff; color: #231d18; box-shadow: 0 0 0 3px rgba(242,190,110,.65); }
+  .sticker { position: absolute; left: 50%; top: 82px; transform: translateX(-50%) rotate(-6deg); padding: 9px 14px; border-radius: 12px; background: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.45); font: 900 17px 'Montserrat'; letter-spacing: .01em; white-space: nowrap;
+    background-image: linear-gradient(95deg, #e0782f, #b4482a 55%, #8d3b2c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sticker-wrap { position: absolute; left: 50%; top: 82px; transform: translateX(-50%) rotate(-6deg); width: 196px; height: 40px; border-radius: 12px; background: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  .a-card h3 { margin: 0 0 6px; font: 800 19px 'Montserrat'; text-align: center; }
+  .a-card .p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.45; text-align: center; color: #4f463e; }
+  .a-card .p b { color: var(--terra); }
+  .a-btn { height: 50px; border-radius: 25px; background: linear-gradient(95deg, #d9742f, #a8472b); color: #fff; font: 800 15px 'Montserrat'; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .a-alt { margin-top: 8px; text-align: center; font: 600 13px 'Geologica'; color: #7a6d61; padding: 6px; }
+
+  /* ── B · La placa ───────────────────────────────── */
+  .b-sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 26px 26px 0 0; background: var(--cream); color: var(--ink); overflow: hidden; padding-bottom: 26px; }
+  .b-relief { height: 150px; background: url(assets/bars-open.webp) center 38%/cover; filter: sepia(.35) saturate(.8); position: relative; }
+  .b-relief::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(251,243,230,0) 25%, var(--cream) 96%); }
+  .b-grab { position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 2px; background: rgba(45,39,34,.35); transform: translateX(-50%); z-index: 2; }
+  .b-body { padding: 0 24px; margin-top: -34px; position: relative; }
+  .b-kick { font: 800 10.5px 'Montserrat'; letter-spacing: .16em; color: var(--terra2); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .b-kick::after { content: ''; flex: 1; height: 1px; background: rgba(126,69,41,.35); }
+  .b-title { margin: 6px 0 0; font: 800 16px 'Montserrat'; color: var(--ink); }
+  .b-handle { margin: 2px 0 2px; font: 900 34px/1.05 'Montserrat'; color: var(--terra); letter-spacing: -.01em; word-break: break-all; }
+  .b-copied { display: inline-flex; align-items: center; gap: 6px; font: 600 12px 'Geologica'; color: #5d7a4a; background: #e8eedc; border-radius: 10px; padding: 4px 9px; margin-top: 6px; }
+  .b-p { margin: 12px 0 16px; font-size: 13.5px; line-height: 1.45; color: #4f463e; }
+  .b-p b { color: var(--ink); }
+  .b-steps { display: flex; gap: 8px; margin: 0 0 18px; }
+  .b-step { flex: 1; border: 1px solid rgba(126,69,41,.25); border-radius: 12px; padding: 9px 8px; font-size: 11.5px; line-height: 1.3; color: #4f463e; }
+  .b-step em { display: block; font: 900 14px 'Montserrat'; color: var(--terra2); font-style: normal; margin-bottom: 2px; }
+  .b-btn { height: 50px; border-radius: 25px; background: var(--ink); color: #fff; font: 800 15px 'Montserrat'; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .b-check { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; color: #6b5e52; }
+  .b-check i { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #a99886; }
+
+  /* ── C · El sello ───────────────────────────────── */
+  .c-wrap { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, #3a2416 0%, #160f0b 62%); display: flex; flex-direction: column; align-items: center; padding: 70px 26px 0; }
+  .c-x { position: absolute; left: 16px; top: 40px; width: 24px; height: 24px; opacity: .8; }
+  .coin { position: relative; width: 236px; height: 236px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #f6dfa4 0%, #d9ae5f 35%, #a8783a 72%, #7d5426 100%);
+    box-shadow: 0 0 0 5px #6b4520, 0 0 0 7px #c99a4b, 0 20px 50px rgba(0,0,0,.6), 0 0 80px rgba(201,154,75,.25); }
+  .coin::before { content: ''; position: absolute; inset: 18px; border-radius: 50%; border: 2px dotted rgba(90,56,22,.55); }
+  .coin::after { content: ''; position: absolute; inset: 56px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ecca80, #b88a45 70%); box-shadow: inset 0 3px 8px rgba(80,50,18,.55), inset 0 -2px 4px rgba(255,240,200,.5); }
+  .coin svg.ring { position: absolute; inset: 0; z-index: 2; }
+  .coin .mid { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .coin .mid img { width: 62px; filter: sepia(1) saturate(2.2) hue-rotate(-12deg) brightness(.55) contrast(1.4); mix-blend-mode: multiply; }
+  .c-k { margin-top: 34px; font: 700 12px 'Cinzel'; letter-spacing: .28em; color: #d8b77c; }
+  .c-h { margin: 6px 0 0; font: 900 30px 'Cinzel'; color: #f4e3c1; letter-spacing: .02em; text-align: center; }
+  .c-p { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(255,240,220,.78); text-align: center; max-width: 290px; }
+  .c-p b { color: #f2d38b; font-weight: 600; }
+  .c-btn { position: absolute; left: 22px; right: 22px; bottom: 74px; height: 52px; border-radius: 26px; background: linear-gradient(180deg, #f2d38b, #c99a4b); color: #3b230f; font: 800 15px 'Montserrat'; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 22px rgba(201,154,75,.3); }
+  .c-alt { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font: 600 13px 'Geologica'; color: rgba(255,240,220,.6); }
+
+  .notes { margin-top: 26px; max-width: 1170px; font-size: 13px; line-height: 1.5; color: #4f463e; background: #f4ede3; border: 1px solid #d9ccbb; border-radius: 12px; padding: 12px 16px; }
+  .notes b { color: var(--ink); }
+</style>
+</head>
+<body>
+<h1>Sketch 062 · Aviso de etiquetar a El Templo al compartir</h1>
+<p class="sub">Aparece al tocar «Compartir», antes de que se abra el menú del teléfono, en todas las piezas nuevas (semana, mes, hazañas, Mi 2026). La cuenta sale de la sede del alumno. El botón del aviso copia la cuenta, así en Instagram solo hay que pegarla.</p>
+<div class="ctl" id="c-sede"><span>Sede del alumno:</span></div>
+<div class="ctl" id="c-mom"><span>Momento:</span></div>
+<div class="stage" id="stage"></div>
+<div class="notes">
+  <b>Qué es igual en las tres:</b> el aviso se abre con el toque en «Compartir» y el menú del teléfono se abre con el toque en el botón del aviso (así el teléfono no lo bloquea). Cerrar el aviso no comparte ni suma Aura. La línea chica de hoy («Etiquetá a @… Si nos etiquetás…») se va: el aviso la reemplaza.<br>
+  <b>Textos:</b> propuestos por Claude, sin revisar. La pieza de muestra es «Mi semana» del sketch 058 (su línea dice @eltemplomdp aunque elijas Barcelona).
+</div>
+
+<script>
+const S = { sede: 'mdp', mom: 'aviso', solo: '' }
+location.hash.slice(1).split('&').forEach((kv) => { const [k, v] = kv.split('='); if (k in S && v !== undefined) S[k] = v })
+
+const SEDES = { mdp: ['Mar del Plata', 'eltemplomdp'], bcn: ['Barcelona', 'eltemplobcn'] }
+const MOMS = [['antes', 'La pantalla de compartir'], ['aviso', 'Al tocar «Compartir»']]
+
+const X = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+const SHARE = '<svg viewBox="0 0 24 24" width="19" height="19"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const COPY = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+function shareScreen(withHint, tap) {
+  const [, h] = SEDES[S.sede]
+  return `<div class="sh-bar"><i>${X}</i>Compartir</div>
+  <div class="sh-stage"><div class="sh-frame"></div></div>
+  <div class="sh-tray">
+    <div class="chips"><span class="chip">Poné tu foto</span><span class="chip">Mostrar mi código</span></div>
+    <div class="chips"><span class="chip on">Las anillas</span><span class="chip">La barra</span><span class="chip">El atleta</span></div>
+    ${withHint ? '' : '<!--'}<p class="hint gone">Etiquetá a @${h}. Si nos etiquetás, la compartimos en la cuenta de El Templo.</p>${withHint ? '' : '-->'}
+    <div class="go">${SHARE} Compartir <span class="aura">+2 ✦</span></div>
+  </div>${tap ? '<div class="tapdot"></div>' : ''}`
+}
+
+function A() {
+  const [, h] = SEDES[S.sede]
+  return `${shareScreen(false)}<div class="scrim"></div>
+  <div class="a-card">
+    <div class="a-mock">
+      <div class="ig-top"><b>‹</b></div>
+      <div class="ig-tools"><i>Aa</i><i class="hl">@</i><i>♫</i></div>
+      <div class="mini"></div>
+      <div class="sticker-wrap"></div><div class="sticker">@${h.toUpperCase()}</div>
+    </div>
+    <h3>Etiquetanos en tu historia</h3>
+    <p class="p">Ya copiamos <b>@${h}</b>. En Instagram tocá <b>@</b> o pegala en un texto. Si nos etiquetás, la compartimos en la cuenta de El Templo.</p>
+    <div class="a-btn">${SHARE} Compartir</div>
+    <div class="a-alt">Ahora no</div>
+  </div>`
+}
+
+function B() {
+  const [sede, h] = SEDES[S.sede]
+  return `${shareScreen(false)}<div class="scrim"></div>
+  <div class="b-sheet"><div class="b-grab"></div><div class="b-relief"></div>
+    <div class="b-body">
+      <div class="b-kick">El Templo ${sede}</div>
+      <p class="b-title">Etiquetá a</p>
+      <div class="b-handle">@${h}</div>
+      <span class="b-copied">${COPY} Copiado, pegalo en tu historia</span>
+      <p class="b-p">Si nos etiquetás, <b>compartimos tu historia</b> en la cuenta de El Templo.</p>
+      <div class="b-btn">${SHARE} Compartir</div>
+      <div class="b-check"><i></i>No volver a mostrar</div>
+    </div>
+  </div>`
+}
+
+function C() {
+  const [sede, h] = SEDES[S.sede]
+  const ring = `EL TEMPLO · ${sede.toUpperCase()} · EL TEMPLO · ${sede.toUpperCase()} · `
+  return `<div class="c-wrap"><div class="c-x">${X}</div>
+    <div class="coin">
+      <svg class="ring" viewBox="0 0 236 236"><defs><path id="rp-${S.sede}" d="M118,118 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs>
+        <text font-family="Cinzel" font-weight="700" font-size="13.5" letter-spacing="3.2" fill="#5a3816"><textPath href="#rp-${S.sede}" textLength="530">${ring}</textPath></text></svg>
+      <div class="mid"><img src="assets/logo.webp" alt=""></div>
+    </div>
+    <div class="c-k">ETIQUETÁ A</div>
+    <div class="c-h">@${h}</div>
+    <p class="c-p">Si nos etiquetás, tu historia puede quedar <b>en la cuenta de El Templo</b>. Ya la copiamos: en Instagram solo pegala.</p>
+    <div class="c-btn">${SHARE} Compartir</div>
+    <div class="c-alt">Ahora no</div>
+  </div>`
+}
+
+const DIRS = [
+  ['A', 'A · La mención', 'El lenguaje de Instagram: muestra dónde va la etiqueta (la @ de la barra de stickers) sobre tu propia pieza.', A],
+  ['B', 'B · La placa', 'El lenguaje de la app: hoja crema con el relieve, la cuenta tallada en terracota y «No volver a mostrar».', B],
+  ['C', 'C · El sello', 'Ceremonia: la cuenta como una moneda de oro, como las de Mis hazañas, en pantalla completa.', C],
+]
+
+function ctl(id, list, key) {
+  const el = document.getElementById(id)
+  el.innerHTML = el.firstElementChild.outerHTML + list.map(([v, t]) => `<button class="${S[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}">${t}</button>`).join('')
+}
+
+function render() {
+  ctl('c-sede', Object.entries(SEDES).map(([k, [n, h]]) => [k, `${n} · @${h}`]), 'sede')
+  ctl('c-mom', MOMS, 'mom')
+  document.getElementById('stage').innerHTML = DIRS.filter(([v]) => !S.solo || S.solo === v).map(([v, t, d, fn]) =>
+    `<div class="col"><h2>${t}</h2><p class="d">${S.mom === 'antes' ? 'Hoy: la línea chica sobre el botón (tachada: se va). El toque abre el aviso.' : d}</p>
+     <div class="phone"><div class="scr">${S.mom === 'antes' ? shareScreen(true, true) : fn()}</div></div></div>`).join('')
+  location.hash = Object.entries(S).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join('&')
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b) { S[b.dataset.k] = b.dataset.v; render() } })
+render()
+</script>
+</body>
+</html>
