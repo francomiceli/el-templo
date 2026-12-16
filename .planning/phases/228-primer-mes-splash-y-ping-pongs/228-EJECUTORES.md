@@ -45,6 +45,8 @@ Máximo 12 líneas: estado (`COMPLETO` / `COMPLETO CON DESVÍOS` / `BLOQUEADO`),
 
 - 228-14 (CORRIGE la lección de 228-02): el Chrome de Windows sin ventana SÍ sirve para capturas y recorridos. El guion de 228-02 no devolvía resultado porque el servidor de la API simulada y `execFileSync` (que lanza Chrome) vivían en el mismo proceso y el servidor se congelaba; con `execFile` asíncrono anda. Método que funcionó: los scripts de captura de 228-14 (ver `228-14-SUMMARY.md`). Las 51 capturas del reproductor coinciden con las aprobadas (peor caso 0,31 %). Ojo con Quasar: pisa `letter-spacing` en los `h2` (`.q-title`).
 
+- Recorridos de puertas (228-02, retomado tras 228-14): ANDAN. Foto del antes en `228-RECORRIDOS-ANTES.md`: 24 variantes de las 13 puertas coinciden con `228-PUERTAS.md`. Comando (tarda ~6 min; se lee `corrida.log`, termina con `OK-apagado`): `cd /home/franco/projects/et-primer-mes && mkdir -p .docs/capturas-228/puertas-hoy && timeout 590 node .planning/phases/228-primer-mes-splash-y-ping-pongs/recorridos/puertas.cjs 2>&1 | tee .docs/capturas-228/puertas-hoy/corrida.log`; subconjunto con `--only=07,10-,13a`. Usan API simulada (el token de mentira tiene que ser un JWT: el arranque lee los claims). No automatizables: reinicio nativo de Android (12), toque de notificación (13), app vieja de tiendas (11), alta sin email (3b).
+
 ## Bitácora de la cadena (la lleva el orquestador)
 
 Plantilla del pedido a cada ejecutor (`gsd-executor`, modelo `sonnet`, de a uno): «Ejecutá el plan 228-NN completo. Repo `/home/franco/projects/et-primer-mes`, rama `feat/primer-mes`. Leé antes: `228-EJECUTORES.md`, `228-NN-PLAN.md`, el SUMMARY del plan anterior y lo de `<read_first>`. Al terminar escribí y commiteá `228-NN-SUMMARY.md` y devolvé solo lo de "Qué devolver al orquestador".»
@@ -54,7 +56,7 @@ Verificación del orquestador después de cada plan: `git status --short` limpio
 | Plan | Estado | Commit final | Notas |
 |---|---|---|---|
 | 228-01 | hecho | 32c27d38c | suite de la app 6094/6094; base de typecheck con 9 errores previos; CI corre los tests de la app |
-| 228-02 | hecho | 07a40e205 | scripts de recorridos escritos; solo anda Chrome de Windows sin ventana y el guion quedó sin depurar: recorridos NO corridos (falta Chrome en WSL, pendiente OK de Franco) |
+| 228-02 | hecho | cb0589472 | recorridos de las 13 puertas CORRIDOS sobre la app de hoy (antes del cambio de entrada): 24 variantes coinciden, ninguna falla; API simulada; ver 228-RECORRIDOS-ANTES.md |
 | 228-03 | hecho | 483b9eed2 | migración 0392 + schema; conteos de tenancy 152/5/157; A y C verdes (24 y 25) |
 | 228-04 | hecho | 2f88d7145 | reglas puras con 95 casos y 10 mutaciones en rojo; A y C verdes |
 | 228-05 | hecho | 2f4c7fdc9 | servicio del camino nuevo, 29 tests; A y C verdes; la mutación del bloqueo de fila queda para 228-06 (concurrencia) |
