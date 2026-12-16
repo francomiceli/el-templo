@@ -190,6 +190,8 @@ export interface MemberProfile extends MemberListItem {
   segmentUpdatedAt: string | null;
   updatedAt: string;
   onboardingProfile: OnboardingProfileSummary | null;
+  /** Fase 228: objetivo del ping pong I (clave). Solo viene en el detalle. */
+  caminoGoal?: string | null;
   /**
    * Foto propia aprobada del alumno, firmada del bucket privado (2026-11-19). La ficha
    * la muestra cuando el staff no cargó una (`photoUrl` nulo). Solo viene en el detalle.

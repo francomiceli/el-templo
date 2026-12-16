@@ -61,6 +61,8 @@ export interface InactiveReportRow {
   /** Mensajes mandados en esta ausencia (0-4). */
   messageCount: number;
   lastMessageAt: string | null;
+  /** Fase 228 (T-14): respuesta de «¿Qué no te funcionó?» (clave). null si no contestó. */
+  painPoint?: string | null;
 }
 
 export interface InactiveFollowupResult {

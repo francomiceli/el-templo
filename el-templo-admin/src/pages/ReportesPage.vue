@@ -901,6 +901,7 @@ import { createLogger } from 'src/utils/logger';
 import { WELLHUB_COLOR, isWellhubSource } from 'src/utils/wellhub-label';
 import { sourceLabels, type AttendanceSource } from 'src/types/attendance';
 import { formatPrice } from 'src/utils/format-price';
+import { painPointLabel } from 'src/utils/primer-mes-labels';
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHOD_FILTER_OPTIONS,
@@ -1642,6 +1643,13 @@ const inactiveColumns: QTableColumn[] = [
     format: (val: string | null) => (val ? formatDate(val) : 'Sin registros'),
   },
   { name: 'daysSinceCheckIn', label: 'Días sin venir', field: 'daysSinceCheckIn', align: 'center' },
+  {
+    name: 'painPoint',
+    label: '¿Qué no te funcionó?',
+    field: 'painPoint',
+    align: 'left',
+    format: (val: string | null | undefined) => painPointLabel(val),
+  },
   {
     name: 'phone',
     label: 'Telefono',
