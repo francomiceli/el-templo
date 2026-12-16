@@ -811,6 +811,8 @@ export const memberRoutes: FastifyPluginAsync = async (fastify) => {
           segment: memberProfiles.segment,
           segmentUpdatedAt: memberProfiles.segmentUpdatedAt,
           avatarType: memberProfiles.avatarType,
+          // Fase 228 (REQ-13): objetivo del ping pong I, solo lectura.
+          caminoGoal: memberProfiles.caminoGoal,
           goalType: memberProfiles.goalType,
           experienceLevel: memberProfiles.experienceLevel,
           trainingFocus: memberProfiles.trainingFocus,
@@ -855,6 +857,7 @@ export const memberRoutes: FastifyPluginAsync = async (fastify) => {
         segment: profile?.segment ?? null,
         segmentUpdatedAt: profile?.segmentUpdatedAt?.toISOString() ?? null,
         avatarType: profile?.avatarType ?? null,
+        caminoGoal: profile?.caminoGoal ?? null,
         onboardingProfile,
         ownPhotoUrl: await getApprovedOwnPhotoUrl(
           fastify,

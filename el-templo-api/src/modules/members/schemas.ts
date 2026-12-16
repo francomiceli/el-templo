@@ -327,6 +327,8 @@ export const getMemberSchema = {
       properties: {
         ...memberProfileSchema.properties,
         ownPhotoUrl: { type: ["string", "null"] },
+        // Fase 228 (REQ-13): objetivo del ping pong I. Sin declararlo el serializador lo descarta.
+        caminoGoal: { type: ["string", "null"] },
       },
     },
     404: errorSchema,
