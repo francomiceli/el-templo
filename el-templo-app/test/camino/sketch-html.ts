@@ -253,8 +253,16 @@ export type ParsedScreen =
   | (ScreenBase & { kind: 'objetivo'; options: string[] })
   | (ScreenBase & { kind: 'dolor'; lead: string; options: string[]; answer: string })
 
-const FIGURE_CLASSES = ['blocks', 'types', 'weeks'] as const
-const FIGURE_PENDING_CLASSES = ['stairs', 'rules', 'flist', 'earn', 'gift'] as const
+const FIGURE_CLASSES = [
+  'blocks',
+  'types',
+  'weeks',
+  'stairs',
+  'rules',
+  'flist',
+  'earn',
+  'gift',
+] as const
 
 function parseShot(shot: ElementNode, fail: (msg: string) => Error): CaminoImage {
   const inner = findOne(shot, byClass('in'), '.in de un .shot')
@@ -309,17 +317,27 @@ function parseSteps(sec: ElementNode, fail: (msg: string) => Error): CaminoStepI
   return steps
 }
 
+/** Un descendiente obligatorio (uno solo); si falta o hay más de uno → lanza con el número de pantalla. */
+function need(
+  node: ElementNode,
+  pred: (el: ElementNode) => boolean,
+  what: string,
+  fail: (msg: string) => Error,
+): ElementNode {
+  const found = findOne(node, pred, what)
+  if (!found) throw fail(`falta ${what}`)
+  return found
+}
+
 function parseFigure(
   sec: ElementNode,
   fail: (msg: string) => Error,
 ): { figure: CaminoFigure | null; figureAt: number } {
-  const known = [...FIGURE_CLASSES, ...FIGURE_PENDING_CLASSES] as readonly string[]
+  const known: readonly string[] = FIGURE_CLASSES
   const els = findAll(sec, (el) => el.classes.some((c) => known.includes(c)))
   if (els.length === 0) return { figure: null, figureAt: 0 }
   if (els.length > 1) throw fail('hay más de una figura')
   const el = els[0] as ElementNode
-  const pending = FIGURE_PENDING_CLASSES.find((c) => el.classes.includes(c))
-  if (pending) throw fail(`figura sin parser: .${pending}`)
 
   const all = findAll(sec, () => true)
   const figureAt = all.slice(0, all.indexOf(el)).filter(byClass('body')).length
@@ -344,6 +362,59 @@ function parseFigure(
       return { icon: textOf(icon), text: textOf(li, byClass('mi')) }
     })
     return { figure: { kind: 'tipos', items }, figureAt }
+  }
+  if (el.classes.includes('stairs')) {
+    const bars = findAll(el, (b) => b.tag === 'i').map((b) => {
+      const on = b.classes.includes('on')
+      const label = b.attrs['data-l']
+      if (on && label === undefined) throw fail('escalón .on sin data-l')
+      if (!on && label !== undefined) throw fail('escalón con data-l y sin .on')
+      return { height: percent(b.attrs.style, 'height'), label: on ? (label ?? null) : null }
+    })
+    if (bars.length === 0) throw fail('.stairs sin escalones')
+    const endsEl = findOne(sec, byClass('stairs-ends'), '.stairs-ends')
+    if (!endsEl) throw fail('.stairs sin .stairs-ends')
+    const spans = findAll(endsEl, (s) => s.tag === 'span').map((s) => textOf(s))
+    const [lo, hi] = spans
+    if (spans.length !== 2 || lo === undefined || hi === undefined) {
+      throw fail(`.stairs-ends con ${spans.length} span y se esperaban 2`)
+    }
+    return { figure: { kind: 'escalones', bars, ends: [lo, hi] }, figureAt }
+  }
+  if (el.classes.includes('rules')) {
+    const items = findAll(el, byClass('rule-i')).map((rule) => {
+      const icon = findOne(rule, byClass('mi'), '.mi de un .rule-i')
+      if (!icon) throw fail('.rule-i sin .mi')
+      return { icon: textOf(icon), text: textOf(rule, byClass('mi')) }
+    })
+    if (items.length === 0) throw fail('.rules sin .rule-i')
+    return { figure: { kind: 'reglas', items }, figureAt }
+  }
+  if (el.classes.includes('flist')) {
+    const items = findAll(el, (li) => li.tag === 'li').map((li) => ({
+      title: textOf(need(li, (e) => e.tag === 'b', 'b de un .flist li', fail)),
+      text: textOf(need(li, (e) => e.tag === 'span', 'span de un .flist li', fail)),
+    }))
+    if (items.length === 0) throw fail('.flist sin li')
+    return { figure: { kind: 'lista', items }, figureAt }
+  }
+  if (el.classes.includes('earn')) {
+    const items = findAll(el, (li) => li.tag === 'li').map((li) => ({
+      amount: textOf(need(li, byClass('amt'), '.amt de un .earn li', fail)),
+      title: textOf(need(li, (e) => e.tag === 'b', 'b de un .earn li', fail)),
+      text: textOf(need(li, byClass('d'), '.d de un .earn li', fail)),
+    }))
+    if (items.length === 0) throw fail('.earn sin li')
+    return { figure: { kind: 'aura', items }, figureAt }
+  }
+  if (el.classes.includes('gift')) {
+    const items = el.children.filter(isElement).map((div) => {
+      if (div.tag !== 'div') throw fail(`.gift con un <${div.tag}> que no se conoce`)
+      const amt = need(div, byClass('amt'), '.amt de un .gift div', fail)
+      return { amount: textOf(amt), text: textOf(div, byClass('amt')) }
+    })
+    if (items.length === 0) throw fail('.gift sin div')
+    return { figure: { kind: 'regalo', items }, figureAt }
   }
   const bars = findAll(el, (b) => b.tag === 'i').map((b) => ({
     height: percent(b.attrs.style, 'height'),

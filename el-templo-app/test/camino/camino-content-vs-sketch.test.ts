@@ -246,6 +246,75 @@ describe('parser propio de los sketches', () => {
       })
     })
 
+    it('figuras de escalones, reglas, lista, Aura y regalo, con su figureAt', () => {
+      const html = page(
+        screen(
+          1,
+          '',
+          `${SKIP}<p class="body">A</p><div class="stairs" style="margin-top:30px"><i style="height:28%"></i><i class="on" data-l="tu versión" style="height:46%"></i></div>` +
+            '<div class="stairs-ends"><span>más simple</span><span>más difícil</span></div><p class="body">B</p>',
+        ) +
+          screen(
+            2,
+            '',
+            `${SKIP}<p class="body">A</p><div class="rules"><div class="rule-i"><span class="mi">timer</span>contra el reloj</div></div><p class="body">B</p>`,
+          ) +
+          screen(
+            3,
+            '',
+            `${SKIP}<ul class="flist"><li><b>I Go, You Go</b><span>Uno trabaja.</span></li></ul><p class="body">B</p>`,
+          ) +
+          screen(
+            4,
+            '',
+            `${SKIP}<p class="body">A</p><ul class="earn"><li><span class="amt">+5 ✦</span><div><b>Venir</b><span class="d">Con el QR.</span></div></li></ul>`,
+          ) +
+          screen(
+            5,
+            '',
+            `${SKIP}<p class="body">A</p><div class="gift"><div><span class="amt">+2 ✦</span>tu compañero</div><div><span class="amt">+1 ✦</span>vos</div></div>`,
+          ),
+      )
+      const [a, b, c, d, e] = parseSketchScreens(html)
+      expect(a).toMatchObject({
+        figure: {
+          kind: 'escalones',
+          bars: [
+            { height: 28, label: null },
+            { height: 46, label: 'tu versión' },
+          ],
+          ends: ['más simple', 'más difícil'],
+        },
+        figureAt: 1,
+        paragraphs: ['A', 'B'],
+      })
+      expect(b).toMatchObject({
+        figure: { kind: 'reglas', items: [{ icon: 'timer', text: 'contra el reloj' }] },
+        figureAt: 1,
+      })
+      expect(c).toMatchObject({
+        figure: { kind: 'lista', items: [{ title: 'I Go, You Go', text: 'Uno trabaja.' }] },
+        figureAt: 0,
+      })
+      expect(d).toMatchObject({
+        figure: {
+          kind: 'aura',
+          items: [{ amount: '+5 ✦', title: 'Venir', text: 'Con el QR.' }],
+        },
+        figureAt: 1,
+      })
+      expect(e).toMatchObject({
+        figure: {
+          kind: 'regalo',
+          items: [
+            { amount: '+2 ✦', text: 'tu compañero' },
+            { amount: '+1 ✦', text: 'vos' },
+          ],
+        },
+        figureAt: 1,
+      })
+    })
+
     it('bienvenida con estados de los números romanos, y cierre con moneda', () => {
       const html = page(
         screen(
@@ -359,10 +428,72 @@ describe('parser propio de los sketches', () => {
       ).toThrow(/más de una figura/)
     })
 
-    it('una figura que todavía no tiene parser', () => {
-      for (const cls of ['stairs', 'rules', 'flist', 'earn', 'gift']) {
-        const html = page(screen(5, '', `${SKIP}<div class="${cls}"></div>`))
-        expect(() => parseSketchScreens(html)).toThrow(`figura sin parser: .${cls}`)
+    it('una clase de figura inventada no pasa: su texto queda sin mapear', () => {
+      const html = page(screen(5, '', `${SKIP}<div class="figura-nueva"><b>sobra</b></div>`))
+      expect(() => parseSketchScreens(html)).toThrow('pantalla 5: texto sin mapear «sobra»')
+    })
+
+    it('.stairs-ends con un solo span, o sin .stairs-ends, o un escalón .on sin data-l', () => {
+      const stairs = (inner: string, ends: string): string =>
+        page(screen(5, '', `${SKIP}<div class="stairs">${inner}</div>${ends}`))
+      const bars = '<i style="height:28%"></i><i style="height:46%"></i>'
+      expect(() =>
+        parseSketchScreens(stairs(bars, '<div class="stairs-ends"><span>más simple</span></div>')),
+      ).toThrow(/pantalla 5: \.stairs-ends con 1 span/)
+      expect(() => parseSketchScreens(stairs(bars, ''))).toThrow(/sin \.stairs-ends/)
+      expect(() =>
+        parseSketchScreens(
+          stairs(
+            '<i class="on" style="height:28%"></i>',
+            '<div class="stairs-ends"><span>a</span><span>b</span></div>',
+          ),
+        ),
+      ).toThrow(/\.on sin data-l/)
+      expect(() =>
+        parseSketchScreens(
+          stairs(
+            '<i data-l="x" style="height:28%"></i>',
+            '<div class="stairs-ends"><span>a</span><span>b</span></div>',
+          ),
+        ),
+      ).toThrow(/data-l y sin \.on/)
+    })
+
+    it('un .rule-i sin ícono, un .earn li sin monto y un .gift con algo que no es div', () => {
+      expect(() =>
+        parseSketchScreens(
+          page(
+            screen(1, '', `${SKIP}<div class="rules"><div class="rule-i">solo texto</div></div>`),
+          ),
+        ),
+      ).toThrow(/\.rule-i sin \.mi/)
+      expect(() =>
+        parseSketchScreens(
+          page(
+            screen(
+              1,
+              '',
+              `${SKIP}<ul class="earn"><li><div><b>T</b><span class="d">D</span></div></li></ul>`,
+            ),
+          ),
+        ),
+      ).toThrow(/falta \.amt/)
+      expect(() =>
+        parseSketchScreens(
+          page(screen(1, '', `${SKIP}<div class="gift"><p><span class="amt">+1</span></p></div>`)),
+        ),
+      ).toThrow(/\.gift con un <p>/)
+    })
+
+    it('las figuras vacías lanzan', () => {
+      const empties: [string, RegExp][] = [
+        ['<ul class="flist"></ul>', /\.flist sin li/],
+        ['<ul class="earn"></ul>', /\.earn sin li/],
+        ['<div class="gift"></div>', /\.gift sin div/],
+        ['<div class="rules"></div>', /\.rules sin \.rule-i/],
+      ]
+      for (const [inner, error] of empties) {
+        expect(() => parseSketchScreens(page(screen(1, '', `${SKIP}${inner}`)))).toThrow(error)
       }
     })
 
