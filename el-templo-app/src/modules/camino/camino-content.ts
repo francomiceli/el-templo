@@ -1251,6 +1251,48 @@ export const CAMINO_BACKGROUNDS = {
  */
 export const METODO_COPY = { cierrePrimary: 'Volver a El método' } as const
 
+/**
+ * Textos de la tarjeta de Tu camino en Mi Templo (228-19). No hay sketch de la tarjeta: salen del molde de «El
+ * comienzo» (`COMIENZO_CARD_COPY`) y del contenido. Nunca llevan mínimos ni reglas internas.
+ */
+// [BORRADOR] sin sketch: Franco los revisa en el UAT
+export const CAMINO_CARD_COPY = {
+  header: 'Tu camino',
+  subtitle: 'Conceptos para entrenar en El Templo',
+  /** Botón del paso ofrecido. */
+  actionListo: 'Empezar',
+  /** Título de la lista de los demás pasos listos o pendientes. */
+  othersTitle: 'También te esperan',
+  /** Línea del paso ofrecido cuando está disponible. */
+  lineListo: 'Está listo para vos.',
+  /** Línea del paso ofrecido cuando el alumno lo dejó para después. */
+  lineSalteado: 'Lo dejaste para después. Retomalo cuando quieras.',
+  /** Panel de espera: el siguiente paso todavía no se abrió. */
+  waitingLine: 'Se abre con tu próxima clase.',
+  loadingCard: 'Cargando Tu camino',
+  /** Palabra de cada estado, para lectores de pantalla y para la lista de pasos. */
+  stateWord: {
+    completado: 'Completado',
+    salteado: 'Pendiente',
+    disponible: 'Listo',
+    bloqueado: 'Se abre con tus clases',
+  },
+  /** "PASO IV · DE VII" */
+  stepLabel: (roman: string): string => `PASO ${roman} · DE VII`,
+  /** "Paso 4 de 7" */
+  stepAria: (n: number): string => `Paso ${n} de 7`,
+  /** "Paso 4 de 7, Listo" */
+  columnAria: (n: number, word: string): string => `Paso ${n} de 7, ${word}`,
+  /** Fila de la lista de los demás pasos: "IV, Los ejercicios, Listo" */
+  otherAria: (roman: string, title: string, word: string): string => `${roman}, ${title}, ${word}`,
+  /** La etiqueta del Aura que se suma al completar los siete. */
+  tagAura: (amount: number): { text: string; spark: string; ariaLabel: string } => ({
+    text: `+${amount}`,
+    spark: '✦',
+    ariaLabel: `+${amount} de Aura al completar los siete`,
+  }),
+} as const
+
 /** Capítulo por número (1 a 7). Número no entero o sin capítulo → null. */
 export function caminoChapter(step: number): CaminoChapter | null {
   return CAMINO_CHAPTERS.find((c) => c.step === step) ?? null

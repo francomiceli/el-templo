@@ -17,10 +17,7 @@ const D = 'disponible'
 const B = 'bloqueado'
 
 /** Un estado del servidor con los siete pasos en el orden dado (rellena con bloqueado hasta siete). */
-function stateWith(
-  statuses: CaminoStepStatus[],
-  over: Partial<CaminoState> = {},
-): CaminoState {
+function stateWith(statuses: CaminoStepStatus[], over: Partial<CaminoState> = {}): CaminoState {
   const full: CaminoStepStatus[] = [...statuses]
   while (full.length < 7) full.push(B)
   const completedCount = full.filter((s) => s === C).length
@@ -56,6 +53,13 @@ describe('buildCaminoCardView: cuándo no se dibuja', () => {
 
   it('los siete completos, aunque el servidor diga pingpong: null (doble defensa)', () => {
     expect(buildCaminoCardView(stateWith([C, C, C, C, C, C, C]))).toBeNull()
+  })
+
+  it('un paso de más (ocho pasos) también es forma rara: null', () => {
+    const base = stateWith([S, D])
+    expect(
+      buildCaminoCardView({ ...base, steps: [...base.steps, { step: 8, status: 'bloqueado' }] }),
+    ).toBeNull()
   })
 
   it('forma rara: menos de siete pasos, paso repetido, estado desconocido o pasos que no son lista: null', () => {
