@@ -18,6 +18,14 @@ import type { CaminoChapter, CaminoScreen } from './camino-content'
  */
 export type CaminoPlayerMode = 'splash' | 'pingpong' | 'metodo' | 'dev'
 
+/**
+ * Solo el splash y el ping pong escriben en la API y registran eventos. El método (repaso) y la ruta de
+ * desarrollo no dejan rastro: leer no es completar (P-14, T-228-27-02). Es la única guarda de la fase.
+ */
+export function caminoModeWrites(mode: CaminoPlayerMode): boolean {
+  return mode === 'splash' || mode === 'pingpong'
+}
+
 export interface CaminoPlayerState {
   index: number
   /** Aviso de la última pregunta respondida; se borra al avanzar. */

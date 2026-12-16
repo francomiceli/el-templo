@@ -39,4 +39,19 @@ export const caminoRoutes: RouteRecordRaw[] = [
   },
 ]
 
+/**
+ * El método (228-27): `metodo-capitulo` lee un capítulo sin preguntas ni «Saltear» y sin escribir nada. Cuelga
+ * del layout de la app (encabezado y barra de abajo), así que NO va con las de arriba: se registra aparte, bajo
+ * el prefijo de la Guía para que la pestaña Oráculo quede marcada (`nav-tabs.ts`). Un capítulo fuera de 1 a 7
+ * lo resuelve la página: vuelve a la portada de El método.
+ */
+export const metodoRoutes: RouteRecordRaw[] = [
+  {
+    path: 'training/guia/metodo/:step(\\d)',
+    name: 'metodo-capitulo',
+    component: () => import('./pages/CaminoPlayerPage.vue'),
+    meta: { requiresAuth: true },
+  },
+]
+
 export default caminoRoutes

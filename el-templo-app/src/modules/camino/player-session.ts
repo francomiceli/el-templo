@@ -24,7 +24,7 @@
 import type { CaminoCompleteBody, CaminoEventInput } from 'src/types/camino'
 import type { CaminoChapter, CaminoScreenKind } from './camino-content'
 import type { CaminoEntryMode } from './entry'
-import type { CaminoPlayerMode } from './player'
+import { caminoModeWrites, type CaminoPlayerMode } from './player'
 
 /** Dónde cae el alumno ante cualquier falla o al terminar: Mi Templo. */
 export const CAMINO_HOME_ROUTE = { name: 'mi-templo' } as const
@@ -124,7 +124,7 @@ function messageOf(err: unknown): string {
 export function createCaminoPlayerSession(deps: CaminoPlayerSessionDeps): CaminoPlayerSession {
   const { log } = deps
   // Solo el splash y el ping pong escriben: El método (repaso) y la ruta de desarrollo no dejan rastro.
-  const writes = deps.mode === 'splash' || deps.mode === 'pingpong'
+  const writes = caminoModeWrites(deps.mode)
   const step = inRange(deps.step) ? deps.step : undefined
   // `true` apenas se mandó (o se intentó mandar) al alumno a Mi Templo: después nada más navega ni registra.
   let exited = false

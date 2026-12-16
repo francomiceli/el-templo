@@ -6,6 +6,7 @@ import {
   answerCaminoScreen,
   caminoCanAdvance,
   caminoCompleteBody,
+  caminoModeWrites,
   caminoScreensFor,
   caminoSkipAvailable,
   caminoTapAdvances,
@@ -685,5 +686,19 @@ describe('player (228-12)', () => {
       state = advanceCaminoPlayer(state, 7) as CaminoPlayerState
       expect(caminoCompleteBody(cap, state)).toEqual({ goal: 'resistencia' })
     })
+  })
+})
+
+describe('caminoModeWrites (228-27: leer en El método no escribe)', () => {
+  it.each(['splash', 'pingpong'] as const)('%s escribe y registra', (mode) => {
+    expect(caminoModeWrites(mode)).toBe(true)
+  })
+
+  it.each(['metodo', 'dev'] as const)('%s no escribe ni registra', (mode) => {
+    expect(caminoModeWrites(mode)).toBe(false)
+  })
+
+  it('cubre los cuatro modos: exactamente dos escriben', () => {
+    expect(ALL_MODES.filter((m) => caminoModeWrites(m))).toEqual(['splash', 'pingpong'])
   })
 })
