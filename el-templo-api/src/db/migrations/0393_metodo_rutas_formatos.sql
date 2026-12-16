@@ -6,7 +6,7 @@
 --   1. routes suma la columna description VARCHAR(255) NULL.
 --   2. Las 31 rutas de El Templo (tenant 1) reciben su linea, por codigo.
 --      Valor absoluto: correrla dos veces deja lo mismo.
---   3. Veinte formatos usados en clase corrigen tildes y voseo en su
+--   3. Veintidos formatos usados en clase corrigen tildes y voseo en su
 --      description. Cada UPDATE exige que el texto siga siendo el viejo exacto,
 --      asi que lo que el staff ya haya editado no se pisa.
 --
@@ -128,3 +128,7 @@ UPDATE `formats` SET `description` = 'Escalera con cambios de dirección: sube, 
 UPDATE `formats` SET `description` = 'Realizá todas las repeticiones sin parar' WHERE `tenant_id` = 1 AND `name` = 'Unbroken Reps' AND `description` = 'Realiza todas las repeticiones sin parar';
 --> statement-breakpoint
 UPDATE `formats` SET `description` = 'Buscá el máximo peso posible en el ejercicio' WHERE `tenant_id` = 1 AND `name` = 'For Max (Carga)' AND `description` = 'Busca el maximo peso posible en el ejercicio';
+--> statement-breakpoint
+UPDATE `formats` SET `description` = 'Completá tantas rondas como puedas en el tiempo asignado' WHERE `tenant_id` = 1 AND `name` = 'AMRAP' AND `description` = 'Completa tantas rondas como puedas en el tiempo asignado';
+--> statement-breakpoint
+UPDATE `formats` SET `description` = 'Bloque de estiramiento / movilidad guiada, sin prescripción de reps' WHERE `tenant_id` = 1 AND `name` = 'Stretching' AND `description` = 'Bloque de estiramiento / movilidad guiada, sin prescripcion de reps';

@@ -116,13 +116,13 @@ describe("migración 0393 — El método: rutas y formatos (fase 228)", () => {
     }
   });
 
-  it("son 52 sentencias: 1 ALTER, 31 UPDATE de rutas y 20 UPDATE de formatos, en ese orden", () => {
-    expect(statements).toHaveLength(52);
+  it("son 54 sentencias: 1 ALTER, 31 UPDATE de rutas y 22 UPDATE de formatos, en ese orden", () => {
+    expect(statements).toHaveLength(54);
     expect(statements[0]).toBe(
       "ALTER TABLE `routes` ADD COLUMN `description` VARCHAR(255) NULL;",
     );
     expect(routeUpdates).toHaveLength(31);
-    expect(formatUpdates).toHaveLength(20);
+    expect(formatUpdates).toHaveLength(22);
     expect(statements.slice(1, 32)).toEqual(routeUpdates);
     expect(statements.slice(32)).toEqual(formatUpdates);
   });
