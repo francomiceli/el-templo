@@ -57,3 +57,4 @@ Verificación del orquestador después de cada plan: `git status --short` limpio
 | 228-04 | hecho | 2f88d7145 | reglas puras con 95 casos y 10 mutaciones en rojo; A y C verdes |
 | 228-05 | hecho | 2f4c7fdc9 | servicio del camino nuevo, 29 tests; A y C verdes; la mutación del bloqueo de fila queda para 228-06 (concurrencia) |
 | 228-06 | hecho | a368f0c72 | candados del +5 y +20, 13 casos con carreras; A, C y onboarding verdes. HUECO DE TEST para el cierre (228-29): no hay prueba determinista de que el duplicado se absorba ni del bloqueo de fila (el UNIQUE del ledger igual deja una sola fila) |
+| 228-07 | hecho | 23d7d74af | 5 rutas de Tu camino, 19 tests, manifiesto en 668; A y C verdes; el registro de eventos nunca frena a la app (204) |
