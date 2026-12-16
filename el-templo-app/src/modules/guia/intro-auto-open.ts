@@ -17,6 +17,7 @@
  */
 import type { ConsentGate } from 'src/utils/community-consent-view'
 import type { ComienzoState } from 'src/types/comienzo'
+import type { CaminoEntryMode } from 'src/modules/camino/entry'
 import { isIntroPending } from './new-member'
 
 export type IntroAutoOpenDecision = 'wait' | 'skip' | 'open'
@@ -42,6 +43,12 @@ export interface IntroAutoOpenInput {
   now: Date
   /** Fase 222.1 (DP-8): con `'card'` no se abre; con `'unknown'` se espera donde hoy se abriría. */
   comienzo: ComienzoAutoOpenStatus
+  /**
+   * Fase 228 (P-15): modo de entrada del camino. Con `'nuevo'` la Guía no se abre sola (el alumno del camino
+   * nuevo ve el splash y los ping pongs). Opcional: sin el campo, o con `'viejo'` / `'desconocido'`, todo
+   * queda exactamente como antes.
+   */
+  caminoMode?: CaminoEntryMode
 }
 
 /**
@@ -65,6 +72,10 @@ export function decideIntroAutoOpen(input: IntroAutoOpenInput): IntroAutoOpenDec
   if (!profile || input.alreadyChecked) return 'wait'
   if (gate === 'unknown' || gate === 'pending') return 'wait'
   if (gate === 'handled') return 'skip'
+  // Fase 228 (P-15): regla explícita. Un `nuevo` que hizo el cuestionario viejo en la app vieja tendría marca
+  // y vería la Guía abrirse sola; el camino nuevo la reemplaza (splash + ping pongs). Va DESPUÉS de esperar al
+  // pop-up (gate) para no cambiar cuándo se marca el intento.
+  if (input.caminoMode === 'nuevo') return 'skip'
   if (
     isIntroPending(profile, input.now) &&
     profile.onboardingCompleted &&

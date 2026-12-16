@@ -245,6 +245,9 @@ import { useCommunityConsentStore } from 'src/stores/useCommunityConsentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useComienzoStore } from 'src/stores/useComienzoStore'
+import { useCaminoStore } from 'src/stores/useCaminoStore'
+import { resetCaminoEvents } from 'src/modules/camino/camino-events'
+import { resolveCaminoEntryMode } from 'src/modules/camino/entry'
 import { useYearEntryStore } from 'src/stores/useYearEntryStore'
 import { useSponsorsStore } from 'src/stores/useSponsorsStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
@@ -297,6 +300,7 @@ const consentStore = useCommunityConsentStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
 const comienzoStore = useComienzoStore()
+const caminoStore = useCaminoStore()
 const yearEntryStore = useYearEntryStore()
 const agoraStore = useAgoraStore()
 const sponsorsStore = useSponsorsStore()
@@ -359,6 +363,9 @@ watch(
       encuentrosStore.reset()
       // El comienzo (fase 222.1, T-222.1-29): el avance del socio anterior no se arrastra al siguiente.
       comienzoStore.reset()
+      // Tu camino (fase 228): el avance y los eventos pendientes del alumno anterior no se arrastran al siguiente.
+      caminoStore.reset()
+      resetCaminoEvents()
       // Entrada «Tu 2026» de Mi Templo: el año del socio anterior no se arrastra al siguiente.
       yearEntryStore.reset()
       // Ágora (fase 221, T-221-73): lo que tenía en memoria (conteo, encuentros, Olimpo) no se arrastra al siguiente socio.
@@ -527,6 +534,8 @@ watch(
       alreadyChecked: introStoriesChecked,
       routeName: route.name,
       now: new Date(),
+      // Fase 228 (P-15): el alumno del camino nuevo no recibe la Guía abierta sola.
+      caminoMode: resolveCaminoEntryMode(profile),
       comienzo: comienzoAutoOpenStatus({
         loaded: comienzoStore.loaded,
         ok: comienzoStore.lastLoadOk,
