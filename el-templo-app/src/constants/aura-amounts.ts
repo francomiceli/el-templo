@@ -1,7 +1,8 @@
 /**
  * Montos de Aura que la interfaz escribe en un texto antes de que el servidor responda.
  * Espejo de el-templo-api/src/modules/aura/amounts.ts (AURA_AMOUNTS.profilePhoto,
- * AURA_AMOUNTS.giftMember, AURA_AMOUNTS.giftGiver, AURA_AMOUNTS.attendance y AURA_AMOUNTS.training);
+ * AURA_AMOUNTS.giftMember, AURA_AMOUNTS.giftGiver, AURA_AMOUNTS.attendance, AURA_AMOUNTS.training,
+ * AURA_AMOUNTS.caminoStep y AURA_AMOUNTS.caminoCompleto);
  * si cambia allá, cambia acá. Todo otro monto sale de lo que manda el servidor (`auraAwarded`, etc.).
  *
  * Fase 220.1 D-01 y D-02: el regalo de un alumno vale 2 para quien lo recibe (era 1) y quien regala
@@ -18,4 +19,9 @@ export const AURA_AMOUNTS_UI = {
   giftGiver: 1,
   attendance: 5,
   training: 3,
+  // Fase 228, plan 30: lo que paga el camino NUEVO (+1 por ping pong, +5 por los siete). La moneda del cierre
+  // NUNCA los escribe: muestra lo que el servidor acreditó de verdad (`auraAwarded`). Solo los usa la ruta de
+  // desarrollo del reproductor (`/dev/camino/:n`) para dibujar el cierre con su monto nominal.
+  caminoStep: 1,
+  caminoCompleto: 5,
 } as const

@@ -12,6 +12,7 @@
       :still="still"
       :links="metodoLinks"
       :links-title="isMetodo ? METODO_COPY.linksTitle : null"
+      :awarded="coinAwarded"
       @next="advance"
       @skip="onSkip"
       @answer="onAnswer"
@@ -73,7 +74,12 @@ import {
 } from '../player-session'
 import { METODO_BACK_PATH_PREFIX, metodoChapterStep, metodoExitMode } from '../metodo'
 import { openMetodoLink } from '../metodo-nav'
-import { caminoDevAnswerChoice, parseCaminoDevQuery, type CaminoDevStill } from '../screen-view'
+import {
+  caminoDevAnswerChoice,
+  caminoDevAwarded,
+  parseCaminoDevQuery,
+  type CaminoDevStill,
+} from '../screen-view'
 import { hasLocalSplashMark, writeLocalSplashMark } from '../splash-mark'
 import CaminoScreenView from '../components/CaminoScreenView.vue'
 
@@ -83,6 +89,11 @@ const props = defineProps<{ step?: string }>()
 const log = createLogger('Camino')
 const route = useRoute()
 const router = useRouter()
+
+/** Aura que acreditó el servidor al completar este capítulo (la moneda del cierre); null = todavía no se sabe. */
+const liveAwarded = ref<number | null>(null)
+/** Solo la ruta de desarrollo: el monto con el que se dibuja la moneda (`?a=` o el nominal). */
+const devAwarded = ref<number | null>(null)
 
 /** Ruta del alumno (splash o ping pong) o la de desarrollo: se decide una vez, al montar. */
 const live = route.name === 'camino-splash' || route.name === 'camino-ping-pong'
@@ -148,6 +159,10 @@ function mountLive(): { session: CaminoPlayerSession | null; step: number; visib
       replace: replaceHome,
       hasLocalMark: hasLocalSplashMark,
       writeLocalMark: (userId) => writeLocalSplashMark(userId),
+      // Moneda del cierre (plan 30): lo que acreditó el servidor, cuando llega. Sin respuesta, sin moneda.
+      onAwarded: (awarded) => {
+        liveAwarded.value = awarded
+      },
       entryMode,
       splashPending: userStore.profile?.camino?.splashPending === true,
       log,
@@ -183,6 +198,8 @@ const screens = computed(() => (chapter.value ? caminoScreensFor(chapter.value, 
 const state = ref<CaminoPlayerState>(startCaminoPlayer())
 const still = ref<CaminoDevStill | null>(null)
 const screen = computed(() => screens.value[state.value.index] ?? null)
+/** El monto de la moneda: en vivo, lo que acreditó el servidor; en desarrollo, el nominal; en El método no hay moneda. */
+const coinAwarded = computed(() => (live ? liveAwarded.value : devAwarded.value))
 
 /** Links del cierre de un capítulo de El método (228-28). En los demás modos nunca hay. */
 const metodoLinks = computed(() =>
@@ -208,6 +225,7 @@ function load(): void {
   if (target && choice !== null) next = answerCaminoScreen(next, target, choice).state
   state.value = next
   still.value = query.still
+  devAwarded.value = caminoDevAwarded(chapter.value.step, query.awarded)
 }
 
 // Cambiar de capítulo (o de query) por la ruta de desarrollo reinicia el estado.

@@ -188,7 +188,7 @@ $tag-ink: #5a4410;
     color: $pd-cream;
   }
 
-  // Etiqueta del Aura, colgada del borde superior derecho: "+20 ✦" (el ✦ es el símbolo del Aura en toda la app).
+  // Etiqueta del Aura, colgada del borde superior derecho: "+5 ✦" (el ✦ es el símbolo del Aura en toda la app).
   &__tag {
     display: flex;
     flex: none;

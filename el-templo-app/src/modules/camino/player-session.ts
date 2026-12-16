@@ -11,7 +11,7 @@
  *  - F3: capítulo o pantallas inexistentes → Mi Templo + evento `error` (`content_missing`).
  *  - F4: excepción al dibujar o en un manejador → `fail()`: evento `error`, `log.error` y Mi Templo, UNA sola vez.
  *  - F5: `markSplashShown` falla → igual se muestra (la marca local es la segunda defensa).
- *  - F6: `completeStep` / `skipStep` fallan → «Saltear» y el cierre navegan igual, sin esperar la promesa.
+ *  - F6: `completeStepAwarded` / `skipStep` fallan → «Saltear» y el cierre navegan igual, sin esperar la promesa.
  *  - F7: la cola de eventos lanza → se anota y el avance sigue.
  *  - F10: `router.replace` rechaza → se anota, no se propaga.
  *  - F11: con la marca local ya escrita (recarga o reapertura a mitad del splash) → Mi Templo sin splash.
@@ -78,7 +78,8 @@ export function resolveCaminoPlayerMount(i: {
 
 /** Lo que el controlador usa del store de Tu camino (ninguna función lanza; ver `useCaminoStore`). */
 export interface CaminoPlayerStore {
-  completeStep(step: number, body: CaminoCompleteBody): Promise<boolean>
+  /** Completa el capítulo y resuelve con el Aura que acreditó ESE pedido, o null si no se sabe (plan 30). */
+  completeStepAwarded(step: number, body: CaminoCompleteBody): Promise<number | null>
   skipStep(step: number): Promise<boolean>
   markSplashShown(): Promise<void>
 }
@@ -94,6 +95,11 @@ export interface CaminoPlayerSessionDeps {
   replace: (to: typeof CAMINO_HOME_ROUTE) => Promise<unknown>
   hasLocalMark: (userId: number | undefined) => boolean
   writeLocalMark: (userId: number | undefined) => void
+  /**
+   * Avisa cuánto acreditó el servidor al completar el capítulo (la moneda del cierre, plan 30). Solo se llama con
+   * un número válido: sin respuesta, con falla o con tardanza nunca se llama y el cierre queda sin moneda.
+   */
+  onAwarded?: (awarded: number) => void
   /** Modo de entrada del perfil (A18). Solo cuenta en el splash. */
   entryMode: CaminoEntryMode
   /** El servidor todavía ofrece el splash a este alumno (A18). Solo cuenta en el splash. */
@@ -250,7 +256,14 @@ export function createCaminoPlayerSession(deps: CaminoPlayerSessionDeps): Camino
       if (!writes || exited || kind !== 'cierre' || completeCalled) return
       guarded(undefined, () => {
         completeCalled = true
-        if (step !== undefined) callStore(() => deps.store.completeStep(step, body))
+        if (step !== undefined) {
+          // Sin `async`: una excepción síncrona del store sigue siendo F4 (`guarded`), como antes del plan 30.
+          callStore(() =>
+            deps.store.completeStepAwarded(step, body).then((awarded) => {
+              if (awarded !== null && !exited) deps.onAwarded?.(awarded)
+            }),
+          )
+        }
       })
     },
 

@@ -10,7 +10,7 @@
  */
 import type { CaminoGoal, CaminoPainPoint } from 'src/types/camino'
 import { METODO_COPY } from './camino-content'
-import type { CaminoChapter, CaminoScreen } from './camino-content'
+import type { CaminoChapter, CaminoCoin, CaminoScreen } from './camino-content'
 
 /**
  * `splash`: primer login (063). `pingpong`: los ping pongs de las clases siguientes. `metodo`: repaso desde
@@ -68,6 +68,31 @@ export function caminoScreensFor(
   return Object.freeze(
     chapter.screens.filter((s) => !METODO_HIDDEN_KINDS.includes(s.kind)).map(forMetodo),
   )
+}
+
+/** La moneda del cierre tal como se dibuja: `amount` null = el espacio queda reservado pero la moneda no se ve. */
+export interface CaminoCloseCoin extends CaminoCoin {
+  amount: string | null
+}
+
+/**
+ * Cuánto se muestra en la moneda del cierre (decisión de Franco del 16-12, fase 228 plan 30): SOLO lo que el
+ * servidor acreditó de verdad en ESE pedido de completar, nunca un monto del contenido.
+ *
+ *  - `awarded` entero mayor que 0 → «+N» (1 en cada cierre, 6 en el que completa los siete).
+ *  - 0 (ya estaba cobrado), `null`/`undefined` (la respuesta no llegó, falló o tardó) o cualquier valor que no
+ *    sea un entero positivo → la moneda NO se ve. El espacio sigue reservado para que el cierre no salte cuando
+ *    llegue la respuesta y para que el alumno pueda seguir igual (R-01: nada de esto frena el cierre).
+ *  - Pantalla que no es un cierre, o cierre sin moneda (El método: leer no da Aura) → `null`: sin moneda ni espacio.
+ */
+export function caminoCloseCoin(
+  screen: CaminoScreen,
+  awarded: number | null | undefined,
+): CaminoCloseCoin | null {
+  if (screen.kind !== 'cierre' || screen.coin === null) return null
+  const shown =
+    typeof awarded === 'number' && Number.isInteger(awarded) && awarded > 0 ? `+${awarded}` : null
+  return { ...screen.coin, amount: shown }
 }
 
 export function startCaminoPlayer(): CaminoPlayerState {

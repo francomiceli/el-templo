@@ -95,28 +95,38 @@ export const useCaminoStore = defineStore('camino', () => {
   }
 
   /**
-   * Corre una escritura y aplica su respuesta. true solo si salió bien, la respuesta tiene la forma esperada
-   * y el estado sigue siendo de esta cuenta. Cualquier otra cosa: `log.warn`, false y el estado no cambia.
+   * Corre una escritura y aplica su respuesta. Devuelve el estado que dejó solo si salió bien, la respuesta tiene
+   * la forma esperada y el estado sigue siendo de esta cuenta. Cualquier otra cosa: `log.warn`, null y el estado
+   * no cambia.
    */
+  async function runWriteState(
+    label: string,
+    context: Record<string, unknown>,
+    call: () => Promise<CaminoState>,
+  ): Promise<CaminoState | null> {
+    const mine = generation
+    try {
+      const data = await call()
+      if (mine !== generation) return null
+      if (!isCaminoState(data)) {
+        log.warn(`${label}: respuesta con forma inesperada`, context)
+        return null
+      }
+      applyMutation(data)
+      return data
+    } catch (err: unknown) {
+      log.warn(label, { ...context, error: errorMessage(err) })
+      return null
+    }
+  }
+
+  /** `true` solo si la escritura salió bien (ver `runWriteState`). */
   async function runWrite(
     label: string,
     context: Record<string, unknown>,
     call: () => Promise<CaminoState>,
   ): Promise<boolean> {
-    const mine = generation
-    try {
-      const data = await call()
-      if (mine !== generation) return false
-      if (!isCaminoState(data)) {
-        log.warn(`${label}: respuesta con forma inesperada`, context)
-        return false
-      }
-      applyMutation(data)
-      return true
-    } catch (err: unknown) {
-      log.warn(label, { ...context, error: errorMessage(err) })
-      return false
-    }
+    return (await runWriteState(label, context, call)) !== null
   }
 
   /** Completa el capítulo `step`. true si el servidor lo guardó; si no, false (el reproductor sigue igual). */
@@ -124,6 +134,26 @@ export const useCaminoStore = defineStore('camino', () => {
     return runWrite('No se pudo completar un capítulo de Tu camino', { step }, () =>
       postCaminoComplete(step, body),
     )
+  }
+
+  /**
+   * Completa el capítulo `step` y devuelve el Aura que acreditó ESE pedido (0 si ya estaba cobrado, 1, 6...), para
+   * la moneda del cierre (fase 228, plan 30). `null` si el pedido falló, tardó más del tope, la cuenta cambió o la
+   * respuesta no trae un entero válido: el cierre se dibuja sin moneda y el alumno sigue igual. Nunca rechaza. Lee
+   * el monto de ESTA respuesta y no de `state`, que cualquier otra escritura (el aviso del splash) pisa.
+   */
+  async function completeStepAwarded(
+    step: number,
+    body: CaminoCompleteBody = {},
+  ): Promise<number | null> {
+    const data = await runWriteState(
+      'No se pudo completar un capítulo de Tu camino',
+      { step },
+      () => postCaminoComplete(step, body),
+    )
+    if (data === null) return null
+    const awarded: unknown = data.auraAwarded
+    return typeof awarded === 'number' && Number.isInteger(awarded) && awarded >= 0 ? awarded : null
   }
 
   /** Saltea el capítulo `step`. true si el servidor lo guardó; si no, false. */
@@ -160,6 +190,7 @@ export const useCaminoStore = defineStore('camino', () => {
     loading,
     load,
     completeStep,
+    completeStepAwarded,
     skipStep,
     markSplashShown,
     reset,

@@ -75,9 +75,13 @@ export type CaminoFigure =
 
 export type CaminoRomanState = 'done' | 'next' | 'done-now' | 'none'
 
-/** Moneda de Aura del cierre: monto sin el símbolo, símbolo y rótulo. */
+/**
+ * Moneda de Aura del cierre: símbolo y rótulo. El MONTO no está acá: sale de lo que el servidor acreditó de
+ * verdad en ese pedido (`caminoCloseCoin` en `player.ts`). Decisión de Franco del 16-12 (fase 228, plan 30): los
+ * siete cierres llevan moneda y el monto se resuelve en tiempo de ejecución (+1; +6 en el que completa los siete;
+ * sin moneda si no se acreditó nada). Ya no manda el «+5» del sketch 063 ni el «+20» del 069.
+ */
 export interface CaminoCoin {
-  amount: string
   symbol: string
   label: string
 }
@@ -149,8 +153,10 @@ const AURA_GIFT_GIVER = `+${AURA_AMOUNTS_UI.giftGiver} ✦`
 const NEXT_CLASS_BUTTON = 'Reservá tu próxima clase'
 const BACK_TO_APP = 'Volver a la app'
 const CLOSING_KICKER = 'Tu camino empieza acá'
+/** La moneda de los siete cierres: el monto se resuelve en tiempo de ejecución (ver `CaminoCoin`). */
+const CAMINO_COIN: CaminoCoin = { symbol: '✦', label: 'AURA' }
 
-/** Capítulo I · Tu app (sketch 063): apertura, dos láminas, dos preguntas, objetivo y cierre con +5 de Aura. */
+/** Capítulo I · Tu app (sketch 063): apertura, dos láminas, dos preguntas, objetivo y cierre con la moneda de Aura. */
 const CAPITULO_I: CaminoChapter = {
   step: 1,
   roman: 'I',
@@ -305,7 +311,7 @@ const CAPITULO_I: CaminoChapter = {
       hint: null,
       romans: [],
       romanStates: [],
-      coin: { amount: '+5', symbol: '✦', label: 'AURA' },
+      coin: CAMINO_COIN,
     },
   ],
 }
@@ -440,7 +446,7 @@ const CAPITULO_II: CaminoChapter = {
       hint: null,
       romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
       romanStates: ['done', 'done-now', 'none', 'none', 'none', 'none', 'none'],
-      coin: null,
+      coin: CAMINO_COIN,
     },
   ],
 }
@@ -586,7 +592,7 @@ const CAPITULO_III: CaminoChapter = {
       hint: null,
       romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
       romanStates: ['done', 'done', 'done-now', 'none', 'none', 'none', 'none'],
-      coin: null,
+      coin: CAMINO_COIN,
     },
   ],
 }
@@ -744,7 +750,7 @@ const CAPITULO_IV: CaminoChapter = {
       hint: null,
       romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
       romanStates: ['done', 'done', 'done', 'done-now', 'none', 'none', 'none'],
-      coin: null,
+      coin: CAMINO_COIN,
     },
   ],
 }
@@ -910,7 +916,7 @@ const CAPITULO_V: CaminoChapter = {
       hint: null,
       romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
       romanStates: ['done', 'done', 'done', 'done', 'done-now', 'none', 'none'],
-      coin: null,
+      coin: CAMINO_COIN,
     },
   ],
 }
@@ -1054,7 +1060,7 @@ const CAPITULO_VI: CaminoChapter = {
       hint: null,
       romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
       romanStates: ['done', 'done', 'done', 'done', 'done', 'done-now', 'none'],
-      coin: null,
+      coin: CAMINO_COIN,
     },
   ],
 }
@@ -1217,7 +1223,7 @@ const CAPITULO_VII: CaminoChapter = {
       hint: null,
       romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
       romanStates: ['done', 'done', 'done', 'done', 'done', 'done', 'done'],
-      coin: { amount: '+20', symbol: '✦', label: 'AURA' },
+      coin: CAMINO_COIN,
     },
   ],
 }

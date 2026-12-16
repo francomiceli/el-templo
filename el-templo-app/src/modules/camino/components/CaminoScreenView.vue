@@ -48,12 +48,19 @@
               {{ roman }}
             </i>
           </div>
-          <div v-if="closing.coin !== null" class="coin">
-            <div>
+          <!-- La moneda lleva lo que el servidor acreditó de verdad (plan 30). Sin monto (todavía no llegó la
+               respuesta, falló o no se acreditó nada) el lugar queda reservado y la moneda no se ve. -->
+          <div
+            v-if="closeCoin !== null"
+            class="coin"
+            :class="{ 'coin--hidden': closeCoin.amount === null }"
+            :aria-hidden="closeCoin.amount === null ? 'true' : undefined"
+          >
+            <div v-if="closeCoin.amount !== null">
               <div class="num">
-                {{ closing.coin.amount }}<sup>{{ closing.coin.symbol }}</sup>
+                {{ closeCoin.amount }}<sup>{{ closeCoin.symbol }}</sup>
               </div>
-              <div class="lab">{{ closing.coin.label }}</div>
+              <div class="lab">{{ closeCoin.label }}</div>
             </div>
           </div>
           <p v-if="screen.kicker !== null" class="frame-line">{{ screen.kicker }}</p>
@@ -298,6 +305,7 @@ import {
 import { caminoImageUrl } from '../camino-images'
 import {
   caminoCanAdvance,
+  caminoCloseCoin,
   caminoSkipAvailable,
   caminoTapAdvances,
   type CaminoPlayerMode,
@@ -333,8 +341,10 @@ const props = withDefaults(
     links?: readonly { label: string; routeName: string }[]
     /** Título de esos links. */
     linksTitle?: string | null
+    /** Aura que acreditó el servidor al completar este capítulo (la moneda del cierre); null = no se sabe. */
+    awarded?: number | null
   }>(),
-  { links: () => [], linksTitle: null },
+  { links: () => [], linksTitle: null, awarded: null },
 )
 
 const emit = defineEmits<{
@@ -368,6 +378,7 @@ const canAdvance = computed(() => caminoCanAdvance(props.screen, props.state))
 const visual = computed(() => caminoVisualFor(props.chapter.sketch, props.screen.n))
 const kicker = computed(() => caminoKicker(props.screen))
 const isFinal = computed(() => caminoIsFinalClose(props.screen))
+const closeCoin = computed(() => caminoCloseCoin(props.screen, props.awarded))
 const hasSteps = computed(() => (lamina.value?.steps.length ?? 0) > 0)
 
 const flow = computed(() =>
@@ -855,6 +866,18 @@ function onTap(): void {
     0 0 60px rgba(240, 213, 143, 0.4),
     inset 0 -6px 14px rgba(120, 84, 20, 0.35);
   color: #5a3d12;
+  transition: opacity 0.35s ease;
+}
+
+.coin--hidden {
+  // Sin monto: el lugar queda (el cierre no salta cuando llega la respuesta) pero no se ve nada.
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin {
+    transition: none;
+  }
 }
 
 .coin .num {

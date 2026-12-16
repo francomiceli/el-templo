@@ -5,6 +5,7 @@
  * dibujan lo que estas funciones deciden: clases de los romanos, puntos de avance, estado de cada opción
  * y la lectura de la query de la ruta de desarrollo.
  */
+import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import type { CaminoRomanState, CaminoScreen } from './camino-content'
 
 /** Clase CSS del número romano según el estado que trae el contenido (`screen.romanStates`). */
@@ -61,9 +62,17 @@ export function caminoOptionView(
   return { cls: '', icon: '' }
 }
 
-/** El último cierre (VII): romanos y moneda juntos. En El método no hay moneda y no es «final». */
+/**
+ * El último cierre (VII): los siete romanos hechos y moneda. En El método no hay moneda y no es «final».
+ * Desde el plan 30 los siete cierres llevan moneda, así que lo que distingue al último son los romanos todos hechos.
+ */
 export function caminoIsFinalClose(screen: CaminoScreen): boolean {
-  return screen.kind === 'cierre' && screen.romans.length > 0 && screen.coin !== null
+  return (
+    screen.kind === 'cierre' &&
+    screen.coin !== null &&
+    screen.romanStates.length > 0 &&
+    screen.romanStates.every((state) => state === 'done')
+  )
 }
 
 export type CaminoFlowItem = { kind: 'body'; index: number } | { kind: 'figure' }
@@ -105,14 +114,16 @@ export interface CaminoDevQuery {
   index: number
   answer: CaminoDevAnswer
   still: CaminoDevStill | null
+  /** `?a=N`: Aura con la que se dibuja la moneda del cierre (solo desarrollo); null = el nominal. */
+  awarded: number | null
 }
 
 /**
- * Lee `?s=N&r=none|bien|mal&f=fa1|fa2|final` (el `#p=N&r=…&f=…` de los sketches). Cualquier valor raro
+ * Lee `?s=N&r=none|bien|mal&f=fa1|fa2|final&a=N` (el `#p=N&r=…&f=…` de los sketches). Cualquier valor raro
  * (vacío, repetido, fuera de rango, no numérico) vuelve al valor por defecto. Nunca lanza.
  */
 export function parseCaminoDevQuery(
-  query: { s?: unknown; r?: unknown; f?: unknown },
+  query: { s?: unknown; r?: unknown; f?: unknown; a?: unknown },
   total: number,
 ): CaminoDevQuery {
   let index = 0
@@ -123,7 +134,20 @@ export function parseCaminoDevQuery(
   const answer: CaminoDevAnswer = query.r === 'bien' || query.r === 'mal' ? query.r : 'none'
   const still: CaminoDevStill | null =
     query.f === 'fa1' || query.f === 'fa2' || query.f === 'final' ? query.f : null
-  return { index, answer, still }
+  const awarded = typeof query.a === 'string' && /^\d{1,3}$/.test(query.a) ? Number(query.a) : null
+  return { index, answer, still, awarded }
+}
+
+/**
+ * Monto con el que la ruta de desarrollo dibuja la moneda del cierre. `?a=` manda (`a=0` = sin moneda); sin eso,
+ * el nominal del camino nuevo: +1 por ping pong y +6 en el VII (el +1 y el +5 de los siete juntos). Solo
+ * desarrollo y capturas: el reproductor del alumno usa lo que acreditó el servidor.
+ */
+export function caminoDevAwarded(step: number, override: number | null): number {
+  if (override !== null) return override
+  return step === 7
+    ? AURA_AMOUNTS_UI.caminoStep + AURA_AMOUNTS_UI.caminoCompleto
+    : AURA_AMOUNTS_UI.caminoStep
 }
 
 /**
