@@ -21,17 +21,16 @@ import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
 import { AURA_AMOUNTS } from "../aura/amounts";
 import { AuraService, type AuraTx } from "../aura/service";
+import { awardCaminoStepAura } from "./aura";
 import {
   countClassesSinceStart,
   loadFirstStartDates,
   loadTrialBookingRows,
   trialSlotKey,
 } from "../accionables/member-start";
-import { COMIENZO_AURA_REFERENCE } from "../comienzo/types";
 import type { PainPoint } from "../onboarding/types";
 import { ConflictError, NotFoundError } from "../shared/errors";
 import { isModuleEnabled } from "../shared/module-flags";
-import { isDuplicateKeyError } from "../shared/sql-errors";
 import {
   tenantValues,
   tenantWhere,
@@ -58,7 +57,6 @@ import {
 import { loadPrimerMesConfig } from "./settings";
 import {
   CAMINO_AUTH_FALLBACK,
-  CAMINO_FIRST_STEP_AURA_REFERENCE,
   type CaminoAuthInfo,
   type CaminoState,
   type CaminoViewer,
@@ -288,10 +286,7 @@ export async function resolveCaminoAuthInfo(
     let step1: CaminoStepStatus = "disponible";
     if (decision.mode === "nuevo" && user.role === "member") {
       const rows = await loadStepRows(db, ctx, user.id);
-      step1 = stepStatus(
-        resolveCaminoSteps({ classesSinceStart: 0, rows }),
-        1,
-      );
+      step1 = stepStatus(resolveCaminoSteps({ classesSinceStart: 0, rows }), 1);
     }
     return {
       mode: decision.mode,
@@ -351,65 +346,6 @@ async function ensureProfileRow(
     .insert(schema.memberProfiles)
     .values(tenantValues(ctx, { userId }))
     .onDuplicateKeyUpdate({ set: { userId } });
-}
-
-/**
- * El Aura del camino nuevo (§3.5), dentro de la transacción del paso. `first_step`: +5 salvo que el
- * alumno ya tenga CUALQUIER `onboarding_completion` (cuestionario viejo incluido). `complete`: +20 con
- * la misma referencia que El comienzo viejo (una sola vez en la vida). Clave duplicada → 0; otro error → rollback.
- */
-async function awardCaminoAuraInTx(
-  db: DbInstance,
-  tx: AuraTx,
-  ctx: TenantContext,
-  userId: number,
-  kind: "first_step" | "complete",
-  log?: FastifyBaseLogger,
-): Promise<number> {
-  if (kind === "first_step") {
-    const [previous] = await tx
-      .select({ id: schema.auraTransactions.id })
-      .from(schema.auraTransactions)
-      .where(
-        and(
-          tenantWhere(schema.auraTransactions, ctx),
-          eq(schema.auraTransactions.userId, userId),
-          eq(schema.auraTransactions.sourceType, "onboarding_completion"),
-        ),
-      )
-      .limit(1);
-    if (previous) return 0;
-  }
-  const input =
-    kind === "first_step"
-      ? {
-          userId,
-          sourceType: "onboarding_completion" as const,
-          referenceType: CAMINO_FIRST_STEP_AURA_REFERENCE,
-          referenceId: userId,
-          amount: AURA_AMOUNTS.onboarding,
-          description: "Completaste tu primer paso",
-        }
-      : {
-          userId,
-          sourceType: "comienzo" as const,
-          referenceType: COMIENZO_AURA_REFERENCE,
-          referenceId: userId,
-          amount: AURA_AMOUNTS.comienzo,
-          description: "Completaste Tu camino",
-        };
-  try {
-    await new AuraService(db).awardInTransaction(tx, ctx, input);
-    return input.amount;
-  } catch (err: unknown) {
-    const { isDuplicate } = isDuplicateKeyError(err);
-    if (!isDuplicate) throw err;
-    log?.info(
-      { userId, kind },
-      "El Aura del camino ya estaba en el libro: se sigue sin acreditar de nuevo",
-    );
-    return 0;
-  }
 }
 
 /**
@@ -508,28 +444,18 @@ export async function completeCaminoStep(
             ),
           );
       }
-      if (facts.gamification) {
-        if (step === 1) {
-          auraAwarded += await awardCaminoAuraInTx(
-            db,
-            tx,
-            ctx,
-            userId,
-            "first_step",
-            log,
-          );
-        }
-        if (decision.completesAll) {
-          auraAwarded += await awardCaminoAuraInTx(
-            db,
-            tx,
-            ctx,
-            userId,
-            "complete",
-            log,
-          );
-        }
-      }
+      auraAwarded = await awardCaminoStepAura(
+        new AuraService(db),
+        tx,
+        ctx,
+        userId,
+        {
+          step,
+          completesAll: decision.completesAll,
+          gamificationOn: facts.gamification,
+        },
+        log,
+      );
     });
   }
   return { ...(await getCaminoState(db, ctx, viewer, log)), auraAwarded };
