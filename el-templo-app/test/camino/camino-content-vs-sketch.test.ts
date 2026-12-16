@@ -1,7 +1,17 @@
 import { describe, it, expect } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { caminoRichParts } from 'src/modules/camino/camino-content'
+import {
+  CAMINO_BACKGROUNDS,
+  CAMINO_CHAPTERS,
+  CAMINO_FEEDBACK,
+  caminoChapter,
+  caminoRichParts,
+  type CaminoChapter,
+  type CaminoScreen,
+} from 'src/modules/camino/camino-content'
+import { QUIZ_QUESTIONS_V2 } from 'src/modules/onboarding/types'
 import {
   parseHtml,
   parseSketchFeedback,
@@ -422,5 +432,230 @@ describe('parser propio de los sketches', () => {
       expect(() => caminoRichParts('**a** y **b')).toThrow(/Marca sin cerrar/)
       expect(() => caminoRichParts('a [icon:help_outline')).toThrow(/Marca sin cerrar/)
     })
+  })
+})
+
+// ───────────────────── Parte 2: el contenido contra los HTML ─────────────────────
+
+const SKETCHES = [
+  '063-splash-primer-login',
+  '064-ping-pong-2-clase',
+  '065-ping-pong-3-semana',
+  '066-ping-pong-4-ejercicios',
+  '067-ping-pong-5-formatos',
+  '068-ping-pong-6-musculos',
+  '069-ping-pong-7-aura',
+]
+
+/** Secuencia de kind por capítulo: se fija acá a mano, no se deriva del parser. */
+const EXPECTED_KINDS: Record<string, string[]> = {
+  '063-splash-primer-login': [
+    'apertura',
+    'lamina',
+    'lamina',
+    'pregunta',
+    'pregunta',
+    'objetivo',
+    'cierre',
+  ],
+  '064-ping-pong-2-clase': ['bienvenida', 'lamina', 'lamina', 'pregunta', 'pregunta', 'cierre'],
+  '065-ping-pong-3-semana': [
+    'bienvenida',
+    'lamina',
+    'lamina',
+    'pregunta',
+    'pregunta',
+    'dolor',
+    'cierre',
+  ],
+}
+
+const htmlCache = new Map<string, string>()
+const sketchHtml = (sketch: string): string => {
+  let html = htmlCache.get(sketch)
+  if (html === undefined) {
+    html = readFileSync(sketchHtmlPath(sketch), 'utf8')
+    htmlCache.set(sketch, html)
+  }
+  return html
+}
+const sketchAsset = (sketch: string, file: string): string =>
+  join(appRoot, '..', '.planning', 'sketches', sketch, 'assets', file)
+
+/** Las opciones de objetivo y dolor del contenido pasan a etiquetas, como las del HTML. */
+function toParsed(screen: CaminoScreen): ParsedScreen {
+  if (screen.kind === 'objetivo') {
+    return { ...screen, options: screen.options.map((o) => o.label) }
+  }
+  if (screen.kind === 'dolor') {
+    return { ...screen, options: screen.options.map((o) => o.label) }
+  }
+  return screen
+}
+
+/** Todos los textos de un valor, con su ruta (`screens.0.paragraphs.1`). */
+function strings(value: unknown, path: string): { path: string; text: string }[] {
+  if (typeof value === 'string') return [{ path, text: value }]
+  if (Array.isArray(value)) return value.flatMap((v, i) => strings(v, `${path}.${i}`))
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => strings(v, `${path}.${k}`))
+  }
+  return []
+}
+
+function caminoGoalsOfApi(): string[] {
+  const source = readFileSync(
+    join(appRoot, '..', 'el-templo-api', 'src', 'modules', 'camino', 'rules.ts'),
+    'utf8',
+  )
+  const list = /CAMINO_GOALS\s*=\s*\[([^\]]*)\]/.exec(source)
+  if (!list)
+    throw new Error('no se encontró CAMINO_GOALS en el-templo-api/src/modules/camino/rules.ts')
+  return [...(list[1] ?? '').matchAll(/"([a-z_]+)"|'([a-z_]+)'/g)].map((m) => m[1] ?? m[2] ?? '')
+}
+
+describe('contenido de Tu camino contra los HTML aprobados', () => {
+  it('los siete index.html de los sketches existen', () => {
+    for (const sketch of SKETCHES) expect(existsSync(sketchHtmlPath(sketch)), sketch).toBe(true)
+  })
+
+  it('los capítulos son 1, 2 y 3, con su número romano y su título', () => {
+    expect(CAMINO_CHAPTERS.map((c) => c.step)).toEqual([1, 2, 3])
+    expect(CAMINO_CHAPTERS.map((c) => c.roman)).toEqual(['I', 'II', 'III'])
+    expect(CAMINO_CHAPTERS.map((c) => c.title)).toEqual([
+      'Tu app',
+      'Cómo es una clase',
+      'Tu semana',
+    ])
+    expect(CAMINO_CHAPTERS.map((c) => c.sketch)).toEqual(SKETCHES.slice(0, 3))
+    expect(CAMINO_CHAPTERS.flatMap((c) => c.screens)).toHaveLength(20)
+  })
+
+  it('caminoChapter busca por número y devuelve null si no hay', () => {
+    expect(caminoChapter(2)?.roman).toBe('II')
+    expect(caminoChapter(0)).toBeNull()
+    expect(caminoChapter(4)).toBeNull()
+    expect(caminoChapter(1.5)).toBeNull()
+    expect(caminoChapter(Number.NaN)).toBeNull()
+  })
+
+  it('los fondos son los de public/, iguales byte a byte a los del sketch', () => {
+    const pantalla = join(appRoot, 'public', CAMINO_BACKGROUNDS.pantalla)
+    const apertura = join(appRoot, 'public', CAMINO_BACKGROUNDS.apertura)
+    const sketch063 = '063-splash-primer-login'
+    expect(
+      readFileSync(pantalla).equals(readFileSync(sketchAsset(sketch063, 'bar-train2.webp'))),
+    ).toBe(true)
+    expect(
+      readFileSync(apertura).equals(readFileSync(sketchAsset(sketch063, 'bars-open.webp'))),
+    ).toBe(true)
+    for (const c of CAMINO_CHAPTERS) {
+      expect(sketchHtml(c.sketch)).toContain('url(assets/bar-train2.webp)')
+    }
+    expect(sketchHtml(sketch063)).toContain('url(assets/bars-open.webp)')
+  })
+
+  describe.each(CAMINO_CHAPTERS.map((c): [string, CaminoChapter] => [c.sketch, c]))(
+    '%s',
+    (sketch, chapter) => {
+      const parsed = (): ParsedScreen[] => parseSketchScreens(sketchHtml(sketch))
+
+      it('tiene tantas pantallas como el HTML y como su TOTAL', () => {
+        const total = parseSketchTotal(sketchHtml(sketch))
+        expect(parsed()).toHaveLength(total)
+        expect(chapter.screens).toHaveLength(total)
+        expect(chapter.screens.map((s) => s.n)).toEqual(parsed().map((s) => s.n))
+      })
+
+      it('la secuencia de pantallas es la aprobada', () => {
+        expect(chapter.screens.map((s) => s.kind)).toEqual(EXPECTED_KINDS[sketch])
+        expect(parsed().map((s) => s.kind)).toEqual(EXPECTED_KINDS[sketch])
+      })
+
+      for (const screen of chapter.screens) {
+        it(`${sketch} pantalla ${screen.n}`, () => {
+          const fromHtml = parsed().find((p) => p.n === screen.n)
+          expect(fromHtml, `el HTML no tiene la pantalla ${screen.n}`).toBeDefined()
+          expect(toParsed(screen)).toStrictEqual(fromHtml)
+        })
+      }
+
+      it('«¡Correcto!» y «Casi.» son los del <script> del HTML', () => {
+        expect(parseSketchFeedback(sketchHtml(sketch))).toStrictEqual(CAMINO_FEEDBACK)
+      })
+
+      it('los kickers de las láminas son los del capítulo', () => {
+        const laminas = chapter.screens.filter((s) => s.kind === 'lamina')
+        expect(laminas.length).toBeGreaterThan(0)
+        for (const s of laminas) {
+          expect(s.kicker, `pantalla ${s.n}`).toBe(
+            chapter.step === 1 ? 'Tu app' : `Tu camino · ${chapter.roman}`,
+          )
+        }
+        if (chapter.step > 1) {
+          const welcome = chapter.screens[0]
+          expect(welcome?.kind).toBe('bienvenida')
+          expect(welcome?.title).toBe(chapter.title)
+        } else {
+          expect(chapter.title).toBe('Tu app')
+        }
+      })
+
+      it('cada imagen está en src/assets/camino y es la del sketch, byte a byte', () => {
+        const images = chapter.screens.flatMap((s) =>
+          s.kind === 'lamina' ? s.steps.flatMap((st) => (st.image ? [st.image] : [])) : [],
+        )
+        for (const image of images) {
+          const ours = join(appRoot, 'src', 'assets', 'camino', image.src)
+          expect(existsSync(ours), image.src).toBe(true)
+          expect(
+            readFileSync(ours).equals(readFileSync(sketchAsset(sketch, image.src))),
+            image.src,
+          ).toBe(true)
+        }
+      })
+
+      it('ningún texto lleva HTML, enlaces ni la palabra de la que Franco huye', () => {
+        for (const { path, text } of strings(chapter, 'chapter')) {
+          expect(text, path).not.toMatch(/[<>]/)
+          expect(text.toLowerCase(), path).not.toContain('http')
+          expect(text.toLowerCase(), path).not.toContain('ran' + 'king')
+        }
+      })
+
+      it('las marcas ** y [icon: solo están en párrafos y pasos, y se pueden separar', () => {
+        for (const { path, text } of strings(chapter, 'chapter')) {
+          const withMarks = /\.paragraphs\.\d+$/.test(path) || /\.steps\.\d+\.text$/.test(path)
+          if (!withMarks) {
+            expect(text, path).not.toContain('**')
+            expect(text, path).not.toContain('[icon:')
+          } else {
+            expect(() => caminoRichParts(text), path).not.toThrow()
+          }
+        }
+      })
+    },
+  )
+
+  it('el objetivo tiene las claves de la API, en orden', () => {
+    const goal = CAMINO_CHAPTERS[0]?.screens.find((s) => s.kind === 'objetivo')
+    if (goal?.kind !== 'objetivo') throw new Error('el capítulo I no tiene pantalla de objetivo')
+    expect(goal.options.map((o) => o.key)).toEqual([
+      'calistenia',
+      'fuerza',
+      'resistencia',
+      'bajar_peso',
+    ])
+    expect(goal.options.map((o) => o.key)).toEqual(caminoGoalsOfApi())
+  })
+
+  it('el dolor tiene las claves y las etiquetas del cuestionario viejo, en orden', () => {
+    const pain = CAMINO_CHAPTERS[2]?.screens.find((s) => s.kind === 'dolor')
+    if (pain?.kind !== 'dolor') throw new Error('el capítulo III no tiene pantalla de dolor')
+    const quiz = QUIZ_QUESTIONS_V2.find((q) => q.key === 'painPoint')
+    expect(quiz).toBeDefined()
+    expect(pain.options).toEqual(
+      (quiz?.options ?? []).map((o) => ({ key: o.value, label: o.label })),
+    )
   })
 })
