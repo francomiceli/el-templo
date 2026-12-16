@@ -1934,3 +1934,24 @@ Sumada el 2026-12-09 en el discuss de la 223, a pedido de Franco. "Mi semana en 
 A resolver en el discuss: en qué momento salta la pantalla para que cada alumno la vea al menos una vez por semana, y la idea de Franco ("tal vez") de que el resumen compartido lo vean otros alumnos dentro de Ágora.
 
 **Plans:** sin planificar
+
+### Phase 228: Primer mes — splash del primer login y Tu camino en ping pongs
+
+Sumada el 2026-12-15, fuera del milestone, standalone api+app+admin. Sale del diagnóstico del primer mes (`.docs/primer-mes-2026-12-14/`) y de los sketches 063 a 069, aprobados por Franco el 15-12. Reemplaza, para el alumno nuevo, el cuestionario obligatorio del primer login y las láminas de El comienzo (fase 222.1).
+
+**Goal**: El alumno nuevo entra a la app sin ningún paso obligatorio: ve un splash que puede saltear y, clase a clase, siete ping pongs que completan Tu camino, sin que nada de eso pueda dejarlo afuera de Mi Templo
+**Depends on**: 222.1
+**Requirements**: REQ-01 a REQ-22, en `228-CONTEXT.md` (tabla decisión → requisito → test)
+**Success Criteria**:
+
+1. Con esto encendido, quien abre la app por primera vez ve el splash (sketch 063) y lo puede saltear en cualquier pantalla; ante cualquier error entra a Mi Templo y el ping pong I queda en la tarjeta
+2. La app vieja (1.9.10 a 1.10.2) sigue funcionando exactamente como hoy contra la API nueva: el contrato fijado en `test/entrada/contrato-app-vieja.test.ts` pasa sin cambios
+3. Los tests de cada puerta de entrada fijados antes de la fase (`228-PUERTAS.md`) pasan antes y después, y cada puerta se recorre de punta a punta en la app real
+4. Cada clase habilita el ping pong siguiente, salta solo una vez al abrir la app, nunca dos el mismo día y cede ante calificar la clase; los salteados quedan en la tarjeta
+5. El contenido de la app sale de un solo archivo y un test lo compara contra los 7 HTML aprobados; las capturas coinciden con las aprobadas
+6. Se enciende por gimnasio con una clave en `tenant_settings` y se apaga sin build; los alumnos actuales no ven cambios salvo El método nuevo
+7. Queda registro por pantalla (mostrado, salteado, respondido, error), una consulta diaria que lista a quien entró y no llegó a Mi Templo, y Sentry filtrable por alumno nuevo
+8. El método del Oráculo muestra los 7 capítulos sin preguntas, las rutas y los formatos usados en clase
+9. El CI corre los tests de la app
+
+**Plans:** sin planificar
