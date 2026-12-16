@@ -13,7 +13,16 @@
 //   ./node_modules/.bin/vitest run test/entrada/camino-capacidad.test.ts --hookTimeout=480000
 process.env.DRY_RUN = "true";
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+  beforeEach,
+  vi,
+} from "vitest";
 import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import {
@@ -27,6 +36,7 @@ import {
   getAuthToken,
 } from "../helpers";
 import * as schema from "../../src/db/schema";
+import * as caminoService from "../../src/modules/camino/service";
 import { resolveCaminoAuthInfo } from "../../src/modules/camino/service";
 import {
   tenantValues,
@@ -100,6 +110,10 @@ describe("Capacidad camino=2 por las tres puertas (REQ-05, REQ-07, REQ-08)", () 
   beforeEach(async () => {
     await cleanAllTestData(app);
     await encender();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   // ─── helpers ──────────────────────────────────────────────────────────────
@@ -266,7 +280,7 @@ describe("Capacidad camino=2 por las tres puertas (REQ-05, REQ-07, REQ-08)", () 
         on: true,
       });
       const perfil = await perfilDe(a.id);
-      expect(perfil?.camino2EnteredAt).not.toBeNull();
+      expect(perfil?.camino2EnteredAt).toBeInstanceOf(Date);
       expect(body.onboardingCompleted).toBe(false);
       expect(perfil?.onboardingCompletedAt ?? null).toBeNull();
     });
@@ -542,5 +556,69 @@ describe("Capacidad camino=2 por las tres puertas (REQ-05, REQ-07, REQ-08)", () 
         "Enlace inválido o vencido",
       );
     });
+  });
+
+  // ─── Si la lectura del camino falla o tarda, la puerta responde igual ─────
+
+  describe("falla o demora de la lectura del camino", () => {
+    function romperLectura() {
+      return vi
+        .spyOn(caminoService, "resolveCaminoAuthInfo")
+        .mockRejectedValue(new Error("se cayó la lectura del camino"));
+    }
+
+    it("(23) /auth/me con camino=2: 200 sin la clave camino, con el resto del perfil", async () => {
+      const a = await alumno();
+      const espia = romperLectura();
+      const body = await pedirPerfil(a.token, "?camino=2");
+      expect(espia).toHaveBeenCalled();
+      expect("camino" in body).toBe(false);
+      expect(body.id).toBe(a.id);
+      expect(body.onboardingCompleted).toBe(false);
+    });
+
+    it("(24) login con camino 2: 200, sesión completa y user sin clave camino", async () => {
+      const a = await alumno();
+      const espia = romperLectura();
+      const res = await login({
+        email: a.email,
+        password: PASSWORD,
+        camino: "2",
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      const body = res.json() as SesionBody & { accessToken: string };
+      expect(espia).toHaveBeenCalled();
+      expect(typeof body.accessToken).toBe("string");
+      expect("camino" in body.user).toBe(false);
+    });
+
+    it("(25) canje con camino 2: 200, sesión completa y user sin clave camino", async () => {
+      const { id: userId, email } = await createEligibleFreemium(app);
+      const campaignId = await createTestCampaign(app, ownerId);
+      const sendId = await createTestSend(app, campaignId, userId, email);
+      const token = signCampaignToken({
+        userId,
+        campaignId,
+        sendId,
+        purpose: "login",
+      });
+      const espia = romperLectura();
+      const res = await canjear({ token, camino: "2" });
+      expect(res.statusCode, res.body).toBe(200);
+      const body = res.json() as SesionBody;
+      expect(espia).toHaveBeenCalled();
+      expect("camino" in body.user).toBe(false);
+      expect(body.destination).toBe("reservas-prueba");
+    });
+
+    it("(26) /auth/me con camino=2 y la lectura colgada: responde 200 sin camino tras el tope", async () => {
+      const a = await alumno();
+      vi.spyOn(caminoService, "resolveCaminoAuthInfo").mockImplementation(
+        () => new Promise(() => undefined),
+      );
+      const res = await me(a.token, "?camino=2");
+      expect(res.statusCode, res.body).toBe(200);
+      expect("camino" in (res.json() as PerfilBody)).toBe(false);
+    }, 20000);
   });
 });
