@@ -38,7 +38,6 @@ describe("Aviso de Mi semana: clases reservadas del día (loadBookedClassEnds)",
   let sedeTz: string;
   let eveningScheduleId: number;
   let morningScheduleId: number;
-  const createdActivityIds: number[] = [];
   let memberSeq = 0;
 
   beforeAll(async () => {
@@ -60,7 +59,11 @@ describe("Aviso de Mi semana: clases reservadas del día (loadBookedClassEnds)",
     expect(branch, "el gimnasio 1 no tiene sedes activas").toBeDefined();
     branchId = branch.id;
     sedeTz = branch.timezone ?? DEFAULT_TENANT_TIMEZONE;
+  });
 
+  // `cleanAllTestData` borra horarios y actividades: se crean de nuevo en cada caso, después.
+  beforeEach(async () => {
+    await cleanAllTestData(app);
     const evening = await insertActivityWithSchedule(app, {
       branchId,
       name: `Clase espera aviso 19 ${Date.now().toString(36)}`,
@@ -77,35 +80,10 @@ describe("Aviso de Mi semana: clases reservadas del día (loadBookedClassEnds)",
     });
     eveningScheduleId = evening.scheduleId;
     morningScheduleId = morning.scheduleId;
-    createdActivityIds.push(evening.activityId, morning.activityId);
-  });
-
-  beforeEach(async () => {
-    await cleanAllTestData(app);
   });
 
   afterAll(async () => {
     await cleanAllTestData(app);
-    for (const scheduleId of [eveningScheduleId, morningScheduleId]) {
-      await app.db
-        .delete(schema.schedules)
-        .where(
-          and(
-            tenantWhere(schema.schedules, TEMPLO_CTX),
-            eq(schema.schedules.id, scheduleId),
-          ),
-        );
-    }
-    for (const activityId of createdActivityIds) {
-      await app.db
-        .delete(schema.activities)
-        .where(
-          and(
-            tenantWhere(schema.activities, TEMPLO_CTX),
-            eq(schema.activities.id, activityId),
-          ),
-        );
-    }
     await app.close();
   });
 
