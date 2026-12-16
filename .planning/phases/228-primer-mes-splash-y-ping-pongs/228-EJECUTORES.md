@@ -40,6 +40,8 @@ Máximo 12 líneas: estado (`COMPLETO` / `COMPLETO CON DESVÍOS` / `BLOQUEADO`),
 
 - Antes de la cadena: los tests de caracterización se escribieron con un `tsconfig` temporal porque los `tsconfig` de las dos apps solo incluyen `src/`.
 - La base de tests local funciona a la primera; si el aprovisionamiento falla, reintentar UNA vez.
+- 228-01: la suite de la app pasa entera (6.094). Typecheck de la app: `bash .planning/phases/228-primer-mes-splash-y-ping-pongs/typecheck-app.sh` (9 errores previos en la base; el criterio es «0 nuevos»).
+- 228-02: de los navegadores solo anda el motor B (Chrome de Windows sin ventana), y el guion de recorridos con ese motor quedó SIN DEPURAR (no devuelve el resultado). Ver `228-NAVEGADOR.md`. Los planes con recorridos o capturas (14, 18, 20, 28): intentá como mucho 2 corridas; si no sale, dejá los scripts, anotá «no corrido: falta navegador» y seguí. Nunca instales un navegador. Nunca esperes con bucles de `pgrep` ni dejes `chrome.exe` o servidores colgados.
 
 ## Bitácora de la cadena (la lleva el orquestador)
 
@@ -50,3 +52,4 @@ Verificación del orquestador después de cada plan: `git status --short` limpio
 | Plan | Estado | Commit final | Notas |
 |---|---|---|---|
 | 228-01 | hecho | 32c27d38c | suite de la app 6094/6094; base de typecheck con 9 errores previos; CI corre los tests de la app |
+| 228-02 | hecho | 07a40e205 | scripts de recorridos escritos; solo anda Chrome de Windows sin ventana y el guion quedó sin depurar: recorridos NO corridos (falta Chrome en WSL, pendiente OK de Franco) |
