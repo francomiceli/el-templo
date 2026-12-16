@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   COMMUNITY_CONSENT_CURRENT_VERSION,
+  COMMUNITY_CONSENT_EQUIVALENT_VERSIONS,
   COMMUNITY_CONSENT_TEXTS,
   consentTextHash,
   isKnownConsentVersion,
@@ -31,7 +32,8 @@ describe("texto del consentimiento v1", () => {
   it("reconoce solo las versiones registradas", () => {
     expect(isKnownConsentVersion("v1")).toBe(true);
     expect(isKnownConsentVersion("")).toBe(false);
-    expect(isKnownConsentVersion("v2")).toBe(false);
+    expect(isKnownConsentVersion("v2")).toBe(true);
+    expect(isKnownConsentVersion("v3")).toBe(false);
     expect(isKnownConsentVersion("constructor")).toBe(false);
     expect(isKnownConsentVersion("toString")).toBe(false);
   });
@@ -52,8 +54,33 @@ describe("texto del consentimiento v1", () => {
     expect(text).toContain("Al aceptar confirmás que sos mayor de 18.");
   });
 
-  it("la versión vigente es v1 y está registrada", () => {
-    expect(COMMUNITY_CONSENT_CURRENT_VERSION).toBe("v1");
+  it("la versión vigente es v2 y está registrada", () => {
+    expect(COMMUNITY_CONSENT_CURRENT_VERSION).toBe("v2");
     expect(isKnownConsentVersion(COMMUNITY_CONSENT_CURRENT_VERSION)).toBe(true);
+  });
+});
+
+// Misma huella que fija `el-templo-app/src/utils/__tests__/community-consent-copy.test.ts`.
+const KNOWN_HASH_V2 =
+  "7b91138dfe7dd9b6957aeb5b86ece187b325f028e955cdcd46fc787d12eeea8b";
+
+describe("texto del consentimiento v2 (2026-12-16: cambia solo el título)", () => {
+  it("la huella de v2 es la conocida", () => {
+    expect(consentTextHash("v2")).toBe(KNOWN_HASH_V2);
+  });
+
+  it("solo cambia la primera línea respecto de v1", () => {
+    const v1 = COMMUNITY_CONSENT_TEXTS.v1.split("\n");
+    const v2 = COMMUNITY_CONSENT_TEXTS.v2.split("\n");
+    expect(v2).toHaveLength(5);
+    expect(v2[0]).toBe("La comunidad de El Templo");
+    expect(v2.slice(1)).toEqual(v1.slice(1));
+  });
+
+  it("la respuesta dada a v1 sigue valiendo: nadie vuelve a responder por el título", () => {
+    expect(COMMUNITY_CONSENT_EQUIVALENT_VERSIONS).toEqual(["v1"]);
+    for (const version of COMMUNITY_CONSENT_EQUIVALENT_VERSIONS) {
+      expect(isKnownConsentVersion(version)).toBe(true);
+    }
   });
 });

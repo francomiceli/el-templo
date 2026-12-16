@@ -23,6 +23,7 @@ const base: ConsentGateInput = {
   role: 'member',
   required: true,
   handledThisOpening: false,
+  opening: 2,
 }
 
 describe('consentGate', () => {
@@ -49,6 +50,13 @@ describe('consentGate', () => {
     expect(consentGate(base)).toBe('pending')
     expect(consentGate({ ...base, required: false })).toBe('clear')
     expect(consentGate({ ...base, required: undefined })).toBe('clear')
+  })
+
+  it('en la primera entrada no se pregunta; desde la segunda sí (2026-12-16)', () => {
+    expect(consentGate({ ...base, opening: 0 })).toBe('clear')
+    expect(consentGate({ ...base, opening: 1 })).toBe('clear')
+    expect(consentGate({ ...base, opening: 2 })).toBe('pending')
+    expect(consentGate({ ...base, opening: 9 })).toBe('pending')
   })
 
   it('ya manejado en esta apertura es handled, aunque required sea false', () => {

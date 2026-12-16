@@ -5,6 +5,7 @@ import { useUserStore } from 'src/stores/useUserStore'
 import { useCommunityApi } from 'src/composables/useCommunityApi'
 import { COMMUNITY_CONSENT_TEXT_VERSION } from 'src/constants/community-consent-copy'
 import { getAppVersion } from 'src/utils/app-version'
+import { CONSENT_FIRST_OPENING, countConsentOpening } from 'src/utils/consent-openings'
 import {
   canSkipConsent,
   consentFailureOf,
@@ -32,6 +33,8 @@ export const useCommunityConsentStore = defineStore('communityConsent', () => {
   const userStore = useUserStore()
 
   const checked = ref(false)
+  // Entrada número N del alumno en este teléfono. Hasta contarla vale la que ya pregunta.
+  const opening = ref(CONSENT_FIRST_OPENING)
   const handledThisOpening = ref(false)
   const failedAttempts = ref(0)
   const saving = ref(false)
@@ -49,6 +52,7 @@ export const useCommunityConsentStore = defineStore('communityConsent', () => {
       role: userStore.profile?.role ?? null,
       required: userStore.profile?.communityConsent?.required,
       handledThisOpening: handledThisOpening.value,
+      opening: opening.value,
     }),
   )
 
@@ -61,7 +65,10 @@ export const useCommunityConsentStore = defineStore('communityConsent', () => {
     if (profile === null || profile.communityConsent === undefined) {
       await userStore.refreshProfile()
     }
-    if (startedIn === generation) checked.value = true
+    if (startedIn !== generation) return
+    // Una vez por apertura con sesión: es lo que retrasa el pop-up a la segunda entrada.
+    opening.value = countConsentOpening(userStore.profile?.id)
+    checked.value = true
   }
 
   /** Confirma que el perfil es fresco y trae `communityConsent`. Una sola vez por apertura. */
@@ -112,6 +119,7 @@ export const useCommunityConsentStore = defineStore('communityConsent', () => {
     generation += 1
     checking = null
     checked.value = false
+    opening.value = CONSENT_FIRST_OPENING
     handledThisOpening.value = false
     failedAttempts.value = 0
     saving.value = false

@@ -36,6 +36,7 @@ import {
 } from "../shared/tenant";
 import {
   COMMUNITY_CONSENT_CURRENT_VERSION,
+  COMMUNITY_CONSENT_EQUIVALENT_VERSIONS,
   consentTextHash,
   isKnownConsentVersion,
 } from "./community-consent-text";
@@ -198,6 +199,7 @@ export async function getViewerCommunityState(
         todayLocal,
         answeredVersion: row.consentVersion ?? null,
         currentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+        equivalentVersions: COMMUNITY_CONSENT_EQUIVALENT_VERSIONS,
       }),
     },
     noticeSeen: row.noticeSeenAt !== null,

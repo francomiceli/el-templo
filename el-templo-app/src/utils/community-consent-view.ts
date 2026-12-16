@@ -11,6 +11,7 @@ import {
   COMMUNITY_CONSENT_ERROR_OFFLINE,
   COMMUNITY_CONSENT_ERROR_SERVER,
 } from 'src/constants/community-consent-copy'
+import { CONSENT_FIRST_OPENING } from 'src/utils/consent-openings'
 import type { ConsentAnswer } from 'src/types/community'
 
 /**
@@ -44,6 +45,8 @@ export interface ConsentGateInput {
   role: string | null
   required: boolean | undefined
   handledThisOpening: boolean
+  /** Cuántas veces entró el alumno a la app en este teléfono (ver `consent-openings.ts`). */
+  opening: number
 }
 
 export function consentGate(input: ConsentGateInput): ConsentGate {
@@ -53,7 +56,9 @@ export function consentGate(input: ConsentGateInput): ConsentGate {
   if (!input.profilePresent || input.profileStale) return 'clear'
   if (input.role !== 'member') return 'clear'
   if (input.handledThisOpening) return 'handled'
-  return input.required === true ? 'pending' : 'clear'
+  if (input.required !== true) return 'clear'
+  // 2026-12-16 (Franco): en las primeras entradas no se pregunta, y los demás avisos no esperan.
+  return input.opening >= CONSENT_FIRST_OPENING ? 'pending' : 'clear'
 }
 
 export function shouldOpenConsent(

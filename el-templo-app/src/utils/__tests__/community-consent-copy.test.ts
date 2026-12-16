@@ -17,18 +17,19 @@ import {
  */
 const KNOWN_HASH_BY_VERSION: Record<string, string> = {
   v1: '38f42a440e65c1ba025254595ca8f7899eb4e3bdeefc0fa77279377534de1e27',
+  v2: '7b91138dfe7dd9b6957aeb5b86ece187b325f028e955cdcd46fc787d12eeea8b',
 }
 
 describe('texto del pop-up de consentimiento (D-04)', () => {
-  it('la versión actual es v1 y su huella sha256 coincide con la del servidor', () => {
-    expect(COMMUNITY_CONSENT_TEXT_VERSION).toBe('v1')
+  it('la versión actual es v2 y su huella sha256 coincide con la del servidor', () => {
+    expect(COMMUNITY_CONSENT_TEXT_VERSION).toBe('v2')
     const hash = createHash('sha256')
       .update(consentPlainText().normalize('NFC'), 'utf8')
       .digest('hex')
     expect(hash).toBe(KNOWN_HASH_BY_VERSION[COMMUNITY_CONSENT_TEXT_VERSION])
   })
 
-  it('el texto plano tiene 5 líneas y 338 caracteres', () => {
+  it('el texto plano tiene 5 líneas y 335 caracteres', () => {
     const text = consentPlainText()
     expect(text.split('\n')).toEqual([
       COMMUNITY_CONSENT_TITLE,
@@ -37,7 +38,7 @@ describe('texto del pop-up de consentimiento (D-04)', () => {
       'Acepto',
       'No acepto',
     ])
-    expect(text.normalize('NFC')).toHaveLength(338)
+    expect(text.normalize('NFC')).toHaveLength(335)
     expect(text.endsWith('\n')).toBe(false)
   })
 

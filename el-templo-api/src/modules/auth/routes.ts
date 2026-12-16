@@ -33,7 +33,10 @@ import {
   consentFacts,
   getConsentCutoff,
 } from "../scheduling/community-consent";
-import { COMMUNITY_CONSENT_CURRENT_VERSION } from "../scheduling/community-consent-text";
+import {
+  COMMUNITY_CONSENT_CURRENT_VERSION,
+  COMMUNITY_CONSENT_EQUIVALENT_VERSIONS,
+} from "../scheduling/community-consent-text";
 import {
   consentRequired,
   resolveCommunityVisibility,
@@ -1335,6 +1338,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
             todayLocal,
             answeredVersion: profileRows[0]?.communityConsentVersion ?? null,
             currentVersion: COMMUNITY_CONSENT_CURRENT_VERSION,
+            equivalentVersions: COMMUNITY_CONSENT_EQUIVALENT_VERSIONS,
           }),
           answer: profileRows[0]?.communityConsent ?? null,
         },

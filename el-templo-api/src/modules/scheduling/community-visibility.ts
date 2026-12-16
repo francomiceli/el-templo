@@ -239,12 +239,18 @@ export function consentRequired(input: {
   todayLocal: string;
   answeredVersion: string | null;
   currentVersion: string;
+  /**
+   * Versiones anteriores cuya respuesta sigue valiendo (un cambio que no toca
+   * el fondo, como el titulo): quien las respondio no vuelve a responder.
+   */
+  equivalentVersions?: readonly string[];
 }): boolean {
-  return (
-    input.isMember &&
-    !isMinor(input.dateOfBirth, input.todayLocal) &&
-    input.answeredVersion !== input.currentVersion
-  );
+  if (!input.isMember || isMinor(input.dateOfBirth, input.todayLocal)) {
+    return false;
+  }
+  if (input.answeredVersion === null) return true;
+  if (input.answeredVersion === input.currentVersion) return false;
+  return !(input.equivalentVersions ?? []).includes(input.answeredVersion);
 }
 
 /**

@@ -10,6 +10,8 @@
  * - D-26: "Al aceptar confirmás que sos mayor de 18."
  * - D-28 (reemplaza D-06, D-09 y D-18): título, párrafos, botones y confirmación.
  * - D-30: salida sin conexión "Responder la próxima vez".
+ * - 2026-12-16 (Franco): v2 cambia SOLO el título (era "Nueva Comunidad de El Templo"). El servidor da
+ *   por buena la respuesta dada a v1, así que no se vuelve a preguntar a nadie por este cambio.
  *
  * [BORRADOR]: los errores, la salida y la etiqueta de la política son propuestas del UI-SPEC que
  * Franco todavía no confirmó.
@@ -19,10 +21,10 @@
 export type ConsentSpan = { text: string; strong?: boolean }
 
 /** Versión del texto que el alumno vio. El servidor la valida y guarda su huella sha256. */
-export const COMMUNITY_CONSENT_TEXT_VERSION = 'v1'
+export const COMMUNITY_CONSENT_TEXT_VERSION = 'v2'
 
 export const COMMUNITY_CONSENT_KICKER = 'Ágora'
-export const COMMUNITY_CONSENT_TITLE = 'Nueva Comunidad de El Templo'
+export const COMMUNITY_CONSENT_TITLE = 'La comunidad de El Templo'
 
 export const COMMUNITY_CONSENT_PARAGRAPH_1: readonly ConsentSpan[] = [
   { text: 'Al participar de la comunidad, los demás alumnos ven tu ' },
@@ -58,7 +60,7 @@ export const COMMUNITY_CONSENT_SKIP = 'Responder la próxima vez'
 
 /**
  * Texto plano de la versión actual: es lo que el servidor guarda con su huella. Líneas unidas con
- * "\n", sin salto final. Tiene que ser idéntico al `v1` de
+ * "\n", sin salto final. Tiene que ser idéntico al `v2` de
  * `el-templo-api/src/modules/scheduling/community-consent-text.ts`.
  */
 export function consentPlainText(): string {

@@ -822,6 +822,14 @@ describe("consentRequired (D-12, D-15, D-20)", () => {
     ).toBe(true);
   });
 
+  it("una versión anterior equivalente sigue valiendo: no se vuelve a preguntar (2026-12-16)", () => {
+    const v2 = { ...base, currentVersion: "v2", equivalentVersions: ["v1"] };
+    expect(consentRequired({ ...v2, answeredVersion: "v1" })).toBe(false);
+    expect(consentRequired({ ...v2, answeredVersion: "v2" })).toBe(false);
+    expect(consentRequired({ ...v2, answeredVersion: null })).toBe(true);
+    expect(consentRequired({ ...v2, answeredVersion: "v0" })).toBe(true);
+  });
+
   it("el staff no responde", () => {
     expect(consentRequired({ ...base, isMember: false })).toBe(false);
   });

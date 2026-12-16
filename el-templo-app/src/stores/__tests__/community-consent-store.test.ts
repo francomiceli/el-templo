@@ -117,7 +117,7 @@ describe('useCommunityConsentStore (D-01, D-20, D-30, DP-25)', () => {
     expect(result).toBe('ok')
     expect(api.post).toHaveBeenCalledWith('/members/scheduling/attendees/consent', {
       answer: 'acepto',
-      textVersion: 'v1',
+      textVersion: 'v2',
       appVersion: '1.10.0',
     })
     const profile = useUserStore().profile
