@@ -71,15 +71,20 @@ describe('ruta de desarrollo camino-dev', () => {
 })
 
 describe('los .vue del reproductor', () => {
-  it('hay tres componentes de pantalla, uno de texto con marcas, la tarjeta de Mi Templo (228-19) y la página', () => {
+  it('hay tres componentes de pantalla, uno de texto con marcas, la tarjeta de Mi Templo (228-19), la lista de El método (228-28) y la página', () => {
     expect(COMPONENTS.map((c) => c.name).sort()).toEqual([
       'components/CaminoApertura.vue',
       'components/CaminoBackdrop.vue',
       'components/CaminoCard.vue',
       'components/CaminoRich.vue',
       'components/CaminoScreenView.vue',
+      'components/MetodoLista.vue',
     ])
-    expect(PAGES.map((p) => p.name)).toEqual(['pages/CaminoPlayerPage.vue'])
+    expect(PAGES.map((p) => p.name).sort()).toEqual([
+      'pages/CaminoPlayerPage.vue',
+      'pages/MetodoFormatosPage.vue',
+      'pages/MetodoRutasPage.vue',
+    ])
   })
 
   it('ninguno escribe un texto del alumno', () => {

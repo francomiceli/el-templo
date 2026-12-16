@@ -1275,6 +1275,7 @@ export const METODO_COPY = {
   listaError: 'No pudimos cargar la lista.',
   listaReintentar: 'Reintentar',
   listaVacia: 'Todavía no hay nada para mostrar acá.',
+  listaCargando: 'Cargando la lista',
   linksTitle: 'Para ir a verlo',
 } as const
 

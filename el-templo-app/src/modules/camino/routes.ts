@@ -43,9 +43,23 @@ export const caminoRoutes: RouteRecordRaw[] = [
  * El método (228-27): `metodo-capitulo` lee un capítulo sin preguntas ni «Saltear» y sin escribir nada. Cuelga
  * del layout de la app (encabezado y barra de abajo), así que NO va con las de arriba: se registra aparte, bajo
  * el prefijo de la Guía para que la pestaña Oráculo quede marcada (`nav-tabs.ts`). Un capítulo fuera de 1 a 7
- * lo resuelve la página: vuelve a la portada de El método.
+ * lo resuelve la página: vuelve a la portada de El método. 228-28 suma las listas de rutas y de formatos.
  */
 export const metodoRoutes: RouteRecordRaw[] = [
+  // Las dos listas (228-28): van antes del capítulo para que se lea claro que son rutas propias (`:step(\\d)` no las
+  // captura: solo acepta un dígito).
+  {
+    path: 'training/guia/metodo/rutas',
+    name: 'metodo-rutas',
+    component: () => import('./pages/MetodoRutasPage.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: 'training/guia/metodo/formatos',
+    name: 'metodo-formatos',
+    component: () => import('./pages/MetodoFormatosPage.vue'),
+    meta: { requiresAuth: true },
+  },
   {
     path: 'training/guia/metodo/:step(\\d)',
     name: 'metodo-capitulo',

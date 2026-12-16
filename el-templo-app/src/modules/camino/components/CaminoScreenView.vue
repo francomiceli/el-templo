@@ -79,6 +79,19 @@
           >
             {{ screen.secondary }}
           </button>
+          <!-- Solo en El método (228-28): a dónde ir a ver lo que enseñó el capítulo. -->
+          <div v-if="links.length > 0" class="close-links">
+            <p v-if="linksTitle !== null" class="close-links-t">{{ linksTitle }}</p>
+            <button
+              v-for="link in links"
+              :key="link.routeName + link.label"
+              type="button"
+              class="ghost"
+              @click.stop="emit('link', link.routeName)"
+            >
+              {{ link.label }}
+            </button>
+          </div>
         </div>
       </template>
 
@@ -305,17 +318,24 @@ import CaminoRich from './CaminoRich.vue'
 
 type Kind<K extends CaminoScreen['kind']> = Extract<CaminoScreen, { kind: K }>
 
-const props = defineProps<{
-  chapter: CaminoChapter
-  screen: CaminoScreen
-  /** Posición 0-based de la pantalla dentro de las que muestra el modo. */
-  index: number
-  total: number
-  state: CaminoPlayerState
-  mode: CaminoPlayerMode
-  /** Solo la apertura: cuadros quietos para las capturas de desarrollo. */
-  still: 'fa1' | 'fa2' | 'final' | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    chapter: CaminoChapter
+    screen: CaminoScreen
+    /** Posición 0-based de la pantalla dentro de las que muestra el modo. */
+    index: number
+    total: number
+    state: CaminoPlayerState
+    mode: CaminoPlayerMode
+    /** Solo la apertura: cuadros quietos para las capturas de desarrollo. */
+    still: 'fa1' | 'fa2' | 'final' | null
+    /** Links del cierre (solo El método, 228-28): botones debajo del botón principal. */
+    links?: readonly { label: string; routeName: string }[]
+    /** Título de esos links. */
+    linksTitle?: string | null
+  }>(),
+  { links: () => [], linksTitle: null },
+)
 
 const emit = defineEmits<{
   next: []
@@ -323,6 +343,7 @@ const emit = defineEmits<{
   answer: [choice: string]
   primary: []
   secondary: []
+  link: [routeName: string]
 }>()
 
 const aperture = computed<Kind<'apertura'> | null>(() =>
@@ -890,6 +911,25 @@ function onTap(): void {
 
 .close-cta .btn {
   margin: 0;
+}
+
+// Links del cierre de El método (228-28): un título chico y un botón fantasma por pantalla, debajo del principal.
+.close-links {
+  margin-top: 6px;
+}
+
+.close-links-t {
+  margin: 8px 0 0;
+  text-align: center;
+  font:
+    italic 500 16px/1.3 'Cormorant Garamond',
+    serif;
+  color: var(--bronze);
+}
+
+.close-links .ghost {
+  margin-top: 0;
+  padding: 9px 12px;
 }
 
 .ghost {

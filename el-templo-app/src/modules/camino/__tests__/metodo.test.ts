@@ -90,16 +90,23 @@ describe('ruta metodo-capitulo (hija del layout, bajo la Guía)', () => {
   const here = dirname(fileURLToPath(import.meta.url))
   const INDEX = readFileSync(join(here, '..', 'index.ts'), 'utf8')
 
-  it('es una sola ruta, con el prefijo de la Guía y el capítulo de un dígito, y pide sesión', () => {
-    expect(metodoRoutes).toHaveLength(1)
-    const [route] = metodoRoutes
+  it('el capítulo es una sola ruta, con el prefijo de la Guía y el capítulo de un dígito, y pide sesión', () => {
+    // 228-28 suma las dos listas (rutas y formatos) en el mismo grupo: el capítulo sigue siendo uno.
+    expect(metodoRoutes.map((r) => r.name)).toEqual([
+      'metodo-rutas',
+      'metodo-formatos',
+      'metodo-capitulo',
+    ])
+    const route = metodoRoutes.find((r) => r.name === 'metodo-capitulo')
     expect(route?.name).toBe('metodo-capitulo')
     expect(route?.path).toBe('training/guia/metodo/:step(\\d)')
     expect(route?.meta).toEqual({ requiresAuth: true })
   })
 
   it('el path relativo cuelga de la Guía (la pestaña Oráculo se marca por prefijo)', () => {
-    expect(`/${metodoRoutes[0]?.path ?? ''}`.startsWith('/training/guia/')).toBe(true)
+    for (const route of metodoRoutes) {
+      expect(`/${route.path}`.startsWith('/training/guia/'), String(route.name)).toBe(true)
+    }
   })
 
   it('se registra como hija del layout, igual que las rutas de training', () => {

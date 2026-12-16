@@ -10,11 +10,14 @@
       :state="state"
       :mode="mode"
       :still="still"
+      :links="metodoLinks"
+      :links-title="isMetodo ? METODO_COPY.linksTitle : null"
       @next="advance"
       @skip="onSkip"
       @answer="onAnswer"
       @primary="advance"
       @secondary="finish"
+      @link="onLink"
     />
     <!-- El método: el encabezado de la app no tiene «atrás», así que la salida va acá, siempre a la vista. -->
     <button
@@ -45,11 +48,12 @@
 import { computed, onBeforeUnmount, onErrorCaptured, ref, watch } from 'vue'
 import { QPage } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
+import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
 import { useAuthStore } from 'src/stores/useAuthStore'
 import { useCaminoStore } from 'src/stores/useCaminoStore'
 import { useUserStore } from 'src/stores/useUserStore'
 import { createLogger } from 'src/utils/logger'
-import { METODO_COPY, caminoChapter } from '../camino-content'
+import { METODO_COPY, caminoChapter, metodoLinksFor } from '../camino-content'
 import { flushCaminoEvents, trackCaminoEvent } from '../camino-events'
 import { CAMINO_FALLBACK_PATH, resolveCaminoEntryMode, type CaminoEntryMode } from '../entry'
 import {
@@ -68,6 +72,7 @@ import {
   type CaminoPlayerSession,
 } from '../player-session'
 import { METODO_BACK_PATH_PREFIX, metodoChapterStep, metodoExitMode } from '../metodo'
+import { openMetodoLink } from '../metodo-nav'
 import { caminoDevAnswerChoice, parseCaminoDevQuery, type CaminoDevStill } from '../screen-view'
 import { hasLocalSplashMark, writeLocalSplashMark } from '../splash-mark'
 import CaminoScreenView from '../components/CaminoScreenView.vue'
@@ -178,6 +183,13 @@ const screens = computed(() => (chapter.value ? caminoScreensFor(chapter.value, 
 const state = ref<CaminoPlayerState>(startCaminoPlayer())
 const still = ref<CaminoDevStill | null>(null)
 const screen = computed(() => screens.value[state.value.index] ?? null)
+
+/** Links del cierre de un capítulo de El método (228-28). En los demás modos nunca hay. */
+const metodoLinks = computed(() =>
+  isMetodo && screen.value?.kind === 'cierre' && chapter.value !== null
+    ? metodoLinksFor(chapter.value.step, ANATOMIA_ALUMNOS_ENABLED)
+    : [],
+)
 
 /** Arma el estado inicial de la ruta de desarrollo: capítulo y, si vienen, `?s=`, `?r=` y `?f=` (capturas). */
 function load(): void {
@@ -300,6 +312,11 @@ function finish(): void {
     }
     void router.replace({ name: 'camino-dev', params: { step: (chapterStep.value % 7) + 1 } })
   })
+}
+
+/** Un link del cierre de El método (228-28): solo ahí, por nombre de ruta; nunca escribe nada. */
+function onLink(routeName: string): void {
+  if (isMetodo) openMetodoLink(router, routeName, log)
 }
 
 function onSkip(): void {

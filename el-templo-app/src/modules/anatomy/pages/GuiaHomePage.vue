@@ -68,6 +68,23 @@
                 <span class="guia-home__row-ttl">{{ ch.title }}</span>
               </button>
             </li>
+            <!-- Las dos listas de El método (228-28): sin número romano, debajo de los capítulos. -->
+            <li class="guia-home__li">
+              <button type="button" class="guia-home__row" @click="abrirRutas">
+                <span class="guia-home__row-ttl">
+                  {{ METODO_COPY.rutasEntry }}
+                  <span class="guia-home__row-txt">{{ METODO_COPY.rutasEntryTxt }}</span>
+                </span>
+              </button>
+            </li>
+            <li class="guia-home__li">
+              <button type="button" class="guia-home__row" @click="abrirFormatos">
+                <span class="guia-home__row-ttl">
+                  {{ METODO_COPY.formatosEntry }}
+                  <span class="guia-home__row-txt">{{ METODO_COPY.formatosEntryTxt }}</span>
+                </span>
+              </button>
+            </li>
           </ul>
         </div>
       </section>
@@ -230,6 +247,15 @@ function abrirSeccion(section: ComienzoSection): void {
 // Fase 228 (P-14): cada capítulo de El método nuevo abre `metodo-capitulo`, que solo lee: no completa ni saltea nada.
 function abrirCapitulo(step: CaminoStepNumber): void {
   void router.push({ name: 'metodo-capitulo', params: { step: String(step) } })
+}
+
+// Fase 228 (F-03): las listas de rutas y de formatos de El método nuevo.
+function abrirRutas(): void {
+  void router.push({ name: 'metodo-rutas' })
+}
+
+function abrirFormatos(): void {
+  void router.push({ name: 'metodo-formatos' })
 }
 </script>
 
@@ -444,6 +470,15 @@ p.guia-home__txt {
 .guia-home__row-ttl {
   flex: 1;
   min-width: 0;
+}
+
+// La línea chica de las entradas «Las rutas» y «Los formatos» (228-28).
+.guia-home__row-txt {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: $pd-cream-3;
 }
 
 .guia-home__fig {
