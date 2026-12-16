@@ -1,7 +1,7 @@
 'use strict'
 // Detección del motor de navegador y lanzador para los recorridos de la fase 228.
 // playwright-core vive fuera del repo (PLAYWRIGHT_CORE). No instala nada, nunca.
-const { spawn, execFileSync } = require('node:child_process')
+const { spawn, execFile, execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const net = require('node:net')
 const path = require('node:path')
@@ -122,6 +122,32 @@ function correrChromeSinVentana(url, { dumpDom = true, screenshot = null, tamano
   }
 }
 
+/**
+ * Chrome de Windows sin ventana, ASÍNCRONO (execFile). Con execFileSync el servidor de la API simulada,
+ * que vive en el mismo proceso, se congela (la causa del «sin resultado» de 228-02, lección de 228-14).
+ * --timeout fuerza la captura si la página no suelta la carga. Devuelve '' o el primer renglón del error.
+ */
+function correrChromeAsync(url, { screenshot, tamano = '500,900', topeMs = 60000 } = {}) {
+  const w = (p) => execFileSync('wslpath', ['-w', p]).toString().trim()
+  const args = [
+    '--headless=new',
+    '--hide-scrollbars',
+    `--window-size=${tamano}`,
+    '--force-device-scale-factor=1',
+    `--timeout=${topeMs}`,
+    `--user-data-dir=${perfilWin()}`,
+    '--no-first-run',
+  ]
+  if (screenshot) args.push(`--screenshot=${w(screenshot)}`)
+  args.push(url)
+  return new Promise((resolve) => {
+    execFile(WIN_CHROME, args, { timeout: topeMs + 30000 }, (err) => {
+      cerrarHuerfanos()
+      resolve(err ? msg(err) : '')
+    })
+  })
+}
+
 async function probarB() {
   if (!fs.existsSync(WIN_CHROME)) throw new Error('no existe ' + WIN_CHROME)
   const html = correrChromeSinVentana('data:text/html,<p id=x>hola-228</p>', { topeMs: 30000 })
@@ -166,7 +192,7 @@ async function abrirNavegador(motor) {
   return null
 }
 
-module.exports = { detectarMotor, abrirNavegador, cerrarHuerfanos, correrChromeSinVentana, perfilWin, PERFIL, VIEWPORT, WIN_CHROME, PW }
+module.exports = { detectarMotor, abrirNavegador, cerrarHuerfanos, correrChromeSinVentana, correrChromeAsync, perfilWin, PERFIL, VIEWPORT, WIN_CHROME, PW }
 
 if (require.main === module) {
   detectarMotor().then((r) => {

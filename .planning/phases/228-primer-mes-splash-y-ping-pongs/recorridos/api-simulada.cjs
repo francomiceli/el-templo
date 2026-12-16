@@ -8,7 +8,7 @@ const ID = 900001 // id de mentira, no existe en ninguna base
 /** Escenario por defecto; cada puerta pisa lo que necesita. */
 function escenario(extra = {}) {
   return {
-    rol: 'freemium',
+    rol: 'member', // el rol de la app es siempre 'member' (freemium/prueba son estado de membresía, no rol)
     onboardingCompleted: false, // true | false | 'ausente'
     invitacionPendiente: false,
     me: 'ok', // ok | 401 | 403 | 500 | 429 | sin-respuesta | lento
@@ -111,6 +111,8 @@ async function instalarEnPagina(page, e) {
 /** Adaptador motor B: servidor HTTP propio en 127.0.0.1 con CORS. */
 function crearServidorApi({ puerto = 9229, obtenerEscenario }) {
   const retenidas = []
+  // Motor B: la página auxiliar devuelve su resultado con un POST a /api/__resultado (sin --dump-dom).
+  const estado = { resultado: null, registros: [] }
   const srv = http.createServer((req, res) => {
     const origen = req.headers.origin || '*'
     res.setHeader('Access-Control-Allow-Origin', origen)
@@ -131,6 +133,15 @@ function crearServidorApi({ puerto = 9229, obtenerEscenario }) {
     let datos = ''
     req.on('data', (c) => (datos += c))
     req.on('end', async () => {
+      if (req.url.startsWith('/api/__resultado')) {
+        try {
+          estado.resultado = JSON.parse(datos)
+        } catch {
+          estado.resultado = null
+        }
+        res.statusCode = 200
+        return res.end('ok')
+      }
       let body = null
       try {
         body = datos ? JSON.parse(datos) : null
@@ -138,6 +149,7 @@ function crearServidorApi({ puerto = 9229, obtenerEscenario }) {
         body = null
       }
       const r = responder(obtenerEscenario(), { method: req.method, path: req.url, body })
+      estado.registros.push(`${req.method} ${req.url.split('?')[0]} -> ${r.sinRespuesta ? 'sin-respuesta' : r.status}`)
       if (r.sinRespuesta) return req.socket.destroy()
       if (r.demoraMs) await new Promise((x) => setTimeout(x, r.demoraMs))
       res.statusCode = r.status
@@ -145,7 +157,18 @@ function crearServidorApi({ puerto = 9229, obtenerEscenario }) {
       res.end(JSON.stringify(r.json))
     })
   })
-  return new Promise((resolve) => srv.listen(puerto, '127.0.0.1', () => resolve({ close: () => new Promise((r) => srv.close(() => r())) })))
+  // 0.0.0.0: el Chrome de Windows tiene que llegar desde su lado del puente de WSL.
+  return new Promise((resolve) =>
+    srv.listen(puerto, '0.0.0.0', () =>
+      resolve({
+        estado,
+        liberar: () => {
+          while (retenidas.length) retenidas.pop().end('')
+        },
+        close: () => new Promise((r) => srv.close(() => r())),
+      }),
+    ),
+  )
 }
 
 module.exports = { escenario, responder, instalarEnPagina, crearServidorApi }
