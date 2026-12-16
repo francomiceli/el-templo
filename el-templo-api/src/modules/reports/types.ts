@@ -131,7 +131,8 @@ export interface InactiveReportRow {
   onePerWeek: boolean;
   /**
    * Día de su primer mes (0 = su primera membresía arrancó hoy), o null si no
-   * es nuevo. Los nuevos aparecen desde los 7 días sin venir y van primero.
+   * es nuevo. Los nuevos aparecen desde los 7 días sin venir, sin mirar la
+   * ventana pedida (el admin los muestra en una lista aparte, arriba).
    */
   firstMonthDay: number | null;
   /** Mensajes mandados en ESTE episodio (0-4). */

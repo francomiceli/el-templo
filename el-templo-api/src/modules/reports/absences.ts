@@ -20,10 +20,12 @@
  * se le fue la mitad del mes. "Primer mes" = su PRIMERA membresía real (fila
  * de cobertura del motor de bajas: sin pruebas, pase especial, Clase única ni
  * cargas anuladas) empezó hace `NEW_MEMBER_PERIOD_DAYS` días o menos. Quien
- * vuelve después de haber tenido una membresía no es nuevo. Si la pantalla
- * pide un mínimo menor que 7, los nuevos también lo usan; uno mayor no los
- * saca (el aviso temprano vale siempre). El tope es el mismo para todos. Van
- * primero en la lista y entran en la pelotita.
+ * vuelve después de haber tenido una membresía no es nuevo. El mínimo y el
+ * tope que pide la pantalla NO aplican a los nuevos (el admin los muestra en
+ * una lista aparte, arriba, con su propia regla fija); como su ausencia
+ * arranca dentro del primer mes, nunca pasan de ~30 días. La respuesta trae
+ * las dos listas juntas (`firstMonthDay` distingue), nuevos primero, y los
+ * dos entran en la pelotita.
  *
  * Desde cuándo falta (`absentSince`): el día de su última asistencia en
  * cualquier sede del gimnasio (QR, manual o Wellhub: todas son visitas
@@ -159,19 +161,16 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
   const userCondition =
     opts.userId !== undefined ? sql`AND s.user_id = ${opts.userId}` : sql``;
   // 1 clase por semana = TODAS sus membresías vigentes son de 1 por semana
-  // (un plan sin tope semanal cuenta como "más de 1"): el doble de días en
-  // las dos puntas. Un nuevo arranca en el menor entre 7 y el mínimo pedido.
-  const newMinDays =
-    opts.window !== undefined
-      ? Math.min(NEW_MEMBER_ABSENCE_DAYS, opts.window.minDays)
-      : 0;
+  // (un plan sin tope semanal cuenta como "más de 1"): el doble de días. Los
+  // nuevos usan su regla fija (desde 7) y no la ventana pedida.
+  const perWeek = sql`(CASE WHEN e.onePerWeek = 1 THEN 2 ELSE 1 END)`;
   const windowCondition =
     opts.window !== undefined
-      ? sql`WHERE e.daysAbsent >= (CASE WHEN e.firstMonthDay IS NOT NULL
-              THEN ${newMinDays} ELSE ${opts.window.minDays} END)
-            * (CASE WHEN e.onePerWeek = 1 THEN 2 ELSE 1 END)
-          AND e.daysAbsent <= ${opts.window.maxDays}
-            * (CASE WHEN e.onePerWeek = 1 THEN 2 ELSE 1 END)`
+      ? sql`WHERE (e.firstMonthDay IS NOT NULL
+            AND e.daysAbsent >= ${NEW_MEMBER_ABSENCE_DAYS} * ${perWeek})
+          OR (e.firstMonthDay IS NULL
+            AND e.daysAbsent >= ${opts.window.minDays} * ${perWeek}
+            AND e.daysAbsent <= ${opts.window.maxDays} * ${perWeek})`
       : sql``;
 
   return sql`

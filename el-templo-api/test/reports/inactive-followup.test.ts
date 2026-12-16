@@ -536,7 +536,7 @@ describe("alumnos nuevos — aviso temprano desde los 7 días", () => {
     expect(rows.map((r) => r.userId)).toEqual([nuevo, viejo]);
   });
 
-  it("un mínimo mayor en la pantalla no saca a los nuevos; uno menor también les aplica", async () => {
+  it("el mínimo y el tope de la pantalla no cambian a los nuevos (tienen su lista fija)", async () => {
     const nuevo10 = await presencialMember({ startedDaysAgo: 15 });
     await attendedDaysAgo(nuevo10, 10);
     const nuevo4 = await presencialMember({ startedDaysAgo: 15 });
@@ -544,11 +544,17 @@ describe("alumnos nuevos — aviso temprano desde los 7 días", () => {
     const viejo = await presencialMember();
     await attendedDaysAgo(viejo, 20);
 
+    // Mínimo más alto: el nuevo de 10 días sigue estando.
     const higher = await getList(owner, "?daysThreshold=18");
     expect(higher.rows.map((r) => r.userId)).toEqual([nuevo10, viejo]);
 
+    // Mínimo más bajo: el nuevo de 4 días sigue sin estar.
     const lower = await getList(owner, "?daysThreshold=2");
-    expect(lower.rows.map((r) => r.userId)).toEqual([nuevo10, nuevo4, viejo]);
+    expect(lower.rows.map((r) => r.userId)).toEqual([nuevo10, viejo]);
+
+    // Tope por debajo de sus días: el nuevo de 10 sigue, el viejo de 20 sale.
+    const capped = await getList(owner, "?daysThreshold=2&maxDays=8");
+    expect(capped.rows.map((r) => r.userId)).toEqual([nuevo10]);
   });
 
   it("el Excel marca el día del primer mes del nuevo", async () => {
