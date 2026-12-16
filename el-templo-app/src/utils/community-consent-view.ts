@@ -29,6 +29,9 @@ export const CONSENT_WAIT_ROUTES: readonly string[] = [
   'free-block-player',
   'stretch-player',
   'desafio-barra-timer',
+  // Fase 228: el splash y los ping pongs de Tu camino son pantalla completa y se ven una vez: el pop-up espera.
+  'camino-splash',
+  'camino-ping-pong',
 ]
 
 export interface ConsentGateInput {

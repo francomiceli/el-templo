@@ -37,22 +37,23 @@ describe('ruta de desarrollo camino-dev', () => {
     const last = ROUTES.lastIndexOf("'camino-dev'")
     expect(first).toBeGreaterThan(dev)
     expect(last).toBe(first)
-    // El arreglo de rutas es exactamente el spread condicionado: nada fuera del bloque DEV.
+    // La ruta de desarrollo es el spread condicionado; las del alumno (228-17) van después, fuera del bloque DEV.
     const body = ROUTES.slice(ROUTES.indexOf('export const caminoRoutes'))
-    expect(body).toMatch(
-      /\[\s*\.\.\.\(import\.meta\.env\.DEV\s*\?\s*\[[\s\S]*\]\s*:\s*\[\]\),?\s*\]/,
-    )
+    expect(body).toMatch(/\[\s*\.\.\.\(import\.meta\.env\.DEV\s*\?\s*\[[\s\S]*?\]\s*:\s*\[\]\),/)
+    expect(body.slice(0, body.indexOf(': []),'))).not.toContain('camino-splash')
   })
 
-  it('el path acota el capítulo a un dígito y no pide sesión ni layout', () => {
+  it('el path acota el capítulo a un dígito y la ruta de desarrollo no pide sesión ni layout', () => {
     expect(ROUTES).toContain("path: '/dev/camino/:step(\\\\d)'")
-    expect(ROUTES).not.toContain('requiresAuth')
+    // Solo las rutas del alumno (228-17) piden sesión: la de desarrollo, no.
+    const dev = ROUTES.slice(0, ROUTES.indexOf(': []),'))
+    expect(dev).not.toContain('requiresAuth')
     expect(ROUTES).not.toMatch(/name:\s*'layout'/)
   })
 
-  it('todavía no están las rutas del splash ni de los ping pongs (228-17)', () => {
-    expect(ROUTES).not.toContain('camino-splash')
-    expect(ROUTES).not.toContain('camino-ping-pong')
+  it('las rutas del splash y de los ping pongs viven en este archivo (228-17)', () => {
+    expect(ROUTES).toContain("name: 'camino-splash'")
+    expect(ROUTES).toContain("name: 'camino-ping-pong'")
   })
 
   it('el módulo se registra en el boot justo después del onboarding', () => {

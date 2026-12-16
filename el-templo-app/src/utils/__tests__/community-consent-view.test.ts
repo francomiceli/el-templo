@@ -72,10 +72,21 @@ describe('shouldOpenConsent', () => {
       'free-block-player',
       'stretch-player',
       'desafio-barra-timer',
+      'camino-splash',
+      'camino-ping-pong',
     ])
     for (const name of CONSENT_WAIT_ROUTES) {
       expect(shouldOpenConsent('pending', name)).toBe(false)
     }
+  })
+
+  it('espera en el splash y en el ping pong (228)', () => {
+    for (const name of ['camino-splash', 'camino-ping-pong']) {
+      expect(CONSENT_WAIT_ROUTES).toContain(name)
+      expect(shouldOpenConsent('pending', name)).toBe(false)
+    }
+    // Y apenas el alumno sale a Mi Templo, el pop-up pendiente se abre.
+    expect(shouldOpenConsent('pending', 'mi-templo')).toBe(true)
   })
 
   it('con cualquier gate distinto de pending no abre', () => {

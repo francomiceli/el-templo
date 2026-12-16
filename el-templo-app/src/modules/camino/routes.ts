@@ -9,7 +9,9 @@ import type { RouteRecordRaw } from 'vue-router'
  * como las demos de las fases 223 y 226. Parámetros opcionales de la URL para las capturas:
  * `?s=N&r=none|bien|mal&f=fa1|fa2|final` (los `#p=N&r=…&f=…` de los sketches).
  *
- * Las rutas del splash y de los ping pongs NO están acá todavía (228-17).
+ * `camino-splash` (`/bienvenida`) y `camino-ping-pong` (`/tu-camino/:step`) son las del alumno (228-17): piden
+ * sesión, son de nivel raíz sin layout y comparten la misma página. Si su chunk no carga, `Router.onError`
+ * (router/index.ts) lleva al alumno a Mi Templo; la página sale a Mi Templo ante cualquier otra falla.
  */
 export const caminoRoutes: RouteRecordRaw[] = [
   ...(import.meta.env.DEV
@@ -22,6 +24,19 @@ export const caminoRoutes: RouteRecordRaw[] = [
         },
       ]
     : []),
+  {
+    path: '/bienvenida',
+    name: 'camino-splash',
+    component: () => import('./pages/CaminoPlayerPage.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/tu-camino/:step(\\d)',
+    name: 'camino-ping-pong',
+    component: () => import('./pages/CaminoPlayerPage.vue'),
+    props: true,
+    meta: { requiresAuth: true },
+  },
 ]
 
 export default caminoRoutes
