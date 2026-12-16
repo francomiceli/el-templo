@@ -1,5 +1,14 @@
 # Phase 228 — Outline de planes (contratos compartidos + tabla de planes)
 
+> **Corregido por `228-REVISION-PLANES.md` (15-12).** Donde este outline y los planes difieren, mandan los planes. Queda falso:
+> (1) typecheck de la app: no hay `vue-tsc` local; se usa `typecheck-app.sh` con «0 errores nuevos contra
+> `228-TYPECHECK-BASE-app.txt`» (base de 228-01); el admin no tiene typecheck. (2) §1 0393 y §7: la migración NO toca
+> `routes.display_name`; el catálogo devuelve `displayName` tal cual (puede ser nulo) y El método usa para HT, NC y QC los
+> nombres de `el-templo-app/src/constants/route-labels.ts`. (3) §4 contenido: el tipo real es el que dejan 228-10/11
+> (`steps[].image`, `figure`, `romanStates`, `coin`); 228-13 dibuja desde ahí y suma `CAMINO_SKIP_LABEL`. (4) §8 navegador:
+> si ninguno anda, no se pide instalar nada y la cadena sigue; 228-02 deja `228-NAVEGADOR.md`. (5) §4 reproductor: en modo
+> `metodo` el cierre va sin moneda ni línea de próxima clase; `METODO_COPY` lo crea 228-12.
+
 **Para quién:** los planificadores que escriben cada `228-NN-PLAN.md` por separado. Todo nombre de esta Parte 1 es
 FINAL: si un plan y este outline difieren, manda el outline. Verificado contra `feat/primer-mes` el 2026-12-15
 (última migración `0391`, también en `origin/master` y `origin/staging`; `ENTRADAS_BASELINE = 663`; tablas 150 / 5 / 155).

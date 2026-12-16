@@ -1954,4 +1954,4 @@ Sumada el 2026-12-15, fuera del milestone, standalone api+app+admin. Sale del di
 8. El método del Oráculo muestra los 7 capítulos sin preguntas, las rutas y los formatos usados en clase
 9. El CI corre los tests de la app
 
-**Plans:** sin planificar
+**Plans:** 29 planes en cadena (228-01 a 228-29), un ejecutor por vez. E0 red de seguridad (01-02) → E1 API (03-09) → E2 contenido (10-11) → E3 reproductor (12-14) → E4 entrada (15-18) → E5 tarjeta y salto solo (19-20) → E6 registro y consulta diaria (21-22) → E7 admin (23-24) → E8 El método (25-28) → cierre (29). Restricción transversal: los 5 archivos de caracterización de `228-PUERTAS.md` pasan después de cada plan.

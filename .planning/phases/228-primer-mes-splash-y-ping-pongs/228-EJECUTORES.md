@@ -1,0 +1,42 @@
+# Phase 228 — Reglas para ejecutores y bitácora de la cadena
+
+Lo lee cada `gsd-executor` (modelo sonnet) ANTES de su plan. El orquestador lo actualiza después de cada plan con las lecciones nuevas.
+
+## Cómo corre la cadena (orquestador)
+
+- Encargo de Franco (15-12): ejecutar la fase entera de forma autónoma, sin preguntas bloqueantes y SIN PUSH.
+- Un plan por vez, en orden de ID (228-01 … 228-29). Los ejecutores comparten el worktree: nunca dos a la vez.
+- Después de cada plan el orquestador verifica: worktree limpio (`git status --short`), commits solo de ese plan, que exista `228-NN-SUMMARY.md`, y lee del SUMMARY el resultado real de los tests. Si un plan deja algo roto, se arregla antes de lanzar el siguiente.
+- Precondición del 228-25: `228-DATOS-PROD.md` ya está en la carpeta.
+
+## Dónde
+
+Worktree `/home/franco/projects/et-primer-mes`, rama `feat/primer-mes`. Nunca `/home/franco/projects/el-templo` ni otro worktree. Cada comando empieza con `cd /home/franco/projects/et-primer-mes &&` (el shell vuelve solo a otra carpeta entre comandos).
+
+## Reglas duras
+
+1. **No romper la entrada.** Antes de terminar, corré los archivos de caracterización que tu plan pueda afectar y tienen que pasar: API `test/entrada/puertas-de-entrada.test.ts` y `test/entrada/contrato-app-vieja.test.ts`; app `test/puertas-de-entrada.test.ts`, `test/puertas-de-entrada-arranque.test.ts`, `test/puertas-de-entrada-deep-link.test.ts`. A esos archivos solo se les agregan casos. Si tu plan te obliga a cambiar una afirmación existente: frená, no la cambies, y reportalo en el SUMMARY.
+2. **Tests en primer plano**, con timeout amplio (hasta 600000 ms). PROHIBIDO `run_in_background`, PROHIBIDO esperar con bucles de `pgrep` o `sleep`. Nunca dos vitest a la vez.
+   - API: `cd el-templo-api && ./node_modules/.bin/vitest run <archivo>`, de a un archivo (unos 45 s cada uno). Nunca la suite entera.
+   - App: `cd el-templo-app && ./node_modules/.bin/vitest run [archivo]`. La suite entera se puede (es rápida, sin base de datos). Estado base del 15-12: 6.089 de 6.091 (las 2 fallas son `test/level-display.test.ts`; las arregla el plan 228-01).
+3. **Sin dependencias nuevas.** Prohibido `pnpm add`, `npm install`, `npx` (baja paquetes). Solo binarios que ya existen en `node_modules/.bin/`. Si falta una herramienta, no la instales: reportalo.
+4. **Chequeo de tipos.** API: `cd el-templo-api && ./node_modules/.bin/tsc --noEmit -p .`. App: `bash /home/franco/projects/et-primer-mes/.planning/phases/228-primer-mes-splash-y-ping-pongs/typecheck-app.sh` (envuelve `/home/franco/projects/el-templo/el-templo-web/node_modules/.bin/vue-tsc --noEmit -p tsconfig.json`, porque la app no tiene `vue-tsc` propio). Criterio único: **0 errores nuevos contra `228-TYPECHECK-BASE-app.txt`** (la base la genera 228-01 una sola vez con `--base`; nadie más la rehace; hay errores previos ajenos, así que nunca se exige «sale con 0» del `vue-tsc` crudo). Admin: sin typecheck (no hay binario válido), solo sus tests. Si el script sale 3 (falta el binario), no instales nada: dejá constancia en el SUMMARY (el CI no typechequea los frontends).
+5. **Código.** TypeScript sin `any` (usar `unknown` + narrowing; `catch (err: unknown)`). Sin `console.*` (API: `request.log` / `app.log`; frontends: `createLogger()`). En tests: sin ids de `users` fijos, sin fechas fijas, zona horaria de la sede y no UTC.
+6. **Base de datos.** Migraciones a mano, con el número que dice el plan, junto al schema en el mismo commit, sin `;` dentro de comentarios SQL, sin datos de prueba. Nunca `drizzle-kit migrate` ni `db:push`.
+7. **Git.** `git add` por ruta explícita (nunca `-A` ni `.`): el árbol tiene archivos sin seguimiento que no se deben commitear. Commits chicos, en español, en `feat/primer-mes`, terminados con `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`. Si falla el pre-commit, arreglá y hacé un commit NUEVO (no `--amend`). SIN PUSH. Sin bump de versión. No toques `.planning/STATE.md` ni `.planning/ROADMAP.md` (los lleva el orquestador).
+8. **No preguntes.** Ante una duda, tomá la opción recomendada del plan (o la más conservadora para la entrada del alumno), seguí, y anotala en el SUMMARY bajo «Decisiones tomadas».
+9. **Nombres.** Los de `228-PLAN-OUTLINE.md` y los de tu plan son finales. Si un plan anterior dejó un nombre distinto en el código, usá el que está en el código y anotalo.
+10. **Textos para el alumno.** Solo desde `camino-content.ts`. Lo que no venga de un HTML aprobado va listado como `[BORRADOR]` en el SUMMARY.
+11. **Nada remoto.** Sin SSH, sin push, sin llamadas a servicios externos.
+12. **SUMMARY.** Al terminar escribí y commiteá `228-NN-SUMMARY.md` en la carpeta de la fase: qué se hizo, archivos, cada comando de test con su resultado real (pasados / fallados), desvíos del plan, decisiones tomadas, y lo que queda para Franco. No inventes resultados: si algo no corrió, decilo.
+
+## Qué devolver al orquestador
+
+Máximo 12 líneas: estado (`COMPLETO` / `COMPLETO CON DESVÍOS` / `BLOQUEADO`), commits (hash corto + mensaje), tests corridos con sus totales, desvíos y bloqueos. Nada más.
+
+## Lecciones acumuladas de la cadena
+
+(El orquestador agrega acá lo que cada plan enseña al siguiente.)
+
+- Antes de la cadena: los tests de caracterización se escribieron con un `tsconfig` temporal porque los `tsconfig` de las dos apps solo incluyen `src/`.
+- La base de tests local funciona a la primera; si el aprovisionamiento falla, reintentar UNA vez.
