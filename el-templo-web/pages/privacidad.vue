@@ -27,14 +27,14 @@ useHead({
 </script>
 
 <template>
-  <main class="privacy">
-    <div class="privacy__container">
-      <h1 class="privacy__title">Política de Privacidad</h1>
-      <p class="privacy__updated">
-        Última actualización: 30 de noviembre de 2026
+  <main class="legal-page">
+    <div class="legal-page__container">
+      <h1 class="legal-page__title">Política de Privacidad</h1>
+      <p class="legal-page__updated">
+        Última actualización: 16 de diciembre de 2026
       </p>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Quiénes somos</h2>
         <p>
           Somos El Templo, un espacio de entrenamiento funcional y calistenia.
@@ -43,13 +43,14 @@ useHead({
           <a href="mailto:comunidad@eltemplo.org">comunidad@eltemplo.org</a>.
         </p>
         <p>
-          En España, el responsable de tus datos es El Templo, Av. Diagonal 368,
-          Barcelona. Contacto:
+          En España, el responsable de tus datos es WYRD TRAINING S.L. (El
+          Templo), NIF B22938666, Av. Diagonal 368, Local 1, 08037 Barcelona.
+          Contacto:
           <a href="mailto:comunidad@eltemplo.org">comunidad@eltemplo.org</a>.
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Información que usamos</h2>
         <p>
           Al crear tu cuenta, te pedimos algunos datos básicos para
@@ -91,7 +92,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Para qué usamos tus datos</h2>
         <p>
           Para gestionar tu cuenta, permitirte reservar clases y registrar
@@ -111,7 +112,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Ágora: la comunidad de El Templo</h2>
         <p>
           Si participás en Ágora, los demás alumnos ven tu nombre de pila, la
@@ -169,7 +170,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>No vendemos ni compartimos tus datos con terceros</h2>
         <p>
           Solo acceden a ellos los entrenadores y administradores de El Templo
@@ -180,7 +181,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>España y el RGPD</h2>
         <p>
           Si estás en España, la base legal para que aparezcas en Ágora es tu
@@ -198,7 +199,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Tus derechos en Argentina</h2>
         <p>
           En Argentina, la Agencia de Acceso a la Información Pública es el
@@ -208,7 +209,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Menores de edad</h2>
         <p>
           La app no está dirigida a menores de 13 años. Si creés que un menor
@@ -221,7 +222,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Descargo de responsabilidad</h2>
         <p>
           Las sesiones y recomendaciones de El Templo son orientativas y no
@@ -232,7 +233,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Conservación de datos</h2>
         <p>
           Conservamos tus datos personales mientras tu cuenta esté activa. Los
@@ -256,7 +257,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Eliminación de datos</h2>
         <p>
           Podés eliminar tu cuenta y todos tus datos personales directamente
@@ -280,7 +281,7 @@ useHead({
         </p>
       </section>
 
-      <section class="privacy__section">
+      <section class="legal-page__section">
         <h2>Cambios en esta política</h2>
         <p>
           Si actualizamos esta política, lo publicamos acá con la nueva fecha.
@@ -296,85 +297,4 @@ useHead({
   </main>
 </template>
 
-<style scoped>
-.privacy {
-  background-color: #1a1714;
-  min-height: 100vh;
-  padding: 80px 24px 60px;
-}
-
-.privacy__container {
-  max-width: 760px;
-  margin: 0 auto;
-  color: #f2ede5;
-}
-
-.privacy__title {
-  font-family: "Montserrat", sans-serif;
-  font-weight: 700;
-  font-size: 2rem;
-  letter-spacing: 0.04em;
-  margin-bottom: 8px;
-  color: #f2ede5;
-}
-
-.privacy__updated {
-  font-size: 0.85rem;
-  color: rgba(242, 237, 229, 0.45);
-  margin-bottom: 40px;
-}
-
-.privacy__section {
-  margin-bottom: 32px;
-}
-
-.privacy__section h2 {
-  font-family: "Montserrat", sans-serif;
-  font-weight: 600;
-  font-size: 1.2rem;
-  color: #f2ede5;
-  margin-bottom: 12px;
-  letter-spacing: 0.02em;
-}
-
-.privacy__section h3 {
-  font-family: "Montserrat", sans-serif;
-  font-weight: 600;
-  font-size: 1rem;
-  color: rgba(242, 237, 229, 0.8);
-  margin: 16px 0 8px;
-}
-
-.privacy__section p {
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: rgba(242, 237, 229, 0.7);
-  margin-bottom: 12px;
-}
-
-.privacy__section ul {
-  padding-left: 20px;
-  margin-bottom: 12px;
-}
-
-.privacy__section li {
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: rgba(242, 237, 229, 0.7);
-  margin-bottom: 6px;
-}
-
-.privacy__section a {
-  color: #c45a3c;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.privacy__section a:hover {
-  color: #d4a843;
-}
-
-.privacy__section strong {
-  color: rgba(242, 237, 229, 0.9);
-}
-</style>
+<style scoped src="../assets/css/legal-page.css"></style>
