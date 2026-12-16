@@ -16,12 +16,19 @@ import {
   PRIMER_MES_ACTIVO_KEY,
   PRIMER_MES_DESDE_KEY,
   decideCaminoMode,
+  decideCaminoStepWrite,
+  isCaminoStepEnabled,
   isPrimerMesOn,
   isSplashPending,
   parsePrimerMesActivo,
   parsePrimerMesDesde,
+  pickCaminoAutoStep,
   resolveCaminoCard,
+  resolveCaminoSteps,
+  type CaminoCardKind,
   type CaminoMode,
+  type CaminoStepRow,
+  type CaminoStepView,
   type CaminoStepStatus,
   type PrimerMesConfig,
 } from "../../src/modules/camino/rules";
@@ -47,9 +54,8 @@ describe("constantes", () => {
       resolve(__dirname, "../../src/modules/onboarding/routes.ts"),
       "utf8",
     );
-    const block = /painPoint:\s*\{\s*type:\s*"string",\s*enum:\s*\[([^\]]*)\]/.exec(
-      text,
-    );
+    const block =
+      /painPoint:\s*\{\s*type:\s*"string",\s*enum:\s*\[([^\]]*)\]/.exec(text);
     if (block === null) {
       throw new Error(
         "No se encontró el bloque painPoint en onboarding/routes.ts: la regex del test quedó vieja",
@@ -327,5 +333,285 @@ describe("resolveCaminoCard §3.3 (T-05, T-07, R-03)", () => {
         }),
       ).toBe("viejo");
     }
+  });
+});
+
+describe("isCaminoStepEnabled §3.4 (T-23)", () => {
+  it("paso 1 con 0 clases -> habilitado", () => {
+    expect(isCaminoStepEnabled(1, 0)).toBe(true);
+  });
+  it.each([2, 3, 4, 5, 6, 7])("paso %i con N-1 clases -> habilitado", (n) => {
+    expect(isCaminoStepEnabled(n, n - 1)).toBe(true);
+  });
+  it.each([2, 3, 4, 5, 6, 7])("paso %i con N-2 clases -> bloqueado", (n) => {
+    expect(isCaminoStepEnabled(n, n - 2)).toBe(false);
+  });
+  it("paso 7 con 99 clases -> habilitado", () => {
+    expect(isCaminoStepEnabled(7, 99)).toBe(true);
+  });
+  it.each([0, 8, 2.5, Number.NaN])(
+    "paso fuera de rango o no entero (%s) -> no",
+    (n) => {
+      expect(isCaminoStepEnabled(n, 99)).toBe(false);
+    },
+  );
+  it("clases negativas se toman como 0 (paso 2 con -3 -> bloqueado)", () => {
+    expect(isCaminoStepEnabled(2, -3)).toBe(false);
+  });
+  it("clases NaN se toman como 0 (paso 1 -> habilitado, paso 2 -> bloqueado)", () => {
+    expect(isCaminoStepEnabled(1, Number.NaN)).toBe(true);
+    expect(isCaminoStepEnabled(2, Number.NaN)).toBe(false);
+  });
+});
+
+const row = (step: number, p: Partial<CaminoStepRow> = {}): CaminoStepRow => ({
+  step,
+  offeredAt: null,
+  skippedAt: null,
+  completedAt: null,
+  ...p,
+});
+const statuses = (v: CaminoStepView[]): CaminoStepStatus[] =>
+  v.map((x) => x.status);
+
+describe("resolveCaminoSteps §3.4 (F-02, T-23)", () => {
+  it("sin filas, 0 clases -> [disponible, bloqueado x6], largo 7 y pasos 1..7 en orden", () => {
+    const v = resolveCaminoSteps({ classesSinceStart: 0, rows: [] });
+    expect(v.map((x) => x.step)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(statuses(v)).toEqual([
+      "disponible",
+      "bloqueado",
+      "bloqueado",
+      "bloqueado",
+      "bloqueado",
+      "bloqueado",
+      "bloqueado",
+    ]);
+  });
+  it("completed manda sobre skipped", () => {
+    const v = resolveCaminoSteps({
+      classesSinceStart: 0,
+      rows: [row(1, { completedAt: FECHA, skippedAt: FECHA })],
+    });
+    expect(v[0].status).toBe("completado");
+  });
+  it("salteado: fila con skippedAt", () => {
+    const v = resolveCaminoSteps({
+      classesSinceStart: 0,
+      rows: [row(1, { skippedAt: FECHA })],
+    });
+    expect(v[0].status).toBe("salteado");
+  });
+  it("F-02: salteé el II y fui a otra clase -> el III queda disponible", () => {
+    const v = resolveCaminoSteps({
+      classesSinceStart: 2,
+      rows: [row(2, { skippedAt: FECHA })],
+    });
+    expect(statuses(v)).toEqual([
+      "disponible",
+      "salteado",
+      "disponible",
+      "bloqueado",
+      "bloqueado",
+      "bloqueado",
+      "bloqueado",
+    ]);
+  });
+  it("varios disponibles a la vez (4 clases, sin filas) -> 1 a 5 disponibles, 6 y 7 bloqueados", () => {
+    const v = resolveCaminoSteps({ classesSinceStart: 4, rows: [] });
+    expect(statuses(v)).toEqual([
+      "disponible",
+      "disponible",
+      "disponible",
+      "disponible",
+      "disponible",
+      "bloqueado",
+      "bloqueado",
+    ]);
+  });
+  it("offeredAt solo no cambia el estado", () => {
+    const v = resolveCaminoSteps({
+      classesSinceStart: 1,
+      rows: [row(2, { offeredAt: FECHA })],
+    });
+    expect(v[1].status).toBe("disponible");
+  });
+  it("completado aunque este bloqueado por clases (lo hecho no se deshace)", () => {
+    const v = resolveCaminoSteps({
+      classesSinceStart: 0,
+      rows: [row(5, { completedAt: FECHA })],
+    });
+    expect(v[4].status).toBe("completado");
+  });
+  it("filas fuera de rango o duplicadas se ignoran o se combinan, sin crash", () => {
+    const v = resolveCaminoSteps({
+      classesSinceStart: 0,
+      rows: [
+        row(0, { completedAt: FECHA }),
+        row(8, { completedAt: FECHA }),
+        row(3),
+        row(3, { completedAt: FECHA }),
+      ],
+    });
+    expect(v).toHaveLength(7);
+    expect(v[2].status).toBe("completado");
+    expect(v.filter((x) => x.status === "completado")).toHaveLength(1);
+  });
+});
+
+describe("decideCaminoStepWrite (F-02, T-23)", () => {
+  const todos = (s: CaminoStepStatus): CaminoStepView[] =>
+    [1, 2, 3, 4, 5, 6, 7].map((step) => ({ step, status: s }));
+  const con = (
+    cambios: Record<number, CaminoStepStatus>,
+    base: CaminoStepStatus,
+  ) => todos(base).map((x) => ({ ...x, status: cambios[x.step] ?? x.status }));
+
+  it.each([0, 8, 1.5])("paso %s -> invalid con las dos acciones", (n) => {
+    expect(decideCaminoStepWrite(todos("disponible"), n, "complete")).toEqual({
+      kind: "invalid",
+    });
+    expect(decideCaminoStepWrite(todos("disponible"), n, "skip")).toEqual({
+      kind: "invalid",
+    });
+  });
+  it("paso bloqueado -> locked con las dos acciones", () => {
+    const v = con({ 4: "bloqueado" }, "disponible");
+    expect(decideCaminoStepWrite(v, 4, "complete")).toEqual({ kind: "locked" });
+    expect(decideCaminoStepWrite(v, 4, "skip")).toEqual({ kind: "locked" });
+  });
+  it("complete sobre completado -> already", () => {
+    expect(decideCaminoStepWrite(todos("completado"), 3, "complete")).toEqual({
+      kind: "already",
+    });
+  });
+  it("skip sobre completado -> already", () => {
+    expect(decideCaminoStepWrite(todos("completado"), 3, "skip")).toEqual({
+      kind: "already",
+    });
+  });
+  it("skip sobre salteado -> already", () => {
+    const v = con({ 3: "salteado" }, "disponible");
+    expect(decideCaminoStepWrite(v, 3, "skip")).toEqual({ kind: "already" });
+  });
+  it("complete sobre disponible -> apply sin completar todo", () => {
+    expect(decideCaminoStepWrite(todos("disponible"), 3, "complete")).toEqual({
+      kind: "apply",
+      completesAll: false,
+    });
+  });
+  it("complete sobre salteado -> apply (P-03: se completa desde la tarjeta)", () => {
+    const v = con({ 3: "salteado" }, "disponible");
+    expect(decideCaminoStepWrite(v, 3, "complete")).toEqual({
+      kind: "apply",
+      completesAll: false,
+    });
+  });
+  it("skip sobre disponible -> apply sin completar todo", () => {
+    expect(decideCaminoStepWrite(todos("disponible"), 3, "skip")).toEqual({
+      kind: "apply",
+      completesAll: false,
+    });
+  });
+  it.each([7, 1, 4])(
+    "complete del ultimo que falta (el %i) con los otros 6 completados -> completesAll",
+    (falta) => {
+      const v = con({ [falta]: "disponible" }, "completado");
+      expect(decideCaminoStepWrite(v, falta, "complete")).toEqual({
+        kind: "apply",
+        completesAll: true,
+      });
+    },
+  );
+  it("complete con 5 completados y 1 salteado ajeno -> completesAll false", () => {
+    const v = con({ 2: "salteado", 4: "disponible" }, "completado");
+    expect(decideCaminoStepWrite(v, 4, "complete")).toEqual({
+      kind: "apply",
+      completesAll: false,
+    });
+  });
+  it("skip con los otros 6 completados -> completesAll false", () => {
+    const v = con({ 4: "disponible" }, "completado");
+    expect(decideCaminoStepWrite(v, 4, "skip")).toEqual({
+      kind: "apply",
+      completesAll: false,
+    });
+  });
+});
+
+describe("pickCaminoAutoStep §3.6 (P-12, T-11, T-23)", () => {
+  const vista = (m: Record<number, CaminoStepStatus>): CaminoStepView[] =>
+    [1, 2, 3, 4, 5, 6, 7].map((step) => ({
+      step,
+      status: m[step] ?? "bloqueado",
+    }));
+  const base = {
+    on: true,
+    card: "pingpong" as CaminoCardKind,
+    steps: vista({ 1: "disponible", 2: "disponible" }),
+    offered: new Set<number>(),
+    lastOfferDay: null as string | null,
+    today: "2026-12-15",
+  };
+
+  it("apagado -> null", () => {
+    expect(pickCaminoAutoStep({ ...base, on: false })).toBeNull();
+  });
+  it("tarjeta vieja -> null", () => {
+    expect(pickCaminoAutoStep({ ...base, card: "viejo" })).toBeNull();
+  });
+  it("tarjeta none -> null", () => {
+    expect(pickCaminoAutoStep({ ...base, card: "none" })).toBeNull();
+  });
+  it("ya ofreció hoy -> null aunque haya disponibles", () => {
+    expect(
+      pickCaminoAutoStep({ ...base, lastOfferDay: "2026-12-15" }),
+    ).toBeNull();
+  });
+  it("ofreció ayer con el paso 2 disponible -> 2", () => {
+    expect(pickCaminoAutoStep({ ...base, lastOfferDay: "2026-12-14" })).toBe(2);
+  });
+  it("el paso 1 nunca salta solo", () => {
+    expect(
+      pickCaminoAutoStep({ ...base, steps: vista({ 1: "disponible" }) }),
+    ).toBeNull();
+  });
+  it("el menor disponible no ofrecido (2, 3 y 4 disponibles, ofrecido el 2) -> 3", () => {
+    expect(
+      pickCaminoAutoStep({
+        ...base,
+        steps: vista({
+          1: "disponible",
+          2: "disponible",
+          3: "disponible",
+          4: "disponible",
+        }),
+        offered: new Set([2]),
+      }),
+    ).toBe(3);
+  });
+  it("salteado no salta (2 salteado, 3 disponible) -> 3", () => {
+    expect(
+      pickCaminoAutoStep({
+        ...base,
+        steps: vista({ 1: "disponible", 2: "salteado", 3: "disponible" }),
+      }),
+    ).toBe(3);
+  });
+  it("completado no salta", () => {
+    expect(
+      pickCaminoAutoStep({
+        ...base,
+        steps: vista({ 1: "disponible", 2: "completado" }),
+      }),
+    ).toBeNull();
+  });
+  it("todos ofrecidos -> null", () => {
+    expect(pickCaminoAutoStep({ ...base, offered: new Set([2]) })).toBeNull();
+  });
+  it("bloqueados no saltan (0 clases) -> null", () => {
+    expect(
+      pickCaminoAutoStep({ ...base, steps: vista({ 1: "disponible" }) }),
+    ).toBeNull();
   });
 });
