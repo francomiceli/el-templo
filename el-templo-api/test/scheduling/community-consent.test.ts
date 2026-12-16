@@ -276,6 +276,54 @@ describe("Fase 219.1-03: consentimiento de la comunidad (VIS-05, VIS-06)", () =>
     });
   });
 
+  // ── 2026-12-16: el título nuevo (texto v2) no vuelve a preguntar a nadie ────
+
+  it("quien respondió el texto v1 ('acepto' o 'no acepto') no vuelve a responder con el texto v2 vigente, y quien nunca respondió sí", async () => {
+    const acepto = await adulto();
+    const noAcepto = await adulto();
+    const sinRespuesta = await adulto();
+
+    // La app ya publicada sigue mandando "v1".
+    expect(
+      (await responder(acepto.token, { answer: "acepto", textVersion: "v1" }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await responder(noAcepto.token, {
+          answer: "no_acepto",
+          textVersion: "v1",
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    expect((await perfil(acepto.id))?.consentVersion).toBe("v1");
+    expect((await me(acepto.token)).communityConsent).toEqual({
+      required: false,
+      answer: "acepto",
+    });
+    expect((await me(noAcepto.token)).communityConsent).toEqual({
+      required: false,
+      answer: "no_acepto",
+    });
+    expect((await me(sinRespuesta.token)).communityConsent).toEqual({
+      required: true,
+      answer: null,
+    });
+
+    // La app nueva manda "v2": se guarda y tampoco vuelve a preguntar.
+    const res = await responder(sinRespuesta.token, {
+      answer: "acepto",
+      textVersion: "v2",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await perfil(sinRespuesta.id))?.consentVersion).toBe("v2");
+    expect((await me(sinRespuesta.token)).communityConsent).toEqual({
+      required: false,
+      answer: "acepto",
+    });
+  });
+
   // ── (b) no acepto ──────────────────────────────────────────────────────────
 
   it("(b) 'no_acepto' apaga solo el general: el Olimpo guardado en 0 y quiénes van quedan como estaban (D-10)", async () => {
