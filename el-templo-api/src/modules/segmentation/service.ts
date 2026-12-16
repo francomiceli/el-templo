@@ -240,7 +240,10 @@ export class SegmentationService {
    * exista un `TenantContext`. Si el socio no resuelve gimnasio (corrupción
    * de datos), se omite el registro en vez de escribir una fila sin dueño.
    */
-  async recordLogin(userId: number): Promise<void> {
+  async recordLogin(
+    userId: number,
+    info: { appVersion?: string | null; platform?: string | null } = {},
+  ): Promise<void> {
     const [owner] = await this.db
       .select({ tenantId: schema.users.tenantId })
       .from(schema.users)
@@ -260,6 +263,10 @@ export class SegmentationService {
       tenantValues(ctx, {
         userId,
         loggedInAt: new Date(),
+        // Fase 228 (T-16): versión y plataforma de la app, ya validadas por
+        // `readCaminoCapability`. NULL si la app vieja no las manda.
+        appVersion: info.appVersion ?? null,
+        platform: info.platform ?? null,
       }),
     );
   }
