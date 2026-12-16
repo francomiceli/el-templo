@@ -19,5 +19,7 @@ export const routes = mysqlTable("routes", {
    * y el árbol del miembro filtran por este flag.
    */
   excludedFromTree: boolean("excluded_from_tree").notNull().default(false),
+  // Fase 228 (T-25): línea de qué trabaja la ruta, un solo texto para Entrenar y El método. Migración 0393.
+  description: varchar("description", { length: 255 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
