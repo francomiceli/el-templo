@@ -1,6 +1,11 @@
 import { boot } from 'quasar/wrappers'
 import * as Sentry from '@sentry/vue'
+import { watch } from 'vue'
 import { NETWORK_ERROR_MESSAGE } from 'src/utils/network-error'
+import { getAppVersion } from 'src/utils/app-version'
+import { applySentryUserContext } from 'src/utils/sentry-context'
+import { useUserStore } from 'src/stores/useUserStore'
+import { useCaminoStore } from 'src/stores/useCaminoStore'
 
 const IGNORED_ERRORS = [
   'Importing a module script failed',
@@ -42,9 +47,7 @@ function shouldDropEvent(event: Sentry.ErrorEvent): boolean {
   // no reportamos. Se escanea todo `extra` porque distintos call-sites usan
   // claves distintas (`error`, a veces junto a `avisoId`/`type`).
   const extraValues = Object.values(event.extra ?? {})
-  if (
-    extraValues.some((v) => typeof v === 'string' && v.includes(NETWORK_ERROR_MESSAGE))
-  ) {
+  if (extraValues.some((v) => typeof v === 'string' && v.includes(NETWORK_ERROR_MESSAGE))) {
     return true
   }
 
@@ -70,4 +73,31 @@ export default boot(({ app, router }) => {
       return event
     },
   })
+
+  // Fase 228 (228-21, T-17, R-07): usuario (solo id), versión de la app y etiquetas `camino` / `primer_mes`
+  // para filtrar los errores de los alumnos nuevos. Mejor esfuerzo: nada de esto puede frenar la app, y la
+  // versión (async) llega cuando llega sin bloquear el arranque. La versión va como etiqueta `app_version`
+  // y NO como `release`, porque `Sentry.init` es sincrónico y no hay una versión de build confiable.
+  try {
+    const userStore = useUserStore()
+    const caminoStore = useCaminoStore()
+    let appVersion: string | null = null
+    const sync = (): void =>
+      applySentryUserContext(userStore.profile ?? null, {
+        sentry: Sentry,
+        appVersion,
+        card: caminoStore.state?.card ?? null,
+      })
+    watch([() => userStore.profile, () => caminoStore.state?.card], sync, { immediate: true })
+    getAppVersion()
+      .then((v) => {
+        appVersion = v
+        sync()
+      })
+      .catch(() => {
+        // Sin versión, el resto de las etiquetas igual se ponen. No se loguea: el logger reporta a Sentry.
+      })
+  } catch {
+    // Sentry no puede romper el arranque.
+  }
 })
