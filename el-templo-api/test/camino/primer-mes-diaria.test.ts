@@ -224,7 +224,7 @@ describe("Consulta diaria del primer mes (primer-mes-diaria.sql)", () => {
     const h = gym2.socios[0].id;
     const i = gym2.socios[1].id;
 
-    // Altas: 12:00 AR (15 h después de la medianoche argentina en UTC), etc.
+    // Altas: desde las 15:00 AR (15 h después de la medianoche argentina), una hora entre cada una.
     const altaMedioDia = d0 + 15 * HORA;
     await fijarAlta(a, altaMedioDia);
     await fijarAlta(b, altaMedioDia + HORA);
@@ -370,7 +370,7 @@ describe("Consulta diaria del primer mes (primer-mes-diaria.sql)", () => {
     expect(b.version_app).toBe("1.11.0");
     expect(b.plataforma).toBe("android");
     expect(b.ultimo_error).toBe("render paso 1");
-    expect(b.alta_ar).toBe(`${s.dia} 13:00`);
+    expect(b.alta_ar).toBe(`${s.dia} 16:00`);
     expect(b.dia).toBe(s.dia);
     // Ni nombre, ni email, ni teléfono entre las columnas.
     expect(Object.keys(b).sort()).toEqual(
