@@ -68,9 +68,10 @@
                 <span class="guia-home__row-ttl">{{ ch.title }}</span>
               </button>
             </li>
-            <!-- Las dos listas de El método (228-28): sin número romano, debajo de los capítulos. -->
+            <!-- Las dos listas de El método (228-28): sin número romano (la columna vacía alinea el texto con los capítulos), debajo de ellos. -->
             <li class="guia-home__li">
               <button type="button" class="guia-home__row" @click="abrirRutas">
+                <span class="guia-home__roman" aria-hidden="true" />
                 <span class="guia-home__row-ttl">
                   {{ METODO_COPY.rutasEntry }}
                   <span class="guia-home__row-txt">{{ METODO_COPY.rutasEntryTxt }}</span>
@@ -79,6 +80,7 @@
             </li>
             <li class="guia-home__li">
               <button type="button" class="guia-home__row" @click="abrirFormatos">
+                <span class="guia-home__roman" aria-hidden="true" />
                 <span class="guia-home__row-ttl">
                   {{ METODO_COPY.formatosEntry }}
                   <span class="guia-home__row-txt">{{ METODO_COPY.formatosEntryTxt }}</span>

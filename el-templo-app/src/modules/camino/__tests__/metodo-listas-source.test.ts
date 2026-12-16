@@ -204,6 +204,9 @@ describe('la portada de El método', () => {
     )
     const rows = NEW_SECTION.match(/class="guia-home__row"/g) ?? []
     expect(rows).toHaveLength(3)
+    // Las dos entradas reservan la columna del número romano (vacía) para que su texto quede alineado con los capítulos.
+    expect(NEW_SECTION.match(/class="guia-home__roman"/g)).toHaveLength(3)
+    expect(NEW_SECTION).toContain('<span class="guia-home__roman" aria-hidden="true" />')
   })
 })
 
