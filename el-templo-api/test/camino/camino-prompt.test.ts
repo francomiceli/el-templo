@@ -26,6 +26,7 @@
 //   (17) alumno de otro gimnasio: no, y sin filas de `camino_steps` en ninguno.
 //   (18) `camino=3` da 400; `pieces=1` sin `camino` sigue como hoy.
 //   (19) paso 2 completado antes de ofrecerse: no se ofrece.
+//   (20) la lectura del camino falla: la cola sigue con «mejora», sin 500.
 //
 // COMO CORRERLO
 // -------------
@@ -39,6 +40,7 @@ import {
   afterAll,
   afterEach,
   beforeEach,
+  vi,
 } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { and, eq, sql } from "drizzle-orm";
@@ -50,6 +52,7 @@ import {
   getAuthToken,
 } from "../helpers";
 import * as schema from "../../src/db/schema";
+import * as caminoService from "../../src/modules/camino/service";
 import { resolveCaminoAuthInfo } from "../../src/modules/camino/service";
 import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import {
@@ -156,6 +159,7 @@ describe("Ping pongs del camino en la cola de avisos (HTTP)", () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await restoreTemploFlags(app);
   });
 
@@ -554,5 +558,18 @@ describe("Ping pongs del camino en la cola de avisos (HTTP)", () => {
     const { body } = await pedir(a.token);
     expect(body.prompt?.kind).not.toBe("camino_step");
     expect(await offeredAt(a.id, 2)).toBeNull();
+  });
+
+  it("(20) si la lectura del camino falla la cola sigue con los avisos de siempre (nunca un 500)", async () => {
+    const a = await alumnoNuevo();
+    await clases(a.id, 1);
+    vi.spyOn(caminoService, "getCaminoState").mockRejectedValue(
+      new Error("falla simulada del camino"),
+    );
+    const { status, body } = await pedir(a.token);
+    expect(status).toBe(200);
+    // Sin el paso, a este alumno le toca «mejora»: la cola sigue sin cambios.
+    expect(body.prompt?.kind).toBe("improvement");
+    expect(await filasDelAlumno(a.id)).toEqual([]);
   });
 });
