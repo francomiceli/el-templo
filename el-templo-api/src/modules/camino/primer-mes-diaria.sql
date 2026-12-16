@@ -1,0 +1,1 @@
+-- Consulta diaria del primer mes (fase 228, plan 22). Cabecera provisoria, la consulta viene en el commit siguiente.
