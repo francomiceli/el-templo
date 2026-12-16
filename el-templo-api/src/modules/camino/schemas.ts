@@ -94,6 +94,48 @@ export const getCaminoStateSchema = {
   response: { 200: CAMINO_STATE_RESPONSE },
 } as const;
 
+/**
+ * `GET /catalog` (plan 26): rutas y formatos de El método. `displayName` y `description` pueden
+ * ser null (la app completa el nombre de HT, NC y QC con `route-labels.ts`).
+ */
+export const CAMINO_CATALOG_RESPONSE = {
+  type: "object",
+  required: ["routes", "formats"],
+  additionalProperties: false,
+  properties: {
+    routes: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["code", "displayName", "description"],
+        additionalProperties: false,
+        properties: {
+          code: { type: "string" },
+          displayName: { type: ["string", "null"] },
+          description: { type: ["string", "null"] },
+        },
+      },
+    },
+    formats: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "name", "description"],
+        additionalProperties: false,
+        properties: {
+          id: { type: "integer" },
+          name: { type: "string" },
+          description: { type: ["string", "null"] },
+        },
+      },
+    },
+  },
+} as const;
+
+export const getCaminoCatalogSchema = {
+  response: { 200: CAMINO_CATALOG_RESPONSE },
+} as const;
+
 /** `POST /steps/:step/complete`: objetivo (paso 1) y dolor principal (paso 3), opcionales. */
 export const postCaminoCompleteSchema = {
   params: stepParams,

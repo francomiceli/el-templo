@@ -6,6 +6,7 @@
 //   POST /steps/:step/skip       saltea el ping pong (no frena el siguiente)
 //   POST /splash/shown           el alumno vio el splash (se marca una sola vez)
 //   POST /events                 registro por pantalla, en lotes de hasta 20
+//   GET  /catalog                rutas y formatos de El método del gimnasio (solo lectura, plan 26)
 //
 // El servidor decide todo (reglas en `rules.ts`, servicio en `service.ts`): la app solo dibuja
 // lo que manda. Códigos: 404 si el alumno no tiene el camino, 409 si el paso todavía no está
@@ -27,8 +28,10 @@ import { handleServiceError } from "../shared/error-handler";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
+import { getCaminoCatalog } from "./catalog-service";
 import { recordCaminoEvents } from "./events-service";
 import {
+  getCaminoCatalogSchema,
   getCaminoStateSchema,
   postCaminoCompleteSchema,
   postCaminoEventsSchema,
@@ -78,6 +81,20 @@ export const caminoMemberRoutes: FastifyPluginAsync = async (fastify) => {
         );
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "camino.member.state");
+      }
+    },
+  );
+
+  // GET /catalog — rutas y formatos de El método. Solo lectura, no depende del encendido.
+  fastify.get(
+    "/catalog",
+    { schema: getCaminoCatalogSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "camino.member.catalog");
+        return await getCaminoCatalog(fastify.db, ctx);
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "camino.member.catalog");
       }
     },
   );
