@@ -13,6 +13,7 @@ import {
 } from 'src/modules/goal-plan'
 import { manifest as planManifest, registerModule as registerPlan } from 'src/modules/plan'
 import { registerModule as registerOnboarding } from 'src/modules/onboarding'
+import { registerModule as registerCamino } from 'src/modules/camino'
 import { manifest as agoraManifest, registerModule as registerAgora } from 'src/modules/agora'
 
 // Handle Vite chunk load failures (e.g., after deployment with cleared old chunks)
@@ -41,6 +42,7 @@ export default boot(({ router }) => {
   registerGoalPlan(router)
   registerPlan(router)
   registerOnboarding(router)
+  registerCamino(router)
   registerAgora(router)
 
   // Future modules:
