@@ -539,11 +539,22 @@ describe("Fase 194 D-03 — is_trial da acceso, nunca membresía", () => {
       status: "prueba",
     });
     const socio = await createMemberInPhysicalBranch(ctx, { status: "activo" });
-    await createActiveSub(ctx, { userId: invitado.id, planId: trial.id });
-    await createActiveSub(ctx, { userId: socio.id, planId: membership.id });
+    // 2026-12-16: quien está en su primer mes aparece recién desde los 7 días
+    // sin venir (regla fija de los nuevos, no mira el umbral pedido). Las dos
+    // cargas arrancan hace 10 días para que el socio entre por esa regla.
+    await createActiveSub(ctx, {
+      userId: invitado.id,
+      planId: trial.id,
+      startOffsetDays: -10,
+    });
+    await createActiveSub(ctx, {
+      userId: socio.id,
+      planId: membership.id,
+      startOffsetDays: -10,
+    });
 
     // Desde la mig 0390 quien nunca vino cuenta desde el inicio de su
-    // membresía (2 días acá): umbral de 1 día para que el socio entre.
+    // membresía (10 días acá).
     const rows = await new ReportsService(app.db, app.log).getInactiveMembers(
       ctx.tenant,
       { daysThreshold: 1 },

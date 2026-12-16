@@ -2,6 +2,7 @@
 // deploy: los pushes cd11de6e0 y 000fe47a7 (Aura de El Templo, desglose del Olimpo, analiticas de Comunidad, foto, Oraculo, 1.10.1) murieron en CI por tests, este fuerza el build (paths-filter, 2026-12-08)
 // deploy: fase 228 (primer mes) a staging, el push 3253a6cd4 no llego a desplegar porque GitHub no pudo bajar MySQL de Docker Hub (paths-filter, 2026-12-16)
 // deploy: fase 228 a staging, 3er intento: MySQL de los tests desde el espejo de AWS porque Docker Hub corta a GitHub (paths-filter, 2026-12-16)
+// deploy: fase 228 a master y staging, el push e3bb7ea74 murio en CI por un test del reporte de inactivos (regla de los nuevos), paths-filter, 2026-12-16
 /**
  * Formato único del código de invitación / de socio (Fase 194, LO-10).
  *
