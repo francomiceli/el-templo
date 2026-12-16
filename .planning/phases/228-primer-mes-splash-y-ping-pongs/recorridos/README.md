@@ -8,7 +8,31 @@ Comando (primer plano, un solo comando; unos 6 min):
 
 El motor se detecta solo (`browser.cjs`: A Chrome de WSL, A2 Playwright por CDP, B Chrome de Windows sin ventana). Anda B; A y A2 fallan (detalle en `../228-NAVEGADOR.md`). Si no anda ninguno: no instalar nada, el resultado queda «no corrido: falta Chrome» y la cadena sigue.
 
-Variantes nuevas: 228-18 (encendido/apagado) y 228-20 (escenario de clases) agregan entradas a `PUERTAS` en `puertas.cjs` (id, escenario, pasos, espera) sin tocar el corredor.
+Variantes nuevas: 228-20 (escenario de clases) agrega entradas a `puertas.cjs` (id, escenario, pasos, espera) sin tocar el corredor.
+
+## Después del cambio de la entrada (228-18)
+
+`puertas.cjs` recorre las MISMAS 25 variantes de las puertas contra la API simulada en tres escenarios, más las variantes nuevas del splash y los casos de falla. Cada escenario es lo que contesta la API simulada (`api-simulada.cjs`) y lo que se espera de cada puerta vive en `puertas-esperado.cjs` (`ESPERADO_DESPUES`, copiado de la tabla del 228-16 y afinado con lo que el código hace de verdad):
+
+| Escenario | API simulada | Qué se espera |
+|---|---|---|
+| `apagada` | `camino: { mode: 'viejo', on: false }` (módulo apagado o alumno actual) | EXACTAMENTE lo del «antes» (`228-RECORRIDOS-ANTES.md`) |
+| `api-vieja` (alias `hoy`) | sin la clave `camino` y 404 en `/members/camino/*` | lo del «antes», salvo que un alumno sin la marca vieja entra a Mi Templo y no al cuestionario (cambio por diseño, 228-16) |
+| `encendida` | `camino: { mode: 'nuevo', splashPending: true, on: true }` (un alumno con la marca vieja recibe `viejo`) | splash para el alumno nuevo que entra; deep links y magic link sin splash; nunca el cuestionario |
+
+Comandos (primer plano; cada pasada de unas 25 variantes tarda unos 6 min; el harness la pasa a segundo plano a los 180 s: se lee el log, termina con `OK-apagado`):
+
+    cd /home/franco/projects/et-primer-mes && mkdir -p .docs/capturas-228/puertas-despues && timeout 590 node .planning/phases/228-primer-mes-splash-y-ping-pongs/recorridos/puertas.cjs --escenario=apagada 2>&1 | tee .docs/capturas-228/puertas-despues/corrida-apagada.log
+
+- `--escenario=hoy|api-vieja|apagada|encendida|todos` (separados por coma sirve; `todos` = api-vieja, apagada y encendida: son unos 20 min, partirlo en corridas de menos de 590 s).
+- `--fallas` suma 14 casos de falla (con sus nombres: F2 API cortada, F5 splash/shown 500, F6 Saltear con pasos en 500, F7 eventos, F8 toda `/members/camino/*` en 500, rara o lenta, F9 `camino` con forma rara, F10 el chunk del splash no carga).
+- `--only=N01,N05,F10` (prefijos de id, también sirve para elegir las variantes nuevas: `N` = splash y camino nuevo, `F` = fallas).
+- Salidas en `.docs/capturas-228/puertas-despues/` (ignorado por git): `<id>-<escenario>.png`, `resultado-<escenarios>.json` (ruta final, rutas visitadas, pedidos de la app, medida de los botones) y `resultado-<escenarios>.md` (tabla `variante | escenario | llegó a | esperado | «antes» | coincide | resultado`). Sale con código 1 si hay una FALLA. Se corre a mano antes de cada push de la fase.
+- Lo que se afirma de cada variante: ruta final, rutas por las que pasó (`pasa`) y por las que nunca puede pasar (`nunca`, p. ej. `/onboarding`), textos, cantidad de pedidos a la API (`splash/shown` una vez, `steps/1/complete` una vez...), que la app mande `camino=2` en `/auth/me`, login y canje, que los botones «Saltear», «Reservá tu clase» y «Entrar a la app» estén dentro de 390x844, sin nada encima (`elementFromPoint`) y con el texto entero, y que salir de una pantalla con la API lenta no espere a la API (`rapidoMs`).
+- El caso F10 pasa por `proxy-app.cjs` (puerto 9231), un proxy delante de `quasar dev` que corta el pedido del módulo `CaminoPlayerPage.vue` y cuenta las cargas del documento `/bienvenida` y de `/mi-templo`. Lecciones: el puerto 9230 no era alcanzable desde el Chrome de Windows (el probe se quedaba sin pedidos), y un puerto recién abierto tarda unos segundos en verse desde Windows (reenvío de localhost de WSL): por eso `puertas.cjs` espera 4 s después de crear el proxy. Sin eso Chrome sale en 4 s sin resultado.
+- Las puertas son 25 variantes (no 24): `228-RECORRIDOS-ANTES.md` contó mal en el encabezado; su tabla y `resultado.json` tienen las 25.
+- `/onboarding` como primera ruta visitada: si el guion ABRE esa URL (puerta 12), figura en `visitadas` aunque el router la reemplace antes de dibujar nada; por eso en 12 no se afirma `nunca /onboarding`.
+- Las variantes del `--escenario` que no son del escenario (`N06b` solo en `apagada`, `N06c` solo en `api-vieja`) se agregan solas.
 
 Salidas en `.docs/capturas-228/` (ignorado por git). No se automatiza el reinicio nativo de Android ni la app vieja de las tiendas.
 
