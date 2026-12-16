@@ -578,6 +578,19 @@ export function parseSketchScreens(html: string): ParsedScreen[] {
   return sections.map(parseScreen)
 }
 
+/**
+ * Texto del `.skip` de cada pantalla, en orden de documento (`null` si la pantalla no tiene `.skip`).
+ * `parseSketchScreens` ya exige que diga «Saltear»; esto deja el texto exacto para compararlo contra
+ * `CAMINO_SKIP_LABEL` (228-13), sin sumar campos a `ParsedScreen`.
+ */
+export function parseSketchSkipLabels(html: string): (string | null)[] {
+  const root = parseHtml(html)
+  return findAll(root, (el) => el.tag === 'section' && el.classes.includes('screen')).map((sec) => {
+    const skip = findOne(sec, byClass('skip'), '.skip')
+    return skip ? textOf(skip) : null
+  })
+}
+
 /** `{ ok, bad }` del `<script>`: las dos negritas de `'<b>…</b> ' + sec.dataset.ok|bad`. */
 export function parseSketchFeedback(html: string): { ok: string; bad: string } {
   const pick = (key: 'ok' | 'bad'): string => {

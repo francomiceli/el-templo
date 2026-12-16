@@ -1236,6 +1236,9 @@ export const CAMINO_CHAPTERS: readonly CaminoChapter[] = [
 /** Encabezado en negrita del aviso al responder; lo que sigue sale de `ok` / `bad` de cada pregunta. */
 export const CAMINO_FEEDBACK = { ok: '¡Correcto!', bad: 'Casi.' } as const
 
+/** Texto del «Saltear» de arriba a la derecha (igual en las pantallas que lo tienen de los siete HTML). */
+export const CAMINO_SKIP_LABEL = 'Saltear' as const
+
 /** Fondos del camino: archivos de `public/` (se piden por URL absoluta, igual que el onboarding). */
 export const CAMINO_BACKGROUNDS = {
   pantalla: '/bar-train2.webp',

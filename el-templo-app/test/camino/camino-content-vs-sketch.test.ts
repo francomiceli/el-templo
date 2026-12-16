@@ -6,6 +6,7 @@ import {
   CAMINO_BACKGROUNDS,
   CAMINO_CHAPTERS,
   CAMINO_FEEDBACK,
+  CAMINO_SKIP_LABEL,
   caminoChapter,
   caminoRichParts,
   type CaminoChapter,
@@ -17,6 +18,7 @@ import {
   parseHtml,
   parseSketchFeedback,
   parseSketchScreens,
+  parseSketchSkipLabels,
   parseSketchTotal,
   textOf,
   findAll,
@@ -802,6 +804,16 @@ describe('contenido de Tu camino contra los HTML aprobados', () => {
 
       it('«¡Correcto!» y «Casi.» son los del <script> del HTML', () => {
         expect(parseSketchFeedback(sketchHtml(sketch))).toStrictEqual(CAMINO_FEEDBACK)
+      })
+
+      it('el «Saltear» de cada pantalla que lo tiene es CAMINO_SKIP_LABEL, y las demás no lo tienen', () => {
+        const labels = parseSketchSkipLabels(sketchHtml(sketch))
+        expect(labels).toHaveLength(chapter.screens.length)
+        labels.forEach((label, i) => {
+          const screen = chapter.screens[i]
+          expect(label === null, `pantalla ${screen?.n}`).toBe(screen?.skip === false)
+          if (label !== null) expect(label, `pantalla ${screen?.n}`).toBe(CAMINO_SKIP_LABEL)
+        })
       })
 
       it('los kickers de las láminas son los del capítulo', () => {
