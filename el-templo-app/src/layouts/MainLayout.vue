@@ -247,6 +247,7 @@ import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useComienzoStore } from 'src/stores/useComienzoStore'
 import { useCaminoStore } from 'src/stores/useCaminoStore'
 import { resetCaminoEvents } from 'src/modules/camino/camino-events'
+import { resetReachedHome } from 'src/modules/camino/reached-home'
 import { resolveCaminoEntryMode } from 'src/modules/camino/entry'
 import { resolveCaminoAutoStepRoute } from 'src/modules/camino/auto-step'
 import { createLogger } from 'src/utils/logger'
@@ -379,6 +380,8 @@ watch(
       // Tu camino (fase 228): el avance y los eventos pendientes del alumno anterior no se arrastran al siguiente.
       caminoStore.reset()
       resetCaminoEvents()
+      // El evento de llegada a Mi Templo (228-21) se manda una vez por apertura y por alumno.
+      resetReachedHome()
       // Entrada «Tu 2026» de Mi Templo: el año del socio anterior no se arrastra al siguiente.
       yearEntryStore.reset()
       // Ágora (fase 221, T-221-73): lo que tenía en memoria (conteo, encuentros, Olimpo) no se arrastra al siguiente socio.

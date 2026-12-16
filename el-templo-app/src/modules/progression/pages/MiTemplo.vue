@@ -304,6 +304,12 @@ import { useComienzoStore } from 'src/stores/useComienzoStore'
 import { useCaminoStore } from 'src/stores/useCaminoStore'
 import { CAMINO_CARD_COPY } from 'src/modules/camino/camino-content'
 import { resolveCaminoEntryMode } from 'src/modules/camino/entry'
+import { flushCaminoEvents, trackCaminoEvent } from 'src/modules/camino/camino-events'
+import {
+  isReachedHomeSent,
+  markReachedHomeSent,
+  shouldSendReachedHome,
+} from 'src/modules/camino/reached-home'
 import {
   CAMINO_CARD_SKELETON_PX,
   buildCaminoCardView,
@@ -909,6 +915,29 @@ onMounted(() => {
   if (pendingRoute && pendingRoute !== '/mi-templo') {
     router.push(pendingRoute)
   }
+
+  // Fase 228 (T-20, R-07): la consulta diaria lista a quien entró al camino nuevo y no tiene este evento.
+  // Una vez por apertura (candado en memoria), solo con el perfil fresco y solo para el camino nuevo; sin
+  // `await`, y si falla algo Mi Templo se dibuja igual. El watch es de la página: se detiene al desmontar.
+  watch(
+    [
+      () => resolveCaminoEntryMode(userStore.profile),
+      () => userStore.profile !== null && !userStore.profileStale,
+    ],
+    ([mode, profileFresh]) => {
+      try {
+        if (!shouldSendReachedHome({ mode, profileFresh, alreadySent: isReachedHomeSent() })) return
+        markReachedHomeSent()
+        trackCaminoEvent({ event: 'reached_home' })
+        void flushCaminoEvents()
+      } catch (err: unknown) {
+        log.warn('No se pudo registrar la llegada a Mi Templo', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    },
+    { immediate: true },
+  )
 })
 
 onUnmounted(() => {
