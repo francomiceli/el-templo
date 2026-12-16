@@ -2,6 +2,8 @@
 // API simulada por escenario. Solo datos de mentira. Formas tomadas de
 // el-templo-api/test/entrada/puertas-de-entrada.test.ts (A) y contrato-app-vieja.test.ts (C).
 const http = require('node:http')
+const { catalogoProd } = require('./catalogo-simulado.cjs')
+const { responderAgora } = require('./agora-simulada.cjs')
 
 const ID = 900001 // id de mentira, no existe en ninguna base
 
@@ -54,6 +56,9 @@ function caminoInfo(e) {
       return { mode: 'nuevo', splashPending: false, on: true }
     case 'viejo':
       return { mode: 'viejo', splashPending: false, on: false }
+    case 'viejo-encendido':
+      // 228-28: un alumno actual (camino viejo) con el primer mes ENCENDIDO: ve El método nuevo (T-24).
+      return { mode: 'viejo', splashPending: false, on: true }
     case 'raro':
       // Forma rara a propósito: la app tiene que tratarla como «desconocido» (Mi Templo).
       return { mode: 'otro-modo', splashPending: 'si', on: 1 }
@@ -174,6 +179,13 @@ function responder(e, { method, path, body, query }) {
       e.pasosEstado[paso[1]] = paso[2] === 'complete' ? 'completado' : 'salteado'
       return { status: 200, json: estadoCamino(e), demoraMs }
     }
+    // 228-28: el catálogo de El método. `fallas.catalogo`: 500 | 'raro' | 'vacio' | 'sin-nombres'.
+    if (m === 'GET' && p === '/members/camino/catalog') {
+      if (f.catalogo === 500) return { status: 500, json: { error: 'error simulado' }, demoraMs }
+      if (f.catalogo === 'raro') return { status: 200, json: { routes: 'no es una lista' }, demoraMs }
+      if (f.catalogo === 'vacio') return { status: 200, json: { routes: [], formats: [] }, demoraMs }
+      return { status: 200, json: e.catalogo || catalogoProd(), demoraMs }
+    }
     if (m === 'POST' && p === '/members/camino/events') {
       if (f.eventos === 500) return { status: 500, json: { error: 'error simulado' }, demoraMs }
       return { status: 204, json: null, demoraMs }
@@ -181,6 +193,9 @@ function responder(e, { method, path, body, query }) {
     e.noSimulados.push(`${m} ${p}`)
     return { status: 404, json: { error: 'no simulado' } }
   }
+  // 228-28 (tarea extra): Ágora. `escenario.encuentros` = 'con' | 'sin' | 500; `escenario.share` = 'ambas' | 'nada'.
+  const agora = responderAgora(e, { method: m, path: p })
+  if (agora !== undefined) return agora
   if (m === 'POST' && p === '/onboarding/complete') {
     return e.complete === '500' ? { status: 500, json: { error: 'error simulado' } } : { status: 201, json: { ok: true, auraAwarded: 5 } }
   }
