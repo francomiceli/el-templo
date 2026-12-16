@@ -90,8 +90,10 @@ describe('Reportes -> Sin asistencia: ¿Qué no te funcionó? (REQ-13)', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
-  it('el link del nombre sigue', () => {
-    expect(reportes).toContain('data-testid="sin-asistencia-nombre"');
+  it('el link del nombre sigue (desde el 16-12 vive en la tabla compartida de las dos listas)', () => {
+    const table = read('../../components/seguimiento/SinAsistenciaTable.vue');
+    expect(table).toContain('data-testid="sin-asistencia-nombre"');
+    expect(reportes).toContain('<SinAsistenciaTable');
   });
 
   it('no cambia la exportación ni la API del reporte', () => {

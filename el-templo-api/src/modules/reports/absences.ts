@@ -12,6 +12,21 @@
  *     quien tiene solo planes de 1 clase por semana se le da el doble de días
  *     en las dos puntas (14 a 30 → 28 a 60).
  *
+ * Alumnos NUEVOS (aviso temprano, pedido de Franco 2026-12-16): quien está en
+ * su primer mes aparece desde los 7 días sin venir (14 con 1 clase por semana),
+ * no desde los 14. En prod (altas nuevas may-oct 2026) lo que separa al que
+ * renueva del que no es venir todas las semanas del primer mes: con 0-2
+ * semanas con clase renueva 20-33 %, con las 5 renueva 98 %. A los 14 días ya
+ * se le fue la mitad del mes. "Primer mes" = su PRIMERA membresía real (fila
+ * de cobertura del motor de bajas: sin pruebas, pase especial, Clase única ni
+ * cargas anuladas) empezó hace `NEW_MEMBER_PERIOD_DAYS` días o menos. Quien
+ * vuelve después de haber tenido una membresía no es nuevo. El mínimo y el
+ * tope que pide la pantalla NO aplican a los nuevos (el admin los muestra en
+ * una lista aparte, arriba, con su propia regla fija); como su ausencia
+ * arranca dentro del primer mes, nunca pasan de ~30 días. La respuesta trae
+ * las dos listas juntas (`firstMonthDay` distingue), nuevos primero, y los
+ * dos entran en la pelotita.
+ *
  * Desde cuándo falta (`absentSince`): el día de su última asistencia en
  * cualquier sede del gimnasio (QR, manual o Wellhub: todas son visitas
  * reales), o el inicio de su membresía vigente más vieja si nunca vino.
@@ -39,6 +54,7 @@ import {
 import { auditLog } from "../shared/audit-log";
 import type { TxHandle } from "../finance/balance-service";
 import type { CountryCode } from "../shared/country-scope";
+import { coverageRowSql } from "../analytics/expiry-cohort";
 import type { InactiveReportRow } from "./types";
 
 type DbInstance = MySql2Database<typeof schema>;
@@ -48,6 +64,12 @@ export const DEFAULT_ABSENCE_DAYS = 14;
 
 /** Días sin venir pasados los cuales ya no se lo pide contactar (tab y pelotita). */
 export const DEFAULT_ABSENCE_MAX_DAYS = 30;
+
+/** Días sin venir a partir de los cuales aparece un alumno en su primer mes. */
+export const NEW_MEMBER_ABSENCE_DAYS = 7;
+
+/** Días desde el inicio de su primera membresía en los que alguien es "nuevo". */
+export const NEW_MEMBER_PERIOD_DAYS = 30;
 
 /** Ventana de días sin venir, las dos puntas incluidas. */
 export interface AbsenceWindow {
@@ -103,6 +125,8 @@ interface EpisodeRow {
   absentSince: string;
   daysAbsent: number;
   onePerWeek: number;
+  /** Día de su primer mes (0 = arrancó hoy), o null si no es nuevo. */
+  firstMonthDay: number | null;
   messageCount: number;
   lastMessageAt: Date | string | null;
   /** Fase 228 (T-14): `member_profiles.pain_point`, null si no hay perfil o no contestó. */
@@ -139,20 +163,23 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
   const userCondition =
     opts.userId !== undefined ? sql`AND s.user_id = ${opts.userId}` : sql``;
   // 1 clase por semana = TODAS sus membresías vigentes son de 1 por semana
-  // (un plan sin tope semanal cuenta como "más de 1").
+  // (un plan sin tope semanal cuenta como "más de 1"): el doble de días. Los
+  // nuevos usan su regla fija (desde 7) y no la ventana pedida.
+  const perWeek = sql`(CASE WHEN e.onePerWeek = 1 THEN 2 ELSE 1 END)`;
   const windowCondition =
     opts.window !== undefined
-      ? sql`WHERE e.daysAbsent >= CASE WHEN e.onePerWeek = 1
-            THEN ${opts.window.minDays * 2} ELSE ${opts.window.minDays} END
-          AND e.daysAbsent <= CASE WHEN e.onePerWeek = 1
-            THEN ${opts.window.maxDays * 2} ELSE ${opts.window.maxDays} END`
+      ? sql`WHERE (e.firstMonthDay IS NOT NULL
+            AND e.daysAbsent >= ${NEW_MEMBER_ABSENCE_DAYS} * ${perWeek})
+          OR (e.firstMonthDay IS NULL
+            AND e.daysAbsent >= ${opts.window.minDays} * ${perWeek}
+            AND e.daysAbsent <= ${opts.window.maxDays} * ${perWeek})`
       : sql``;
 
   return sql`
     SELECT
       e.userId, e.memberName, e.planName, e.phone, e.lastCheckIn,
       DATE_FORMAT(e.absentSince, '%Y-%m-%d') AS absentSince,
-      e.daysAbsent, e.onePerWeek,
+      e.daysAbsent, e.onePerWeek, e.firstMonthDay,
       COALESCE(af.message_count, 0) AS messageCount,
       af.last_message_at AS lastMessageAt,
       mp.pain_point AS painPoint
@@ -165,7 +192,9 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
         m.lastCheckIn,
         COALESCE(DATE(m.lastCheckIn), m.startDate) AS absentSince,
         DATEDIFF(CURDATE(), COALESCE(DATE(m.lastCheckIn), m.startDate)) AS daysAbsent,
-        m.onePerWeek
+        m.onePerWeek,
+        CASE WHEN DATEDIFF(CURDATE(), m.firstStart) <= ${NEW_MEMBER_PERIOD_DAYS}
+          THEN DATEDIFF(CURDATE(), m.firstStart) END AS firstMonthDay
       FROM (
         SELECT
           s.user_id AS userId,
@@ -176,7 +205,14 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
             SELECT MAX(a.checked_in_at)
             FROM attendance a
             WHERE a.member_id = s.user_id AND a.tenant_id = ${ctx.tenantId}
-          ) AS lastCheckIn
+          ) AS lastCheckIn,
+          (
+            SELECT MIN(s_first.start_date)
+            FROM subscriptions s_first
+            WHERE s_first.user_id = s.user_id
+              AND s_first.tenant_id = ${ctx.tenantId}
+              AND ${coverageRowSql(ctx, "s_first")}
+          ) AS firstStart
         FROM subscriptions s
         INNER JOIN subscription_plans sp
           ON sp.id = s.plan_id AND sp.tenant_id = ${ctx.tenantId}
@@ -202,7 +238,7 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
       ON mp.tenant_id = ${ctx.tenantId}
       AND mp.user_id = e.userId
     ${windowCondition}
-    ORDER BY e.daysAbsent DESC, e.userId ASC
+    ORDER BY (e.firstMonthDay IS NOT NULL) DESC, e.daysAbsent DESC, e.userId ASC
   `;
 }
 
@@ -222,6 +258,10 @@ async function fetchEpisodes(
     absentSince: String(r.absentSince),
     daysAbsent: Number(r.daysAbsent),
     onePerWeek: Number(r.onePerWeek),
+    firstMonthDay:
+      r.firstMonthDay === null || r.firstMonthDay === undefined
+        ? null
+        : Number(r.firstMonthDay),
     messageCount: Number(r.messageCount),
     lastMessageAt: (r.lastMessageAt as Date | string | null) ?? null,
     painPoint: r.painPoint ? String(r.painPoint) : null,
@@ -250,6 +290,7 @@ export async function listAbsentMembers(
     phone: r.phone,
     absentSince: r.absentSince,
     onePerWeek: r.onePerWeek === 1,
+    firstMonthDay: r.firstMonthDay,
     messageCount: r.messageCount,
     lastMessageAt: toIso(r.lastMessageAt),
     painPoint: r.painPoint,
@@ -257,7 +298,8 @@ export async function listAbsentMembers(
 }
 
 /**
- * Pelotita: ausentes dentro de la ventana por defecto (14 a 30 días) a los que
+ * Pelotita: ausentes dentro de la ventana por defecto (14 a 30 días; los
+ * nuevos desde 7) a los que
  * todavía no se les mandó ningún mensaje en este episodio. No sigue los
  * números que alguien pruebe en la pantalla: es la misma para todos.
  */

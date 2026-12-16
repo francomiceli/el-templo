@@ -43,6 +43,7 @@ export type SubAlias =
   | "s_ret"
   | "s_paid"
   | "s_succ"
+  | "s_first"
   | "subscriptions";
 
 /**

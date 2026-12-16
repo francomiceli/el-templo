@@ -533,6 +533,26 @@
       <!-- Inactivos Tab -->
       <!-- ================================================================ -->
       <q-tab-panel name="inactivos">
+        <!-- Franco, 2026-12-16: los nuevos en su primer mes van en una lista aparte, arriba. -->
+        <div class="q-mb-lg" data-testid="sin-asistencia-nuevos">
+          <div class="text-subtitle1 text-weight-medium">Nuevos en su primer mes</div>
+          <div class="text-caption text-grey-7 q-mb-sm">
+            Primer mes de su primera membresía y faltan hace {{ INACTIVE_NEW_MEMBER_DAYS }} días o
+            más ({{ INACTIVE_NEW_MEMBER_DAYS * 2 }} si vienen 1 vez por semana). No cambia con los
+            días de la lista de abajo.
+          </div>
+          <SinAsistenciaTable
+            :rows="inactiveNewRows"
+            :columns="inactiveNewColumns"
+            :loading="loadingInactive"
+            :saving-user-id="savingInactiveUserId"
+            empty-text="Ningún alumno nuevo está faltando"
+            @set-messages="onInactiveMessageSet"
+            @contact="contactMember"
+          />
+        </div>
+
+        <div class="text-subtitle1 text-weight-medium q-mb-sm">Resto de los socios</div>
         <div class="row items-center q-gutter-sm q-mb-md">
           <div class="col-auto">
             <q-input
@@ -565,9 +585,9 @@
           </div>
           <div class="col-auto text-caption text-grey-7" style="max-width: 420px">
             Solo membresías presenciales activas. A quien viene 1 vez por semana se le dan el doble
-            de días. El número rojo de pendientes cuenta siempre a quienes faltan entre
-            {{ INACTIVE_DEFAULT_MIN_DAYS }} y {{ INACTIVE_DEFAULT_MAX_DAYS }} días y todavía no
-            recibieron mensaje.
+            de días. El número rojo de pendientes cuenta a los nuevos de arriba y a quienes faltan
+            entre {{ INACTIVE_DEFAULT_MIN_DAYS }} y {{ INACTIVE_DEFAULT_MAX_DAYS }} días, si todavía
+            no recibieron mensaje. El Excel trae las dos listas.
           </div>
 
           <q-space />
@@ -585,67 +605,15 @@
           </div>
         </div>
 
-        <q-table
-          :rows="inactiveRows"
+        <SinAsistenciaTable
+          :rows="inactiveRestRows"
           :columns="inactiveColumns"
-          row-key="userId"
           :loading="loadingInactive"
-          flat
-          bordered
-          :pagination="{ rowsPerPage: 0 }"
-          hide-pagination
-        >
-          <!-- Franco, 2026-12-15: el nombre lleva a la ficha del alumno. -->
-          <template #body-cell-memberName="props">
-            <q-td :props="props">
-              <router-link
-                :to="`/alumnos/${props.row.userId}`"
-                class="text-primary text-weight-medium"
-                style="text-decoration: none"
-                data-testid="sin-asistencia-nombre"
-              >
-                {{ props.row.memberName }}
-              </router-link>
-            </q-td>
-          </template>
-          <template #body-cell-planName="props">
-            <q-td :props="props">
-              {{ props.row.planName }}
-              <div v-if="props.row.onePerWeek" class="text-caption text-grey-7">
-                1 vez por semana
-              </div>
-            </q-td>
-          </template>
-          <template #body-cell-mensajes="props">
-            <q-td :props="props">
-              <MessageCounter
-                :count="props.row.messageCount"
-                :disabled="savingInactiveUserId === props.row.userId"
-                @set="(n) => onInactiveMessageSet(props.row, n)"
-              />
-            </q-td>
-          </template>
-          <template #body-cell-acciones="props">
-            <q-td :props="props">
-              <q-btn
-                round
-                flat
-                dense
-                icon="chat"
-                color="positive"
-                :disable="!props.row.phone"
-                @click="contactMember(props.row.phone)"
-              >
-                <q-tooltip>Contactar por WhatsApp</q-tooltip>
-              </q-btn>
-            </q-td>
-          </template>
-          <template #no-data>
-            <div class="full-width text-center q-pa-lg text-grey-6">
-              No hay socios ausentes con los filtros seleccionados
-            </div>
-          </template>
-        </q-table>
+          :saving-user-id="savingInactiveUserId"
+          empty-text="No hay socios ausentes con los filtros seleccionados"
+          @set-messages="onInactiveMessageSet"
+          @contact="contactMember"
+        />
       </q-tab-panel>
 
       <!-- ================================================================ -->
@@ -929,7 +897,7 @@ import AsistenciaTab from 'src/components/analytics/AsistenciaTab.vue';
 import PorDeudaTab from 'src/components/deudas/PorDeudaTab.vue';
 import RenovacionesTab from 'src/components/renovaciones/RenovacionesTab.vue';
 import InvitationsReport from 'src/components/reports/InvitationsReport.vue';
-import MessageCounter from 'src/components/seguimiento/MessageCounter.vue';
+import SinAsistenciaTable from 'src/components/seguimiento/SinAsistenciaTable.vue';
 import WellhubReport from 'src/components/reports/WellhubReport.vue';
 
 // -- Setup -------------------------------------------------------------------
@@ -1608,6 +1576,8 @@ async function onExportExpiring() {
 // pelotita cuenta siempre la ventana por defecto.
 const INACTIVE_DEFAULT_MIN_DAYS = 14;
 const INACTIVE_DEFAULT_MAX_DAYS = 30;
+// Mismo valor que NEW_MEMBER_ABSENCE_DAYS en reports/absences.ts (aviso temprano de nuevos).
+const INACTIVE_NEW_MEMBER_DAYS = 7;
 // Un campo numérico vacío llega como '' (por eso el tipo no es solo number).
 const inactiveMinDays = ref<number | string | null>(INACTIVE_DEFAULT_MIN_DAYS);
 const inactiveMaxDays = ref<number | string | null>(INACTIVE_DEFAULT_MAX_DAYS);
@@ -1660,6 +1630,23 @@ const inactiveColumns: QTableColumn[] = [
   { name: 'mensajes', label: 'Mensajes', field: 'messageCount', align: 'center' },
   { name: 'acciones', label: 'Acciones', field: 'userId', align: 'center' },
 ];
+
+// Lista de nuevos: las mismas columnas más el día de su primer mes, después del plan.
+const inactiveNewColumns: QTableColumn[] = [
+  ...inactiveColumns.slice(0, 2),
+  {
+    name: 'firstMonthDay',
+    label: 'Primer mes',
+    field: 'firstMonthDay',
+    align: 'center',
+    format: (val: number | null) => (val === null ? '-' : `día ${val}`),
+  },
+  ...inactiveColumns.slice(2),
+];
+
+// La API devuelve las dos listas juntas: los nuevos traen su día del primer mes.
+const inactiveNewRows = computed(() => inactiveRows.value.filter((r) => r.firstMonthDay !== null));
+const inactiveRestRows = computed(() => inactiveRows.value.filter((r) => r.firstMonthDay === null));
 
 async function fetchInactiveData() {
   const range = inactiveWindow.value;

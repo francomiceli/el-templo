@@ -949,6 +949,11 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
           { header: "Plan", key: "planName", width: 25 },
           { header: "Ultima asistencia", key: "lastCheckIn", width: 22 },
           { header: "Dias sin ir", key: "daysSinceCheckIn", width: 15 },
+          {
+            header: "Nuevo (día del 1er mes)",
+            key: "firstMonthDay",
+            width: 22,
+          },
           { header: "Telefono", key: "phone", width: 18 },
           { header: "Mensajes enviados", key: "messageCount", width: 18 },
         ];
@@ -961,6 +966,8 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
             planName: row.planName,
             lastCheckIn: row.lastCheckIn?.slice(0, 10) ?? "Sin registro",
             daysSinceCheckIn: row.daysSinceCheckIn,
+            firstMonthDay:
+              row.firstMonthDay === null ? "" : `Día ${row.firstMonthDay}`,
             phone: row.phone ?? "",
             messageCount: row.messageCount,
           });

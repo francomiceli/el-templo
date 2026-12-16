@@ -129,6 +129,12 @@ export interface InactiveReportRow {
   absentSince: string;
   /** Solo tiene planes de 1 clase por semana (se le dio el doble de días). */
   onePerWeek: boolean;
+  /**
+   * Día de su primer mes (0 = su primera membresía arrancó hoy), o null si no
+   * es nuevo. Los nuevos aparecen desde los 7 días sin venir, sin mirar la
+   * ventana pedida (el admin los muestra en una lista aparte, arriba).
+   */
+  firstMonthDay: number | null;
   /** Mensajes mandados en ESTE episodio (0-4). */
   messageCount: number;
   lastMessageAt: string | null;
