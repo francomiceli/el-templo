@@ -274,3 +274,20 @@ describe('MainLayout: el salto solo de los ping pongs (lectura del .vue)', () =>
     expect(WATCH).toContain('(err: unknown)')
   })
 })
+
+// El ping pong no trae `aviso`: los dos diálogos que leen `prompt.aviso.id` al descartar o tocar no pueden
+// tratarlo como un aviso (el chequeo de tipos lo marcó al sumar el kind).
+describe('los diálogos de avisos no leen el aviso de un camino_step', () => {
+  it.each(['ImprovementPromptDialog.vue', 'RatingPromptDialog.vue'])(
+    '%s excluye camino_step antes de leer p.aviso.id',
+    (file) => {
+      const source = readFileSync(
+        fileURLToPath(new URL(`../../src/components/${file}`, import.meta.url)),
+        'utf8',
+      )
+      expect(source).toContain(
+        "p && p.kind !== 'share_piece' && p.kind !== 'camino_step' ? p.aviso.id : null",
+      )
+    },
+  )
+})

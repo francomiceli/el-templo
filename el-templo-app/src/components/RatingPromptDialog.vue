@@ -104,8 +104,8 @@ async function markResolved(p: PendingRatingPrompt): Promise<void> {
 
 function currentAvisoId(): number | null {
   const p = avisosStore.prompt
-  // La pieza para compartir (fase 223) no tiene aviso.
-  return p && p.kind !== 'share_piece' ? p.aviso.id : null
+  // La pieza para compartir (fase 223) y el ping pong de Tu camino (fase 228) no tienen aviso.
+  return p && p.kind !== 'share_piece' && p.kind !== 'camino_step' ? p.aviso.id : null
 }
 
 async function evaluate(): Promise<void> {
