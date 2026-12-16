@@ -9,6 +9,8 @@ import type { CaminoBodyGap } from '../camino-visuals'
 import {
   caminoDevAnswerChoice,
   caminoDots,
+  caminoFlow,
+  caminoKicker,
   caminoIsFinalClose,
   caminoOptionView,
   caminoRomanClass,
@@ -133,6 +135,50 @@ describe('caminoIsFinalClose', () => {
     const finals = allScreens.filter(caminoIsFinalClose)
     expect(finals).toHaveLength(1)
     expect(CAMINO_CHAPTERS[6]?.screens.at(-1)).toBe(finals[0])
+  })
+})
+
+describe('caminoFlow', () => {
+  it('sin figura, solo los párrafos en orden', () => {
+    expect(caminoFlow(2, false, 1)).toEqual([
+      { kind: 'body', index: 0 },
+      { kind: 'body', index: 1 },
+    ])
+    expect(caminoFlow(0, false, 0)).toEqual([])
+  })
+
+  it('la figura va después de figureAt párrafos', () => {
+    expect(caminoFlow(2, true, 0).map((i) => i.kind)).toEqual(['figure', 'body', 'body'])
+    expect(caminoFlow(2, true, 1).map((i) => i.kind)).toEqual(['body', 'figure', 'body'])
+    expect(caminoFlow(2, true, 2).map((i) => i.kind)).toEqual(['body', 'body', 'figure'])
+  })
+
+  it('figureAt fuera de rango o raro se acota y no lanza', () => {
+    expect(caminoFlow(2, true, 9).map((i) => i.kind)).toEqual(['body', 'body', 'figure'])
+    expect(caminoFlow(2, true, -4).map((i) => i.kind)).toEqual(['figure', 'body', 'body'])
+    expect(caminoFlow(2, true, Number.NaN).map((i) => i.kind)).toEqual(['figure', 'body', 'body'])
+    expect(caminoFlow(0, true, 3)).toEqual([{ kind: 'figure' }])
+  })
+
+  it('con el contenido real: todas las figuras caen donde dice el HTML (índice de párrafo)', () => {
+    for (const screen of allScreens) {
+      if (screen.kind !== 'lamina' || screen.figure === null) continue
+      const flow = caminoFlow(screen.paragraphs.length, true, screen.figureAt)
+      expect(flow.filter((i) => i.kind === 'figure')).toHaveLength(1)
+      expect(flow.findIndex((i) => i.kind === 'figure')).toBe(screen.figureAt)
+      expect(flow.filter((i) => i.kind === 'body')).toHaveLength(screen.paragraphs.length)
+    }
+  })
+})
+
+describe('caminoKicker', () => {
+  it('el dolor usa el lead; el resto, su kicker', () => {
+    const dolor = pick('dolor')
+    expect(caminoKicker(dolor)).toBe(dolor.lead)
+    expect(dolor.kicker).toBeNull()
+    for (const s of allScreens) {
+      if (s.kind !== 'dolor') expect(caminoKicker(s)).toBe(s.kicker)
+    }
   })
 })
 

@@ -66,6 +66,35 @@ export function caminoIsFinalClose(screen: CaminoScreen): boolean {
   return screen.kind === 'cierre' && screen.romans.length > 0 && screen.coin !== null
 }
 
+export type CaminoFlowItem = { kind: 'body'; index: number } | { kind: 'figure' }
+
+/**
+ * Orden de los párrafos y la figura dentro de la tarjeta de una lámina: la figura va después de
+ * `figureAt` párrafos (el HTML la pone entre `.body`). `figureAt` fuera de rango se acota; sin figura,
+ * solo los párrafos.
+ */
+export function caminoFlow(
+  paragraphCount: number,
+  hasFigure: boolean,
+  figureAt: number,
+): CaminoFlowItem[] {
+  const count = Number.isInteger(paragraphCount) && paragraphCount > 0 ? paragraphCount : 0
+  const items: CaminoFlowItem[] = Array.from({ length: count }, (_, index) => ({
+    kind: 'body',
+    index,
+  }))
+  if (!hasFigure) return items
+  const at = Math.min(Math.max(Number.isInteger(figureAt) ? figureAt : 0, 0), count)
+  items.splice(at, 0, { kind: 'figure' })
+  return items
+}
+
+/** Línea cursiva de arriba de la tarjeta: en el dolor es el `lead`, en el resto el `kicker`. */
+export function caminoKicker(screen: CaminoScreen): string | null {
+  if (screen.kind === 'dolor') return screen.lead
+  return screen.kicker
+}
+
 // ───────────────────────── Ruta de desarrollo ─────────────────────────
 
 export type CaminoDevAnswer = 'none' | 'bien' | 'mal'
