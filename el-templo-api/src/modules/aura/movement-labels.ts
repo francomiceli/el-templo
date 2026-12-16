@@ -20,7 +20,11 @@ import {
   type GiftLabelInput,
 } from "./gift-rules";
 import { SHARE_LEDGER_FALLBACK_LABEL, SHARE_REFERENCE } from "../share/rules";
-import { CAMINO_FIRST_STEP_AURA_REFERENCE } from "../camino/types";
+import {
+  CAMINO_COMPLETE_AURA_DESCRIPTION,
+  CAMINO_FIRST_STEP_AURA_REFERENCE,
+  CAMINO_STEP_AURA_REFERENCE,
+} from "../camino/types";
 import { GRANT_REFERENCE } from "./grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 
@@ -45,6 +49,31 @@ function positiveRef(referenceId: number | null): number | null {
   return referenceId !== null && Number.isFinite(referenceId) && referenceId > 0
     ? referenceId
     : null;
+}
+
+const CAMINO_ROMANS = ["I", "II", "III", "IV", "V", "VI", "VII"] as const;
+
+/**
+ * Fase 228, plan 30 [BORRADOR]: el +1 de un ping pong del II al VII ("Completaste el paso IV de Tu camino") y el
+ * +5 de los siete ("Completaste Tu camino"). Comparten `source_type = 'comienzo'` con El comienzo viejo, que sigue
+ * leyéndose igual. El +5 se distingue por su `description`, el +1 por su referencia.
+ */
+function caminoComienzoLabel(
+  referenceType: string | null,
+  referenceId: number | null,
+  description: string | null | undefined,
+): string | null {
+  if (referenceType === CAMINO_STEP_AURA_REFERENCE) {
+    const roman =
+      referenceId !== null ? CAMINO_ROMANS[referenceId - 1] : undefined;
+    return roman === undefined
+      ? "Completaste un paso de Tu camino"
+      : `Completaste el paso ${roman} de Tu camino`;
+  }
+  if (description === CAMINO_COMPLETE_AURA_DESCRIPTION) {
+    return CAMINO_COMPLETE_AURA_DESCRIPTION;
+  }
+  return null;
 }
 
 /**
@@ -82,6 +111,10 @@ export function auraMovementLabel(
     referenceType === CAMINO_FIRST_STEP_AURA_REFERENCE
   ) {
     return "Completaste tu primer paso";
+  }
+  if (sourceType === "comienzo") {
+    const camino = caminoComienzoLabel(referenceType, referenceId, description);
+    if (camino !== null) return camino;
   }
   if (sourceType === "encuentro") {
     const title = encuentroTitle?.trim() || ENCUENTRO_FALLBACK_TITLE;

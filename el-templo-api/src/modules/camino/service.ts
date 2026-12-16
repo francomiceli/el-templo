@@ -330,7 +330,10 @@ export async function getCaminoState(
     completed: facts.completedCount === CAMINO_STEP_COUNT,
     goal,
     aura: facts.gamification
-      ? { firstStep: AURA_AMOUNTS.onboarding, complete: AURA_AMOUNTS.comienzo }
+      ? {
+          firstStep: AURA_AMOUNTS.caminoStep,
+          complete: AURA_AMOUNTS.caminoCompleto,
+        }
       : { firstStep: null, complete: null },
     auraAwarded: 0,
   };

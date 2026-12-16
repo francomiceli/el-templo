@@ -31,6 +31,11 @@ export const AURA_AMOUNTS = {
   profilePhoto: 5,
   // Fase 222.1 D-10: terminar El comienzo, una sola vez
   comienzo: 20,
+  // Fase 228, plan 30 (Franco, 16-12): el camino NUEVO paga +1 por cada ping pong (los siete, una
+  // sola vez cada uno) y +5 al completar los siete. Total 12. NO tocan `onboarding` ni `comienzo`:
+  // el cuestionario viejo (+5) y El comienzo viejo (+20) siguen igual para la app de las tiendas.
+  caminoStep: 1,
+  caminoCompleto: 5,
   // Fase 215 D-10: regalo de un alumno. El del profe es editable (tenant_settings, plan 07).
   // Fase 220.1 D-01 (era 1, fase 215 D-10): lo que recibe el compañero.
   giftMember: 2,
