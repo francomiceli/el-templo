@@ -69,6 +69,14 @@ describe('useCardHadContentStorage (D-02/D-03)', () => {
     expect(await read(2)).toEqual({ novedades: true })
   })
 
+  it('conserva camino (fase 228, tarjeta Tu camino) en la ida y vuelta, y descarta un valor no booleano', async () => {
+    const { read, write } = useCardHadContentStorage()
+    await write(1, { camino: true, encuentro: false })
+    expect(await read(1)).toEqual({ camino: true, encuentro: false })
+    store.set('eltemplo.cardHadContent:2', JSON.stringify({ camino: 'si', novedades: true }))
+    expect(await read(2)).toEqual({ novedades: true })
+  })
+
   it('conserva agoraResumen (fase 227, tarjeta Tu resumen de Ágora) y descarta un valor no booleano', async () => {
     const { read, write } = useCardHadContentStorage()
     await write(1, { agoraResumen: true, encuentro: false })

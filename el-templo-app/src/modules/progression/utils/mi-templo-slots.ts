@@ -20,10 +20,11 @@ import { resolveSlot, type SlotState } from 'src/utils/load-slot'
 import type { CardKey } from 'src/composables/useCardHadContentStorage'
 import type { TodayCardKind } from './today-card'
 
-/** Las siete cards con flag, en el orden de la pila. */
+/** Las ocho cards con flag, en el orden de la pila. */
 export const MI_TEMPLO_CARD_KEYS: readonly CardKey[] = [
   'mi2026',
   'comienzo',
+  'camino',
   'novedades',
   'encuentro',
   'checkIn',
@@ -48,6 +49,11 @@ export interface MiTemploSlotsInput {
    * (D-03: solo un conteo, nunca el estado).
    */
   comienzo: { loaded: boolean; ok: boolean | null; count: number }
+  /**
+   * Fase 228: Tu camino (el camino nuevo, en el mismo lugar que El comienzo). `count` = 1 si la tarjeta nueva se
+   * dibuja, 0 si no (D-03: solo un conteo, nunca el estado).
+   */
+  camino: { loaded: boolean; ok: boolean | null; count: number }
   /** Fase 219: próximo encuentro. `count` = 1 si hay encuentro, 0 si no (nunca el contenido, D-03). */
   encuentro: { loaded: boolean; ok: boolean | null; count: number }
   sponsors: { loaded: boolean; ok: boolean | null; count: number }
@@ -66,6 +72,8 @@ export interface MiTemploSlots {
   mi2026: SlotState
   /** Fase 222.1: "El comienzo", debajo de la entrada «Tu 2026». */
   comienzo: SlotState
+  /** Fase 228: "Tu camino", en el mismo lugar que El comienzo (nunca las dos a la vez). */
+  camino: SlotState
   novedades: SlotState
   /** Fase 219: "Próximo encuentro", justo debajo de Novedades. */
   encuentro: SlotState
@@ -89,6 +97,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const novedadesHas = i.novedades.count > 0
   const mi2026Has = i.mi2026.count > 0
   const comienzoHas = i.comienzo.count > 0
+  const caminoHas = i.camino.count > 0
   const encuentroHas = i.encuentro.count > 0
   const sponsorsHas = i.sponsors.count > 0
   const checkInHas = i.checkIn.questions > 0 && !neverHadPlan
@@ -117,6 +126,15 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
     settled: i.comienzo.loaded,
     hasContent: comienzoHas,
     hadContentLastTime: i.hadContent.comienzo === true,
+    deadlinePassed,
+  })
+  // Fase 228: igual que El comienzo. Si el estado del camino falla, el store deja `state` en null y `ok` en
+  // false: no hay tarjeta nueva y el flag no se pisa (Pitfall 6).
+  const camino = resolveSlot({
+    reserve: 'if-had-content',
+    settled: i.camino.loaded,
+    hasContent: caminoHas,
+    hadContentLastTime: i.hadContent.camino === true,
     deadlinePassed,
   })
   // Una falla de carga no es "no hay encuentro": el store deja `next` en null y `ok` en false, la
@@ -166,6 +184,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   const records: Partial<Record<CardKey, boolean>> = {}
   if (i.mi2026.loaded && i.mi2026.ok === true) records.mi2026 = mi2026Has
   if (i.comienzo.loaded && i.comienzo.ok === true) records.comienzo = comienzoHas
+  if (i.camino.loaded && i.camino.ok === true) records.camino = caminoHas
   if (i.novedades.loaded && i.novedades.ok === true) records.novedades = novedadesHas
   if (i.encuentro.loaded && i.encuentro.ok === true) records.encuentro = encuentroHas
   if (i.sponsors.loaded && i.sponsors.ok === true) records.sponsors = sponsorsHas
@@ -175,6 +194,7 @@ export function resolveMiTemploSlots(i: MiTemploSlotsInput): MiTemploSlots {
   return {
     mi2026,
     comienzo,
+    camino,
     novedades,
     encuentro,
     checkIn,

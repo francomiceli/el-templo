@@ -22,6 +22,7 @@ import { createLogger } from 'src/utils/logger'
 
 export type CardKey =
   | 'comienzo'
+  | 'camino'
   | 'novedades'
   | 'encuentro'
   | 'sponsors'
@@ -34,6 +35,7 @@ export type CardHadContentMap = Partial<Record<CardKey, boolean>>
 const KEY_PREFIX = 'eltemplo.cardHadContent:'
 const CARD_KEYS: readonly CardKey[] = [
   'comienzo',
+  'camino',
   'novedades',
   'encuentro',
   'sponsors',

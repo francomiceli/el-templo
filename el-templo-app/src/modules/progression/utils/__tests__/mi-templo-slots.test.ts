@@ -9,6 +9,7 @@ function baseInput(over: Partial<MiTemploSlotsInput> = {}): MiTemploSlotsInput {
     novedades: { loaded: true, ok: true, count: 2 },
     mi2026: { loaded: true, ok: true, count: 0 },
     comienzo: { loaded: true, ok: true, count: 0 },
+    camino: { loaded: true, ok: true, count: 0 },
     encuentro: { loaded: true, ok: true, count: 1 },
     sponsors: { loaded: true, ok: true, count: 3 },
     checkIn: { settled: true, ok: true, questions: 3 },
@@ -165,7 +166,11 @@ describe('resolveMiTemploSlots', () => {
     it('la entrada no mueve el lugar ni el flag de las demás cards', () => {
       const con = resolveMiTemploSlots(baseInput({ mi2026: { loaded: true, ok: true, count: 1 } }))
       const sin = resolveMiTemploSlots(baseInput())
-      expect({ ...con, mi2026: null, records: null }).toEqual({ ...sin, mi2026: null, records: null })
+      expect({ ...con, mi2026: null, records: null }).toEqual({
+        ...sin,
+        mi2026: null,
+        records: null,
+      })
       expect({ ...con.records, mi2026: null }).toEqual({ ...sin.records, mi2026: null })
     })
   })
@@ -433,6 +438,7 @@ describe('resolveMiTemploSlots', () => {
           todayKind: 'cargando',
           mi2026: pending,
           comienzo: pending,
+          camino: pending,
           encuentro: pending,
           novedades: pending,
           sponsors: pending,
@@ -441,6 +447,7 @@ describe('resolveMiTemploSlots', () => {
           hadContent: {
             mi2026: true,
             comienzo: true,
+            camino: true,
             encuentro: true,
             novedades: true,
             checkIn: true,
@@ -453,6 +460,7 @@ describe('resolveMiTemploSlots', () => {
       expect(cardKeys).toEqual([
         'mi2026',
         'comienzo',
+        'camino',
         'novedades',
         'encuentro',
         'checkIn',
@@ -460,6 +468,44 @@ describe('resolveMiTemploSlots', () => {
         'evaluation',
       ])
       for (const key of cardKeys) expect(s[key as keyof typeof s]).toBe('skeleton')
+    })
+  })
+
+  describe('Tu camino (fase 228)', () => {
+    it('sin respuesta + tuvo contenido la última vez: esqueleto; si no, oculta', () => {
+      const pending = { loaded: false, ok: null, count: 0 }
+      expect(
+        resolveMiTemploSlots(baseInput({ camino: pending, hadContent: { camino: true } })).camino,
+      ).toBe('skeleton')
+      expect(resolveMiTemploSlots(baseInput({ camino: pending })).camino).toBe('hidden')
+    })
+
+    it('con tarjeta: contenido y registra true; sin tarjeta: oculta y registra false', () => {
+      const con = resolveMiTemploSlots(baseInput({ camino: { loaded: true, ok: true, count: 1 } }))
+      expect(con.camino).toBe('content')
+      expect(con.records.camino).toBe(true)
+      const sin = resolveMiTemploSlots(baseInput())
+      expect(sin.camino).toBe('hidden')
+      expect(sin.records.camino).toBe(false)
+    })
+
+    it('si la carga del camino falló: no se registra nada (un error no es "no hay tarjeta")', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({ camino: { loaded: true, ok: false, count: 0 }, hadContent: { camino: true } }),
+      )
+      expect(s.camino).toBe('hidden')
+      expect('camino' in s.records).toBe(false)
+    })
+
+    it('el tope vencido sin respuesta oculta el lugar', () => {
+      const s = resolveMiTemploSlots(
+        baseInput({
+          deadlinePassed: true,
+          camino: { loaded: false, ok: null, count: 0 },
+          hadContent: { camino: true },
+        }),
+      )
+      expect(s.camino).toBe('hidden')
     })
   })
 
@@ -544,6 +590,7 @@ describe('resolveMiTemploSlots', () => {
       const known = [
         'mi2026',
         'comienzo',
+        'camino',
         'novedades',
         'encuentro',
         'sponsors',
@@ -556,11 +603,12 @@ describe('resolveMiTemploSlots', () => {
       }
     })
 
-    it('todo resuelto y OK registra las siete cards', () => {
+    it('todo resuelto y OK registra las ocho cards', () => {
       const s = resolveMiTemploSlots(baseInput())
       expect(s.records).toEqual({
         mi2026: false,
         comienzo: false,
+        camino: false,
         novedades: true,
         encuentro: true,
         sponsors: true,

@@ -56,6 +56,21 @@
       <!-- El comienzo (fase 222.1, D-01, DP-9): entre la card de hoy y el próximo encuentro. Reserva el lugar
            con esqueleto solo si la última vez hubo tarjeta. Quien no es elegible o ya la cerró no ve nada,
            ni esqueleto. "Leer" abre la sección que le toca (visor de la Guía, ficha de Tus músculos o marca). -->
+      <!-- Fase 228 (plan 19, T-07, F8): Tu camino, en el lugar de El comienzo para quien va por el camino nuevo.
+           Nunca están las dos: `pickMiTemploCaminoCard` elige una o ninguna. Con el estado del camino sin
+           cargar, caído o con forma rara no se ve ninguna tarjeta nueva y Mi Templo se dibuja igual. -->
+      <CardSkeleton
+        v-if="slots.camino === 'skeleton'"
+        :height="CAMINO_CARD_SKELETON_PX"
+        :radius="20"
+        :label="CAMINO_CARD_COPY.loadingCard"
+      />
+      <CaminoCard
+        v-else-if="slots.camino === 'content' && caminoView"
+        :model="caminoView"
+        @open="onOpenCaminoStep"
+      />
+
       <CardSkeleton
         v-if="slots.comienzo === 'skeleton'"
         :height="COMIENZO_CARD_SKELETON_PX"
@@ -270,6 +285,7 @@ import PermissionBanner from '../components/PermissionBanner.vue'
 import NovedadesCard from '../components/NovedadesCard.vue'
 import EncuentroCard from '../components/EncuentroCard.vue'
 import ComienzoCard from '../components/ComienzoCard.vue'
+import CaminoCard from 'src/modules/camino/components/CaminoCard.vue'
 import SponsorsCarousel from '../components/SponsorsCarousel.vue'
 import SponsorSheet from '../components/SponsorSheet.vue'
 import MemberCard from '../components/MemberCard.vue'
@@ -285,6 +301,14 @@ import { useCardHadContentStore } from 'src/stores/useCardHadContentStore'
 import { useNovedadesStore } from 'src/stores/useNovedadesStore'
 import { useEncuentrosStore } from 'src/stores/useEncuentrosStore'
 import { useComienzoStore } from 'src/stores/useComienzoStore'
+import { useCaminoStore } from 'src/stores/useCaminoStore'
+import { CAMINO_CARD_COPY } from 'src/modules/camino/camino-content'
+import { resolveCaminoEntryMode } from 'src/modules/camino/entry'
+import {
+  CAMINO_CARD_SKELETON_PX,
+  buildCaminoCardView,
+  pickMiTemploCaminoCard,
+} from 'src/utils/camino-card-view'
 import { useEncuentroActions } from 'src/composables/useEncuentroActions'
 import { ENCUENTROS_COPY } from 'src/constants/encuentros-copy'
 import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
@@ -311,6 +335,7 @@ import { useLoadDeadline } from 'src/composables/useLoadDeadline'
 import { addDaysStr, formatHHMM, weekStartsFor } from 'src/utils/check-in-window'
 import { DEFAULT_BRANCH_TZ, dowInTz, todayInTz } from 'src/utils/tz'
 import { useRouter } from 'vue-router'
+import { createLogger } from 'src/utils/logger'
 
 // Fase 203 (D-01/D-02): altos de los esqueletos = alto de la card final, medido de sus estilos, para
 // que al llegar el dato no salte el layout. Si cambia el diseño de una card, se actualiza acá.
@@ -325,6 +350,7 @@ const EVALUATION_SKELETON_PX = 110
 /** Card del riel "Para vos" (ForYouCard con cuerpo de 2 líneas): borde 2 + padding 28 + kicker ~12 + título 6+20 + cuerpo ~36 + botón 2+44. */
 const FOR_YOU_SKELETON_PX = 150
 
+const log = createLogger('MiTemplo')
 const notificationStore = useNotificationStore()
 const router = useRouter()
 const progressionStore = useProgressionStore()
@@ -333,6 +359,7 @@ const avisosStore = useAvisosStore()
 const novedadesStore = useNovedadesStore()
 const encuentrosStore = useEncuentrosStore()
 const comienzoStore = useComienzoStore()
+const caminoStore = useCaminoStore()
 const encuentroActions = useEncuentroActions()
 const sponsorsStore = useSponsorsStore()
 const cardFlags = useCardHadContentStore()
@@ -668,6 +695,19 @@ const todayCard = computed(() => {
   })
 })
 
+// Fase 228 (T-07, F8): cuál de las dos tarjetas va en el lugar de El comienzo. Para quien no va por el camino
+// nuevo da exactamente lo de hoy: `comienzoCardVisible(comienzoStore.state)`.
+const caminoChoice = computed(() =>
+  pickMiTemploCaminoCard({
+    caminoState: caminoStore.state,
+    caminoLoaded: caminoStore.loaded,
+    caminoOk: caminoStore.lastLoadOk,
+    entryMode: resolveCaminoEntryMode(userStore.profile),
+    comienzoVisible: comienzoCardVisible(comienzoStore.state),
+  }),
+)
+const caminoView = computed(() => buildCaminoCardView(caminoStore.state))
+
 // Fase 203 (D-01/D-02/D-07): qué se dibuja en el lugar de cada card (esqueleto, contenido u oculto) y
 // qué flags "tuvo contenido" hay que guardar. La regla vive en una función pura; acá solo se arma el
 // input con booleanos y conteos (D-03: nunca contenido).
@@ -691,7 +731,13 @@ const slots = computed(() => {
     comienzo: {
       loaded: comienzoStore.loaded,
       ok: comienzoStore.lastLoadOk,
-      count: comienzoCardVisible(comienzoStore.state) ? 1 : 0,
+      count: caminoChoice.value === 'comienzo' ? 1 : 0,
+    },
+    // Fase 228: la tarjeta de Tu camino. Solo booleanos y un conteo (D-03). Sin vista válida no hay tarjeta.
+    camino: {
+      loaded: caminoStore.loaded,
+      ok: caminoStore.lastLoadOk,
+      count: caminoChoice.value === 'camino' && caminoView.value !== null ? 1 : 0,
     },
     // Fase 219: la tarjeta del próximo encuentro. Solo booleanos y un conteo (D-03).
     encuentro: {
@@ -744,6 +790,21 @@ function onReadComienzo(): void {
   } else {
     void comienzoStore.markReadIfCurrent(section.number)
   }
+}
+
+/**
+ * Un paso de la tarjeta de Tu camino (P-13): abre el reproductor de ese ping pong. Si la ruta no abre, el alumno
+ * se queda en Mi Templo (F10). El servidor decide si el paso está habilitado; la app solo navega.
+ */
+function onOpenCaminoStep(step: number): void {
+  router
+    .push({ name: 'camino-ping-pong', params: { step: String(step) } })
+    .catch((err: unknown) => {
+      log.warn('no se pudo abrir el paso de Tu camino', {
+        step,
+        err: err instanceof Error ? err.message : String(err),
+      })
+    })
 }
 
 // Fase 222.1 (DP-9): el estado terminado se ve una vez. Este flag se prende cuando la tarjeta terminada se
@@ -823,6 +884,9 @@ onMounted(() => {
   // Fase 222.1: fail-open. Con falla la tarjeta no aparece y la marca "tuvo contenido" no se pisa. El store
   // comparte el pedido en vuelo, así que no choca con la carga del layout.
   void comienzoStore.load()
+  // Fase 228: Tu camino, fail-open y sin `await`. Con falla (o API vieja) no hay tarjeta nueva y Mi Templo se
+  // dibuja igual; el store comparte el pedido en vuelo con cualquier otra carga.
+  void caminoStore.load()
   // Patrocinadores (D-20): fail-open; el feed ya viene filtrado por país y vigencia.
   void sponsorsStore.load()
   // Estiramiento post-clase (fase 213): fail-open y sin `await`. La card arranca en `none` (= como
