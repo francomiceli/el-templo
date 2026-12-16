@@ -96,7 +96,7 @@ const NUEVAS = [
     espera: { termina: '/bienvenida', conTexto: ['Saltear'], nunca: SIN_ONBOARDING, reposoMs: 300 } },
   { id: 'N01b-splash-lamina', escenario: 'encendida', titulo: 'Splash, segunda pantalla (lámina): el Saltear sigue a la vista', camino: 'nuevo', pasos: [...EN_EL_SPLASH, { tocar: '.cine' }, { esperar: 1800 }, { verBoton: 'Saltear' }],
     espera: { termina: '/bienvenida', nunca: SIN_ONBOARDING, reposoMs: 300 } },
-  { id: 'N01c-splash-cierre', escenario: 'encendida', titulo: 'Splash, pantalla de cierre (+5 de Aura): los dos botones a la vista', camino: 'nuevo', pasos: [...EN_EL_SPLASH, { terminarSplash: 'hastaCierre' }, { esperar: 1200 }, { verBoton: 'Reservá tu clase' }, { verBoton: 'Entrar a la app' }],
+  { id: 'N01c-splash-cierre', escenario: 'encendida', titulo: 'Splash, pantalla de cierre (con la moneda de Aura): los dos botones a la vista', camino: 'nuevo', pasos: [...EN_EL_SPLASH, { terminarSplash: 'hastaCierre' }, { esperar: 1200 }, { verBoton: 'Reservá tu clase' }, { verBoton: 'Entrar a la app' }],
     espera: { termina: '/bienvenida', nunca: SIN_ONBOARDING, pedidos: { [COMPLETE1]: 1, [SKIP1]: 0 }, reposoMs: 300 } },
   { id: 'N02-splash-saltear', escenario: 'encendida', titulo: 'Saltear en el splash lleva a Mi Templo', camino: 'nuevo', pasos: [...EN_EL_SPLASH, { verBoton: 'Saltear' }, SALTEAR, { esperarRuta: '/mi-templo' }, { esperar: 2500 }],
     espera: { termina: '/mi-templo', nunca: SIN_ONBOARDING, pedidos: { [SHOWN]: 1, [SKIP1]: 1, [COMPLETE1]: 0 }, reposoMs: 1500 } },

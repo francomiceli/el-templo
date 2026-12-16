@@ -239,3 +239,13 @@ Las capturas de `capturas/` son del sketch (390×844), no de la app. Las de la a
 - Lo que el profe veía del alumno de prueba (edad, trayectoria, dolor) deja de llegar para quien va por el camino nuevo, porque esas preguntas se sacaron (P-07). Hoy solo 80 de 808 personas de prueba lo tenían.
 
 </deferred>
+
+## Cambio del 16-12 (Franco): Aura del camino nuevo
+
+Pedido de Franco el 16-12, con el resto de la fase ya hecho (plan extra 228-30). **Reemplaza los montos de P-09, T-08 y T-09**; el resto de esas decisiones (candados, una sola vez, cruce entre caminos) sigue igual.
+
+- En el camino nuevo: **+1 de Aura al terminar cada ping pong** (los siete, una sola vez cada uno) y **+5 al completar los siete**. Total 12. Antes: +5 con el I y +20 con los siete.
+- **La moneda del cierre muestra lo que de verdad se acreditó**: «+1» en cada cierre, «+6» en el que completa los siete (el +1 de ese ping pong más el +5) y sin moneda si no se acreditó nada (ya estaba cobrado). Nunca se muestra un monto que no se acreditó. Si la respuesta todavía no llegó, falló o tardó, el cierre se dibuja sin moneda (con su lugar reservado) y el alumno sigue igual.
+- Saltear no cuenta como completar. Leer en El método no da Aura ni muestra moneda.
+- **Los caminos viejos no cambian**: el cuestionario viejo sigue dando +5 (`AURA_AMOUNTS.onboarding`) y El comienzo viejo +20 (`AURA_AMOUNTS.comienzo`), porque la app de las tiendas muestra esos montos. Los candados entre caminos se conservan: quien ya cobró el +5 del cuestionario viejo no cobra el +1 del ping pong I; quien ya cobró el +20 de El comienzo viejo no cobra el +5 de los siete.
+- Los sketches 063 y 069 dicen «+5» y «+20» en el cierre y los otros cinco no tienen moneda: eso ya no manda. El test contra los HTML lleva una excepción explícita y acotada al campo `coin` de los cierres.
