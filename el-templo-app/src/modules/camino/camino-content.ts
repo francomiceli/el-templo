@@ -1242,6 +1242,12 @@ export const CAMINO_BACKGROUNDS = {
   apertura: '/bars-open.webp',
 } as const
 
+/**
+ * Textos de El método que no salen de un HTML aprobado. // [BORRADOR] 228-12
+ * `cierrePrimary`: botón del cierre en modo `metodo` (A13). 228-27 y 228-28 le suman claves.
+ */
+export const METODO_COPY = { cierrePrimary: 'Volver a El método' } as const
+
 /** Capítulo por número (1 a 7). Número no entero o sin capítulo → null. */
 export function caminoChapter(step: number): CaminoChapter | null {
   return CAMINO_CHAPTERS.find((c) => c.step === step) ?? null

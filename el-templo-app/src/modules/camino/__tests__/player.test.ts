@@ -43,13 +43,27 @@ function chapterOf(step: number): CaminoChapter {
   return c
 }
 
+/** El capítulo I abre con la pantalla `apertura`; los demás con `bienvenida`. */
+function chapterWith(kind: CaminoScreen['kind']): CaminoChapter {
+  return chapterOf(kind === 'bienvenida' ? 2 : 1)
+}
+
+/** La pantalla de un `kind` (bienvenida y cierre comparten forma, por eso no sirve `Extract` solo). */
+type ScreenOf<K extends CaminoScreen['kind']> = CaminoScreen extends infer S
+  ? S extends { kind: infer X }
+    ? K extends X
+      ? S
+      : never
+    : never
+  : never
+
 function screenOfKind<K extends CaminoScreen['kind']>(
   chapter: CaminoChapter,
   kind: K,
-): Extract<CaminoScreen, { kind: K }> {
+): ScreenOf<K> {
   const s = chapter.screens.find((x) => x.kind === kind)
   if (!s) throw new Error(`Capítulo ${chapter.step} sin pantalla ${kind}`)
-  return s as Extract<CaminoScreen, { kind: K }>
+  return s as ScreenOf<K>
 }
 
 function questionsOf(chapter: CaminoChapter) {
@@ -73,22 +87,28 @@ function validChoice(screen: CaminoScreen): string | null {
 
 describe('player (228-12)', () => {
   describe('caminoScreensFor', () => {
-    it.each(FULL_COUNTS)('capítulo %i en splash, pingpong y dev: %i pantallas, las mismas y en orden', (step, n) => {
-      const chapter = chapterOf(step)
-      for (const mode of FULL_MODES) {
-        const screens = caminoScreensFor(chapter, mode)
-        expect(screens).toHaveLength(n)
-        expect(screens.map((s) => s.n)).toEqual(chapter.screens.map((s) => s.n))
-        expect(screens).toEqual(chapter.screens)
-      }
-    })
+    it.each(FULL_COUNTS)(
+      'capítulo %i en splash, pingpong y dev: %i pantallas, las mismas y en orden',
+      (step, n) => {
+        const chapter = chapterOf(step)
+        for (const mode of FULL_MODES) {
+          const screens = caminoScreensFor(chapter, mode)
+          expect(screens).toHaveLength(n)
+          expect(screens.map((s) => s.n)).toEqual(chapter.screens.map((s) => s.n))
+          expect(screens).toEqual(chapter.screens)
+        }
+      },
+    )
 
     it.each(METODO_COUNTS)('capítulo %i en modo metodo: %i pantallas', (step, n) => {
       expect(caminoScreensFor(chapterOf(step), 'metodo')).toHaveLength(n)
     })
 
     it('modo metodo: 31 pantallas en total', () => {
-      const total = CAMINO_CHAPTERS.reduce((acc, c) => acc + caminoScreensFor(c, 'metodo').length, 0)
+      const total = CAMINO_CHAPTERS.reduce(
+        (acc, c) => acc + caminoScreensFor(c, 'metodo').length,
+        0,
+      )
       expect(total).toBe(31)
     })
 
@@ -126,7 +146,9 @@ describe('player (228-12)', () => {
       for (const c of CAMINO_CHAPTERS) {
         const original = screenOfKind(c, 'cierre')
         const cierre = screenOfKind({ ...c, screens: caminoScreensFor(c, 'metodo') }, 'cierre')
-        const sinLinea = original.paragraphs.filter((p) => !/se abre con tu próxima clase\.$/.test(p))
+        const sinLinea = original.paragraphs.filter(
+          (p) => !/se abre con tu próxima clase\.$/.test(p),
+        )
         expect(cierre.paragraphs).toEqual(sinLinea)
         expect(cierre.paragraphs.some((p) => /se abre con tu próxima clase/.test(p))).toBe(false)
       }
@@ -321,13 +343,16 @@ describe('player (228-12)', () => {
   })
 
   describe('answerCaminoScreen: pantallas sin respuesta', () => {
-    it.each(['apertura', 'bienvenida', 'lamina', 'cierre'] as const)('%s: no cambia nada', (kind) => {
-      const screen = screenOfKind(chapterOf(1), kind)
-      const inicio = startCaminoPlayer()
-      const r = answerCaminoScreen(inicio, screen, 'cualquier cosa')
-      expect(r.state).toEqual(inicio)
-      expect(r.correct).toBeNull()
-    })
+    it.each(['apertura', 'bienvenida', 'lamina', 'cierre'] as const)(
+      '%s: no cambia nada',
+      (kind) => {
+        const screen = screenOfKind(chapterWith(kind), kind)
+        const inicio = startCaminoPlayer()
+        const r = answerCaminoScreen(inicio, screen, 'cualquier cosa')
+        expect(r.state).toEqual(inicio)
+        expect(r.correct).toBeNull()
+      },
+    )
   })
 
   describe('advanceCaminoPlayer', () => {
@@ -355,7 +380,11 @@ describe('player (228-12)', () => {
     })
 
     it('no muta el estado que recibe', () => {
-      const s: CaminoPlayerState = { index: 0, feedback: { correct: false, text: 'x' }, answers: { 1: 'a' } }
+      const s: CaminoPlayerState = {
+        index: 0,
+        feedback: { correct: false, text: 'x' },
+        answers: { 1: 'a' },
+      }
       const copia = structuredClone(s)
       advanceCaminoPlayer(s, 7)
       expect(s).toEqual(copia)
@@ -399,15 +428,36 @@ describe('player (228-12)', () => {
       const cap3 = chapterOf(3)
       const obj = screenOfKind(cap1, 'objetivo')
       const dolor = screenOfKind(cap3, 'dolor')
-      expect(caminoCompleteBody(cap1, { index: 0, feedback: null, answers: { [obj.n]: 'tiempo' } })).toEqual({})
-      expect(caminoCompleteBody(cap3, { index: 0, feedback: null, answers: { [dolor.n]: 'fuerza' } })).toEqual({})
+      expect(
+        caminoCompleteBody(cap1, { index: 0, feedback: null, answers: { [obj.n]: 'tiempo' } }),
+      ).toEqual({})
+      expect(
+        caminoCompleteBody(cap3, { index: 0, feedback: null, answers: { [dolor.n]: 'fuerza' } }),
+      ).toEqual({})
+    })
+
+    it('el número de capítulo manda: la misma pantalla en otro capítulo no manda nada', () => {
+      const cap1 = chapterOf(1)
+      const cap3 = chapterOf(3)
+      const obj = screenOfKind(cap1, 'objetivo')
+      const dolor = screenOfKind(cap3, 'dolor')
+      const conObjetivo = { index: 0, feedback: null, answers: { [obj.n]: 'fuerza' } }
+      const conDolor = { index: 0, feedback: null, answers: { [dolor.n]: 'tiempo' } }
+      for (const step of [2, 3, 4, 7] as const) {
+        expect(caminoCompleteBody({ ...cap1, step }, conObjetivo)).toEqual({})
+      }
+      for (const step of [1, 2, 4, 7] as const) {
+        expect(caminoCompleteBody({ ...cap3, step }, conDolor)).toEqual({})
+      }
     })
 
     it('una clave inventada nunca sale (lista cerrada, T-228-12-01)', () => {
       const cap = chapterOf(1)
       const obj = screenOfKind(cap, 'objetivo')
       for (const mala of ['hackeo', '', 'Fuerza', '__proto__']) {
-        expect(caminoCompleteBody(cap, { index: 0, feedback: null, answers: { [obj.n]: mala } })).toEqual({})
+        expect(
+          caminoCompleteBody(cap, { index: 0, feedback: null, answers: { [obj.n]: mala } }),
+        ).toEqual({})
       }
     })
 
@@ -446,13 +496,22 @@ describe('player (228-12)', () => {
       const dolor = screenOfKind(chapterOf(3), 'dolor')
       expect(caminoCanAdvance(obj, startCaminoPlayer())).toBe(false)
       expect(caminoCanAdvance(dolor, startCaminoPlayer())).toBe(false)
-      expect(caminoCanAdvance(obj, answerCaminoScreen(startCaminoPlayer(), obj, 'fuerza').state)).toBe(true)
-      expect(caminoCanAdvance(dolor, answerCaminoScreen(startCaminoPlayer(), dolor, 'nada').state)).toBe(true)
+      expect(
+        caminoCanAdvance(obj, answerCaminoScreen(startCaminoPlayer(), obj, 'fuerza').state),
+      ).toBe(true)
+      expect(
+        caminoCanAdvance(dolor, answerCaminoScreen(startCaminoPlayer(), dolor, 'nada').state),
+      ).toBe(true)
     })
 
-    it.each(['apertura', 'bienvenida', 'lamina', 'cierre'] as const)('%s: siempre se puede avanzar', (kind) => {
-      expect(caminoCanAdvance(screenOfKind(chapterOf(1), kind), startCaminoPlayer())).toBe(true)
-    })
+    it.each(['apertura', 'bienvenida', 'lamina', 'cierre'] as const)(
+      '%s: siempre se puede avanzar',
+      (kind) => {
+        expect(caminoCanAdvance(screenOfKind(chapterWith(kind), kind), startCaminoPlayer())).toBe(
+          true,
+        )
+      },
+    )
 
     it('la respuesta de una pregunta no habilita otra pregunta', () => {
       const [q1, q2] = questionsOf(chapterOf(1))
@@ -470,7 +529,7 @@ describe('player (228-12)', () => {
       ['objetivo', false],
       ['cierre', false],
     ] as const)('%s: %s', (kind, esperado) => {
-      expect(caminoTapAdvances(screenOfKind(chapterOf(1), kind))).toBe(esperado)
+      expect(caminoTapAdvances(screenOfKind(chapterWith(kind), kind))).toBe(esperado)
     })
 
     it('dolor: false', () => {
@@ -523,7 +582,9 @@ describe('player (228-12)', () => {
           for (const screen of caminoScreensFor(c, mode)) {
             for (const state of states(c)) {
               const salida =
-                caminoSkipAvailable(screen, mode) || caminoCanAdvance(screen, state) || caminoTapAdvances(screen)
+                caminoSkipAvailable(screen, mode) ||
+                caminoCanAdvance(screen, state) ||
+                caminoTapAdvances(screen)
               expect(salida, `capítulo ${c.step} pantalla ${screen.n} modo ${mode}`).toBe(true)
               revisadas += 1
             }
@@ -538,7 +599,10 @@ describe('player (228-12)', () => {
         for (const mode of FULL_MODES) {
           for (const screen of caminoScreensFor(c, mode)) {
             if (caminoCanAdvance(screen, startCaminoPlayer())) continue
-            expect(caminoSkipAvailable(screen, mode), `capítulo ${c.step} pantalla ${screen.n}`).toBe(true)
+            expect(
+              caminoSkipAvailable(screen, mode),
+              `capítulo ${c.step} pantalla ${screen.n}`,
+            ).toBe(true)
           }
         }
       }
@@ -552,19 +616,22 @@ describe('player (228-12)', () => {
       }
     })
 
-    it.each(ALL_MODES)('avanzando desde el inicio sin responder nada se llega a fin en modo %s', (mode) => {
-      for (const c of CAMINO_CHAPTERS) {
-        const total = caminoScreensFor(c, mode).length
-        let state: CaminoPlayerState | 'fin' = startCaminoPlayer()
-        let pasos = 0
-        while (state !== 'fin') {
-          state = advanceCaminoPlayer(state, total)
-          pasos += 1
-          expect(pasos).toBeLessThanOrEqual(total)
+    it.each(ALL_MODES)(
+      'avanzando desde el inicio sin responder nada se llega a fin en modo %s',
+      (mode) => {
+        for (const c of CAMINO_CHAPTERS) {
+          const total = caminoScreensFor(c, mode).length
+          let state: CaminoPlayerState | 'fin' = startCaminoPlayer()
+          let pasos = 0
+          while (state !== 'fin') {
+            state = advanceCaminoPlayer(state, total)
+            pasos += 1
+            expect(pasos).toBeLessThanOrEqual(total)
+          }
+          expect(pasos).toBe(total)
         }
-        expect(pasos).toBe(total)
-      }
-    })
+      },
+    )
 
     it('cada capítulo termina con un cierre en todos los modos', () => {
       for (const c of CAMINO_CHAPTERS) {
