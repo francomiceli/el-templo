@@ -13,9 +13,10 @@
  *   mínimo de dos líneas: con un solo ejercicio sale una línea y con ninguno la lista queda vacía,
  *   y la pieza muestra solo las sesiones.
  *
- * La fase 227 (plan 04) suma, al final del archivo, las reglas del ÚLTIMO PERÍODO CERRADO: qué
+ * La fase 227 (plan 04) suma, al final del archivo, las reglas del PERÍODO QUE SE OFRECE: qué
  * semana y qué mes se ofrecen, cuántas sesiones piden y hasta qué día vale el aviso del mes. Son
- * puras y reciben «hoy» (la fecha local de la sede) como parámetro: no leen el reloj.
+ * puras y reciben «hoy» (la fecha local de la sede) como parámetro: no leen el reloj. Desde el
+ * 2026-12-15 la semana se ofrece desde su viernes (todavía en curso); el mes, solo cerrado.
  *
  * Límite que no se toca: el calendario de la plani empieza el 2026-02-23 y tiene 52 semanas, así
  * que una ventana fuera de ese rango da sesiones pero ningún ejercicio (`planDayCandidates`).
@@ -110,7 +111,7 @@ export function buildPeriodFacts(input: {
   };
 }
 
-// ─── Fase 227: el último período cerrado ──────────────────────────────────────
+// ─── Fase 227: el período que se ofrece ────────────────────────────────────────
 
 /** Qué período se ofrece. */
 export type PeriodKind = "week" | "month";
@@ -135,13 +136,30 @@ function assertToday(today: string): void {
 }
 
 /**
- * D-01, D-09: la semana que se ofrece es SIEMPRE la última cerrada, de lunes a domingo. Es la
- * semana anterior a la de `today`: el lunes de esa semana como YYYYMMDD. Cambia cada lunes (el
- * domingo todavía se ofrece la semana de antes) y las semanas viejas no se acumulan.
+ * Cambio del 2026-12-15 (reemplaza D-01): la semana se ofrece desde SU viernes, con la semana
+ * todavía en curso. 5 = viernes en la cuenta ISO (1 = lunes ... 7 = domingo).
  */
-export function lastClosedWeekRef(today: string): number {
+export const WEEK_OFFERED_FROM_ISO_DAY = 5;
+
+/** Día de la semana ISO de una fecha 'YYYY-MM-DD' (1 = lunes ... 7 = domingo). */
+function isoDayOf(date: string): number {
+  return ((new Date(date + "T00:00:00").getDay() + 6) % 7) + 1;
+}
+
+/**
+ * D-09 + cambio del 2026-12-15: la semana (de lunes a domingo) que se ofrece en `today`, como el
+ * lunes en YYYYMMDD. Cada semana se ofrece desde su viernes hasta el jueves siguiente:
+ * - de viernes a domingo, la semana de `today` (en curso: el fin de semana todavía suma sesiones);
+ * - de lunes a jueves, la semana anterior (ya cerrada), por si el alumno no abrió la app el finde.
+ * Cambia cada viernes y las semanas viejas no se acumulan.
+ */
+export function offeredWeekRef(today: string): number {
   assertToday(today);
-  const monday = shiftDate(mondayOf(today), -7);
+  const thisMonday = mondayOf(today);
+  const monday =
+    isoDayOf(today) >= WEEK_OFFERED_FROM_ISO_DAY
+      ? thisMonday
+      : shiftDate(thisMonday, -7);
   return Number(monday.replace(/-/g, ""));
 }
 
@@ -156,9 +174,9 @@ export function lastClosedMonthRef(today: string): number {
   return month === 1 ? (year - 1) * 100 + 12 : year * 100 + (month - 1);
 }
 
-/** El ref del último período cerrado del tipo pedido. */
-export function lastClosedRef(kind: PeriodKind, today: string): number {
-  return kind === "week" ? lastClosedWeekRef(today) : lastClosedMonthRef(today);
+/** El ref del período que se ofrece hoy: la semana de `offeredWeekRef` o el último mes cerrado. */
+export function offeredRef(kind: PeriodKind, today: string): number {
+  return kind === "week" ? offeredWeekRef(today) : lastClosedMonthRef(today);
 }
 
 /** La ventana de fechas de un `ref` del tipo pedido; null si el `ref` no corresponde a un período. */
@@ -170,16 +188,17 @@ export function periodWindowOf(
 }
 
 /**
- * D-09, D-10 (validación estricta): `ref` es EXACTAMENTE el último período cerrado de `today`.
- * Uno viejo, uno en curso, uno futuro o uno que no es un período dan false. El día 10 del aviso del
- * mes NO interviene acá: la tarjeta sigue mostrando el mes cerrado todo el mes siguiente.
+ * D-09, D-10 (validación estricta): `ref` es EXACTAMENTE el período que se ofrece en `today`
+ * (`offeredRef`). Uno viejo, uno futuro, una semana en curso antes de su viernes, un mes en curso o
+ * uno que no es un período dan false. El día 10 del aviso del mes NO interviene acá: la tarjeta
+ * sigue mostrando el mes cerrado todo el mes siguiente.
  */
-export function isLastClosedRef(
+export function isOfferedRef(
   kind: PeriodKind,
   ref: number,
   today: string,
 ): boolean {
-  return ref === lastClosedRef(kind, today);
+  return ref === offeredRef(kind, today);
 }
 
 /** D-02 (supuesto 3): el aviso de «Mi mes» está vigente del día 1 al 10 del mes, ambos inclusive. */

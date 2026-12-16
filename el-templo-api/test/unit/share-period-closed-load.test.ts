@@ -1,7 +1,7 @@
 /**
  * Unit tests de las lecturas del período cerrado (fase 227, plan 04, D-04, D-09, D-10, supuesto 4):
  * `loadPeriodFacts` con mínimo de sesiones, `countPeriodSessions`, `readPeriodPieceState` y
- * `loadClosedPeriod`.
+ * `loadOfferedPeriod`.
  *
  * `session-rows` y `year-exercises` están simulados (la lectura cara no se ejecuta, solo se
  * cuenta), y el `db` es un objeto encadenable falso para `share_pieces`. El `db` falso NO evalúa
@@ -26,7 +26,7 @@ import { loadExerciseTotals } from "../../src/modules/share/year-exercises";
 import { loadSessionRows } from "../../src/modules/share/session-rows";
 import {
   countPeriodSessions,
-  loadClosedPeriod,
+  loadOfferedPeriod,
   loadPeriodFacts,
   readPeriodPieceState,
 } from "../../src/modules/share/period-summary";
@@ -258,12 +258,12 @@ describe("readPeriodPieceState: UNA consulta a share_pieces", () => {
   });
 });
 
-// ─── loadClosedPeriod ─────────────────────────────────────────────────────────
+// ─── loadOfferedPeriod ─────────────────────────────────────────────────────────
 
-describe("loadClosedPeriod: el aviso corta si ya se vio (stopIfSeen)", () => {
+describe("loadOfferedPeriod: el aviso corta si ya se vio (stopIfSeen)", () => {
   it("pieza ya presentada: null y sin leer sesiones", async () => {
     const { db, selects } = fakeDb([PRESENTED]);
-    const out = await loadClosedPeriod(db, ctx, 7, "week", "2026-12-16", {
+    const out = await loadOfferedPeriod(db, ctx, 7, "week", "2026-12-16", {
       stopIfSeen: true,
     });
     expect(out).toBeNull();
@@ -274,7 +274,7 @@ describe("loadClosedPeriod: el aviso corta si ya se vio (stopIfSeen)", () => {
 
   it("pieza ya compartida (supuesto 4): null y sin leer sesiones", async () => {
     const { db } = fakeDb([SHARED_NOT_PRESENTED]);
-    const out = await loadClosedPeriod(db, ctx, 7, "week", "2026-12-16", {
+    const out = await loadOfferedPeriod(db, ctx, 7, "week", "2026-12-16", {
       stopIfSeen: true,
     });
     expect(out).toBeNull();
@@ -287,7 +287,7 @@ describe("loadClosedPeriod: el aviso corta si ya se vio (stopIfSeen)", () => {
     );
     vi.mocked(loadExerciseTotals).mockResolvedValue(totalsWithPullUps());
     const { db } = fakeDb([[]]);
-    const out = await loadClosedPeriod(db, ctx, 7, "week", "2026-12-16", {
+    const out = await loadOfferedPeriod(db, ctx, 7, "week", "2026-12-16", {
       stopIfSeen: true,
     });
     expect(out?.sessions).toBe(2);
@@ -296,14 +296,14 @@ describe("loadClosedPeriod: el aviso corta si ya se vio (stopIfSeen)", () => {
   });
 });
 
-describe("loadClosedPeriod: la tarjeta de Ágora lo sigue mostrando (stopIfSeen false, D-10)", () => {
+describe("loadOfferedPeriod: la tarjeta de Ágora lo sigue mostrando (stopIfSeen false, D-10)", () => {
   it("semana compartida con 3 sesiones: la devuelve entera, con shared true", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue(
       rowsOf("2026-12-07", "2026-12-09", "2026-12-11"),
     );
     vi.mocked(loadExerciseTotals).mockResolvedValue(totalsWithPullUps());
     const { db } = fakeDb([SHARED_NOT_PRESENTED]);
-    const out = await loadClosedPeriod(db, ctx, 7, "week", "2026-12-16", {
+    const out = await loadOfferedPeriod(db, ctx, 7, "week", "2026-12-16", {
       stopIfSeen: false,
     });
     expect(out).toEqual({
@@ -324,7 +324,7 @@ describe("loadClosedPeriod: la tarjeta de Ágora lo sigue mostrando (stopIfSeen 
     );
     vi.mocked(loadExerciseTotals).mockResolvedValue(totalsWithPullUps());
     const { db } = fakeDb([SHARED]);
-    const out = await loadClosedPeriod(db, ctx, 7, "month", "2026-12-31", {
+    const out = await loadOfferedPeriod(db, ctx, 7, "month", "2026-12-31", {
       stopIfSeen: false,
     });
     expect(out).toMatchObject({
@@ -339,10 +339,10 @@ describe("loadClosedPeriod: la tarjeta de Ágora lo sigue mostrando (stopIfSeen 
   });
 });
 
-describe("loadClosedPeriod: el mínimo de sesiones (D-04)", () => {
+describe("loadOfferedPeriod: el mínimo de sesiones (D-04)", () => {
   it("semana con 1 sesión: null y sin leer ejercicios", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue(rowsOf("2026-12-08"));
-    const out = await loadClosedPeriod(
+    const out = await loadOfferedPeriod(
       fakeDb([[]]).db,
       ctx,
       7,
@@ -359,7 +359,7 @@ describe("loadClosedPeriod: el mínimo de sesiones (D-04)", () => {
       rowsOf("2026-12-08", "2026-12-09"),
     );
     vi.mocked(loadExerciseTotals).mockResolvedValue(totalsWithPullUps());
-    const out = await loadClosedPeriod(
+    const out = await loadOfferedPeriod(
       fakeDb([[]]).db,
       ctx,
       7,
@@ -374,7 +374,7 @@ describe("loadClosedPeriod: el mínimo de sesiones (D-04)", () => {
     vi.mocked(loadSessionRows).mockResolvedValue(
       rowsOf("2026-11-03", "2026-11-10", "2026-11-17"),
     );
-    const out = await loadClosedPeriod(
+    const out = await loadOfferedPeriod(
       fakeDb([[]]).db,
       ctx,
       7,
@@ -391,7 +391,7 @@ describe("loadClosedPeriod: el mínimo de sesiones (D-04)", () => {
       rowsOf("2026-11-03", "2026-11-10", "2026-11-17", "2026-11-24"),
     );
     vi.mocked(loadExerciseTotals).mockResolvedValue(totalsWithPullUps());
-    const out = await loadClosedPeriod(
+    const out = await loadOfferedPeriod(
       fakeDb([[]]).db,
       ctx,
       7,
@@ -404,7 +404,7 @@ describe("loadClosedPeriod: el mínimo de sesiones (D-04)", () => {
 
   it("sin sesiones: null", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue([]);
-    const out = await loadClosedPeriod(
+    const out = await loadOfferedPeriod(
       fakeDb([[]]).db,
       ctx,
       7,
@@ -416,10 +416,10 @@ describe("loadClosedPeriod: el mínimo de sesiones (D-04)", () => {
   });
 });
 
-describe("loadClosedPeriod: lee la ventana del último período CERRADO", () => {
+describe("loadOfferedPeriod: lee la ventana del último período CERRADO", () => {
   it("semana: el miércoles 16 lee del 7 al 13, no la semana en curso", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue([]);
-    await loadClosedPeriod(fakeDb([[]]).db, ctx, 7, "week", "2026-12-16", {
+    await loadOfferedPeriod(fakeDb([[]]).db, ctx, 7, "week", "2026-12-16", {
       stopIfSeen: false,
     });
     expect(vi.mocked(loadSessionRows).mock.calls[0]?.[3]).toEqual(WEEK);
@@ -427,7 +427,7 @@ describe("loadClosedPeriod: lee la ventana del último período CERRADO", () => 
 
   it("semana: el lunes 21 ya lee del 14 al 20 (la vieja no se acumula)", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue([]);
-    await loadClosedPeriod(fakeDb([[]]).db, ctx, 7, "week", "2026-12-21", {
+    await loadOfferedPeriod(fakeDb([[]]).db, ctx, 7, "week", "2026-12-21", {
       stopIfSeen: false,
     });
     expect(vi.mocked(loadSessionRows).mock.calls[0]?.[3]).toEqual({
@@ -438,7 +438,7 @@ describe("loadClosedPeriod: lee la ventana del último período CERRADO", () => 
 
   it("mes: el 5 de diciembre lee noviembre entero", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue([]);
-    await loadClosedPeriod(fakeDb([[]]).db, ctx, 7, "month", "2026-12-05", {
+    await loadOfferedPeriod(fakeDb([[]]).db, ctx, 7, "month", "2026-12-05", {
       stopIfSeen: false,
     });
     expect(vi.mocked(loadSessionRows).mock.calls[0]?.[3]).toEqual(MONTH);
@@ -446,7 +446,7 @@ describe("loadClosedPeriod: lee la ventana del último período CERRADO", () => 
 
   it("mes: el 15 de enero lee diciembre del año anterior", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue([]);
-    await loadClosedPeriod(fakeDb([[]]).db, ctx, 7, "month", "2027-01-15", {
+    await loadOfferedPeriod(fakeDb([[]]).db, ctx, 7, "month", "2027-01-15", {
       stopIfSeen: false,
     });
     expect(vi.mocked(loadSessionRows).mock.calls[0]?.[3]).toEqual({
@@ -458,7 +458,9 @@ describe("loadClosedPeriod: lee la ventana del último período CERRADO", () => 
   it("con un hoy inválido lanza sin tocar la base", async () => {
     const { db, selects } = fakeDb([[]]);
     await expect(
-      loadClosedPeriod(db, ctx, 7, "week", "2026-13-01", { stopIfSeen: false }),
+      loadOfferedPeriod(db, ctx, 7, "week", "2026-13-01", {
+        stopIfSeen: false,
+      }),
     ).rejects.toThrow();
     expect(selects()).toBe(0);
     expect(loadSessionRows).not.toHaveBeenCalled();
@@ -467,7 +469,7 @@ describe("loadClosedPeriod: lee la ventana del último período CERRADO", () => 
   it("pasa a loadSessionRows el alumno que se pidió", async () => {
     vi.mocked(loadSessionRows).mockResolvedValue([]);
     const { db } = fakeDb([[]]);
-    await loadClosedPeriod(db, ctx, 42, "week", "2026-12-16", {
+    await loadOfferedPeriod(db, ctx, 42, "week", "2026-12-16", {
       stopIfSeen: false,
     });
     const call = vi.mocked(loadSessionRows).mock.calls[0];

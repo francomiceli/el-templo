@@ -1,6 +1,6 @@
 <!-- Sketch 048 (variante D) y 050 (títulos y contexto): la portada de Ágora. Responde "¿qué encuentros vienen y
      cuánta Aura sumé este mes, dónde estoy y quiénes van arriba en mi sede?" con tres secciones en este orden fijo:
-     TU RESUMEN (fase 227, D-09 a D-11: la última semana y el último mes cerrados para compartir; condicional, si no
+     TU RESUMEN (fase 227, D-09 a D-11: la semana desde su viernes y el último mes cerrado para compartir; condicional, si no
      hay nada que compartir ni el título se dibuja y ENCUENTROS queda primero), ENCUENTROS (el más cercano en fecha,
      con la tarjeta de Mi Templo sin su fila de rótulo) y OLIMPO (la tarjeta del mes, un solo botón que abre el
      detalle). Los nombres de las secciones salen de las tarjetas a la página, con un filete; el enlace "Ver los 2"
@@ -43,7 +43,9 @@
 
       <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
         <header class="agora-page__head">
-          <h2 id="agora-sec-encuentros" class="agora-page__title">{{ AGORA_COPY.encuentrosTitle }}</h2>
+          <h2 id="agora-sec-encuentros" class="agora-page__title">
+            {{ AGORA_COPY.encuentrosTitle }}
+          </h2>
           <button
             v-if="encuentrosLink"
             type="button"
@@ -176,7 +178,7 @@ const pieceStore = useSharePieceStore()
 
 // ── Tu resumen (fase 227, D-09 a D-11) ──────────────────────────────────────
 
-// La última semana cerrada y el último mes cerrado: el servidor decide cuáles son (y si el alumno puede compartir).
+// La semana (desde su viernes) y el último mes cerrado: el servidor decide cuáles son (y si el alumno puede compartir).
 // Sin nada que compartir, o con un error al cargar, la sección entera no se dibuja y ENCUENTROS queda primero.
 const resumenTab = ref<PeriodKind | null>(null)
 // La tarjeta va SIEMPRE con «Las anillas» (Franco, 2026-12-14): antes tomaba el último fondo que el alumno había usado
@@ -250,14 +252,20 @@ const firstVisit = ref(false)
 const meta = computed(() => store.olimpoMeta)
 const selected = computed(() => {
   const sel = store.selection
-  return sel && sel.table === COVER_REQUEST.table && sel.period === COVER_REQUEST.period ? sel : null
+  return sel && sel.table === COVER_REQUEST.table && sel.period === COVER_REQUEST.period
+    ? sel
+    : null
 })
-const boardEntry = computed(() => (selected.value ? store.boards[olimpoComboKey(selected.value)] : undefined))
+const boardEntry = computed(() =>
+  selected.value ? store.boards[olimpoComboKey(selected.value)] : undefined,
+)
 const scopeName = computed(
   () => meta.value?.scopes.find((s) => s.key === selected.value?.scope)?.name ?? null,
 )
 const monthStart = computed(
-  () => store.olimpoPeriods[COVER_REQUEST.table]?.find((p) => p.key === COVER_REQUEST.period)?.start ?? null,
+  () =>
+    store.olimpoPeriods[COVER_REQUEST.table]?.find((p) => p.key === COVER_REQUEST.period)?.start ??
+    null,
 )
 
 const cover = computed(() => {
@@ -292,7 +300,9 @@ function onRetryOlimpo(): void {
 
 // ── El próximo encuentro ────────────────────────────────────────────────────
 
-const encuentroState = computed(() => upcomingRailState(store.upcomingStatus, store.upcoming.length))
+const encuentroState = computed(() =>
+  upcomingRailState(store.upcomingStatus, store.upcoming.length),
+)
 // Siempre el más cercano en fecha, como Mi Templo: el servidor manda la lista por fecha, hora e id. Aunque haya
 // otro nuevo más adelante, la portada muestra el primero.
 const next = computed(() => store.upcoming[0] ?? null)

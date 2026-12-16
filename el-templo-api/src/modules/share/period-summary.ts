@@ -8,7 +8,8 @@
 //
 // La fase 227 lo conecta: lo usan la pieza, la ruta de Ágora y el aviso. La ventana la arma quien
 // llama (`weekWindowOf` / `monthWindowOf` de `period-rules.ts`) y se valida acá antes de consultar.
-// `loadClosedPeriod` arma «la última semana cerrada» o «el último mes cerrado» completos.
+// `loadOfferedPeriod` arma «la semana que se ofrece» (desde su viernes, `offeredWeekRef`) o «el
+// último mes cerrado» completos.
 //
 // Sin sesiones suficientes no hay pieza, así que no se paga la lectura cara de prescripciones:
 // `minSessions` corta antes de ella y, en el aviso, `stopIfSeen` corta antes de leer sesiones.
@@ -20,7 +21,7 @@ import {
   PERIOD_MIN_SESSIONS,
   buildPeriodFacts,
   isValidWindow,
-  lastClosedRef,
+  offeredRef,
   meetsPeriodMinimum,
   periodWindowOf,
   type PeriodFacts,
@@ -93,8 +94,8 @@ export async function countPeriodSessions(
   }).sessions;
 }
 
-/** La última semana cerrada o el último mes cerrado del alumno, con lo que muestra la pieza. */
-export interface ClosedPeriod {
+/** La semana que se ofrece o el último mes cerrado del alumno, con lo que muestra la pieza. */
+export interface OfferedPeriod {
   kind: PeriodKind;
   /** YYYYMMDD (el lunes) para la semana, YYYYMM para el mes. */
   ref: number;
@@ -107,7 +108,8 @@ export interface ClosedPeriod {
 }
 
 /**
- * D-04, D-09, D-10: el último período cerrado del alumno, o null si no hay nada que ofrecer.
+ * D-04, D-09, D-10: el período que se ofrece al alumno (`offeredRef`), o null si no hay nada que
+ * ofrecer.
  * `today` es la fecha local de la sede del alumno (`branchToday`).
  *
  * - `stopIfSeen: true` (el aviso, supuesto 4): si la pieza ya se presentó o se compartió, devuelve
@@ -117,15 +119,15 @@ export interface ClosedPeriod {
  *
  * Con menos sesiones que el mínimo (2 la semana, 4 el mes) devuelve null sin leer ejercicios.
  */
-export async function loadClosedPeriod(
+export async function loadOfferedPeriod(
   db: DbInstance,
   ctx: TenantContext,
   userId: number,
   kind: PeriodKind,
   today: string,
   opts: { stopIfSeen: boolean },
-): Promise<ClosedPeriod | null> {
-  const ref = lastClosedRef(kind, today);
+): Promise<OfferedPeriod | null> {
+  const ref = offeredRef(kind, today);
   const window = periodWindowOf(kind, ref);
   if (!window) return null;
 

@@ -1,8 +1,9 @@
 /**
- * Unit tests de las reglas puras del ÚLTIMO PERÍODO CERRADO (fase 227, plan 04, D-01, D-02, D-04).
+ * Unit tests de las reglas puras del PERÍODO QUE SE OFRECE (fase 227, plan 04, D-01, D-02, D-04;
+ * desde el 2026-12-15 la semana se ofrece desde su viernes).
  *
  * Todas reciben «hoy» como parámetro (texto 'YYYY-MM-DD' local de la sede): ninguna lee el reloj,
- * así que los bordes de calendario (lunes, domingo, día 1, días 10 y 11, cambio de año, febrero
+ * así que los bordes de calendario (jueves, viernes, lunes, día 1, días 10 y 11, cambio de año, febrero
  * bisiesto) se prueban con fechas fijas y no rompen con el paso del tiempo.
  */
 
@@ -10,62 +11,87 @@ import { describe, it, expect } from "vitest";
 import {
   MONTH_NOTICE_LAST_DAY,
   PERIOD_MIN_SESSIONS,
-  isLastClosedRef,
+  isOfferedRef,
   lastClosedMonthRef,
-  lastClosedRef,
-  lastClosedWeekRef,
+  offeredRef,
+  offeredWeekRef,
   meetsPeriodMinimum,
   monthNoticeIsOpen,
   periodWindowOf,
 } from "../../src/modules/share/period-rules";
 
-describe("lastClosedWeekRef: el lunes de la semana anterior a la de hoy", () => {
+describe("offeredWeekRef: la semana se ofrece desde su viernes hasta el jueves siguiente", () => {
   it.each([
-    ["miércoles 16 (ejemplo de D-01)", "2026-12-16", 20261207],
-    ["lunes 21: ya es la semana 14 al 20", "2026-12-21", 20261214],
-    ["lunes 14: recién cerró la semana 7 al 13", "2026-12-14", 20261207],
-    ["domingo 13: la semana en curso todavía no cerró", "2026-12-13", 20261130],
-    ["sábado 12", "2026-12-12", 20261130],
-    ["lunes 7: recién cerró la del 30 de noviembre", "2026-12-07", 20261130],
+    ["miércoles 16: todavía la semana anterior", "2026-12-16", 20261207],
+    ["jueves 17: último día de la semana anterior", "2026-12-17", 20261207],
+    ["viernes 18: ya la semana en curso", "2026-12-18", 20261214],
+    ["sábado 19: la semana en curso", "2026-12-19", 20261214],
+    ["domingo 20: la semana en curso, que termina hoy", "2026-12-20", 20261214],
+    ["lunes 21: la semana 14 al 20, ya cerrada", "2026-12-21", 20261214],
+    ["lunes 14: la semana 7 al 13", "2026-12-14", 20261207],
+    ["domingo 13", "2026-12-13", 20261207],
+    ["sábado 12", "2026-12-12", 20261207],
+    ["viernes 11", "2026-12-11", 20261207],
+    ["jueves 10: todavía la del 30 de noviembre", "2026-12-10", 20261130],
+    ["lunes 7: la del 30 de noviembre", "2026-12-07", 20261130],
     ["cambio de año: lunes 4 de enero", "2027-01-04", 20261228],
-    ["cambio de año: viernes 1 de enero", "2027-01-01", 20261221],
+    [
+      "cambio de año: viernes 1 de enero, semana que empezó en diciembre",
+      "2027-01-01",
+      20261228,
+    ],
     ["jueves 1 de enero de 2026", "2026-01-01", 20251222],
     ["29 de febrero bisiesto (martes)", "2028-02-29", 20280221],
-    ["sábado 4 de marzo tras el bisiesto", "2028-03-04", 20280221],
+    ["sábado 4 de marzo tras el bisiesto", "2028-03-04", 20280228],
     ["lunes 1 de marzo tras febrero bisiesto", "2027-03-01", 20270222],
     ["lunes 28 de febrero de 2028", "2028-02-28", 20280221],
-    ["mes que cambia dentro de la semana", "2026-12-02", 20261123],
+    [
+      "miércoles con el mes cambiando en la semana anterior",
+      "2026-12-02",
+      20261123,
+    ],
+    [
+      "viernes con el mes cambiando en la semana en curso",
+      "2026-12-04",
+      20261130,
+    ],
   ])("%s", (_name, today, expected) => {
-    expect(lastClosedWeekRef(today)).toBe(expected);
+    expect(offeredWeekRef(today)).toBe(expected);
   });
 
-  it("el resultado siempre tiene una ventana válida de lunes a domingo", () => {
-    for (const today of [
-      "2026-12-16",
-      "2027-01-04",
-      "2028-02-29",
-      "2026-03-29",
-    ]) {
-      const window = periodWindowOf("week", lastClosedWeekRef(today));
+  it("de viernes a domingo la semana ofrecida contiene a hoy; de lunes a jueves ya cerró", () => {
+    const cases: Array<[string, boolean]> = [
+      ["2026-12-14", false],
+      ["2026-12-17", false],
+      ["2026-12-18", true],
+      ["2026-12-20", true],
+      ["2027-01-01", true],
+      ["2027-01-04", false],
+      ["2028-02-29", false],
+      ["2028-03-04", true],
+      ["2026-03-29", true],
+    ];
+    for (const [today, inProgress] of cases) {
+      const window = periodWindowOf("week", offeredWeekRef(today));
       expect(window).not.toBeNull();
-      // la ventana cerrada termina ANTES de hoy
-      expect(window!.lastDay < today).toBe(true);
+      expect(window!.firstDay < today).toBe(true);
+      expect(window!.lastDay >= today).toBe(inProgress);
     }
   });
 
-  it("todos los días de una misma semana dan la misma semana ofrecida", () => {
+  it("del viernes al jueves siguiente se ofrece la misma semana, y el viernes cambia", () => {
     const days = [
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-13",
       "2026-12-14",
       "2026-12-15",
       "2026-12-16",
       "2026-12-17",
-      "2026-12-18",
-      "2026-12-19",
-      "2026-12-20",
     ];
-    expect(new Set(days.map(lastClosedWeekRef))).toEqual(new Set([20261207]));
-    // y el lunes siguiente cambia
-    expect(lastClosedWeekRef("2026-12-21")).toBe(20261214);
+    expect(new Set(days.map(offeredWeekRef))).toEqual(new Set([20261207]));
+    expect(offeredWeekRef("2026-12-10")).toBe(20261130);
+    expect(offeredWeekRef("2026-12-18")).toBe(20261214);
   });
 });
 
@@ -92,10 +118,10 @@ describe("lastClosedMonthRef: el mes anterior al de hoy", () => {
   });
 });
 
-describe("lastClosedRef: elige por tipo", () => {
+describe("offeredRef: elige por tipo", () => {
   it("semana y mes con el mismo hoy", () => {
-    expect(lastClosedRef("week", "2026-12-16")).toBe(20261207);
-    expect(lastClosedRef("month", "2026-12-16")).toBe(202611);
+    expect(offeredRef("week", "2026-12-16")).toBe(20261207);
+    expect(offeredRef("month", "2026-12-16")).toBe(202611);
   });
 });
 
@@ -138,41 +164,45 @@ describe("mínimos de sesiones (D-04)", () => {
   });
 });
 
-describe("isLastClosedRef: solo el último período cerrado es válido", () => {
-  it("semana: la última cerrada sí; la vieja, la en curso y un día que no es lunes no", () => {
-    expect(isLastClosedRef("week", 20261207, "2026-12-16")).toBe(true);
-    expect(isLastClosedRef("week", 20261130, "2026-12-16")).toBe(false);
-    expect(isLastClosedRef("week", 20261214, "2026-12-16")).toBe(false);
-    expect(isLastClosedRef("week", 20261208, "2026-12-16")).toBe(false);
+describe("isOfferedRef: solo el período que se ofrece es válido", () => {
+  it("semana: la que se ofrece sí; la vieja, la en curso antes de su viernes y un día que no es lunes no", () => {
+    expect(isOfferedRef("week", 20261207, "2026-12-16")).toBe(true);
+    expect(isOfferedRef("week", 20261130, "2026-12-16")).toBe(false);
+    expect(isOfferedRef("week", 20261214, "2026-12-16")).toBe(false);
+    expect(isOfferedRef("week", 20261208, "2026-12-16")).toBe(false);
   });
 
-  it("semana: el lunes siguiente la anterior deja de valer", () => {
-    expect(isLastClosedRef("week", 20261207, "2026-12-20")).toBe(true);
-    expect(isLastClosedRef("week", 20261207, "2026-12-21")).toBe(false);
-    expect(isLastClosedRef("week", 20261214, "2026-12-21")).toBe(true);
+  it("semana: el viernes la en curso pasa a valer y la anterior deja de valer", () => {
+    expect(isOfferedRef("week", 20261207, "2026-12-17")).toBe(true);
+    expect(isOfferedRef("week", 20261214, "2026-12-17")).toBe(false);
+    expect(isOfferedRef("week", 20261214, "2026-12-18")).toBe(true);
+    expect(isOfferedRef("week", 20261207, "2026-12-18")).toBe(false);
+    expect(isOfferedRef("week", 20261214, "2026-12-24")).toBe(true);
+    expect(isOfferedRef("week", 20261214, "2026-12-25")).toBe(false);
+    expect(isOfferedRef("week", 20261221, "2026-12-25")).toBe(true);
   });
 
   it("mes: el último cerrado sí; el anterior y el en curso no", () => {
-    expect(isLastClosedRef("month", 202611, "2026-12-05")).toBe(true);
-    expect(isLastClosedRef("month", 202610, "2026-12-05")).toBe(false);
-    expect(isLastClosedRef("month", 202612, "2026-12-05")).toBe(false);
+    expect(isOfferedRef("month", 202611, "2026-12-05")).toBe(true);
+    expect(isOfferedRef("month", 202610, "2026-12-05")).toBe(false);
+    expect(isOfferedRef("month", 202612, "2026-12-05")).toBe(false);
   });
 
   it("mes: no depende del día 10 (la tarjeta lo sigue mostrando todo el mes)", () => {
-    expect(isLastClosedRef("month", 202611, "2026-12-31")).toBe(true);
-    expect(isLastClosedRef("month", 202611, "2027-01-01")).toBe(false);
-    expect(isLastClosedRef("month", 202612, "2027-01-01")).toBe(true);
+    expect(isOfferedRef("month", 202611, "2026-12-31")).toBe(true);
+    expect(isOfferedRef("month", 202611, "2027-01-01")).toBe(false);
+    expect(isOfferedRef("month", 202612, "2027-01-01")).toBe(true);
   });
 
   it("un ref futuro o un ref que no es entero da false", () => {
-    expect(isLastClosedRef("week", 20271227, "2026-12-16")).toBe(false);
-    expect(isLastClosedRef("month", 203001, "2026-12-16")).toBe(false);
-    expect(isLastClosedRef("week", 20261207.5, "2026-12-16")).toBe(false);
-    expect(isLastClosedRef("month", 202613, "2026-12-16")).toBe(false);
+    expect(isOfferedRef("week", 20271227, "2026-12-16")).toBe(false);
+    expect(isOfferedRef("month", 203001, "2026-12-16")).toBe(false);
+    expect(isOfferedRef("week", 20261207.5, "2026-12-16")).toBe(false);
+    expect(isOfferedRef("month", 202613, "2026-12-16")).toBe(false);
   });
 
   it("con un hoy inválido lanza, no devuelve false", () => {
-    expect(() => isLastClosedRef("week", 20261207, "2026-13-01")).toThrow();
+    expect(() => isOfferedRef("week", 20261207, "2026-13-01")).toThrow();
   });
 });
 
@@ -208,14 +238,14 @@ describe("periodWindowOf", () => {
   });
 });
 
-describe("un hoy inválido lanza en las funciones de «último cerrado»", () => {
+describe("un hoy inválido lanza en las funciones del período ofrecido", () => {
   it.each(["2026-13-01", "", "2026-02-30", "hoy", "2026-1-1"])(
     "%j",
     (today) => {
-      expect(() => lastClosedWeekRef(today)).toThrow();
+      expect(() => offeredWeekRef(today)).toThrow();
       expect(() => lastClosedMonthRef(today)).toThrow();
-      expect(() => lastClosedRef("week", today)).toThrow();
-      expect(() => lastClosedRef("month", today)).toThrow();
+      expect(() => offeredRef("week", today)).toThrow();
+      expect(() => offeredRef("month", today)).toThrow();
       expect(() => monthNoticeIsOpen(today)).toThrow();
     },
   );
@@ -223,9 +253,7 @@ describe("un hoy inválido lanza en las funciones de «último cerrado»", () =>
 
 describe("pureza: las reglas no leen el reloj", () => {
   it("el mismo hoy da siempre lo mismo", () => {
-    expect(lastClosedWeekRef("2026-12-16")).toBe(
-      lastClosedWeekRef("2026-12-16"),
-    );
+    expect(offeredWeekRef("2026-12-16")).toBe(offeredWeekRef("2026-12-16"));
     expect(lastClosedMonthRef("2026-12-16")).toBe(
       lastClosedMonthRef("2026-12-16"),
     );

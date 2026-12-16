@@ -2,7 +2,7 @@
 // (GET /api/communications/me/prompt?pieces=1) contra MySQL real, con los proveedores REALES.
 //
 // Casos:
-//   (1)  Dos sesiones en la última semana cerrada: la tanda trae `week` con su ref, el título
+//   (1)  Dos sesiones en la semana que se ofrece (desde su viernes): la tanda trae `week` con su ref, el título
 //        «Tu semana está lista» y `hero.value` "2".
 //   (2)  Una sola sesión en la semana: sin `week` (D-04).
 //   (3)  Presentada la semana (evento `presented`): no vuelve a avisar.
@@ -17,7 +17,7 @@
 //   (11) Aislamiento: las sesiones de otro alumno no hacen avisar a este.
 //
 // Fechas: ninguna semana ni mes se ubica con «hoy», «ayer» o «anteayer». Se usan SOLO
-// `lastClosedWeekDays()`, `lastClosedMonthDays()` y `currentWeekDays()` de `_helpers.ts`, así que cada
+// `offeredWeekDays()`, `lastClosedMonthDays()` y `weekAfterOfferedDays()` de `_helpers.ts`, así que cada
 // caso da igual cualquier día y hora. El caso del mes afirma SEGÚN `monthNoticeIsOpen(localToday())`:
 // las dos ramas de la regla del día 10 las cubre el unit (`share-period-splash.test.ts`).
 //
@@ -57,15 +57,15 @@ import {
 import { podiumRefOf } from "../../src/modules/share/achievement-rules";
 import {
   lastClosedMonthRef,
-  lastClosedWeekRef,
+  offeredWeekRef,
   monthNoticeIsOpen,
 } from "../../src/modules/share/period-rules";
 import type { PieceKind, SplashPiece } from "../../src/modules/share/types";
 import {
   SHARE_CTX,
-  currentWeekDays,
+  weekAfterOfferedDays,
   lastClosedMonthDays,
-  lastClosedWeekDays,
+  offeredWeekDays,
   localToday,
   makeAdultWithDob,
   makeMinor,
@@ -207,10 +207,10 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
 
   // ─── (1) a (5) la semana ──────────────────────────────────────────────────
 
-  it("(1) con dos sesiones en la última semana cerrada la tanda trae «Mi semana»", async () => {
+  it("(1) con dos sesiones en la semana que se ofrece la tanda trae «Mi semana»", async () => {
     const a = await adult();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 2));
-    const weekRef = lastClosedWeekRef(localToday());
+    await seedDays(a.id, offeredWeekDays().slice(0, 2));
+    const weekRef = offeredWeekRef(localToday());
 
     const res = await getPrompt(a.token);
 
@@ -228,7 +228,7 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
 
   it("(2) con una sola sesión en la semana no hay aviso (D-04)", async () => {
     const a = await adult();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 1));
+    await seedDays(a.id, offeredWeekDays().slice(0, 1));
 
     const res = await getPrompt(a.token);
 
@@ -238,8 +238,8 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
 
   it("(3) presentada la semana, no vuelve a avisar", async () => {
     const a = await adult();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 3));
-    const weekRef = lastClosedWeekRef(localToday());
+    await seedDays(a.id, offeredWeekDays().slice(0, 3));
+    const weekRef = offeredWeekRef(localToday());
 
     const first = await getPrompt(a.token);
     expect(pieceOf(first, "week")?.ref).toBe(weekRef);
@@ -254,12 +254,12 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
 
   it("(4) ya compartida desde Ágora, sin haberse presentado, no avisa (supuesto 4)", async () => {
     const a = await adult();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 2));
+    await seedDays(a.id, offeredWeekDays().slice(0, 2));
     await app.db.insert(schema.sharePieces).values(
       tenantValues(SHARE_CTX, {
         userId: a.id,
         pieceKind: "week",
-        pieceRef: lastClosedWeekRef(localToday()),
+        pieceRef: offeredWeekRef(localToday()),
         firstSharedAt: new Date(),
         lastSharedAt: new Date(),
         shareCount: 1,
@@ -272,9 +272,9 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
     expect(pieceOf(res, "week")).toBeUndefined();
   });
 
-  it("(5) con sesiones solo en la semana en curso no hay aviso de semana", async () => {
+  it("(5) con sesiones solo en la semana siguiente a la ofrecida (la en curso antes de su viernes) no hay aviso de semana", async () => {
     const a = await adult();
-    await seedDays(a.id, currentWeekDays());
+    await seedDays(a.id, weekAfterOfferedDays());
 
     const res = await getPrompt(a.token);
 
@@ -336,36 +336,36 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
     await setAchievementsLaunchDate(app.db, SHARE_CTX, window.end);
     const podiumRef = podiumRefOf("week", window.start);
     expect(podiumRef).not.toBeNull();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 2));
+    await seedDays(a.id, offeredWeekDays().slice(0, 2));
 
     const res = await getPrompt(a.token);
 
     expect(res.status).toBe(200);
     expect(tanda(res)).toEqual([
       `achievement/${podiumRef}`,
-      `week/${lastClosedWeekRef(localToday())}`,
+      `week/${offeredWeekRef(localToday())}`,
     ]);
     expect(res.body.prompt?.piece?.kind).toBe("achievement");
   });
 
   // ─── (8) D-16 ─────────────────────────────────────────────────────────────
 
-  it("(8) con el estreno HOY la semana cerrada, anterior al estreno, SÍ avisa (D-16)", async () => {
+  it("(8) con el estreno HOY la semana ofrecida, que empezó antes del estreno, SÍ avisa (D-16)", async () => {
     const a = await adult();
     await setAchievementsLaunchDate(app.db, SHARE_CTX, localToday());
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 2));
+    await seedDays(a.id, offeredWeekDays().slice(0, 2));
 
     const res = await getPrompt(a.token);
 
     expect(res.status).toBe(200);
-    expect(pieceOf(res, "week")?.ref).toBe(lastClosedWeekRef(localToday()));
+    expect(pieceOf(res, "week")?.ref).toBe(offeredWeekRef(localToday()));
   });
 
   // ─── (9) y (10) quién no ve nada ──────────────────────────────────────────
 
   it("(9) un menor con sesiones suficientes no recibe share_piece", async () => {
     const a = await adult();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 3));
+    await seedDays(a.id, offeredWeekDays().slice(0, 3));
     await seedDays(a.id, lastClosedMonthDays().slice(0, 5));
     await makeMinor(app, a.id);
 
@@ -378,7 +378,7 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
 
   it("(10) con el acceso a compartir cerrado no hay share_piece", async () => {
     const a = await adult();
-    await seedDays(a.id, lastClosedWeekDays().slice(0, 2));
+    await seedDays(a.id, offeredWeekDays().slice(0, 2));
 
     const restore = await closeShareAccess(app);
     try {
@@ -399,7 +399,7 @@ describe("Fase 227: aviso de Mi semana y Mi mes", () => {
   it("(11) las sesiones de otro alumno no hacen avisar a este", async () => {
     const mine = await adult();
     const other = await adult();
-    await seedDays(other.id, lastClosedWeekDays().slice(0, 4));
+    await seedDays(other.id, offeredWeekDays().slice(0, 4));
 
     const mineRes = await getPrompt(mine.token);
     const otherRes = await getPrompt(other.token);

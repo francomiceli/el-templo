@@ -28,7 +28,7 @@ const DEFAULT_DEPS: PresentDeps = {
 
 /**
  * El servidor contestó que ese aviso no corresponde (400 a 499, salvo el 429). Un 400 de `presented`
- * es un aviso que ya no vale (la semana o el mes dejaron de ser el último cerrado, la pieza no
+ * es un aviso que ya no vale (la semana o el mes dejaron de ser los que se ofrecen, la pieza no
  * existe): repetir el pedido no cambia la respuesta y solo suma eventos contra el tope por alumno.
  * El 429 sí se reintenta: es ese mismo tope y se levanta con el minuto. Los cortes de red (sin
  * respuesta) y los 5xx también.

@@ -40,6 +40,8 @@ const LIGHT_ENTRIES: readonly string[] = [
   "modules/share/period-rules.ts",
   "modules/share/period-summary.ts",
   "modules/share/period-piece-state.ts",
+  // 2026-12-15: la espera de la clase del día para el aviso de «Mi semana»
+  "modules/share/period-class-wait.ts",
   // Fase 227 (plan 06): la vista de la última semana y el último mes para Ágora
   "modules/share/period-view.ts",
   // Fase 227 (plan 07): el orden y el recorte de la tanda de avisos

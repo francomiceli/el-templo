@@ -1,25 +1,25 @@
 // Fase 227, plan 05 — compartir la semana y el mes contra MySQL real.
 //
-// Las piezas `week` y `month` son reales: el servidor acepta SOLO la última semana cerrada y el
-// último mes cerrado del alumno, con el mínimo de sesiones (2 y 4), y el +2 se cobra una sola vez.
+// Las piezas `week` y `month` son reales: el servidor acepta SOLO la semana que se ofrece (desde su
+// viernes) y el último mes cerrado del alumno, con el mínimo de sesiones (2 y 4), y el +2 se cobra una sola vez.
 //
 // Casos:
-//   (1)  Dos sesiones en la última semana cerrada: `shared` da +2 y deja una fila en el libro.
+//   (1)  Dos sesiones en la semana que se ofrece: `shared` da +2 y deja una fila en el libro.
 //   (2)  El segundo `shared` da 0 y sigue una sola fila del libro.
-//   (3)  El lunes de la semana en curso da 400.
+//   (3)  El lunes de la semana siguiente a la ofrecida da 400.
 //   (4)  El lunes de hace dos semanas (con dos sesiones esa semana) da 400: las viejas no se acumulan.
-//   (5)  Una sola sesión en la última semana cerrada da 400 (mínimo de 2).
+//   (5)  Una sola sesión en la semana que se ofrece da 400 (mínimo de 2).
 //   (6)  Cuatro sesiones en el último mes cerrado suman +2; otro alumno con tres da 400.
 //   (7)  Un ref que no es lunes y un mes 202613 dan 400.
 //   (8)  `presented` de la semana válida da 200 y no suma Aura.
 //   (9)  `GET /context` de la semana válida: elegible con oferta de 2; tras compartir, sin oferta.
 //   (10) Un menor con dos sesiones recibe 403.
 //   (11) Con compartir cerrado (grupo de prueba), un alumno con dos sesiones recibe 403.
-//   (12) Las sesiones de la semana en curso no cuentan para la semana cerrada.
+//   (12) Las sesiones de la semana siguiente no cuentan para la semana que se ofrece.
 //
-// Las fechas salen SOLO de `lastClosedWeekDays()`, `lastClosedMonthDays()` y `currentWeekDays()`
-// de `_helpers.ts`: nunca de «hoy», «ayer» o «anteayer» (un lunes o un martes eso cae en la semana
-// cerrada). Cada caso da igual a cualquier día y hora: domingo a la noche, lunes a la madrugada,
+// Las fechas salen SOLO de `offeredWeekDays()`, `lastClosedMonthDays()` y `weekAfterOfferedDays()`
+// de `_helpers.ts`: nunca de «hoy», «ayer» o «anteayer» (según el día eso cae o no en la semana
+// ofrecida). Cada caso da igual a cualquier día y hora: domingo a la noche, lunes a la madrugada,
 // los días 1, 10, 11 y el último del mes.
 //
 // COMO CORRERLO
@@ -36,14 +36,14 @@ import { tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
 import {
   lastClosedMonthRef,
-  lastClosedWeekRef,
+  offeredWeekRef,
 } from "../../src/modules/share/period-rules";
 import {
   SHARE_CTX,
   countSharePieces,
-  currentWeekDays,
+  weekAfterOfferedDays,
   lastClosedMonthDays,
-  lastClosedWeekDays,
+  offeredWeekDays,
   localToday,
   makeAdultWithDob,
   makeMinor,
@@ -72,7 +72,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
 
   /** El lunes de la última semana cerrada (YYYYMMDD) y el último mes cerrado (YYYYMM). */
   function weekRef(): number {
-    return lastClosedWeekRef(localToday());
+    return offeredWeekRef(localToday());
   }
   function monthRef(): number {
     return lastClosedMonthRef(localToday());
@@ -159,8 +159,8 @@ describe("Fase 227: compartir la semana y el mes", () => {
 
   // ─── (1) y (2): +2 una sola vez ───────────────────────────────────────────
 
-  it("(1) dos sesiones en la última semana cerrada: compartir suma 2 con su fila de libro", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+  it("(1) dos sesiones en la semana que se ofrece: compartir suma 2 con su fila de libro", async () => {
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     const res = await post(a.token, {
       kind: "week",
       ref: weekRef(),
@@ -182,7 +182,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
   });
 
   it("(2) compartir la misma semana otra vez no suma y el libro sigue con una sola fila", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     const payload = { kind: "week", ref: weekRef(), event: "shared" };
     expect(awarded(await post(a.token, payload))).toBe(2);
     const second = await post(a.token, payload);
@@ -196,8 +196,8 @@ describe("Fase 227: compartir la semana y el mes", () => {
 
   // ─── (3), (4), (5), (7): lo que el servidor rechaza ───────────────────────
 
-  it("(3) el lunes de la semana en curso da 400 aunque tenga sesiones", async () => {
-    const current = currentWeekDays();
+  it("(3) el lunes de la semana siguiente a la ofrecida da 400 aunque tenga sesiones", async () => {
+    const current = weekAfterOfferedDays();
     const a = await adultWithSessions(current);
     const res = await post(a.token, {
       kind: "week",
@@ -210,7 +210,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
   });
 
   it("(4) una semana de hace dos semanas da 400: las viejas no se acumulan", async () => {
-    const olderMonday = addDays(lastClosedWeekDays()[0], -7);
+    const olderMonday = addDays(offeredWeekDays()[0], -7);
     const a = await adultWithSessions([olderMonday, addDays(olderMonday, 1)]);
     const res = await post(a.token, {
       kind: "week",
@@ -222,8 +222,8 @@ describe("Fase 227: compartir la semana y el mes", () => {
     expect(await readShareLedger(app, a.id)).toHaveLength(0);
   });
 
-  it("(5) una sola sesión en la última semana cerrada da 400", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 1));
+  it("(5) una sola sesión en la semana que se ofrece da 400", async () => {
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 1));
     const res = await post(a.token, {
       kind: "week",
       ref: weekRef(),
@@ -235,7 +235,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
   });
 
   it("(7) un ref que no es lunes y el mes 202613 dan 400", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays());
+    const a = await adultWithSessions(offeredWeekDays());
     const notMonday = weekRef() + 1;
     for (const payload of [
       { kind: "week", ref: notMonday },
@@ -280,7 +280,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
   // ─── (8) presented ────────────────────────────────────────────────────────
 
   it("(8) presented de la semana válida da 200 y no suma Aura", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     const res = await post(a.token, {
       kind: "week",
       ref: weekRef(),
@@ -297,7 +297,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
   // ─── (9) contexto ─────────────────────────────────────────────────────────
 
   it("(9) el contexto de la semana válida ofrece 2 y, ya compartida, no ofrece nada", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     const query = `?kind=week&ref=${weekRef()}`;
     const before = await context(a.token, query);
     expect(before.statusCode).toBe(200);
@@ -320,7 +320,7 @@ describe("Fase 227: compartir la semana y el mes", () => {
   // ─── (10) menor y (11) fuera de la prueba ─────────────────────────────────
 
   it("(10) un menor con dos sesiones recibe 403 y no deja nada", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     await makeMinor(app, a.id);
     const res = await post(a.token, {
       kind: "week",
@@ -350,13 +350,13 @@ describe("Fase 227: compartir la semana y el mes", () => {
     }
   });
 
-  // ─── (12) las sesiones de la semana en curso no cuentan ───────────────────
+  // ─── (12) las sesiones de la semana siguiente no cuentan ──────────────────
 
-  it("(12) las sesiones de la semana en curso no cuentan para la semana cerrada", async () => {
-    // Una sesión en la semana cerrada y tres en la semana en curso: para la semana cerrada es 1.
+  it("(12) las sesiones de la semana siguiente no cuentan para la semana que se ofrece", async () => {
+    // Una sesión en la semana ofrecida y tres en la siguiente: para la ofrecida es 1.
     const a = await adultWithSessions([
-      lastClosedWeekDays()[0],
-      ...currentWeekDays(),
+      offeredWeekDays()[0],
+      ...weekAfterOfferedDays(),
     ]);
     const res = await post(a.token, {
       kind: "week",

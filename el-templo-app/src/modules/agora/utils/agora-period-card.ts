@@ -5,8 +5,8 @@ import { PERIOD_TITLES, periodCard, sessionsUnit } from 'src/modules/share/piece
 import type { ExerciseLine } from 'src/modules/share/year-types'
 
 // Fase 227 (plan 15; D-09 a D-11; UI-SPEC B): qué muestra la tarjeta «Tu resumen» de Ágora. Puro:
-// sin Vue, sin stores, sin red, sin reloj. El servidor ya decidió QUÉ período es (la última semana
-// cerrada y el último mes cerrado, D-09; el mes sigue todo el mes siguiente, D-10): acá solo se
+// sin Vue, sin stores, sin red, sin reloj. El servidor ya decidió QUÉ período es (la semana desde
+// su viernes y el último mes cerrado, D-09; el mes sigue todo el mes siguiente, D-10): acá solo se
 // eligen pestañas y se arman los textos. Los rótulos, la unidad y el período salen de las mismas
 // funciones que usa la pieza y el aviso, así no se duplican.
 

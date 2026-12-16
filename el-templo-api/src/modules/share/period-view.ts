@@ -1,4 +1,4 @@
-// Module: share — la última semana y el último mes cerrados para la tarjeta de Ágora (fase 227, plan 06)
+// Module: share — la semana que se ofrece y el último mes cerrado para la tarjeta de Ágora (fase 227, plan 06)
 //
 // `GET /api/members/share/period` alimenta la tarjeta «Tu resumen» de Ágora con una sola llamada
 // (D-09): para cada período, cuántas sesiones tuvo el alumno, hasta cuatro líneas de ejercicios y
@@ -16,7 +16,7 @@
 
 import { SHARE_PIECE_AURA } from "../aura/amounts";
 import type { TenantContext } from "../shared/tenant";
-import { loadClosedPeriod, type ClosedPeriod } from "./period-summary";
+import { loadOfferedPeriod, type OfferedPeriod } from "./period-summary";
 import type { DbInstance } from "./year-db";
 import type { ExerciseLine } from "./year-exercise-lines";
 import { branchToday } from "./year-summary";
@@ -43,7 +43,7 @@ export interface SharePeriodView {
 
 /** Pura: descarta `kind` y `presented` (la tarjeta no usa «ya se vio»). */
 export function toPeriodItem(
-  period: ClosedPeriod | null,
+  period: OfferedPeriod | null,
 ): SharePeriodItem | null {
   if (period === null) return null;
   return {
@@ -57,8 +57,8 @@ export function toPeriodItem(
 }
 
 /**
- * La última semana y el último mes cerrados del alumno. El alumno ya tiene que haber pasado la
- * puerta de `resolveSharingViewer`: acá solo se lee. `gamification` lo decide quien llama
+ * La semana que se ofrece (desde su viernes) y el último mes cerrado del alumno. El alumno ya
+ * tiene que haber pasado la puerta de `resolveSharingViewer`: acá solo se lee. `gamification` lo decide quien llama
  * (módulo `templo-gamification` del gimnasio).
  */
 export async function loadSharePeriodView(
@@ -69,8 +69,8 @@ export async function loadSharePeriodView(
 ): Promise<SharePeriodView> {
   const today = await branchToday(db, ctx, userId);
   const [week, month] = await Promise.all([
-    loadClosedPeriod(db, ctx, userId, "week", today, { stopIfSeen: false }),
-    loadClosedPeriod(db, ctx, userId, "month", today, { stopIfSeen: false }),
+    loadOfferedPeriod(db, ctx, userId, "week", today, { stopIfSeen: false }),
+    loadOfferedPeriod(db, ctx, userId, "month", today, { stopIfSeen: false }),
   ]);
   return {
     today,

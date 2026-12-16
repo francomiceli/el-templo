@@ -1,19 +1,21 @@
 /**
  * Unit tests del aviso de «Mi semana» y «Mi mes» (fase 227, plan 08, D-01, D-02, D-04, D-16).
  *
- * Sin DB: `period-summary` y `year-summary` (`branchToday`) van simulados. Los proveedores se
+ * Sin DB: `period-summary`, `period-class-wait` (las reservas de hoy) y `year-summary`
+ * (`branchToday`) van simulados. Los proveedores se
  * capturan con un `registerSplashProvider` de mentira (como `share-year-splash.test.ts`) y se
  * llaman a mano. Las ventanas, el alumno y el gimnasio de las lecturas los cubre la integración.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ClosedPeriod } from "../../src/modules/share/period-summary";
+import type { OfferedPeriod } from "../../src/modules/share/period-summary";
 import type { SplashProvider } from "../../src/modules/share/splash-providers";
 import type { SplashPiece } from "../../src/modules/share/types";
 
 const mocks = vi.hoisted(() => ({
   branchToday: vi.fn<() => Promise<string>>(),
-  loadClosedPeriod: vi.fn<() => Promise<unknown>>(),
+  loadOfferedPeriod: vi.fn<() => Promise<unknown>>(),
+  loadBookedClassEnds: vi.fn<() => Promise<Date[]>>(),
 }));
 
 vi.mock("../../src/modules/share/year-summary", async (importOriginal) => {
@@ -29,13 +31,22 @@ vi.mock("../../src/modules/share/period-summary", async (importOriginal) => {
     await importOriginal<
       typeof import("../../src/modules/share/period-summary")
     >();
-  return { ...actual, loadClosedPeriod: mocks.loadClosedPeriod };
+  return { ...actual, loadOfferedPeriod: mocks.loadOfferedPeriod };
+});
+
+vi.mock("../../src/modules/share/period-class-wait", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../src/modules/share/period-class-wait")
+    >();
+  return { ...actual, loadBookedClassEnds: mocks.loadBookedClassEnds };
 });
 
 const noDb = null as never;
+const HOUR_MS = 60 * 60 * 1000;
 const ctx = { tenantId: 1 };
 
-function closed(over: Partial<ClosedPeriod> = {}): ClosedPeriod {
+function closed(over: Partial<OfferedPeriod> = {}): OfferedPeriod {
   return {
     kind: "week",
     ref: 20261207,
@@ -51,7 +62,8 @@ function closed(over: Partial<ClosedPeriod> = {}): ClosedPeriod {
 
 beforeEach(() => {
   mocks.branchToday.mockReset().mockResolvedValue("2026-12-20");
-  mocks.loadClosedPeriod.mockReset().mockResolvedValue(null);
+  mocks.loadOfferedPeriod.mockReset().mockResolvedValue(null);
+  mocks.loadBookedClassEnds.mockReset().mockResolvedValue([]);
 });
 
 /** Los proveedores `week` y `month` que `period-splash` le pasa al registro (registro de mentira). */
@@ -88,7 +100,7 @@ async function providers(): Promise<
 }
 
 describe("periodSplashPiece: la pieza de aviso (fase 227, plan 08)", () => {
-  async function build(period: ClosedPeriod): Promise<SplashPiece> {
+  async function build(period: OfferedPeriod): Promise<SplashPiece> {
     vi.resetModules();
     vi.doMock("../../src/modules/share/splash-providers", () => ({
       registerSplashProvider: () => () => undefined,
@@ -145,15 +157,15 @@ describe("periodSplashPiece: la pieza de aviso (fase 227, plan 08)", () => {
 describe("proveedor del mes (D-02): vale del día 1 al 10", () => {
   it("el día 10 pide el mes cerrado con stopIfSeen y devuelve la pieza 202611", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-10");
-    mocks.loadClosedPeriod.mockResolvedValue(
+    mocks.loadOfferedPeriod.mockResolvedValue(
       closed({ kind: "month", ref: 202611, sessions: 5 }),
     );
     const piece = await (await providers()).month(noDb, ctx, 7);
 
     expect(piece?.kind).toBe("month");
     expect(piece?.ref).toBe(202611);
-    expect(mocks.loadClosedPeriod).toHaveBeenCalledTimes(1);
-    expect(mocks.loadClosedPeriod).toHaveBeenCalledWith(
+    expect(mocks.loadOfferedPeriod).toHaveBeenCalledTimes(1);
+    expect(mocks.loadOfferedPeriod).toHaveBeenCalledWith(
       noDb,
       ctx,
       7,
@@ -165,7 +177,7 @@ describe("proveedor del mes (D-02): vale del día 1 al 10", () => {
 
   it("el día 1 también avisa", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-01");
-    mocks.loadClosedPeriod.mockResolvedValue(
+    mocks.loadOfferedPeriod.mockResolvedValue(
       closed({ kind: "month", ref: 202611 }),
     );
     expect(await (await providers()).month(noDb, ctx, 7)).not.toBeNull();
@@ -173,38 +185,38 @@ describe("proveedor del mes (D-02): vale del día 1 al 10", () => {
 
   it("el día 11 devuelve null y NO lee nada del período (corte antes de cualquier lectura)", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-11");
-    mocks.loadClosedPeriod.mockResolvedValue(
+    mocks.loadOfferedPeriod.mockResolvedValue(
       closed({ kind: "month", ref: 202611 }),
     );
     const piece = await (await providers()).month(noDb, ctx, 7);
 
     expect(piece).toBeNull();
-    expect(mocks.loadClosedPeriod).not.toHaveBeenCalled();
+    expect(mocks.loadOfferedPeriod).not.toHaveBeenCalled();
   });
 
   it("a fin de mes tampoco avisa y no lee", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-31");
     expect(await (await providers()).month(noDb, ctx, 7)).toBeNull();
-    expect(mocks.loadClosedPeriod).not.toHaveBeenCalled();
+    expect(mocks.loadOfferedPeriod).not.toHaveBeenCalled();
   });
 
   it("dentro de la ventana, sin período (ya visto o debajo del mínimo) devuelve null", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-05");
-    mocks.loadClosedPeriod.mockResolvedValue(null);
+    mocks.loadOfferedPeriod.mockResolvedValue(null);
     expect(await (await providers()).month(noDb, ctx, 7)).toBeNull();
-    expect(mocks.loadClosedPeriod).toHaveBeenCalledTimes(1);
+    expect(mocks.loadOfferedPeriod).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("proveedor de la semana (D-01): vale toda la semana siguiente", () => {
+describe("proveedor de la semana: desde su viernes hasta el jueves siguiente", () => {
   it("el domingo pide la semana con ese «hoy» y stopIfSeen", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-20");
-    mocks.loadClosedPeriod.mockResolvedValue(closed());
+    mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
     const piece = await (await providers()).week(noDb, ctx, 9);
 
     expect(piece?.kind).toBe("week");
-    expect(piece?.ref).toBe(20261207);
-    expect(mocks.loadClosedPeriod).toHaveBeenCalledWith(
+    expect(piece?.ref).toBe(20261214);
+    expect(mocks.loadOfferedPeriod).toHaveBeenCalledWith(
       noDb,
       ctx,
       9,
@@ -216,19 +228,84 @@ describe("proveedor de la semana (D-01): vale toda la semana siguiente", () => {
 
   it("sin corte por día del mes: el día 25 sigue pidiendo la semana", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-25");
-    mocks.loadClosedPeriod.mockResolvedValue(closed());
+    mocks.loadOfferedPeriod.mockResolvedValue(closed());
     expect(await (await providers()).week(noDb, ctx, 9)).not.toBeNull();
-    expect(mocks.loadClosedPeriod).toHaveBeenCalledTimes(1);
+    expect(mocks.loadOfferedPeriod).toHaveBeenCalledTimes(1);
   });
 
   it("sin período (ya visto o debajo del mínimo) devuelve null", async () => {
-    mocks.loadClosedPeriod.mockResolvedValue(null);
+    mocks.loadOfferedPeriod.mockResolvedValue(null);
     expect(await (await providers()).week(noDb, ctx, 9)).toBeNull();
   });
 
   it("pasa el alumno y el gimnasio a la sede para resolver «hoy»", async () => {
-    mocks.loadClosedPeriod.mockResolvedValue(null);
+    mocks.loadOfferedPeriod.mockResolvedValue(null);
     await (await providers()).week(noDb, ctx, 42);
     expect(mocks.branchToday).toHaveBeenCalledWith(noDb, ctx, 42);
+  });
+});
+
+describe("proveedor de la semana: espera a que termine la clase reservada de hoy", () => {
+  it("con una clase de hoy que todavía no terminó no avisa", async () => {
+    mocks.branchToday.mockResolvedValue("2026-12-18");
+    mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
+    mocks.loadBookedClassEnds.mockResolvedValue([
+      new Date(Date.now() + HOUR_MS),
+    ]);
+    expect(await (await providers()).week(noDb, ctx, 9)).toBeNull();
+    expect(mocks.loadBookedClassEnds).toHaveBeenCalledWith(
+      noDb,
+      ctx,
+      9,
+      "2026-12-18",
+    );
+  });
+
+  it("terminada la clase de hoy, avisa", async () => {
+    mocks.branchToday.mockResolvedValue("2026-12-18");
+    mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
+    mocks.loadBookedClassEnds.mockResolvedValue([
+      new Date(Date.now() - HOUR_MS),
+    ]);
+    const piece = await (await providers()).week(noDb, ctx, 9);
+    expect(piece?.ref).toBe(20261214);
+  });
+
+  it("con dos clases hoy alcanza con que termine la primera", async () => {
+    mocks.loadOfferedPeriod.mockResolvedValue(closed());
+    mocks.loadBookedClassEnds.mockResolvedValue([
+      new Date(Date.now() + 8 * HOUR_MS),
+      new Date(Date.now() - HOUR_MS),
+    ]);
+    expect(await (await providers()).week(noDb, ctx, 9)).not.toBeNull();
+  });
+
+  it("sin reserva hoy avisa en la primera apertura", async () => {
+    mocks.loadOfferedPeriod.mockResolvedValue(closed());
+    mocks.loadBookedClassEnds.mockResolvedValue([]);
+    expect(await (await providers()).week(noDb, ctx, 9)).not.toBeNull();
+  });
+
+  it("sin aviso pendiente no lee las reservas (la consulta la paga solo quien tiene aviso)", async () => {
+    mocks.loadOfferedPeriod.mockResolvedValue(null);
+    expect(await (await providers()).week(noDb, ctx, 9)).toBeNull();
+    expect(mocks.loadBookedClassEnds).not.toHaveBeenCalled();
+  });
+
+  it("el mes no espera la clase ni lee reservas", async () => {
+    mocks.branchToday.mockResolvedValue("2026-12-05");
+    mocks.loadOfferedPeriod.mockResolvedValue(
+      closed({
+        kind: "month",
+        ref: 202611,
+        start: "2026-11-01",
+        end: "2026-11-30",
+      }),
+    );
+    mocks.loadBookedClassEnds.mockResolvedValue([
+      new Date(Date.now() + HOUR_MS),
+    ]);
+    expect(await (await providers()).month(noDb, ctx, 9)).not.toBeNull();
+    expect(mocks.loadBookedClassEnds).not.toHaveBeenCalled();
   });
 });

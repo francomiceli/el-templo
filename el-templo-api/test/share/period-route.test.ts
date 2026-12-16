@@ -5,9 +5,9 @@
 //
 // Casos:
 //   (1)  Sin sesiones: elegible, `week` y `month` en null (D-11).
-//   (2)  Dos sesiones en la última semana cerrada: `week` con su ref, sesiones 2, inicio y fin, no compartida.
-//   (3)  Una sola sesión en la última semana cerrada: `week` null (D-04, mínimo de 2).
-//   (4)  Tres sesiones en la semana en curso y ninguna en la cerrada: `week` null.
+//   (2)  Dos sesiones en la semana que se ofrece: `week` con su ref, sesiones 2, inicio y fin, no compartida.
+//   (3)  Una sola sesión en la semana que se ofrece: `week` null (D-04, mínimo de 2).
+//   (4)  Tres sesiones en la semana siguiente a la ofrecida y ninguna en la ofrecida: `week` null.
 //   (5)  Cuatro sesiones en el último mes cerrado: `month` con 4; con tres: `month` null (D-04).
 //   (6)  Después de compartir la semana sigue viniendo, con `shared: true` (D-09); el mes no.
 //   (7)  Después de presentar la semana sigue viniendo, con `shared: false`.
@@ -25,12 +25,12 @@
 // calendario del día en que corra el CI. Lo prueba el unit `test/unit/share-period-view.test.ts`
 // con «hoy» inyectado (día 25).
 //
-// Las fechas salen SOLO de `lastClosedWeekDays()`, `lastClosedMonthDays()` y `currentWeekDays()` de
-// `_helpers.ts`: nunca de «hoy», «ayer» o «anteayer» (un lunes o un martes eso cae en la semana
-// cerrada). Cada caso da igual a cualquier día y hora: domingo a la noche, lunes a la madrugada,
-// los días 1, 10, 11 y el último del mes. Al principio de un mes los días de la semana en curso
-// pueden caer en el último mes cerrado: los casos que usan `currentWeekDays()` afirman solo sobre
-// `week`, y los de la semana cerrada solo sobre `week`.
+// Las fechas salen SOLO de `offeredWeekDays()`, `lastClosedMonthDays()` y `weekAfterOfferedDays()` de
+// `_helpers.ts`: nunca de «hoy», «ayer» o «anteayer» (según el día eso cae o no en la semana
+// ofrecida). Cada caso da igual a cualquier día y hora: domingo a la noche, lunes a la madrugada,
+// los días 1, 10, 11 y el último del mes. Al principio de un mes los días de una semana pueden caer
+// en el último mes cerrado: los casos que usan `weekAfterOfferedDays()` afirman solo sobre `week`, y
+// los de la semana ofrecida solo sobre `week`.
 //
 // Ningún id de `users` escrito a mano: los alumnos salen de `createTestMember`.
 //
@@ -77,15 +77,15 @@ import {
 } from "../../src/modules/shared/week-dates";
 import {
   lastClosedMonthRef,
-  lastClosedWeekRef,
+  offeredWeekRef,
 } from "../../src/modules/share/period-rules";
 import { SHARE_PIECE_AURA } from "../../src/modules/aura/amounts";
 import {
   SHARE_CTX,
   clearDayModes,
-  currentWeekDays,
+  weekAfterOfferedDays,
   lastClosedMonthDays,
-  lastClosedWeekDays,
+  offeredWeekDays,
   localToday,
   makeAdultWithDob,
   makeMinor,
@@ -125,7 +125,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
 
   /** El lunes de la última semana cerrada (YYYYMMDD) y el último mes cerrado (YYYYMM). */
   function weekRef(): number {
-    return lastClosedWeekRef(localToday());
+    return offeredWeekRef(localToday());
   }
   function monthRef(): number {
     return lastClosedMonthRef(localToday());
@@ -239,10 +239,10 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
     expect(body.today).toBe(localToday());
   });
 
-  // ─── (2) la última semana cerrada ─────────────────────────────────────────
+  // ─── (2) la semana que se ofrece ──────────────────────────────────────────
 
-  it("(2) dos sesiones en la última semana cerrada: ref, sesiones, inicio y fin de esa semana", async () => {
-    const days = lastClosedWeekDays();
+  it("(2) dos sesiones en la semana que se ofrece: ref, sesiones, inicio y fin de esa semana", async () => {
+    const days = offeredWeekDays();
     const a = await adultWithSessions(days.slice(0, 2));
     const body = await fetchPeriod(a.token);
     expect(body.week).not.toBeNull();
@@ -255,17 +255,17 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
 
   // ─── (3) una sola sesión ──────────────────────────────────────────────────
 
-  it("(3) una sola sesión en la última semana cerrada: la semana viene null (D-04)", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 1));
+  it("(3) una sola sesión en la semana que se ofrece: la semana viene null (D-04)", async () => {
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 1));
     const body = await fetchPeriod(a.token);
     expect(body.eligible).toBe(true);
     expect(body.week).toBeNull();
   });
 
-  // ─── (4) la semana en curso no cuenta ─────────────────────────────────────
+  // ─── (4) la semana siguiente a la ofrecida no cuenta ──────────────────────
 
-  it("(4) tres sesiones en la semana en curso y ninguna en la cerrada: la semana viene null", async () => {
-    const a = await adultWithSessions(currentWeekDays());
+  it("(4) tres sesiones en la semana siguiente a la ofrecida y ninguna en la ofrecida: la semana viene null", async () => {
+    const a = await adultWithSessions(weekAfterOfferedDays());
     const body = await fetchPeriod(a.token);
     expect(body.week).toBeNull();
   });
@@ -293,7 +293,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   it("(6) después de compartir la semana sigue viniendo con shared: true (D-09); el mes no cambia", async () => {
     const monthDays = lastClosedMonthDays();
     const a = await adultWithSessions([
-      ...lastClosedWeekDays().slice(0, 2),
+      ...offeredWeekDays().slice(0, 2),
       ...monthDays.slice(0, 4),
     ]);
     const before = await fetchPeriod(a.token);
@@ -319,7 +319,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (7) presentada ───────────────────────────────────────────────────────
 
   it("(7) después de presentar la semana sigue viniendo con shared: false (la tarjeta no usa «ya se vio»)", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     const presented = await post(a.token, {
       kind: "week",
       ref: weekRef(),
@@ -337,7 +337,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (8) otro alumno del mismo gimnasio ───────────────────────────────────
 
   it("(8) las sesiones de otro alumno del mismo gimnasio en la misma semana no cuentan", async () => {
-    const days = lastClosedWeekDays();
+    const days = offeredWeekDays();
     const mine = await adultWithSessions(days.slice(0, 2));
     const other = await adultWithSessions(days.slice(0, 6));
 
@@ -348,7 +348,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (9) ejercicios ───────────────────────────────────────────────────────
 
   it("(9) sin series cargadas `exercises` viene vacío; con la plani, trae las líneas (a lo sumo 4)", async () => {
-    const days = lastClosedWeekDays();
+    const days = offeredWeekDays();
 
     // Sin plani: dos sesiones con un `day_id` que no es de la plani.
     const bare = await adultWithSessions(days.slice(0, 2));
@@ -418,7 +418,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (10) menor ───────────────────────────────────────────────────────────
 
   it("(10) un menor recibe eligible:false y ninguna otra clave", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 3));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 3));
     await makeMinor(app, a.id);
     const res = await call(a.token);
     expect(res.statusCode).toBe(200);
@@ -429,7 +429,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (11) acceso cerrado ──────────────────────────────────────────────────
 
   it("(11) con el acceso cerrado (grupo de prueba), un alumno con sesiones recibe eligible:false (D-13)", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 3));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 3));
     const restoreOpen = await closeShareAccess(app);
     try {
       const res = await call(a.token);
@@ -444,7 +444,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (12) otro gimnasio ───────────────────────────────────────────────────
 
   it("(12) un alumno del segundo gimnasio con sus sesiones ve solo las suyas", async () => {
-    const days = lastClosedWeekDays();
+    const days = offeredWeekDays();
     const mine = await adultWithSessions(days.slice(0, 2));
     const [socio] = gym2.socios;
     await seedCompletedSessionDays(
@@ -487,7 +487,7 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (15) gamificación ────────────────────────────────────────────────────
 
   it("(15) con la gamificación encendida `auraPerShare` es el de la semana; apagada, null", async () => {
-    const a = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
+    const a = await adultWithSessions(offeredWeekDays().slice(0, 2));
     await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", true);
     expect((await fetchPeriod(a.token)).auraPerShare).toBe(
       SHARE_PIECE_AURA.week,
@@ -503,10 +503,8 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
   // ─── (16) grupo de prueba ─────────────────────────────────────────────────
 
   it("(16) con el acceso cerrado salvo el grupo de prueba, quien está en la lista la recibe y quien no, no", async () => {
-    const inGroup = await adultWithSessions(lastClosedWeekDays().slice(0, 2));
-    const outOfGroup = await adultWithSessions(
-      lastClosedWeekDays().slice(0, 2),
-    );
+    const inGroup = await adultWithSessions(offeredWeekDays().slice(0, 2));
+    const outOfGroup = await adultWithSessions(offeredWeekDays().slice(0, 2));
     const restoreOpen = await closeShareAccess(app);
     try {
       await setShareAccessRows(app, SHARE_CTX, {

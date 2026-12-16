@@ -166,16 +166,26 @@ describe("pieza week: validateRef (fase 227, D-01, D-04)", () => {
     expect(window).toEqual({ firstDay: "2026-12-07", lastDay: "2026-12-13" });
   });
 
-  it("el hoy sale de la sede del alumno: un lunes la semana cerrada cambia", async () => {
-    // Lunes 2026-12-14: la ultima cerrada pasa a ser la del 07 y la del 14 sigue en curso.
+  it("el hoy sale de la sede del alumno: el viernes la semana ofrecida cambia", async () => {
+    // Lunes 2026-12-14: se ofrece la del 07 (cerrada) y la del 14 está en curso antes de su viernes.
     vi.mocked(branchToday).mockResolvedValueOnce("2026-12-14");
     vi.mocked(countPeriodSessions).mockResolvedValue(4);
     expect(await validate("week", LAST_WEEK)).toBe(true);
-    // Domingo 2026-12-13: la ultima cerrada todavia es la del 30/11, no la que termina hoy.
-    vi.mocked(branchToday).mockResolvedValueOnce("2026-12-13");
+    vi.mocked(branchToday).mockResolvedValueOnce("2026-12-14");
+    expect(await validate("week", 20261214)).toBe(false);
+    // Jueves 2026-12-17: todavía la del 07.
+    vi.mocked(branchToday).mockResolvedValueOnce("2026-12-17");
+    expect(await validate("week", LAST_WEEK)).toBe(true);
+    // Viernes 2026-12-18: pasa a ofrecerse la del 14, en curso, y la del 07 deja de valer.
+    vi.mocked(branchToday).mockResolvedValueOnce("2026-12-18");
+    expect(await validate("week", 20261214)).toBe(true);
+    vi.mocked(branchToday).mockResolvedValueOnce("2026-12-18");
     expect(await validate("week", LAST_WEEK)).toBe(false);
+    // Domingo 2026-12-13: ya se ofrece la del 07, que termina hoy; la del 30/11 no.
     vi.mocked(branchToday).mockResolvedValueOnce("2026-12-13");
-    expect(await validate("week", 20261130)).toBe(true);
+    expect(await validate("week", LAST_WEEK)).toBe(true);
+    vi.mocked(branchToday).mockResolvedValueOnce("2026-12-13");
+    expect(await validate("week", 20261130)).toBe(false);
   });
 });
 

@@ -23,15 +23,15 @@ vi.mock("../../src/modules/share/service", () => ({
   SHARE_EVENTS: ["opened", "shared", "dismissed"],
 }));
 vi.mock("../../src/modules/share/period-summary", () => ({
-  loadClosedPeriod: vi.fn(),
+  loadOfferedPeriod: vi.fn(),
 }));
 vi.mock("../../src/modules/share/year-summary", () => ({
   branchToday: vi.fn(),
 }));
 
 import {
-  loadClosedPeriod,
-  type ClosedPeriod,
+  loadOfferedPeriod,
+  type OfferedPeriod,
 } from "../../src/modules/share/period-summary";
 import { branchToday } from "../../src/modules/share/year-summary";
 import {
@@ -46,7 +46,7 @@ import {
 const ctx = { tenantId: 1 } as unknown as TenantContext;
 const db = {} as unknown as DbInstance;
 
-const WEEK_PERIOD: ClosedPeriod = {
+const WEEK_PERIOD: OfferedPeriod = {
   kind: "week",
   ref: 20261207,
   start: "2026-12-07",
@@ -57,7 +57,7 @@ const WEEK_PERIOD: ClosedPeriod = {
   shared: false,
 };
 
-const MONTH_PERIOD: ClosedPeriod = {
+const MONTH_PERIOD: OfferedPeriod = {
   kind: "month",
   ref: 202611,
   start: "2026-11-01",
@@ -69,16 +69,16 @@ const MONTH_PERIOD: ClosedPeriod = {
 };
 
 function periodsReturning(
-  week: ClosedPeriod | null,
-  month: ClosedPeriod | null,
+  week: OfferedPeriod | null,
+  month: OfferedPeriod | null,
 ) {
-  vi.mocked(loadClosedPeriod).mockImplementation(
+  vi.mocked(loadOfferedPeriod).mockImplementation(
     async (_db, _ctx, _userId, kind) => (kind === "week" ? week : month),
   );
 }
 
 beforeEach(() => {
-  vi.mocked(loadClosedPeriod).mockReset();
+  vi.mocked(loadOfferedPeriod).mockReset();
   vi.mocked(branchToday).mockReset();
   vi.mocked(branchToday).mockResolvedValue("2026-12-14");
 });
@@ -118,8 +118,8 @@ describe("loadSharePeriodView", () => {
     periodsReturning(WEEK_PERIOD, MONTH_PERIOD);
     await loadSharePeriodView(db, ctx, 7, true);
     expect(branchToday).toHaveBeenCalledWith(db, ctx, 7);
-    expect(loadClosedPeriod).toHaveBeenCalledTimes(2);
-    expect(loadClosedPeriod).toHaveBeenCalledWith(
+    expect(loadOfferedPeriod).toHaveBeenCalledTimes(2);
+    expect(loadOfferedPeriod).toHaveBeenCalledWith(
       db,
       ctx,
       7,
@@ -127,7 +127,7 @@ describe("loadSharePeriodView", () => {
       "2026-12-14",
       { stopIfSeen: false },
     );
-    expect(loadClosedPeriod).toHaveBeenCalledWith(
+    expect(loadOfferedPeriod).toHaveBeenCalledWith(
       db,
       ctx,
       7,
@@ -153,7 +153,7 @@ describe("loadSharePeriodView", () => {
     const view = await loadSharePeriodView(db, ctx, 7, true);
     expect(view.month).not.toBeNull();
     expect(view.month?.ref).toBe(202611);
-    expect(loadClosedPeriod).toHaveBeenCalledWith(
+    expect(loadOfferedPeriod).toHaveBeenCalledWith(
       db,
       ctx,
       7,

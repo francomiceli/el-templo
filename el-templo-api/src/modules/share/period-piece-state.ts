@@ -1,6 +1,6 @@
 // Module: share — si la pieza de una semana o un mes ya se presentó o se compartió (fase 227, plan 04)
 //
-// UNA consulta a `share_pieces` del propio alumno. La usan `loadClosedPeriod` (el aviso no salta
+// UNA consulta a `share_pieces` del propio alumno. La usan `loadOfferedPeriod` (el aviso no salta
 // si la pieza ya se presentó o se compartió, supuesto 4; la tarjeta de Ágora sí la sigue mostrando,
 // D-10) y, más adelante, las rutas de la 227. Vive en su propio archivo porque `period-summary.ts`
 // no lleva consultas propias (un test de fuente de la 225.1 lo vigila: lo que se calcula, se

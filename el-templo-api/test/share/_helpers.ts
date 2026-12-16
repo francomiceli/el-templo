@@ -16,7 +16,7 @@ import { addDays, todayInTz } from "../../src/modules/shared/date-utils";
 import { replacePieceKindForTests } from "../../src/modules/share/piece-kinds";
 import {
   lastClosedMonthRef,
-  lastClosedWeekRef,
+  offeredWeekRef,
   monthWindowOf,
   weekWindowOf,
 } from "../../src/modules/share/period-rules";
@@ -286,9 +286,13 @@ function daysOfWindow(
   return days;
 }
 
-/** Los siete días (lunes a domingo) de la última semana cerrada según la fecha de hoy en la sede. */
-export function lastClosedWeekDays(): string[] {
-  return daysOfWindow(weekWindowOf(lastClosedWeekRef(localToday())));
+/**
+ * Los siete días (lunes a domingo) de la semana que se ofrece hoy en la sede: desde su viernes, así
+ * que de viernes a domingo es la semana en curso (con días que todavía no llegaron) y de lunes a
+ * jueves la anterior.
+ */
+export function offeredWeekDays(): string[] {
+  return daysOfWindow(weekWindowOf(offeredWeekRef(localToday())));
 }
 
 /** Todos los días del último mes cerrado según la fecha de hoy en la sede. */
@@ -297,12 +301,13 @@ export function lastClosedMonthDays(): string[] {
 }
 
 /**
- * Lunes, martes y miércoles de la semana EN CURSO: el lunes es el de la última semana cerrada más
- * siete días. Pueden ser fechas futuras, a propósito: así nunca caen en la semana cerrada, sea
- * cual sea el día de hoy.
+ * Lunes, martes y miércoles de la semana SIGUIENTE a la que se ofrece: el lunes es el de la semana
+ * ofrecida más siete días. De lunes a jueves es la semana en curso, que todavía no llegó a su
+ * viernes; de viernes a domingo, la que viene. Pueden ser fechas futuras, a propósito: así nunca
+ * caen en la semana ofrecida, sea cual sea el día de hoy.
  */
-export function currentWeekDays(): string[] {
-  const monday = addDays(lastClosedWeekDays()[0], 7);
+export function weekAfterOfferedDays(): string[] {
+  const monday = addDays(offeredWeekDays()[0], 7);
   return [monday, addDays(monday, 1), addDays(monday, 2)];
 }
 

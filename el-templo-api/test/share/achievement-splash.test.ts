@@ -68,7 +68,7 @@ import {
 } from "../../src/modules/share/achievement-rules";
 import {
   lastClosedMonthRef,
-  lastClosedWeekRef,
+  offeredWeekRef,
 } from "../../src/modules/share/period-rules";
 import type { SplashPiece } from "../../src/modules/share/types";
 import { restoreTemploFlags, setModuleFlag } from "../fixtures/module-flags";
@@ -217,7 +217,7 @@ describe("Fase 226: aviso de hazaña nueva", () => {
     await makeAdultWithDob(app, member.id);
     const seen: Array<{ pieceKind: string; pieceRef: number }> = [
       // Fase 227: la semana y el mes cerrados ya vistos, para que estos casos sigan mirando solo las hazañas.
-      { pieceKind: "week", pieceRef: lastClosedWeekRef(today()) },
+      { pieceKind: "week", pieceRef: offeredWeekRef(today()) },
       { pieceKind: "month", pieceRef: lastClosedMonthRef(today()) },
     ];
     if (options.yearPending !== true) {

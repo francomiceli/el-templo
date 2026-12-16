@@ -29,7 +29,7 @@ export interface RunShareResult {
   auraAwarded: number
   /**
    * Fase 227 (A11): el servidor rechazó el evento `shared` con un 400 (p. ej. la semana o el mes
-   * ya dejaron de ser el último cerrado). El menú igual se abrió; la pantalla avisa que no suma Aura.
+   * ya dejaron de ser los que se ofrecen). El menú igual se abrió; la pantalla avisa que no suma Aura.
    */
   rejected: boolean
 }
