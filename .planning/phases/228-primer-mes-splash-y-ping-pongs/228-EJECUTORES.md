@@ -49,4 +49,4 @@ Verificación del orquestador después de cada plan: `git status --short` limpio
 
 | Plan | Estado | Commit final | Notas |
 |---|---|---|---|
-| 228-01 | lanzado 15-12 | | base antes de la cadena: `807bfb81b` |
+| 228-01 | hecho | 32c27d38c | suite de la app 6094/6094; base de typecheck con 9 errores previos; CI corre los tests de la app |
