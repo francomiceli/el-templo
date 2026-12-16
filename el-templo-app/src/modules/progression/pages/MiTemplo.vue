@@ -215,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: «Tu semana» desde el viernes, redeploy tras CI rojo de period-class-wait.test (horarios borrados por la limpieza, paths-filter, 2026-12-15)
 // deploy: franja «Etiquetá o mencioná» (sketch 062), redeploy tras CI rojo del test (14) de achievement-events (paths-filter, 2026-12-15)
 // deploy: compartir logros (1.10.2), tercer redeploy tras CI rojo por el cupo de invitaciones que quedaba en 1 entre tests (paths-filter, 2026-12-14)
 // deploy: compartir logros (1.10.2), segundo redeploy tras CI rojo de admin-access.test en staging (paths-filter, 2026-12-14)
