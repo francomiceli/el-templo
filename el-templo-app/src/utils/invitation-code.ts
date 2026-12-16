@@ -1,5 +1,6 @@
 // deploy: 2026-10-13 — el push del fix de tests tras CI rojo tiene que redeployar la app.
 // deploy: los pushes cd11de6e0 y 000fe47a7 (Aura de El Templo, desglose del Olimpo, analiticas de Comunidad, foto, Oraculo, 1.10.1) murieron en CI por tests, este fuerza el build (paths-filter, 2026-12-08)
+// deploy: fase 228 (primer mes) a staging, el push 3253a6cd4 no llego a desplegar porque GitHub no pudo bajar MySQL de Docker Hub (paths-filter, 2026-12-16)
 /**
  * Formato único del código de invitación / de socio (Fase 194, LO-10).
  *
