@@ -130,7 +130,9 @@ jobs:
 
     services:
       mysql:
-        image: mysql:8.0
+        # Espejo oficial de la misma imagen en AWS: Docker Hub corta las descargas de los
+        # servidores de GitHub (429 Too Many Requests, 2026-12-16).
+        image: public.ecr.aws/docker/library/mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: test
           MYSQL_DATABASE: eltemplo_test
