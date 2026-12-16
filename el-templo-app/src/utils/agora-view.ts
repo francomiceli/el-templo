@@ -29,6 +29,32 @@ export function upcomingRailState(status: AgoraListStatus, count: number): Upcom
   return 'loading'
 }
 
+export type AgoraSectionKey = 'resumen' | 'encuentros' | 'olimpo'
+export type EncuentrosPlacement = 'top' | 'bottom'
+
+/**
+ * Dónde va la sección ENCUENTROS en la portada de Ágora (Franco, 2026-12-16): `bottom` (debajo de todas las
+ * demás) SOLO cuando la app SABE que no hay ningún encuentro a futuro, es decir cuando la fila de próximos
+ * está en `empty` (la carga salió bien y la lista vino vacía: la misma definición de "a futuro" que la sección, la
+ * lista que manda el servidor). En cualquier otro caso queda en su lugar de siempre (`top`, entre TU RESUMEN y
+ * OLIMPO): con tarjetas, mientras carga sin dato previo, si la carga falló o si la lista no es una lista.
+ * Con un dato previo (el store conserva `ok` y la lista entre visitas, también durante un refresco) decide desde
+ * el primer dibujo, sin saltar.
+ */
+export function encuentrosPlacement(status: unknown, upcoming: unknown): EncuentrosPlacement {
+  if (!Array.isArray(upcoming)) return 'top'
+  if (status !== 'ok' && status !== 'idle' && status !== 'loading' && status !== 'error')
+    return 'top'
+  return upcomingRailState(status, upcoming.length) === 'empty' ? 'bottom' : 'top'
+}
+
+/** El orden de las secciones de la portada, de arriba abajo. Cada una se dibuja una sola vez, en este orden. */
+export function agoraSectionOrder(placement: EncuentrosPlacement): AgoraSectionKey[] {
+  return placement === 'bottom'
+    ? ['resumen', 'olimpo', 'encuentros']
+    : ['resumen', 'encuentros', 'olimpo']
+}
+
 /** Contador al lado del título "Encuentros": "1 próximo" / "3 próximos"; sin nada que contar, `null`. */
 export function upcomingCountLabel(n: number): string | null {
   return n > 0 ? upcomingCount(n) : null

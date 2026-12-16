@@ -1,5 +1,5 @@
 <!-- Sketch 048 (variante D) y 050 (títulos y contexto): la portada de Ágora. Responde "¿qué encuentros vienen y
-     cuánta Aura sumé este mes, dónde estoy y quiénes van arriba en mi sede?" con tres secciones en este orden fijo:
+     cuánta Aura sumé este mes, dónde estoy y quiénes van arriba en mi sede?" con tres secciones en este orden (ENCUENTROS baja al final solo si no hay ningún encuentro a futuro, `encuentrosPlacement`):
      TU RESUMEN (fase 227, D-09 a D-11: la semana desde su viernes y el último mes cerrado para compartir; condicional, si no
      hay nada que compartir ni el título se dibuja y ENCUENTROS queda primero), ENCUENTROS (el más cercano en fecha,
      con la tarjeta de Mi Templo sin su fila de rótulo) y OLIMPO (la tarjeta del mes, un solo botón que abre el
@@ -19,93 +19,106 @@
     </h1>
 
     <div class="agora-page__stack">
-      <section v-if="resumenVisible" class="agora-page__sec" aria-labelledby="agora-sec-resumen">
-        <header class="agora-page__head">
-          <h2 id="agora-sec-resumen" class="agora-page__title">{{ AGORA_COPY.resumenTitle }}</h2>
-        </header>
-
-        <CardSkeleton
-          v-if="resumenSkeleton"
-          :height="RESUMEN_SKELETON_PX"
-          :radius="16"
-          :label="AGORA_COPY.resumenLoading"
-        />
-        <AgoraPeriodCard
-          v-else-if="resumenView && resumenTab"
-          :tabs="resumenTabs"
-          :selected="resumenTab"
-          :view="resumenView"
-          :relief="resumenRelief"
-          @select="onResumenSelect"
-          @share="onResumenShare"
-        />
-      </section>
-
-      <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
-        <header class="agora-page__head">
-          <h2 id="agora-sec-encuentros" class="agora-page__title">
-            {{ AGORA_COPY.encuentrosTitle }}
-          </h2>
-          <button
-            v-if="encuentrosLink"
-            type="button"
-            class="agora-page__more"
-            :aria-label="encuentrosLink.aria"
-            @click="goEncuentros"
+      <template v-for="key in sectionOrder" :key="key">
+        <template v-if="key === 'resumen'">
+          <section
+            v-if="resumenVisible"
+            class="agora-page__sec"
+            aria-labelledby="agora-sec-resumen"
           >
-            {{ encuentrosLink.text }}<q-icon name="chevron_right" size="18px" aria-hidden="true" />
-          </button>
-        </header>
+            <header class="agora-page__head">
+              <h2 id="agora-sec-resumen" class="agora-page__title">
+                {{ AGORA_COPY.resumenTitle }}
+              </h2>
+            </header>
 
-        <CardSkeleton
-          v-if="encuentroState === 'loading'"
-          :height="ENCUENTRO_COVER_SKELETON_PX"
-          :radius="16"
-          :label="AGORA_COPY.encuentrosLoading"
-        />
-        <AgoraNotice
-          v-else-if="encuentroState === 'error'"
-          :text="AGORA_COPY.encuentrosLoadError"
-          :retry-label="ENCUENTROS_COPY.retry"
-          @retry="onRetryEncuentros"
-        />
-        <AgoraNotice
-          v-else-if="encuentroState === 'empty'"
-          :title="AGORA_COVER_COPY.noUpcomingTitle"
-          :text="AGORA_COPY.noUpcomingBody"
-        />
-        <EncuentroCard
-          v-else-if="next"
-          :encuentro="next.encuentro"
-          :is-new="next.isNew"
-          :kicker="null"
-          :now="todayBookingStore.now"
-          :busy="busyId === next.encuentro.id"
-          @open="onOpen(next.encuentro.id)"
-          @attend="onAttend(next.encuentro, $event)"
-          @reserve="onReserve(next.encuentro)"
-        />
-      </section>
+            <CardSkeleton
+              v-if="resumenSkeleton"
+              :height="RESUMEN_SKELETON_PX"
+              :radius="16"
+              :label="AGORA_COPY.resumenLoading"
+            />
+            <AgoraPeriodCard
+              v-else-if="resumenView && resumenTab"
+              :tabs="resumenTabs"
+              :selected="resumenTab"
+              :view="resumenView"
+              :relief="resumenRelief"
+              @select="onResumenSelect"
+              @share="onResumenShare"
+            />
+          </section>
+        </template>
+        <template v-else-if="key === 'encuentros'">
+          <section class="agora-page__sec" aria-labelledby="agora-sec-encuentros">
+            <header class="agora-page__head">
+              <h2 id="agora-sec-encuentros" class="agora-page__title">
+                {{ AGORA_COPY.encuentrosTitle }}
+              </h2>
+              <button
+                v-if="encuentrosLink"
+                type="button"
+                class="agora-page__more"
+                :aria-label="encuentrosLink.aria"
+                @click="goEncuentros"
+              >
+                {{ encuentrosLink.text
+                }}<q-icon name="chevron_right" size="18px" aria-hidden="true" />
+              </button>
+            </header>
 
-      <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
-        <header class="agora-page__head">
-          <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
-        </header>
+            <CardSkeleton
+              v-if="encuentroState === 'loading'"
+              :height="ENCUENTRO_COVER_SKELETON_PX"
+              :radius="16"
+              :label="AGORA_COPY.encuentrosLoading"
+            />
+            <AgoraNotice
+              v-else-if="encuentroState === 'error'"
+              :text="AGORA_COPY.encuentrosLoadError"
+              :retry-label="ENCUENTROS_COPY.retry"
+              @retry="onRetryEncuentros"
+            />
+            <AgoraNotice
+              v-else-if="encuentroState === 'empty'"
+              :title="AGORA_COVER_COPY.noUpcomingTitle"
+              :text="AGORA_COPY.noUpcomingBody"
+            />
+            <EncuentroCard
+              v-else-if="next"
+              :encuentro="next.encuentro"
+              :is-new="next.isNew"
+              :kicker="null"
+              :now="todayBookingStore.now"
+              :busy="busyId === next.encuentro.id"
+              @open="onOpen(next.encuentro.id)"
+              @attend="onAttend(next.encuentro, $event)"
+              @reserve="onReserve(next.encuentro)"
+            />
+          </section>
+        </template>
+        <template v-else-if="key === 'olimpo'">
+          <section class="agora-page__sec" aria-labelledby="agora-sec-olimpo">
+            <header class="agora-page__head">
+              <h2 id="agora-sec-olimpo" class="agora-page__title">{{ AGORA_COPY.olimpoTitle }}</h2>
+            </header>
 
-        <CardSkeleton
-          v-if="coverState === 'loading'"
-          :height="COVER_SKELETON_PX"
-          :radius="21"
-          :label="AGORA_COVER_COPY.loading"
-        />
-        <AgoraNotice
-          v-else-if="coverState === 'error'"
-          :text="AGORA_COPY.olimpoLoadError"
-          :retry-label="ENCUENTROS_COPY.retry"
-          @retry="onRetryOlimpo"
-        />
-        <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
-      </section>
+            <CardSkeleton
+              v-if="coverState === 'loading'"
+              :height="COVER_SKELETON_PX"
+              :radius="21"
+              :label="AGORA_COVER_COPY.loading"
+            />
+            <AgoraNotice
+              v-else-if="coverState === 'error'"
+              :text="AGORA_COPY.olimpoLoadError"
+              :retry-label="ENCUENTROS_COPY.retry"
+              @retry="onRetryOlimpo"
+            />
+            <AgoraCoverOlimpo v-else-if="cover" :view="cover" :tall="tall" @open="onOpenCover" />
+          </section>
+        </template>
+      </template>
     </div>
   </q-page>
 </template>
@@ -134,7 +147,7 @@ import {
   coverCardState,
   coverEncuentrosLink,
 } from 'src/utils/agora-cover'
-import { upcomingRailState } from 'src/utils/agora-view'
+import { agoraSectionOrder, encuentrosPlacement, upcomingRailState } from 'src/utils/agora-view'
 import { ENCUENTRO_CARD_SKELETON_PX } from 'src/utils/encuentro-view'
 import {
   AGORA_ENCUENTROS_ROUTE_NAME,
@@ -306,6 +319,12 @@ const encuentroState = computed(() =>
 // Siempre el más cercano en fecha, como Mi Templo: el servidor manda la lista por fecha, hora e id. Aunque haya
 // otro nuevo más adelante, la portada muestra el primero.
 const next = computed(() => store.upcoming[0] ?? null)
+// Sin ningún encuentro a futuro (y con la respuesta ya en la mano) ENCUENTROS baja al final de la portada; en cualquier
+// otro caso (con encuentros, cargando sin dato previo, error) queda en su lugar. El store conserva `ok` y la lista
+// entre visitas, así que con dato previo ya decide en el primer dibujo.
+const sectionOrder = computed(() =>
+  agoraSectionOrder(encuentrosPlacement(store.upcomingStatus, store.upcoming)),
+)
 const encuentrosLink = computed(() => coverEncuentrosLink(store.upcoming.length, store.past.length))
 // Sin encuentro (solo el aviso) la tarjeta del Olimpo crece (el número y las caras crecen con ella).
 const tall = computed(() => encuentroState.value === 'empty')
