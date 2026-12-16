@@ -7,6 +7,7 @@
 // deploy: fase 228 (primer mes) a staging, el push 3253a6cd4 no llego a desplegar porque GitHub no pudo bajar MySQL de Docker Hub (paths-filter, 2026-12-16)
 // deploy: fase 228 a staging, 3er intento: MySQL de los tests desde el espejo de AWS porque Docker Hub corta a GitHub (paths-filter, 2026-12-16)
 // deploy: fase 228 a master y staging, el push e3bb7ea74 murio en CI por un test del reporte de inactivos (regla de los nuevos), paths-filter, 2026-12-16
+// deploy: version 1.11.0, por si el push 16fe55868 no llego a desplegar (no se sabe como salio su CI), paths-filter, 2026-12-16
 // SP por venir al marcar el lead como Perdido (2026-11-24, caso Malvina
 // Lamenza).
 //
