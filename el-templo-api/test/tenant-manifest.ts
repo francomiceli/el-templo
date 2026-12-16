@@ -1311,6 +1311,8 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   "POST /api/members/camino/steps/:step/skip": { categoria: "tenant-scoped" },
   "POST /api/members/camino/splash/shown": { categoria: "tenant-scoped" },
   "POST /api/members/camino/events": { categoria: "tenant-scoped" },
+  // Fase 228 (plan 26): catálogo de El método. assertTenant + tenantWhere en camino/catalog-service.ts.
+  "GET /api/members/camino/catalog": { categoria: "tenant-scoped" },
 
   // Fase 223 (plan 06): la función de compartir del alumno. assertTenant +
   // tenantWhere en share/service.ts.

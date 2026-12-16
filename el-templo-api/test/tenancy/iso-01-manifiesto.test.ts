@@ -566,7 +566,8 @@ import {
 // 2026-12-11: 660 -> 661 por la tarjeta de la semana y el mes de Ágora (fase 227, plan 06): GET /api/members/share/period, tenant-scoped (assertTenant + tenantWhere en share/period-summary.ts).
 // 2026-12-14: 661 -> 663 por los ausentes del tab Inactivos (mig 0390): GET /api/admin/reports/inactive/pending-count y PATCH /api/admin/reports/inactive/:userId/followup, tenant-scoped (assertTenant + tenantWhere/tenantValues en reports/absences.ts).
 // 2026-12-15: 663 -> 668 por Tu camino (fase 228, plan 07): GET /api/members/camino/state, POST /api/members/camino/steps/:step/complete, POST /api/members/camino/steps/:step/skip, POST /api/members/camino/splash/shown y POST /api/members/camino/events, tenant-scoped (assertTenant + tenantWhere/tenantValues en camino/service.ts y camino/events-service.ts).
-const ENTRADAS_BASELINE = 668;
+// 2026-12-15: 668 -> 669 por el catálogo de El método (fase 228, plan 26): GET /api/members/camino/catalog, tenant-scoped (assertTenant + tenantWhere en camino/catalog-service.ts).
+const ENTRADAS_BASELINE = 669;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -709,7 +710,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 668 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 669 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(
