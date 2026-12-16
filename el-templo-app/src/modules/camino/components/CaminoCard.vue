@@ -37,25 +37,31 @@
     </ol>
     <div class="camino-card__floor" aria-hidden="true"></div>
 
-    <div v-if="model.panel.kind === 'listo'" class="camino-card__panel" data-state="listo">
-      <div class="camino-card__text">
-        <p class="camino-card__step">
-          <span class="sr-only">{{ model.panel.stepAria }}</span>
-          <span aria-hidden="true">{{ model.panel.stepLabel }}</span>
-        </p>
-        <h3 id="camino-card-panel-title" class="camino-card__title">
-          {{ model.panel.title }}
-        </h3>
-        <p class="camino-card__line">{{ model.panel.line }}</p>
+    <div
+      v-if="model.panel.kind === 'listo'"
+      class="camino-card__panel camino-card__panel--listo"
+      data-state="listo"
+    >
+      <div class="camino-card__row">
+        <div class="camino-card__text">
+          <p class="camino-card__step">
+            <span class="sr-only">{{ model.panel.stepAria }}</span>
+            <span aria-hidden="true">{{ model.panel.stepLabel }}</span>
+          </p>
+          <h3 id="camino-card-panel-title" class="camino-card__title">
+            {{ model.panel.title }}
+          </h3>
+          <p class="camino-card__line">{{ model.panel.line }}</p>
+        </div>
+        <button
+          type="button"
+          class="camino-card__cta"
+          aria-describedby="camino-card-panel-title"
+          @click="onOpen(model.panel.step)"
+        >
+          {{ model.panel.action }}
+        </button>
       </div>
-      <button
-        type="button"
-        class="camino-card__cta"
-        aria-describedby="camino-card-panel-title"
-        @click="onOpen(model.panel.step)"
-      >
-        {{ model.panel.action }}
-      </button>
 
       <div v-if="model.panel.others.length > 0" class="camino-card__others">
         <p class="camino-card__others-title">{{ othersTitle }}</p>
@@ -379,9 +385,17 @@ $tag-ink: #5a4410;
 
 // ── Lo propio de Tu camino: el paso pendiente y la lista de los demás pasos ──
 .camino-card {
-  // El panel deja que la lista de los demás pasos baje a una fila entera.
-  &__panel {
-    flex-wrap: wrap;
+  // El panel con el paso listo apila la fila (texto y botón) y, debajo, la lista de los demás pasos.
+  &__panel--listo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   // Pendiente (el alumno lo dejó para después): igual que el de hoy, más tenue.
@@ -401,8 +415,7 @@ $tag-ink: #5a4410;
   }
 
   &__others {
-    flex: 1 0 100%;
-    margin-top: 2px;
+    margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid rgba(110, 60, 36, 0.18);
   }

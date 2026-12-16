@@ -1266,7 +1266,7 @@ export const CAMINO_CARD_COPY = {
   /** Línea del paso ofrecido cuando está disponible. */
   lineListo: 'Está listo para vos.',
   /** Línea del paso ofrecido cuando el alumno lo dejó para después. */
-  lineSalteado: 'Lo dejaste para después. Retomalo cuando quieras.',
+  lineSalteado: 'Lo dejaste para después.',
   /** Panel de espera: el siguiente paso todavía no se abrió. */
   waitingLine: 'Se abre con tu próxima clase.',
   loadingCard: 'Cargando Tu camino',
