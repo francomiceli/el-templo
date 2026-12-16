@@ -319,6 +319,9 @@ const achievementsStore = useAchievementsStore()
 // Fase 228 (P-12): ya se atendió el salto solo de esta apertura (se declara antes de los `watch` con
 // `immediate`, que lo bajan al desloguear). Ver el `watch` de `avisosStore.prompt` más abajo.
 let caminoAutoStepHandled = false
+// Fase 228 (P-12): cuándo se pidió la cola de avisos (el store prende `loading` al pedirla). Una respuesta tardía
+// no abre nada solo: se sabe cuánto tardó con esta marca.
+let avisosAskedAt: number | null = null
 
 // Fase 193 (D-20/D-21): hidrata el número de ventas del servidor + el texto
 // por defecto de WhatsApp una vez por sesión, mismo patrón `watch` +
@@ -364,6 +367,7 @@ watch(
       avisosStore.reset()
       // Fase 228 (P-12): el salto solo es una vez por apertura; la próxima sesión arranca de cero.
       caminoAutoStepHandled = false
+      avisosAskedAt = null
       // Consentimiento de la comunidad (fase 219.1): la respuesta de esta apertura no se arrastra al siguiente socio.
       consentStore.reset()
       // Novedades de Mi Templo: la próxima sesión (otro socio/sede) arranca de cero.
@@ -409,6 +413,12 @@ watch(
 // decisión pura vive en `modules/camino/auto-step.ts`; un deep link, un toque de notificación o cualquier pantalla
 // donde el alumno ya esté haciendo algo gana). Si la navegación falla, el alumno queda donde estaba.
 watch(
+  () => avisosStore.loading,
+  (loading) => {
+    if (loading) avisosAskedAt = Date.now()
+  },
+)
+watch(
   () => avisosStore.prompt,
   (prompt) => {
     if (prompt === null || prompt.kind !== 'camino_step') return
@@ -417,6 +427,7 @@ watch(
       prompt,
       currentRouteName: typeof route.name === 'string' ? route.name : null,
       alreadyHandled: caminoAutoStepHandled,
+      waitedMs: avisosAskedAt === null ? null : Date.now() - avisosAskedAt,
     })
     if (target === null) return
     caminoAutoStepHandled = true

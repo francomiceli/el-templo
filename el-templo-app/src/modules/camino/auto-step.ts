@@ -10,6 +10,8 @@ import { caminoChapter } from './camino-content'
  * - `CAMINO_AUTO_STEP_BLOCKED_ROUTES` es una segunda defensa explícita (y la documentación de lo que nunca se
  *   interrumpe): una ruta bloqueada gana aunque alguien la agregue a la lista de permitidas.
  * - Salta una sola vez por apertura (`alreadyHandled`).
+ * - Solo si la cola respondió rápido (`CAMINO_AUTO_STEP_MAX_WAIT_MS`): una respuesta tardía aparecería de golpe
+ *   cuando el alumno ya está haciendo otra cosa en Mi Templo. Sin dato de cuánto tardó, no salta.
  * - Vuelve a validar el `step` (entero de 2 a 7 con capítulo): no confía en lo que ya validó el store.
  */
 
@@ -62,6 +64,9 @@ export const CAMINO_AUTO_STEP_BLOCKED_ROUTES = [
   'training',
 ] as const
 
+/** Lo máximo que puede haber tardado la cola de avisos en responder para que el salto siga siendo razonable. */
+export const CAMINO_AUTO_STEP_MAX_WAIT_MS = 5000
+
 export interface CaminoAutoStepInput {
   /** Lo que trajo la cola de avisos (puede ser cualquier cosa: no se confía en la forma). */
   prompt: { kind: string; step?: unknown } | null
@@ -69,6 +74,8 @@ export interface CaminoAutoStepInput {
   currentRouteName: string | null
   /** Ya se atendió un salto en esta apertura (una sola vez). */
   alreadyHandled?: boolean
+  /** Cuánto tardó la cola en responder, en ms. Sin dato (null o undefined), no salta. */
+  waitedMs?: number | null
 }
 
 export interface CaminoAutoStepTarget {
@@ -90,6 +97,10 @@ export function resolveCaminoAutoStepRoute(
   input: CaminoAutoStepInput,
 ): CaminoAutoStepTarget | null {
   if (input.alreadyHandled === true) return null
+
+  const waited = input.waitedMs
+  if (typeof waited !== 'number' || !Number.isFinite(waited) || waited < 0) return null
+  if (waited > CAMINO_AUTO_STEP_MAX_WAIT_MS) return null
 
   const route = input.currentRouteName
   if (typeof route !== 'string') return null

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
   CAMINO_AUTO_STEP_ALLOWED_ROUTES,
+  CAMINO_AUTO_STEP_MAX_WAIT_MS,
   CAMINO_AUTO_STEP_BLOCKED_ROUTES,
   resolveCaminoAutoStepRoute,
 } from 'src/modules/camino/auto-step'
@@ -17,8 +18,9 @@ function decide(
   prompt: { kind: string; step?: unknown } | null,
   currentRouteName: string | null,
   alreadyHandled?: boolean,
+  waitedMs: number | null | undefined = 100,
 ) {
-  return resolveCaminoAutoStepRoute({ prompt, currentRouteName, alreadyHandled })
+  return resolveCaminoAutoStepRoute({ prompt, currentRouteName, alreadyHandled, waitedMs })
 }
 
 describe('resolveCaminoAutoStepRoute: el caso que salta', () => {
@@ -40,6 +42,31 @@ describe('resolveCaminoAutoStepRoute: el caso que salta', () => {
 describe('resolveCaminoAutoStepRoute: una sola vez (P-12)', () => {
   it('si ya se atendió en esta apertura, no vuelve a saltar', () => {
     expect(decide({ kind: 'camino_step', step: 3 }, MI_TEMPLO, true)).toBeNull()
+  })
+})
+
+describe('resolveCaminoAutoStepRoute: si la cola tarda, no salta (F10)', () => {
+  const P = { kind: 'camino_step', step: 3 }
+  it.each([0, 1, 4999, CAMINO_AUTO_STEP_MAX_WAIT_MS])('con %i ms de espera salta', (ms) => {
+    expect(decide(P, MI_TEMPLO, false, ms)).not.toBeNull()
+  })
+  it.each([CAMINO_AUTO_STEP_MAX_WAIT_MS + 1, 9500, 60000, Number.POSITIVE_INFINITY])(
+    'con %i ms de espera no salta',
+    (ms) => {
+      expect(decide(P, MI_TEMPLO, false, ms)).toBeNull()
+    },
+  )
+  it('sin dato de cuánto tardó (null, undefined, NaN o negativo) no salta', () => {
+    expect(decide(P, MI_TEMPLO, false, null)).toBeNull()
+    expect(
+      resolveCaminoAutoStepRoute({ prompt: P, currentRouteName: MI_TEMPLO, alreadyHandled: false }),
+    ).toBeNull()
+    expect(decide(P, MI_TEMPLO, false, Number.NaN)).toBeNull()
+    expect(decide(P, MI_TEMPLO, false, -1)).toBeNull()
+  })
+  it('el tope es de unos pocos segundos', () => {
+    expect(CAMINO_AUTO_STEP_MAX_WAIT_MS).toBeGreaterThan(0)
+    expect(CAMINO_AUTO_STEP_MAX_WAIT_MS).toBeLessThanOrEqual(10000)
   })
 })
 
@@ -216,6 +243,8 @@ describe('MainLayout: el salto solo de los ping pongs (lectura del .vue)', () =>
 
   it('una sola vez por apertura: lleva caminoAutoStepHandled, lo pasa a la decisión y lo baja al desloguear', () => {
     expect(WATCH).toContain('alreadyHandled: caminoAutoStepHandled')
+    expect(WATCH).toContain('waitedMs:')
+    expect(LAYOUT_SCRIPT).toContain('() => avisosStore.loading')
     expect(WATCH).toContain('caminoAutoStepHandled = true')
     expect(LAYOUT_SCRIPT).toContain('let caminoAutoStepHandled = false')
     expect(LAYOUT_SCRIPT.match(/caminoAutoStepHandled = false/g) ?? []).toHaveLength(2)
