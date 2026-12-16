@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { api } from 'src/boot/axios'
 import { createLogger } from 'src/utils/logger'
 import type { SplashPiece } from 'src/modules/share/types'
+import { caminoChapter } from 'src/modules/camino/camino-content'
 
 const log = createLogger('useAvisosStore')
 
@@ -44,6 +45,9 @@ export type PromptResult =
   // Fase 223 (D-09): pieza lista para compartir. NO trae `aviso`: no se reporta con `reportEvent`.
   // Fase 227 (D-05, A3): `pieces` es la tanda completa; un servidor viejo solo manda `piece`.
   | { kind: 'share_piece'; piece: SplashPiece; pieces?: SplashPiece[] }
+  // Fase 228 (T-11): un ping pong de Tu camino (II a VII). NO trae `aviso`: no se reporta con `reportEvent`;
+  // el servidor ya lo marcó como ofrecido al devolverlo. Solo llega si el pedido manda `camino: 2`.
+  | { kind: 'camino_step'; step: number }
   | null
 
 /** Lo que llega del servidor: puede traer un `kind` que esta versión de la app no conoce. */
@@ -57,11 +61,23 @@ const KNOWN_PROMPT_KINDS: readonly string[] = [
   'rating',
   'improvement',
   'share_piece',
+  'camino_step',
 ]
 
 /** Un tipo de pop-up desconocido (servidor más nuevo que la app) se trata como "sin pop-up". */
 function isKnownPrompt(value: PromptResponse['prompt']): value is NonNullable<PromptResult> {
   return value !== null && typeof value === 'object' && KNOWN_PROMPT_KINDS.includes(value.kind)
+}
+
+/** Fase 228 (F9): un `camino_step` solo vale con un paso entero de 2 a 7 que tiene capítulo. */
+function isValidCaminoStep(value: unknown): boolean {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 2 &&
+    value <= 7 &&
+    caminoChapter(value) !== null
+  )
 }
 
 interface TarjetasResponse {
@@ -141,8 +157,9 @@ export const useAvisosStore = defineStore('avisos', () => {
     loading.value = true
     try {
       // `pieces: 1` le dice al servidor que esta app sabe presentar una pieza lista (D-09).
+      // `camino: 2` = esta app sabe abrir un ping pong, fase 228 T-03; una API vieja descarta el parámetro.
       const { data } = await api.get<PromptResponse>('/communications/me/prompt', {
-        params: { pieces: 1 },
+        params: { pieces: 1, camino: 2 },
       })
       const received = data.prompt
       if (!isKnownPrompt(received)) {
@@ -150,9 +167,15 @@ export const useAvisosStore = defineStore('avisos', () => {
         if (received) log.warn('Unknown prompt kind ignored', { kind: received.kind })
         return
       }
+      // Fase 228 (F9): un ping pong con un paso raro se trata como un kind desconocido: sin pop-up.
+      if (received.kind === 'camino_step' && !isValidCaminoStep(received.step)) {
+        prompt.value = null
+        log.warn('Invalid camino_step ignored', { step: received.step })
+        return
+      }
       prompt.value = received
-      // La pieza para compartir no tiene aviso: la presentación la reporta el splash.
-      if (received.kind !== 'share_piece') {
+      // La pieza para compartir y el ping pong no tienen aviso: no se reportan con `reportEvent`.
+      if (received.kind !== 'share_piece' && received.kind !== 'camino_step') {
         await reportEvent(received.aviso.id, 'shown')
       }
     } catch (err: unknown) {

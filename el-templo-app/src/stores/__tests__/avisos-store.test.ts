@@ -51,7 +51,9 @@ describe('useAvisosStore (D-06/D-07/D-11 — un pop-up por apertura + eventos se
     await Promise.all([store.evaluate(), store.evaluate(), store.evaluate()])
 
     expect(api.get).toHaveBeenCalledTimes(1)
-    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt', { params: { pieces: 1 } })
+    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt', {
+      params: { pieces: 1, camino: 2 },
+    })
   })
 
   it('con kind "rating", isRating queda true y los otros tres en false', async () => {
@@ -395,7 +397,9 @@ describe('useAvisosStore: la pieza para compartir (fase 223, D-09)', () => {
   it('evaluate() pide el pop-up con pieces = 1', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { prompt: null } })
     await useAvisosStore().evaluate()
-    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt', { params: { pieces: 1 } })
+    expect(api.get).toHaveBeenCalledWith('/communications/me/prompt', {
+      params: { pieces: 1, camino: 2 },
+    })
   })
 
   it('con kind "aviso" sigue reportando "shown" con el id del aviso', async () => {

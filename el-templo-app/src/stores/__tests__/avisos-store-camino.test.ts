@@ -126,7 +126,12 @@ describe('useAvisosStore: camino_step (fase 228, T-03, T-11, F9)', () => {
             title: 't',
             body: 'b',
             buttonText: 'ok',
-            destination: { type: 'app_section', section: null, route: '/mi-templo', whatsappText: null },
+            destination: {
+              type: 'app_section',
+              section: null,
+              route: '/mi-templo',
+              whatsappText: null,
+            },
           },
         },
       },
