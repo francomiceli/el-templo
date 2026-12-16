@@ -399,7 +399,7 @@ export const communicationsRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /me/prompt — "qué pop-up toca hoy" (D-07)
   // =========================================================================
 
-  fastify.get<{ Querystring: { pieces?: "1" } }>(
+  fastify.get<{ Querystring: { pieces?: "1"; camino?: "2" } }>(
     "/me/prompt",
     {
       onRequest: [fastify.authenticate],
@@ -422,6 +422,11 @@ export const communicationsRoutes: FastifyPluginAsync = async (fastify) => {
           {
             pieces:
               request.query.pieces === "1" && request.user.role === "member",
+            // Fase 228: el paso del camino solo lo reciben las apps que lo piden
+            // (`camino=2`; una app vieja se rompería con un `kind` sin `aviso`,
+            // igual que `pieces`) y solo los alumnos.
+            camino:
+              request.query.camino === "2" && request.user.role === "member",
           },
         );
         return { prompt };

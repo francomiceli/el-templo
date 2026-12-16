@@ -29,6 +29,12 @@
  *                         alcance (D-13), vigencia (D-14) y frecuencia (D-11).
  *   3. rating           — `RatingsService.getPendingRating` (D-P1..P4 intactos)
  *                         + cadencia del aviso `rating_prompt` (D-08).
+ *   3b. camino_step    — fase 228 (P-12, T-11, T-23): el ping pong II a VII de
+ *                         Tu camino, uno por día (en la zona horaria de la
+ *                         sede), cada paso una sola vez. Solo si la app pide
+ *                         `camino=2` y es alumno; sin eso NO hace ninguna
+ *                         consulta nueva. Si un escalón anterior gana, el paso
+ *                         espera y no se marca como ofrecido.
  *   4. improvement      — `ImprovementProposalsService.getPromptStatus`
  *                         (silencio de 30 días intacto) + cadencia del aviso
  *                         `improvement_prompt` (D-09).
@@ -36,7 +42,7 @@
  * Cada escalón corta en el primero que aplica — nunca se evalúan los
  * siguientes (T-193-19: cortocircuito, sin barrer las 4 reglas cuando la
  * primera ya resolvió). Orden completo: vencimiento del plan, pieza lista para
- * compartir, aviso del staff, valoración, mejora.
+ * compartir, aviso del staff, valoración, paso del camino, mejora.
  */
 import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -48,6 +54,7 @@ import {
   users,
   memberProfiles,
   branches,
+  caminoSteps,
 } from "../../db/schema";
 import {
   tenantWhere,
@@ -55,7 +62,7 @@ import {
   type TenantContext,
 } from "../shared/tenant";
 import { NotFoundError } from "../shared/errors";
-import { todayInTz } from "../shared/date-utils";
+import { DEFAULT_TENANT_TIMEZONE, todayInTz } from "../shared/date-utils";
 import type { CountryCode } from "../shared/country-scope";
 import type { MemberSegment } from "../segmentation/types";
 import {
@@ -83,6 +90,8 @@ import "../share/achievement-splash";
 // Registra los proveedores del aviso de «Mi semana» y «Mi mes» (227-08, D-01, D-02), por el mismo motivo.
 import "../share/period-splash";
 import type { SplashPiece } from "../share/types";
+import { pickCaminoAutoStep } from "../camino/rules";
+import { getCaminoState } from "../camino/service";
 
 type DbInstance = MySql2Database<typeof schema>;
 type AvisoRow = typeof avisos.$inferSelect;
@@ -138,6 +147,7 @@ export type PromptResult =
   | { kind: "share_piece"; piece: SplashPiece; pieces: SplashPiece[] }
   | { kind: "aviso"; aviso: PromptAviso }
   | { kind: "rating"; aviso: PromptAviso; pending: PendingRating }
+  | { kind: "camino_step"; step: number }
   | { kind: "improvement"; aviso: PromptAviso }
   | null;
 
@@ -156,7 +166,7 @@ export class PromptService {
   async resolvePrompt(
     ctx: TenantContext,
     userId: number,
-    opts: { pieces?: boolean } = {},
+    opts: { pieces?: boolean; camino?: boolean } = {},
   ): Promise<PromptResult> {
     const now = new Date();
 
@@ -181,10 +191,103 @@ export class PromptService {
     const rating = await this.resolveRating(ctx, userId, now);
     if (rating) return rating;
 
+    // Fase 228 (P-12, T-11): el ping pong del camino va DESPUÉS de la valoración
+    // y ANTES de «¿Qué mejorarías?». Sin `camino=2` no se hace ninguna consulta.
+    if (opts.camino === true) {
+      const caminoStep = await this.resolveCaminoStep(ctx, userId, now);
+      if (caminoStep) return caminoStep;
+    }
+
     const improvement = await this.resolveImprovement(ctx, userId, now);
     if (improvement) return improvement;
 
     return null;
+  }
+
+  /**
+   * Escalón 3b (fase 228): el ping pong II a VII del día. Nunca lanza: ante un
+   * error se anota y la cola sigue con «mejora» (nunca un 500 por el camino).
+   */
+  private async resolveCaminoStep(
+    ctx: TenantContext,
+    userId: number,
+    now: Date,
+  ): Promise<PromptResult> {
+    try {
+      const state = await getCaminoState(
+        this.db,
+        ctx,
+        { userId, role: "member" },
+        this.log,
+      );
+      if (!state.on || state.card !== "pingpong") return null;
+
+      const [branch] = await this.db
+        .select({ timezone: branches.timezone })
+        .from(users)
+        .innerJoin(branches, eq(branches.id, users.branchId))
+        .where(and(tenantWhere(users, ctx), eq(users.id, userId)))
+        .limit(1);
+      const tz = branch?.timezone ?? DEFAULT_TENANT_TIMEZONE;
+      const today = todayInTz(tz, now);
+
+      const stepRows = await this.db
+        .select({ step: caminoSteps.step, offeredAt: caminoSteps.offeredAt })
+        .from(caminoSteps)
+        .where(
+          and(tenantWhere(caminoSteps, ctx), eq(caminoSteps.userId, userId)),
+        );
+      const [profile] = await this.db
+        .select({ splashOfferedAt: memberProfiles.camino2SplashOfferedAt })
+        .from(memberProfiles)
+        .where(
+          and(
+            tenantWhere(memberProfiles, ctx),
+            eq(memberProfiles.userId, userId),
+          ),
+        )
+        .limit(1);
+
+      const offered = new Set<number>();
+      const offerDates: Date[] = [];
+      for (const row of stepRows) {
+        if (row.offeredAt) {
+          offered.add(row.step);
+          offerDates.push(row.offeredAt);
+        }
+      }
+      if (profile?.splashOfferedAt) offerDates.push(profile.splashOfferedAt);
+      const latest =
+        offerDates.length > 0
+          ? new Date(Math.max(...offerDates.map((d) => d.getTime())))
+          : null;
+      const lastOfferDay = latest ? todayInTz(tz, latest) : null;
+
+      const step = pickCaminoAutoStep({
+        on: state.on,
+        card: state.card,
+        steps: state.steps,
+        offered,
+        lastOfferDay,
+        today,
+      });
+      if (step === null) return null;
+
+      // Solo se estampa si estaba NULL: dos aperturas a la vez no pisan la primera fecha.
+      const offeredAt = new Date(Math.floor(now.getTime() / 1000) * 1000);
+      await this.db
+        .insert(caminoSteps)
+        .values(tenantValues(ctx, { userId, step, offeredAt }))
+        .onDuplicateKeyUpdate({
+          set: {
+            offeredAt: sql`COALESCE(${caminoSteps.offeredAt}, VALUES(offered_at))`,
+          },
+        });
+      return { kind: "camino_step", step };
+    } catch (err: unknown) {
+      this.log.warn({ err, userId }, "camino_step: se omite");
+      return null;
+    }
   }
 
   /** Escalón 1 (D-06/D-10): la regla de disparo queda FIJA EN CÓDIGO. */

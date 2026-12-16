@@ -349,6 +349,8 @@ export const promptQuerySchema = {
   type: "object",
   properties: {
     pieces: { type: "string", enum: ["1"] },
+    // Fase 228: la app declara que entiende `camino_step`.
+    camino: { type: "string", enum: ["2"] },
   },
 } as const;
 
@@ -366,6 +368,7 @@ export const promptResponseSchema = {
               "share_piece",
               "aviso",
               "rating",
+              "camino_step",
               "improvement",
             ],
           },
@@ -377,6 +380,8 @@ export const promptResponseSchema = {
             type: "object",
             properties: promptAvisoResponseProperties,
           },
+          // Solo kind: 'camino_step' (sin aviso). Fase 228.
+          step: { type: "integer" },
           // Solo kind: 'plan_expiry'.
           daysRemaining: { type: "integer" },
           // Solo kind: 'rating' — la clase que el socio va a puntuar (sin coach, D-A3).
