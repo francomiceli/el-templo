@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { Workbook } from "exceljs";
 import { and, eq } from "drizzle-orm";
 import * as schema from "../../src/db/schema";
 import { createTestApp, cleanAllTestData } from "../helpers";
@@ -43,6 +44,7 @@ interface InactiveRow {
   phone: string | null;
   absentSince: string;
   onePerWeek: boolean;
+  firstMonthDay: number | null;
   messageCount: number;
   lastMessageAt: string | null;
 }
@@ -90,11 +92,15 @@ async function attendedDaysAgo(
   return day;
 }
 
-/** Socio con membresía presencial (3 por semana por defecto) que arrancó hace 60 días. */
+/**
+ * Socio con membresía presencial (3 por semana por defecto) que arrancó hace 60
+ * días (no es nuevo), o hace `startedDaysAgo` días.
+ */
 async function presencialMember(
   opts: {
     classesPerWeek?: number;
     atBranchId?: number;
+    startedDaysAgo?: number;
   } = {},
 ): Promise<number> {
   const plan = await createMembershipPlan(ctx, {
@@ -106,7 +112,7 @@ async function presencialMember(
     userId: member.id,
     planId: plan.id,
     branchId: opts.atBranchId ?? branchId,
-    startOffsetDays: -60,
+    startOffsetDays: -(opts.startedDaysAgo ?? 60),
     endOffsetDays: 30,
   });
   return member.id;
@@ -150,6 +156,7 @@ describe("GET /inactive — quién es ausente", () => {
     expect(row.daysSinceCheckIn).toBeLessThanOrEqual(21);
     expect(row.lastCheckIn).not.toBeNull();
     expect(row.onePerWeek).toBe(false);
+    expect(row.firstMonthDay).toBeNull();
     expect(row.messageCount).toBe(0);
     expect(row.lastMessageAt).toBeNull();
   });
@@ -381,6 +388,186 @@ describe("ventana de días — mínimo y tope", () => {
     );
     expect(exact.statusCode).toBe(200);
     expect(exact.rows.map((r) => r.userId)).toEqual([member]);
+  });
+});
+
+describe("alumnos nuevos — aviso temprano desde los 7 días", () => {
+  // Márgenes amplios a propósito (10 y 4 contra 7, 20 contra 14, 45 contra 30):
+  // `CURDATE()` de MySQL y el día UTC del test pueden diferir de noche.
+
+  it("lista al nuevo que falta hace 10 días, con su día del primer mes, y lo cuenta en la pelotita", async () => {
+    const nuevo = await presencialMember({ startedDaysAgo: 15 });
+    const since = await attendedDaysAgo(nuevo, 10);
+    // El mismo hueco en un socio viejo no alcanza (necesita 14).
+    const viejo = await presencialMember();
+    await attendedDaysAgo(viejo, 10);
+
+    const { rows } = await getList(owner);
+    expect(rows.map((r) => r.userId)).toEqual([nuevo]);
+    expect(rows[0].absentSince).toBe(since);
+    expect(rows[0].firstMonthDay).toBeGreaterThanOrEqual(14);
+    expect(rows[0].firstMonthDay).toBeLessThanOrEqual(16);
+    expect(await pendingCount(owner)).toBe(1);
+
+    const res = await patchFollowup(owner, nuevo, {
+      absentSince: since,
+      messageCount: 1,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(await pendingCount(owner)).toBe(0);
+  });
+
+  it("no lista al nuevo que falta hace 4 días", async () => {
+    const nuevo = await presencialMember({ startedDaysAgo: 15 });
+    await attendedDaysAgo(nuevo, 4);
+
+    expect((await getList(owner)).rows).toEqual([]);
+    expect(await pendingCount(owner)).toBe(0);
+  });
+
+  it("el nuevo que nunca vino cuenta desde el inicio de su membresía", async () => {
+    const nuevo = await presencialMember({ startedDaysAgo: 10 });
+    const recien = await presencialMember({ startedDaysAgo: 3 });
+
+    const { rows } = await getList(owner);
+    expect(rows.map((r) => r.userId)).toEqual([nuevo]);
+    expect(rows[0].lastCheckIn).toBeNull();
+    expect(rows.map((r) => r.userId)).not.toContain(recien);
+  });
+
+  it("pasado el primer mes ya no es nuevo: vuelve a necesitar 14 días", async () => {
+    const pasado = await presencialMember({ startedDaysAgo: 45 });
+    await attendedDaysAgo(pasado, 10);
+
+    const { rows } = await getList(owner);
+    expect(rows).toEqual([]);
+  });
+
+  it("quien ya tuvo una membresía antes no es nuevo aunque la actual sea reciente", async () => {
+    const plan = await createMembershipPlan(ctx, { category: "presencial" });
+    const vuelve = await createMemberInPhysicalBranch(ctx, {
+      status: "activo",
+    });
+    await createActiveSub(ctx, {
+      userId: vuelve.id,
+      planId: plan.id,
+      branchId,
+      startOffsetDays: -120,
+      endOffsetDays: -90,
+      status: "expired",
+    });
+    await createActiveSub(ctx, {
+      userId: vuelve.id,
+      planId: plan.id,
+      branchId,
+      startOffsetDays: -15,
+      endOffsetDays: 15,
+    });
+    await attendedDaysAgo(vuelve.id, 10);
+
+    expect((await getList(owner)).rows).toEqual([]);
+  });
+
+  it("una prueba o una carga anulada anterior no le quitan lo de nuevo", async () => {
+    const plan = await createMembershipPlan(ctx, { category: "presencial" });
+    const trialPlan = await createTrialPlan(ctx, { category: "presencial" });
+    const member = await createMemberInPhysicalBranch(ctx, {
+      status: "activo",
+    });
+    // Prueba de hace 25 días.
+    await createActiveSub(ctx, {
+      userId: member.id,
+      planId: trialPlan.id,
+      branchId,
+      startOffsetDays: -25,
+      endOffsetDays: -24,
+      status: "expired",
+    });
+    // Carga de hace 60 días anulada el mismo día en que arrancaba.
+    const annulledAt = new Date();
+    annulledAt.setUTCDate(annulledAt.getUTCDate() - 60);
+    annulledAt.setUTCHours(12, 0, 0, 0);
+    await createActiveSub(ctx, {
+      userId: member.id,
+      planId: plan.id,
+      branchId,
+      startOffsetDays: -60,
+      endOffsetDays: -30,
+      status: "cancelled",
+      cancelledAt: annulledAt,
+    });
+    await createActiveSub(ctx, {
+      userId: member.id,
+      planId: plan.id,
+      branchId,
+      startOffsetDays: -15,
+      endOffsetDays: 15,
+    });
+    await attendedDaysAgo(member.id, 10);
+
+    const { rows } = await getList(owner);
+    expect(rows.map((r) => r.userId)).toEqual([member.id]);
+    expect(rows[0].firstMonthDay).not.toBeNull();
+  });
+
+  it("al nuevo de 1 clase por semana le da el doble (14 días)", async () => {
+    const weekly10 = await presencialMember({
+      classesPerWeek: 1,
+      startedDaysAgo: 25,
+    });
+    await attendedDaysAgo(weekly10, 10);
+    const weekly20 = await presencialMember({
+      classesPerWeek: 1,
+      startedDaysAgo: 25,
+    });
+    await attendedDaysAgo(weekly20, 20);
+
+    const { rows } = await getList(owner);
+    expect(rows.map((r) => r.userId)).toEqual([weekly20]);
+  });
+
+  it("los nuevos van primero aunque falten menos días", async () => {
+    const viejo = await presencialMember();
+    await attendedDaysAgo(viejo, 25);
+    const nuevo = await presencialMember({ startedDaysAgo: 15 });
+    await attendedDaysAgo(nuevo, 10);
+
+    const { rows } = await getList(owner);
+    expect(rows.map((r) => r.userId)).toEqual([nuevo, viejo]);
+  });
+
+  it("un mínimo mayor en la pantalla no saca a los nuevos; uno menor también les aplica", async () => {
+    const nuevo10 = await presencialMember({ startedDaysAgo: 15 });
+    await attendedDaysAgo(nuevo10, 10);
+    const nuevo4 = await presencialMember({ startedDaysAgo: 15 });
+    await attendedDaysAgo(nuevo4, 4);
+    const viejo = await presencialMember();
+    await attendedDaysAgo(viejo, 20);
+
+    const higher = await getList(owner, "?daysThreshold=18");
+    expect(higher.rows.map((r) => r.userId)).toEqual([nuevo10, viejo]);
+
+    const lower = await getList(owner, "?daysThreshold=2");
+    expect(lower.rows.map((r) => r.userId)).toEqual([nuevo10, nuevo4, viejo]);
+  });
+
+  it("el Excel marca el día del primer mes del nuevo", async () => {
+    const nuevo = await presencialMember({ startedDaysAgo: 15 });
+    await attendedDaysAgo(nuevo, 10);
+
+    const res = await app.inject({
+      method: "GET",
+      url: `${BASE}/export`,
+      headers: { authorization: `Bearer ${owner}` },
+    });
+    expect(res.statusCode).toBe(200);
+
+    const wb = new Workbook();
+    await wb.xlsx.load(res.rawPayload);
+    const sheet = wb.getWorksheet("Sin asistencia");
+    expect(sheet?.rowCount).toBe(2); // encabezado + el nuevo
+    expect(sheet?.getRow(1).getCell(5).value).toBe("Nuevo (día del 1er mes)");
+    expect(String(sheet?.getRow(2).getCell(5).value)).toMatch(/^Día 1[4-6]$/);
   });
 });
 

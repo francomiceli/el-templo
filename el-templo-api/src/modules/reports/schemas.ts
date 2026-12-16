@@ -315,6 +315,7 @@ export const inactiveReportSchema = {
           phone: { type: ["string", "null"] },
           absentSince: { type: "string" },
           onePerWeek: { type: "boolean" },
+          firstMonthDay: { type: ["integer", "null"] },
           messageCount: { type: "integer" },
           lastMessageAt: { type: ["string", "null"] },
         },

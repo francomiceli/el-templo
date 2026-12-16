@@ -565,9 +565,11 @@
           </div>
           <div class="col-auto text-caption text-grey-7" style="max-width: 420px">
             Solo membresías presenciales activas. A quien viene 1 vez por semana se le dan el doble
-            de días. El número rojo de pendientes cuenta siempre a quienes faltan entre
-            {{ INACTIVE_DEFAULT_MIN_DAYS }} y {{ INACTIVE_DEFAULT_MAX_DAYS }} días y todavía no
-            recibieron mensaje.
+            de días. Los nuevos (primer mes de su primera membresía) aparecen primero y desde los
+            {{ INACTIVE_NEW_MEMBER_DAYS }} días sin venir. El número rojo de pendientes cuenta
+            siempre a quienes faltan entre {{ INACTIVE_DEFAULT_MIN_DAYS }} y
+            {{ INACTIVE_DEFAULT_MAX_DAYS }} días (los nuevos desde {{ INACTIVE_NEW_MEMBER_DAYS }}) y
+            todavía no recibieron mensaje.
           </div>
 
           <q-space />
@@ -606,6 +608,13 @@
               >
                 {{ props.row.memberName }}
               </router-link>
+              <div v-if="props.row.firstMonthDay !== null">
+                <q-badge
+                  color="orange-8"
+                  :label="`Nuevo · día ${props.row.firstMonthDay}`"
+                  data-testid="sin-asistencia-nuevo"
+                />
+              </div>
             </q-td>
           </template>
           <template #body-cell-planName="props">
@@ -1607,6 +1616,8 @@ async function onExportExpiring() {
 // pelotita cuenta siempre la ventana por defecto.
 const INACTIVE_DEFAULT_MIN_DAYS = 14;
 const INACTIVE_DEFAULT_MAX_DAYS = 30;
+// Mismo valor que NEW_MEMBER_ABSENCE_DAYS en reports/absences.ts (aviso temprano de nuevos).
+const INACTIVE_NEW_MEMBER_DAYS = 7;
 // Un campo numérico vacío llega como '' (por eso el tipo no es solo number).
 const inactiveMinDays = ref<number | string | null>(INACTIVE_DEFAULT_MIN_DAYS);
 const inactiveMaxDays = ref<number | string | null>(INACTIVE_DEFAULT_MAX_DAYS);
