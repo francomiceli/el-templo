@@ -75,7 +75,7 @@ const columns: FooterColumn[] = [
   {
     title: "Legal",
     links: [
-      { label: "Términos", href: "/terminos", disabled: true },
+      { label: "Términos", href: "/terminos", disabled: false },
       { label: "Privacidad", href: "/privacidad", disabled: false },
       { label: "Eliminar Cuenta", href: "/eliminar-cuenta", disabled: false },
       { label: "Cookies", href: "/cookies", disabled: true },
