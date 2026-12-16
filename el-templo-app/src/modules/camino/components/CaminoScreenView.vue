@@ -441,7 +441,7 @@ function onTap(): void {
   position: absolute;
   left: 0;
   right: 0;
-  top: env(safe-area-inset-top, 0px);
+  top: var(--camino-safe-top, env(safe-area-inset-top, 0px));
   height: 52px;
   z-index: 6;
   display: flex;
@@ -496,7 +496,7 @@ function onTap(): void {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(22px + var(--camino-safe-bottom, env(safe-area-inset-bottom, 0px)));
   text-align: center;
   font:
     500 11px 'Geologica',
@@ -598,7 +598,7 @@ function onTap(): void {
   position: absolute;
   left: 20px;
   right: 20px;
-  top: calc(52px + env(safe-area-inset-top, 0px));
+  top: calc(52px + var(--camino-safe-top, env(safe-area-inset-top, 0px)));
   bottom: 44px;
   display: flex;
   flex-direction: column;
@@ -884,7 +884,7 @@ function onTap(): void {
   position: absolute;
   left: 24px;
   right: 24px;
-  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(36px + var(--camino-safe-bottom, env(safe-area-inset-bottom, 0px)));
   z-index: 5;
 }
 

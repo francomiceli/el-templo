@@ -163,7 +163,7 @@ function timeClass(group: number, line: number): string {
   position: absolute;
   left: 0;
   right: 0;
-  top: env(safe-area-inset-top, 0px);
+  top: var(--camino-safe-top, env(safe-area-inset-top, 0px));
   height: 52px;
   z-index: 6;
   display: flex;
@@ -195,7 +195,7 @@ function timeClass(group: number, line: number): string {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(84px + var(--camino-safe-bottom, env(safe-area-inset-bottom, 0px)));
   text-align: center;
   font:
     500 11px 'Geologica',

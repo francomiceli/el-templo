@@ -14,9 +14,7 @@ export const METODO_BACK_PATH_PREFIX = '/training/guia/inicio'
  * T-24: encendido (`camino.on === true`) = todos los alumnos con la app nueva ven El método nuevo, sean del
  * camino nuevo o del viejo. Apagado, sin el campo (API vieja) o sin perfil = El método de hoy, sin cambios.
  */
-export function isMetodoNuevo(
-  profile: { camino?: CaminoAuthInfo } | null | undefined,
-): boolean {
+export function isMetodoNuevo(profile: { camino?: CaminoAuthInfo } | null | undefined): boolean {
   return profile?.camino?.on === true
 }
 

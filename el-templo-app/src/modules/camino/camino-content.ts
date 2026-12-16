@@ -1246,10 +1246,21 @@ export const CAMINO_BACKGROUNDS = {
 } as const
 
 /**
- * Textos de El método que no salen de un HTML aprobado. // [BORRADOR] 228-12
- * `cierrePrimary`: botón del cierre en modo `metodo` (A13). 228-27 y 228-28 le suman claves.
+ * Textos de El método que no salen de un HTML aprobado. // [BORRADOR] 228-12 y 228-27
+ * `cierrePrimary`: botón del cierre en modo `metodo` (A13). `volver`: botón de salida siempre visible al leer un
+ * capítulo. El resto es la portada nueva de El método en Oráculo (T-24); 228-28 le suma las claves de rutas y
+ * formatos. Nunca llevan mínimos ni reglas internas.
  */
-export const METODO_COPY = { cierrePrimary: 'Volver a El método' } as const
+export const METODO_COPY = {
+  cierrePrimary: 'Volver a El método',
+  volver: 'Volver',
+  kicker: 'El método',
+  titleLine1: 'Cómo se entrena',
+  titleLine2: 'en El Templo',
+  txt: 'Los siete capítulos de Tu camino, para leer cuando quieras.',
+  /** Prefijo del aria-label de cada fila de la portada: «Abrir el capítulo II: Cómo es una clase». */
+  chapterAria: 'Abrir el capítulo',
+} as const
 
 /**
  * Textos de la tarjeta de Tu camino en Mi Templo (228-19). No hay sketch de la tarjeta: salen del molde de «El
