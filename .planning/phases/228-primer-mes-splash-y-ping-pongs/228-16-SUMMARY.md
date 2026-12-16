@@ -35,7 +35,7 @@ El guard decide con el modo de entrada (`nuevo` / `viejo` / `desconocido`) y nun
 - `8ebd54f1e` feat(228-16): el guard decide con el modo de entrada y nunca manda al cuestionario por un dato que falta
 - `c1d58ed7b` feat(228-16): camino=2 en perfil, login y canje; el perfil guarda el camino y el registro lo pide
 - `e1ae0df1b` feat(228-16): tabla antes/después de cada puerta de entrada (camino-puertas.test.ts)
-- (commit de `capability-interceptor-falla.test.ts`) test(228-16): una falla de la capacidad no rompe el pedido
+- `974a62a23` test(228-16): una falla de la capacidad no rompe el pedido
 - `bea6236b4` fix(228-16): un camino roto en el login no queda en el perfil
 
 ## Qué se hizo
