@@ -16,6 +16,7 @@
  *
  * El capítulo se identifica por `step` (1 a 7). El `sketch` de cada capítulo dice de qué HTML sale.
  */
+import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import type { CaminoGoal, CaminoPainPoint, CaminoStepNumber } from 'src/types/camino'
 
 export type CaminoScreenKind =
@@ -135,6 +136,16 @@ const QUESTION_2 = 'Pregunta 2 de 2'
 const BAR_ALT = 'Barra de abajo de la app'
 const ROMANS_II_KICKER = 'Tu camino · II'
 const ROMANS_III_KICKER = 'Tu camino · III'
+const ROMANS_IV_KICKER = 'Tu camino · IV'
+const ROMANS_V_KICKER = 'Tu camino · V'
+const ROMANS_VI_KICKER = 'Tu camino · VI'
+const ROMANS_VII_KICKER = 'Tu camino · VII'
+const STAIRS_ENDS: [string, string] = ['más simple', 'más difícil']
+// Montos de Aura que se muestran: salen del espejo de la API, nunca como número suelto.
+const AURA_ATTENDANCE = `+${AURA_AMOUNTS_UI.attendance} ✦`
+const AURA_TRAINING = `+${AURA_AMOUNTS_UI.training} ✦`
+const AURA_GIFT_MEMBER = `+${AURA_AMOUNTS_UI.giftMember} ✦`
+const AURA_GIFT_GIVER = `+${AURA_AMOUNTS_UI.giftGiver} ✦`
 const NEXT_CLASS_BUTTON = 'Reservá tu próxima clase'
 const BACK_TO_APP = 'Volver a la app'
 const CLOSING_KICKER = 'Tu camino empieza acá'
@@ -580,8 +591,647 @@ const CAPITULO_III: CaminoChapter = {
   ],
 }
 
-/** Capítulos del camino en orden. Los capítulos IV a VII los suma el plan 228-11. */
-export const CAMINO_CHAPTERS: readonly CaminoChapter[] = [CAPITULO_I, CAPITULO_II, CAPITULO_III]
+/** Capítulo IV · Los ejercicios (sketch 066). */
+const CAPITULO_IV: CaminoChapter = {
+  step: 4,
+  roman: 'IV',
+  title: 'Los ejercicios',
+  sketch: '066-ping-pong-4-ejercicios',
+  screens: [
+    {
+      n: 1,
+      kind: 'bienvenida',
+      kicker: ROMANS_IV_KICKER,
+      title: 'Los ejercicios',
+      paragraphs: ['Cada ejercicio tiene una versión para vos.'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: START_HINT,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'next', 'none', 'none', 'none'],
+      coin: null,
+    },
+    {
+      n: 2,
+      kind: 'lamina',
+      kicker: ROMANS_IV_KICKER,
+      title: 'Cada ejercicio es parte de una ruta',
+      paragraphs: [
+        'Una ruta es una familia de movimientos que va de lo más simple a lo más difícil. Por ejemplo, las **dominadas**, los **fondos** o el **handstand**.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [],
+      figure: {
+        kind: 'escalones',
+        bars: [
+          { height: 28, label: null },
+          { height: 46, label: null },
+          { height: 64, label: null },
+          { height: 82, label: null },
+          { height: 100, label: null },
+        ],
+        ends: STAIRS_ENDS,
+      },
+      figureAt: 0,
+    },
+    {
+      n: 3,
+      kind: 'lamina',
+      kicker: ROMANS_IV_KICKER,
+      title: 'Siempre hay una versión que podés hacer',
+      paragraphs: [
+        'Si el ejercicio del día todavía no te sale, hay una versión más simple que trabaja lo mismo: la **regresión**.',
+        'En clase, **tu profe te indica qué versión va para vos** ese día. Con el tiempo vas subiendo de escalón.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [],
+      figure: {
+        kind: 'escalones',
+        bars: [
+          { height: 28, label: null },
+          { height: 46, label: 'tu versión' },
+          { height: 64, label: null },
+          { height: 82, label: null },
+          { height: 100, label: null },
+        ],
+        ends: STAIRS_ENDS,
+      },
+      figureAt: 0,
+    },
+    {
+      n: 4,
+      kind: 'lamina',
+      kicker: ROMANS_IV_KICKER,
+      title: 'Contá cómo llegás',
+      paragraphs: [
+        'Antes de entrenar, completá el **registro del día**: si tenés alguna molestia, cómo está tu energía y cómo dormiste. Al final te da un consejo.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [
+        {
+          n: '1',
+          text: 'Entrá a Mi Templo',
+          image: {
+            src: 'barra.webp',
+            alt: BAR_ALT,
+            size: 'full',
+            ring: { left: 0.5, top: -3, width: 19, height: 106 },
+          },
+        },
+        {
+          n: '2',
+          text: 'Respondé el registro del día',
+          image: {
+            src: 'registro-del-dia.webp',
+            alt: 'Registro del día en Mi Templo',
+            size: 'full',
+            ring: { left: 7, top: 68, width: 86, height: 30 },
+          },
+        },
+      ],
+      figure: null,
+      figureAt: 0,
+    },
+    {
+      n: 5,
+      kind: 'pregunta',
+      kicker: QUESTION_1,
+      title: 'Si un ejercicio todavía no te sale, ¿qué hacés?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: ['Lo salteo', 'Hago una versión más simple', 'Espero al siguiente'],
+      correct: 'Hago una versión más simple',
+      ok: 'Es la regresión: trabaja lo mismo y es el camino para llegar.',
+      bad: 'Hacés una versión más simple, la regresión: trabaja lo mismo.',
+    },
+    {
+      n: 6,
+      kind: 'pregunta',
+      kicker: QUESTION_2,
+      title: '¿Quién te indica qué versión va para vos?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: ['Nadie, elijo yo', 'Otro alumno', 'Tu profe, en clase'],
+      correct: 'Tu profe, en clase',
+      ok: 'Tu profe te indica la versión de cada día.',
+      bad: 'Te lo indica tu profe, en clase.',
+    },
+    {
+      n: 7,
+      kind: 'cierre',
+      kicker: CLOSING_KICKER,
+      title: 'Capítulo IV, listo',
+      paragraphs: ['El V se abre con tu próxima clase.'],
+      skip: false,
+      primary: NEXT_CLASS_BUTTON,
+      secondary: BACK_TO_APP,
+      hint: null,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done-now', 'none', 'none', 'none'],
+      coin: null,
+    },
+  ],
+}
+
+/** Capítulo V · Los formatos (sketch 067). */
+const CAPITULO_V: CaminoChapter = {
+  step: 5,
+  roman: 'V',
+  title: 'Los formatos',
+  sketch: '067-ping-pong-5-formatos',
+  screens: [
+    {
+      n: 1,
+      kind: 'bienvenida',
+      kicker: ROMANS_V_KICKER,
+      title: 'Los formatos',
+      paragraphs: ['Cómo se trabaja cada bloque.'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: START_HINT,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done', 'next', 'none', 'none'],
+      coin: null,
+    },
+    {
+      n: 2,
+      kind: 'lamina',
+      kicker: ROMANS_V_KICKER,
+      title: 'Cada bloque tiene su regla',
+      paragraphs: [
+        'El formato dice cómo se trabaja un bloque:',
+        'Por eso el mismo ejercicio se siente **distinto de un día al otro**.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [],
+      figure: {
+        kind: 'reglas',
+        items: [
+          { icon: 'timer', text: 'contra el reloj' },
+          { icon: 'replay', text: 'por rondas' },
+          { icon: 'schedule', text: 'por minuto' },
+          { icon: 'verified', text: 'por calidad' },
+        ],
+      },
+      figureAt: 1,
+    },
+    {
+      n: 3,
+      kind: 'lamina',
+      kicker: ROMANS_V_KICKER,
+      title: 'Los que más vas a ver',
+      paragraphs: ['Hay más en El método, en el Oráculo.'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [],
+      figure: {
+        kind: 'lista',
+        items: [
+          {
+            title: 'Cluster',
+            text: 'Grupos cortos de repeticiones, con una pausa entre grupo y grupo.',
+          },
+          { title: 'For Time', text: 'Todo lo más rápido posible.' },
+          { title: 'AMRAP', text: 'Tantas rondas como puedas en el tiempo asignado.' },
+          {
+            title: 'I Go, You Go',
+            text: 'Uno trabaja mientras el compañero descansa, y van alternando.',
+          },
+          {
+            title: 'For Quality',
+            text: 'Lo que importa es la calidad del movimiento, no la velocidad.',
+          },
+        ],
+      },
+      figureAt: 0,
+    },
+    {
+      n: 4,
+      kind: 'lamina',
+      kicker: ROMANS_V_KICKER,
+      title: 'Rápido, pero bien hecho',
+      paragraphs: [
+        'Cuando hay reloj, **la técnica va primero**: una repetición bien hecha vale más que dos apuradas.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [
+        {
+          n: '1',
+          text: 'Tocá Entrenar, abajo',
+          image: {
+            src: 'barra.webp',
+            alt: BAR_ALT,
+            size: 'full',
+            ring: { left: 40.5, top: -3, width: 19, height: 106 },
+          },
+        },
+        {
+          n: '2',
+          text: 'El formato, debajo del nombre',
+          image: {
+            src: 'entrenar-corta.webp',
+            alt: 'Bloque Entrada en calor con su formato',
+            size: 'full',
+            ring: { left: 5.6, top: 32.5, width: 23.6, height: 13 },
+          },
+        },
+      ],
+      figure: null,
+      figureAt: 0,
+    },
+    {
+      n: 5,
+      kind: 'pregunta',
+      kicker: QUESTION_1,
+      title: '¿Qué es un AMRAP?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: [
+        'Un ejercicio por minuto',
+        'Tantas rondas como puedas',
+        'Todo lo más rápido posible',
+      ],
+      correct: 'Tantas rondas como puedas',
+      ok: 'Tantas rondas como puedas en el tiempo asignado.',
+      bad: 'AMRAP es tantas rondas como puedas en el tiempo asignado.',
+    },
+    {
+      n: 6,
+      kind: 'pregunta',
+      kicker: QUESTION_2,
+      title: 'Cuando hay reloj, ¿qué va primero?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: ['La velocidad', 'La técnica', 'Hacer más repeticiones'],
+      correct: 'La técnica',
+      ok: 'Una repetición bien hecha vale más que dos apuradas.',
+      bad: 'La técnica va primero: una repetición bien hecha vale más que dos apuradas.',
+    },
+    {
+      n: 7,
+      kind: 'cierre',
+      kicker: CLOSING_KICKER,
+      title: 'Capítulo V, listo',
+      paragraphs: ['El VI se abre con tu próxima clase.'],
+      skip: false,
+      primary: NEXT_CLASS_BUTTON,
+      secondary: BACK_TO_APP,
+      hint: null,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done', 'done-now', 'none', 'none'],
+      coin: null,
+    },
+  ],
+}
+
+/** Capítulo VI · Tus músculos (sketch 068). */
+const CAPITULO_VI: CaminoChapter = {
+  step: 6,
+  roman: 'VI',
+  title: 'Tus músculos',
+  sketch: '068-ping-pong-6-musculos',
+  screens: [
+    {
+      n: 1,
+      kind: 'bienvenida',
+      kicker: ROMANS_VI_KICKER,
+      title: 'Tus músculos',
+      paragraphs: ['Qué trabaja cada ejercicio.'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: START_HINT,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done', 'done', 'next', 'none'],
+      coin: null,
+    },
+    {
+      n: 2,
+      kind: 'lamina',
+      kicker: ROMANS_VI_KICKER,
+      title: 'En cada clase, tus músculos',
+      paragraphs: [
+        'En **Entrenar**, el cuerpo te muestra los músculos que trabaja la clase del día.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [
+        {
+          n: '1',
+          text: 'Tocá Entrenar, abajo',
+          image: {
+            src: 'barra.webp',
+            alt: BAR_ALT,
+            size: 'full',
+            ring: { left: 40.5, top: -3, width: 19, height: 106 },
+          },
+        },
+        {
+          n: '2',
+          text: 'Mirá qué músculos trabajás hoy',
+          image: {
+            src: 'entrenar-cuerpo.webp',
+            alt: 'Cuerpo con los músculos de la clase',
+            size: 'mid',
+            ring: null,
+          },
+        },
+      ],
+      figure: null,
+      figureAt: 0,
+    },
+    {
+      n: 3,
+      kind: 'lamina',
+      kicker: ROMANS_VI_KICKER,
+      title: 'Tocá un músculo',
+      paragraphs: ['En **Tus músculos** ves qué hace cada uno y en qué ejercicios lo usás.'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [
+        {
+          n: '1',
+          text: 'Entrá a Oráculo',
+          image: {
+            src: 'barra.webp',
+            alt: BAR_ALT,
+            size: 'full',
+            ring: { left: 80.5, top: -3, width: 19, height: 106 },
+          },
+        },
+        {
+          n: '2',
+          text: 'Tocá Explorar, en Tus músculos',
+          image: {
+            src: 'oraculo-musculos.webp',
+            alt: 'Tarjeta Tus músculos del Oráculo',
+            size: 'mid',
+            ring: { left: 6, top: 84.5, width: 31, height: 12.5 },
+          },
+        },
+      ],
+      figure: null,
+      figureAt: 0,
+    },
+    {
+      n: 4,
+      kind: 'pregunta',
+      kicker: QUESTION_1,
+      title: '¿Dónde ves qué músculos trabaja la clase del día?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: ['En Reservas', 'En Ágora', 'En Entrenar'],
+      correct: 'En Entrenar',
+      ok: 'El cuerpo del día te muestra qué trabajás.',
+      bad: 'Es en Entrenar: el cuerpo del día te muestra qué trabajás.',
+    },
+    {
+      n: 5,
+      kind: 'pregunta',
+      kicker: QUESTION_2,
+      title: 'Si tocás un músculo en Tus músculos, ¿qué ves?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: [
+        'Qué hace y en qué ejercicios lo usás',
+        'Tu peso y tus medidas',
+        'Los horarios de clase',
+      ],
+      correct: 'Qué hace y en qué ejercicios lo usás',
+      ok: 'Lo encontrás en Oráculo, en Tus músculos.',
+      bad: 'Te dice qué hace ese músculo y en qué ejercicios lo usás.',
+    },
+    {
+      n: 6,
+      kind: 'cierre',
+      kicker: CLOSING_KICKER,
+      title: 'Capítulo VI, listo',
+      paragraphs: ['El último se abre con tu próxima clase.'],
+      skip: false,
+      primary: NEXT_CLASS_BUTTON,
+      secondary: BACK_TO_APP,
+      hint: null,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done', 'done', 'done-now', 'none'],
+      coin: null,
+    },
+  ],
+}
+
+/** Capítulo VII · El Aura y la comunidad (sketch 069). Los montos salen de `AURA_AMOUNTS_UI`. */
+const CAPITULO_VII: CaminoChapter = {
+  step: 7,
+  roman: 'VII',
+  title: 'El Aura y la comunidad',
+  sketch: '069-ping-pong-7-aura',
+  screens: [
+    {
+      n: 1,
+      kind: 'bienvenida',
+      kicker: ROMANS_VII_KICKER,
+      title: 'El Aura y la comunidad',
+      paragraphs: ['Cómo se suma, el Ágora y regalar Aura.'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: START_HINT,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done', 'done', 'done', 'next'],
+      coin: null,
+    },
+    {
+      n: 2,
+      kind: 'lamina',
+      kicker: ROMANS_VII_KICKER,
+      title: 'La energía que sumás entrenando',
+      paragraphs: ['El Aura se suma con cada clase:'],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [],
+      figure: {
+        kind: 'aura',
+        items: [
+          {
+            amount: AURA_ATTENDANCE,
+            title: 'Venir a clase',
+            text: 'Cuando das el presente con el QR.',
+          },
+          {
+            amount: AURA_TRAINING,
+            title: 'Entrenar en la app',
+            text: 'Los días que no venís, con la clase en Entrenar.',
+          },
+        ],
+      },
+      figureAt: 1,
+    },
+    {
+      n: 3,
+      kind: 'lamina',
+      kicker: ROMANS_VII_KICKER,
+      title: 'El Ágora',
+      paragraphs: [
+        'Los **encuentros** de la comunidad y el **Olimpo**: el Aura de la semana y del mes en tu sede.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [
+        {
+          n: '1',
+          text: 'Tocá Ágora, abajo',
+          image: {
+            src: 'barra.webp',
+            alt: BAR_ALT,
+            size: 'full',
+            ring: { left: 20.5, top: -3, width: 19, height: 106 },
+          },
+        },
+        {
+          n: '2',
+          text: 'Encuentros y Olimpo',
+          image: {
+            src: 'agora-corta.webp',
+            alt: 'Ágora con los encuentros y el Olimpo',
+            size: 'mid',
+            ring: null,
+          },
+        },
+      ],
+      figure: null,
+      figureAt: 0,
+    },
+    {
+      n: 4,
+      kind: 'lamina',
+      kicker: ROMANS_VII_KICKER,
+      title: 'Reconocé a un compañero',
+      paragraphs: [
+        'Después de una clase, desde **Mi Templo** podés darle Aura a alguien de tu clase: por su técnica, su constancia, su energía o porque te ayudó.',
+      ],
+      skip: true,
+      primary: null,
+      secondary: null,
+      hint: TAP_HINT,
+      steps: [],
+      figure: {
+        kind: 'regalo',
+        items: [
+          { amount: AURA_GIFT_MEMBER, text: 'tu compañero' },
+          { amount: AURA_GIFT_GIVER, text: 'vos' },
+        ],
+      },
+      figureAt: 1,
+    },
+    {
+      n: 5,
+      kind: 'pregunta',
+      kicker: QUESTION_1,
+      title: '¿Cómo sumás Aura?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: [
+        'Pagando la cuota antes',
+        'Viniendo a clase y entrenando',
+        'Reservando muchas clases',
+      ],
+      correct: 'Viniendo a clase y entrenando',
+      ok: 'Cada clase suma, en la sede o en la app.',
+      bad: 'El Aura se suma viniendo a clase y entrenando.',
+    },
+    {
+      n: 6,
+      kind: 'pregunta',
+      kicker: QUESTION_2,
+      title: '¿Cómo le das Aura a un compañero?',
+      paragraphs: [],
+      skip: true,
+      primary: NEXT_BUTTON,
+      secondary: null,
+      hint: null,
+      options: [
+        'Desde Reservas, al reservar',
+        'Desde Mi Templo, después de la clase',
+        'Pidiéndoselo al profe',
+      ],
+      correct: 'Desde Mi Templo, después de la clase',
+      ok: `Tu compañero suma ${AURA_GIFT_MEMBER} y vos, ${AURA_GIFT_GIVER}.`,
+      bad: `Es desde Mi Templo, después de la clase: tu compañero suma ${AURA_GIFT_MEMBER} y vos, ${AURA_GIFT_GIVER}.`,
+    },
+    {
+      n: 7,
+      kind: 'cierre',
+      kicker: 'Tu camino, completo',
+      title: 'El método funciona si entrenás',
+      paragraphs: ['Nos vemos en la próxima clase.'],
+      skip: false,
+      primary: NEXT_CLASS_BUTTON,
+      secondary: 'Ir al Ágora',
+      hint: null,
+      romans: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+      romanStates: ['done', 'done', 'done', 'done', 'done', 'done', 'done'],
+      coin: { amount: '+20', symbol: '✦', label: 'AURA' },
+    },
+  ],
+}
+
+/** Los siete capítulos del camino, en orden. */
+export const CAMINO_CHAPTERS: readonly CaminoChapter[] = [
+  CAPITULO_I,
+  CAPITULO_II,
+  CAPITULO_III,
+  CAPITULO_IV,
+  CAPITULO_V,
+  CAPITULO_VI,
+  CAPITULO_VII,
+]
 
 /** Encabezado en negrita del aviso al responder; lo que sigue sale de `ok` / `bad` de cada pregunta. */
 export const CAMINO_FEEDBACK = { ok: '¡Correcto!', bad: 'Casi.' } as const

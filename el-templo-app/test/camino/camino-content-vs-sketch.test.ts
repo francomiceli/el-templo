@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -11,6 +11,7 @@ import {
   type CaminoChapter,
   type CaminoScreen,
 } from 'src/modules/camino/camino-content'
+import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { QUIZ_QUESTIONS_V2 } from 'src/modules/onboarding/types'
 import {
   parseHtml,
@@ -599,6 +600,34 @@ const EXPECTED_KINDS: Record<string, string[]> = {
     'dolor',
     'cierre',
   ],
+  '066-ping-pong-4-ejercicios': [
+    'bienvenida',
+    'lamina',
+    'lamina',
+    'lamina',
+    'pregunta',
+    'pregunta',
+    'cierre',
+  ],
+  '067-ping-pong-5-formatos': [
+    'bienvenida',
+    'lamina',
+    'lamina',
+    'lamina',
+    'pregunta',
+    'pregunta',
+    'cierre',
+  ],
+  '068-ping-pong-6-musculos': ['bienvenida', 'lamina', 'lamina', 'pregunta', 'pregunta', 'cierre'],
+  '069-ping-pong-7-aura': [
+    'bienvenida',
+    'lamina',
+    'lamina',
+    'lamina',
+    'pregunta',
+    'pregunta',
+    'cierre',
+  ],
 }
 
 const htmlCache = new Map<string, string>()
@@ -650,24 +679,84 @@ describe('contenido de Tu camino contra los HTML aprobados', () => {
     for (const sketch of SKETCHES) expect(existsSync(sketchHtmlPath(sketch)), sketch).toBe(true)
   })
 
-  it('los capítulos son 1, 2 y 3, con su número romano y su título', () => {
-    expect(CAMINO_CHAPTERS.map((c) => c.step)).toEqual([1, 2, 3])
-    expect(CAMINO_CHAPTERS.map((c) => c.roman)).toEqual(['I', 'II', 'III'])
+  it('los capítulos son del 1 al 7, con su número romano y su título', () => {
+    expect(CAMINO_CHAPTERS.map((c) => c.step)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(CAMINO_CHAPTERS.map((c) => c.roman)).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'])
     expect(CAMINO_CHAPTERS.map((c) => c.title)).toEqual([
       'Tu app',
       'Cómo es una clase',
       'Tu semana',
+      'Los ejercicios',
+      'Los formatos',
+      'Tus músculos',
+      'El Aura y la comunidad',
     ])
-    expect(CAMINO_CHAPTERS.map((c) => c.sketch)).toEqual(SKETCHES.slice(0, 3))
-    expect(CAMINO_CHAPTERS.flatMap((c) => c.screens)).toHaveLength(20)
+    expect(CAMINO_CHAPTERS.map((c) => c.sketch)).toEqual(SKETCHES)
+    expect(CAMINO_CHAPTERS.map((c) => c.screens.length)).toEqual([7, 6, 7, 7, 7, 6, 7])
+    expect(CAMINO_CHAPTERS.flatMap((c) => c.screens)).toHaveLength(47)
   })
 
   it('caminoChapter busca por número y devuelve null si no hay', () => {
     expect(caminoChapter(2)?.roman).toBe('II')
+    expect(caminoChapter(4)?.roman).toBe('IV')
+    expect(caminoChapter(7)?.roman).toBe('VII')
     expect(caminoChapter(0)).toBeNull()
-    expect(caminoChapter(4)).toBeNull()
+    expect(caminoChapter(8)).toBeNull()
+    expect(caminoChapter(2.5)).toBeNull()
     expect(caminoChapter(1.5)).toBeNull()
     expect(caminoChapter(Number.NaN)).toBeNull()
+  })
+
+  it('los montos de Aura del capítulo VII salen de AURA_AMOUNTS_UI', () => {
+    const laminas = (caminoChapter(7)?.screens ?? []).flatMap((s) =>
+      s.kind === 'lamina' ? [s] : [],
+    )
+    const aura = laminas.map((s) => s.figure).find((f) => f?.kind === 'aura')
+    const regalo = laminas.map((s) => s.figure).find((f) => f?.kind === 'regalo')
+    if (aura?.kind !== 'aura') throw new Error('el capítulo VII no tiene la figura de Aura')
+    if (regalo?.kind !== 'regalo') throw new Error('el capítulo VII no tiene la figura de regalo')
+    expect(aura.items.map((i) => i.amount)).toEqual([
+      `+${AURA_AMOUNTS_UI.attendance} ✦`,
+      `+${AURA_AMOUNTS_UI.training} ✦`,
+    ])
+    expect(regalo.items.map((i) => i.amount)).toEqual([
+      `+${AURA_AMOUNTS_UI.giftMember} ✦`,
+      `+${AURA_AMOUNTS_UI.giftGiver} ✦`,
+    ])
+    const pregunta = caminoChapter(7)?.screens.find((s) => s.n === 6)
+    if (pregunta?.kind !== 'pregunta') throw new Error('la pantalla 6 del VII no es una pregunta')
+    expect(pregunta.ok).toBe(
+      `Tu compañero suma +${AURA_AMOUNTS_UI.giftMember} ✦ y vos, +${AURA_AMOUNTS_UI.giftGiver} ✦.`,
+    )
+  })
+
+  it('el cierre del VII tiene los siete romanos hechos, ninguno recién hecho', () => {
+    const cierre = caminoChapter(7)?.screens.at(-1)
+    if (cierre?.kind !== 'cierre') throw new Error('la última pantalla del VII no es un cierre')
+    expect(cierre.romanStates).toEqual(Array(7).fill('done'))
+    expect(cierre.coin).toEqual({ amount: '+20', symbol: '✦', label: 'AURA' })
+    expect(cierre.secondary).toBe('Ir al Ágora')
+  })
+
+  it('src/assets/camino tiene exactamente las capturas que usan los capítulos', () => {
+    const used = new Set(
+      CAMINO_CHAPTERS.flatMap((c) =>
+        c.screens.flatMap((s) =>
+          s.kind === 'lamina' ? s.steps.flatMap((st) => (st.image ? [st.image.src] : [])) : [],
+        ),
+      ),
+    )
+    expect([...used].sort()).toEqual([
+      'agora-corta.webp',
+      'barra.webp',
+      'entrenar-corta.webp',
+      'entrenar-cuerpo.webp',
+      'mi-templo-corta.webp',
+      'oraculo-musculos.webp',
+      'registro-del-dia.webp',
+      'reservas-corta.webp',
+    ])
+    expect(readdirSync(join(appRoot, 'src', 'assets', 'camino')).sort()).toEqual([...used].sort())
   })
 
   it('los fondos son los de public/, iguales byte a byte a los del sketch', () => {
