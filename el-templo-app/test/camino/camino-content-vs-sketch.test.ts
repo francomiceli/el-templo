@@ -355,7 +355,18 @@ describe('parser propio de los sketches', () => {
           `${SKIP}<div class="lines"><div class="ph"><p>a</p><p>b</p></div><div class="ph big"><p>c</p><div class="rule"></div></div></div>`,
         ),
       )
-      expect(parseSketchScreens(html)[0]).toMatchObject({ phrases: [['a', 'b'], ['c']] })
+      expect(parseSketchScreens(html)[0]).toMatchObject({ phrases: [['a', 'b'], ['c']], greeting: [] })
+    })
+
+    it('apertura: la bienvenida va aparte de las frases', () => {
+      const html = page(
+        screen(
+          1,
+          'cine',
+          `${SKIP}<div class="lines"><div class="ph big"><p>c</p><div class="rule"></div><div class="greet"><p>g1</p><p>g2</p></div></div></div>`,
+        ),
+      )
+      expect(parseSketchScreens(html)[0]).toMatchObject({ phrases: [['c']], greeting: ['g1', 'g2'] })
     })
 
     it('pregunta: opciones sin el ícono, y correct/ok/bad de los atributos', () => {

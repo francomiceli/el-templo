@@ -7,8 +7,6 @@
   >
     <div class="bg"></div>
     <div class="veil"></div>
-    <div class="band t"></div>
-    <div class="band b"></div>
     <div class="top">
       <button v-if="skipLabel !== null" type="button" class="skip" @click.stop="emit('skip')">
         {{ skipLabel }}
@@ -18,6 +16,9 @@
       <div v-for="(group, gi) in groups" :key="gi" class="ph" :class="{ big: gi === BIG_GROUP }">
         <p v-for="(line, li) in group" :key="li" :class="timeClass(gi, li)">{{ line }}</p>
         <div v-if="gi === BIG_GROUP" class="rule"></div>
+        <div v-if="gi === BIG_GROUP && screen.greeting.length > 0" class="greet">
+          <p v-for="(line, li) in screen.greeting" :key="li" :class="`e${li + 1}`">{{ line }}</p>
+        </div>
       </div>
     </div>
     <div v-if="screen.hint !== null" class="hint">{{ screen.hint }}</div>
@@ -26,6 +27,8 @@
 
 <script setup lang="ts">
 // Apertura de película del sketch 063 (pantalla 1). Todo el texto llega por `screen` (camino-content.ts).
+// 2026-12-16 (Franco, al verla en staging): sin las franjas negras de cine (la de abajo se leía como un bloque
+// roto debajo de la pista para seguir), textos más grandes y una bienvenida bajo la frase final.
 // Los tiempos son del CSS (sin JS, sin medir nada): un toque pasa a la siguiente, el saltear está desde el
 // primer render.
 import { computed } from 'vue'
@@ -94,23 +97,6 @@ function timeClass(group: number, line: number): string {
   );
 }
 
-.band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 64px;
-  background: #050403;
-  z-index: 2;
-}
-
-.band.t {
-  top: 0;
-}
-
-.band.b {
-  bottom: 0;
-}
-
 .lines {
   position: absolute;
   inset: 0;
@@ -122,7 +108,7 @@ function timeClass(group: number, line: number): string {
 .ph {
   grid-area: 1 / 1;
   text-align: center;
-  padding: 0 30px;
+  padding: 0 24px;
   color: var(--cream, #f0e6d6);
 }
 
@@ -130,10 +116,11 @@ function timeClass(group: number, line: number): string {
   margin: 0;
   opacity: 0;
   font:
-    300 23px/1.5 'Geologica',
+    400 clamp(22px, 7vw, 27px) / 1.4 'Geologica',
     sans-serif;
   letter-spacing: 0.02em;
-  color: rgba(240, 230, 214, 0.94);
+  color: rgba(240, 230, 214, 0.96);
+  text-wrap: balance;
 }
 
 .ph p + p {
@@ -142,9 +129,9 @@ function timeClass(group: number, line: number): string {
 
 .ph.big p {
   font:
-    800 33px/1.12 'Montserrat',
+    800 clamp(28px, 9.8vw, 38px) / 1.12 'Montserrat',
     sans-serif;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #f2ede5;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
@@ -156,6 +143,26 @@ function timeClass(group: number, line: number): string {
   margin: 22px auto 0;
   background: rgba(150, 89, 58, 0.9);
   opacity: 0;
+}
+
+// Bienvenida bajo la frase final: texto corrido, sin mayúsculas.
+.ph.big .greet {
+  margin: 22px auto 0;
+  max-width: 310px;
+}
+
+.ph.big .greet p {
+  font:
+    400 17px/1.45 'Geologica',
+    sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: rgba(240, 230, 214, 0.9);
+  text-shadow: none;
+}
+
+.ph.big .greet p + p {
+  margin-top: 6px;
 }
 
 // Botón de saltear: visible desde el primer render, siempre encima de todo y con zona de toque amplia.
@@ -195,7 +202,7 @@ function timeClass(group: number, line: number): string {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(84px + var(--camino-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  bottom: calc(22px + var(--camino-safe-bottom, env(safe-area-inset-bottom, 0px)));
   text-align: center;
   font:
     500 11px 'Geologica',
@@ -256,14 +263,24 @@ function timeClass(group: number, line: number): string {
   animation: bigIn 0.8s 13.7s ease both;
 }
 
+.play .e1 {
+  animation: lineIn 0.7s 14.3s ease both;
+}
+
+.play .e2 {
+  animation: lineIn 0.7s 15s ease both;
+}
+
 .play .hint {
-  animation: bigIn 0.8s 14.3s ease both;
+  animation: bigIn 0.8s 16s ease both;
 }
 
 // Cuadros quietos (capturas): ?f=final, ?f=fa1, ?f=fa2.
 .still .d1,
 .still .d2,
 .still .rule,
+.still .e1,
+.still .e2,
 .still .hint {
   opacity: 1;
 }

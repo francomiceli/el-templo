@@ -87,7 +87,12 @@ export interface CaminoCoin {
 }
 
 export type CaminoScreen =
-  | (CaminoScreenBase & { kind: 'apertura'; phrases: string[][] })
+  | (CaminoScreenBase & {
+      kind: 'apertura'
+      phrases: string[][]
+      /** Bienvenida bajo la frase final (2026-12-16, pedido de Franco). Texto [BORRADOR]. */
+      greeting: string[]
+    })
   | (CaminoScreenBase & {
       kind: 'bienvenida' | 'cierre'
       romans: string[]
@@ -179,6 +184,7 @@ const CAPITULO_I: CaminoChapter = {
         ['Tu cuerpo', 'y un método.'],
         ['Tu cuerpo', 'es tu templo.'],
       ],
+      greeting: ['Te damos la bienvenida a El Templo.', 'En un minuto te contamos lo básico de la app.'],
     },
     {
       n: 2,

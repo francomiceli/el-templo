@@ -529,11 +529,16 @@ function parseScreen(sec: ElementNode): ParsedScreen {
   let screen: ParsedScreen
   switch (kind) {
     case 'apertura': {
-      const phrases = findAll(sec, byClass('ph')).map((ph) =>
-        findAll(ph, (el) => el.tag === 'p').map((p) => textOf(p)),
+      // La bienvenida (`.greet`) va dentro de la frase final, pero es un campo aparte del contenido.
+      const greetNodes = findAll(sec, byClass('greet')).flatMap((g) =>
+        findAll(g, (el) => el.tag === 'p'),
       )
+      const phrases = findAll(sec, byClass('ph')).map((ph) =>
+        findAll(ph, (el) => el.tag === 'p' && !greetNodes.includes(el)).map((p) => textOf(p)),
+      )
+      const greeting = greetNodes.map((p) => textOf(p))
       findAll(sec, byClass('rule')).forEach((e) => textOf(e))
-      screen = { ...base, kind, phrases }
+      screen = { ...base, kind, phrases, greeting }
       break
     }
     case 'bienvenida':
