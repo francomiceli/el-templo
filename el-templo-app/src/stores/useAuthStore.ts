@@ -69,11 +69,11 @@ export const useAuthStore = defineStore('auth', () => {
 
       const userStore = useUserStore()
       // Fase 228 (REQ-06): `camino` viene dentro de `user` (API nueva con la capacidad `camino=2`); se
-      // acepta también en la raíz. Si falta o tiene una forma rara el perfil queda sin él = 'desconocido'
-      // = Mi Templo, nunca el cuestionario.
+      // acepta también en la raíz. Si falta o tiene una forma rara el perfil queda SIN él (se pisa con
+      // `undefined`) = 'desconocido' = Mi Templo, nunca el cuestionario.
       const camino =
         readCaminoAuthInfo(userData?.camino) ?? readCaminoAuthInfo(response.data?.camino)
-      userStore.setProfile(camino ? { ...userData, camino } : userData)
+      userStore.setProfile({ ...userData, camino })
       // Phase 99: rehydrate any previously-persisted level selection for this
       // user BEFORE the caller navigates — ensures the first session fetch
       // carries the right ?level= param.

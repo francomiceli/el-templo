@@ -334,6 +334,22 @@ describe('Puerta 2 · Login con contraseña', () => {
   })
 })
 
+describe('Puerta 2 · Login con un camino de forma rara', () => {
+  it('F1: un camino roto en el login no entra al perfil y el alumno entra a Mi Templo', async () => {
+    apiMocks.post.mockResolvedValueOnce({
+      data: {
+        accessToken: 'a',
+        refreshToken: 'r',
+        user: sessionUser({ onboardingCompleted: false, camino: { mode: 'x', on: 'si' } }),
+      },
+    })
+    await useAuthStore().login('alumno@example.com', 'password123')
+    expect(useUserStore().profile?.camino).toBeUndefined()
+    expect(destino('home', 'login')).toBe(MI_TEMPLO)
+    expect(destino('onboarding', 'login')).toBe(MI_TEMPLO)
+  })
+})
+
 describe('Puerta 2b · Destino tras el login', () => {
   it.each<[string, Caso]>([
     ['app nueva encendida', 'encendida'],
