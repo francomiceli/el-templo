@@ -24,14 +24,14 @@ const CODE = stripComments(PAGE)
 describe('rutas del alumno', () => {
   it('/bienvenida es camino-splash y pide sesión', () => {
     expect(ROUTES).toMatch(
-      /path: '\/bienvenida',\s*name: 'camino-splash',[\s\S]*?meta: \{ requiresAuth: true \}/,
+      /path: '\/bienvenida',\s*name: 'camino-splash',[^{}]*?meta: \{ requiresAuth: true \}/,
     )
   })
 
   it('/tu-camino/:step acotado a un dígito es camino-ping-pong y pide sesión', () => {
     expect(ROUTES).toContain("path: '/tu-camino/:step(\\\\d)'")
     expect(ROUTES).toMatch(
-      /name: 'camino-ping-pong',[\s\S]*?props: true,[\s\S]*?meta: \{ requiresAuth: true \}/,
+      /name: 'camino-ping-pong',[^{}]*?props: true,[^{}]*?meta: \{ requiresAuth: true \}/,
     )
   })
 
@@ -109,8 +109,7 @@ describe('CaminoPlayerPage: fallar abierto (F3, F4, F10)', () => {
   })
 
   it('vacía la cola de eventos al salir', () => {
-    expect(CODE).toContain('flushCaminoEvents')
-    expect(CODE).toContain('onBeforeUnmount(')
+    expect(CODE).toMatch(/onBeforeUnmount\(\(\) => \{[^}]*flushCaminoEvents\(\)/)
   })
 
   it('«Saltear» y los avances registran por pantalla (shown, skip, answer)', () => {
