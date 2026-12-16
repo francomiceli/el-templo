@@ -1303,6 +1303,15 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
   },
   "POST /api/members/comienzo/close": { categoria: "tenant-scoped" },
 
+  // Fase 228: Tu camino. assertTenant + tenantWhere/tenantValues en camino/service.ts y events-service.ts.
+  "GET /api/members/camino/state": { categoria: "tenant-scoped" },
+  "POST /api/members/camino/steps/:step/complete": {
+    categoria: "tenant-scoped",
+  },
+  "POST /api/members/camino/steps/:step/skip": { categoria: "tenant-scoped" },
+  "POST /api/members/camino/splash/shown": { categoria: "tenant-scoped" },
+  "POST /api/members/camino/events": { categoria: "tenant-scoped" },
+
   // Fase 223 (plan 06): la función de compartir del alumno. assertTenant +
   // tenantWhere en share/service.ts.
   "GET /api/members/share/context": { categoria: "tenant-scoped" },

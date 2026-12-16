@@ -66,6 +66,7 @@ import { referralPartnersAdminRoutes } from "./modules/referral-partners";
 import { sponsorsAdminRoutes, sponsorsMemberRoutes } from "./modules/sponsors";
 import { encuentrosAdminRoutes } from "./modules/encuentros/admin-routes";
 import { encuentrosMemberRoutes } from "./modules/encuentros/member-routes";
+import { caminoMemberRoutes } from "./modules/camino/routes";
 import { comienzoMemberRoutes } from "./modules/comienzo/routes";
 import { shareAdminRoutes } from "./modules/share/admin-routes";
 import { shareMemberRoutes } from "./modules/share/routes";
@@ -336,6 +337,11 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   // El comienzo (fase 222.1): el alumno nuevo lee siete secciones y cierra.
   await app.register(comienzoMemberRoutes, {
     prefix: "/api/members/comienzo",
+  });
+
+  // Tu camino (fase 228): splash, ping pongs y registro por pantalla del alumno nuevo.
+  await app.register(caminoMemberRoutes, {
+    prefix: "/api/members/camino",
   });
 
   // Fase 223: la función de compartir (contexto y eventos del alumno).
