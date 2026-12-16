@@ -127,6 +127,45 @@ const NUEVAS = [
 ]
 
 // ---------------------------------------------------------------------------------------------------------------
+// 228-20: el salto solo de los ping pongs II a VII (la cola de avisos trae `camino_step`). Alumno nuevo que ya vio el
+// splash y completó el I, con el II disponible. La API simulada ofrece el ping pong UNA vez (así lo estampa la API
+// real) y la app lo abre sola solo desde Mi Templo, una vez, sin esperar de más. Ids `S..`: `--only=S`.
+// ---------------------------------------------------------------------------------------------------------------
+const PASOS_II = { 1: 'completado', 2: 'disponible', 3: 'disponible' }
+const COLA = (prompt, extra = {}) => ({ camino: 'nuevo-ya-visto', ...CON_SESION, escenario_extra: { pasosInicial: PASOS_II, prompt, promptUnaVez: true, ...extra } })
+const COLA_URL = '/api/communications/me/prompt?pieces=1&camino=2'
+const PEDIDO_COLA = 'GET /api/communications/me/prompt'
+const SKIP2 = 'POST /api/members/camino/steps/2/skip'
+const NO_SALTA = ['/tu-camino/2', '/tu-camino/3', '/tu-camino/9', '/tu-camino/1', '/onboarding', '/bienvenida']
+
+const SALTOS = [
+  { id: 'S01-salta-en-mi-templo', escenario: 'encendida', titulo: 'La cola trae el ping pong II: la app lo abre sola desde Mi Templo (P-12)', ...COLA({ kind: 'camino_step', step: 2 }), pasos: [{ ir: '/' }, { esperarRuta: '/tu-camino/2' }, { esperar: 1500 }],
+    espera: { termina: '/tu-camino/2', pasa: ['/tu-camino/2'], nunca: ['/onboarding', '/bienvenida'], pedidos: { [PEDIDO_COLA]: 1 }, pedidosContienen: [COLA_URL], reposoMs: 1500 } },
+  { id: 'S02-no-vuelve-tras-cerrarlo', escenario: 'encendida', titulo: 'Cierra el ping pong con Saltear: vuelve a Mi Templo y no salta otra vez', ...COLA({ kind: 'camino_step', step: 2 }), pasos: [{ ir: '/' }, { esperarRuta: '/tu-camino/2' }, { esperar: 1500 }, SALTEAR, { esperarRuta: '/mi-templo' }, { esperar: 2500 }],
+    espera: { termina: '/mi-templo', pasa: ['/tu-camino/2', '/mi-templo'], nunca: ['/onboarding', '/bienvenida'], pedidos: { [PEDIDO_COLA]: 1, [SKIP2]: 1 }, reposoMs: 3000 } },
+  { id: 'S02b-no-vuelve-al-reabrir', escenario: 'encendida', titulo: 'Cierra el ping pong y reabre la app: el servidor ya lo ofreció, queda en Mi Templo', ...COLA({ kind: 'camino_step', step: 2 }), pasos: [{ ir: '/' }, { esperarRuta: '/tu-camino/2' }, { esperar: 1500 }, SALTEAR, { esperarRuta: '/mi-templo' }, { esperar: 1500 }, { reiniciarVisitadas: true }, { ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: ['/tu-camino/2', '/onboarding', '/bienvenida'], pedidos: { [PEDIDO_COLA]: 2 }, reposoMs: 3000 } },
+  { id: 'S03-deep-link-gana-reservas', escenario: 'encendida', titulo: 'Deep link a /reservas con un ping pong disponible: el alumno llega a donde iba y no lo sacan', ...COLA({ kind: 'camino_step', step: 2 }), pasos: [{ ir: '/reservas' }],
+    espera: { termina: '/reservas', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S03b-deep-link-gana-perfil', escenario: 'encendida', titulo: 'Deep link a /profile con un ping pong disponible: queda en el perfil', ...COLA({ kind: 'camino_step', step: 2 }), pasos: [{ ir: '/profile' }],
+    espera: { termina: '/profile', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S04-paso-fuera-de-rango', escenario: 'encendida', titulo: 'La cola trae un camino_step con step 9 (F9): no salta, Mi Templo', ...COLA({ kind: 'camino_step', step: 9 }), pasos: [{ ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S04b-paso-uno', escenario: 'encendida', titulo: 'camino_step con step 1: no salta (el splash no entra por la cola)', ...COLA({ kind: 'camino_step', step: 1 }), pasos: [{ ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S04c-sin-paso', escenario: 'encendida', titulo: 'camino_step sin step: no salta', ...COLA({ kind: 'camino_step' }), pasos: [{ ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S04d-paso-texto', escenario: 'encendida', titulo: 'camino_step con step "2" como texto: no salta', ...COLA({ kind: 'camino_step', step: '2' }), pasos: [{ ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S04e-kind-desconocido', escenario: 'encendida', titulo: 'Un kind desconocido con step válido: se ignora como hoy', ...COLA({ kind: 'algo_nuevo', step: 2 }), pasos: [{ ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S05-cola-500', escenario: 'encendida', titulo: 'La cola de avisos responde 500: Mi Templo, sin error y sin salto', ...COLA({ kind: 'camino_step', step: 2 }, { promptEstado: 500 }), pasos: [{ ir: '/' }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 3500 } },
+  { id: 'S06-cola-lenta', escenario: 'encendida', titulo: 'La cola tarda 7 s en responder (tope 5 s): no salta', ...COLA({ kind: 'camino_step', step: 2 }, { promptLentoMs: 7000 }), pasos: [{ ir: '/' }, { esperar: 9500 }],
+    espera: { termina: '/mi-templo', nunca: NO_SALTA, pedidos: { [PEDIDO_COLA]: 1 }, reposoMs: 1000 } },
+]
+
+// ---------------------------------------------------------------------------------------------------------------
 // Casos de falla (con `--fallas`): la API de camino cortada, lenta o rara; contenido que no carga. TODOS terminan en
 // Mi Templo, nunca en el cuestionario viejo y nunca en una pantalla sin salida.
 // ---------------------------------------------------------------------------------------------------------------
@@ -173,7 +212,7 @@ function plan(escenarios, conFallas, solo) {
       if (!espera) throw new Error(`falta el esperado de ${p.id} en el escenario ${nombre}`)
       corridas.push({ p, nombre, camino: CAMINO_DE_ESCENARIO[nombre], espera, antes: ANTES[p.id], nueva: false })
     }
-    for (const n of NUEVAS) {
+    for (const n of [...NUEVAS, ...SALTOS]) {
       if (n.escenario === nombre) corridas.push({ p: n, nombre, camino: n.camino, espera: n.espera, antes: undefined, nueva: true })
     }
   }
@@ -211,6 +250,7 @@ function evaluar(espera, dato, extra = {}) {
     const real = contar(pedidos, clave)
     if (real !== n) motivos.push(`${clave}: ${real} pedido(s), esperaba ${n}`)
   }
+  for (const t of espera.pedidosContienen || []) if (!pedidos.some((x) => x.includes(t))) motivos.push(`no hubo ningún pedido a ${t}`)
   if (espera.historialIgual) {
     const h = dato.historial || {}
     if (h.antes === undefined || h.antes !== h.despues) motivos.push(`el largo del historial cambió al salir del splash (${h.antes} > ${h.despues}): no fue un replace`)
@@ -536,7 +576,7 @@ async function main() {
   }
 }
 
-module.exports = { PUERTAS, NUEVAS, FALLAS, SIN_CHROME, evaluar, plan }
+module.exports = { PUERTAS, NUEVAS, SALTOS, FALLAS, SIN_CHROME, evaluar, plan }
 
 if (require.main === module) {
   main().catch((err) => {

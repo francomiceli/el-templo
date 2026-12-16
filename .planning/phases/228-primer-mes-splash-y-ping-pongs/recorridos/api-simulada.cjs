@@ -24,10 +24,20 @@ function escenario(extra = {}) {
     camino: 'ausente',
     // { todo: 'abort' | 503, pasos: 500, splashShown: 500, eventos: 500, caminoLentoMs: n, me: 'raro' }
     fallas: {},
+    // 228-20: la cola de avisos (`GET /communications/me/prompt`). `prompt` = lo que responde (por defecto `null`: sin
+    // aviso); `promptUnaVez` = el servidor lo ofrece UNA vez y después responde `null` (así estampa `offered_at` la API
+    // real); `promptEstado` = status HTTP (500 para una cola caída); `promptLentoMs` = demora de la respuesta.
+    prompt: null,
+    promptUnaVez: false,
+    promptEstado: 200,
+    promptLentoMs: 0,
+    // Estado de los pasos al arrancar el escenario (p. ej. { 1: 'completado', 2: 'disponible' }).
+    pasosInicial: {},
     ...extra,
     // Estado en memoria de ESTE escenario (uno por variante): lo que el servidor sabe del alumno.
     splashVisto: false,
-    pasosEstado: {},
+    pasosEstado: { ...(extra.pasosInicial || {}) },
+    promptOfrecido: false,
     // Lo que la app anunció (T-03): el recorrido exige que no falte la capacidad en me, login y canje.
     capacidad: { me: 0, login: 0, canje: 0, sin: [] },
   }
@@ -175,7 +185,13 @@ function responder(e, { method, path, body, query }) {
     return e.complete === '500' ? { status: 500, json: { error: 'error simulado' } } : { status: 201, json: { ok: true, auraAwarded: 5 } }
   }
   if (m === 'POST' && p === '/onboarding/analytics') return { status: 200, json: { ok: true } }
-  if (m === 'GET' && p === '/communications/me/prompt') return { status: 200, json: { prompt: null } }
+  if (m === 'GET' && p === '/communications/me/prompt') {
+    const demoraMs = e.promptLentoMs || undefined
+    if (e.promptEstado !== 200) return { status: e.promptEstado, json: { error: 'error simulado' }, demoraMs }
+    if (e.prompt === null || (e.promptUnaVez && e.promptOfrecido)) return { status: 200, json: { prompt: null }, demoraMs }
+    e.promptOfrecido = true
+    return { status: 200, json: { prompt: e.prompt }, demoraMs }
+  }
   if (m === 'GET') {
     e.noSimulados.push(`${m} ${p}`)
     return { status: 404, json: { error: 'no simulado' } }
