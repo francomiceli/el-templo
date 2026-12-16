@@ -161,12 +161,13 @@ describe("tenant-tables — clasificación canónica de tablas (COL-01)", () => 
     // 2026-12-10 sumó `invitation_link_opens` e `invitation_fallbacks` (fase 224, mig 0385, nacen strict en referrals): 146 -> 148, 151 -> 153.
     // 2026-12-11 sumó `olimpo_podiums` (fase 226, mig 0387, nace strict en olimpo): 148 -> 149, 153 -> 154.
     // 2026-12-14 sumó `absence_followups` (ausentes del tab Inactivos, mig 0390, nace strict en absence-followups): 149 -> 150, 154 -> 155.
-    expect(GYM_OWNED_TABLES.length).toBe(150);
+    // 2026-12-15 sumó `camino_steps` y `camino_events` (fase 228, mig 0392, nacen strict en camino): 150 -> 152, 155 -> 157.
+    expect(GYM_OWNED_TABLES.length).toBe(152);
     expect(TENANT_EXEMPT_TABLES.length).toBe(5);
     // Sin duplicados dentro de cada lista.
     expect(gymOwned.size).toBe(GYM_OWNED_TABLES.length);
     expect(exempt.size).toBe(TENANT_EXEMPT_TABLES.length);
-    expect(schemaTables.size).toBe(155);
+    expect(schemaTables.size).toBe(157);
     expect(gymOwned.size + exempt.size).toBe(schemaTables.size);
   });
 
@@ -573,6 +574,7 @@ describe("TENANT_STRICT_MODULES (fase 170, D-05/D-06)", () => {
     // deuda de allowlist previa.
     renewals: ["renewal_followups", "renewal_reasons"],
     "absence-followups": ["absence_followups"],
+    camino: ["camino_events", "camino_steps"],
     // Fase 199: el módulo nace strict.
     sponsors: ["sponsor_views"],
     // 2026-09-07: jornada laboral del staff (check-in/out con el QR de sede).

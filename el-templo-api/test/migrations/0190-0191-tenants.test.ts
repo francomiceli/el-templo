@@ -285,6 +285,7 @@ describe("Migraciones 0190 + 0191 — tenants, tenant_settings y anclas", () => 
     //   - `web.<clave>`                  → web-public/brand.ts (fase 195)
     //   - `accionables.%`               → accionables/settings.ts (fase 222)
     //   - `comienzo.%`                  → comienzo/settings.ts (fase 222.1)
+    //   - `primer_mes.%`                → camino/settings.ts (fase 228)
     // Al sumar un namespace nuevo, agregarlo acá con su referencia.
     const KNOWN_KEY_PATTERNS = [
       "module.%.enabled",
@@ -294,6 +295,7 @@ describe("Migraciones 0190 + 0191 — tenants, tenant_settings y anclas", () => 
       "web.%",
       "accionables.%",
       "comienzo.%",
+      "primer_mes.%",
     ];
     const notKnown = sql.join(
       KNOWN_KEY_PATTERNS.map((p) => sql`setting_key NOT LIKE ${p}`),
