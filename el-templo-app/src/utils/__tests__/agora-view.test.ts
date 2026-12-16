@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  agoraSectionOrder,
+  encuentrosPlacement,
   pastCountView,
   pastDateLine,
   railKicker,
@@ -109,5 +111,66 @@ describe('shouldMarkAgoraSeen (221 D-24, T-221-72)', () => {
 
   it('falso si ya se marcó en esta entrada', () => {
     expect(shouldMarkAgoraSeen({ upcomingStatus: 'ok', gate: 'clear', marked: true })).toBe(false)
+  })
+})
+
+describe('encuentrosPlacement (Franco 2026-12-16: sin encuentros a futuro, ENCUENTROS va al final)', () => {
+  const item = { encuentro: { id: 1 }, isNew: false }
+
+  it.each([
+    // [descripción, estado de la carga, lista, lugar]
+    ['hay uno a futuro', 'ok', [item], 'top'],
+    ['hay varios a futuro', 'ok', [item, item, item], 'top'],
+    ['no hay ninguno y la respuesta lo confirmó', 'ok', [], 'bottom'],
+    ['cargando sin dato previo', 'loading', [], 'top'],
+    ['sin pedir todavía', 'idle', [], 'top'],
+    // El store conserva 'ok' y la lista durante un refresco: con dato previo decide desde el primer dibujo.
+    ['refresco con dato previo: vacío', 'ok', [], 'bottom'],
+    ['refresco con dato previo: con encuentros', 'ok', [item], 'top'],
+    ['error de carga sin dato previo', 'error', [], 'top'],
+    ['error con tarjetas conservadas', 'error', [item], 'top'],
+    ['cargando con tarjetas conservadas', 'loading', [item], 'top'],
+  ] as const)('%s → %s', (_name, status, upcoming, expected) => {
+    expect(encuentrosPlacement(status, upcoming)).toBe(expected)
+  })
+
+  it.each([
+    ['lista indefinida', 'ok', undefined],
+    ['lista nula', 'ok', null],
+    ['un objeto en vez de lista', 'ok', { length: 0 }],
+    ['un texto', 'ok', ''],
+    ['un número', 'ok', 0],
+    ['estado indefinido', undefined, []],
+    ['estado desconocido', 'vacio', []],
+    ['estado con otra forma', { value: 'ok' }, []],
+  ] as const)('forma rara (%s) → su lugar de siempre', (_name, status, upcoming) => {
+    expect(encuentrosPlacement(status, upcoming)).toBe('top')
+  })
+
+  it('coincide con upcomingRailState: baja solo cuando la fila de próximos está en `empty`', () => {
+    for (const status of ['idle', 'loading', 'ok', 'error'] as const) {
+      for (const n of [0, 1, 4]) {
+        const placement = encuentrosPlacement(status, new Array(n).fill(null))
+        expect(placement === 'bottom', `${status} con ${n}`).toBe(
+          upcomingRailState(status, n) === 'empty',
+        )
+      }
+    }
+  })
+})
+
+describe('agoraSectionOrder', () => {
+  it('top: el orden de siempre', () => {
+    expect(agoraSectionOrder('top')).toEqual(['resumen', 'encuentros', 'olimpo'])
+  })
+
+  it('bottom: ENCUENTROS debajo de todas las demás', () => {
+    expect(agoraSectionOrder('bottom')).toEqual(['resumen', 'olimpo', 'encuentros'])
+  })
+
+  it('cada sección sale una sola vez en los dos casos', () => {
+    for (const placement of ['top', 'bottom'] as const) {
+      expect([...agoraSectionOrder(placement)].sort()).toEqual(['encuentros', 'olimpo', 'resumen'])
+    }
   })
 })

@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AGORA_COPY, AGORA_COVER_COPY } from 'src/constants/agora-copy'
 import { AGORA_TAB_LABEL } from 'src/constants/oraculo-copy'
-import {
-  code,
-  expectNoMeasuring,
-  fnBody,
-  openingTag,
-  read,
-  split,
-  styleBlock,
-} from './sfc-source'
+import { code, expectNoMeasuring, fnBody, openingTag, read, split, styleBlock } from './sfc-source'
 
 // Sketch 048 (variante D): la portada de Ágora y sus dos pantallas de detalle. No hay @vue/test-utils (y no se
 // instala): se leen los .vue como texto (mismo método que `agora-encuentros-source`). Lo que dibuja cada estado se
@@ -188,7 +180,9 @@ describe('AgoraPage: la portada', () => {
     expect(tag).toContain(':is-new="next.isNew"')
     expect(tag).toContain(':busy="busyId === next.encuentro.id"')
     expect(tag).toContain(':now="todayBookingStore.now"')
-    expect(PAGE.script).toContain("import EncuentroCard from 'src/modules/progression/components/EncuentroCard.vue'")
+    expect(PAGE.script).toContain(
+      "import EncuentroCard from 'src/modules/progression/components/EncuentroCard.vue'",
+    )
   })
 
   it('siempre el más cercano en fecha: el primero que manda el servidor, aunque otro sea "Nuevo"', () => {
@@ -209,6 +203,44 @@ describe('AgoraPage: la portada', () => {
     expect(PAGE.template).toContain(':text="AGORA_COPY.noUpcomingBody"')
   })
 
+  it('ENCUENTROS baja al final solo sin encuentros a futuro: el orden sale de la función pura y cada sección se dibuja una vez', () => {
+    expect(PAGE.script).toContain(
+      "import { agoraSectionOrder, encuentrosPlacement, upcomingRailState } from 'src/utils/agora-view'",
+    )
+    expect(PAGE.script).toMatch(
+      /const sectionOrder = computed\(\(\) =>\s*agoraSectionOrder\(encuentrosPlacement\(store\.upcomingStatus, store\.upcoming\)\),\s*\)/,
+    )
+    expect(PAGE.template).toContain('<template v-for="key in sectionOrder" :key="key">')
+    // Una sola copia de cada sección (nada de duplicar la de ENCUENTROS) y en el orden de siempre en el fuente.
+    for (const key of ['resumen', 'encuentros', 'olimpo']) {
+      expect(
+        PAGE.template.match(new RegExp(`aria-labelledby="agora-sec-${key}"`, 'g')) ?? [],
+      ).toHaveLength(1)
+    }
+    expect(PAGE.template).toContain('<template v-if="key === \'resumen\'">')
+    expect(PAGE.template).toContain('<template v-else-if="key === \'encuentros\'">')
+    expect(PAGE.template).toContain('<template v-else-if="key === \'olimpo\'">')
+    // La sección no se oculta nunca: la sección de ENCUENTROS no tiene `v-if` propio.
+    expect(openingTag(PAGE.template, 'aria-labelledby="agora-sec-encuentros"')).not.toContain(
+      'v-if',
+    )
+    // Sin CSS que reordene (el orden visual es el del DOM: el de lectura y el del teclado) ni nada que mida.
+    expect(styleBlock(PAGE.style, '.agora-page__sec')).not.toContain('order')
+    expectNoMeasuring(PAGE)
+    expect(PAGE.script).not.toContain('console.')
+    expect(PAGE.script).not.toContain(': any')
+  })
+
+  it('el orden no se guarda en ningún lado: ni localStorage ni Preferences ni un watch que escriba estado', () => {
+    for (const forbidden of ['localStorage', 'Preferences', 'sessionStorage']) {
+      expect(PAGE.script, forbidden).not.toContain(forbidden)
+    }
+    const at = PAGE.script.indexOf('const sectionOrder =')
+    expect(at).toBeGreaterThanOrEqual(0)
+    expect(PAGE.script.slice(at, PAGE.script.indexOf('\n)\n', at))).not.toContain('.value =')
+    expect(PAGE.script).not.toMatch(/watch\([^)]*(upcoming|sectionOrder)/)
+  })
+
   it('el enlace del rótulo ENCUENTROS sale de coverEncuentrosLink, lleva a la lista y se nombra con el texto largo', () => {
     expect(PAGE.script).toContain('coverEncuentrosLink(store.upcoming.length, store.past.length)')
     expect(fnBody(PAGE.script, 'function goEncuentros(')).toContain(
@@ -227,7 +259,9 @@ describe('AgoraPage: la portada', () => {
 
   it('la tarjeta del Olimpo abre el detalle; los carteles, el Perfil o los planes', () => {
     const fn = fnBody(PAGE.script, 'function onOpenCover(')
-    expect(fn).toContain("if (action === 'olimpo') void router.push({ name: AGORA_OLIMPO_ROUTE_NAME })")
+    expect(fn).toContain(
+      "if (action === 'olimpo') void router.push({ name: AGORA_OLIMPO_ROUTE_NAME })",
+    )
     expect(fn).toContain('router.push(olimpoGateRoute(action))')
   })
 
@@ -267,7 +301,7 @@ describe('AgoraPage: la portada', () => {
     const body = PAGE.script.slice(start, PAGE.script.indexOf('\n)\n', start))
     expect(body).toContain('parseAgoraDeepLink(query)')
     expect(body).toContain(
-      "router.replace({ name: AGORA_OLIMPO_ROUTE_NAME, query: { ...route.query } })",
+      'router.replace({ name: AGORA_OLIMPO_ROUTE_NAME, query: { ...route.query } })',
     )
   })
 
@@ -318,7 +352,9 @@ describe('AgoraPage: la portada', () => {
     }
     // MainLayout: la barra no se eleva en la portada (solo `/agora`, no el Olimpo ni la lista).
     expect(LAYOUT.template).toContain(':elevated="!isMiTemplo && !isAgoraCover"')
-    expect(LAYOUT.script).toContain('const isAgoraCover = computed(() => route.path === AGORA_PATH)')
+    expect(LAYOUT.script).toContain(
+      'const isAgoraCover = computed(() => route.path === AGORA_PATH)',
+    )
   })
 
   it('los títulos de sección usan mt-block-title en tinta, con el filete que se apaga a la derecha', () => {
@@ -336,7 +372,9 @@ describe('AgoraPage: la portada', () => {
   it('los esqueletos reservan su alto con nombre propio (sin números sueltos)', () => {
     expect(PAGE.script).toContain('const COVER_SKELETON_PX = 348')
     expect(PAGE.script).toContain('const ENCUENTRO_COVER_SKELETON_PX =')
-    expect(openingTag(PAGE.template, ':height="ENCUENTRO_COVER_SKELETON_PX"')).toContain('<CardSkeleton')
+    expect(openingTag(PAGE.template, ':height="ENCUENTRO_COVER_SKELETON_PX"')).toContain(
+      '<CardSkeleton',
+    )
     expect(PAGE.template).not.toContain(':height="ENCUENTRO_CARD_SKELETON_PX"')
   })
 
@@ -462,7 +500,9 @@ describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
       OLIMPO_PAGE.script.indexOf('\n)\n', watchStart),
     )
     expect(body).toContain('parseAgoraDeepLink(query)')
-    expect(body).toContain("initial.value = { table: link.table, period: 'esta', scope: link.scope }")
+    expect(body).toContain(
+      "initial.value = { table: link.table, period: 'esta', scope: link.scope }",
+    )
     expect(body).toContain("closedFirst.value = link.period === 'pasada'")
     expect(body).toContain(
       "store.loadOlimpo({ table: link.table, period: 'esta', scope: link.scope })",
@@ -472,7 +512,9 @@ describe('AgoraOlimpoPage: el detalle del Olimpo', () => {
     expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('applyDeepLinkLanding()')
     const landing = fnBody(OLIMPO_PAGE.script, 'async function applyDeepLinkLanding')
     expect(landing.indexOf('await olimpoSettled()')).toBeGreaterThanOrEqual(0)
-    expect(landing.indexOf('await nextTick()')).toBeGreaterThan(landing.indexOf('await olimpoSettled()'))
+    expect(landing.indexOf('await nextTick()')).toBeGreaterThan(
+      landing.indexOf('await olimpoSettled()'),
+    )
     expect(landing).toContain('focusTitle()')
   })
 
@@ -539,7 +581,9 @@ describe('AgoraEncuentrosPage: la lista de encuentros', () => {
 describe('useAgoraEncuentroActions: anotarse desde la portada o la lista', () => {
   it('una sola instancia de las acciones y busyId incluye el refresco de la tarjeta', () => {
     expect(ACTIONS.match(/useEncuentroActions\(\)/g) ?? []).toHaveLength(1)
-    expect(ACTIONS).toContain('const busyId = computed(() => actions.busyId.value ?? refreshingId.value)')
+    expect(ACTIONS).toContain(
+      'const busyId = computed(() => actions.busyId.value ?? refreshingId.value)',
+    )
   })
 
   it('después de anotarse refresca ESA tarjeta y no recarga la fila entera', () => {
