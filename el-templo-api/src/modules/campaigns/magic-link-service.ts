@@ -40,6 +40,9 @@ import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { appBranchName } from "../shared/app-branch-name";
 import { DEFAULT_TENANT_TIMEZONE } from "../shared/date-utils";
 import { RefreshTokenService } from "../auth/refresh-token-service";
+import { withCaminoTimeout } from "../camino/capability";
+import { resolveCaminoAuthInfo } from "../camino/service";
+import type { CaminoAuthInfo } from "../camino/types";
 import { validateMagicLinkToken } from "./token-service";
 import { destinationForSegment } from "./segment-destinations";
 import type { CampaignSegment } from "./types";
@@ -62,6 +65,8 @@ export interface MagicLinkSessionUser {
   gender: string | null;
   dateOfBirth: string | null;
   onboardingCompleted: boolean;
+  /** Fase 228 (T-03): solo si el canje trajo `camino: "2"`. */
+  camino?: CaminoAuthInfo;
 }
 
 export interface MagicLinkExchangeResult {
@@ -89,7 +94,10 @@ export class MagicLinkService {
    * Devuelve `null` para TODO camino de fallo — nunca distingue el motivo
    * (T-180-25, anti-enumeración). Nunca lanza.
    */
-  async exchange(token: string): Promise<MagicLinkExchangeResult | null> {
+  async exchange(
+    token: string,
+    opts: { camino?: boolean } = {},
+  ): Promise<MagicLinkExchangeResult | null> {
     const payload = validateMagicLinkToken(token);
     if (!payload) {
       // Camino normal de un link viejo/vencido/de tracking (D-05) — warn, no
@@ -223,6 +231,23 @@ export class MagicLinkService {
     const onboardingCompleted =
       profileRows.length > 0 && profileRows[0].completedAt !== null;
 
+    // Fase 228 (T-03, T-04): solo si la app se anunció con `camino: "2"`. Sin
+    // la capacidad no se hace ninguna consulta nueva (REQ-05). El alumno sale
+    // de la fila del envío validado, nunca del cuerpo. Si la lectura falla o
+    // tarda, la respuesta sale igual sin el campo.
+    const caminoInfo = opts.camino
+      ? await withCaminoTimeout(
+          resolveCaminoAuthInfo(
+            this.db,
+            ctx,
+            { id: user.id, role: user.role },
+            { stamp: true },
+            this.log,
+          ),
+          this.log,
+        )
+      : null;
+
     // Segmento persistido de la campaña (D-13) → destino simbólico.
     const [campaign] = await this.db
       .select({ segment: schema.campaigns.segment })
@@ -274,6 +299,7 @@ export class MagicLinkService {
         gender: user.gender,
         dateOfBirth: user.dateOfBirth,
         onboardingCompleted,
+        ...(caminoInfo ? { camino: caminoInfo } : {}),
       },
       destination,
     };

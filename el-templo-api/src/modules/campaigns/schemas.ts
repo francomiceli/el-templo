@@ -121,6 +121,8 @@ export const exchangeSchema = {
     required: ["token"],
     properties: {
       token: { type: "string", minLength: 1, maxLength: 2048 },
+      // Fase 228 (T-03): capacidad de la app nueva. Opcional.
+      camino: { type: "string", enum: ["2"] },
     },
     additionalProperties: false,
   },

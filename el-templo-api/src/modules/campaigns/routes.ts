@@ -207,11 +207,13 @@ export const campaignRoutes: FastifyPluginAsync = async (fastify) => {
   // POST (nunca en la URL de esta ruta), pero la respuesta lo deja sentado
   // para que ningun link saliente que la app renderice después del canje
   // pueda filtrar nada por el header Referer.
-  fastify.post<{ Body: { token: string } }>(
+  fastify.post<{ Body: { token: string; camino?: "2" } }>(
     "/exchange",
     { schema: exchangeSchema, config: { rateLimit: RATE_LIMITS.exchange } },
     async (request, reply) => {
-      const result = await magicLink.exchange(request.body.token);
+      const result = await magicLink.exchange(request.body.token, {
+        camino: request.body.camino === "2",
+      });
       reply.header("Referrer-Policy", "no-referrer");
       if (!result) {
         return reply.status(401).send({ error: "Enlace inválido o vencido" });

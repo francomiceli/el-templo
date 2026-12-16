@@ -43,6 +43,9 @@ export const loginSchema = {
     properties: {
       email: { type: "string", format: "email" },
       password: { type: "string" },
+      // Fase 228 (T-03): capacidad de la app nueva. Opcional; sin
+      // `additionalProperties` ni cambios en `required` (la app vieja no la manda).
+      camino: { type: "string", enum: ["2"] },
     },
   },
 };

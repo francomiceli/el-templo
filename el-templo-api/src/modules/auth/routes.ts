@@ -39,6 +39,8 @@ import {
   resolveCommunityVisibility,
 } from "../scheduling/community-visibility";
 import { SegmentationService } from "../segmentation/service";
+import { readCaminoCapability, withCaminoTimeout } from "../camino/capability";
+import { resolveCaminoAuthInfo } from "../camino/service";
 import { SubscriptionService } from "../subscriptions/service";
 import {
   TransactionService,
@@ -100,6 +102,8 @@ interface RegisterBody {
 interface LoginBody {
   email: string;
   password: string;
+  /** Fase 228 (T-03): la app nueva se anuncia con `camino: "2"`. La vieja no lo manda. */
+  camino?: "2";
 }
 
 /** Motivo de un 401 de /login. El cliente ve siempre el mismo mensaje genérico. */
@@ -818,6 +822,23 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       const onboardingCompleted =
         profileRows.length > 0 && profileRows[0].completedAt !== null;
 
+      // Fase 228 (T-03, T-04): solo si la app se anuncia con `camino: "2"`.
+      // Sin la capacidad no se hace ninguna consulta nueva (REQ-05). El
+      // alumno sale de la credencial validada arriba, nunca del cuerpo. Si la
+      // lectura falla o tarda, la respuesta sale igual sin el campo.
+      const caminoInfo = readCaminoCapability(request.body).camino
+        ? await withCaminoTimeout(
+            resolveCaminoAuthInfo(
+              fastify.db,
+              ctx,
+              { id: user.id, role: user.role },
+              { stamp: true },
+              request.log,
+            ),
+            request.log,
+          )
+        : null;
+
       // Sign JWT (legacy 7d token kept for backwards-compat — Req 7)
       const payload = {
         userId: user.id,
@@ -859,6 +880,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
           gender: user.gender,
           dateOfBirth: user.dateOfBirth,
           onboardingCompleted,
+          ...(caminoInfo ? { camino: caminoInfo } : {}),
         },
       };
     },
@@ -1006,6 +1028,9 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         fastify.db,
         request.log,
       );
+      // Fase 228 (T-03, T-16): capacidad `camino=2` y datos de la app, leídos
+      // de la query sin schema (un valor raro se ignora, nunca da 400).
+      const cap = readCaminoCapability(request.query);
 
       // T-173-15: `users` es tabla strict (D-01). El ctx sale de la propia
       // fila del socio autenticado (attachCountryScope + assertTenant), mismo
@@ -1086,7 +1111,10 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         // Fire-and-forget: record login + recalculate segment (graceful degradation)
         try {
           await Promise.all([
-            segmentationService.recordLogin(userId),
+            segmentationService.recordLogin(userId, {
+              appVersion: cap.appVersion,
+              platform: cap.platform,
+            }),
             segmentationService.calculateAndUpdate(userId),
           ]);
         } catch (err: unknown) {
@@ -1239,6 +1267,22 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         request.log.warn({ err, userId }, "No se pudo leer la foto de perfil");
       }
 
+      // Fase 228 (T-03, T-04): solo con `camino=2`. El alumno sale del token.
+      // Para un rol que no es socio devuelve `viejo` y no estampa. Si la
+      // lectura falla o tarda, la respuesta sale igual sin el campo.
+      const caminoInfo = cap.camino
+        ? await withCaminoTimeout(
+            resolveCaminoAuthInfo(
+              fastify.db,
+              ctx,
+              { id: user.id, role: user.role },
+              { stamp: true },
+              request.log,
+            ),
+            request.log,
+          )
+        : null;
+
       return {
         id: user.id,
         email: user.email,
@@ -1264,6 +1308,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         dateOfBirth: user.dateOfBirth,
         segment,
         onboardingCompleted,
+        ...(caminoInfo ? { camino: caminoInfo } : {}),
         // SPEC "Empezá acá" B: null hasta la primera apertura de las
         // historias. El front usa `introStoriesSeenAt` para decidir si las
         // abre solas (MainLayout.vue) — ver POST /me/intro-stories abajo.
