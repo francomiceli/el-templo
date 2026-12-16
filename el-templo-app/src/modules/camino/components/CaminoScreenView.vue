@@ -560,6 +560,8 @@ function onTap(): void {
     700 20px/1.3 'Montserrat',
     sans-serif;
   color: var(--cream);
+  // Quasar le pone letter-spacing a los h2: el sketch (sin Quasar) no lo tiene.
+  letter-spacing: normal;
   margin: 0 0 16px;
   text-align: center;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
@@ -956,7 +958,8 @@ function onTap(): void {
   margin-bottom: 4px;
 }
 
-.final .frame-line {
+.final .coin + .frame-line {
+  // Más específico que `.close-wrap .coin + .frame-line` (30px): en el sketch 069 el último cierre usa 24px.
   margin-top: 24px;
 }
 

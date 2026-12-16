@@ -160,3 +160,23 @@ describe('la apertura de 063', () => {
     expect(APERTURA).toContain('@click.stop="emit(\'skip\')"')
   })
 })
+
+// Fase 228, plan 14. Ajustes que salieron de comparar las capturas de la app con las aprobadas (Quasar
+// no está en los sketches y pisa cosas que el sketch no pisa).
+describe('ajustes contra las capturas aprobadas (228-14)', () => {
+  const RICH = read(join(camino, 'components'), 'CaminoRich.vue')
+
+  it('el título de las láminas no hereda el letter-spacing que Quasar le pone a los h2', () => {
+    const block = /\.q-title \{[^}]*\}/.exec(VIEW)?.[0] ?? ''
+    expect(block).toContain('letter-spacing: normal')
+  })
+
+  it('el último cierre separa la moneda de la línea de arriba con 24px, no con los 30px del cierre común', () => {
+    expect(VIEW).toMatch(/\.final \.coin \+ \.frame-line \{[^}]*margin-top: 24px/)
+  })
+
+  it('el ícono dentro de un paso conserva su separación del sketch (6px con los espacios del texto)', () => {
+    expect(RICH).toMatch(/\.mi \{[^}]*margin: 0 1\.5px/)
+    expect(RICH).toMatch(/\.mi \{[^}]*vertical-align: middle/)
+  })
+})

@@ -31,6 +31,9 @@ b {
   font-feature-settings: 'liga';
   font-size: 19px;
   color: var(--cream-2, #e3c9a8);
-  margin: 0 -4px;
+  // En el sketch el ícono es un ítem del flex del paso: 10px de separación menos 4px de margen negativo a cada lado.
+  // Acá el texto va en línea: los espacios del texto (unos 4,5px) más este margen dan esos mismos 6px.
+  margin: 0 1.5px;
+  vertical-align: middle;
 }
 </style>
