@@ -90,6 +90,21 @@ describe('AgoraPeriodCard: el relieve, el botón y el estado compartido', () => 
     expect(CARD.style).toContain('mask-image: linear-gradient(')
   })
 
+  it('un velo del color de la tarjeta entre el relieve y los textos, para que se lean (2026-12-16)', () => {
+    const relief = CARD.template.indexOf('class="apc__relief"')
+    const veil = CARD.template.indexOf('class="apc__veil"')
+    const label = CARD.template.indexOf('class="apc__label"')
+    expect(relief).toBeGreaterThan(-1)
+    expect(veil).toBeGreaterThan(relief)
+    expect(label).toBeGreaterThan(veil)
+    expect(openingTag(CARD.template, 'class="apc__veil"')).toContain('aria-hidden="true"')
+    const block = styleBlock(CARD.style, '.apc__veil')
+    expect(block).toContain('position: absolute')
+    expect(block).toContain('bottom: 56px')
+    expect(block).toContain('rgba($pd-light-surface, 0.92) 0%')
+    expect(block).toContain('pointer-events: none')
+  })
+
   it('el rótulo va a 16 px del borde, 12/800 en terracota', () => {
     const label = styleBlock(CARD.style, '.apc__label')
     expect(label).toContain('left: 16px')

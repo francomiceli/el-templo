@@ -6,6 +6,7 @@
     <div class="apc__body">
       <div class="apc__strip">
         <div class="apc__relief" :style="reliefStyle" aria-hidden="true"></div>
+        <div class="apc__veil" aria-hidden="true"></div>
         <span class="apc__label">{{ view.label }}</span>
         <div
           v-if="tabs.length === 2"
@@ -158,6 +159,32 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
   filter: grayscale(0.6) sepia(0.28) brightness(1.06) contrast(0.96);
   -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  pointer-events: none;
+}
+
+// 2026-12-16 (Franco): los textos no se leían encima del relieve. Un velo del color de la tarjeta, entre el relieve
+// y los textos: fuerte a la izquierda (donde van el rótulo, el número y las fechas) y cada vez más fuerte hacia abajo
+// (donde va la línea de ejercicios, que cruza todo el ancho). El relieve queda a la vista arriba a la derecha.
+.apc__veil {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 56px;
+  left: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba($pd-light-surface, 0) 46px,
+      rgba($pd-light-surface, 0.6) 96px,
+      rgba($pd-light-surface, 0.86) 100%
+    ),
+    linear-gradient(
+      100deg,
+      rgba($pd-light-surface, 0.92) 0%,
+      rgba($pd-light-surface, 0.84) 42%,
+      rgba($pd-light-surface, 0.25) 74%,
+      rgba($pd-light-surface, 0) 100%
+    );
   pointer-events: none;
 }
 
