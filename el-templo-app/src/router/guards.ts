@@ -23,6 +23,8 @@
  * inputs planos (`test/router-guard.test.ts`).
  */
 
+import type { CaminoEntryMode } from 'src/modules/camino/entry'
+
 export const publicRoutes = ['login', 'register', 'forgot-password']
 
 /**
@@ -63,6 +65,16 @@ export interface GuardInput {
   /** D-21: true cuando el usuario acaba de canjear un magic-link como freemium. */
   isFreemium: boolean
   hasActiveBarAttempt: boolean
+  /**
+   * Fase 228 (plan 16): cómo entra el alumno según el servidor (ver `modules/camino/entry.ts`).
+   * OPCIONAL: sin este campo y sin `caminoSplash` el resultado es idéntico al de hoy (P, R y D).
+   * `'nuevo'` y `'desconocido'` NUNCA van al cuestionario (REQ-01, REQ-06, REQ-08, F1): el cuestionario
+   * viejo no tiene salida, así que ante la duda el alumno entra a Mi Templo. Solo `'viejo'` (o `undefined`)
+   * conserva la regla de hoy.
+   */
+  caminoMode?: CaminoEntryMode
+  /** Fase 228: el adaptador ya decidió que ESTA entrada a Mi Templo pasa por el splash (F2, F10). */
+  caminoSplash?: boolean
 }
 
 export function resolveGuardRedirect(input: GuardInput): { name: string } | true {
@@ -75,6 +87,8 @@ export function resolveGuardRedirect(input: GuardInput): { name: string } | true
     onboardingCompleted,
     isFreemium,
     hasActiveBarAttempt,
+    caminoMode,
+    caminoSplash,
   } = input
 
   // D-03/D-04: la ruta del canje no es ni pública-solo-sin-sesión ni
@@ -96,6 +110,18 @@ export function resolveGuardRedirect(input: GuardInput): { name: string } | true
     return { name: 'home' }
   }
 
+  // Fase 228 (REQ-08): el cuestionario no tiene salida, así que nadie del camino nuevo ni con el estado
+  // desconocido puede caer ahí, ni siquiera si una pantalla navega a `onboarding` a mano (LoginPage, con
+  // `needsOnboarding`). Va ANTES de la regla del cuestionario y después de la de auth. Con `'viejo'` o sin
+  // el campo no hace nada: la ruta `onboarding` sigue exenta como hoy.
+  if (
+    isAuthenticated &&
+    toName === 'onboarding' &&
+    (caminoMode === 'nuevo' || caminoMode === 'desconocido')
+  ) {
+    return { name: 'home' }
+  }
+
   // Onboarding guard — mandatorio para members que no lo completaron
   // (D-15, D-17), EXCEPTO cuando `isFreemium` (D-21, T-180-52): el objetivo
   // de la fase es eliminar pasos entre el click del magic-link y la reserva,
@@ -106,7 +132,9 @@ export function resolveGuardRedirect(input: GuardInput): { name: string } | true
     !(toName && onboardingExemptRoutes.includes(toName)) &&
     role === 'member' &&
     !onboardingCompleted &&
-    !isFreemium
+    !isFreemium &&
+    // Fase 228 (REQ-01, REQ-06, F1): un dato que falta del camino nuevo nunca manda al cuestionario.
+    (caminoMode === undefined || caminoMode === 'viejo')
   ) {
     return { name: 'onboarding' }
   }
@@ -122,6 +150,13 @@ export function resolveGuardRedirect(input: GuardInput): { name: string } | true
   const isHomeBound = toName === 'home' || toPath === '/' || toPath === '/mi-templo'
   if (isAuthenticated && isInitialNav && isHomeBound && hasActiveBarAttempt) {
     return { name: 'desafio-barra-timer' }
+  }
+
+  // Fase 228 (F2, F10): el adaptador ya verificó que es una ENTRADA, con perfil fresco, que el servidor
+  // ofreció el splash y que la ruta existe. Acá solo se confirma que el destino es Mi Templo: un deep link
+  // o una notificación nunca se desvían.
+  if (isAuthenticated && caminoSplash === true && isHomeBound && toName !== 'camino-splash') {
+    return { name: 'camino-splash' }
   }
 
   return true
