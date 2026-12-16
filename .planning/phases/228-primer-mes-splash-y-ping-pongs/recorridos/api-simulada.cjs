@@ -62,6 +62,7 @@ function responder(e, { method, path, body }) {
   }
   if (m === 'POST' && p === '/auth/refresh') {
     if (e.refresh === 'sin-respuesta') return { sinRespuesta: true }
+    if (e.refresh !== '401') e.refrescado = true
     return e.refresh === '401'
       ? { status: 401, json: { error: 'Refresh invalido' } }
       : { status: 200, json: { token: 'token-nuevo', accessToken: 'token-nuevo', refreshToken: 'refresh-nuevo' } }
@@ -69,7 +70,7 @@ function responder(e, { method, path, body }) {
   if (m === 'GET' && p === '/auth/me') {
     if (e.me === 'sin-respuesta') return { sinRespuesta: true }
     if (e.me === 'lento') return { status: 200, json: usuario(e), demoraMs: e.lentoMs }
-    if (e.me === '401' && e.refresh !== 'consumido') {
+    if (e.me === '401' || (e.me === '401-una-vez' && !e.refrescado)) {
       return { status: 401, json: { error: 'Token invalido o ausente' } }
     }
     if (['403', '500', '429'].includes(e.me)) return { status: Number(e.me), json: { error: 'error simulado' } }
@@ -109,6 +110,7 @@ async function instalarEnPagina(page, e) {
 
 /** Adaptador motor B: servidor HTTP propio en 127.0.0.1 con CORS. */
 function crearServidorApi({ puerto = 9229, obtenerEscenario }) {
+  const retenidas = []
   const srv = http.createServer((req, res) => {
     const origen = req.headers.origin || '*'
     res.setHeader('Access-Control-Allow-Origin', origen)
@@ -118,6 +120,13 @@ function crearServidorApi({ puerto = 9229, obtenerEscenario }) {
     if (req.method === 'OPTIONS') {
       res.statusCode = 204
       return res.end()
+    }
+    // Motor B: la imagen `__lento` frena el fin de carga de la página auxiliar hasta que llama a `__listo`.
+    if (req.url.startsWith('/api/__lento')) return void retenidas.push(res)
+    if (req.url.startsWith('/api/__listo')) {
+      while (retenidas.length) retenidas.pop().end('')
+      res.statusCode = 200
+      return res.end('ok')
     }
     let datos = ''
     req.on('data', (c) => (datos += c))
