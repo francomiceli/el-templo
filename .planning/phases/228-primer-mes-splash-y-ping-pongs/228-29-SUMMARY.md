@@ -111,7 +111,7 @@ La falla de `02a` fue del guion: corrió al mismo tiempo que la cola de tests de
 
 - Capturas no re-corridas (motivo arriba).
 - Criterios del ROADMAP: 2 cumplidos (el 2 y el 4), 7 «con salvedad» (1, 3, 5, 6, 7, 8, 9) y ninguno «no cumplido». Las salvedades están en el UAT sección 8.
-- En el UAT se avisó de dos cosas que los planes no decían: que staging y producción comparten base (las dos migraciones y las claves valen para los dos) y que el pipeline publica la versión web junto con la API, así que la web ve lo nuevo de inmediato.
+- En el UAT se avisó de dos cosas que los planes no decían: que staging y producción comparten servidor pero tienen cada uno su base (corregido por el orquestador: las migraciones y las claves van por separado en cada una, staging con el push a staging y producción con el push a master) y que el pipeline publica la versión web junto con la API, así que la web ve lo nuevo de inmediato.
 - La consulta diaria no muestra teléfono (el plan lo mencionaba): el `.sql` lista id, versión, plataforma, alta y último error, sin datos personales a propósito. El UAT lo dice como es.
 
 ## Desvíos
