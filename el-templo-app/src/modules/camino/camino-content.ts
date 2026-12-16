@@ -1260,7 +1260,49 @@ export const METODO_COPY = {
   txt: 'Los siete capítulos de Tu camino, para leer cuando quieras.',
   /** Prefijo del aria-label de cada fila de la portada: «Abrir el capítulo II: Cómo es una clase». */
   chapterAria: 'Abrir el capítulo',
+  // 228-28 [BORRADOR]: las dos listas de El método (rutas y formatos), sus entradas en la portada y los links del
+  // cierre de cada capítulo.
+  rutasEntry: 'Las rutas',
+  rutasEntryTxt: 'Qué trabaja cada una.',
+  formatosEntry: 'Los formatos',
+  formatosEntryTxt: 'Cómo se juega cada bloque de la clase.',
+  rutasKicker: 'El método',
+  rutasTitle: 'Las rutas',
+  rutasLead: 'Cada ejercicio de tu clase pertenece a una ruta. Esto es lo que trabaja cada una.',
+  formatosKicker: 'El método',
+  formatosTitle: 'Los formatos',
+  formatosLead: 'Los formatos que usamos en clase y cómo se juega cada uno.',
+  listaError: 'No pudimos cargar la lista.',
+  listaReintentar: 'Reintentar',
+  listaVacia: 'Todavía no hay nada para mostrar acá.',
+  linksTitle: 'Para ir a verlo',
 } as const
+
+/**
+ * Links del cierre de cada capítulo de El método (228-28): solo las pantallas de la app que ese capítulo enseña a
+ * encontrar (Reservas, Entrenar, Tus músculos y el QR). Van por NOMBRE de ruta interna, nunca por URL. // [BORRADOR]
+ *  - I enseña Reservas y el QR de la entrada; II y V, el bloque en Entrenar; VI, Entrenar y Tus músculos.
+ *  - III, IV y VII no enseñan ninguna de esas cuatro pantallas (Mi Templo y Ágora no son links del cierre).
+ */
+export const METODO_LINKS: readonly { step: CaminoStepNumber; label: string; routeName: string }[] =
+  [
+    { step: 1, label: 'Ir a Reservas', routeName: 'reservas' },
+    { step: 1, label: 'Abrir el QR', routeName: 'check-in' },
+    { step: 2, label: 'Ir a Entrenar', routeName: 'training' },
+    { step: 5, label: 'Ir a Entrenar', routeName: 'training' },
+    { step: 6, label: 'Ir a Entrenar', routeName: 'training' },
+    { step: 6, label: 'Abrir Tus músculos', routeName: 'tu-cuerpo' },
+  ]
+
+/** Ruta que solo existe con el interruptor de anatomía (`ANATOMIA_ALUMNOS_ENABLED`). */
+export const METODO_LINK_ANATOMIA_ROUTE = 'tu-cuerpo'
+
+/** Los links del cierre de un capítulo; sin anatomía no sale el de Tus músculos (la ruta no existe). */
+export function metodoLinksFor(step: number, anatomia: boolean): typeof METODO_LINKS {
+  return METODO_LINKS.filter(
+    (link) => link.step === step && (anatomia || link.routeName !== METODO_LINK_ANATOMIA_ROUTE),
+  )
+}
 
 /**
  * Textos de la tarjeta de Tu camino en Mi Templo (228-19). No hay sketch de la tarjeta: salen del molde de «El

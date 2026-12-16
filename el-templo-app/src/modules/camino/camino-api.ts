@@ -9,8 +9,18 @@
  * y la cola de eventos son los que las envuelven y nunca lanzan.
  */
 import { api } from 'src/boot/axios'
+import { createLogger } from 'src/utils/logger'
 import { NETWORK_WAIT_MS, withTimeout } from 'src/utils/with-timeout'
-import type { CaminoCompleteBody, CaminoEventInput, CaminoState } from 'src/types/camino'
+import type {
+  CaminoCatalog,
+  CaminoCatalogFormat,
+  CaminoCatalogRoute,
+  CaminoCompleteBody,
+  CaminoEventInput,
+  CaminoState,
+} from 'src/types/camino'
+
+const log = createLogger('Camino.api')
 
 /** Estado y escrituras: 8 s. */
 export const CAMINO_REQUEST_TIMEOUT_MS = NETWORK_WAIT_MS
@@ -77,4 +87,55 @@ export async function postCaminoSplashShown(): Promise<CaminoState> {
 /** Lote de 1 a 20 eventos; la API responde 204. */
 export async function postCaminoEvents(events: CaminoEventInput[]): Promise<void> {
   await withTimeout(api.post(`${BASE}/events`, { events }), CAMINO_EVENTS_TIMEOUT_MS)
+}
+
+/** Texto o `null`: cualquier otra cosa (número, objeto, undefined) cuenta como «sin dato». */
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null
+}
+
+/**
+ * Normaliza lo que devuelve el catálogo de El método (228-28). Una respuesta que no sea un objeto con las dos
+ * listas (una API vieja, un proxy que devuelve HTML, un `null`) da `null`. Una fila con forma rara (sin código,
+ * sin id o sin nombre) se descarta sin tirar abajo el resto; un `description` o `displayName` que no sea texto
+ * queda en `null`.
+ */
+export function parseCaminoCatalog(value: unknown): CaminoCatalog | null {
+  if (!isRecord(value) || !Array.isArray(value.routes) || !Array.isArray(value.formats)) return null
+  const routes: CaminoCatalogRoute[] = []
+  for (const row of value.routes as unknown[]) {
+    if (!isRecord(row) || typeof row.code !== 'string') continue
+    routes.push({
+      code: row.code,
+      displayName: textOrNull(row.displayName),
+      description: textOrNull(row.description),
+    })
+  }
+  const formats: CaminoCatalogFormat[] = []
+  for (const row of value.formats as unknown[]) {
+    if (!isRecord(row) || typeof row.id !== 'number' || typeof row.name !== 'string') continue
+    formats.push({ id: row.id, name: row.name, description: textOrNull(row.description) })
+  }
+  return { routes, formats }
+}
+
+/**
+ * Catálogo de El método: rutas y formatos usados en clase. A diferencia de las demás llamadas, NUNCA lanza: con
+ * una falla de red, un 401/500, más de 8 s o una forma rara devuelve `null` y la pantalla muestra «Reintentar».
+ */
+export async function fetchCaminoCatalog(): Promise<CaminoCatalog | null> {
+  try {
+    const { data } = await withTimeout(
+      api.get<unknown>(`${BASE}/catalog`),
+      CAMINO_REQUEST_TIMEOUT_MS,
+    )
+    const catalog = parseCaminoCatalog(data)
+    if (catalog === null) log.warn('El catálogo de El método llegó con otra forma')
+    return catalog
+  } catch (err: unknown) {
+    log.warn('No se pudo cargar el catálogo de El método', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return null
+  }
 }

@@ -87,3 +87,24 @@ export interface CaminoCompleteBody {
   goal?: CaminoGoal
   painPoint?: CaminoPainPoint
 }
+
+/** Una ruta del catálogo de El método (228-26). `displayName` es null en las que no tienen nombre en la base. */
+export interface CaminoCatalogRoute {
+  code: string
+  displayName: string | null
+  /** La línea de «qué trabaja», o null si todavía no se cargó. */
+  description: string | null
+}
+
+/** Un formato usado en alguna clase del gimnasio (228-26). */
+export interface CaminoCatalogFormat {
+  id: number
+  name: string
+  description: string | null
+}
+
+/** Respuesta de `GET /members/camino/catalog`: las rutas (árbol primero) y los formatos usados en clase. */
+export interface CaminoCatalog {
+  routes: CaminoCatalogRoute[]
+  formats: CaminoCatalogFormat[]
+}
