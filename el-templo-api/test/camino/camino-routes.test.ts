@@ -5,7 +5,7 @@
 //
 // Casos:
 //   (a) sin token 401; alumno nuevo: GET /state con las 10 claves, 7 pasos, paso 1 disponible.
-//   (b) completar el 1 con objetivo: 200, +5; repetir: 200 y auraAwarded 0.
+//   (b) completar el 1 con objetivo: 200, +1; repetir: 200 y auraAwarded 0.
 //   (c) un `userId` / `tenantId` en el cuerpo se descarta (Ajv, no es 400): avanza solo el del token.
 //   (d) objetivo o dolor inválidos y :step 0, 8, "x": 400.
 //   (e) completar el 2 sin clases: 409; con una clase: 200.
@@ -331,7 +331,7 @@ describe("Tu camino nuevo: rutas de alumno (HTTP)", () => {
 
   // ─── (b) completar el 1 ───────────────────────────────────────────────────
 
-  it("(b) completar el 1 con objetivo da 200 y +5; repetirlo da 200 y 0", async () => {
+  it("(b) completar el 1 con objetivo da 200 y +1; repetirlo da 200 y 0", async () => {
     const a = await newMember();
     const res = await call("POST", "/steps/1/complete", a.token, {
       goal: "fuerza",
@@ -340,7 +340,7 @@ describe("Tu camino nuevo: rutas de alumno (HTTP)", () => {
     const body = stateOf(res);
     expect(statusOf(body, 1)).toBe("completado");
     expect(body.goal).toBe("fuerza");
-    expect(body.auraAwarded).toBe(5);
+    expect(body.auraAwarded).toBe(1);
     expect((await profileMarks(a.id))?.goal).toBe("fuerza");
 
     const again = await call("POST", "/steps/1/complete", a.token, {

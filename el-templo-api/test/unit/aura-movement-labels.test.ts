@@ -40,6 +40,54 @@ describe("auraMovementLabel (fase 214, D-13)", () => {
     ).toBe("Completaste tu primer paso");
   });
 
+  it("los ping pongs II a VII del camino nuevo se leen con su número romano [BORRADOR]", () => {
+    const romanos = ["I", "II", "III", "IV", "V", "VI", "VII"];
+    for (let paso = 2; paso <= 7; paso++) {
+      expect(auraMovementLabel("comienzo", "camino_paso", paso)).toBe(
+        `Completaste el paso ${romanos[paso - 1]} de Tu camino`,
+      );
+    }
+  });
+
+  it("un paso del camino con número fuera de 1 a 7 o sin número cae en el texto genérico del paso", () => {
+    expect(auraMovementLabel("comienzo", "camino_paso", 0)).toBe(
+      "Completaste un paso de Tu camino",
+    );
+    expect(auraMovementLabel("comienzo", "camino_paso", 8)).toBe(
+      "Completaste un paso de Tu camino",
+    );
+    expect(auraMovementLabel("comienzo", "camino_paso", null)).toBe(
+      "Completaste un paso de Tu camino",
+    );
+  });
+
+  it("el +5 de los siete se distingue del +20 de El comienzo viejo por su descripción [BORRADOR]", () => {
+    expect(
+      auraMovementLabel(
+        "comienzo",
+        "comienzo",
+        7,
+        null,
+        null,
+        "Completaste Tu camino",
+      ),
+    ).toBe("Completaste Tu camino");
+    // El comienzo viejo (y una fila sin descripción) sigue leyéndose igual.
+    expect(
+      auraMovementLabel(
+        "comienzo",
+        "comienzo",
+        7,
+        null,
+        null,
+        "Terminaste Tu camino empieza acá",
+      ),
+    ).toBe("Terminaste Tu camino empieza acá");
+    expect(auraMovementLabel("comienzo", "comienzo", 7)).toBe(
+      "Terminaste Tu camino empieza acá",
+    );
+  });
+
   it("completar el perfil", () => {
     expect(auraMovementLabel("onboarding_completion", null, null)).toBe(
       "Completaste tu perfil",

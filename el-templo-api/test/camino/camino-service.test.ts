@@ -4,9 +4,9 @@
 //
 // Entrada:   a matriz REQ-07 · b stamp:false · c no se pisa · d cuestionario viejo · e REQ-08 ·
 //            f rol coach · g R-01 · h estado inicial · i REQ-09 · j aislamiento
-// Escritura: k objetivo + Aura +5 · l goal solo en el 1 · m painPoint solo en el 3 · n bloqueado ·
-//            o F-02 · p saltear · q fuera de rango · r no elegible · s +5 ya dado por el viejo ·
-//            t los 7 + Aura +20 · u sin gamificación · v splash · w REQ-03 · x rollback
+// Escritura: k objetivo + Aura +1 · l goal solo en el 1 · m painPoint solo en el 3 · n bloqueado ·
+//            o F-02 · p saltear · q fuera de rango · r no elegible · s +5 viejo ya dado: el I da 0 ·
+//            t los 7: +1 por paso y +5 · u sin gamificación · v splash · w REQ-03 · x rollback
 import {
   describe,
   it,
@@ -324,7 +324,7 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
     expect(info).toEqual({ mode: "viejo", splashPending: false, on: false });
   });
 
-  it("h: estampado sin clases → elegible, pingpong, [disponible, bloqueado x6], Aura 5 y 20", async () => {
+  it("h: estampado sin clases → elegible, pingpong, [disponible, bloqueado x6], Aura 1 por paso y 5 al completar", async () => {
     const userId = await enteredMember(0);
     const s = await state(userId);
     expect(s.eligible).toBe(true);
@@ -339,7 +339,7 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
       "bloqueado",
       "bloqueado",
     ]);
-    expect(s.aura).toEqual({ firstStep: 5, complete: 20 });
+    expect(s.aura).toEqual({ firstStep: 1, complete: 5 });
     expect(s.auraAwarded).toBe(0);
     await setModuleFlag(app, TENANT_TEMPLO, "templo-gamification", false);
     expect((await state(userId)).aura).toEqual({
@@ -407,14 +407,14 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
 
   // ─── Escritura ────────────────────────────────────────────────────────────
 
-  it("k: completar el 1 con goal fuerza → objetivo guardado y +5 una sola vez", async () => {
+  it("k: completar el 1 con goal fuerza → objetivo guardado y +1 una sola vez", async () => {
     const userId = await enteredMember(0);
     const s = await complete(userId, 1, { goal: "fuerza" });
-    expect(s.auraAwarded).toBe(5);
+    expect(s.auraAwarded).toBe(1);
     expect(s.steps[0].status).toBe("completado");
     expect((await marks(userId))?.goal).toBe("fuerza");
     expect(await ledger(userId, "onboarding_completion")).toEqual([
-      { amount: 5, referenceType: "primer_paso", referenceId: userId },
+      { amount: 1, referenceType: "primer_paso", referenceId: userId },
     ]);
     const again = await complete(userId, 1, { goal: "fuerza" });
     expect(again.auraAwarded).toBe(0);
@@ -511,7 +511,7 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
     expect(await ledger(userId, "onboarding_completion")).toHaveLength(1);
   });
 
-  it("t: los 7 en orden 7..1 con 6 clases → completed, card none y +20 una vez", async () => {
+  it("t: los 7 en orden 7..1 con 6 clases → completed, card none, +1 por paso y +5 una vez", async () => {
     const userId = await enteredMember(6);
     let last = await state(userId);
     for (const step of [7, 6, 5, 4, 3, 2, 1]) {
@@ -520,9 +520,13 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
     expect(last.completed).toBe(true);
     expect(last.card).toBe("none");
     expect(last.completedCount).toBe(7);
-    expect(await ledger(userId, "comienzo")).toEqual([
-      { amount: 20, referenceType: "comienzo", referenceId: userId },
-    ]);
+    expect(last.auraAwarded).toBe(1 + 5);
+    expect(await ledger(userId, "comienzo")).toEqual(
+      expect.arrayContaining([
+        { amount: 5, referenceType: "comienzo", referenceId: userId },
+      ]),
+    );
+    expect(await ledger(userId, "comienzo")).toHaveLength(7);
     expect(await ledger(userId, "onboarding_completion")).toHaveLength(1);
   });
 
@@ -551,10 +555,9 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
 
   it("x: si el Aura falla, el paso 1 queda sin completar ni objetivo; sin el mock se completa", async () => {
     const userId = await enteredMember(0);
-    vi.spyOn(
-      AuraService.prototype,
-      "awardInTransaction",
-    ).mockRejectedValueOnce(new Error("falla"));
+    vi.spyOn(AuraService.prototype, "awardInTransaction").mockRejectedValueOnce(
+      new Error("falla"),
+    );
     await expect(complete(userId, 1, { goal: "fuerza" })).rejects.toThrow(
       "falla",
     );
@@ -562,6 +565,6 @@ describe("Tu camino nuevo: servicio (entrada, pasos, Aura y splash)", () => {
     expect((await marks(userId))?.goal ?? null).toBeNull();
     const s = await complete(userId, 1, { goal: "fuerza" });
     expect(s.steps[0].status).toBe("completado");
-    expect(s.auraAwarded).toBe(5);
+    expect(s.auraAwarded).toBe(1);
   });
 });
