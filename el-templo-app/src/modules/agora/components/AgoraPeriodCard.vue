@@ -260,28 +260,31 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
   gap: 4px;
 }
 
+// 2026-12-16 (Franco): los textos tenían poco peso al lado de la tarjeta del Olimpo. Número más grande, unidad más
+// grande, y las fechas y los ejercicios en la tinta oscura y en 600 (eran grises y en peso normal).
 .apc__value {
   font-family: 'Geologica', sans-serif;
-  font-size: 40px;
+  font-size: 48px;
   font-weight: 800;
-  line-height: 44px;
+  line-height: 50px;
   color: $pd-ink;
 }
 
 .apc__unit {
   font-family: 'Geologica', sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
-  line-height: 16px;
+  line-height: 18px;
   letter-spacing: 0.08em;
   color: $pd-terra-ink;
 }
 
 .apc__range {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 20px;
-  color: $pd-ink-2;
+  color: $pd-ink;
 }
 
 .apc__rule {
@@ -297,9 +300,10 @@ function onKeydown(event: KeyboardEvent, current: PeriodKind): void {
 
 .apc__exercises {
   margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: $pd-ink-2;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+  color: $pd-ink;
 }
 
 .apc__cta-wrap {
