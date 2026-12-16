@@ -125,3 +125,102 @@ export function isSplashPending(i: {
     i.step1 !== "salteado"
   );
 }
+
+export interface CaminoStepRow {
+  step: number;
+  offeredAt: Date | null;
+  skippedAt: Date | null;
+  completedAt: Date | null;
+}
+export interface CaminoStepView {
+  step: number;
+  status: CaminoStepStatus;
+}
+
+function isValidStep(step: number): boolean {
+  return Number.isInteger(step) && step >= 1 && step <= CAMINO_STEP_COUNT;
+}
+
+/** T-23: el I siempre; el N (2..7) con N-1 clases desde el inicio. */
+export function isCaminoStepEnabled(
+  step: number,
+  classesSinceStart: number,
+): boolean {
+  if (!isValidStep(step)) return false;
+  const classes = Number.isFinite(classesSinceStart)
+    ? Math.max(0, Math.floor(classesSinceStart))
+    : 0;
+  if (step === 1) return true;
+  return classes >= step - 1;
+}
+
+/** F-02, T-23: siempre 7 vistas en orden; completado > salteado > disponible > bloqueado. */
+export function resolveCaminoSteps(i: {
+  classesSinceStart: number;
+  rows: readonly CaminoStepRow[];
+}): CaminoStepView[] {
+  const completed = new Set<number>();
+  const skipped = new Set<number>();
+  for (const r of i.rows) {
+    if (!isValidStep(r.step)) continue;
+    if (r.completedAt !== null) completed.add(r.step);
+    if (r.skippedAt !== null) skipped.add(r.step);
+  }
+  const views: CaminoStepView[] = [];
+  for (let step = 1; step <= CAMINO_STEP_COUNT; step++) {
+    let status: CaminoStepStatus;
+    if (completed.has(step)) status = "completado";
+    else if (skipped.has(step)) status = "salteado";
+    else if (isCaminoStepEnabled(step, i.classesSinceStart))
+      status = "disponible";
+    else status = "bloqueado";
+    views.push({ step, status });
+  }
+  return views;
+}
+
+export type CaminoStepWrite =
+  | { kind: "already" }
+  | { kind: "locked" }
+  | { kind: "invalid" }
+  | { kind: "apply"; completesAll: boolean };
+
+/** F-02, T-23: qué se puede escribir sobre un paso (el cliente manda `step` y `action`). */
+export function decideCaminoStepWrite(
+  steps: readonly CaminoStepView[],
+  step: number,
+  action: "complete" | "skip",
+): CaminoStepWrite {
+  if (!isValidStep(step)) return { kind: "invalid" };
+  const view = steps.find((v) => v.step === step);
+  if (view === undefined) return { kind: "invalid" };
+  if (view.status === "bloqueado") return { kind: "locked" };
+  if (view.status === "completado") return { kind: "already" };
+  if (action === "skip" && view.status === "salteado")
+    return { kind: "already" };
+  const completesAll =
+    action === "complete" &&
+    steps.length === CAMINO_STEP_COUNT &&
+    steps
+      .filter((v) => v.step !== step)
+      .every((v) => v.status === "completado");
+  return { kind: "apply", completesAll };
+}
+
+/** P-12, T-11: el menor paso 2..7 disponible y nunca ofrecido; uno por día; el I nunca. */
+export function pickCaminoAutoStep(i: {
+  on: boolean;
+  card: CaminoCardKind;
+  steps: readonly CaminoStepView[];
+  offered: ReadonlySet<number>;
+  lastOfferDay: string | null;
+  today: string;
+}): number | null {
+  if (!i.on || i.card !== "pingpong" || i.lastOfferDay === i.today) return null;
+  const candidates = i.steps
+    .filter(
+      (v) => v.step >= 2 && v.status === "disponible" && !i.offered.has(v.step),
+    )
+    .map((v) => v.step);
+  return candidates.length === 0 ? null : Math.min(...candidates);
+}
