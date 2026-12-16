@@ -56,3 +56,4 @@ Verificación del orquestador después de cada plan: `git status --short` limpio
 | 228-03 | hecho | 483b9eed2 | migración 0392 + schema; conteos de tenancy 152/5/157; A y C verdes (24 y 25) |
 | 228-04 | hecho | 2f88d7145 | reglas puras con 95 casos y 10 mutaciones en rojo; A y C verdes |
 | 228-05 | hecho | 2f4c7fdc9 | servicio del camino nuevo, 29 tests; A y C verdes; la mutación del bloqueo de fila queda para 228-06 (concurrencia) |
+| 228-06 | hecho | a368f0c72 | candados del +5 y +20, 13 casos con carreras; A, C y onboarding verdes. HUECO DE TEST para el cierre (228-29): no hay prueba determinista de que el duplicado se absorba ni del bloqueo de fila (el UNIQUE del ledger igual deja una sola fila) |
