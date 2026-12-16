@@ -1,4 +1,10 @@
-import { mysqlTable, int, timestamp, index } from "drizzle-orm/mysql-core";
+import {
+  mysqlTable,
+  int,
+  timestamp,
+  varchar,
+  index,
+} from "drizzle-orm/mysql-core";
 import { relations } from "drizzle-orm";
 import { users } from "./users";
 import { tenantIdColumn } from "./tenant-column";
@@ -19,6 +25,10 @@ export const memberLogins = mysqlTable(
       .references(() => users.id)
       .notNull(),
     loggedInAt: timestamp("logged_in_at").defaultNow().notNull(),
+    // Fase 228, mig 0392 (T-16): versión de la app y plataforma (ios, android
+    // o web) con la que entró. NULL en los logins anteriores.
+    appVersion: varchar("app_version", { length: 20 }),
+    platform: varchar("platform", { length: 10 }),
   },
   (table) => [
     index("idx_member_logins_user_date").on(table.userId, table.loggedInAt),

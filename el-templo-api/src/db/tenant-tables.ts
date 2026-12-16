@@ -98,6 +98,10 @@ export const GYM_OWNED_TABLES = [
   // con tenant_id y strict, ver TENANT_STRICT_MODULES["branch-reassignments"].
   "branch_reassignments",
   "branches",
+  // Tu camino nuevo (fase 228, mig 0392): nacen con tenant_id y strict (módulo
+  // `camino`).
+  "camino_events",
+  "camino_steps",
   "campaign_events",
   "campaign_sends",
   "campaign_unsubscribes",
@@ -824,6 +828,8 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   // 2026-12-14 (mig 0390): seguimiento de ausentes del tab Inactivos. Nace
   // strict, sin deuda previa.
   "absence-followups": ["absence_followups"],
+  // 2026-12 (mig 0392, fase 228): Tu camino nuevo nace strict, sin deuda previa.
+  camino: ["camino_events", "camino_steps"],
   // Fase 199: el módulo nace strict.
   sponsors: ["sponsor_views"],
   // 2026-09-07: el modulo nace strict, no hay deuda previa que tolerar

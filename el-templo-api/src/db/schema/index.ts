@@ -96,6 +96,8 @@ export * from "./communications";
 export * from "./staff-shifts";
 export * from "./renewals";
 export * from "./absence-followups";
+export * from "./camino-steps";
+export * from "./camino-events";
 export * from "./trial-followups";
 export * from "./sponsors";
 export * from "./conquer";

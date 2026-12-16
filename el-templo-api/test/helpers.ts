@@ -257,6 +257,9 @@ const TABLES_TO_CLEAN = [
   schema.sharePieces,
   // Podios del Olimpo (0387): FK a users y branches, sale antes que ellos.
   schema.olimpoPodiums,
+  // Tu camino nuevo (0392): FK a users, salen antes que users.
+  schema.caminoEvents,
+  schema.caminoSteps,
   // Fase 224 (0385): FK a users, salen antes que users.
   schema.invitationLinkOpens,
   schema.invitationFallbacks,

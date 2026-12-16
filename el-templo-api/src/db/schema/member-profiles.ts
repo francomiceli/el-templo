@@ -132,6 +132,14 @@ export const memberProfiles = mysqlTable(
     comienzoCompletedAt: timestamp("comienzo_completed_at"),
     // Cuándo vio el cierre de El comienzo: la tarjeta deja de dibujarse.
     comienzoClosedAt: timestamp("comienzo_closed_at"),
+    // Fase 228, migración 0392 (T-01, T-04, T-10, P-05): Tu camino nuevo.
+    // Cuándo entró el alumno por el camino nuevo (NULL = sigue en el viejo).
+    camino2EnteredAt: timestamp("camino2_entered_at"),
+    // Cuándo se le ofreció el splash de bienvenida (NULL = todavía no).
+    camino2SplashOfferedAt: timestamp("camino2_splash_offered_at"),
+    // Objetivo elegido en el ping pong I: calistenia, fuerza, resistencia o
+    // bajar_peso (validado en la API, sin ENUM de MySQL).
+    caminoGoal: varchar("camino_goal", { length: 20 }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
   },
