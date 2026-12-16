@@ -20,6 +20,7 @@ import {
   type GiftLabelInput,
 } from "./gift-rules";
 import { SHARE_LEDGER_FALLBACK_LABEL, SHARE_REFERENCE } from "../share/rules";
+import { CAMINO_FIRST_STEP_AURA_REFERENCE } from "../camino/types";
 import { GRANT_REFERENCE } from "./grant-rules";
 import { ATTENDANCE_REVERSAL_REFERENCE } from "./ledger-references";
 
@@ -76,6 +77,12 @@ export function auraMovementLabel(
   encuentroTitle?: string | null,
   description?: string | null,
 ): string {
+  if (
+    sourceType === "onboarding_completion" &&
+    referenceType === CAMINO_FIRST_STEP_AURA_REFERENCE
+  ) {
+    return "Completaste tu primer paso";
+  }
   if (sourceType === "encuentro") {
     const title = encuentroTitle?.trim() || ENCUENTRO_FALLBACK_TITLE;
     return referenceType === ENCUENTRO_AURA_REFERENCE.baja

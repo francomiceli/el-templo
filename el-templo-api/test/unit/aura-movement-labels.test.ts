@@ -34,6 +34,12 @@ describe("auraMovementLabel (fase 214, D-13)", () => {
     );
   });
 
+  it("el primer paso del camino nuevo", () => {
+    expect(
+      auraMovementLabel("onboarding_completion", "primer_paso", null),
+    ).toBe("Completaste tu primer paso");
+  });
+
   it("completar el perfil", () => {
     expect(auraMovementLabel("onboarding_completion", null, null)).toBe(
       "Completaste tu perfil",

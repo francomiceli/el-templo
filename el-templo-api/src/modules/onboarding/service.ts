@@ -3,7 +3,7 @@ import type { MySql2Database } from "drizzle-orm/mysql2";
 import type { FastifyBaseLogger } from "fastify";
 import { memberProfiles, onboardingAnalytics } from "../../db/schema";
 import { users } from "../../db/schema/users";
-import { AURA_AMOUNTS } from "../aura/amounts";
+import { awardPrimerPasoInTransaction } from "../camino/aura";
 import type { AuraService } from "../aura/service";
 import type * as schema from "../../db/schema";
 import {
@@ -66,14 +66,16 @@ export class OnboardingService {
     // Aura del onboarding (fase 214 D-19)
     let auraAwarded = 0;
     try {
-      await this.auraService.award({
-        userId: input.userId,
-        sourceType: "onboarding_completion",
-        amount: AURA_AMOUNTS.onboarding,
-        description: "Onboarding quiz completed",
-      });
-      // `award` devuelve el saldo: el monto acreditado es la constante.
-      auraAwarded = AURA_AMOUNTS.onboarding;
+      // Candado compartido con el ping pong I: +5 una sola vez entre los dos caminos.
+      auraAwarded = await this.db.transaction((tx) =>
+        awardPrimerPasoInTransaction(
+          this.auraService,
+          tx,
+          ctx,
+          input.userId,
+          this.log,
+        ),
+      );
     } catch (err: unknown) {
       // AURA failure should not fail onboarding (graceful degradation)
       this.log?.error(
@@ -173,14 +175,16 @@ export class OnboardingService {
     let auraAwarded = 0;
     if (!isRepeat) {
       try {
-        await this.auraService.award({
-          userId: input.userId,
-          sourceType: "onboarding_completion",
-          amount: AURA_AMOUNTS.onboarding,
-          description: "Onboarding quiz completed",
-        });
-        // `award` devuelve el saldo: el monto acreditado es la constante.
-        auraAwarded = AURA_AMOUNTS.onboarding;
+        // Candado compartido con el ping pong I: +5 una sola vez entre los dos caminos.
+        auraAwarded = await this.db.transaction((tx) =>
+          awardPrimerPasoInTransaction(
+            this.auraService,
+            tx,
+            ctx,
+            input.userId,
+            this.log,
+          ),
+        );
       } catch (err: unknown) {
         this.log?.error(
           { err, userId: input.userId },
