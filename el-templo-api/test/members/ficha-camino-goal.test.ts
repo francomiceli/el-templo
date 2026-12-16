@@ -158,6 +158,28 @@ describe("GET /api/admin/members/:userId — caminoGoal (fase 228, REQ-13)", () 
       expect(body.caminoGoal).toBeUndefined();
     });
 
+    it("un perfil marcado de otro gimnasio con el mismo user_id no se lee en la ficha", async () => {
+      const member = await createMemberInPhysicalBranch(ctx, {
+        status: "activo",
+      });
+      const gym2 = await seedSecondTenant(app);
+      // `user_id` es UNIQUE global: solo una fila con el gimnasio equivocado
+      // obliga a la lectura a filtrar por gimnasio.
+      await app.db
+        .insert(schema.memberProfiles)
+        .values(
+          tenantValues(
+            { tenantId: gym2.tenantId },
+            { userId: member.id, caminoGoal: "bajar_peso" },
+          ),
+        );
+
+      const { statusCode, body } = await getFicha(owner, member.id);
+
+      expect(statusCode).toBe(200);
+      expect(body.caminoGoal).toBeNull();
+    });
+
     it("un admin_sede de otra sede pide la ficha: 404 y sin el campo; el de su sede la ve", async () => {
       const sedeDelAlumno = (await ensurePhysicalBranch(ctx, "AR")).id;
       const member = await createMemberInPhysicalBranch(ctx, {

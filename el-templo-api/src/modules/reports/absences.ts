@@ -105,6 +105,8 @@ interface EpisodeRow {
   onePerWeek: number;
   messageCount: number;
   lastMessageAt: Date | string | null;
+  /** Fase 228 (T-14): `member_profiles.pain_point`, null si no hay perfil o no contestó. */
+  painPoint: string | null;
 }
 
 function scopeConditions(scope: AbsenceScope): SQL {
@@ -152,7 +154,8 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
       DATE_FORMAT(e.absentSince, '%Y-%m-%d') AS absentSince,
       e.daysAbsent, e.onePerWeek,
       COALESCE(af.message_count, 0) AS messageCount,
-      af.last_message_at AS lastMessageAt
+      af.last_message_at AS lastMessageAt,
+      mp.pain_point AS painPoint
     FROM (
       SELECT
         m.userId,
@@ -195,6 +198,9 @@ function absentEpisodesSql(ctx: TenantContext, opts: EpisodeQueryOptions): SQL {
       ON af.tenant_id = ${ctx.tenantId}
       AND af.user_id = e.userId
       AND af.absent_since = e.absentSince
+    LEFT JOIN member_profiles mp
+      ON mp.tenant_id = ${ctx.tenantId}
+      AND mp.user_id = e.userId
     ${windowCondition}
     ORDER BY e.daysAbsent DESC, e.userId ASC
   `;
@@ -218,6 +224,7 @@ async function fetchEpisodes(
     onePerWeek: Number(r.onePerWeek),
     messageCount: Number(r.messageCount),
     lastMessageAt: (r.lastMessageAt as Date | string | null) ?? null,
+    painPoint: r.painPoint ? String(r.painPoint) : null,
   }));
 }
 
@@ -245,6 +252,7 @@ export async function listAbsentMembers(
     onePerWeek: r.onePerWeek === 1,
     messageCount: r.messageCount,
     lastMessageAt: toIso(r.lastMessageAt),
+    painPoint: r.painPoint,
   }));
 }
 

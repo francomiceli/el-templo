@@ -317,6 +317,8 @@ export const inactiveReportSchema = {
           onePerWeek: { type: "boolean" },
           messageCount: { type: "integer" },
           lastMessageAt: { type: ["string", "null"] },
+          // Fase 228 (T-14): sin declararlo el serializador lo descarta.
+          painPoint: { type: ["string", "null"] },
         },
       },
     },

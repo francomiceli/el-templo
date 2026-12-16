@@ -132,6 +132,11 @@ export interface InactiveReportRow {
   /** Mensajes mandados en ESTE episodio (0-4). */
   messageCount: number;
   lastMessageAt: string | null;
+  /**
+   * Fase 228 (T-14): respuesta de «¿Qué no te funcionó?» (ping pong III o
+   * cuestionario viejo). null si no contestó.
+   */
+  painPoint: string | null;
 }
 
 // -- Trial Conversion (Phase 102-07) ----------------------------------------
