@@ -40,3 +40,13 @@ Máximo 12 líneas: estado (`COMPLETO` / `COMPLETO CON DESVÍOS` / `BLOQUEADO`),
 
 - Antes de la cadena: los tests de caracterización se escribieron con un `tsconfig` temporal porque los `tsconfig` de las dos apps solo incluyen `src/`.
 - La base de tests local funciona a la primera; si el aprovisionamiento falla, reintentar UNA vez.
+
+## Bitácora de la cadena (la lleva el orquestador)
+
+Plantilla del pedido a cada ejecutor (`gsd-executor`, modelo `sonnet`, de a uno): «Ejecutá el plan 228-NN completo. Repo `/home/franco/projects/et-primer-mes`, rama `feat/primer-mes`. Leé antes: `228-EJECUTORES.md`, `228-NN-PLAN.md`, el SUMMARY del plan anterior y lo de `<read_first>`. Al terminar escribí y commiteá `228-NN-SUMMARY.md` y devolvé solo lo de "Qué devolver al orquestador".»
+
+Verificación del orquestador después de cada plan: `git status --short` limpio, `git log --oneline` solo con commits del plan, existe el SUMMARY, y ningún cambio en afirmaciones de los 5 archivos de caracterización (`git diff <base>..HEAD -- el-templo-api/test/entrada el-templo-app/test/puertas-de-entrada*.test.ts` solo con líneas agregadas).
+
+| Plan | Estado | Commit final | Notas |
+|---|---|---|---|
+| 228-01 | lanzado 15-12 | | base antes de la cadena: `807bfb81b` |
