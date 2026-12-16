@@ -33,7 +33,7 @@ function errorMessage(err: unknown): string {
  * - `load()` comparte el pedido en vuelo: dos llamadas seguidas hacen un solo `GET`.
  * - `generation` sube en `reset()`: una respuesta que llega después del logout se descarta y nunca repuebla
  *   con el avance del alumno anterior (T-228-15-04).
- * - Sin `localStorage`: la marca local del splash es de los planes 228-16 y 228-17.
+ * - No guarda nada en el dispositivo: la marca local del splash es de los planes 228-16 y 228-17.
  * - `reset()` al desloguear; `cleanup()` es un alias.
  */
 export const useCaminoStore = defineStore('camino', () => {

@@ -6,7 +6,7 @@
  * - Lotes de hasta 20 (el máximo del schema de la API); se manda a los 10 eventos o a los 2 s.
  * - Un lote que falla (red, 400, 429, 500, tope de 5 s) se descarta con un `log.warn`: sin reintentos, así
  *   una falla nunca multiplica pedidos contra los topes de la API (T-228-15-02).
- * - Sin `localStorage` ni ninguna otra persistencia: lo pendiente se pierde si la app se cierra (aceptado).
+ * - Sin ninguna persistencia en el dispositivo: lo pendiente se pierde si la app se cierra (aceptado).
  * - Solo viajan claves de pantalla, opción elegida y versión; nunca email, nombre ni token (T-228-15-03).
  *
  * Es estado de módulo (sin Pinia ni Vue). `resetCaminoEvents()` va en el cierre de sesión.
