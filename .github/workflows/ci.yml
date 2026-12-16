@@ -140,7 +140,7 @@ jobs:
           JWT_SECRET: test-secret-for-ci
 
   # ===========================================
-  # Member App - Lint, Audit, and Build
+  # Member App - Lint, Audit, Unit tests and Build
   # Quasar SPA build with Vite env variables.
   # Lint is advisory (continue-on-error) per user preference.
   # ===========================================
@@ -177,6 +177,9 @@ jobs:
 
       - name: Security audit
         run: pnpm audit --audit-level=high || true
+
+      - name: Unit tests
+        run: pnpm test
 
       - name: Build
         run: pnpm run build
