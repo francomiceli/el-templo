@@ -12,6 +12,7 @@ import type { MemberPlanStatus } from 'src/types/plan-status'
 import type { MemberEnrollmentProgress } from 'src/modules/programs/types'
 import type { TrialEligibility } from 'src/composables/useSchedulingApi'
 import type { CommunityConsentState, MemberPhotoState } from 'src/types/community'
+import type { CaminoAuthInfo } from 'src/types/camino'
 import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { photoAuraHint } from 'src/utils/photo-aura-hint'
 import { photoUploadLock, type PhotoUploadLock } from 'src/utils/photo-upload-lock'
@@ -94,6 +95,9 @@ export interface UserProfile {
   // Fase 219.1; una API vieja no los manda. `communityAllowed` es false para un menor de 18.
   communityAllowed?: boolean
   communityConsent?: CommunityConsentState
+  // Fase 228 (REQ-06): solo llega si la app mandó `camino=2` y la API es nueva. Una API vieja no lo manda:
+  // sin él (o con una forma rara) el alumno entra a Mi Templo, nunca al cuestionario (ver modules/camino/entry.ts).
+  camino?: CaminoAuthInfo
 }
 
 export interface MemberSubscription {

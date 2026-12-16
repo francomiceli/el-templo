@@ -40,7 +40,7 @@ export interface CapabilityInfo {
   platform: CapabilityPlatform
 }
 
-interface CapabilityConfig {
+export interface CapabilityConfig {
   method?: string
   url?: string
   params?: unknown

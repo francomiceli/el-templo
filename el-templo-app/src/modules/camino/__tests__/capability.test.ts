@@ -17,10 +17,16 @@ import {
   isCaminoCapabilityTarget,
   readCapabilityInfo,
   readCapabilityInfoWithin,
+  type CapabilityConfig,
   type CapabilityInfo,
 } from '../capability'
 
 const INFO: CapabilityInfo = { appVersion: '1.10.2', platform: 'android' }
+
+/** `applyCaminoCapability` con el tipo ancho de la config (params y data son opcionales). */
+function apply(config: CapabilityConfig, info: CapabilityInfo | null): CapabilityConfig {
+  return applyCaminoCapability<CapabilityConfig>(config, info)
+}
 
 beforeEach(() => {
   warn.mockReset()
@@ -35,15 +41,12 @@ afterEach(() => {
 
 describe('applyCaminoCapability: las tres llamadas de entrada', () => {
   it('GET /auth/me → params camino, appVersion y platform', () => {
-    const out = applyCaminoCapability({ method: 'get', url: '/auth/me' }, INFO)
+    const out = apply({ method: 'get', url: '/auth/me' }, INFO)
     expect(out.params).toEqual({ camino: '2', appVersion: '1.10.2', platform: 'android' })
   })
 
   it('GET /auth/me conserva los params previos', () => {
-    const out = applyCaminoCapability(
-      { method: 'get', url: '/auth/me', params: { level: 'kairos' } },
-      INFO,
-    )
+    const out = apply({ method: 'get', url: '/auth/me', params: { level: 'kairos' } }, INFO)
     expect(out.params).toEqual({
       level: 'kairos',
       camino: '2',
@@ -53,7 +56,7 @@ describe('applyCaminoCapability: las tres llamadas de entrada', () => {
   })
 
   it('POST /auth/login → el cuerpo suma camino y conserva email y password', () => {
-    const out = applyCaminoCapability(
+    const out = apply(
       { method: 'post', url: '/auth/login', data: { email: 'a@b.c', password: 'x' } },
       INFO,
     )
@@ -61,10 +64,7 @@ describe('applyCaminoCapability: las tres llamadas de entrada', () => {
   })
 
   it('POST /campaigns/exchange → el cuerpo suma camino y conserva el token', () => {
-    const out = applyCaminoCapability(
-      { method: 'post', url: '/campaigns/exchange', data: { token: 't' } },
-      INFO,
-    )
+    const out = apply({ method: 'post', url: '/campaigns/exchange', data: { token: 't' } }, INFO)
     expect(out.data).toEqual({ token: 't', camino: '2' })
   })
 
@@ -73,8 +73,8 @@ describe('applyCaminoCapability: las tres llamadas de entrada', () => {
     const data = { token: 't' }
     const getConfig = { method: 'get', url: '/auth/me', params }
     const postConfig = { method: 'post', url: '/campaigns/exchange', data }
-    applyCaminoCapability(getConfig, INFO)
-    applyCaminoCapability(postConfig, INFO)
+    apply(getConfig, INFO)
+    apply(postConfig, INFO)
     expect(getConfig.params).toBe(params)
     expect(params).toEqual({ a: 1 })
     expect(postConfig.data).toBe(data)
@@ -99,7 +99,7 @@ describe('applyCaminoCapability: no toca ningún otro pedido (T-228-16-03)', () 
     ['sin url', { method: 'get' }],
     ['sin método', { url: '/auth/me' }],
   ])('%s → igual', (_name, config) => {
-    const out = applyCaminoCapability(config, INFO)
+    const out = apply(config, INFO)
     expect(out).toBe(config)
     expect(isCaminoCapabilityTarget(config)).toBe(false)
   })
@@ -108,13 +108,13 @@ describe('applyCaminoCapability: no toca ningún otro pedido (T-228-16-03)', () 
     const form = new FormData()
     const withForm = { method: 'post', url: '/auth/login', data: form }
     const withString = { method: 'post', url: '/auth/login', data: '{"email":"a"}' }
-    expect(applyCaminoCapability(withForm, INFO)).toBe(withForm)
-    expect(applyCaminoCapability(withString, INFO)).toBe(withString)
+    expect(apply(withForm, INFO)).toBe(withForm)
+    expect(apply(withString, INFO)).toBe(withString)
   })
 
   it('POST sin cuerpo (undefined) → igual', () => {
     const config = { method: 'post', url: '/auth/login' }
-    expect(applyCaminoCapability(config, INFO)).toBe(config)
+    expect(apply(config, INFO)).toBe(config)
   })
 
   it('el método se compara sin importar mayúsculas', () => {
@@ -127,22 +127,19 @@ describe('applyCaminoCapability: no toca ningún otro pedido (T-228-16-03)', () 
 describe('applyCaminoCapability: versión y plataforma', () => {
   it('una versión de 32 caracteres se recorta a 20', () => {
     const long = 'a'.repeat(32)
-    const out = applyCaminoCapability(
-      { method: 'get', url: '/auth/me' },
-      { appVersion: long, platform: 'web' },
-    )
+    const out = apply({ method: 'get', url: '/auth/me' }, { appVersion: long, platform: 'web' })
     expect(out.params).toEqual({ camino: '2', appVersion: 'a'.repeat(20), platform: 'web' })
   })
 
   it('A17: con info null (la versión no llegó) manda solo camino=2', () => {
-    const out = applyCaminoCapability({ method: 'get', url: '/auth/me' }, null)
+    const out = apply({ method: 'get', url: '/auth/me' }, null)
     expect(out.params).toEqual({ camino: '2' })
     expect(out.params).not.toHaveProperty('appVersion')
     expect(out.params).not.toHaveProperty('platform')
   })
 
   it('con info null, el login igual lleva camino=2', () => {
-    const out = applyCaminoCapability(
+    const out = apply(
       { method: 'post', url: '/auth/login', data: { email: 'a', password: 'b' } },
       null,
     )
@@ -191,19 +188,18 @@ describe('readCapabilityInfoWithin (A17, R-01)', () => {
     const pending = readCapabilityInfoWithin(() => new Promise<CapabilityInfo>(() => {}))
     await vi.advanceTimersByTimeAsync(CAMINO_CAPABILITY_INFO_TIMEOUT_MS)
     const info = await pending
-    const out = applyCaminoCapability({ method: 'get', url: '/auth/me' }, info)
+    const out = apply({ method: 'get', url: '/auth/me' }, info)
     expect(out.params).toEqual({ camino: '2' })
   })
 
   it('el tope se puede pasar de afuera', async () => {
     vi.useFakeTimers()
     let settled: CapabilityInfo | null | 'pendiente' = 'pendiente'
-    void readCapabilityInfoWithin(
-      () => new Promise<CapabilityInfo>(() => {}),
-      200,
-    ).then((value) => {
-      settled = value
-    })
+    void readCapabilityInfoWithin(() => new Promise<CapabilityInfo>(() => {}), 200).then(
+      (value) => {
+        settled = value
+      },
+    )
     await vi.advanceTimersByTimeAsync(200)
     expect(settled).toBeNull()
   })

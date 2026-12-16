@@ -6,6 +6,11 @@ import { useTokenStorage } from 'src/composables/useTokenStorage'
 import { createLogger } from 'src/utils/logger'
 import { jitteredDelayMs, parseDevLatencyMs } from 'src/utils/dev-latency'
 import { NETWORK_ERROR_MESSAGE } from 'src/utils/network-error'
+import {
+  applyCaminoCapability,
+  isCaminoCapabilityTarget,
+  readCapabilityInfoWithin,
+} from 'src/modules/camino/capability'
 
 declare module '@vue/runtime-core' {
   interface ComponentCustomProperties {
@@ -159,6 +164,21 @@ api.interceptors.request.use(
       config.data === undefined
     ) {
       config.data = {}
+    }
+    // Fase 228 (plan 16, T-03): la capacidad `camino=2` viaja SOLO en `GET /auth/me`, `POST /auth/login`
+    // y `POST /campaigns/exchange` (match exacto de URL y método; ver modules/camino/capability.ts).
+    // Leer la versión de la app tiene un tope de 1,5 s: si vence o falla el pedido sale con solo
+    // `camino=2`. Nada de esto puede frenar ni romper un pedido: ante cualquier falla el pedido sale como hoy.
+    if (isCaminoCapabilityTarget(config)) {
+      try {
+        const patched = applyCaminoCapability(config, await readCapabilityInfoWithin())
+        if (patched.params !== config.params) config.params = patched.params
+        if (patched.data !== config.data) config.data = patched.data
+      } catch (err: unknown) {
+        log.warn('No se pudo agregar la capacidad camino=2; el pedido sale igual', {
+          message: err instanceof Error ? err.message : String(err),
+        })
+      }
     }
     return config
   },

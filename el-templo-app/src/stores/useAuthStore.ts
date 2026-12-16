@@ -6,6 +6,7 @@ import { useUserStore } from './useUserStore'
 import { extractError } from 'src/utils/extract-error'
 import type { SignupAttribution } from 'src/utils/attribution'
 import { pendingInvitation } from 'src/utils/pending-invitation'
+import { readCaminoAuthInfo } from 'src/modules/camino/entry'
 
 export interface AuthUser {
   id: number
@@ -67,7 +68,12 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       const userStore = useUserStore()
-      userStore.setProfile(userData)
+      // Fase 228 (REQ-06): `camino` viene dentro de `user` (API nueva con la capacidad `camino=2`); se
+      // acepta también en la raíz. Si falta o tiene una forma rara el perfil queda sin él = 'desconocido'
+      // = Mi Templo, nunca el cuestionario.
+      const camino =
+        readCaminoAuthInfo(userData?.camino) ?? readCaminoAuthInfo(response.data?.camino)
+      userStore.setProfile(camino ? { ...userData, camino } : userData)
       // Phase 99: rehydrate any previously-persisted level selection for this
       // user BEFORE the caller navigates — ensures the first session fetch
       // carries the right ?level= param.
@@ -134,6 +140,10 @@ export const useAuthStore = defineStore('auth', () => {
       // Phase 99: rehydrate any previously-persisted level selection for this
       // user BEFORE returning to the caller (and before any navigation).
       await userStore.hydrateSelection()
+      // Fase 228 (PUERTAS «Lo que salió» 2): `/auth/register` no devuelve `onboardingCompleted` ni `camino`,
+      // así que se pide el perfil con la capacidad (el interceptor suma `camino=2`). `refreshProfile` nunca
+      // lanza y tiene tope de 8 s: si falla, el perfil queda sin `camino` = 'desconocido' = Mi Templo.
+      await userStore.refreshProfile()
 
       const invitationCode: string | null =
         typeof invitation?.code === 'string' && invitation.code ? invitation.code : null

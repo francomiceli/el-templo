@@ -22,6 +22,7 @@ import { useAuthStore } from 'src/stores/useAuthStore'
 import { useUserStore, type UserProfile } from 'src/stores/useUserStore'
 import { useTokenStorage } from 'src/composables/useTokenStorage'
 import { createLogger } from 'src/utils/logger'
+import { readCaminoAuthInfo } from 'src/modules/camino/entry'
 
 const log = createLogger('useMagicLink')
 
@@ -101,6 +102,8 @@ interface ExchangeResponseUser {
   gender: string | null
   dateOfBirth: string | null
   onboardingCompleted: boolean
+  // Fase 228: solo llega con la capacidad `camino=2` y una API nueva; se valida con `readCaminoAuthInfo`.
+  camino?: unknown
 }
 
 interface ExchangeResponseData {
@@ -108,6 +111,8 @@ interface ExchangeResponseData {
   refreshToken: string
   user: ExchangeResponseUser
   destination: string
+  // Fase 228: el servidor la manda dentro de `user`; se acepta también en la raíz.
+  camino?: unknown
 }
 
 export type MagicLinkExchangeOutcome = { ok: true; destination: string } | { ok: false }
@@ -171,6 +176,8 @@ export function useMagicLink() {
           barChallengeCompleted: null,
           barChallengeSeconds: null,
           barChallengeAttemptedAt: null,
+          // Fase 228 (REQ-06): sin `camino` válido el perfil queda sin él = 'desconocido' = Mi Templo.
+          camino: readCaminoAuthInfo(user.camino) ?? readCaminoAuthInfo(response.data.camino),
         }
         userStore.setProfile(profile)
         await userStore.hydrateSelection()
