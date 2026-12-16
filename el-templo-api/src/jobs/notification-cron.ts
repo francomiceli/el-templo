@@ -20,7 +20,7 @@
 
 import cron from "node-cron";
 import pino from "pino";
-import { eq, and, sql, isNotNull, gte, lte, inArray } from "drizzle-orm";
+import { eq, and, or, sql, isNotNull, gte, lte, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import type * as schema from "../db/schema";
 import * as s from "../db/schema";
@@ -259,7 +259,11 @@ export async function runMorningEnergyForTenantTz(
     .where(
       and(
         tenantWhere(s.memberProfiles, ctx),
-        isNotNull(s.memberProfiles.onboardingCompletedAt),
+        // Fase 228 (T-13): ya entró = cuestionario viejo O camino nuevo.
+        or(
+          isNotNull(s.memberProfiles.onboardingCompletedAt),
+          isNotNull(s.memberProfiles.camino2EnteredAt),
+        ),
         eq(s.branches.timezone, tz),
         sql`${s.memberProfiles.userId} NOT IN (
           SELECT ${s.checkInResponses.userId}
@@ -742,7 +746,11 @@ async function runBatchSegmentRecalculationForTenant(
     .where(
       and(
         tenantWhere(s.memberProfiles, ctx),
-        isNotNull(s.memberProfiles.onboardingCompletedAt),
+        // Fase 228 (T-13): ya entró = cuestionario viejo O camino nuevo.
+        or(
+          isNotNull(s.memberProfiles.onboardingCompletedAt),
+          isNotNull(s.memberProfiles.camino2EnteredAt),
+        ),
       ),
     );
 
