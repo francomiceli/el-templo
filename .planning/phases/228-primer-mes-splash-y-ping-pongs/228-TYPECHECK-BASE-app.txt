@@ -1,0 +1,9 @@
+src/boot/__tests__/axios-refresh-lock.test.ts: error TS2322: Type '() => void' is not assignable to type 'AxiosRequestInterceptorUse<InternalAxiosRequestConfig<any>> & (() => void)'.
+src/boot/__tests__/axios-refresh-lock.test.ts: error TS2322: Type '() => void' is not assignable to type 'AxiosResponseInterceptorUse<AxiosResponse<any, any, {}>> & (() => void)'.
+src/boot/__tests__/axios-refresh-lock.test.ts: error TS2322: Type '(url: string) => Promise<{ data: unknown; }>' is not assignable to type '(<T = any, R = AxiosResponse<T, any, {}>, D = any>(url: string, data?: D | undefined, config?: AxiosRequestConfig<D> | undefined) => Promise<R>) & ((url: string, body?: unknown) => Promise<...>)'.
+src/components/MiTemploHeader.vue: error TS2322: Type '54' is not assignable to type 'AvatarSize'.
+src/modules/onboarding/components/OnboardingQuestion.vue: error TS2339: Property 'frame' does not exist on type 'QuizQuestion | QuizQuestionV2'.
+src/modules/onboarding/components/OnboardingQuestion.vue: error TS2339: Property 'frame' does not exist on type 'QuizQuestion | QuizQuestionV2'.
+src/pages/ChangePasswordPage.vue: error TS2339: Property '$router' does not exist on type '{ onChangePassword: () => Promise<void>; currentPassword: string; newPassword: string; confirmPassword: string; changingPassword: boolean; $: ComponentInternalInstance; ... 15 more ...; $api: AxiosInstance; }'.
+src/router/index.ts: error TS2307: Cannot find module '#q-app/wrappers' or its corresponding type declarations.
+src/router/routes.ts: error TS7016: Could not find a declaration file for module 'pages/ErrorNotFound.vue'. '/home/franco/projects/et-primer-mes/el-templo-app/src/pages/ErrorNotFound.vue' implicitly has an 'any' type.
