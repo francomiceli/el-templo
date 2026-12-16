@@ -17,7 +17,7 @@ const USER = 41
 function makeDeps(over: Partial<CaminoPlayerSessionDeps> = {}) {
   const events: CaminoPlayerEventDraft[] = []
   const replace = vi.fn(() => Promise.resolve())
-  const completeStep = vi.fn(() => Promise.resolve(true))
+  const completeStepAwarded = vi.fn((): Promise<number | null> => Promise.resolve(1))
   const skipStep = vi.fn(() => Promise.resolve(true))
   const markSplashShown = vi.fn(() => Promise.resolve())
   const writeLocalMark = vi.fn()
@@ -27,7 +27,7 @@ function makeDeps(over: Partial<CaminoPlayerSessionDeps> = {}) {
     mode: 'splash',
     step: 1,
     userId: USER,
-    store: { completeStep, skipStep, markSplashShown },
+    store: { completeStepAwarded, skipStep, markSplashShown },
     track: (e) => {
       events.push(e)
     },
@@ -43,7 +43,7 @@ function makeDeps(over: Partial<CaminoPlayerSessionDeps> = {}) {
     deps,
     events,
     replace,
-    completeStep,
+    completeStepAwarded,
     skipStep,
     markSplashShown,
     writeLocalMark,
@@ -383,9 +383,9 @@ describe('F4: excepciones al dibujar o en un manejador', () => {
     expect(t.replace).toHaveBeenCalledTimes(1)
   })
 
-  it('manejador que lanza: completeStep lanza síncrono al entrar al cierre → fail handler', () => {
+  it('manejador que lanza: completeStepAwarded lanza síncrono al entrar al cierre → fail handler', () => {
     const t = makeDeps({ mode: 'pingpong', step: 2 })
-    t.completeStep.mockImplementation(() => {
+    t.completeStepAwarded.mockImplementation(() => {
       throw new Error('store roto')
     })
     const session = createCaminoPlayerSession(t.deps)
@@ -441,9 +441,9 @@ describe('F6: «Saltear» y el cierre no esperan a la API', () => {
     expect(t.events[0]).toEqual({ event: 'skipped', screen: 4, step: 1 })
   })
 
-  it('completeStep rechaza: al entrar al cierre sigue sin lanzar ni navegar', async () => {
+  it('completeStepAwarded rechaza: al entrar al cierre sigue sin lanzar ni navegar', async () => {
     const t = makeDeps({ mode: 'pingpong', step: 3 })
-    t.completeStep.mockRejectedValue(new Error('500'))
+    t.completeStepAwarded.mockRejectedValue(new Error('500'))
     const session = createCaminoPlayerSession(t.deps)
     session.start()
     expect(() => session.enterScreen('cierre', { painPoint: 'fuerza' as never })).not.toThrow()
@@ -454,15 +454,15 @@ describe('F6: «Saltear» y el cierre no esperan a la API', () => {
     expect(t.log.error).not.toHaveBeenCalled()
   })
 
-  it('completeStep se llama UNA vez aunque se reentre al cierre', () => {
+  it('completeStepAwarded se llama UNA vez aunque se reentre al cierre', () => {
     const t = makeDeps({ mode: 'pingpong', step: 3 })
     const session = createCaminoPlayerSession(t.deps)
     session.start()
     session.enterScreen('cierre', { goal: 'fuerza' })
     session.enterScreen('cierre', { goal: 'fuerza' })
     session.enterScreen('cierre', {})
-    expect(t.completeStep).toHaveBeenCalledTimes(1)
-    expect(t.completeStep).toHaveBeenCalledWith(3, { goal: 'fuerza' })
+    expect(t.completeStepAwarded).toHaveBeenCalledTimes(1)
+    expect(t.completeStepAwarded).toHaveBeenCalledWith(3, { goal: 'fuerza' })
   })
 
   it('las pantallas que no son cierre no completan el capítulo', () => {
@@ -478,7 +478,7 @@ describe('F6: «Saltear» y el cierre no esperan a la API', () => {
     ] as const) {
       session.enterScreen(kind, {})
     }
-    expect(t.completeStep).not.toHaveBeenCalled()
+    expect(t.completeStepAwarded).not.toHaveBeenCalled()
   })
 
   it('Saltear después de completar el capítulo no lo cuenta como salteado', () => {
@@ -491,9 +491,9 @@ describe('F6: «Saltear» y el cierre no esperan a la API', () => {
     expect(t.replace).toHaveBeenCalledTimes(1)
   })
 
-  it('el cierre (finish) navega aunque completeStep nunca responda', () => {
+  it('el cierre (finish) navega aunque completeStepAwarded nunca responda', () => {
     const t = makeDeps({ mode: 'pingpong', step: 3 })
-    t.completeStep.mockImplementation(() => new Promise<boolean>(() => undefined))
+    t.completeStepAwarded.mockImplementation(() => new Promise<number | null>(() => undefined))
     const session = createCaminoPlayerSession(t.deps)
     session.start()
     session.enterScreen('cierre', {})
@@ -552,7 +552,7 @@ describe('F7: la cola de eventos no frena nada', () => {
     const ping = createCaminoPlayerSession(p.deps)
     ping.enterScreen('cierre', {})
     ping.finish()
-    expect(p.completeStep).toHaveBeenCalledTimes(1)
+    expect(p.completeStepAwarded).toHaveBeenCalledTimes(1)
     expect(p.replace).toHaveBeenCalledTimes(1)
   })
 
@@ -666,7 +666,7 @@ describe('los modos metodo y dev no escriben (outline §5)', () => {
     session.skip(2)
     session.finish()
     expect(t.events).toEqual([])
-    expect(t.completeStep).not.toHaveBeenCalled()
+    expect(t.completeStepAwarded).not.toHaveBeenCalled()
     expect(t.skipStep).not.toHaveBeenCalled()
     expect(t.markSplashShown).not.toHaveBeenCalled()
     expect(t.writeLocalMark).not.toHaveBeenCalled()
@@ -683,4 +683,110 @@ describe('los modos metodo y dev no escriben (outline §5)', () => {
       expect(t.replace).toHaveBeenCalledTimes(1)
     },
   )
+})
+
+// Fase 228, plan 30: la moneda del cierre sale de lo que el servidor acreditó DE VERDAD en el pedido de completar.
+// El controlador solo avisa (`onAwarded`) cuando llega un número válido; en cualquier otro caso nunca avisa y el cierre
+// se queda sin moneda, sin frenar ni trabar nada.
+describe('la moneda del cierre: onAwarded (plan 30)', () => {
+  /** Deja correr las promesas ya resueltas. */
+  async function flush(): Promise<void> {
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+  }
+
+  it.each([1, 6, 0])('avisa con lo que acreditó el servidor (%i)', async (amount) => {
+    const onAwarded = vi.fn()
+    const t = makeDeps({ mode: 'pingpong', step: 2, onAwarded })
+    t.completeStepAwarded.mockResolvedValue(amount)
+    const session = createCaminoPlayerSession(t.deps)
+    session.start()
+    session.enterScreen('cierre', {})
+    await flush()
+    expect(onAwarded).toHaveBeenCalledTimes(1)
+    expect(onAwarded).toHaveBeenCalledWith(amount)
+  })
+
+  it('monto desconocido (la respuesta falló o no trae un número): nunca avisa', async () => {
+    const onAwarded = vi.fn()
+    const t = makeDeps({ mode: 'pingpong', step: 2, onAwarded })
+    t.completeStepAwarded.mockResolvedValue(null)
+    const session = createCaminoPlayerSession(t.deps)
+    session.start()
+    session.enterScreen('cierre', {})
+    await flush()
+    expect(onAwarded).not.toHaveBeenCalled()
+    expect(t.replace).not.toHaveBeenCalled()
+  })
+
+  it('la respuesta rechaza: nunca avisa, no navega ni lanza', async () => {
+    const onAwarded = vi.fn()
+    const t = makeDeps({ mode: 'pingpong', step: 2, onAwarded })
+    t.completeStepAwarded.mockRejectedValue(new Error('500'))
+    const session = createCaminoPlayerSession(t.deps)
+    session.start()
+    expect(() => session.enterScreen('cierre', {})).not.toThrow()
+    await flush()
+    expect(onAwarded).not.toHaveBeenCalled()
+    expect(t.replace).not.toHaveBeenCalled()
+  })
+
+  it('la respuesta tarda: el alumno sale igual y, si llega después de salir, no avisa', async () => {
+    const onAwarded = vi.fn()
+    const t = makeDeps({ mode: 'pingpong', step: 2, onAwarded })
+    let resolve: (n: number | null) => void = () => undefined
+    t.completeStepAwarded.mockImplementation(
+      () =>
+        new Promise<number | null>((r) => {
+          resolve = r
+        }),
+    )
+    const session = createCaminoPlayerSession(t.deps)
+    session.start()
+    session.enterScreen('cierre', {})
+    session.finish()
+    expect(t.replace).toHaveBeenCalledTimes(1)
+    resolve(6)
+    await flush()
+    expect(onAwarded).not.toHaveBeenCalled()
+  })
+
+  it('un onAwarded que lanza no frena nada: se anota y el alumno sigue', async () => {
+    const t = makeDeps({
+      mode: 'pingpong',
+      step: 2,
+      onAwarded: () => {
+        throw new Error('vista rota')
+      },
+    })
+    const session = createCaminoPlayerSession(t.deps)
+    session.start()
+    expect(() => session.enterScreen('cierre', {})).not.toThrow()
+    await flush()
+    expect(t.log.warn).toHaveBeenCalled()
+    expect(t.log.error).not.toHaveBeenCalled()
+    expect(t.replace).not.toHaveBeenCalled()
+    session.finish()
+    expect(t.replace).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin onAwarded (modo desarrollo) completar no falla', async () => {
+    const t = makeDeps({ mode: 'pingpong', step: 2 })
+    const session = createCaminoPlayerSession(t.deps)
+    session.start()
+    session.enterScreen('cierre', {})
+    await flush()
+    expect(t.completeStepAwarded).toHaveBeenCalledTimes(1)
+  })
+
+  it('en El método y en desarrollo no se completa ni se avisa: sin moneda', async () => {
+    for (const mode of ['metodo', 'dev'] as const) {
+      const onAwarded = vi.fn()
+      const t = makeDeps({ mode, step: 2, onAwarded })
+      const session = createCaminoPlayerSession(t.deps)
+      session.enterScreen('cierre', {})
+      await flush()
+      expect(t.completeStepAwarded).not.toHaveBeenCalled()
+      expect(onAwarded).not.toHaveBeenCalled()
+    }
+  })
 })

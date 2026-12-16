@@ -30,7 +30,7 @@ function stateWith(statuses: CaminoStepStatus[], over: Partial<CaminoState> = {}
     completedCount,
     completed: completedCount === 7,
     goal: null,
-    aura: { firstStep: 5, complete: 20 },
+    aura: { firstStep: 1, complete: 5 },
     auraAwarded: 0,
     ...over,
   }
@@ -178,10 +178,11 @@ describe('buildCaminoCardView: encabezado y Aura', () => {
   })
 
   it('con Aura al completar los siete: etiqueta con el número del servidor', () => {
-    const view = mustView(stateWith([D], { aura: { firstStep: 5, complete: 20 } }))
-    expect(view.tag?.text).toBe('+20')
-    expect(view.tag?.ariaLabel).toBe(CAMINO_CARD_COPY.tagAura(20).ariaLabel)
-    const otra = mustView(stateWith([D], { aura: { firstStep: 5, complete: 35 } }))
+    // Desde el plan 228-30 el servidor manda 1 por ping pong y 5 por los siete: la tarjeta dice +5, no +20.
+    const view = mustView(stateWith([D], { aura: { firstStep: 1, complete: 5 } }))
+    expect(view.tag?.text).toBe('+5')
+    expect(view.tag?.ariaLabel).toBe(CAMINO_CARD_COPY.tagAura(5).ariaLabel)
+    const otra = mustView(stateWith([D], { aura: { firstStep: 1, complete: 35 } }))
     expect(otra.tag?.text).toBe('+35')
   })
 

@@ -7,7 +7,6 @@
  * HTML (o un texto nuevo) no pasa sin que el contenido de la app lo refleje.
  */
 import type {
-  CaminoCoin,
   CaminoFigure,
   CaminoImage,
   CaminoRing,
@@ -247,9 +246,23 @@ type ScreenBase = Pick<
   'n' | 'kicker' | 'title' | 'paragraphs' | 'skip' | 'primary' | 'secondary' | 'hint'
 >
 
-/** Como `CaminoScreen`, pero las opciones de objetivo y dolor son solo las etiquetas. */
+/**
+ * La moneda tal como la dibuja el HTML del sketch: con el monto («+5», «+20»). En el contenido de la app la moneda
+ * ya no lleva monto (se resuelve en tiempo de ejecución, decisión de Franco del 16-12, plan 228-30).
+ */
+export interface ParsedCoin {
+  amount: string
+  symbol: string
+  label: string
+}
+
+type WithParsedCoin<T> = T extends { coin: unknown }
+  ? Omit<T, 'coin'> & { coin: ParsedCoin | null }
+  : T
+
+/** Como `CaminoScreen`, pero las opciones de objetivo y dolor son solo las etiquetas y la moneda lleva su monto. */
 export type ParsedScreen =
-  | Exclude<CaminoScreen, { kind: 'objetivo' | 'dolor' }>
+  | WithParsedCoin<Exclude<CaminoScreen, { kind: 'objetivo' | 'dolor' }>>
   | (ScreenBase & { kind: 'objetivo'; options: string[] })
   | (ScreenBase & { kind: 'dolor'; lead: string; options: string[]; answer: string })
 
@@ -441,7 +454,7 @@ function parseRomans(sec: ElementNode): { romans: string[]; romanStates: CaminoR
   return { romans: items.map((i) => textOf(i)), romanStates }
 }
 
-function parseCoin(sec: ElementNode, fail: (msg: string) => Error): CaminoCoin | null {
+function parseCoin(sec: ElementNode, fail: (msg: string) => Error): ParsedCoin | null {
   const coin = findOne(sec, byClass('coin'), '.coin')
   if (!coin) return null
   const num = findOne(coin, byClass('num'), '.num')

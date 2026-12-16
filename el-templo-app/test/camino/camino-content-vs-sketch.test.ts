@@ -644,8 +644,35 @@ const sketchHtml = (sketch: string): string => {
 const sketchAsset = (sketch: string, file: string): string =>
   join(appRoot, '..', '.planning', 'sketches', sketch, 'assets', file)
 
+const COIN_AMOUNT_AT_RUNTIME = '(se resuelve al ejecutar)'
+
+/**
+ * EXCEPCIÓN EXPLÍCITA Y ACOTADA — decisión de Franco del 16-12 (fase 228, plan 30): los montos y la presencia de la
+ * moneda del cierre NO siguen el sketch. Los HTML aprobados dicen «+5» en el cierre del I, «+20» en el del VII y no
+ * tienen moneda del II al VI; la app lleva la moneda en los SIETE cierres con el monto que acreditó el servidor
+ * (+1, +6 en el que completa los siete, sin moneda si no se acreditó nada).
+ *
+ * Cubre SOLO el campo `coin` de las pantallas `cierre`. El resto de cada pantalla (textos, romanos, botones, todo)
+ * se sigue comparando entero, y las pantallas que no son un cierre ni se tocan. Lo que sí se exige de la moneda:
+ * que el contenido tenga la de siempre (`✦` y `AURA`) y que, donde el sketch dibuja una, el símbolo y el rótulo
+ * sean los del sketch.
+ */
+const COIN_EXCEPTION = { symbol: '✦', label: 'AURA' } as const
+
+function withoutCoin(screen: ParsedScreen): ParsedScreen {
+  return screen.kind === 'cierre' ? { ...screen, coin: null } : screen
+}
+
 /** Las opciones de objetivo y dolor del contenido pasan a etiquetas, como las del HTML. */
 function toParsed(screen: CaminoScreen): ParsedScreen {
+  if (screen.kind === 'bienvenida' || screen.kind === 'cierre') {
+    // La moneda del contenido no lleva monto: acá se le pone uno de relleno para poder tiparla como la del HTML.
+    // Nunca se compara el monto (ver `COIN_EXCEPTION`).
+    return {
+      ...screen,
+      coin: screen.coin === null ? null : { amount: COIN_AMOUNT_AT_RUNTIME, ...screen.coin },
+    }
+  }
   if (screen.kind === 'objetivo') {
     return { ...screen, options: screen.options.map((o) => o.label) }
   }
@@ -732,11 +759,11 @@ describe('contenido de Tu camino contra los HTML aprobados', () => {
     )
   })
 
-  it('el cierre del VII tiene los siete romanos hechos, ninguno recién hecho', () => {
+  it('el cierre del VII tiene los siete romanos hechos, ninguno recién hecho, y moneda', () => {
     const cierre = caminoChapter(7)?.screens.at(-1)
     if (cierre?.kind !== 'cierre') throw new Error('la última pantalla del VII no es un cierre')
     expect(cierre.romanStates).toEqual(Array(7).fill('done'))
-    expect(cierre.coin).toEqual({ amount: '+20', symbol: '✦', label: 'AURA' })
+    expect(cierre.coin).toEqual({ symbol: '✦', label: 'AURA' })
     expect(cierre.secondary).toBe('Ir al Ágora')
   })
 
@@ -798,6 +825,20 @@ describe('contenido de Tu camino contra los HTML aprobados', () => {
         it(`${sketch} pantalla ${screen.n}`, () => {
           const fromHtml = parsed().find((p) => p.n === screen.n)
           expect(fromHtml, `el HTML no tiene la pantalla ${screen.n}`).toBeDefined()
+          if (screen.kind === 'cierre') {
+            // Excepción del 16-12: la moneda de los siete cierres se compara aparte; todo lo demás, entero.
+            expect(screen.coin, `pantalla ${screen.n}: el cierre lleva moneda`).toEqual(
+              COIN_EXCEPTION,
+            )
+            if (fromHtml?.kind === 'cierre' && fromHtml.coin !== null) {
+              expect(fromHtml.coin.symbol).toBe(COIN_EXCEPTION.symbol)
+              expect(fromHtml.coin.label).toBe(COIN_EXCEPTION.label)
+            }
+            expect(withoutCoin(toParsed(screen))).toStrictEqual(
+              fromHtml === undefined ? fromHtml : withoutCoin(fromHtml),
+            )
+            return
+          }
           expect(toParsed(screen)).toStrictEqual(fromHtml)
         })
       }

@@ -156,3 +156,37 @@ describe('CaminoPlayerPage: lo que NO hace', () => {
     expect(CODE).toContain("if (live || route.name !== 'camino-dev') return")
   })
 })
+
+// Fase 228, plan 30: la moneda del cierre. El monto sale de lo que acreditó el servidor (`onAwarded`), nunca de un
+// texto del contenido, y no frena nada.
+describe('la moneda del cierre (plan 30)', () => {
+  const VIEW = read('components', 'CaminoScreenView.vue')
+
+  it('la página le pasa a la vista el monto real y se lo da el controlador con onAwarded', () => {
+    expect(CODE).toContain('onAwarded')
+    expect(CODE).toMatch(/liveAwarded\.value = awarded/)
+    expect(CODE).toMatch(/:awarded="coinAwarded"/)
+    expect(CODE).toMatch(
+      /const coinAwarded = computed\(\(\) => \(live \? liveAwarded\.value : devAwarded\.value\)\)/,
+    )
+  })
+
+  it('la moneda arranca sin monto: sin respuesta no se dibuja ninguna cifra', () => {
+    expect(CODE).toMatch(/const liveAwarded = ref<number \| null>\(null\)/)
+  })
+
+  it('la vista dibuja la cifra solo si hay monto y deja el lugar reservado si no', () => {
+    expect(VIEW).toContain('caminoCloseCoin')
+    expect(VIEW).toMatch(/v-if="closeCoin !== null"/)
+    expect(VIEW).toMatch(/'coin--hidden': closeCoin\.amount === null/)
+    expect(VIEW).toMatch(/<div v-if="closeCoin\.amount !== null">/)
+    expect(VIEW).toMatch(/\.coin--hidden \{\s*(\/\/[^\n]*\n\s*)?opacity: 0;/)
+    // Nada de `closing.coin.amount`: el contenido ya no trae monto.
+    expect(VIEW).not.toContain('closing.coin')
+  })
+
+  it('el monto de la moneda nunca sale de un número escrito en la vista ni en la página', () => {
+    expect(VIEW).not.toMatch(/['"`]\+\d/)
+    expect(CODE).not.toMatch(/['"`]\+\d/)
+  })
+})

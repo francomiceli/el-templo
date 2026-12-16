@@ -43,7 +43,7 @@ function caminoState(over: Partial<CaminoState> = {}): CaminoState {
     completedCount: 0,
     completed: false,
     goal: null,
-    aura: { firstStep: 5, complete: 20 },
+    aura: { firstStep: 1, complete: 5 },
     auraAwarded: 0,
     ...over,
   }
@@ -269,7 +269,7 @@ describe('useCaminoStore', () => {
 
   it('completeStep OK: resuelve true, state = respuesta y manda el cuerpo', async () => {
     const store = await loadedStore(caminoState())
-    const after = caminoState({ completedCount: 1, auraAwarded: 5 })
+    const after = caminoState({ completedCount: 1, auraAwarded: 1 })
     vi.mocked(api.post).mockResolvedValueOnce({ data: after })
     await expect(store.completeStep(1, { goal: 'fuerza' })).resolves.toBe(true)
     expect(store.state).toEqual(after)
@@ -334,6 +334,91 @@ describe('useCaminoStore', () => {
       expect(store.state).toEqual(before)
     },
   )
+
+  // Fase 228, plan 30: la moneda del cierre sale de lo que acreditó ESE pedido, no de `state`.
+  it.each([0, 1, 6])('completeStepAwarded OK: resuelve con el Aura acreditada (%i)', async (n) => {
+    const store = await loadedStore(caminoState())
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: caminoState({ completedCount: 1, auraAwarded: n }),
+    })
+    await expect(store.completeStepAwarded(2, { goal: 'fuerza' })).resolves.toBe(n)
+    expect(api.post).toHaveBeenCalledWith('/members/camino/steps/2/complete', { goal: 'fuerza' })
+    expect(store.state?.completedCount).toBe(1)
+  })
+
+  it('completeStepAwarded sin cuerpo manda {}', async () => {
+    const store = useCaminoStore()
+    vi.mocked(api.post).mockResolvedValueOnce({ data: caminoState({ auraAwarded: 1 }) })
+    await expect(store.completeStepAwarded(4)).resolves.toBe(1)
+    expect(api.post).toHaveBeenCalledWith('/members/camino/steps/4/complete', {})
+  })
+
+  it.each(FAILURES)(
+    'completeStepAwarded falla por $causa → null, estado igual, nunca lanza',
+    async ({ make }) => {
+      const before = caminoState({ completedCount: 1 })
+      const store = await loadedStore(before)
+      vi.mocked(api.post).mockRejectedValueOnce(make())
+      await expect(store.completeStepAwarded(2, {})).resolves.toBeNull()
+      expect(store.state).toEqual(before)
+      expect(warn).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each(BAD_SHAPES)(
+    'completeStepAwarded con respuesta de forma inesperada ($causa) → null',
+    async ({ data }) => {
+      const store = await loadedStore(caminoState())
+      vi.mocked(api.post).mockResolvedValueOnce({ data })
+      await expect(store.completeStepAwarded(4, {})).resolves.toBeNull()
+    },
+  )
+
+  it.each([
+    ['sin el campo', undefined],
+    ['negativo', -1],
+    ['no entero', 1.5],
+    ['texto', '1'],
+    ['nulo', null],
+  ])(
+    'completeStepAwarded con auraAwarded %s → null (el cierre queda sin moneda)',
+    async (_n, bad) => {
+      const store = useCaminoStore()
+      vi.mocked(api.post).mockResolvedValueOnce({ data: { ...caminoState(), auraAwarded: bad } })
+      await expect(store.completeStepAwarded(3, {})).resolves.toBeNull()
+    },
+  )
+
+  it('completeStepAwarded: una escritura que se cuelga se corta a los 8 s y resuelve null', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.post).mockReturnValueOnce(new Promise(() => undefined))
+    const store = useCaminoStore()
+    const pending = store.completeStepAwarded(1, {})
+    await vi.advanceTimersByTimeAsync(CAMINO_REQUEST_TIMEOUT_MS)
+    await expect(pending).resolves.toBeNull()
+  })
+
+  it('completeStepAwarded toma el monto de SU respuesta aunque otra escritura la pise después', async () => {
+    const store = await loadedStore(caminoState())
+    vi.mocked(api.post).mockResolvedValueOnce({ data: caminoState({ auraAwarded: 6 }) })
+    const awarded = await store.completeStepAwarded(7, {})
+    // El aviso del splash llega después y deja `auraAwarded` en 0 en el estado compartido.
+    vi.mocked(api.post).mockResolvedValueOnce({ data: caminoState({ auraAwarded: 0 }) })
+    await store.markSplashShown()
+    expect(store.state?.auraAwarded).toBe(0)
+    expect(awarded).toBe(6)
+  })
+
+  it('reset() durante completeStepAwarded en vuelo: resuelve null y no repuebla', async () => {
+    const gate = deferred<{ data: CaminoState }>()
+    vi.mocked(api.post).mockReturnValueOnce(gate.promise)
+    const store = useCaminoStore()
+    const pending = store.completeStepAwarded(1, {})
+    store.reset()
+    gate.resolve({ data: caminoState({ auraAwarded: 1 }) })
+    await expect(pending).resolves.toBeNull()
+    expect(store.state).toBeNull()
+  })
 
   it('skipStep OK: resuelve true y state = respuesta', async () => {
     const store = await loadedStore(caminoState())

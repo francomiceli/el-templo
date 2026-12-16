@@ -8,6 +8,7 @@ import { caminoVisualFor } from '../camino-visuals'
 import type { CaminoBodyGap } from '../camino-visuals'
 import {
   caminoDevAnswerChoice,
+  caminoDevAwarded,
   caminoDots,
   caminoFlow,
   caminoKicker,
@@ -131,10 +132,38 @@ describe('caminoOptionView', () => {
 })
 
 describe('caminoIsFinalClose', () => {
-  it('solo el cierre del VII (romanos y moneda a la vez)', () => {
+  it('solo el cierre del VII (los siete romanos hechos y moneda)', () => {
     const finals = allScreens.filter(caminoIsFinalClose)
     expect(finals).toHaveLength(1)
     expect(CAMINO_CHAPTERS[6]?.screens.at(-1)).toBe(finals[0])
+  })
+
+  it('con la moneda en los siete cierres, ninguno de los otros seis es «final»', () => {
+    for (const c of CAMINO_CHAPTERS.slice(0, 6)) {
+      const cierre = c.screens.at(-1)
+      expect(cierre?.kind).toBe('cierre')
+      if (cierre?.kind !== 'cierre') continue
+      expect(cierre.coin, `capítulo ${c.roman}`).not.toBeNull()
+      expect(caminoIsFinalClose(cierre), `capítulo ${c.roman}`).toBe(false)
+    }
+  })
+
+  it('el cierre del VII sin moneda (El método) deja de ser «final»', () => {
+    const cierre = CAMINO_CHAPTERS[6]?.screens.at(-1)
+    if (cierre?.kind !== 'cierre') throw new Error('sin cierre')
+    expect(caminoIsFinalClose({ ...cierre, coin: null })).toBe(false)
+  })
+})
+
+describe('caminoDevAwarded', () => {
+  it('sin ?a= es el nominal: +1 por ping pong y +6 en el VII', () => {
+    for (const step of [1, 2, 3, 4, 5, 6]) expect(caminoDevAwarded(step, null)).toBe(1)
+    expect(caminoDevAwarded(7, null)).toBe(6)
+  })
+
+  it('?a= manda, también el 0 (sin moneda)', () => {
+    expect(caminoDevAwarded(3, 0)).toBe(0)
+    expect(caminoDevAwarded(7, 1)).toBe(1)
   })
 })
 
@@ -188,21 +217,29 @@ describe('parseCaminoDevQuery', () => {
       index: 3,
       answer: 'mal',
       still: 'fa2',
+      awarded: null,
     })
     expect(parseCaminoDevQuery({ s: '1', r: 'bien', f: 'final' }, 7)).toEqual({
       index: 0,
       answer: 'bien',
       still: 'final',
+      awarded: null,
     })
     expect(parseCaminoDevQuery({ s: '7', r: 'none', f: 'fa1' }, 7)).toEqual({
       index: 6,
       answer: 'none',
       still: 'fa1',
+      awarded: null,
     })
   })
 
   it('sin query, los valores por defecto', () => {
-    expect(parseCaminoDevQuery({}, 7)).toEqual({ index: 0, answer: 'none', still: null })
+    expect(parseCaminoDevQuery({}, 7)).toEqual({
+      index: 0,
+      answer: 'none',
+      still: null,
+      awarded: null,
+    })
   })
 
   it('s fuera de 1..total o no numérico va a la primera pantalla', () => {
@@ -221,7 +258,17 @@ describe('parseCaminoDevQuery', () => {
         index: 0,
         answer: 'none',
         still: null,
+        awarded: null,
       })
+    }
+  })
+
+  it('a: el monto de la moneda de las capturas, solo con 1 a 3 cifras', () => {
+    expect(parseCaminoDevQuery({ a: '1' }, 7).awarded).toBe(1)
+    expect(parseCaminoDevQuery({ a: '6' }, 7).awarded).toBe(6)
+    expect(parseCaminoDevQuery({ a: '0' }, 7).awarded).toBe(0)
+    for (const a of ['-1', '1.5', 'x', '', '1234', ' 1', ['1'], null, 3]) {
+      expect(parseCaminoDevQuery({ a }, 7).awarded, `a=${JSON.stringify(a)}`).toBeNull()
     }
   })
 

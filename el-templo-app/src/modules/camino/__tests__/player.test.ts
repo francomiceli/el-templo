@@ -5,6 +5,7 @@ import {
   advanceCaminoPlayer,
   answerCaminoScreen,
   caminoCanAdvance,
+  caminoCloseCoin,
   caminoCompleteBody,
   caminoModeWrites,
   caminoScreensFor,
@@ -700,5 +701,79 @@ describe('caminoModeWrites (228-27: leer en El método no escribe)', () => {
 
   it('cubre los cuatro modos: exactamente dos escriben', () => {
     expect(ALL_MODES.filter((m) => caminoModeWrites(m))).toEqual(['splash', 'pingpong'])
+  })
+})
+
+// Fase 228, plan 30 (Franco, 16-12): la moneda del cierre muestra lo que el servidor acreditó de verdad en ESE pedido.
+describe('caminoCloseCoin: la moneda del cierre sale del monto real', () => {
+  function cierreDe(step: number, mode: CaminoPlayerMode): CaminoScreen {
+    const chapter = caminoChapter(step)
+    if (chapter === null) throw new Error(`sin capítulo ${step}`)
+    const screens = caminoScreensFor(chapter, mode)
+    const last = screens[screens.length - 1]
+    if (last === undefined) throw new Error('sin pantallas')
+    return last
+  }
+
+  it.each([1, 2, 3, 4, 5, 6, 7])(
+    'el cierre del capítulo %i lleva moneda en los modos con Aura',
+    (step) => {
+      for (const mode of FULL_MODES) {
+        const coin = caminoCloseCoin(cierreDe(step, mode), 1)
+        expect(coin, `modo ${mode}`).not.toBeNull()
+        expect(coin?.symbol).toBe('✦')
+        expect(coin?.label).toBe('AURA')
+      }
+    },
+  )
+
+  it('con 1 dice +1 y con 6 dice +6 (el cierre que completa los siete)', () => {
+    expect(caminoCloseCoin(cierreDe(2, 'pingpong'), 1)?.amount).toBe('+1')
+    expect(caminoCloseCoin(cierreDe(7, 'pingpong'), 6)?.amount).toBe('+6')
+    expect(caminoCloseCoin(cierreDe(1, 'splash'), 1)?.amount).toBe('+1')
+  })
+
+  it('el monto es el que se pasa, sin inventar ninguno del contenido', () => {
+    for (const n of [1, 2, 5, 6, 12]) {
+      expect(caminoCloseCoin(cierreDe(3, 'pingpong'), n)?.amount).toBe(`+${n}`)
+    }
+  })
+
+  it('con 0 (ya estaba cobrado) no se ve ninguna moneda pero el lugar queda', () => {
+    const coin = caminoCloseCoin(cierreDe(4, 'pingpong'), 0)
+    expect(coin).not.toBeNull()
+    expect(coin?.amount).toBeNull()
+  })
+
+  it('con monto desconocido (null, undefined, negativo, no entero, NaN) no se ve ninguna moneda', () => {
+    for (const awarded of [null, undefined, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const coin = caminoCloseCoin(cierreDe(5, 'pingpong'), awarded)
+      expect(coin?.amount, `awarded=${String(awarded)}`).toBeNull()
+    }
+  })
+
+  it('en El método no hay moneda ni lugar para ella, con cualquier monto', () => {
+    for (const step of [1, 2, 3, 4, 5, 6, 7]) {
+      for (const awarded of [null, 0, 1, 6]) {
+        expect(caminoCloseCoin(cierreDe(step, 'metodo'), awarded)).toBeNull()
+      }
+    }
+  })
+
+  it('una pantalla que no es un cierre nunca lleva moneda', () => {
+    for (const c of CAMINO_CHAPTERS) {
+      for (const screen of c.screens) {
+        if (screen.kind === 'cierre') continue
+        expect(caminoCloseCoin(screen, 6), `${c.roman} pantalla ${screen.n}`).toBeNull()
+      }
+    }
+  })
+
+  it('el contenido de los siete cierres no trae ningún monto escrito', () => {
+    for (const c of CAMINO_CHAPTERS) {
+      const last = c.screens[c.screens.length - 1]
+      if (last?.kind !== 'cierre') throw new Error('sin cierre')
+      expect(last.coin, `capítulo ${c.roman}`).toEqual({ symbol: '✦', label: 'AURA' })
+    }
   })
 })

@@ -56,6 +56,9 @@ describe("aura-amounts-sync", () => {
       "giftGiver",
       "attendance",
       "training",
+      // Fase 228, plan 30: el camino nuevo (solo la ruta de desarrollo del reproductor los lee)
+      "caminoStep",
+      "caminoCompleto",
     ] as const) {
       expect(mirroredValue(APP_PATH, key), `${APP_PATH} ${key}`).toBe(
         AURA_AMOUNTS[key],
