@@ -89,6 +89,15 @@ export const RATE_LIMITS = {
   comienzoWrite: { max: 30, timeWindow: "1 minute" },
   comienzoWritePerUser: { max: 20, timeWindow: "1 minute" },
   /**
+   * Fase 228: Tu camino nuevo. `caminoWrite*` cubre completar, saltear y marcar el splash (por IP en
+   * `config` y por usuario en el `preHandler`: el Wi-Fi de la sede es compartido). `caminoEvents*`
+   * cubre el registro por pantalla en lotes de hasta 20: la app manda unos pocos por minuto.
+   */
+  caminoWrite: { max: 30, timeWindow: "1 minute" },
+  caminoWritePerUser: { max: 20, timeWindow: "1 minute" },
+  caminoEvents: { max: 60, timeWindow: "1 minute" },
+  caminoEventsPerUser: { max: 30, timeWindow: "1 minute" },
+  /**
    * Fase 223: contexto y eventos de la función de compartir. Por IP en `config`
    * (el Wi-Fi de la sede es compartido) y por usuario en el `preHandler` de los
    * eventos, para frenar el martilleo.
