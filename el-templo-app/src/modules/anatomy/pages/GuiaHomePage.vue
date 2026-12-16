@@ -10,34 +10,65 @@
       <!-- El método (fase 222.1-11): la guía única, oscura con la foto de las barras. No es un botón entero (no se anidan
            botones): cada capítulo del índice abre SOLO ese capítulo y el botón de abajo abre la guía completa (ruta
            `guia`, desde la portada). La VI solo aparece con el interruptor de anatomía. -->
-      <section class="guia-home__card guia-home__card--guia" :style="fotoStyle">
+      <template v-if="!metodoNuevo">
+        <section class="guia-home__card guia-home__card--guia" :style="fotoStyle">
+          <div class="guia-home__in guia-home__in--guia">
+            <span class="guia-home__kicker guia-home__kicker--dark"
+              >{{ COMIENZO_METODO_COPY.kicker }}<NoveltyDot v-if="notices.intro"
+            /></span>
+            <!-- 222.1-12: dos renglones fijos ("El Templo" solo en el segundo); el espacio antes del <br> es para el lector de pantalla. -->
+            <h2 class="guia-home__ttl">
+              {{ COMIENZO_METODO_COPY.titleLine1 }}{{ ' ' }}<br />{{
+                COMIENZO_METODO_COPY.titleLine2
+              }}
+            </h2>
+            <p class="guia-home__txt guia-home__txt--dark">{{ COMIENZO_METODO_COPY.txt }}</p>
+            <ul class="guia-home__list">
+              <li v-for="section in comienzoSections" :key="section.key" class="guia-home__li">
+                <button
+                  type="button"
+                  class="guia-home__row"
+                  :aria-label="section.title"
+                  @click="abrirSeccion(section)"
+                >
+                  <span class="guia-home__roman" aria-hidden="true">{{ section.roman }}</span>
+                  <span class="guia-home__row-ttl">{{ section.title }}</span>
+                </button>
+              </li>
+            </ul>
+            <button type="button" class="guia-home__cta" @click="abrirHistorias">
+              {{ COMIENZO_METODO_COPY.cta }}
+            </button>
+          </div>
+        </section>
+      </template>
+      <!-- El método nuevo (fase 228, T-24): con el primer mes encendido, los siete capítulos de Tu camino para leer
+           sin apuro. Leer acá no suma a Tu camino. Apagado, o con una API vieja, queda El método de hoy (la de
+           arriba, sin tocar). Es otra tarjeta con el mismo aspecto (ver los estilos de `--guia`); nunca se ven las dos. -->
+      <section
+        v-if="metodoNuevo"
+        class="guia-home__card--metodo guia-home__card"
+        :style="fotoStyle"
+      >
         <div class="guia-home__in guia-home__in--guia">
-          <span class="guia-home__kicker guia-home__kicker--dark"
-            >{{ COMIENZO_METODO_COPY.kicker }}<NoveltyDot v-if="notices.intro"
-          /></span>
-          <!-- 222.1-12: dos renglones fijos ("El Templo" solo en el segundo); el espacio antes del <br> es para el lector de pantalla. -->
+          <span class="guia-home__kicker guia-home__kicker--dark">{{ METODO_COPY.kicker }}</span>
           <h2 class="guia-home__ttl">
-            {{ COMIENZO_METODO_COPY.titleLine1 }}{{ ' ' }}<br />{{
-              COMIENZO_METODO_COPY.titleLine2
-            }}
+            {{ METODO_COPY.titleLine1 }}{{ ' ' }}<br />{{ METODO_COPY.titleLine2 }}
           </h2>
-          <p class="guia-home__txt guia-home__txt--dark">{{ COMIENZO_METODO_COPY.txt }}</p>
+          <p class="guia-home__txt guia-home__txt--dark">{{ METODO_COPY.txt }}</p>
           <ul class="guia-home__list">
-            <li v-for="section in comienzoSections" :key="section.key" class="guia-home__li">
+            <li v-for="ch in CAMINO_CHAPTERS" :key="ch.step" class="guia-home__li">
               <button
                 type="button"
                 class="guia-home__row"
-                :aria-label="section.title"
-                @click="abrirSeccion(section)"
+                :aria-label="`${METODO_COPY.chapterAria} ${ch.roman}: ${ch.title}`"
+                @click="abrirCapitulo(ch.step)"
               >
-                <span class="guia-home__roman" aria-hidden="true">{{ section.roman }}</span>
-                <span class="guia-home__row-ttl">{{ section.title }}</span>
+                <span class="guia-home__roman" aria-hidden="true">{{ ch.roman }}</span>
+                <span class="guia-home__row-ttl">{{ ch.title }}</span>
               </button>
             </li>
           </ul>
-          <button type="button" class="guia-home__cta" @click="abrirHistorias">
-            {{ COMIENZO_METODO_COPY.cta }}
-          </button>
         </div>
       </section>
 
@@ -88,6 +119,8 @@ import NoveltyDot from 'src/components/NoveltyDot.vue'
 import OraculoPlanCard from 'src/modules/plan/components/OraculoPlanCard.vue'
 import { ANATOMIA_ALUMNOS_ENABLED } from 'src/config/featureFlags'
 import { ORACULO_TAB_LABEL } from 'src/constants/oraculo-copy'
+import { CAMINO_CHAPTERS, METODO_COPY } from 'src/modules/camino/camino-content'
+import { isMetodoNuevo } from 'src/modules/camino/metodo'
 import { COMIENZO_METODO_COPY } from 'src/modules/guia/comienzo-content'
 import { comienzoOraculoSections, type ComienzoSection } from 'src/modules/guia/comienzo-sections'
 import { NOCHE_GRADIENT, sceneBackgroundStyle } from 'src/constants/sceneVeil'
@@ -97,6 +130,7 @@ import { MEMBER_STATE_MAX_AGE_MS, useUserStore } from 'src/stores/useUserStore'
 import { usePlanSummaryStore } from 'src/stores/usePlanSummaryStore'
 import { oraculoNotices } from 'src/utils/nav-tabs'
 import { createLogger } from 'src/utils/logger'
+import type { CaminoStepNumber } from 'src/types/camino'
 
 const log = createLogger('GuiaHomePage')
 const router = useRouter()
@@ -109,6 +143,10 @@ const showTusMusculos = ANATOMIA_ALUMNOS_ENABLED
 // Fase 222.1 (DP-7): los capítulos del índice de "El método". La portada solo navega: nunca marca nada (eso lo hace
 // el visor al llegar a la última lámina, o la ficha de Tus músculos).
 const comienzoSections = comienzoOraculoSections(ANATOMIA_ALUMNOS_ENABLED)
+
+// Fase 228 (T-24): El método nuevo lo ven todos los alumnos con la app nueva mientras el primer mes esté encendido.
+// Apagado, sin el campo (API vieja) o sin perfil, queda El método de hoy, sin cambios.
+const metodoNuevo = computed(() => isMetodoNuevo(userStore.profile))
 
 // Los avisos salen de la MISMA función y con las mismas entradas que el botón de la barra, así la
 // tarjeta y el botón nunca se contradicen.
@@ -188,6 +226,11 @@ function abrirSeccion(section: ComienzoSection): void {
     void router.push({ name: section.target.name })
   }
 }
+
+// Fase 228 (P-14): cada capítulo de El método nuevo abre `metodo-capitulo`, que solo lee: no completa ni saltea nada.
+function abrirCapitulo(step: CaminoStepNumber): void {
+  void router.push({ name: 'metodo-capitulo', params: { step: String(step) } })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -254,7 +297,8 @@ function abrirSeccion(section: ComienzoSection): void {
   }
 }
 
-.guia-home__card--guia {
+.guia-home__card--guia,
+.guia-home__card--metodo {
   flex: 0 0 auto;
   border-color: $pd-surface;
   background-color: $pd-surface;
