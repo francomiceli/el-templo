@@ -1,21 +1,21 @@
 // Module: share — el aviso de «Mi semana» espera a que termine la clase del día (2026-12-15)
 //
 // Desde el 2026-12-15 la semana se ofrece desde su viernes, todavía en curso (`offeredWeekRef`).
-// Para que el aviso no salga ANTES de la clase de ese día (y la deje afuera de lo que se comparte)
-// ni la interrumpa: si el alumno tiene una clase reservada HOY, el aviso de la semana espera a que
-// termine. Ejemplo: entrenó lunes y miércoles y tiene clase el viernes a las 19 → si abre la app el
-// viernes a las 10 no hay aviso. Después de las 20 (fin de la clase) sale con 3 sesiones.
-// Sin reserva ese día, el aviso sale en la primera apertura.
+// Para que el aviso no salga el viernes ANTES de la clase de ese día (y la deje afuera de lo que
+// se comparte): si el alumno tiene una clase reservada ese viernes, el aviso de la semana espera a
+// que termine. Ejemplo: entrenó lunes y miércoles y tiene clase el viernes a las 19 → si abre la
+// app el viernes a las 10 no hay aviso; después de las 20 (fin de la clase) sale con 3 sesiones.
+// Sin reserva ese viernes, el aviso sale en la primera apertura.
 //
 // Reglas:
+// - SOLO el viernes (`isWeekOfferStartDay`). El sábado y de lunes a jueves el aviso sale en la
+//   primera apertura aunque haya clase (decisión del 2026-12-15).
 // - Cuentan las reservas con lugar: reservado, QR escaneado y confirmado. Las canceladas (también
 //   las de una clase suspendida por excepción), la lista de espera y el ausente no hacen esperar.
 // - Con dos clases el mismo día alcanza con que termine la primera: el día ya cuenta como sesión
 //   (una sesión es un día distinto) y la segunda no cambia el número.
 // - «Hoy» es el de la sede del alumno (`branchToday`). La hora de fin de cada clase se lee en la
 //   zona de la sede DE LA CLASE (`schedules.branchId`), como hace la regla de regalos de Aura.
-// - Rige cualquier día, no solo el viernes: de lunes a jueves el aviso es el de la semana anterior
-//   y tampoco tiene sentido que salte antes de la clase del día.
 //
 // Solo lo usa el proveedor del aviso a pantalla completa de la semana. La tarjeta de Ágora y la
 // validación del `ref` al compartir no esperan: ahí el alumno eligió compartir.

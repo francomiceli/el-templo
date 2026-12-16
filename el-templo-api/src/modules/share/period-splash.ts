@@ -7,8 +7,9 @@
 // Reglas (todas con la fecha LOCAL de la sede del alumno, `branchToday`):
 // - Cambio del 2026-12-15 (reemplaza D-01): la semana avisa desde SU viernes, todavía en curso,
 //   hasta el jueves siguiente; el viernes siguiente la reemplaza la nueva (`offeredWeekRef`).
-// - Cambio del 2026-12-15: si el alumno tiene una clase reservada HOY, el aviso de la semana espera
-//   a que termine (`period-class-wait.ts`). Sin reserva ese día, sale en la primera apertura.
+// - Cambio del 2026-12-15: el VIERNES, si el alumno tiene una clase reservada ese día, el aviso de
+//   la semana espera a que termine (`period-class-wait.ts`). Sin reserva, y cualquier otro día,
+//   sale en la primera apertura.
 // - D-02 (supuesto 3): el mes avisa del día 1 al 10 inclusive; pasado el 10 queda solo la semana.
 // - D-04: por debajo del mínimo (2 sesiones la semana, 4 el mes) no hay aviso.
 // - Supuesto 4: si ya se compartió desde la tarjeta de Ágora, no avisa.
@@ -22,8 +23,8 @@
 //      leer sesiones (`stopIfSeen: true`);
 //   3. menos sesiones que el mínimo → null, sin leer ejercicios.
 // Solo con el aviso pendiente y el mínimo cumplido se leen los ejercicios (`loadOfferedPeriod`).
-//   4. (solo la semana) clase reservada hoy que todavía no terminó → null. Va al final: solo la
-//      paga quien tiene el aviso pendiente.
+//   4. (solo la semana y solo el viernes) clase reservada hoy que todavía no terminó → null. Va al
+//      final: solo la paga quien tiene el aviso pendiente, y solo los viernes.
 // Solo LEE: marcar la pieza como presentada es trabajo de la app (evento `presented`).
 //
 // Por qué vive en un archivo propio: `splash-providers.ts` importa `service.ts`, que importa
@@ -34,7 +35,11 @@
 // de avisos de comunicaciones). Lo vigila `test/unit/share-achievement-imports.test.ts`.
 
 import { loadBookedClassEnds, waitsForTodaysClass } from "./period-class-wait";
-import { monthNoticeIsOpen, type PeriodKind } from "./period-rules";
+import {
+  isWeekOfferStartDay,
+  monthNoticeIsOpen,
+  type PeriodKind,
+} from "./period-rules";
 import { loadOfferedPeriod, type OfferedPeriod } from "./period-summary";
 import {
   registerSplashProvider,
@@ -75,7 +80,8 @@ export function periodSplashPiece(period: OfferedPeriod): SplashPiece {
 
 /**
  * El proveedor de un tipo. Con el mes, el corte del día 10 va antes de cualquier lectura de
- * sesiones. Con la semana, la espera de la clase de hoy va al final (solo con el aviso pendiente).
+ * sesiones. Con la semana, la espera de la clase del viernes va al final (solo con el aviso
+ * pendiente).
  */
 function providerOf(kind: PeriodKind): SplashProvider {
   return async (db, ctx, userId) => {
@@ -87,7 +93,7 @@ function providerOf(kind: PeriodKind): SplashProvider {
     });
     if (period === null) return null;
 
-    if (kind === "week") {
+    if (kind === "week" && isWeekOfferStartDay(today)) {
       const classEnds = await loadBookedClassEnds(db, ctx, userId, today);
       if (waitsForTodaysClass(classEnds, new Date())) return null;
     }

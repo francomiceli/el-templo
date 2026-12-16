@@ -245,8 +245,8 @@ describe("proveedor de la semana: desde su viernes hasta el jueves siguiente", (
   });
 });
 
-describe("proveedor de la semana: espera a que termine la clase reservada de hoy", () => {
-  it("con una clase de hoy que todavía no terminó no avisa", async () => {
+describe("proveedor de la semana: el viernes espera a que termine la clase reservada", () => {
+  it("el viernes, con una clase de hoy que todavía no terminó, no avisa", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-18");
     mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
     mocks.loadBookedClassEnds.mockResolvedValue([
@@ -261,7 +261,7 @@ describe("proveedor de la semana: espera a que termine la clase reservada de hoy
     );
   });
 
-  it("terminada la clase de hoy, avisa", async () => {
+  it("el viernes, terminada la clase de hoy, avisa", async () => {
     mocks.branchToday.mockResolvedValue("2026-12-18");
     mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
     mocks.loadBookedClassEnds.mockResolvedValue([
@@ -271,8 +271,9 @@ describe("proveedor de la semana: espera a que termine la clase reservada de hoy
     expect(piece?.ref).toBe(20261214);
   });
 
-  it("con dos clases hoy alcanza con que termine la primera", async () => {
-    mocks.loadOfferedPeriod.mockResolvedValue(closed());
+  it("el viernes, con dos clases alcanza con que termine la primera", async () => {
+    mocks.branchToday.mockResolvedValue("2026-12-18");
+    mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
     mocks.loadBookedClassEnds.mockResolvedValue([
       new Date(Date.now() + 8 * HOUR_MS),
       new Date(Date.now() - HOUR_MS),
@@ -280,13 +281,33 @@ describe("proveedor de la semana: espera a que termine la clase reservada de hoy
     expect(await (await providers()).week(noDb, ctx, 9)).not.toBeNull();
   });
 
-  it("sin reserva hoy avisa en la primera apertura", async () => {
-    mocks.loadOfferedPeriod.mockResolvedValue(closed());
+  it("el viernes, sin reserva, avisa en la primera apertura", async () => {
+    mocks.branchToday.mockResolvedValue("2026-12-18");
+    mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref: 20261214 }));
     mocks.loadBookedClassEnds.mockResolvedValue([]);
     expect(await (await providers()).week(noDb, ctx, 9)).not.toBeNull();
   });
 
+  it.each([
+    ["sábado", "2026-12-19", 20261214],
+    ["domingo", "2026-12-20", 20261214],
+    ["lunes", "2026-12-21", 20261214],
+    ["jueves", "2026-12-24", 20261214],
+  ])(
+    "el %s avisa en la primera apertura aunque tenga una clase por delante, y no lee reservas",
+    async (_day, today, ref) => {
+      mocks.branchToday.mockResolvedValue(today);
+      mocks.loadOfferedPeriod.mockResolvedValue(closed({ ref }));
+      mocks.loadBookedClassEnds.mockResolvedValue([
+        new Date(Date.now() + HOUR_MS),
+      ]);
+      expect(await (await providers()).week(noDb, ctx, 9)).not.toBeNull();
+      expect(mocks.loadBookedClassEnds).not.toHaveBeenCalled();
+    },
+  );
+
   it("sin aviso pendiente no lee las reservas (la consulta la paga solo quien tiene aviso)", async () => {
+    mocks.branchToday.mockResolvedValue("2026-12-18");
     mocks.loadOfferedPeriod.mockResolvedValue(null);
     expect(await (await providers()).week(noDb, ctx, 9)).toBeNull();
     expect(mocks.loadBookedClassEnds).not.toHaveBeenCalled();

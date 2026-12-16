@@ -147,6 +147,15 @@ function isoDayOf(date: string): number {
 }
 
 /**
+ * true si `today` es el día en que empieza a ofrecerse la semana (el viernes). Es el único día en
+ * que el aviso espera a que termine la clase reservada (`period-class-wait.ts`).
+ */
+export function isWeekOfferStartDay(today: string): boolean {
+  assertToday(today);
+  return isoDayOf(today) === WEEK_OFFERED_FROM_ISO_DAY;
+}
+
+/**
  * D-09 + cambio del 2026-12-15: la semana (de lunes a domingo) que se ofrece en `today`, como el
  * lunes en YYYYMMDD. Cada semana se ofrece desde su viernes hasta el jueves siguiente:
  * - de viernes a domingo, la semana de `today` (en curso: el fin de semana todavía suma sesiones);

@@ -1,5 +1,7 @@
 /**
- * Unit tests de la espera de la clase del día para el aviso de «Mi semana» (2026-12-15).
+ * Unit tests de la espera de la clase del viernes para el aviso de «Mi semana» (2026-12-15).
+ * Que rija SOLO el viernes lo cubren `share-period-closed-rules.test.ts` (`isWeekOfferStartDay`)
+ * y `share-period-splash.test.ts` (el proveedor).
  *
  * `waitsForTodaysClass` es pura: recibe los fines de clase y «ahora». La consulta de reservas
  * (`loadBookedClassEnds`) la cubre la integración (`test/share/period-splash.test.ts`).

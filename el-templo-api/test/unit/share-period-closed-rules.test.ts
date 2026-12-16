@@ -12,6 +12,7 @@ import {
   MONTH_NOTICE_LAST_DAY,
   PERIOD_MIN_SESSIONS,
   isOfferedRef,
+  isWeekOfferStartDay,
   lastClosedMonthRef,
   offeredRef,
   offeredWeekRef,
@@ -92,6 +93,28 @@ describe("offeredWeekRef: la semana se ofrece desde su viernes hasta el jueves s
     expect(new Set(days.map(offeredWeekRef))).toEqual(new Set([20261207]));
     expect(offeredWeekRef("2026-12-10")).toBe(20261130);
     expect(offeredWeekRef("2026-12-18")).toBe(20261214);
+  });
+});
+
+describe("isWeekOfferStartDay: solo el viernes (el día en que la espera de la clase rige)", () => {
+  it.each([
+    ["lunes", "2026-12-14", false],
+    ["jueves", "2026-12-17", false],
+    ["viernes", "2026-12-18", true],
+    ["sábado", "2026-12-19", false],
+    ["domingo", "2026-12-20", false],
+    ["viernes 1 de enero", "2027-01-01", true],
+  ])("%s %s → %s", (_name, today, expected) => {
+    expect(isWeekOfferStartDay(today)).toBe(expected);
+  });
+
+  it("el viernes es el primer día en que se ofrece la semana en curso", () => {
+    expect(offeredWeekRef("2026-12-17")).not.toBe(offeredWeekRef("2026-12-18"));
+    expect(isWeekOfferStartDay("2026-12-18")).toBe(true);
+  });
+
+  it("con un hoy inválido lanza", () => {
+    expect(() => isWeekOfferStartDay("2026-02-30")).toThrow();
   });
 });
 
