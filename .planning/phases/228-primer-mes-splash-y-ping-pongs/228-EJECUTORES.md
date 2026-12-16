@@ -54,3 +54,4 @@ Verificación del orquestador después de cada plan: `git status --short` limpio
 | 228-01 | hecho | 32c27d38c | suite de la app 6094/6094; base de typecheck con 9 errores previos; CI corre los tests de la app |
 | 228-02 | hecho | 07a40e205 | scripts de recorridos escritos; solo anda Chrome de Windows sin ventana y el guion quedó sin depurar: recorridos NO corridos (falta Chrome en WSL, pendiente OK de Franco) |
 | 228-03 | hecho | 483b9eed2 | migración 0392 + schema; conteos de tenancy 152/5/157; A y C verdes (24 y 25) |
+| 228-04 | hecho | 2f88d7145 | reglas puras con 95 casos y 10 mutaciones en rojo; A y C verdes |
