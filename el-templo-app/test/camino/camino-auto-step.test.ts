@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import {
   CAMINO_AUTO_STEP_ALLOWED_ROUTES,
   CAMINO_AUTO_STEP_BLOCKED_ROUTES,
@@ -176,5 +178,70 @@ describe('resolveCaminoAutoStepRoute: lo que llega del servidor con forma rara (
         currentRouteName: MI_TEMPLO,
       }),
     ).toBeNull()
+  })
+})
+
+// El layout no se puede montar en un test (no hay @vue/test-utils): se lee como texto, igual que
+// `main-layout-source.test.ts`. Lo que fija: el salto pasa por la función pura, una sola vez por apertura, sin
+// medir layout, con la falla de la navegación atrapada y sin tocar el prompt.
+
+const LAYOUT = readFileSync(
+  fileURLToPath(new URL('../../src/layouts/MainLayout.vue', import.meta.url)),
+  'utf8',
+)
+
+function stripLineAndBlockComments(code: string): string {
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+}
+
+const LAYOUT_SCRIPT = stripLineAndBlockComments(
+  LAYOUT.slice(LAYOUT.indexOf('<script'), LAYOUT.indexOf('</script>')),
+)
+
+describe('MainLayout: el salto solo de los ping pongs (lectura del .vue)', () => {
+  const FROM = LAYOUT_SCRIPT.indexOf('resolveCaminoAutoStepRoute({')
+  const WATCH_START = LAYOUT_SCRIPT.lastIndexOf('watch(', FROM)
+  const WATCH = LAYOUT_SCRIPT.slice(WATCH_START, LAYOUT_SCRIPT.indexOf('\n)\n', FROM) + 3)
+
+  it('la decisión pasa por la función pura, en un solo lugar', () => {
+    expect(FROM).toBeGreaterThanOrEqual(0)
+    expect(LAYOUT_SCRIPT.match(/resolveCaminoAutoStepRoute\(/g) ?? []).toHaveLength(1)
+    expect(WATCH).toContain('() => avisosStore.prompt')
+  })
+
+  it('espera la sesión y el consentimiento en clear antes de decidir', () => {
+    expect(WATCH).toContain('authStore.isAuthenticated')
+    expect(WATCH).toMatch(/consentStore\.gate !== 'clear'/)
+  })
+
+  it('una sola vez por apertura: lleva caminoAutoStepHandled, lo pasa a la decisión y lo baja al desloguear', () => {
+    expect(WATCH).toContain('alreadyHandled: caminoAutoStepHandled')
+    expect(WATCH).toContain('caminoAutoStepHandled = true')
+    expect(LAYOUT_SCRIPT).toContain('let caminoAutoStepHandled = false')
+    expect(LAYOUT_SCRIPT.match(/caminoAutoStepHandled = false/g) ?? []).toHaveLength(2)
+    // Se declara antes del primer watch con `immediate`, que lo baja al desloguear (si no, falla por TDZ).
+    expect(LAYOUT_SCRIPT.indexOf('let caminoAutoStepHandled')).toBeLessThan(
+      LAYOUT_SCRIPT.indexOf('avisosStore.reset()'),
+    )
+  })
+
+  it('el router.push del salto tiene .catch (F10) y no es un await que cuelgue la entrada', () => {
+    expect(WATCH).toContain('router.push(target)')
+    expect(WATCH).toContain('.catch(')
+    expect(WATCH).not.toContain('await')
+  })
+
+  it('no toca el prompt, no mide layout y no escribe estado', () => {
+    expect(WATCH).not.toContain('clearPrompt')
+    expect(WATCH).not.toContain('avisosStore.prompt =')
+    expect(WATCH).not.toMatch(
+      /ResizeObserver|getBoundingClientRect|offsetHeight|offsetWidth|scrollHeight/,
+    )
+    expect(WATCH).not.toMatch(/\.value\s*=[^=]/)
+  })
+
+  it('no usa console y atrapa con unknown', () => {
+    expect(LAYOUT_SCRIPT).not.toMatch(/console\./)
+    expect(WATCH).toContain('(err: unknown)')
   })
 })

@@ -248,6 +248,8 @@ import { useComienzoStore } from 'src/stores/useComienzoStore'
 import { useCaminoStore } from 'src/stores/useCaminoStore'
 import { resetCaminoEvents } from 'src/modules/camino/camino-events'
 import { resolveCaminoEntryMode } from 'src/modules/camino/entry'
+import { resolveCaminoAutoStepRoute } from 'src/modules/camino/auto-step'
+import { createLogger } from 'src/utils/logger'
 import { useYearEntryStore } from 'src/stores/useYearEntryStore'
 import { useSponsorsStore } from 'src/stores/useSponsorsStore'
 import { useTodayBookingStore } from 'src/stores/useTodayBookingStore'
@@ -287,6 +289,7 @@ import { maybeRequestReview } from 'src/utils/in-app-review'
 import { DEFAULT_BRANCH_TZ } from 'src/utils/tz'
 import { nextHeaderPhotoHidden, showsBarPhoto, shownPhotoUrl } from 'src/utils/bar-profile-photo'
 
+const log = createLogger('MainLayout')
 const $q = useQuasar()
 const { logout: onLogout } = useLogout()
 const router = useRouter()
@@ -312,6 +315,10 @@ const inboxStore = useNotificationsInboxStore()
 const planSummaryStore = usePlanSummaryStore()
 const sharePieceStore = useSharePieceStore()
 const achievementsStore = useAchievementsStore()
+
+// Fase 228 (P-12): ya se atendió el salto solo de esta apertura (se declara antes de los `watch` con
+// `immediate`, que lo bajan al desloguear). Ver el `watch` de `avisosStore.prompt` más abajo.
+let caminoAutoStepHandled = false
 
 // Fase 193 (D-20/D-21): hidrata el número de ventas del servidor + el texto
 // por defecto de WhatsApp una vez por sesión, mismo patrón `watch` +
@@ -355,6 +362,8 @@ watch(
       void inboxStore.refreshCount()
     } else {
       avisosStore.reset()
+      // Fase 228 (P-12): el salto solo es una vez por apertura; la próxima sesión arranca de cero.
+      caminoAutoStepHandled = false
       // Consentimiento de la comunidad (fase 219.1): la respuesta de esta apertura no se arrastra al siguiente socio.
       consentStore.reset()
       // Novedades de Mi Templo: la próxima sesión (otro socio/sede) arranca de cero.
@@ -393,6 +402,30 @@ watch(
     }
   },
   { immediate: true },
+)
+
+// Fase 228 (P-12, T-11): los ping pongs II-VII entran por la cola del servidor; el orden y el uno por día los
+// decide la API. Acá solo se decide si la app los abre sola: una vez por apertura y solo desde Mi Templo (la
+// decisión pura vive en `modules/camino/auto-step.ts`; un deep link, un toque de notificación o cualquier pantalla
+// donde el alumno ya esté haciendo algo gana). Si la navegación falla, el alumno queda donde estaba.
+watch(
+  () => avisosStore.prompt,
+  (prompt) => {
+    if (prompt === null || prompt.kind !== 'camino_step') return
+    if (!authStore.isAuthenticated || consentStore.gate !== 'clear') return
+    const target = resolveCaminoAutoStepRoute({
+      prompt,
+      currentRouteName: typeof route.name === 'string' ? route.name : null,
+      alreadyHandled: caminoAutoStepHandled,
+    })
+    if (target === null) return
+    caminoAutoStepHandled = true
+    router.push(target).catch((err: unknown) => {
+      log.warn('Camino auto step navigation failed', {
+        error: err instanceof Error ? err.message : String(err),
+      })
+    })
+  },
 )
 
 // Fase 219.1 (D-20, Propuesto 1: un pop-up por apertura): la cola de avisos del servidor (vencimiento,
