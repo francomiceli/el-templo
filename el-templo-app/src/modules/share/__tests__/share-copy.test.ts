@@ -1,23 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import {
-  SHARE_COPY,
-  shareText,
-  tagClipboardText,
-  tagCopiedNotice,
-  tagHandle,
-} from '../share-copy'
+import { SHARE_COPY, shareText, tagClipboardText, tagCopiedNotice, tagHandle } from '../share-copy'
 
 const HANDLE = 'eltemplomdp'
 
 describe('shareText', () => {
-  it('une la frase y el link con un espacio', () => {
-    expect(shareText('Mirá mi semana en El Templo.', 'https://x/invitacion/A-B')).toBe(
-      'Mirá mi semana en El Templo. https://x/invitacion/A-B',
+  it('frase + cierre con el código a la vista + link (2026-12-17)', () => {
+    expect(
+      shareText('Mirá mi semana en El Templo.', 'https://x/invitacion/FRANCO-7K2P', 'FRANCO-7K2P'),
+    ).toBe(
+      'Mirá mi semana en El Templo. Tocá este link para entrenar gratis con mi código de invitación FRANCO-7K2P: https://x/invitacion/FRANCO-7K2P',
     )
   })
 
-  it('sin link devuelve solo la frase', () => {
-    expect(shareText('Mirá mi semana en El Templo.', null)).toBe('Mirá mi semana en El Templo.')
+  it('sin código, el cierre va sin él', () => {
+    expect(shareText('Mirá mi hazaña en El Templo.', 'https://x/invitacion/A-B', null)).toBe(
+      'Mirá mi hazaña en El Templo. Tocá este link para entrenar gratis con mi invitación: https://x/invitacion/A-B',
+    )
+  })
+
+  it('sin link devuelve solo la frase (sin cierre: no hay nada que tocar)', () => {
+    expect(shareText('Mirá mi semana en El Templo.', null, 'FRANCO-7K2P')).toBe(
+      'Mirá mi semana en El Templo.',
+    )
   })
 })
 

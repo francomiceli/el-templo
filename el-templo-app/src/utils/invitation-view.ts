@@ -148,18 +148,35 @@ export function activeInviteesText(activeInvitees: number): string {
     : `${activeInvitees} invitados activos suman a tu descuento`
 }
 
-/** Mensaje para compartir (share sheet). Sin cantidades: el detalle lo muestra la app al activar. */
+/**
+ * Mensaje para compartir (share sheet). Sin cantidades: el detalle lo muestra la app al activar.
+ * Es el respaldo de «Invitar a alguien» cuando no se abre la pantalla de compartir: ahí no está el
+ * código suelto, así que el cierre va sin él (el código igual viaja dentro del link).
+ */
 export function shareMessage(firstName: string | null, url: string): string {
-  return `${shareMessageLead(firstName)} ${url}`
+  return `${shareMessageLead(firstName)} ${inviteLinkClosing(null)} ${url}`
 }
 
 /**
- * Fase 223 (plan 13): la frase de `shareMessage` sin el link, terminada en dos puntos. Es el texto
- * que acompaña a la imagen de la pieza de invitación (la pantalla de compartir le agrega el link).
+ * Fase 223 (plan 13): la primera frase del mensaje de invitación, sin el cierre ni el link. Es el
+ * texto que acompaña a la imagen de la pieza de invitación y a las tarjetas del resumen del año.
  */
 export function shareMessageLead(firstName: string | null): string {
   const intro = firstName ? `Soy ${firstName} y te invito` : 'Te invito'
-  return `${intro} a entrenar en El Templo. Activá tu invitación y probá gratis:`
+  return `${intro} a El Templo.`
+}
+
+/**
+ * 2026-12-17 (Franco): el cierre que va justo antes del link en todo mensaje que se comparte, para
+ * que quien lo recibe sepa que tiene que tocar el link y que entra con la invitación del alumno.
+ * Con código, el código queda escrito (si el link no abre, se puede cargar a mano). Termina en dos
+ * puntos: después va el link.
+ */
+export function inviteLinkClosing(code: string | null): string {
+  const clean = code?.trim()
+  return clean
+    ? `Tocá este link para entrenar gratis con mi código de invitación ${clean}:`
+    : 'Tocá este link para entrenar gratis con mi invitación:'
 }
 
 /**

@@ -472,7 +472,7 @@ async function onShare(): Promise<void> {
   if (!piece || !ctx || !blob || sharing.value || composing.value) return
   sharing.value = true
   notice.value = null
-  const text = shareText(piece.content.messageLead, ctx.shareUrl)
+  const text = shareText(piece.content.messageLead, ctx.shareUrl, ctx.code)
   try {
     const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text })
     if (disposed) return
@@ -510,7 +510,7 @@ async function onShareLink(): Promise<void> {
   if (!piece || !ctx?.shareUrl || sharing.value) return
   sharing.value = true
   notice.value = null
-  const text = shareText(piece.content.messageLead, ctx.shareUrl)
+  const text = shareText(piece.content.messageLead, ctx.shareUrl, ctx.code)
   try {
     const { outcome, auraAwarded, rejected } = await runShareLink({ key: piece.key, text })
     if (disposed) return

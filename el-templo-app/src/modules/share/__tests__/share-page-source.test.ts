@@ -241,7 +241,7 @@ describe('SharePage.vue: compartir solo el link cuando la imagen falla', () => {
   it('sale por runShareLink (mismo evento que el botón normal) y arma el texto con shareText', () => {
     expect(SCRIPT.match(/runShareLink\(/g)).toHaveLength(1)
     expect(SCRIPT).toMatch(
-      /onShareLink[\s\S]*shareText\(piece\.content\.messageLead, ctx\.shareUrl\)/,
+      /onShareLink[\s\S]*shareText\(piece\.content\.messageLead, ctx\.shareUrl, ctx\.code\)/,
     )
   })
 
