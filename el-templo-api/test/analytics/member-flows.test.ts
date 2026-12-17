@@ -21,8 +21,9 @@
  *     cancelación corta la cobertura el día que se canceló, una carga anulada
  *     no es alta ni baja, la lista excluye lo mismo que el gráfico
  *     (bonificadas) y marca a quien volvió (`returnedOn`).
- *   - Auth: gestion gets 403 (ADMIN_ROLES-only); admin 200; export streams an
- *     XLSX content type.
+ *   - Auth: gestion gets 403 on /member-flows (Analíticas) but 200 on
+ *     /churned-members and its export (Bajas del mes en Reportes, 2026-12-17);
+ *     admin 200; export streams an XLSX content type.
  *
  * TZ note (MEMORY analytics seed flake): every date is derived in SQL from
  * CURDATE() so maturity assertions stay aligned with maturedExpr's CURDATE().
@@ -711,7 +712,13 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
   // ═══════════════════════════════════════════════════════════════════════
 
   describe("auth y wire shape", () => {
-    it("gestion recibe 403 en /member-flows y /churned-members", async () => {
+    it("gestion recibe 403 en /member-flows pero ve /churned-members y su Excel (Reportes)", async () => {
+      const churner = await insertMember();
+      await insertSub({
+        userId: churner,
+        startDate: await dateOffset(-70),
+        endDate: await dateOffset(-40),
+      });
       await createStaffUser(app, {
         email: "gestion-flows@test.com",
         password: "gestionpass123",
@@ -725,7 +732,51 @@ describe("MemberFlowsService (altas vs bajas + detalle)", () => {
         "gestion-flows@test.com",
         "gestionpass123",
       );
-      for (const path of ["member-flows", "churned-members"]) {
+      const range = await wideRange();
+      const qs = `dateFrom=${range.dateFrom}&dateTo=${range.dateTo}`;
+
+      const flowsRes = await app.inject({
+        method: "GET",
+        url: `${ANALYTICS_URL}/member-flows?${qs}`,
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(flowsRes.statusCode).toBe(403);
+
+      const listRes = await app.inject({
+        method: "GET",
+        url: `${ANALYTICS_URL}/churned-members?${qs}`,
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(listRes.statusCode).toBe(200);
+      const { members } = JSON.parse(listRes.body) as {
+        members: Array<{ userId: number }>;
+      };
+      expect(members.map((m) => m.userId)).toContain(churner);
+
+      const exportRes = await app.inject({
+        method: "GET",
+        url: `${ANALYTICS_URL}/churned-members/export?${qs}`,
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(exportRes.statusCode).toBe(200);
+      expect(exportRes.headers["content-type"]).toContain("spreadsheetml");
+    });
+
+    it("recepción recibe 403 en /churned-members y su Excel", async () => {
+      await createStaffUser(app, {
+        email: "recepcion-flows@test.com",
+        password: "recepcionpass123",
+        firstName: "Rece",
+        lastName: "Pción",
+        role: "recepcion",
+        branchId: branchA,
+      });
+      const token = await getAuthToken(
+        app,
+        "recepcion-flows@test.com",
+        "recepcionpass123",
+      );
+      for (const path of ["churned-members", "churned-members/export"]) {
         const res = await app.inject({
           method: "GET",
           url: `${ANALYTICS_URL}/${path}`,

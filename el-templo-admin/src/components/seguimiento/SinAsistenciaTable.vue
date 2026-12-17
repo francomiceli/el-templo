@@ -37,19 +37,24 @@
         />
       </q-td>
     </template>
-    <template #body-cell-acciones="props">
+    <!-- Gestión copia y pega el número (no usaba el link a WhatsApp), 2026-12-17. -->
+    <template #body-cell-phone="props">
       <q-td :props="props">
-        <q-btn
-          round
-          flat
-          dense
-          icon="chat"
-          color="positive"
-          :disable="!props.row.phone"
-          @click="emit('contact', props.row.phone)"
-        >
-          <q-tooltip>Contactar por WhatsApp</q-tooltip>
-        </q-btn>
+        <div v-if="props.row.phone" class="row items-center no-wrap q-gutter-xs">
+          <span>{{ props.row.phone }}</span>
+          <CopyPhoneButton :phone="props.row.phone" />
+        </div>
+        <span v-else class="text-grey-5">—</span>
+      </q-td>
+    </template>
+    <!-- Observación: lo que respondió el alumno. Se guarda como nota de su ficha (como en
+         Renovaciones); el gesto vive en FollowupNoteCell. -->
+    <template #body-cell-observacion="props">
+      <q-td :props="props" style="min-width: 200px; max-width: 320px">
+        <FollowupNoteCell
+          :note="props.row.lastNote"
+          :save="(content: string) => saveNote(props.row, content)"
+        />
       </q-td>
     </template>
     <template #no-data>
@@ -63,11 +68,14 @@
 <script setup lang="ts">
 /**
  * Tabla de una lista del tab Sin asistencia de Reportes. El tab tiene dos (nuevos en su primer
- * mes arriba, el resto abajo) con las mismas filas: nombre a la ficha, plan, contador de
- * mensajes y WhatsApp. Las columnas las arma la página (cada lista tiene las suyas).
+ * mes arriba, el resto abajo) con las mismas filas: nombre a la ficha, plan, teléfono para
+ * copiar, contador de mensajes y observación. Las columnas las arma la página (cada lista
+ * tiene las suyas).
  */
 import type { QTableColumn } from 'quasar';
 import MessageCounter from 'src/components/seguimiento/MessageCounter.vue';
+import FollowupNoteCell from 'src/components/seguimiento/FollowupNoteCell.vue';
+import CopyPhoneButton from 'src/components/seguimiento/CopyPhoneButton.vue';
 import type { InactiveReportRow } from 'src/types/report';
 
 defineProps<{
@@ -77,11 +85,12 @@ defineProps<{
   /** Fila cuyo contador se está guardando (apaga su contador). */
   savingUserId: number | null;
   emptyText: string;
+  /** Guarda la observación de la fila; true = guardada, false = falló (el borrador queda). */
+  saveNote: (row: InactiveReportRow, content: string) => Promise<boolean>;
 }>();
 
 const emit = defineEmits<{
   /** Nuevo total de mensajes de la ausencia actual de la fila. */
   'set-messages': [row: InactiveReportRow, count: number];
-  contact: [phone: string | null];
 }>();
 </script>

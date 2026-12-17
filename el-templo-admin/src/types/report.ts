@@ -6,6 +6,7 @@
 import type { LegacyPaymentMethod } from './transaction';
 import type { LeadStage } from './member';
 import type { AttendanceSource } from './attendance';
+import type { RenewalLastNote } from './renewals';
 
 // -- Response Row Types ------------------------------------------------------
 
@@ -68,6 +69,8 @@ export interface InactiveReportRow {
   lastMessageAt: string | null;
   /** Fase 228 (T-14): respuesta de «¿Qué no te funcionó?» (clave). null si no contestó. */
   painPoint?: string | null;
+  /** Observación: última nota de la ficha (lo que respondió el alumno), con autor. */
+  lastNote: RenewalLastNote | null;
 }
 
 export interface InactiveFollowupResult {

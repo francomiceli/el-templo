@@ -49,6 +49,7 @@ import {
   inactiveReportSchema,
   inactivePendingCountSchema,
   inactiveFollowupPatchSchema,
+  inactiveNoteSchema,
   outstandingBalancesSchema,
   outstandingBalancesExportSchema,
   trialConversionReportSchema,
@@ -72,6 +73,7 @@ import { ForbiddenError } from "../shared/errors";
 import {
   countUncontactedAbsent,
   updateAbsenceFollowup,
+  addAbsenceNote,
   type AbsenceScope,
 } from "./absences";
 import {
@@ -381,6 +383,31 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
         });
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "update absence followup");
+      }
+    },
+  );
+
+  // POST /inactive/:userId/notes — observación del seguimiento (lo que
+  // respondió el alumno): queda como nota de su ficha, como en Renovaciones.
+  // 404 fuera de alcance o sin membresía presencial vigente.
+  fastify.post<{
+    Params: { userId: number };
+    Body: { content: string };
+  }>(
+    "/inactive/:userId/notes",
+    { schema: inactiveNoteSchema },
+    async (request, reply) => {
+      try {
+        const ctx = assertTenant(request.scope, "reports.inactive.note");
+        const note = await addAbsenceNote(fastify.db, request.log, ctx, {
+          userId: request.params.userId,
+          content: request.body.content,
+          actorId: request.user.userId,
+          scope: absenceScopeOf(request),
+        });
+        return reply.code(201).send(note);
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "add absence note");
       }
     },
   );
@@ -956,6 +983,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
           },
           { header: "Telefono", key: "phone", width: 18 },
           { header: "Mensajes enviados", key: "messageCount", width: 18 },
+          { header: "Observación", key: "lastNote", width: 40 },
         ];
 
         styleHeaderRow(sheet);
@@ -970,6 +998,7 @@ export const reportsRoutes: FastifyPluginAsync = async (fastify) => {
               row.firstMonthDay === null ? "" : `Día ${row.firstMonthDay}`,
             phone: row.phone ?? "",
             messageCount: row.messageCount,
+            lastNote: row.lastNote?.content ?? "",
           });
         }
 

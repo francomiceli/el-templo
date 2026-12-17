@@ -7,6 +7,7 @@
 
 import type { TrialSessionStatus, TrialNextAction } from "./trial-cadence";
 import type { DebtPaymentMethod } from "../../db/schema/debt-management";
+import type { RenewalLastNote } from "../renewals/types";
 
 // -- Filters -----------------------------------------------------------------
 
@@ -143,6 +144,8 @@ export interface InactiveReportRow {
    * cuestionario viejo). null si no contestó.
    */
   painPoint: string | null;
+  /** Observación: última nota de la ficha (columna editable de la lista). */
+  lastNote: RenewalLastNote | null;
 }
 
 // -- Trial Conversion (Phase 102-07) ----------------------------------------

@@ -6,6 +6,7 @@ import {
   ANALYTICS_OPERATIONAL_ROLES,
   ATTENDANCE_ROLES,
   CAJA_ROLES,
+  CHURNED_MEMBERS_ROLES,
   COACH_DEBTS_ROLES,
   PLANES_WRITE_ROLES,
   PLANES_READ_ROLES,
@@ -94,6 +95,18 @@ describe("RBAC sets — core white-label + Templo overrides", () => {
       "admin_sede",
     ]);
     expect([...ANALYTICS_ADMIN_ROLES]).not.toContain("gestion");
+  });
+
+  it("CHURNED_MEMBERS_ROLES suma a gestión solo para Bajas del mes (2026-12-17) — recepción afuera", () => {
+    // Gestión no entra a Analíticas (ANALYTICS_ADMIN_ROLES), pero ve la lista
+    // de bajas y su Excel como pestaña de Reportes.
+    expect([...CHURNED_MEMBERS_ROLES]).toEqual([
+      "gestion",
+      "admin_sede",
+      "admin",
+      "owner",
+    ]);
+    expect([...CHURNED_MEMBERS_ROLES]).not.toContain("recepcion");
   });
 
   it("REFERRAL_PROGRAM_REPORT_ROLES excluye a admin_sede (agregado sin dimensión de sede)", () => {
@@ -229,6 +242,7 @@ describe("RBAC — rol admin_sede (sede-scoped)", () => {
     FINANCE_VOID_ROLES,
     FINANCE_ADJUSTMENT_ROLES,
     INVITATION_FOLLOWUP_ROLES,
+    CHURNED_MEMBERS_ROLES,
   };
 
   const NO_ENTRA = {

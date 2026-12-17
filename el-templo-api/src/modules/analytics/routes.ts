@@ -57,6 +57,7 @@ import type { FunnelEntryOrigin } from "./types";
 import {
   ANALYTICS_ADMIN_ROLES,
   ANALYTICS_OPERATIONAL_ROLES,
+  CHURNED_MEMBERS_ROLES,
 } from "../shared/permissions";
 import { attachCountryScope } from "../shared/country-scope";
 // Fase 172 (D-01/D-04): `assertTenant` es el ÚNICO puente permitido entre
@@ -91,6 +92,35 @@ const requireAdminAnalytics = async (
     return reply.code(403).send({
       error: "Acceso denegado",
       message: "Acceso de administrador requerido",
+    });
+  }
+};
+
+/**
+ * Guard de Bajas del mes (lista + Excel): `CHURNED_MEMBERS_ROLES`, que suma a
+ * gestión (la ve como pestaña de Reportes). Igual que `requireAdminAnalytics`,
+ * va antes de `enforceBranchScope`. El scope (país) ya lo armó el onRequest
+ * del plugin.
+ */
+const requireChurnedMembersRole = async (
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => {
+  if (
+    !(CHURNED_MEMBERS_ROLES as readonly string[]).includes(request.user.role)
+  ) {
+    return reply.code(403).send({
+      error: "Acceso denegado",
+      message: "No tenés acceso a la lista de bajas",
+    });
+  }
+  // Gestión/admin sin país cargado es dato corrupto: sin esto verían las bajas
+  // de todos los países (el handler pasa `country ?? undefined`). Falla cerrado,
+  // como `absenceScopeOf` en Reportes. El owner ve todo a propósito.
+  if (!request.scope.isOwner && request.scope.country === null) {
+    return reply.code(403).send({
+      error: "Acceso denegado",
+      message: "Tu usuario no tiene un país asignado",
     });
   }
 };
@@ -573,7 +603,8 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /churned-members — detalle de las bajas del rango con contexto de
   // ficha (antigüedad, membresías pagadas, precio). Misma cohorte que
   // /member-flows y /churn: maduras y no renovadas — las en-gracia no
-  // aparecen. SENSIBLE → ADMIN_ROLES-only, scoped por sede/país.
+  // aparecen. Scoped por sede/país; roles en CHURNED_MEMBERS_ROLES (gestión
+  // la ve en Reportes, 2026-12-17).
   fastify.get<{
     Querystring: {
       branchId?: number;
@@ -586,7 +617,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       schema: churnedMembersSchema,
       preHandler: [
-        requireAdminAnalytics,
+        requireChurnedMembersRole,
         requireBranchAccess({ from: "query.branchId", optional: true }),
         enforceBranchScope({ from: "query.branchId" }),
       ],
@@ -625,7 +656,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
     {
       schema: churnedMembersExportSchema,
       preHandler: [
-        requireAdminAnalytics,
+        requireChurnedMembersRole,
         requireBranchAccess({ from: "query.branchId", optional: true }),
         enforceBranchScope({ from: "query.branchId" }),
       ],

@@ -3,6 +3,7 @@
  */
 
 import { DEBT_PAYMENT_METHODS } from "../../db/schema/debt-management";
+import { renewalNoteCreateSchema } from "../renewals/schemas";
 
 // =============================================================================
 // Shared fragments
@@ -320,6 +321,15 @@ export const inactiveReportSchema = {
           lastMessageAt: { type: ["string", "null"] },
           // Fase 228 (T-14): sin declararlo el serializador lo descarta.
           painPoint: { type: ["string", "null"] },
+          // Observación (última nota de la ficha), como en Renovaciones.
+          lastNote: {
+            type: ["object", "null"],
+            properties: {
+              content: { type: "string" },
+              createdAt: { type: "string" },
+              authorName: { type: ["string", "null"] },
+            },
+          },
         },
       },
     },
@@ -377,6 +387,21 @@ export const inactiveFollowupPatchSchema = {
     403: errorSchema,
     404: errorSchema,
     409: errorSchema,
+    500: errorSchema,
+  },
+} as const;
+
+// POST /inactive/:userId/notes — observación del seguimiento (nota de la
+// ficha). Mismo cuerpo y respuesta que la nota de Renovaciones.
+export const inactiveNoteSchema = {
+  params: inactiveFollowupPatchSchema.params,
+  body: renewalNoteCreateSchema.body,
+  response: {
+    201: renewalNoteCreateSchema.response[201],
+    400: errorSchema,
+    401: errorSchema,
+    403: errorSchema,
+    404: errorSchema,
     500: errorSchema,
   },
 } as const;
