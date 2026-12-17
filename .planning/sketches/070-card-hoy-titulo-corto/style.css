@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#f3ece2;font-family:'Geologica',sans-serif;color:#2c2318}
+h1{font:700 20px 'Montserrat',sans-serif;margin:0 0 4px}
+.lead{margin:0 0 20px;font-size:14px;max-width:1080px;line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(3,328px);gap:28px;align-items:start}
+.col>h2{font:700 15px 'Montserrat',sans-serif;margin:0 0 4px}
+.col .sub{font-size:12px;margin:0 0 12px;min-height:48px;line-height:1.35;color:#5b4a3a}
+.case{margin-bottom:22px}
+.case .tag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7e4529;margin:0 0 6px}
+.h{font-size:12px;color:#5b4a3a;margin-top:6px}
+.tc{position:relative;border-radius:21px;padding:1.5px;background:linear-gradient(115deg,#4a3a2b 0%,#a35f3c 30%,#f0d2b4 45%,#a35f3c 60%,#4a3a2b 100%);background-size:250% 250%;box-shadow:0 10px 24px rgba(44,35,24,.22)}
+.s{position:relative;isolation:isolate;overflow:hidden;background:#2c2318;color:#f0e6d6;border-radius:20px;padding:20px 16px 16px}
+.mark{position:absolute;z-index:1;right:-120px;top:-40px;width:330px;height:330px;opacity:.12;background:url('../../../el-templo-app/public/logo.webp') center/contain no-repeat;filter:sepia(.6) saturate(1.6) brightness(1.4)}
+.halo{position:absolute;z-index:0;right:-30px;top:10px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(163,95,60,.38),transparent 65%);opacity:.75}
+.line{position:absolute;z-index:1;left:16px;right:16px;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#a35f3c,#e9bf9b,#a35f3c,transparent);opacity:.9}
+.c{position:relative;z-index:2}
+.k{margin:0;font:700 12px/16px 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;color:#e3c9a8}
+.t{margin:6px 0;max-width:78%;font:700 28px/1.15 'Montserrat',sans-serif;letter-spacing:-.01em;color:#f0e6d6;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Hoy: siempre 2 renglones reservados */
+.v-hoy .t{min-height:calc(28px*1.15*2)}
+/* A: mismo alto; si el título es corto (sin salto y pocas letras) va más grande y llena los 2 renglones */
+.v-a .t{min-height:calc(28px*1.15*2)}
+.v-a .t.corto{font-size:44px;line-height:calc(28px*1.15*2);-webkit-line-clamp:1;letter-spacing:-.02em}
+/* B: sin reserva; un renglón ocupa un renglón */
+.v-b .t{min-height:0}
+.st{display:flex;align-items:center;height:28px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:500;background:rgba(240,230,214,.12);color:#f0e6d6;white-space:nowrap}
+.pill.ok{background:#2f4a35;color:#d9efdc}
+.pill i{font-style:normal;font-size:13px}
+.meta{margin:0;font-size:15px}
+.act{display:flex;align-items:center;gap:14px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 20px;border:0;border-radius:10px;background:linear-gradient(135deg,#a35f3c,#7e4529);color:#fff;font:600 15px 'Geologica',sans-serif;box-shadow:0 4px 14px rgba(126,69,41,.45)}
+.lnk{padding:12px 0;font:500 14px 'Geologica',sans-serif;color:#f0e6d6;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.gift{display:inline-flex;align-items:center;gap:8px;height:48px;margin-top:16px;padding:0 16px;border:2px solid transparent;border-radius:10px;background:linear-gradient(180deg,#fbf6ea,#f4e6c2) padding-box,linear-gradient(125deg,#b8954a,#e6cf8e 30%,#fff6da 48%,#e6cf8e 64%,#b8954a) border-box;color:#5a4416;font:600 15px 'Geologica',sans-serif}
+.gift span{color:#b8954a}
+.help{margin:8px 0 0;font-size:13px;line-height:1.35;color:#cdbfa9}

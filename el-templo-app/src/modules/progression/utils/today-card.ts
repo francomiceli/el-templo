@@ -54,8 +54,9 @@
  *     d. próxima clase reservada (`nextBooking`) → `presencial-proxima` (C1);
  *     e. si no → `presencial-sin-turno` con "Reservá tu clase" (C2, cualquier día).
  *
- * Alto fijo (fase 197, sketch 017): la card tiene SIEMPRE las mismas 4 filas (kicker, título de
- * 2 líneas, línea de estado, una fila de acciones), así que el modelo respeta dos reglas:
+ * Filas fijas (fase 197, sketch 017): la card tiene SIEMPRE las mismas 4 filas (kicker, título de
+ * 1 o 2 renglones según el largo (sketch 070), línea de estado, una fila de acciones), así que el
+ * modelo respeta dos reglas:
  *  - Línea de estado: o `pill` (estado: asistencia, ventana de la clase, completada) o `meta`
  *    (texto), nunca las dos. Si hay `pill`, `meta` va null.
  *  - Un solo link por card (`secondary`), con prioridad: link a Libre > el `secondary` propio

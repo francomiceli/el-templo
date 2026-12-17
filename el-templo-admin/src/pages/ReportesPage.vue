@@ -536,6 +536,25 @@
       <!-- Inactivos Tab -->
       <!-- ================================================================ -->
       <q-tab-panel name="inactivos">
+        <!-- 2026-12-17: buscador sobre las filas ya cargadas (las dos listas). Misma regla que
+             Renovaciones: nombre sin acentos o teléfono. No cambia el Excel ni los pendientes. -->
+        <div class="row q-mb-md">
+          <q-input
+            v-model="inactiveSearch"
+            outlined
+            dense
+            clearable
+            debounce="200"
+            label="Buscar alumno"
+            style="min-width: 220px"
+            data-testid="sin-asistencia-buscar"
+          >
+            <template #prepend>
+              <q-icon name="search" />
+            </template>
+          </q-input>
+        </div>
+
         <!-- Franco, 2026-12-16: los nuevos en su primer mes van en una lista aparte, arriba. -->
         <div class="q-mb-lg" data-testid="sin-asistencia-nuevos">
           <div class="text-subtitle1 text-weight-medium">Nuevos en su primer mes</div>
@@ -549,7 +568,11 @@
             :columns="inactiveNewColumns"
             :loading="loadingInactive"
             :saving-user-id="savingInactiveUserId"
-            empty-text="Ningún alumno nuevo está faltando"
+            :empty-text="
+              inactiveHasSearch
+                ? 'Ningún alumno nuevo coincide con la búsqueda'
+                : 'Ningún alumno nuevo está faltando'
+            "
             :save-note="onInactiveNoteSave"
             @set-messages="onInactiveMessageSet"
           />
@@ -613,7 +636,11 @@
           :columns="inactiveColumns"
           :loading="loadingInactive"
           :saving-user-id="savingInactiveUserId"
-          empty-text="No hay socios ausentes con los filtros seleccionados"
+          :empty-text="
+            inactiveHasSearch
+              ? 'Ningún socio coincide con la búsqueda'
+              : 'No hay socios ausentes con los filtros seleccionados'
+          "
           :save-note="onInactiveNoteSave"
           @set-messages="onInactiveMessageSet"
         />
@@ -910,6 +937,7 @@ import RenovacionesTab from 'src/components/renovaciones/RenovacionesTab.vue';
 import InvitationsReport from 'src/components/reports/InvitationsReport.vue';
 import SinAsistenciaTable from 'src/components/seguimiento/SinAsistenciaTable.vue';
 import BajasDelMesCard from 'src/components/analytics/BajasDelMesCard.vue';
+import { filterRenewalsBySearch } from 'src/utils/renewals-search';
 import WellhubReport from 'src/components/reports/WellhubReport.vue';
 
 // -- Setup -------------------------------------------------------------------
@@ -1658,9 +1686,19 @@ const inactiveNewColumns: QTableColumn[] = [
   ...inactiveColumns.slice(2),
 ];
 
-// La API devuelve las dos listas juntas: los nuevos traen su día del primer mes.
-const inactiveNewRows = computed(() => inactiveRows.value.filter((r) => r.firstMonthDay !== null));
-const inactiveRestRows = computed(() => inactiveRows.value.filter((r) => r.firstMonthDay === null));
+// La API devuelve las dos listas juntas: los nuevos traen su día del primer mes. El buscador
+// filtra las filas ya cargadas (no vuelve a pedir nada a la API).
+const inactiveSearch = ref<string | null>('');
+const inactiveHasSearch = computed(() => (inactiveSearch.value ?? '').trim() !== '');
+const inactiveSearchedRows = computed(() =>
+  filterRenewalsBySearch(inactiveRows.value, inactiveSearch.value)
+);
+const inactiveNewRows = computed(() =>
+  inactiveSearchedRows.value.filter((r) => r.firstMonthDay !== null)
+);
+const inactiveRestRows = computed(() =>
+  inactiveSearchedRows.value.filter((r) => r.firstMonthDay === null)
+);
 
 async function fetchInactiveData() {
   const range = inactiveWindow.value;

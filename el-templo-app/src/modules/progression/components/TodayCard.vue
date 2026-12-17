@@ -1,7 +1,8 @@
 <template>
   <!-- Estado `cargando` (L38): mismo marco (borde, radio y padding) y MISMAS filas que la card final
-       (kicker, título de 2 líneas, línea de estado, botón) para que el slot de hoy no salte cuando
-       se resuelve el gate. Sin textos ni acciones.
+       (kicker, título de 2 líneas, línea de estado, botón). El título reserva 2 renglones, el caso
+       más alto («Reservá tu clase», nombres largos): si el final usa 1, la card se achica una vez
+       (sketch 070). Sin textos ni acciones.
        'neutral' (fase 203, D-18) no tiene rama propia: se pinta con el modelo genérico de abajo,
        mismo marco y alto que el resto, sin pill. -->
   <div v-if="model.kind === 'cargando'" class="today-card today-card--loading">
@@ -16,8 +17,9 @@
   <!-- La card solo PINTA el modelo de resolveTodayCard (L36): ninguna lógica de gates acá.
        Los textos van por interpolación; los tramos `strong` salen como <b> (T-199-41).
        Halo, marca del logo y línea son decoración: aria-hidden, detrás del texto, sin toques.
-       Alto fijo (fase 197, sketch 017): siempre las mismas 4 filas (kicker, título de 2 líneas,
-       línea de estado, acciones), así el alto sale igual en todos los estados por estructura. -->
+       Alto (fase 197, sketch 017): siempre las mismas 4 filas (kicker, título, línea de estado,
+       acciones). El título ocupa los renglones que usa, hasta 2 (sketch 070): con 1 renglón
+       («Remos») la card queda más baja en vez de dejar un hueco. -->
   <div v-else class="today-card">
     <section class="today-card__surface" :aria-label="model.kicker">
       <span class="today-card__halo" aria-hidden="true" />
@@ -139,9 +141,9 @@
  * Card de hoy de Mi Templo (fase 199, variante A', D-03).
  * Look: ganador del sketch 006 (C3 + borde A, UAT D12).
  *
- * Solo pinta un `TodayCardModel` (ver `resolveTodayCard`). Alto fijo (fase 197, sketch 017):
- * kicker / título (2 líneas reservadas) / línea de estado (pill o texto) / acciones (botón + un
- * link). Navegación: las acciones con `to` hacen `router.push`; la acción `open-program` se
+ * Solo pinta un `TodayCardModel` (ver `resolveTodayCard`). Filas fijas (fase 197, sketch 017):
+ * kicker / título (1 o 2 renglones, sketch 070) / línea de estado (pill o texto) / acciones
+ * (botón + un link). Navegación: las acciones con `to` hacen `router.push`; la acción `open-program` se
  * delega al padre (abre la hoja).
  */
 import { computed } from 'vue'
@@ -302,12 +304,13 @@ function onAction(action: TodayCardAction): void {
     color: #f0e6d6;
     // Respeta los "\n" del modelo ("Reservá\ntu clase").
     white-space: pre-line;
-    // Reserva SIEMPRE 2 líneas (máx 2, con clamp): el alto no depende del largo del título.
+    // Máx 2 renglones (con clamp). Sin reserva (sketch 070, 2026-12-17): un título de 1 renglón
+    // («Remos») ocupa 1 y la card queda más baja, en vez de dejar un hueco antes de la pill. El
+    // esqueleto de carga sí reserva 2 (`&__sk--title`).
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: calc(28px * 1.15 * 2);
   }
 
   // Línea de estado: alto fijo, siempre presente (aunque vacía). La pill o el texto, 1 línea.

@@ -79,3 +79,26 @@ describe('filterRenewalsBySearch', () => {
     expect(filterRenewalsBySearch([jose, maria], 'zzz')).toEqual([]);
   });
 });
+
+describe('Sin asistencia (filas sin phoneE164, 2026-12-17)', () => {
+  const ausente = {
+    userId: 7,
+    memberName: 'Sofía Ariaudo',
+    phone: '+54 9 223 444-5566',
+    firstMonthDay: null,
+  };
+  const nuevo = { userId: 8, memberName: 'Iñaki Pérez', phone: null, firstMonthDay: 3 };
+
+  it('busca por nombre y por el teléfono que trae la fila', () => {
+    expect(matchesRenewalSearch(ausente, 'sofia')).toBe(true);
+    expect(matchesRenewalSearch(ausente, '4445566')).toBe(true);
+    expect(matchesRenewalSearch(nuevo, 'inaki')).toBe(true);
+    expect(matchesRenewalSearch(nuevo, '4445566')).toBe(false);
+  });
+
+  it('conserva los campos de la fila y filtra las dos listas por igual', () => {
+    const hits = filterRenewalsBySearch([ausente, nuevo], 'perez');
+    expect(hits).toEqual([nuevo]);
+    expect(hits[0].firstMonthDay).toBe(3);
+  });
+});

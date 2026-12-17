@@ -1,5 +1,5 @@
 /**
- * Buscador de la pestaña Renovaciones (Reportes).
+ * Buscador de las pestañas Renovaciones y Sin asistencia (Reportes).
  *
  * La lista de vencimientos llega entera al navegador, así que la búsqueda se
  * resuelve acá, sobre las filas ya cargadas: nunca trae alumnos que no estén
@@ -16,7 +16,8 @@ const PHONE_SEARCH_MIN_DIGITS = 3;
 export interface RenewalSearchable {
   memberName: string;
   phone: string | null;
-  phoneE164: string | null;
+  /** Sin asistencia no lo trae: se busca solo en `phone`. */
+  phoneE164?: string | null;
 }
 
 /** Minúsculas y sin acentos, para comparar nombres. */
