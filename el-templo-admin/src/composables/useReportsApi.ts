@@ -7,6 +7,7 @@
 import { ref } from 'vue';
 import { api } from 'src/boot/axios';
 import { extractError } from 'src/utils/extract-error';
+import type { RenewalNote } from 'src/types/renewals';
 import type {
   AccessReportRow,
   ChargeReportRow,
@@ -444,6 +445,17 @@ export function useReportsApi() {
     return data;
   }
 
+  /**
+   * Observación del seguimiento (lo que respondió el alumno): queda como nota de su ficha.
+   * Los errores se propagan con su status (axios).
+   */
+  async function addInactiveNote(userId: number, content: string): Promise<RenewalNote> {
+    const { data } = await api.post<RenewalNote>(`/admin/reports/inactive/${userId}/notes`, {
+      content,
+    });
+    return data;
+  }
+
   async function exportInactiveMembers(params: InactiveReportParams = {}): Promise<Blob> {
     loading.value = true;
     error.value = null;
@@ -695,6 +707,7 @@ export function useReportsApi() {
     exportExpiringMemberships,
     exportInactiveMembers,
     updateInactiveFollowup,
+    addInactiveNote,
     fetchTrialSessions,
     exportTrialSessions,
     fetchAppTrialsPendingCount,

@@ -140,6 +140,21 @@ export const ANALYTICS_OPERATIONAL_ROLES = [
 export const ANALYTICS_ADMIN_ROLES = ["admin", "owner", "admin_sede"] as const;
 
 /**
+ * Roles que ven la lista de Bajas del mes (`GET /admin/analytics/churned-members`
+ * y su Excel), 2026-12-17: gestión no entra a Analíticas, pero la lista de bajas
+ * es lista de trabajo (a quién llamar y por qué se fue), así que también vive
+ * como pestaña de Reportes. El resto de Analíticas sigue en
+ * `ANALYTICS_ADMIN_ROLES`. Mismo alcance que el resto: `admin_sede` acotado a
+ * sus sedes (`enforceBranchScope`), gestión/admin a su país. Recepción afuera.
+ */
+export const CHURNED_MEMBERS_ROLES = [
+  "gestion",
+  "admin_sede",
+  "admin",
+  "owner",
+] as const;
+
+/**
  * Roles que ven los reportes agregados del programa de Invitaciones/Referidos
  * (`GET /admin/referrals/ab-results`, y desde la Fase 194 el reporte
  * `GET /admin/referrals/invitations/report`; antes se llamaba `REFERRAL_AB_RESULTS_ROLES`)

@@ -69,128 +69,8 @@
       </div>
     </div>
 
-    <!-- Bajas del mes: la lista con contexto de ficha para buscar patrones -->
-    <q-card flat bordered class="q-mb-md">
-      <q-card-section>
-        <div class="row items-center q-col-gutter-sm q-mb-sm">
-          <div class="col">
-            <div class="text-subtitle2">Bajas del mes</div>
-            <div class="text-caption text-grey-6">
-              Socios que se quedaron sin membresía en el mes (venció o se canceló) y no tuvieron
-              otra en ninguna sede dentro de los 15 días siguientes. Cambiar de sede o de plan no es
-              baja, y una carga anulada no cuenta. Los que todavía están en esos 15 días no aparecen
-              (pueden volver).
-            </div>
-            <div v-if="churnedReturnedCount > 0" class="text-caption text-grey-7 q-mt-xs">
-              {{ churnedReturnedCount }} de {{ churnedMembers.length }} volvieron después: cuentan
-              como baja de este mes y como alta del mes en que volvieron.
-            </div>
-          </div>
-          <div class="col-auto">
-            <q-select
-              v-model="churnedMonth"
-              :options="monthOptions"
-              emit-value
-              map-options
-              dense
-              outlined
-              label="Mes"
-              style="min-width: 150px"
-            />
-          </div>
-          <div class="col-auto">
-            <q-btn
-              outline
-              color="primary"
-              icon="download"
-              label="Exportar"
-              :loading="exportingChurned"
-              :disable="churnedMembers.length === 0"
-              @click="onExportChurned"
-            />
-          </div>
-        </div>
-
-        <div v-if="loadingChurned" class="flex flex-center q-pa-md">
-          <q-spinner-dots size="30px" color="primary" />
-        </div>
-        <q-table
-          v-else-if="churnedMembers.length > 0"
-          :rows="churnedMembers"
-          :columns="churnedColumns"
-          row-key="userId"
-          flat
-          dense
-          :pagination="{ rowsPerPage: 15 }"
-        >
-          <template #body-cell-nombre="slotProps">
-            <q-td :props="slotProps">
-              <a class="text-primary cursor-pointer" @click="goToMember(slotProps.row.userId)">
-                {{ [slotProps.row.firstName, slotProps.row.lastName].filter(Boolean).join(' ') }}
-              </a>
-            </q-td>
-          </template>
-          <template #body-cell-telefono="slotProps">
-            <q-td :props="slotProps">
-              <a
-                v-if="slotProps.row.phone"
-                class="text-primary cursor-pointer"
-                @click="openWhatsApp(slotProps.row.phone)"
-              >
-                {{ slotProps.row.phone }}
-              </a>
-              <span v-else class="text-grey-5">—</span>
-            </q-td>
-          </template>
-          <template #body-cell-baja="slotProps">
-            <q-td :props="slotProps">
-              {{ formatDate(slotProps.row.lastEndDate) }}
-              <q-chip
-                v-if="slotProps.row.endedByCancellation"
-                dense
-                size="sm"
-                color="grey-3"
-                text-color="grey-9"
-                label="Cancelada"
-              />
-            </q-td>
-          </template>
-          <template #body-cell-volvio="slotProps">
-            <q-td :props="slotProps">
-              <span v-if="slotProps.row.returnedOn" class="text-positive">
-                {{ formatDate(slotProps.row.returnedOn) }}
-              </span>
-              <span v-else class="text-grey-5">—</span>
-            </q-td>
-          </template>
-          <template #body-cell-motivo="slotProps">
-            <q-td :props="slotProps" style="white-space: normal; max-width: 260px">
-              <span v-if="slotProps.row.followupReason || slotProps.row.followupNote">
-                {{ slotProps.row.followupReason ?? '' }}
-                <span v-if="slotProps.row.followupNote" class="text-grey-7">
-                  {{ slotProps.row.followupReason ? '· ' : '' }}{{ slotProps.row.followupNote }}
-                </span>
-              </span>
-              <span v-else class="text-grey-5">Sin seguimiento</span>
-              <div
-                v-if="slotProps.row.followupReturnDate && !slotProps.row.returnedOn"
-                class="text-caption text-warning"
-              >
-                Avisó que vuelve ~{{ formatDate(slotProps.row.followupReturnDate) }}
-              </div>
-            </q-td>
-          </template>
-          <template #body-cell-precio="slotProps">
-            <q-td :props="slotProps">
-              {{ formatChurnedPrice(slotProps.row) }}
-            </q-td>
-          </template>
-        </q-table>
-        <div v-else class="text-center q-pa-md text-grey-5 text-italic">
-          Sin bajas maduras en el mes seleccionado
-        </div>
-      </q-card-section>
-    </q-card>
+    <!-- Bajas del mes (también en Reportes, para gestión): componente propio. -->
+    <BajasDelMesCard :branch-id="props.branchId" :country="props.country" card-class="q-mb-md" />
 
     <!-- Attention list -->
     <q-card flat bordered>
@@ -319,7 +199,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { useQuasar } from 'quasar';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -334,15 +213,11 @@ import { Bar, Doughnut } from 'vue-chartjs';
 import { COLORS, chartColors } from 'src/utils/chart-colors';
 import { createLogger } from 'src/utils/logger';
 import { extractError } from 'src/utils/extract-error';
-import { formatDate } from 'src/utils/format-date';
 import { useAnalyticsApi } from 'src/composables/useAnalyticsApi';
+import { formatBucket, monthStart } from 'src/utils/month-buckets';
+import BajasDelMesCard from 'src/components/analytics/BajasDelMesCard.vue';
 import { SEGMENT_LABELS, SEGMENT_COLORS, type MemberSegment } from 'src/types/member';
-import type {
-  MemberAnalytics,
-  AttentionMember,
-  MemberFlowsPoint,
-  ChurnedMemberRow,
-} from 'src/types/analytics';
+import type { MemberAnalytics, AttentionMember, MemberFlowsPoint } from 'src/types/analytics';
 
 // -- Register Chart.js components ----------------------------------------
 
@@ -363,7 +238,6 @@ const props = defineProps<{
 // -- Setup ---------------------------------------------------------------
 
 const router = useRouter();
-const $q = useQuasar();
 const log = createLogger('MiembrosTab');
 const analyticsApi = useAnalyticsApi();
 
@@ -375,13 +249,6 @@ const analyticsApi = useAnalyticsApi();
 const loadingFlows = ref(false);
 const flowsSeries12m = ref<MemberFlowsPoint[]>([]);
 const periodFlows = ref<MemberFlowsPoint[]>([]);
-
-/** First day of the month `monthsAgo` months before today (YYYY-MM-DD). */
-function monthStart(monthsAgo: number): string {
-  const d = new Date();
-  const start = new Date(Date.UTC(d.getFullYear(), d.getMonth() - monthsAgo, 1));
-  return start.toISOString().split('T')[0]!;
-}
 
 /** Exclusive upper bound: first day of NEXT month (YYYY-MM-DD). */
 function nextMonthStart(): string {
@@ -427,28 +294,6 @@ const periodBajasEnGracia = computed(() =>
 const periodBajasProvisional = computed(() => periodFlows.value.some((p) => p.bajasProvisional));
 const hasProvisionalMonths = computed(() => flowsSeries12m.value.some((p) => p.bajasProvisional));
 
-const MONTH_LABELS = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-];
-
-/** "2026-03" → "mar 26" (con * si el mes es provisional). */
-function formatBucket(bucket: string, provisional: boolean): string {
-  const [year, month] = bucket.split('-');
-  const label = `${MONTH_LABELS[Number(month) - 1] ?? month} ${year?.slice(2) ?? ''}`;
-  return provisional ? `${label}*` : label;
-}
-
 const flowsChartData = computed(() => ({
   labels: flowsSeries12m.value.map((p) => formatBucket(p.bucket, p.bajasProvisional)),
   datasets: [
@@ -476,153 +321,18 @@ const flowsChartData = computed(() => ({
   ],
 }));
 
-// -- Bajas del mes (detalle con contexto de ficha) -------------------------
-
-const loadingChurned = ref(false);
-const exportingChurned = ref(false);
-const churnedMembers = ref<ChurnedMemberRow[]>([]);
-// Default: el último mes COMPLETO — el corriente suele estar casi todo en
-// gracia (ventana de renovación) y mostraría una lista vacía engañosa.
-const churnedMonth = ref(monthStart(1).slice(0, 7));
-
-const monthOptions = computed(() => {
-  const opts: Array<{ label: string; value: string }> = [];
-  for (let i = 0; i < 12; i++) {
-    const bucket = monthStart(i).slice(0, 7);
-    opts.push({ label: formatBucket(bucket, false), value: bucket });
-  }
-  return opts;
-});
-
-/** [inicio de mes, inicio del mes siguiente) para el bucket YYYY-MM. */
-function monthRange(bucket: string): { dateFrom: string; dateTo: string } {
-  const [year, month] = bucket.split('-').map(Number);
-  const from = new Date(Date.UTC(year!, month! - 1, 1));
-  const to = new Date(Date.UTC(year!, month!, 1));
-  return {
-    dateFrom: from.toISOString().split('T')[0]!,
-    dateTo: to.toISOString().split('T')[0]!,
-  };
-}
-
-async function loadChurnedMembers() {
-  loadingChurned.value = true;
-  try {
-    const range = monthRange(churnedMonth.value);
-    const result = await analyticsApi.getChurnedMembers({
-      branchId: props.branchId,
-      country: props.country,
-      ...range,
-    });
-    churnedMembers.value = result.members;
-  } catch (err: unknown) {
-    log.error('Error loading churned members', { error: extractError(err, 'bajas') });
-    churnedMembers.value = [];
-  } finally {
-    loadingChurned.value = false;
-  }
-}
-
-async function onExportChurned() {
-  exportingChurned.value = true;
-  try {
-    const range = monthRange(churnedMonth.value);
-    const blob = await analyticsApi.exportChurnedMembers({
-      branchId: props.branchId,
-      country: props.country,
-      ...range,
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `bajas-${churnedMonth.value}.xlsx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  } catch (err: unknown) {
-    const message = extractError(err, 'Error exportando bajas');
-    log.error('Error exporting churned members', { error: message });
-    $q.notify({ type: 'negative', message });
-  } finally {
-    exportingChurned.value = false;
-  }
-}
-
-const churnedColumns = [
-  { name: 'nombre', label: 'Nombre', field: 'firstName', align: 'left' as const, sortable: true },
-  { name: 'telefono', label: 'Teléfono', field: 'phone', align: 'left' as const },
-  { name: 'sede', label: 'Sede', field: 'branchName', align: 'left' as const, sortable: true },
-  { name: 'plan', label: 'Plan', field: 'planName', align: 'left' as const, sortable: true },
-  { name: 'precio', label: 'Precio', field: 'pricePaid', align: 'right' as const, sortable: true },
-  {
-    name: 'antiguedad',
-    label: 'Antigüedad (meses)',
-    field: 'tenureMonths',
-    align: 'right' as const,
-    sortable: true,
-  },
-  {
-    name: 'membresias',
-    label: 'Membresías',
-    field: 'membershipsPaid',
-    align: 'right' as const,
-    sortable: true,
-  },
-  {
-    name: 'baja',
-    label: 'Fecha de baja',
-    field: 'lastEndDate',
-    align: 'left' as const,
-    sortable: true,
-  },
-  {
-    name: 'volvio',
-    label: 'Volvió el',
-    field: 'returnedOn',
-    align: 'left' as const,
-    sortable: true,
-  },
-  {
-    name: 'motivo',
-    label: 'Motivo (Renovaciones)',
-    field: 'followupReason',
-    align: 'left' as const,
-    sortable: true,
-  },
-];
-
-const churnedReturnedCount = computed(
-  () => churnedMembers.value.filter((m) => m.returnedOn !== null).length
-);
-
-function formatChurnedPrice(row: ChurnedMemberRow): string {
-  return `$${row.pricePaid.toLocaleString('es-AR')} ${row.currency}`;
-}
-
-function openWhatsApp(phone: string) {
-  const cleaned = phone.replace(/\D/g, '');
-  window.open(`https://wa.me/${cleaned}`, '_blank');
-}
-
 // -- Lifecycle -------------------------------------------------------------
 
 onMounted(() => {
   void loadFlows();
-  void loadChurnedMembers();
 });
 
 watch(
   () => [props.branchId, props.country, props.dateFrom, props.dateTo],
   () => {
     void loadFlows();
-    void loadChurnedMembers();
   }
 );
-
-watch(churnedMonth, () => {
-  void loadChurnedMembers();
-});
 
 // -- Attention list prioritization (D-16, Phase 136 D-01) ----------------
 // Ausente / alerta about to expire are the highest-priority contacts. Sort

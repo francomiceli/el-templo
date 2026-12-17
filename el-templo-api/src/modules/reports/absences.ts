@@ -40,6 +40,7 @@
  */
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
+import type { FastifyBaseLogger } from "fastify";
 import * as schema from "../../db/schema";
 import {
   BadRequestError,
@@ -55,6 +56,9 @@ import { auditLog } from "../shared/audit-log";
 import type { TxHandle } from "../finance/balance-service";
 import type { CountryCode } from "../shared/country-scope";
 import { coverageRowSql } from "../analytics/expiry-cohort";
+import { fetchLastNotes } from "../renewals/last-notes";
+import { MemberService } from "../members/service";
+import type { MemberNote } from "../members/types";
 import type { InactiveReportRow } from "./types";
 
 type DbInstance = MySql2Database<typeof schema>;
@@ -281,6 +285,13 @@ export async function listAbsentMembers(
   window: AbsenceWindow = resolveAbsenceWindow(),
 ): Promise<InactiveReportRow[]> {
   const rows = await fetchEpisodes(db, ctx, { scope, window });
+  // Observación = última nota de la ficha (la misma que muestran Renovaciones
+  // e Invitaciones): lo que respondió el alumno queda en un solo lugar.
+  const lastNotes = await fetchLastNotes(
+    db,
+    ctx,
+    rows.map((r) => r.userId),
+  );
   return rows.map((r) => ({
     userId: r.userId,
     memberName: r.memberName.trim(),
@@ -294,6 +305,7 @@ export async function listAbsentMembers(
     messageCount: r.messageCount,
     lastMessageAt: toIso(r.lastMessageAt),
     painPoint: r.painPoint,
+    lastNote: lastNotes.get(r.userId) ?? null,
   }));
 }
 
@@ -313,6 +325,37 @@ export async function countUncontactedAbsent(
     window: resolveAbsenceWindow(),
   });
   return { uncontacted: rows.filter((r) => r.messageCount === 0).length };
+}
+
+/**
+ * Guarda una observación del seguimiento (lo que respondió el alumno) como
+ * nota de su ficha (`member_notes`), igual que Renovaciones e Invitaciones.
+ * Solo para socios ausentes-posibles dentro del alcance del actor: con
+ * membresía presencial vigente en sus sedes/país. Fuera de eso, 404 (nunca 403).
+ * No mira la ventana de días: la nota no depende del episodio.
+ */
+export async function addAbsenceNote(
+  db: DbInstance,
+  log: FastifyBaseLogger,
+  ctx: TenantContext,
+  params: {
+    userId: number;
+    content: string;
+    actorId: number;
+    scope: AbsenceScope;
+  },
+): Promise<MemberNote> {
+  const [episode] = await fetchEpisodes(db, ctx, {
+    scope: params.scope,
+    userId: params.userId,
+  });
+  if (!episode) {
+    throw new NotFoundError("Socio no encontrado");
+  }
+  return new MemberService(db, log).createNote(ctx, params.actorId, {
+    userId: params.userId,
+    content: params.content,
+  });
 }
 
 export interface AbsenceFollowupView {

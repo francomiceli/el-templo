@@ -4,6 +4,7 @@
  *   - GET  /api/admin/reports/inactive                     quién entra y quién no
  *   - GET  /api/admin/reports/inactive/pending-count       pelotita (sin contactar)
  *   - PATCH /api/admin/reports/inactive/:userId/followup   contador por episodio
+ *   - POST /api/admin/reports/inactive/:userId/notes       observación (nota de la ficha)
  *
  * Ventana por defecto: falta hace 14 a 30 días (el doble, 28 a 60, con planes de
  * 1 clase por semana). Márgenes de días amplios a propósito (20 vs 14 y 30,
@@ -47,6 +48,11 @@ interface InactiveRow {
   firstMonthDay: number | null;
   messageCount: number;
   lastMessageAt: string | null;
+  lastNote: {
+    content: string;
+    createdAt: string;
+    authorName: string | null;
+  } | null;
 }
 
 let app: FastifyInstance;
@@ -130,6 +136,10 @@ async function pendingCount(token: string): Promise<number> {
   const res = await sendJson(app, "GET", `${BASE}/pending-count`, token);
   expect(res.statusCode).toBe(200);
   return (res.body as { uncontacted: number }).uncontacted;
+}
+
+function postNote(token: string, userId: number, content: unknown) {
+  return sendJson(app, "POST", `${BASE}/${userId}/notes`, token, { content });
 }
 
 function patchFollowup(
@@ -569,7 +579,10 @@ describe("alumnos nuevos — aviso temprano desde los 7 días", () => {
     expect(res.statusCode).toBe(200);
 
     const wb = new Workbook();
-    await wb.xlsx.load(res.rawPayload);
+    // Buffer de Node vs el tipo nominal de exceljs (ver expense-summary-rutas).
+    await wb.xlsx.load(
+      res.rawPayload as unknown as Parameters<typeof wb.xlsx.load>[0],
+    );
     const sheet = wb.getWorksheet("Sin asistencia");
     expect(sheet?.rowCount).toBe(2); // encabezado + el nuevo
     expect(sheet?.getRow(1).getCell(5).value).toBe("Nuevo (día del 1er mes)");
@@ -716,6 +729,130 @@ describe("seguimiento por episodio — PATCH /inactive/:userId/followup", () => 
   });
 });
 
+describe("observación — POST /inactive/:userId/notes", () => {
+  it("la guarda como nota de la ficha y la lista muestra la última", async () => {
+    const member = await presencialMember();
+    await attendedDaysAgo(member, 20);
+
+    // Sin notas: la columna viene vacía.
+    expect((await getList(owner)).rows[0]?.lastNote).toBeNull();
+
+    const first = await postNote(owner, member, "No contesta");
+    expect(first.statusCode).toBe(201);
+    const second = await postNote(owner, member, "Dice que vuelve el lunes");
+    expect(second.statusCode).toBe(201);
+    expect(second.body).toMatchObject({
+      userId: member,
+      content: "Dice que vuelve el lunes",
+    });
+
+    // Queda en la ficha (member_notes), no en una tabla aparte.
+    const notes = await app.db
+      .select({ content: schema.memberNotes.content })
+      .from(schema.memberNotes)
+      .where(
+        and(
+          tenantWhere(schema.memberNotes, ctx.tenant),
+          eq(schema.memberNotes.userId, member),
+        ),
+      );
+    expect(notes.map((n) => n.content).sort()).toEqual([
+      "Dice que vuelve el lunes",
+      "No contesta",
+    ]);
+
+    const { rows } = await getList(owner);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.lastNote?.content).toBe("Dice que vuelve el lunes");
+    expect(rows[0]?.lastNote?.createdAt).toEqual(expect.any(String));
+  });
+
+  it("una nota cargada antes en la ficha también se ve en la lista", async () => {
+    const member = await presencialMember();
+    await attendedDaysAgo(member, 20);
+    const res = await sendJson(
+      app,
+      "POST",
+      `/api/admin/members/${member}/notes`,
+      owner,
+      { content: "Lesión de rodilla" },
+    );
+    expect(res.statusCode).toBe(201);
+
+    const { rows } = await getList(owner);
+    expect(rows[0]?.lastNote?.content).toBe("Lesión de rodilla");
+  });
+
+  it("el Excel trae la observación", async () => {
+    const member = await presencialMember();
+    await attendedDaysAgo(member, 20);
+    expect((await postNote(owner, member, "Viaja")).statusCode).toBe(201);
+
+    const res = await app.inject({
+      method: "GET",
+      url: `${BASE}/export`,
+      headers: { authorization: `Bearer ${owner}` },
+    });
+    expect(res.statusCode).toBe(200);
+    const wb = new Workbook();
+    // Buffer de Node vs el tipo nominal de exceljs (ver expense-summary-rutas).
+    await wb.xlsx.load(
+      res.rawPayload as unknown as Parameters<typeof wb.xlsx.load>[0],
+    );
+    const sheet = wb.getWorksheet("Sin asistencia");
+    expect(sheet?.getRow(1).getCell(8).value).toBe("Observación");
+    expect(sheet?.getRow(2).getCell(8).value).toBe("Viaja");
+  });
+
+  it("se puede anotar a quien pasó el tope de días (la nota no mira la ventana)", async () => {
+    const member = await presencialMember();
+    await attendedDaysAgo(member, 40);
+    expect((await postNote(owner, member, "Se mudó")).statusCode).toBe(201);
+  });
+
+  it("404 para un socio sin membresía presencial vigente, sin guardar nada", async () => {
+    const plan = await createMembershipPlan(ctx, {
+      category: "online_regular",
+    });
+    const online = await createMemberInPhysicalBranch(ctx, {
+      status: "activo",
+    });
+    await createActiveSub(ctx, {
+      userId: online.id,
+      planId: plan.id,
+      branchId,
+      startOffsetDays: -30,
+      endOffsetDays: 30,
+    });
+    await attendedDaysAgo(online.id, 20);
+
+    expect((await postNote(owner, online.id, "Hola")).statusCode).toBe(404);
+    const notes = await app.db
+      .select({ id: schema.memberNotes.id })
+      .from(schema.memberNotes)
+      .where(
+        and(
+          tenantWhere(schema.memberNotes, ctx.tenant),
+          eq(schema.memberNotes.userId, online.id),
+        ),
+      );
+    expect(notes).toEqual([]);
+  });
+
+  it("400 con la observación vacía, faltante o de más de 2000 caracteres", async () => {
+    const member = await presencialMember();
+    await attendedDaysAgo(member, 20);
+    expect((await postNote(owner, member, "")).statusCode).toBe(400);
+    expect(
+      (await sendJson(app, "POST", `${BASE}/${member}/notes`, owner, {}))
+        .statusCode,
+    ).toBe(400);
+    expect((await postNote(owner, member, "x".repeat(2001))).statusCode).toBe(
+      400,
+    );
+  });
+});
+
 describe("alcance y roles", () => {
   it("admin_sede de otra sede no ve, no cuenta y no escribe (404, nunca 403)", async () => {
     const otherBranch = await createExtraBranch(ctx, {
@@ -741,6 +878,8 @@ describe("alcance y roles", () => {
       messageCount: 1,
     });
     expect(res.statusCode).toBe(404);
+    expect((await postNote(sedeToken, foreign, "Hola")).statusCode).toBe(404);
+    expect((await postNote(sedeToken, mine, "Hola")).statusCode).toBe(201);
   });
 
   it("gestión de España no ve a los ausentes de Argentina", async () => {
@@ -762,9 +901,10 @@ describe("alcance y roles", () => {
         })
       ).statusCode,
     ).toBe(404);
+    expect((await postNote(gestionEs, member, "Hola")).statusCode).toBe(404);
   });
 
-  it("recepción y coach reciben 403 en las tres rutas", async () => {
+  it("recepción y coach reciben 403 en las cuatro rutas", async () => {
     const member = await presencialMember();
     const since = await attendedDaysAgo(member, 10);
     for (const role of ["recepcion", "coach"] as const) {
@@ -781,6 +921,7 @@ describe("alcance y roles", () => {
           })
         ).statusCode,
       ).toBe(403);
+      expect((await postNote(token, member, "Hola")).statusCode).toBe(403);
     }
   });
 });

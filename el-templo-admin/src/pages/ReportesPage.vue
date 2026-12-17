@@ -71,6 +71,9 @@
           :label="adminStore.inactivePendingCount"
         />
       </q-tab>
+      <!-- Bajas del mes (2026-12-17): la misma lista que Analíticas → Miembros, acá para que
+           gestión (que no entra a Analíticas) la vea. -->
+      <q-tab name="bajas" label="Bajas del mes" icon="person_remove" />
       <q-tab name="deudas" label="Deudas" icon="request_quote" />
       <q-tab name="conversion" label="Conversión" icon="trending_up" />
       <!-- Badge de SP de app pendientes de contactar (misma pelotita que Reportes
@@ -547,8 +550,8 @@
             :loading="loadingInactive"
             :saving-user-id="savingInactiveUserId"
             empty-text="Ningún alumno nuevo está faltando"
+            :save-note="onInactiveNoteSave"
             @set-messages="onInactiveMessageSet"
-            @contact="contactMember"
           />
         </div>
 
@@ -611,9 +614,16 @@
           :loading="loadingInactive"
           :saving-user-id="savingInactiveUserId"
           empty-text="No hay socios ausentes con los filtros seleccionados"
+          :save-note="onInactiveNoteSave"
           @set-messages="onInactiveMessageSet"
-          @contact="contactMember"
         />
+      </q-tab-panel>
+
+      <!-- ================================================================ -->
+      <!-- Bajas del mes Tab: misma tarjeta que Analíticas → Miembros. -->
+      <!-- ================================================================ -->
+      <q-tab-panel name="bajas">
+        <BajasDelMesCard :branch-id="selectedBranchId" :country="countryScope" />
       </q-tab-panel>
 
       <!-- ================================================================ -->
@@ -866,6 +876,7 @@ import { useAuthStore } from 'src/stores/useAuthStore';
 import { isBranchScopedRole } from 'src/utils/branch-scope';
 import { useAdminStore } from 'src/stores/useAdminStore';
 import { createLogger } from 'src/utils/logger';
+import { extractError } from 'src/utils/extract-error';
 import { WELLHUB_COLOR, isWellhubSource } from 'src/utils/wellhub-label';
 import { sourceLabels, type AttendanceSource } from 'src/types/attendance';
 import { formatPrice } from 'src/utils/format-price';
@@ -898,6 +909,7 @@ import PorDeudaTab from 'src/components/deudas/PorDeudaTab.vue';
 import RenovacionesTab from 'src/components/renovaciones/RenovacionesTab.vue';
 import InvitationsReport from 'src/components/reports/InvitationsReport.vue';
 import SinAsistenciaTable from 'src/components/seguimiento/SinAsistenciaTable.vue';
+import BajasDelMesCard from 'src/components/analytics/BajasDelMesCard.vue';
 import WellhubReport from 'src/components/reports/WellhubReport.vue';
 
 // -- Setup -------------------------------------------------------------------
@@ -1100,6 +1112,7 @@ const VALID_TABS = [
   'vencimientos',
   'renovaciones',
   'inactivos',
+  'bajas',
   'deudas',
   'conversion',
   'sesiones-de-prueba',
@@ -1620,15 +1633,16 @@ const inactiveColumns: QTableColumn[] = [
     align: 'left',
     format: (val: string | null | undefined) => painPointLabel(val),
   },
-  {
-    name: 'phone',
-    label: 'Telefono',
-    field: 'phone',
-    align: 'left',
-    format: (val: string | null) => val ?? '-',
-  },
+  // El teléfono lleva el botón de copiar: gestión copia y pega el número en vez de usar el
+  // link a WhatsApp (la columna Acciones con ese link se sacó, 2026-12-17).
+  { name: 'phone', label: 'Teléfono', field: 'phone', align: 'left' },
   { name: 'mensajes', label: 'Mensajes', field: 'messageCount', align: 'center' },
-  { name: 'acciones', label: 'Acciones', field: 'userId', align: 'center' },
+  {
+    name: 'observacion',
+    label: 'Observación',
+    field: (row: InactiveReportRow) => row.lastNote?.content ?? '',
+    align: 'left',
+  },
 ];
 
 // Lista de nuevos: las mismas columnas más el día de su primer mes, después del plan.
@@ -1693,6 +1707,32 @@ async function onInactiveMessageSet(row: InactiveReportRow, messageCount: number
     $q.notify({ type: 'negative', message: 'No se pudo guardar' });
   } finally {
     savingInactiveUserId.value = null;
+  }
+}
+
+/**
+ * Guarda la observación como nota nueva de la ficha y la muestra en la fila. false = falló:
+ * el borrador queda abierto para no perder lo escrito.
+ */
+async function onInactiveNoteSave(row: InactiveReportRow, content: string): Promise<boolean> {
+  try {
+    const note = await reportsApi.addInactiveNote(row.userId, content);
+    row.lastNote = {
+      content: note.content,
+      createdAt: note.createdAt,
+      authorName: note.authorName || null,
+    };
+    $q.notify({ type: 'positive', message: 'Observación guardada', timeout: 1500 });
+    return true;
+  } catch (err: unknown) {
+    log.error('Error guardando observación de ausente', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    $q.notify({
+      type: 'negative',
+      message: extractError(err, 'No se pudo guardar la observación'),
+    });
+    return false;
   }
 }
 
