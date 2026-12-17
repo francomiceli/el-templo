@@ -367,7 +367,10 @@ export function useYear2026(options: UseYear2026Options = {}) {
       const text = shareText(
         shareMessageLead(options.firstName?.() ?? null),
         view.context.shareUrl,
-        view.context.code,
+        {
+          code: withCode.value ? view.context.code : null,
+          accesses: view.context.accessesPerInvitation,
+        },
       )
       const key: PieceKey = { kind: 'year', ref: view.spec.ref }
       const result = await runShare({ key, blob, text })

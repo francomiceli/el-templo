@@ -3,25 +3,31 @@ import { SHARE_COPY, shareText, tagClipboardText, tagCopiedNotice, tagHandle } f
 
 const HANDLE = 'eltemplomdp'
 
-describe('shareText', () => {
-  it('frase + cierre con el código a la vista + link (2026-12-17)', () => {
+describe('shareText (2026-12-17: arranca directo con la invitación)', () => {
+  const URL = 'https://x/invitacion/FRANCO-7K2P'
+
+  it('con código y cantidad: «¡Activá N clases gratis…!» + link, sin la frase de la pieza', () => {
     expect(
-      shareText('Mirá mi semana en El Templo.', 'https://x/invitacion/FRANCO-7K2P', 'FRANCO-7K2P'),
-    ).toBe(
-      'Mirá mi semana en El Templo. Tocá este link para entrenar gratis con mi código de invitación FRANCO-7K2P: https://x/invitacion/FRANCO-7K2P',
+      shareText('Mirá mi semana en El Templo.', URL, { code: 'FRANCO-7K2P', accesses: 3 }),
+    ).toBe(`¡Activá 3 clases gratis con mi código de invitación FRANCO-7K2P! ${URL}`)
+  })
+
+  it('la cantidad sale del servidor, no está fija', () => {
+    expect(shareText('x', URL, { code: 'FRANCO-7K2P', accesses: 5 })).toBe(
+      `¡Activá 5 clases gratis con mi código de invitación FRANCO-7K2P! ${URL}`,
     )
   })
 
-  it('sin código, el cierre va sin él', () => {
-    expect(shareText('Mirá mi hazaña en El Templo.', 'https://x/invitacion/A-B', null)).toBe(
-      'Mirá mi hazaña en El Templo. Tocá este link para entrenar gratis con mi invitación: https://x/invitacion/A-B',
+  it('sin código (oculto en la pieza) no promete cantidad', () => {
+    expect(shareText('Mirá mi hazaña en El Templo.', URL, { code: null, accesses: 3 })).toBe(
+      `¡Probá El Templo gratis con mi invitación! ${URL}`,
     )
   })
 
-  it('sin link devuelve solo la frase (sin cierre: no hay nada que tocar)', () => {
-    expect(shareText('Mirá mi semana en El Templo.', null, 'FRANCO-7K2P')).toBe(
-      'Mirá mi semana en El Templo.',
-    )
+  it('sin link devuelve solo la frase de la pieza', () => {
+    expect(
+      shareText('Mirá mi semana en El Templo.', null, { code: 'FRANCO-7K2P', accesses: 3 }),
+    ).toBe('Mirá mi semana en El Templo.')
   })
 })
 

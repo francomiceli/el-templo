@@ -154,7 +154,7 @@ export function activeInviteesText(activeInvitees: number): string {
  * código suelto, así que el cierre va sin él (el código igual viaja dentro del link).
  */
 export function shareMessage(firstName: string | null, url: string): string {
-  return `${shareMessageLead(firstName)} ${inviteLinkClosing(null)} ${url}`
+  return `${shareMessageLead(firstName)} ${inviteCallToAction(null, null)} ${url}`
 }
 
 /**
@@ -167,16 +167,23 @@ export function shareMessageLead(firstName: string | null): string {
 }
 
 /**
- * 2026-12-17 (Franco): el cierre que va justo antes del link en todo mensaje que se comparte, para
- * que quien lo recibe sepa que tiene que tocar el link y que entra con la invitación del alumno.
- * Con código, el código queda escrito (si el link no abre, se puede cargar a mano). Termina en dos
- * puntos: después va el link.
+ * 2026-12-17 (Franco): la frase que va justo antes del link en todo mensaje que se comparte. Con
+ * imagen es lo único que acompaña al link (lo demás ya lo dice la imagen).
+ *
+ * - Con código y cantidad: «¡Activá 3 clases gratis con mi código de invitación X!». La cantidad
+ *   la manda el servidor (`accessesPerInvitation`), nunca va fija.
+ * - Con código sin cantidad válida: «¡Activá tus clases gratis con mi código de invitación X!».
+ * - Sin código (el alumno lo ocultó o no está a mano): no se promete cantidad (D-20 de la 225).
  */
-export function inviteLinkClosing(code: string | null): string {
+export function inviteCallToAction(code: string | null, accesses: number | null): string {
   const clean = code?.trim()
-  return clean
-    ? `Tocá este link para entrenar gratis con mi código de invitación ${clean}:`
-    : 'Tocá este link para entrenar gratis con mi invitación:'
+  if (!clean) return '¡Probá El Templo gratis con mi invitación!'
+  const count = accesses !== null && Number.isInteger(accesses) && accesses > 0 ? accesses : null
+  const what =
+    count === null
+      ? 'tus clases gratis'
+      : `${count} ${count === 1 ? 'clase gratis' : 'clases gratis'}`
+  return `¡Activá ${what} con mi código de invitación ${clean}!`
 }
 
 /**

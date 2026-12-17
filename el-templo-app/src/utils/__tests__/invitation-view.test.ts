@@ -14,7 +14,7 @@ import {
   activeInviteesText,
   shareMessage,
   shareMessageLead,
-  inviteLinkClosing,
+  inviteCallToAction,
   inviterDisplayName,
   inviteeDisplayName,
   HIDDEN_PERSON_LABEL,
@@ -119,13 +119,13 @@ describe('invitation-view (Fase 194-27)', () => {
     expect(anon.toLowerCase()).not.toContain('referid')
   })
 
-  it('shareMessage devuelve exactamente el texto, con el cierre que invita a tocar el link', () => {
+  it('shareMessage devuelve exactamente el texto, con la invitación antes del link', () => {
     const url = 'https://app.eltemplo.org/invitacion/ABC123'
     expect(shareMessage('Valen', url)).toBe(
-      `Soy Valen y te invito a El Templo. Tocá este link para entrenar gratis con mi invitación: ${url}`,
+      `Soy Valen y te invito a El Templo. ¡Probá El Templo gratis con mi invitación! ${url}`,
     )
     expect(shareMessage(null, url)).toBe(
-      `Te invito a El Templo. Tocá este link para entrenar gratis con mi invitación: ${url}`,
+      `Te invito a El Templo. ¡Probá El Templo gratis con mi invitación! ${url}`,
     )
   })
 
@@ -135,25 +135,39 @@ describe('invitation-view (Fase 194-27)', () => {
     expect(shareMessageLead(null)).not.toContain('null')
   })
 
-  it('shareMessage es el lead, el cierre sin código y el link', () => {
+  it('shareMessage es el lead, la invitación sin código y el link', () => {
     const url = 'https://x.test/invitacion/A'
     expect(shareMessage('Ana', url)).toBe(
-      `${shareMessageLead('Ana')} ${inviteLinkClosing(null)} ${url}`,
+      `${shareMessageLead('Ana')} ${inviteCallToAction(null, null)} ${url}`,
     )
   })
 
-  it('inviteLinkClosing escribe el código y termina en dos puntos (2026-12-17)', () => {
-    expect(inviteLinkClosing('FRANCO-7K2P')).toBe(
-      'Tocá este link para entrenar gratis con mi código de invitación FRANCO-7K2P:',
+  it('inviteCallToAction con código y cantidad (2026-12-17)', () => {
+    expect(inviteCallToAction('FRANCO-7K2P', 3)).toBe(
+      '¡Activá 3 clases gratis con mi código de invitación FRANCO-7K2P!',
     )
-    expect(inviteLinkClosing('  FRANCO-7K2P ')).toBe(
-      'Tocá este link para entrenar gratis con mi código de invitación FRANCO-7K2P:',
+    expect(inviteCallToAction('  FRANCO-7K2P ', 3)).toBe(
+      '¡Activá 3 clases gratis con mi código de invitación FRANCO-7K2P!',
     )
   })
 
-  it('inviteLinkClosing sin código (o vacío) no deja huecos ni "null"', () => {
+  it('inviteCallToAction con una sola clase va en singular', () => {
+    expect(inviteCallToAction('A-B', 1)).toBe(
+      '¡Activá 1 clase gratis con mi código de invitación A-B!',
+    )
+  })
+
+  it('inviteCallToAction con cantidad inválida no muestra número', () => {
+    for (const accesses of [null, 0, -2, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(inviteCallToAction('A-B', accesses)).toBe(
+        '¡Activá tus clases gratis con mi código de invitación A-B!',
+      )
+    }
+  })
+
+  it('inviteCallToAction sin código (o vacío) no promete cantidad ni deja "null"', () => {
     for (const code of [null, '', '   ']) {
-      expect(inviteLinkClosing(code)).toBe('Tocá este link para entrenar gratis con mi invitación:')
+      expect(inviteCallToAction(code, 3)).toBe('¡Probá El Templo gratis con mi invitación!')
     }
   })
 

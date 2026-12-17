@@ -41,7 +41,9 @@ describe('SharePage.vue (fuente)', () => {
   it('la franja «Etiquetá o mencioná» va fija arriba de Compartir, con la cuenta de la sede (sketch 062)', () => {
     expect(SCRIPT).toContain('tagHandle(context.value?.instagramHandle ?? null)')
     expect(TEMPLATE).toContain('<ShareTagBand v-if="tagHandleOf" :handle="tagHandleOf"')
-    expect(TEMPLATE.indexOf('<ShareTagBand')).toBeLessThan(TEMPLATE.indexOf('data-testid="share-go"'))
+    expect(TEMPLATE.indexOf('<ShareTagBand')).toBeLessThan(
+      TEMPLATE.indexOf('data-testid="share-go"'),
+    )
     // La línea chica de antes se fue: la franja la reemplaza.
     expect(SOURCE).not.toContain('share-tag-hint')
     expect(SOURCE).not.toContain('tagHint')
@@ -50,7 +52,10 @@ describe('SharePage.vue (fuente)', () => {
   it('Compartir abre el menú de una: ningún diálogo ni paso entre el toque y runShare (sketch 062, ronda 1 descartada)', () => {
     expect(TEMPLATE).not.toContain('q-dialog')
     expect(SCRIPT).not.toMatch(/Dialog/)
-    const onShare = SCRIPT.slice(SCRIPT.indexOf('async function onShare'), SCRIPT.indexOf('async function onShareLink'))
+    const onShare = SCRIPT.slice(
+      SCRIPT.indexOf('async function onShare'),
+      SCRIPT.indexOf('async function onShareLink'),
+    )
     expect(onShare).toContain('runShare(')
     expect(onShare).not.toMatch(/copyWithFallback\(tag|tagClipboardText/)
   })
@@ -241,8 +246,13 @@ describe('SharePage.vue: compartir solo el link cuando la imagen falla', () => {
   it('sale por runShareLink (mismo evento que el botón normal) y arma el texto con shareText', () => {
     expect(SCRIPT.match(/runShareLink\(/g)).toHaveLength(1)
     expect(SCRIPT).toMatch(
-      /onShareLink[\s\S]*shareText\(piece\.content\.messageLead, ctx\.shareUrl, ctx\.code\)/,
+      /onShareLink[\s\S]*shareText\(piece\.content\.messageLead, ctx\.shareUrl, inviteForText\(ctx\)\)/,
     )
+  })
+
+  it('el texto respeta «Mostrar mi código»: sin código si el alumno lo ocultó', () => {
+    expect(SCRIPT).toMatch(/code: withCode\.value \? ctx\.code : null/)
+    expect(SCRIPT).not.toContain('ctx.shareUrl, ctx.code)')
   })
 
   it('no abre otro camino al menú del teléfono', () => {

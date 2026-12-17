@@ -465,6 +465,11 @@ function applyShareResult(auraAwarded: number): void {
   }
 }
 
+/** Lo que el texto dice de la invitación: sin código si el alumno lo ocultó en la pieza. */
+function inviteForText(ctx: ShareContext): { code: string | null; accesses: number | null } {
+  return { code: withCode.value ? ctx.code : null, accesses: ctx.accessesPerInvitation }
+}
+
 async function onShare(): Promise<void> {
   const blob = imageBlob.value
   const ctx = context.value
@@ -472,7 +477,7 @@ async function onShare(): Promise<void> {
   if (!piece || !ctx || !blob || sharing.value || composing.value) return
   sharing.value = true
   notice.value = null
-  const text = shareText(piece.content.messageLead, ctx.shareUrl, ctx.code)
+  const text = shareText(piece.content.messageLead, ctx.shareUrl, inviteForText(ctx))
   try {
     const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text })
     if (disposed) return
@@ -510,7 +515,7 @@ async function onShareLink(): Promise<void> {
   if (!piece || !ctx?.shareUrl || sharing.value) return
   sharing.value = true
   notice.value = null
-  const text = shareText(piece.content.messageLead, ctx.shareUrl, ctx.code)
+  const text = shareText(piece.content.messageLead, ctx.shareUrl, inviteForText(ctx))
   try {
     const { outcome, auraAwarded, rejected } = await runShareLink({ key: piece.key, text })
     if (disposed) return

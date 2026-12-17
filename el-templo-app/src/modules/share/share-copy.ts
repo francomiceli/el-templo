@@ -4,7 +4,7 @@
  * Los textos de la imagen no llevan direcciones web: el link viaja aparte, en el texto que
  * acompaña a la imagen (D-15, D-19).
  */
-import { inviteLinkClosing } from 'src/utils/invitation-view'
+import { inviteCallToAction } from 'src/utils/invitation-view'
 
 /**
  * D-20 de la 225: sin código no es una invitación; se apoya en la sesión de prueba que tiene
@@ -13,15 +13,16 @@ import { inviteLinkClosing } from 'src/utils/invitation-view'
 export const NO_CODE_TRIAL_SESSIONS = 1
 
 /**
- * Texto que acompaña a la imagen en el menú de compartir: la frase de la pieza, el cierre que invita
- * a tocar el link con el código del alumno (`inviteLinkClosing`) y el link. Sin link, solo la frase.
+ * Texto que acompaña a la imagen en el menú de compartir (2026-12-17, Franco): arranca directo con la
+ * invitación (`inviteCallToAction`) y sigue el link; lo demás ya lo dice la imagen. Sin link, solo
+ * la frase de la pieza. `code` va en null si el alumno ocultó su código en la pieza.
  */
 export function shareText(
   messageLead: string,
   shareUrl: string | null,
-  code: string | null,
+  invite: { code: string | null; accesses: number | null },
 ): string {
-  return shareUrl ? `${messageLead} ${inviteLinkClosing(code)} ${shareUrl}` : messageLead
+  return shareUrl ? `${inviteCallToAction(invite.code, invite.accesses)} ${shareUrl}` : messageLead
 }
 
 /**
