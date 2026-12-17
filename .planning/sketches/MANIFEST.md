@@ -102,3 +102,4 @@ _Sketch 043 (2026-12-01): fase 221 Ágora. La tarjeta del encuentro es "La plaza
 | 069 | ping-pong-7-aura | ¿Cómo se ve el séptimo y último ping pong (capítulo VII, «El Aura y la comunidad»: cómo se suma, el Ágora, regalar Aura, dos preguntas y el cierre con el +20)? | aprobado (ronda 2, 2026-12-15) | app, primer-mes, tu-camino, aura, comunidad, ping-pong |
 
 _Sketch 044 (2026-12-01): fase 220.1 Aura que invita. El mismo recurso para "Asisto" y para la foto._
+| 070 | card-hoy-titulo-corto | Con un título de 1 renglón («Remos») la card de hoy deja un hueco: ¿título grande si es corto, mismo alto (A) o 1 renglón sin espacio, card más baja (B)? | — | app, mi-templo, card-de-hoy |
