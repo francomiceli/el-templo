@@ -285,3 +285,148 @@ describe('runShareLink (respaldo sin imagen)', () => {
     }
   })
 })
+
+// 2026-12-17: en Android el plugin recién contesta cuando el alumno vuelve a El Templo. Si con el
+// menú abierto la app queda detrás de otra (eligió WhatsApp), `shared` sale en ese momento: el
+// alumno puede no volver nunca. Lo que fija: sale una sola vez, sin esperar al menú, y la app
+// elegida se reporta cuando el menú contesta.
+describe('salida a otra app con el menú abierto (Android)', () => {
+  /** Salida a mano: `leave()` simula que la app quedó detrás de otra. */
+  function makeWatch() {
+    const left = deferred<void>()
+    const stop = vi.fn()
+    const watchLeave = vi.fn(() => ({ left: left.promise, stop }))
+    return { watchLeave, stop, leave: () => left.resolve() }
+  }
+
+  async function flush() {
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+  }
+
+  it('el alumno se va y no vuelve: "shared" sale igual, sin esperar al menú', async () => {
+    const menu = deferred<SendOutcome>()
+    const postEvent = vi.fn(() => Promise.resolve({ auraAwarded: 2 }))
+    const send = vi.fn(() => menu.promise)
+    const watch = makeWatch()
+    const run = runShare(
+      { key: KEY, blob: BLOB, text: TEXT },
+      { postEvent: postEvent as unknown as PostEvent, send, watchLeave: watch.watchLeave },
+    )
+    await flush()
+    expect(postEvent).not.toHaveBeenCalled()
+
+    watch.leave()
+    await flush()
+    // El menú nunca contestó y el compartido ya quedó registrado.
+    expect(postEvent).toHaveBeenCalledTimes(1)
+    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
+
+    // Cuando vuelve, el menú contesta con la app elegida: solo se reporta la app, no otro `shared`.
+    menu.resolve({ kind: 'shared', target: 'com.whatsapp', withImage: true })
+    const result = await run
+    expect(result).toEqual({
+      outcome: { kind: 'shared', target: 'com.whatsapp', withImage: true },
+      auraAwarded: 2,
+      rejected: false,
+    })
+    expect(postEvent.mock.calls).toEqual([
+      [KEY, 'shared'],
+      [KEY, 'shared_result', 'com.whatsapp'],
+    ])
+    expect(watch.stop).toHaveBeenCalled()
+  })
+
+  it('si al volver el menú dice cancelado, el compartido ya contado se queda (sin app elegida)', async () => {
+    const menu = deferred<SendOutcome>()
+    const postEvent = vi.fn(() => Promise.resolve({ auraAwarded: 2 }))
+    const watch = makeWatch()
+    const run = runShare(
+      { key: KEY, blob: BLOB, text: TEXT },
+      {
+        postEvent: postEvent as unknown as PostEvent,
+        send: () => menu.promise,
+        watchLeave: watch.watchLeave,
+      },
+    )
+    watch.leave()
+    await flush()
+    menu.resolve({ kind: 'canceled' })
+    const result = await run
+    expect(result).toEqual({ outcome: { kind: 'canceled' }, auraAwarded: 2, rejected: false })
+    expect(postEvent).toHaveBeenCalledTimes(1)
+  })
+
+  it('el rechazo del servidor (400) en la salida temprana llega al resultado', async () => {
+    const menu = deferred<SendOutcome>()
+    const postEvent = vi.fn(() => Promise.reject(axiosError(400)))
+    const watch = makeWatch()
+    const run = runShare(
+      { key: KEY, blob: BLOB, text: TEXT },
+      {
+        postEvent: postEvent as unknown as PostEvent,
+        send: () => menu.promise,
+        watchLeave: watch.watchLeave,
+      },
+    )
+    watch.leave()
+    await flush()
+    menu.resolve({ kind: 'shared', target: null, withImage: true })
+    const result = await run
+    expect(result.rejected).toBe(true)
+    expect(result.auraAwarded).toBe(0)
+  })
+
+  it('si el menú contesta antes de salir, todo sigue como siempre y deja de escuchar', async () => {
+    const outcome: SendOutcome = { kind: 'shared', target: null, withImage: true }
+    const { deps, postEvent } = makeDeps({ outcome, shared: Promise.resolve({ auraAwarded: 2 }) })
+    const watch = makeWatch()
+    const result = await runShare(
+      { key: KEY, blob: BLOB, text: TEXT },
+      { ...deps, watchLeave: watch.watchLeave },
+    )
+    expect(result).toEqual({ outcome, auraAwarded: 2, rejected: false })
+    expect(postEvent).toHaveBeenCalledTimes(1)
+    expect(watch.stop).toHaveBeenCalledTimes(1)
+
+    // Una salida posterior (el alumno sale de la app después) ya no registra nada.
+    watch.leave()
+    await flush()
+    expect(postEvent).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancelar sin haber salido de la app sigue sin contar', async () => {
+    const { deps, postEvent } = makeDeps({ outcome: { kind: 'canceled' } })
+    const watch = makeWatch()
+    const result = await runShare(
+      { key: KEY, blob: BLOB, text: TEXT },
+      { ...deps, watchLeave: watch.watchLeave },
+    )
+    expect(result).toEqual({ outcome: { kind: 'canceled' }, auraAwarded: 0, rejected: false })
+    expect(postEvent).not.toHaveBeenCalled()
+    expect(watch.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('el respaldo de solo link también registra al salir', async () => {
+    const menu = deferred<SendOutcome>()
+    const postEvent = vi.fn(() => Promise.resolve({ auraAwarded: 2 }))
+    const watch = makeWatch()
+    const run = runShareLink(
+      { key: KEY, text: TEXT },
+      {
+        postEvent: postEvent as unknown as PostEvent,
+        sendText: () => menu.promise,
+        watchLeave: watch.watchLeave,
+      },
+    )
+    watch.leave()
+    await flush()
+    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared')
+    menu.resolve({ kind: 'shared', target: null, withImage: false })
+    await expect(run).resolves.toEqual({
+      outcome: { kind: 'shared', target: null, withImage: false },
+      auraAwarded: 2,
+      rejected: false,
+    })
+    expect(postEvent).toHaveBeenCalledTimes(1)
+  })
+})
