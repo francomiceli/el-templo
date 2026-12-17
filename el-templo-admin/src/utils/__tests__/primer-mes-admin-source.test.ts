@@ -83,7 +83,8 @@ describe('Reportes -> Sin asistencia: ¿Qué no te funcionó? (REQ-13)', () => {
       'painPoint',
       'phone',
       'mensajes',
-      'acciones',
+      // 2026-12-17 (f9b685b7b): «Acciones» (link a WhatsApp) salió; entró «Observación».
+      'observacion',
     ];
     const positions = names.map((n) => block.indexOf(`name: '${n}'`));
     positions.forEach((p) => expect(p).toBeGreaterThan(-1));
