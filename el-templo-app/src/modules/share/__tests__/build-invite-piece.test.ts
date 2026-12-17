@@ -40,14 +40,12 @@ describe('buildInvitePiece', () => {
   it('el texto que acompaña es el de siempre, con el nombre de pila', () => {
     const piece = buildInvitePiece('Franco', 3)
     expect(piece.content.messageLead).toBe(shareMessageLead('Franco'))
-    expect(piece.content.messageLead).toBe(
-      'Soy Franco y te invito a entrenar en El Templo. Activá tu invitación y probá gratis:',
-    )
+    expect(piece.content.messageLead).toBe('Soy Franco y te invito a El Templo.')
   })
 
-  it('sin nombre, el texto empieza con "Te invito a entrenar"', () => {
+  it('sin nombre, el texto empieza con "Te invito a El Templo"', () => {
     const piece = buildInvitePiece(null, 2)
-    expect(piece.content.messageLead.startsWith('Te invito a entrenar')).toBe(true)
+    expect(piece.content.messageLead.startsWith('Te invito a El Templo')).toBe(true)
     expect(piece.content.messageLead).not.toContain('null')
   })
 

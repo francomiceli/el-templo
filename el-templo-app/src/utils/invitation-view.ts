@@ -148,18 +148,42 @@ export function activeInviteesText(activeInvitees: number): string {
     : `${activeInvitees} invitados activos suman a tu descuento`
 }
 
-/** Mensaje para compartir (share sheet). Sin cantidades: el detalle lo muestra la app al activar. */
+/**
+ * Mensaje para compartir (share sheet). Sin cantidades: el detalle lo muestra la app al activar.
+ * Es el respaldo de «Invitar a alguien» cuando no se abre la pantalla de compartir: ahí no está el
+ * código suelto, así que el cierre va sin él (el código igual viaja dentro del link).
+ */
 export function shareMessage(firstName: string | null, url: string): string {
-  return `${shareMessageLead(firstName)} ${url}`
+  return `${shareMessageLead(firstName)} ${inviteCallToAction(null, null)} ${url}`
 }
 
 /**
- * Fase 223 (plan 13): la frase de `shareMessage` sin el link, terminada en dos puntos. Es el texto
- * que acompaña a la imagen de la pieza de invitación (la pantalla de compartir le agrega el link).
+ * Fase 223 (plan 13): la primera frase del mensaje de invitación, sin el cierre ni el link. Es el
+ * texto que acompaña a la imagen de la pieza de invitación y a las tarjetas del resumen del año.
  */
 export function shareMessageLead(firstName: string | null): string {
   const intro = firstName ? `Soy ${firstName} y te invito` : 'Te invito'
-  return `${intro} a entrenar en El Templo. Activá tu invitación y probá gratis:`
+  return `${intro} a El Templo.`
+}
+
+/**
+ * 2026-12-17 (Franco): la frase que va justo antes del link en todo mensaje que se comparte. Con
+ * imagen es lo único que acompaña al link (lo demás ya lo dice la imagen).
+ *
+ * - Con código y cantidad: «¡Activá 3 clases gratis con mi código de invitación X!». La cantidad
+ *   la manda el servidor (`accessesPerInvitation`), nunca va fija.
+ * - Con código sin cantidad válida: «¡Activá tus clases gratis con mi código de invitación X!».
+ * - Sin código (el alumno lo ocultó o no está a mano): no se promete cantidad (D-20 de la 225).
+ */
+export function inviteCallToAction(code: string | null, accesses: number | null): string {
+  const clean = code?.trim()
+  if (!clean) return '¡Probá El Templo gratis con mi invitación!'
+  const count = accesses !== null && Number.isInteger(accesses) && accesses > 0 ? accesses : null
+  const what =
+    count === null
+      ? 'tus clases gratis'
+      : `${count} ${count === 1 ? 'clase gratis' : 'clases gratis'}`
+  return `¡Activá ${what} con mi código de invitación ${clean}!`
 }
 
 /**

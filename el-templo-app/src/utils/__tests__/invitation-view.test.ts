@@ -14,6 +14,7 @@ import {
   activeInviteesText,
   shareMessage,
   shareMessageLead,
+  inviteCallToAction,
   inviterDisplayName,
   inviteeDisplayName,
   HIDDEN_PERSON_LABEL,
@@ -118,27 +119,56 @@ describe('invitation-view (Fase 194-27)', () => {
     expect(anon.toLowerCase()).not.toContain('referid')
   })
 
-  it('shareMessage devuelve exactamente el texto de siempre', () => {
+  it('shareMessage devuelve exactamente el texto, con la invitación antes del link', () => {
     const url = 'https://app.eltemplo.org/invitacion/ABC123'
     expect(shareMessage('Valen', url)).toBe(
-      `Soy Valen y te invito a entrenar en El Templo. Activá tu invitación y probá gratis: ${url}`,
+      `Soy Valen y te invito a El Templo. ¡Probá El Templo gratis con mi invitación! ${url}`,
     )
     expect(shareMessage(null, url)).toBe(
-      `Te invito a entrenar en El Templo. Activá tu invitación y probá gratis: ${url}`,
+      `Te invito a El Templo. ¡Probá El Templo gratis con mi invitación! ${url}`,
     )
   })
 
-  it('shareMessageLead es la frase sin el link, terminada en dos puntos', () => {
-    expect(shareMessageLead('Franco')).toBe(
-      'Soy Franco y te invito a entrenar en El Templo. Activá tu invitación y probá gratis:',
-    )
-    expect(shareMessageLead(null).startsWith('Te invito a entrenar')).toBe(true)
+  it('shareMessageLead es la primera frase, sin cierre ni link', () => {
+    expect(shareMessageLead('Franco')).toBe('Soy Franco y te invito a El Templo.')
+    expect(shareMessageLead(null)).toBe('Te invito a El Templo.')
     expect(shareMessageLead(null)).not.toContain('null')
   })
 
-  it('shareMessage es el lead más un espacio y el link', () => {
+  it('shareMessage es el lead, la invitación sin código y el link', () => {
     const url = 'https://x.test/invitacion/A'
-    expect(shareMessage('Ana', url)).toBe(`${shareMessageLead('Ana')} ${url}`)
+    expect(shareMessage('Ana', url)).toBe(
+      `${shareMessageLead('Ana')} ${inviteCallToAction(null, null)} ${url}`,
+    )
+  })
+
+  it('inviteCallToAction con código y cantidad (2026-12-17)', () => {
+    expect(inviteCallToAction('FRANCO-7K2P', 3)).toBe(
+      '¡Activá 3 clases gratis con mi código de invitación FRANCO-7K2P!',
+    )
+    expect(inviteCallToAction('  FRANCO-7K2P ', 3)).toBe(
+      '¡Activá 3 clases gratis con mi código de invitación FRANCO-7K2P!',
+    )
+  })
+
+  it('inviteCallToAction con una sola clase va en singular', () => {
+    expect(inviteCallToAction('A-B', 1)).toBe(
+      '¡Activá 1 clase gratis con mi código de invitación A-B!',
+    )
+  })
+
+  it('inviteCallToAction con cantidad inválida no muestra número', () => {
+    for (const accesses of [null, 0, -2, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(inviteCallToAction('A-B', accesses)).toBe(
+        '¡Activá tus clases gratis con mi código de invitación A-B!',
+      )
+    }
+  })
+
+  it('inviteCallToAction sin código (o vacío) no promete cantidad ni deja "null"', () => {
+    for (const code of [null, '', '   ']) {
+      expect(inviteCallToAction(code, 3)).toBe('¡Probá El Templo gratis con mi invitación!')
+    }
   })
 
   it('shareMessage no hardcodea cantidades de accesos ni de días', () => {

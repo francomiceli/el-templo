@@ -364,7 +364,14 @@ export function useYear2026(options: UseYear2026Options = {}) {
     if (!view || !view.context || view.status !== 'ready' || !blob) return null
     sharing.value = true
     try {
-      const text = shareText(shareMessageLead(options.firstName?.() ?? null), view.context.shareUrl)
+      const text = shareText(
+        shareMessageLead(options.firstName?.() ?? null),
+        view.context.shareUrl,
+        {
+          code: withCode.value ? view.context.code : null,
+          accesses: view.context.accessesPerInvitation,
+        },
+      )
       const key: PieceKey = { kind: 'year', ref: view.spec.ref }
       const result = await runShare({ key, blob, text })
       if (disposed) return { ...result, text }

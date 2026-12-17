@@ -2,6 +2,8 @@ import axios from 'axios'
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
 import { sendImage, sendTextOnly } from './send-image'
+import { noLeaveWatch, watchAndroidLeave } from './leave-watch'
+import type { LeaveWatch } from './leave-watch'
 import type { SendOutcome } from './send-image'
 import type { PieceKey } from './types'
 
@@ -21,6 +23,8 @@ export interface RunShareInput {
 export interface RunShareDeps {
   postEvent: typeof postShareEvent
   send: (blob: Blob, text: string) => Promise<SendOutcome>
+  /** Avisa si la app quedó detrás de otra con el menú abierto. Sin esto, no escucha nada. */
+  watchLeave?: () => LeaveWatch
 }
 
 export interface RunShareResult {
@@ -34,7 +38,30 @@ export interface RunShareResult {
   rejected: boolean
 }
 
-const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage }
+const DEFAULT_DEPS: RunShareDeps = {
+  postEvent: postShareEvent,
+  send: sendImage,
+  watchLeave: watchAndroidLeave,
+}
+
+/** Resultado de mandar `shared`: nunca lanza. */
+interface SharedPost {
+  auraAwarded: number
+  rejected: boolean
+}
+
+/** Manda `shared` sin lanzar nunca: solo informa si el servidor lo rechazó con un 400. */
+function postShared(key: PieceKey, postEvent: RunShareDeps['postEvent']): Promise<SharedPost> {
+  return postEvent(key, 'shared').then(
+    (result) => ({ auraAwarded: result.auraAwarded, rejected: false }),
+    (err: unknown) => {
+      log.warn('No se pudo registrar el compartido', {
+        message: err instanceof Error ? err.message : String(err),
+      })
+      return { auraAwarded: 0, rejected: axios.isAxiosError(err) && err.response?.status === 400 }
+    },
+  )
+}
 
 /**
  * El gesto en sí, con el envío como función: orden exacto:
@@ -43,6 +70,13 @@ const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage 
  *  2. SOLO si el menú terminó en compartido, manda el evento `shared` y espera el Aura acreditada;
  *  3. si el alumno eligió una app y el teléfono dijo cuál, la reporta (opcional, D-30), después de
  *     `shared` para que el servidor ya tenga la pieza como compartida.
+ *
+ * Excepción del paso 2 en Android (2026-12-17): si con el menú abierto la app queda detrás de otra
+ * (el alumno eligió WhatsApp, Instagram…), `shared` sale EN ESE MOMENTO, sin esperar a que el menú
+ * conteste. El plugin recién contesta cuando el alumno vuelve a El Templo, y muchos no vuelven: el
+ * compartido se perdía. Es la misma regla con la que el plugin da algo por compartido (la app se
+ * detuvo con el menú abierto), solo que antes. Cuando el alumno vuelve, ya no se manda `shared` otra
+ * vez: solo la app elegida. Ver `leave-watch.ts`.
  *
  * Reemplaza D-31 (Franco, 2026-12-12, al probar en local: «me tomó como si lo hubiese compartido
  * cuando en realidad no sucedió»): cerrar el menú sin elegir nada (`canceled`), el menú de un
@@ -54,24 +88,36 @@ const DEFAULT_DEPS: RunShareDeps = { postEvent: postShareEvent, send: sendImage 
 async function runGesture(
   key: PieceKey,
   postEvent: RunShareDeps['postEvent'],
+  watchLeave: () => LeaveWatch,
   open: () => Promise<SendOutcome>,
 ): Promise<RunShareResult> {
-  const outcome = await open()
-  if (outcome.kind !== 'shared') return { outcome, auraAwarded: 0, rejected: false }
+  const watch = watchLeave()
+  let early: Promise<SharedPost> | null = null
+  let outcome: SendOutcome
+  try {
+    const opened = open()
+    const first = await Promise.race([opened, watch.left.then(() => 'left' as const)])
+    if (first === 'left') {
+      // El alumno se fue a otra app con el menú abierto: registrar ya, puede que no vuelva.
+      early = postShared(key, postEvent)
+      outcome = await opened
+    } else {
+      outcome = first
+    }
+  } finally {
+    watch.stop()
+  }
 
-  // `shared` nunca lanza ni frena al alumno: solo informa si el servidor lo rechazó con un 400.
-  const { auraAwarded, rejected } = await postEvent(key, 'shared').then(
-    (result) => ({ ...result, rejected: false }),
-    (err: unknown) => {
-      log.warn('No se pudo registrar el compartido', {
-        message: err instanceof Error ? err.message : String(err),
-      })
-      return { auraAwarded: 0, rejected: axios.isAxiosError(err) && err.response?.status === 400 }
-    },
-  )
+  // Sin salida temprana, solo cuenta lo que el menú dio por compartido.
+  if (early === null && outcome.kind !== 'shared') {
+    return { outcome, auraAwarded: 0, rejected: false }
+  }
 
-  if (outcome.target) {
-    postEvent(key, 'shared_result', outcome.target).catch((err: unknown) => {
+  const { auraAwarded, rejected } = await (early ?? postShared(key, postEvent))
+
+  const target = outcome.kind === 'shared' ? outcome.target : null
+  if (target) {
+    postEvent(key, 'shared_result', target).catch((err: unknown) => {
       log.warn('No se pudo registrar la app elegida', {
         message: err instanceof Error ? err.message : String(err),
       })
@@ -85,7 +131,9 @@ export async function runShare(
   input: RunShareInput,
   deps: RunShareDeps = DEFAULT_DEPS,
 ): Promise<RunShareResult> {
-  return runGesture(input.key, deps.postEvent, () => deps.send(input.blob, input.text))
+  return runGesture(input.key, deps.postEvent, deps.watchLeave ?? noLeaveWatch, () =>
+    deps.send(input.blob, input.text),
+  )
 }
 
 export interface RunShareLinkInput {
@@ -97,9 +145,15 @@ export interface RunShareLinkInput {
 export interface RunShareLinkDeps {
   postEvent: typeof postShareEvent
   sendText: (text: string) => Promise<SendOutcome>
+  /** Igual que en `RunShareDeps`. */
+  watchLeave?: () => LeaveWatch
 }
 
-const DEFAULT_LINK_DEPS: RunShareLinkDeps = { postEvent: postShareEvent, sendText: sendTextOnly }
+const DEFAULT_LINK_DEPS: RunShareLinkDeps = {
+  postEvent: postShareEvent,
+  sendText: sendTextOnly,
+  watchLeave: watchAndroidLeave,
+}
 
 /**
  * Respaldo cuando la imagen no se pudo armar: el mismo gesto, pero abre el menú del teléfono solo
@@ -109,5 +163,7 @@ export async function runShareLink(
   input: RunShareLinkInput,
   deps: RunShareLinkDeps = DEFAULT_LINK_DEPS,
 ): Promise<RunShareResult> {
-  return runGesture(input.key, deps.postEvent, () => deps.sendText(input.text))
+  return runGesture(input.key, deps.postEvent, deps.watchLeave ?? noLeaveWatch, () =>
+    deps.sendText(input.text),
+  )
 }
