@@ -675,8 +675,10 @@ describe("Puertas de entrada del alumno (caracterización)", () => {
       const userId = Number(user.id);
       expect((await userRow(userId)).status).toBe("freemium");
 
-      // Un horario cuyo día de la semana coincide con una fecha a +3 días (relativa a hoy).
-      const fecha = dateOffsetStr(3);
+      // Un horario cuyo día de la semana coincide con una fecha a +3 días (relativa a hoy). Los
+      // horarios van de lunes a sábado (1..6): si +3 cae domingo (los jueves), se usa el lunes.
+      const mas3 = dateOffsetStr(3);
+      const fecha = new Date(`${mas3}T12:00:00Z`).getUTCDay() === 0 ? dateOffsetStr(4) : mas3;
       const diaIso = ((new Date(`${fecha}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
       const actividad = await app.inject({
         method: "POST",
