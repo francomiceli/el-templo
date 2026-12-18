@@ -40,6 +40,46 @@ function reply(data: unknown): void {
   vi.mocked(api.get).mockResolvedValue({ data })
 }
 
+describe('fetchSharePeriod: days', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    mocks.logError.mockReset()
+  })
+
+  const withDays = (days: unknown) => ({
+    eligible: true,
+    today: '2026-12-14',
+    auraPerShare: null,
+    week: { ...WEEK, days },
+    month: MONTH,
+  })
+
+  it('devuelve tal cual el período con `days`, y también sin él (servidor anterior)', async () => {
+    const body = withDays(['2026-12-07', '2026-12-09'])
+    reply(body)
+    expect(await fetchSharePeriod()).toEqual(body)
+    reply({ ...body, week: WEEK })
+    expect(await fetchSharePeriod()).toMatchObject({ eligible: true, week: WEEK })
+    expect(mocks.logError).not.toHaveBeenCalled()
+  })
+
+  it('`days` vacío es válido', async () => {
+    const body = withDays([])
+    reply(body)
+    expect(await fetchSharePeriod()).toEqual(body)
+  })
+
+  it.each([
+    ['no es lista', '2026-12-07'],
+    ['trae algo que no es texto', ['2026-12-07', 7]],
+    ['es nulo', null],
+  ])('`days` que %s cae a no elegible y se registra', async (_name, days) => {
+    reply(withDays(days))
+    expect(await fetchSharePeriod()).toEqual({ eligible: false })
+    expect(mocks.logError).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('fetchSharePeriod', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()

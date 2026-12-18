@@ -108,6 +108,23 @@ export const PIECE_CARD = {
     title: { weight: 800, size: 30, lineHeight: 1.2, letterSpacingEm: 0.2, gap: 33 },
     /** `.hero .e`: 12 px / 1.3, .2em, y `.hero` con gap 10. */
     unit: { weight: 800, size: 36, lineHeight: 1.3, letterSpacingEm: 0.2, gap: 30 },
+    /**
+     * Tira de días de «Mi semana» (2026-12-18): L M M J V S D en siete columnas iguales del ancho de
+     * la columna, entre el dato grande y la línea fina. El día con sesión va con la letra llena y
+     * una marca debajo; los demás, atenuados (`dimAlpha` sobre el color de la tinta).
+     */
+    strip: {
+      letters: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+      weight: 800,
+      size: 39,
+      lineHeight: 1.2,
+      letterSpacingEm: 0.08,
+      marginTop: 42,
+      markGap: 9,
+      markWidth: 33,
+      markHeight: 6,
+      dimAlpha: 0.38,
+    },
     /** `.resto`: celdas de ejercicios. */
     cell: {
       /** `.resto .pre`: 7 px / 1.2, .08em. */
@@ -540,8 +557,16 @@ function measureCells(cells: readonly PieceCell[], m: Measure): CellsMeasure {
 interface PeriodMeasure {
   numberSize: number
   heroHeight: number
+  /** Alto de la tira de días con su aire de arriba; 0 si no hay tira. */
+  stripHeight: number
   cells: CellsMeasure | null
   height: number
+}
+
+/** Alto de la tira de días (letras y marca), sin el aire de arriba. */
+function stripBodyHeight(): number {
+  const s = PIECE_CARD.block.strip
+  return s.size * s.lineHeight + s.markGap + s.markHeight
 }
 
 /** Mide el bloque de semana o mes: los altos y los tamaños ya ajustados, sin ubicar nada. */
@@ -565,12 +590,66 @@ function measurePeriod(card: PeriodCard, metrics: BlockMetrics, m: Measure): Per
   const heroHeight = Math.max(numberSize * number.lineHeight, unit.size * unit.lineHeight)
   const cells = card.cells.length > 0 ? measureCells(card.cells, m) : null
   const rule = YEAR_LAYOUT.facts.ruleHeight
+  const stripHeight =
+    card.weekDays === null ? 0 : PIECE_CARD.block.strip.marginTop + stripBodyHeight()
   const height =
     metrics.logoHeight +
     metrics.heroMarginTop +
     heroHeight +
+    stripHeight +
     (cells === null ? 0 : metrics.ruleMarginTop + rule + metrics.rulePadTop + cells.height)
-  return { numberSize, heroHeight, cells, height }
+  return { numberSize, heroHeight, stripHeight, cells, height }
+}
+
+/**
+ * Ubica la tira de días con su borde de arriba en `top`: siete columnas iguales del ancho de la
+ * columna, cada letra centrada en la suya. Con sesión, la letra va llena y lleva una marca debajo;
+ * sin sesión, la letra va atenuada y sin marca.
+ */
+function placeStrip(
+  days: readonly boolean[],
+  top: number,
+  style: BlockStyle,
+  m: Measure,
+): PieceElement[] {
+  const s = PIECE_CARD.block.strip
+  const { x: left, width } = YEAR_LAYOUT.content
+  const pitch = width / s.letters.length
+  const letterHeight = s.size * s.lineHeight
+  const elements: PieceElement[] = []
+  s.letters.forEach((letter, index) => {
+    const marked = days[index] === true
+    const centre = left + pitch * (index + 0.5)
+    const letterWidth = m(letter, fontOf(s.weight, s.size, MONTSERRAT), s.letterSpacingEm)
+    elements.push(
+      textOf(
+        {
+          role: 'weekDay',
+          text: letter,
+          x: centre - letterWidth / 2,
+          y: baselineIn(top, letterHeight, s.size),
+          weight: s.weight,
+          size: s.size,
+          family: MONTSERRAT,
+          color: marked ? style.ink : withAlpha(style.ink, s.dimAlpha),
+          letterSpacingEm: s.letterSpacingEm,
+        },
+        m,
+        style.shadow,
+      ),
+    )
+    if (marked) {
+      elements.push({
+        kind: 'rule',
+        x: centre - s.markWidth / 2,
+        y: top + letterHeight + s.markGap,
+        width: s.markWidth,
+        height: s.markHeight,
+        color: style.accent,
+      })
+    }
+  })
+  return elements
 }
 
 /** Ubica el bloque de semana o mes con su logo en `top`. */
@@ -647,11 +726,19 @@ function placePeriod(
     ),
   )
 
+  // Tira de días (solo la semana): se ve aunque no haya celdas de ejercicios.
+  let blockBottom = heroBottom
+  if (card.weekDays !== null) {
+    const stripTop = heroBottom + PIECE_CARD.block.strip.marginTop
+    elements.push(...placeStrip(card.weekDays, stripTop, style, m))
+    blockBottom = stripTop + stripBodyHeight()
+  }
+
   const cells = measured.cells
   if (cells === null) return elements
 
   // Línea fina y fila de ejercicios (D-12). Sin celdas no hay ni la una ni la otra (D-13).
-  const ruleTop = heroBottom + metrics.ruleMarginTop
+  const ruleTop = blockBottom + metrics.ruleMarginTop
   const ruleHeight = YEAR_LAYOUT.facts.ruleHeight
   elements.push({
     kind: 'rule',

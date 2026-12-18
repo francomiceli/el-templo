@@ -28,13 +28,23 @@ export function sessionsUnit(sessions: number): string {
   return sessions === 1 ? 'SESIÓN' : 'SESIONES'
 }
 
-/** Orden de la fila de ejercicios (D-12). */
+/**
+ * Orden de la fila de ejercicios (D-12): las cuatro principales y, después, las de relleno que el
+ * servidor manda cuando una principal no llega (remos, flexiones, estocadas, front lever).
+ */
 export const PERIOD_EXERCISE_ORDER: readonly ExerciseFamily[] = [
   'pullUps',
   'vertical',
   'plank',
   'squats',
+  'rows',
+  'pushUps',
+  'lunges',
+  'frontLever',
 ]
+
+/** Máximo de celdas de la fila de ejercicios. */
+export const PERIOD_MAX_CELLS = 4
 
 /** Un solo «+ DE» para las cuatro familias: sale de la constante que ya usa el resumen del año. */
 const PREFIX = EXERCISE_PREFIX.toUpperCase()
@@ -55,6 +65,10 @@ export const PERIOD_EXERCISE_COPY: Record<
   vertical: { prefix: PREFIX, small: 'MIN', label: 'VERTICAL' },
   plank: { prefix: PREFIX, small: 'MIN', label: 'PLANCHA' },
   squats: { prefix: PREFIX, small: '', label: 'SQUATS' },
+  rows: { prefix: PREFIX, small: '', label: 'REMOS' },
+  pushUps: { prefix: PREFIX, small: '', label: 'FLEXIONES' },
+  lunges: { prefix: PREFIX, small: '', label: 'ESTOCADAS' },
+  frontLever: { prefix: PREFIX, small: 'MIN', label: 'FRONT LEVER' },
 }
 
 /** Una celda de la fila de ejercicios: prefijo, número, «MIN» chico (o vacío) y rótulo. */
@@ -71,6 +85,11 @@ export interface PeriodCard {
   kind: 'period'
   title: string
   hero: { value: string; unit: string }
+  /**
+   * Tira de días (solo la semana): siete marcas de lunes a domingo, true si ese día hubo sesión.
+   * Null si no hay tira: el mes, una semana sin `days` o un `ref` que no es de un lunes.
+   */
+  weekDays: boolean[] | null
   cells: PieceCell[]
 }
 
@@ -113,17 +132,59 @@ function usable(line: ExerciseLine): boolean {
   )
 }
 
+/** `YYYY-MM-DD` de una fecha, sin zona horaria. */
+function isoOf(date: Date): string {
+  const mm = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const dd = String(date.getUTCDate()).padStart(2, '0')
+  return `${date.getUTCFullYear()}-${mm}-${dd}`
+}
+
+/**
+ * Qué días de la semana del `ref` (el lunes, `YYYYMMDD`) tuvieron sesión: siete banderas de lunes a
+ * domingo. Las fechas fuera de la semana se ignoran. Null si no hay `days`, si el `ref` no es de un
+ * lunes real o si ningún día de la semana quedó marcado (no hay nada que mostrar). Sin zona
+ * horaria (`Date.UTC`), como `periodWindowOfRef`.
+ */
+export function weekDaysOf(ref: number, days: readonly string[] | undefined): boolean[] | null {
+  if (days === undefined || days.length === 0) return null
+  if (!Number.isInteger(ref) || ref < 10000000 || ref > 99999999) return null
+  const year = Math.floor(ref / 10000)
+  const month = Math.floor(ref / 100) % 100
+  const day = ref % 100
+  const monday = new Date(Date.UTC(year, month - 1, day))
+  const real =
+    monday.getUTCFullYear() === year &&
+    monday.getUTCMonth() === month - 1 &&
+    monday.getUTCDate() === day
+  if (!real || monday.getUTCDay() !== 1) return null
+  const flags: boolean[] = []
+  for (let offset = 0; offset < 7; offset += 1) {
+    const date = isoOf(new Date(Date.UTC(year, month - 1, day + offset)))
+    flags.push(days.includes(date))
+  }
+  return flags.some(Boolean) ? flags : null
+}
+
+/** Lo que la tira de días necesita de la pieza: el `ref` de la semana y las fechas con sesión. */
+export interface PeriodDays {
+  ref: number
+  days: readonly string[] | undefined
+}
+
 /**
  * Arma la pieza de semana o mes. De cada familia toma la primera línea que sirve (D-13: con una
- * sola se muestra esa sola, con ninguna no hay fila) y las ordena como manda D-12.
+ * sola se muestra esa sola, con ninguna no hay fila), las ordena como manda D-12 y corta en 4
+ * celdas. `period` trae el `ref` y los `days` para la tira de la semana; el mes nunca lleva tira.
  */
 export function periodCard(
   kind: PeriodKind,
   sessions: number,
   lines: readonly ExerciseLine[],
+  period?: PeriodDays,
 ): PeriodCard {
   const cells: PieceCell[] = []
   for (const family of PERIOD_EXERCISE_ORDER) {
+    if (cells.length >= PERIOD_MAX_CELLS) break
     const line = lines.find((candidate) => candidate.family === family && usable(candidate))
     if (line === undefined) continue
     const copy = PERIOD_EXERCISE_COPY[family]
@@ -140,6 +201,7 @@ export function periodCard(
     kind: 'period',
     title: PERIOD_TITLES[kind],
     hero: { value: String(count), unit: sessionsUnit(count) },
+    weekDays: kind === 'week' && period !== undefined ? weekDaysOf(period.ref, period.days) : null,
     cells,
   }
 }
@@ -229,7 +291,10 @@ export function pieceCardOf(spec: PieceSpec): PieceCard {
   const kind = spec.key.kind
   const value = spec.content.hero.value
   if ((kind === 'week' || kind === 'month') && /^\d+$/.test(value)) {
-    return periodCard(kind, Number(value), spec.content.exercises)
+    return periodCard(kind, Number(value), spec.content.exercises, {
+      ref: spec.key.ref,
+      days: spec.content.days,
+    })
   }
   if (kind === 'achievement') {
     const card = achievementCardOf(spec)

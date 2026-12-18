@@ -5,8 +5,10 @@ import {
   PERIOD_EXERCISE_COPY,
   PERIOD_EXERCISE_ORDER,
   PERIOD_TITLES,
+  PERIOD_MAX_CELLS,
   periodCard,
   pieceCardOf,
+  weekDaysOf,
   plainCard,
   sessionsUnit,
 } from '../piece-copy'
@@ -64,8 +66,17 @@ describe('títulos y unidad de sesiones (D-10, D-11)', () => {
 })
 
 describe('el orden y las palabras de los ejercicios (D-12)', () => {
-  it('el orden es dominadas, vertical, plancha, sentadillas', () => {
-    expect(PERIOD_EXERCISE_ORDER).toEqual(['pullUps', 'vertical', 'plank', 'squats'])
+  it('el orden es las cuatro principales y después remos, flexiones, estocadas y front lever', () => {
+    expect(PERIOD_EXERCISE_ORDER).toEqual([
+      'pullUps',
+      'vertical',
+      'plank',
+      'squats',
+      'rows',
+      'pushUps',
+      'lunges',
+      'frontLever',
+    ])
   })
 
   it('los cuatro llevan el mismo prefijo «+ DE», que sale de EXERCISE_PREFIX', () => {
@@ -480,5 +491,169 @@ describe('pieceCardOf: hazañas (fase 226)', () => {
     const invite = specOf('invite', '3')
     invite.key.ref = 2000100
     expect(pieceCardOf(invite).kind).toBe('plain')
+  })
+})
+
+describe('familias de relleno: remos, flexiones, estocadas y front lever', () => {
+  it('tienen su rótulo, su unidad y su «MIN» en el front lever', () => {
+    expect(PERIOD_EXERCISE_COPY.rows).toMatchObject({ label: 'REMOS', small: '' })
+    expect(PERIOD_EXERCISE_COPY.pushUps).toMatchObject({ label: 'FLEXIONES', small: '' })
+    expect(PERIOD_EXERCISE_COPY.lunges).toMatchObject({ label: 'ESTOCADAS', small: '' })
+    expect(PERIOD_EXERCISE_COPY.frontLever).toMatchObject({ label: 'FRONT LEVER', small: 'MIN' })
+    expect(EXERCISE_LABELS.rows).toEqual({ label: 'remos', unit: 'reps' })
+    expect(EXERCISE_LABELS.pushUps).toEqual({ label: 'flexiones', unit: 'reps' })
+    expect(EXERCISE_LABELS.lunges).toEqual({ label: 'estocadas', unit: 'reps' })
+    expect(EXERCISE_LABELS.frontLever).toEqual({ label: 'front lever', unit: 'minutes' })
+  })
+
+  it('entran como celdas, después de las principales y con el mismo prefijo', () => {
+    const lines = [
+      lineOf('pushUps', 30),
+      lineOf('squats', 75),
+      lineOf('rows', 20),
+      lineOf('vertical', 1),
+    ]
+    const cells = period(periodCard('week', 4, lines)).cells
+    expect(cells.map((cell) => cell.label)).toEqual(['VERTICAL', 'SQUATS', 'REMOS', 'FLEXIONES'])
+    expect(cells.map((cell) => cell.value)).toEqual(['1', '75', '20', '30'])
+    expect(cells.every((cell) => cell.prefix === '+ DE')).toBe(true)
+  })
+
+  it('front lever lleva «MIN» chico y estocadas no', () => {
+    const cells = period(
+      periodCard('week', 3, [lineOf('frontLever', 1), lineOf('lunges', 40)]),
+    ).cells
+    expect(cells.map((cell) => [cell.label, cell.value, cell.small])).toEqual([
+      ['ESTOCADAS', '40', ''],
+      ['FRONT LEVER', '1', 'MIN'],
+    ])
+  })
+
+  it('corta en 4 celdas aunque lleguen las ocho', () => {
+    const all: ExerciseLine[] = PERIOD_EXERCISE_ORDER.map((family) => lineOf(family, 5))
+    expect(PERIOD_MAX_CELLS).toBe(4)
+    const cells = period(periodCard('month', 9, all)).cells
+    expect(cells.map((cell) => cell.family)).toEqual(['pullUps', 'vertical', 'plank', 'squats'])
+  })
+
+  it('con las principales incompletas, las de relleno ocupan su lugar hasta 4', () => {
+    const lines = [
+      lineOf('pullUps', 15),
+      lineOf('rows', 20),
+      lineOf('pushUps', 30),
+      lineOf('lunges', 40),
+      lineOf('frontLever', 1),
+    ]
+    const cells = period(periodCard('week', 5, lines)).cells
+    expect(cells.map((cell) => cell.family)).toEqual(['pullUps', 'rows', 'pushUps', 'lunges'])
+  })
+
+  it('una familia desconocida se sigue descartando, y la de relleno con otra unidad también', () => {
+    const unknown = { family: 'burpees', unit: 'reps', atLeast: 20 } as unknown as ExerciseLine
+    const wrongUnit = { family: 'rows', unit: 'minutes', atLeast: 20 } as ExerciseLine
+    expect(
+      period(periodCard('week', 2, [unknown, wrongUnit, lineOf('pushUps', 30)])).cells,
+    ).toHaveLength(1)
+  })
+})
+
+describe('tira de días (solo semana)', () => {
+  const REF = 20261207 // lunes 7/12/2026
+
+  it('marca lunes a domingo según los días con sesión', () => {
+    expect(weekDaysOf(REF, ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11'])).toEqual([
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+    ])
+    expect(weekDaysOf(REF, ['2026-12-13'])).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ])
+  })
+
+  it('ignora las fechas de fuera de la semana y repetidas', () => {
+    expect(weekDaysOf(REF, ['2026-12-06', '2026-12-14', '2026-12-09', '2026-12-09'])).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
+  })
+
+  it('sin nada que marcar, sin `days` o con un ref que no es de un lunes no hay tira', () => {
+    expect(weekDaysOf(REF, undefined)).toBeNull()
+    expect(weekDaysOf(REF, [])).toBeNull()
+    expect(weekDaysOf(REF, ['2026-12-20'])).toBeNull()
+    expect(weekDaysOf(20261208, ['2026-12-08'])).toBeNull()
+    expect(weekDaysOf(20261340, ['2026-12-08'])).toBeNull()
+    expect(weekDaysOf(202612, ['2026-12-08'])).toBeNull()
+  })
+
+  it('cruza el cambio de mes y de año', () => {
+    expect(weekDaysOf(20261228, ['2026-12-31', '2027-01-01', '2027-01-03'])).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+    ])
+  })
+
+  it('periodCard: la semana la lleva, el mes y la semana sin `days` no', () => {
+    const days = ['2026-12-07']
+    expect(period(periodCard('week', 1, [], { ref: REF, days })).weekDays).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ])
+    expect(period(periodCard('month', 1, [], { ref: 202612, days })).weekDays).toBeNull()
+    expect(period(periodCard('month', 1, [], { ref: REF, days })).weekDays).toBeNull()
+    expect(period(periodCard('week', 1, [], { ref: REF, days: undefined })).weekDays).toBeNull()
+    expect(period(periodCard('week', 1, [])).weekDays).toBeNull()
+  })
+
+  it('pieceCardOf arma la tira desde `content.days` y el `ref` de la pieza', () => {
+    const piece = (kind: 'week' | 'month', ref: number) =>
+      ({
+        key: { kind, ref },
+        content: {
+          kicker: 'x',
+          hero: { value: '2', unit: 'sesiones' },
+          exercises: [],
+          days: ['2026-12-09', '2026-12-12'],
+          messageLead: 'y',
+        },
+        invite: { code: null, handle: null, accesses: null, compact: false },
+        auraOffer: null,
+      }) as PieceSpec
+    expect(period(pieceCardOf(piece('week', REF))).weekDays).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+    ])
+    expect(period(pieceCardOf(piece('month', 202612))).weekDays).toBeNull()
   })
 })

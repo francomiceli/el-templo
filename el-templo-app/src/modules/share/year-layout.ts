@@ -226,6 +226,8 @@ export type YearTextRole =
   | 'gridLabel'
   /** El «MIN» chico pegado al número de la pieza de semana y mes; las tarjetas del año no lo usan. */
   | 'gridSmall'
+  /** Las letras L M M J V S D de la tira de días de la pieza de semana. */
+  | 'weekDay'
   | 'factValue'
   | 'factStar'
   | 'factLabel'

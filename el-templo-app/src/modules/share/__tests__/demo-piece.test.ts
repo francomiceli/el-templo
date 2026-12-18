@@ -25,6 +25,8 @@ const DEFAULTS: DemoPieceQuery = {
   ejercicios: 4,
   cifras: false,
   sesiones: null,
+  dias: [],
+  familias: null,
   codigo: 'normal',
   fondo: 'anillas',
 }
@@ -88,6 +90,8 @@ describe('parseDemoQuery: valores por defecto', () => {
       ejercicios: 2,
       cifras: true,
       sesiones: 1,
+      dias: [],
+      familias: null,
       codigo: 'sin',
       fondo: 'foto-clara',
     })
@@ -474,6 +478,8 @@ describe('demoQueryString', () => {
       ejercicios: 1,
       cifras: true,
       sesiones: 1,
+      dias: [1, 2, 4, 5],
+      familias: ['vertical', 'rows'],
       codigo: 'largo',
       fondo: 'foto-bn',
     }
@@ -567,5 +573,44 @@ describe('demoPending: las piezas de hazaña (fase 226)', () => {
     ] as const) {
       expect(parseDemoQuery({ pieza }).pieza).toBe(pieza)
     }
+  })
+})
+
+describe('demo: días con sesión y familias de relleno', () => {
+  it('`dias` se lee ordenado, sin repetidos y sin lo que no es un día', () => {
+    expect(parseDemoQuery({ dias: '5,1,1,x,0,32,2' }).dias).toEqual([1, 2, 5])
+    expect(parseDemoQuery({}).dias).toEqual([])
+  })
+
+  it('`familias` deja solo las que existen, y sin ninguna cae a null', () => {
+    expect(parseDemoQuery({ familias: 'rows,otra,frontLever' }).familias).toEqual([
+      'rows',
+      'frontLever',
+    ])
+    expect(parseDemoQuery({ familias: 'otra' }).familias).toBeNull()
+  })
+
+  it('la semana arma `days` con las fechas del lunes del ref', () => {
+    const piece = demoPeriodPiece('week', {
+      ejercicios: 0,
+      cifras: false,
+      sesiones: null,
+      dias: [1, 7],
+    })
+    expect(piece.content.days).toEqual(['2026-12-07', '2026-12-13'])
+  })
+
+  it('sin `dias` la pieza no trae `days`, y `familias` manda sobre `ejercicios`', () => {
+    const piece = demoPeriodPiece('week', {
+      ejercicios: 4,
+      cifras: false,
+      sesiones: null,
+      familias: ['lunges', 'frontLever'],
+    })
+    expect('days' in piece.content).toBe(false)
+    expect(piece.content.exercises.map((line) => [line.family, line.unit])).toEqual([
+      ['lunges', 'reps'],
+      ['frontLever', 'minutes'],
+    ])
   })
 })
