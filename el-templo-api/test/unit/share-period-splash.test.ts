@@ -53,6 +53,7 @@ function closed(over: Partial<OfferedPeriod> = {}): OfferedPeriod {
     start: "2026-12-07",
     end: "2026-12-13",
     sessions: 3,
+    days: ["2026-12-07", "2026-12-09", "2026-12-11"],
     exercises: [{ family: "pullUps", unit: "reps", atLeast: 100 }],
     presented: false,
     shared: false,
@@ -121,6 +122,7 @@ describe("periodSplashPiece: la pieza de aviso (fase 227, plan 08)", () => {
         kicker: "MI SEMANA",
         hero: { value: "3", unit: "sesiones" },
         exercises: [{ family: "pullUps", unit: "reps", atLeast: 100 }],
+        days: ["2026-12-07", "2026-12-09", "2026-12-11"],
         messageLead: "Mirá mi semana en El Templo.",
       },
     });

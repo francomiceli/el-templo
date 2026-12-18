@@ -72,6 +72,10 @@ function totalsWithPullUps(): YearExerciseTotals {
     verticalSeconds: 0,
     plankSeconds: 0,
     squats: 0,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLeverSeconds: 0,
     daysCounted: 3,
   };
 }
@@ -96,7 +100,7 @@ describe("loadPeriodFacts: minSessions corta antes de la lectura cara (D-04)", (
     const facts = await loadPeriodFacts(fakeDb([]).db, ctx, 7, WEEK, {
       minSessions: 2,
     });
-    expect(facts).toEqual({ sessions: 1, lines: [] });
+    expect(facts).toEqual({ sessions: 1, dates: ["2026-12-08"], lines: [] });
     expect(loadExerciseTotals).not.toHaveBeenCalled();
   });
 
@@ -133,7 +137,7 @@ describe("loadPeriodFacts: minSessions corta antes de la lectura cara (D-04)", (
     const facts = await loadPeriodFacts(fakeDb([]).db, ctx, 7, WEEK, {
       minSessions: 2,
     });
-    expect(facts).toEqual({ sessions: 1, lines: [] });
+    expect(facts).toEqual({ sessions: 1, dates: ["2026-12-08"], lines: [] });
     expect(loadExerciseTotals).not.toHaveBeenCalled();
   });
 
@@ -141,6 +145,7 @@ describe("loadPeriodFacts: minSessions corta antes de la lectura cara (D-04)", (
     vi.mocked(loadSessionRows).mockResolvedValue([]);
     expect(await loadPeriodFacts(fakeDb([]).db, ctx, 7, WEEK)).toEqual({
       sessions: 0,
+      dates: [],
       lines: [],
     });
     expect(loadExerciseTotals).not.toHaveBeenCalled();
@@ -312,6 +317,7 @@ describe("loadOfferedPeriod: la tarjeta de Ágora lo sigue mostrando (stopIfSeen
       start: "2026-12-07",
       end: "2026-12-13",
       sessions: 3,
+      days: ["2026-12-07", "2026-12-09", "2026-12-11"],
       presented: false,
       shared: true,
       exercises: [{ family: "pullUps", unit: "reps", atLeast: 15 }],

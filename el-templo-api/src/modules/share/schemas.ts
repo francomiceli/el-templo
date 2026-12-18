@@ -139,6 +139,8 @@ export const sharePeriodItemSchema = {
     start: { type: "string" },
     end: { type: "string" },
     sessions: { type: "integer" },
+    // 2026-12-18: la tira de días de «Mi semana». No va en `required`: es un agregado.
+    days: { type: "array", items: { type: "string" } },
     exercises: { type: "array", maxItems: 4, items: EXERCISE_LINE_SCHEMA },
     shared: { type: "boolean" },
   },

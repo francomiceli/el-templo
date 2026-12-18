@@ -103,6 +103,7 @@ interface PeriodItemBody {
   start: string;
   end: string;
   sessions: number;
+  days?: string[];
   exercises: Array<{ family: string; unit: string; atLeast: number }>;
   shared: boolean;
 }
@@ -413,6 +414,74 @@ describe("Fase 227: la tarjeta de la semana y el mes", () => {
       expect(Object.keys(line).sort()).toEqual(["atLeast", "family", "unit"]);
       expect(line.atLeast).toBeGreaterThan(0);
     }
+  });
+
+  // ─── (9b) Deuteros, familias de relleno y días (2026-12-18) ───────────────
+
+  it("(9b) Deuteros con familias distintas no da 0, los remos completan y `days` llega a la app", async () => {
+    const days = offeredWeekDays().slice(0, 2);
+    const member = await adult();
+    const schedule = await planActivitySchedule(app, SHARE_CTX, {
+      branchId,
+      name: "General",
+      isSpecial: false,
+      startTime: "19:00",
+    });
+    for (const date of days) {
+      await seedPlanAttendance(app, SHARE_CTX, {
+        userId: member.id,
+        branchId,
+        scheduleId: schedule,
+        date,
+        level: "alfa",
+      });
+      // Como el lunes de la W43: sentadillas en un Deuteros y dominadas en el otro, más remos.
+      await seedPlanSession(app, SHARE_CTX, {
+        dayId: `W${dateToWeekNumber(date)}-${dateToDayName(date)}-alfa`,
+        blocks: [
+          {
+            role: "DEUTEROS_1",
+            prescriptions: [
+              {
+                name: "SUMO SQ",
+                contraction: "CON",
+                reps: 20,
+                route: "PS",
+                category: "HIP DOMINANT",
+              },
+            ],
+          },
+          {
+            role: "DEUTEROS_2",
+            prescriptions: [
+              { name: "CH.UP ASSIST", contraction: "CON", reps: 10 },
+            ],
+          },
+          {
+            role: "TECNICA_I",
+            prescriptions: [
+              {
+                name: "ROW INCLINED",
+                contraction: "CON",
+                reps: 20,
+                route: "OAR",
+                category: "PULL HORIZONTAL",
+              },
+            ],
+          },
+        ],
+      });
+    }
+
+    const body = await fetchPeriod(member.token);
+    expect(body.week?.sessions).toBe(2);
+    expect(body.week?.days).toEqual([...days].sort());
+    // Deuteros: cuenta el de las sentadillas (20 > 10) → 2 × 20 = 40. Dominadas no suman (eran
+    // del otro bloque). Remos: 2 × 20 = 40, rellenan después de las principales.
+    expect(body.week?.exercises).toEqual([
+      { family: "squats", unit: "reps", atLeast: 40 },
+      { family: "rows", unit: "reps", atLeast: 40 },
+    ]);
   });
 
   // ─── (10) menor ───────────────────────────────────────────────────────────

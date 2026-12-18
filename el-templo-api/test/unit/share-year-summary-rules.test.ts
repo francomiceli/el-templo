@@ -671,6 +671,10 @@ function totals(over: Partial<YearExerciseTotals> = {}): YearExerciseTotals {
     verticalSeconds: 0,
     plankSeconds: 0,
     squats: 0,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLeverSeconds: 0,
     daysCounted: 20,
     ...over,
   };

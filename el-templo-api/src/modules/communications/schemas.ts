@@ -334,6 +334,8 @@ const SPLASH_PIECE_SCHEMA = {
           maxItems: 4,
           items: EXERCISE_LINE_SCHEMA,
         },
+        // 2026-12-18: fechas con sesión de «Mi semana» y «Mi mes» (la tira de días).
+        days: { type: "array", items: { type: "string" } },
         messageLead: { type: "string" },
       },
     },

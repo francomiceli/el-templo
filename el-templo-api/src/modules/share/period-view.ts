@@ -28,6 +28,8 @@ export interface SharePeriodItem {
   start: string;
   end: string;
   sessions: number;
+  /** Las fechas con sesión del período ('YYYY-MM-DD'). Las apps anteriores lo ignoran. */
+  days: string[];
   exercises: ExerciseLine[];
   shared: boolean;
 }
@@ -51,6 +53,7 @@ export function toPeriodItem(
     start: period.start,
     end: period.end,
     sessions: period.sessions,
+    days: period.days,
     exercises: period.exercises,
     shared: period.shared,
   };

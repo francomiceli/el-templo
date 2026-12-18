@@ -34,7 +34,11 @@ import {
   type LevelRow,
   type PrescriptionRow,
 } from "./year-exercise-rules";
-import type { FamilyTotals, YearExerciseTotals } from "./year-exercise-lines";
+import {
+  emptyYearExerciseTotals,
+  type FamilyTotals,
+  type YearExerciseTotals,
+} from "./year-exercise-lines";
 import { YEAR_WINDOW, type DateWindow } from "./year-summary-rules";
 
 const {
@@ -54,7 +58,16 @@ const APPROVED_STATUS = "approved";
 const MAIN_EXERCISE_TYPE = "main";
 
 function zeroTotals(): FamilyTotals {
-  return { pullUps: 0, vertical: 0, plank: 0, squats: 0 };
+  return {
+    pullUps: 0,
+    vertical: 0,
+    plank: 0,
+    squats: 0,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLever: 0,
+  };
 }
 
 /**
@@ -148,13 +161,7 @@ export async function loadExerciseTotals(
     );
     if (list) for (const c of list) candidates.add(c);
   }
-  const emptyTotals: YearExerciseTotals = {
-    pullUps: 0,
-    verticalSeconds: 0,
-    plankSeconds: 0,
-    squats: 0,
-    daysCounted: 0,
-  };
+  const emptyTotals: YearExerciseTotals = emptyYearExerciseTotals();
   if (candidates.size === 0) return emptyTotals;
 
   // (5) Sesiones aprobadas que existen. `day_id` es único global: el gimnasio se filtra igual.
