@@ -1,0 +1,14 @@
+{
+  "name": "templo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Elegir o grabar un video y armarlo con el sticker de El Templo encima (Android: Media3, iOS: AVFoundation).",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}
