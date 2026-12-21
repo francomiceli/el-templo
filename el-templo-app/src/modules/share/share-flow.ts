@@ -2,6 +2,7 @@ import axios from 'axios'
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
 import { sendImage, sendTextOnly } from './send-image'
+import { sendVideo } from './send-video'
 import { noLeaveWatch, watchAndroidLeave } from './leave-watch'
 import type { LeaveWatch } from './leave-watch'
 import type { SendOutcome } from './send-image'
@@ -181,5 +182,40 @@ export async function runShareLink(
 ): Promise<RunShareResult> {
   return runGesture(input.key, deps.postEvent, deps.watchLeave ?? noLeaveWatch, () =>
     deps.sendText(input.text),
+  )
+}
+
+export interface RunShareVideoInput {
+  key: PieceKey
+  /** Ruta `file://` del MP4 armado. */
+  uri: string
+  /** La frase completa con el link adentro. */
+  text: string
+}
+
+export interface RunShareVideoDeps {
+  postEvent: typeof postShareEvent
+  sendVideo: (uri: string, text: string) => Promise<SendOutcome>
+  /** Igual que en `RunShareDeps`. */
+  watchLeave?: () => LeaveWatch
+}
+
+const DEFAULT_VIDEO_DEPS: RunShareVideoDeps = {
+  postEvent: postShareEvent,
+  sendVideo,
+  watchLeave: watchAndroidLeave,
+}
+
+/** El mismo gesto que `runShare`, con el MP4 y `media: 'video'` en el registro. */
+export async function runShareVideo(
+  input: RunShareVideoInput,
+  deps: RunShareVideoDeps = DEFAULT_VIDEO_DEPS,
+): Promise<RunShareResult> {
+  return runGesture(
+    input.key,
+    deps.postEvent,
+    deps.watchLeave ?? noLeaveWatch,
+    () => deps.sendVideo(input.uri, input.text),
+    { media: 'video' },
   )
 }

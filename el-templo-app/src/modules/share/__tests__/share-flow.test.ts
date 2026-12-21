@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { AxiosError } from 'axios'
-import { runShare, runShareLink } from '../share-flow'
-import type { RunShareDeps, RunShareLinkDeps } from '../share-flow'
+import { runShare, runShareLink, runShareVideo } from '../share-flow'
+import type { RunShareDeps, RunShareLinkDeps, RunShareVideoDeps } from '../share-flow'
 import type { SendOutcome } from '../send-image'
 import type { ShareEventResult } from '../share-api'
 import type { PieceKey } from '../types'
@@ -480,6 +480,85 @@ describe('salida a otra app con el menú abierto (Android)', () => {
       auraAwarded: 2,
       rejected: false,
     })
+    expect(postEvent).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Fase 229 (plan 08): el mismo gesto con el MP4, registrado con `media: 'video'`.
+describe('runShareVideo', () => {
+  const URI = 'file:///cache/share-video/salida.mp4'
+  const LOOK = { media: 'video' }
+  type PostEventV = RunShareVideoDeps['postEvent']
+
+  function videoDeps(outcome: SendOutcome, shared?: Promise<ShareEventResult>) {
+    const postEvent = vi.fn((_key: PieceKey, event: string) =>
+      event === 'shared' && shared ? shared : Promise.resolve({ auraAwarded: 3 }),
+    )
+    const sendVideo = vi.fn(() => Promise.resolve(outcome))
+    const deps: RunShareVideoDeps = {
+      postEvent: postEvent as unknown as PostEventV,
+      sendVideo,
+      watchLeave: () => ({ left: new Promise<void>(() => undefined), stop: vi.fn() }),
+    }
+    return { deps, postEvent, sendVideo }
+  }
+
+  it('shared: manda el evento con media video, sin background, y la app elegida aparte', async () => {
+    const { deps, postEvent, sendVideo } = videoDeps({
+      kind: 'shared',
+      target: 'com.whatsapp',
+      withImage: true,
+    })
+    const result = await runShareVideo({ key: KEY, uri: URI, text: TEXT }, deps)
+    expect(sendVideo).toHaveBeenCalledWith(URI, TEXT)
+    expect(postEvent.mock.calls).toEqual([
+      [KEY, 'shared', null, LOOK],
+      [KEY, 'shared_result', 'com.whatsapp'],
+    ])
+    expect(result.auraAwarded).toBe(3)
+    expect(result.rejected).toBe(false)
+  })
+
+  it.each([{ kind: 'canceled' }, { kind: 'failed' }] as SendOutcome[])(
+    '%o: no manda nada',
+    async (outcome) => {
+      const { deps, postEvent } = videoDeps(outcome)
+      const result = await runShareVideo({ key: KEY, uri: URI, text: TEXT }, deps)
+      expect(postEvent).not.toHaveBeenCalled()
+      expect(result).toEqual({ outcome, auraAwarded: 0, rejected: false })
+    },
+  )
+
+  it('un 400 del servidor da rejected', async () => {
+    const { deps } = videoDeps(
+      { kind: 'shared', target: null, withImage: true },
+      Promise.reject(axiosError(400)),
+    )
+    const result = await runShareVideo({ key: KEY, uri: URI, text: TEXT }, deps)
+    expect(result.rejected).toBe(true)
+    expect(result.auraAwarded).toBe(0)
+  })
+
+  it('el alumno sale a otra app antes de que el menú conteste: registra temprano', async () => {
+    const menu = deferred<SendOutcome>()
+    const left = deferred<void>()
+    const postEvent = vi.fn(() => Promise.resolve({ auraAwarded: 2 }))
+    const run = runShareVideo(
+      { key: KEY, uri: URI, text: TEXT },
+      {
+        postEvent: postEvent as unknown as PostEventV,
+        sendVideo: () => menu.promise,
+        watchLeave: () => ({ left: left.promise, stop: vi.fn() }),
+      },
+    )
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    expect(postEvent).not.toHaveBeenCalled()
+    left.resolve()
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    expect(postEvent).toHaveBeenCalledWith(KEY, 'shared', null, LOOK)
+    menu.resolve({ kind: 'canceled' })
+    const result = await run
+    expect(result.auraAwarded).toBe(2)
     expect(postEvent).toHaveBeenCalledTimes(1)
   })
 })
