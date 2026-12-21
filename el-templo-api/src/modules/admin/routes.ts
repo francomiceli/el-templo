@@ -15,6 +15,7 @@ import {
   bulkApproveSchema,
   getWeekSummarySchema,
   generateWeekSchema,
+  regenerateImpactSchema,
   getBlockPoolSchema,
   swapBlockSchema,
   getExercisePoolSchema,
@@ -56,6 +57,8 @@ import { handleServiceError } from "../shared/error-handler";
 import { canAccessTraining } from "../shared/permissions";
 import { attachCountryScope } from "../shared/country-scope";
 import { assertTenant } from "../shared/tenant";
+import { auditLog } from "../shared/audit-log";
+import { getRegenerateImpact } from "./regenerate-impact";
 
 export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   const adminService = new AdminSessionService(fastify.db);
@@ -276,13 +279,85 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       schema: generateWeekSchema,
     },
     async (request) => {
-      const result = await adminService.generateWeek(request.body.week, {
-        days: request.body.days,
-        levelGroups: request.body.levelGroups,
-        regenerate: request.body.regenerate,
-        dayModes: request.body.dayModes,
+      const { week, days, levelGroups, regenerate, dayModes } = request.body;
+
+      // Regenerar hace hard delete y la cascada se lleva el registro de
+      // ediciones: ANTES de borrar se deja asentado quién regeneró, con qué
+      // alcance y qué había (incidente 2026-12-21). Se escribe antes y no
+      // después para que el rastro quede aunque la generación falle a mitad.
+      if (regenerate) {
+        await attachCountryScope(request, fastify.db);
+        const ctx = assertTenant(request.scope, "admin.generate.regenerate");
+        const impact = await getRegenerateImpact(fastify.db, ctx, {
+          week,
+          days,
+          levelGroups,
+          dayModes,
+        });
+        if (impact.sessions > 0) {
+          await fastify.db.transaction(async (tx) => {
+            await auditLog.write(ctx, tx, {
+              actorId: request.user.userId,
+              action: "sessions_regenerated",
+              targetKind: "session_week",
+              targetId: week,
+              payload: {
+                week,
+                days: days ?? null,
+                levelGroups: levelGroups ?? null,
+                dayModes: dayModes ?? null,
+                deleted: impact,
+              },
+            });
+          });
+          request.log.info(
+            {
+              week,
+              days,
+              levelGroups,
+              sessions: impact.sessions,
+              approved: impact.approved,
+              manualEdits: impact.manualEdits,
+            },
+            "plani: la regeneración borra sesiones existentes",
+          );
+        }
+      }
+
+      const result = await adminService.generateWeek(week, {
+        days,
+        levelGroups,
+        regenerate,
+        dayModes,
       });
       return result;
+    },
+  );
+
+  // POST /admin/generate/impact - Qué se borraría si se regenera este alcance.
+  // Solo lectura: lo consulta el admin antes de mostrar el cartel de
+  // confirmación, con el MISMO body que después manda a /generate.
+  fastify.post<{
+    Body: {
+      week: number;
+      days?: string[];
+      levelGroups?: string[];
+      dayModes?: Record<string, string>;
+    };
+  }>(
+    "/generate/impact",
+    {
+      schema: regenerateImpactSchema,
+    },
+    async (request) => {
+      await attachCountryScope(request, fastify.db);
+      const ctx = assertTenant(request.scope, "admin.generate.impact");
+      return getRegenerateImpact(fastify.db, ctx, {
+        week: request.body.week,
+        days: request.body.days,
+        levelGroups: request.body.levelGroups,
+        dayModes: request.body.dayModes,
+      });
     },
   );
 

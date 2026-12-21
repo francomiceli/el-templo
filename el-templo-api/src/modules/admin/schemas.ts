@@ -45,39 +45,59 @@ export const getWeekSummarySchema = {
   },
 };
 
+/**
+ * Alcance de una generación: semana + (opcional) días, grupos de nivel y modo
+ * por día. Lo comparten `POST /admin/generate` y `POST /admin/generate/impact`
+ * para que el cartel de confirmación cuente EXACTAMENTE lo que el generador va
+ * a borrar con ese mismo body.
+ */
+const generateScopeProperties = {
+  week: { type: "integer", minimum: 1, maximum: 52 },
+  days: {
+    type: "array",
+    items: {
+      type: "string",
+      enum: ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado"],
+    },
+  },
+  levelGroups: {
+    type: "array",
+    items: { type: "string", enum: ["alfa_delta", "sigma", "omega"] },
+  },
+  // Phase 159 (SEM-01, D-02/D-03): per-day mode override, chosen by the
+  // coach in /generate. Keyed by day name; additionalProperties carries
+  // the per-day shape. NEVER a fixed value of `day_modes` (T-159-04) — the
+  // PUT /admin/sessions/day-modes enum stays at ['regular','rom'].
+  dayModes: {
+    type: "object",
+    additionalProperties: {
+      type: "string",
+      enum: ["regular", "rom", "combos", "tecnica"],
+    },
+  },
+} as const;
+
 export const generateWeekSchema = {
   body: {
     type: "object",
     required: ["week"],
     properties: {
-      week: { type: "integer", minimum: 1, maximum: 52 },
-      days: {
-        type: "array",
-        items: {
-          type: "string",
-          enum: ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado"],
-        },
-      },
-      levelGroups: {
-        type: "array",
-        items: { type: "string", enum: ["alfa_delta", "sigma", "omega"] },
-      },
+      ...generateScopeProperties,
       regenerate: { type: "boolean", default: false },
-      // Phase 159 (SEM-01, D-02/D-03): per-day mode override, chosen by the
-      // coach in /generate. Keyed by day name; additionalProperties carries
-      // the per-day shape. NEVER a fixed value of `day_modes` (T-159-04) — the
-      // PUT /admin/sessions/day-modes enum stays at ['regular','rom'].
-      dayModes: {
-        type: "object",
-        additionalProperties: {
-          type: "string",
-          enum: ["regular", "rom", "combos", "tecnica"],
-        },
-      },
     },
     // Phase 159 (T-159-02): mass-assignment defense — the varchar(10)
     // session_mode column has no CHECK, so this JSON Schema enum + closed
     // object is the only guardrail on the /generate request body.
+    additionalProperties: false,
+  },
+};
+
+/** POST /admin/generate/impact — mismo alcance que /generate, sin `regenerate`. */
+export const regenerateImpactSchema = {
+  body: {
+    type: "object",
+    required: ["week"],
+    properties: generateScopeProperties,
     additionalProperties: false,
   },
 };
