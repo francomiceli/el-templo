@@ -300,6 +300,31 @@ public class VideoComposerTest {
         } finally {
             retriever.release();
         }
+
+        saveSample(file);
+    }
+
+    /** Deja el video armado como salida adicional del test, para bajarlo del workflow. Nunca hace fallar el caso. */
+    private void saveSample(File file) {
+        try {
+            String dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir");
+            if (dir == null) return;
+            File out = new File(dir, "muestra-con-sticker.mp4");
+            File parent = out.getParentFile();
+            if (parent != null) {
+                //noinspection ResultOfMethodCallIgnored
+                parent.mkdirs();
+            }
+            try (InputStream in = new java.io.FileInputStream(file); OutputStream stream = new FileOutputStream(out)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    stream.write(buffer, 0, read);
+                }
+            }
+        } catch (Exception e) {
+            Log.i(TAG, "no se pudo dejar el video de muestra: " + e);
+        }
     }
 
     @Test
