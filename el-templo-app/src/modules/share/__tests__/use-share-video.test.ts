@@ -259,6 +259,30 @@ describe('useShareVideo: build', () => {
     expect(f.plugin.cancel).toHaveBeenCalledTimes(1)
   })
 
+  it('Cancelar mientras se escribe el sticker: no se arma nada y se suelta la espera', async () => {
+    const f = makeFake()
+    let written: (path: string) => void = () => undefined
+    const writeSticker = vi
+      .fn()
+      .mockReturnValueOnce(new Promise<string>((r) => (written = r)))
+      .mockResolvedValue('file:///cache/share/sticker.png')
+    const v = useShareVideo({ ...f.deps, writeSticker })
+    await v.pickFromGallery()
+    const pending = v.build(STICKER)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(v.building.value).toBe(true)
+    await v.cancelBuild()
+    written('file:///cache/share/sticker.png')
+    expect(await pending).toBeNull()
+    expect(f.plugin.compose).not.toHaveBeenCalled()
+    expect(v.building.value).toBe(false)
+    expect(v.notice.value).toBeNull()
+    expect(f.remove).toHaveBeenCalledTimes(1)
+    // Un armado nuevo después de cancelar sí corre.
+    expect(await v.build(STICKER)).toEqual(COMPOSED)
+    expect(f.plugin.compose).toHaveBeenCalledTimes(1)
+  })
+
   it('cleanup en medio de un armado cancela, limpia la caché y la respuesta tardía no cambia nada', async () => {
     const f = makeFake()
     const v = await ready(f)

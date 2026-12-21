@@ -94,6 +94,8 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
   const notice = ref<VideoNotice | null>(null)
   // Cada `clear()`/`cleanup()` suma uno: lo que llega de una generación vieja se descarta.
   let generation = 0
+  // «Cancelar» tocado antes de que el plugin tenga algo que cancelar (escribiendo el sticker).
+  let cancelAsked = false
 
   function fail(code: VideoErrorCode): void {
     log.warn('video con aviso', { code })
@@ -173,6 +175,7 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
     const mine = generation
     const source = video.value.source
     building.value = true
+    cancelAsked = false
     percent.value = 0
     notice.value = null
     const started = deps.now()
@@ -183,6 +186,8 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
       handle = await deps.plugin.addListener('progress', (event) => {
         if (mine === generation) percent.value = clampPercent(event.percent)
       })
+      // El alumno canceló mientras se preparaba: no se arma nada (el plugin aún no tenía qué cortar).
+      if (cancelAsked) return null
       const clock = new Promise<'timeout'>((resolve) => {
         timer = deps.setTimer(
           () => resolve('timeout'),
@@ -227,6 +232,7 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
   }
 
   async function cancelBuild(): Promise<void> {
+    if (building.value) cancelAsked = true
     await safeCancel()
   }
 
