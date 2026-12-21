@@ -246,12 +246,14 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
           userId: request.user.userId,
           role: request.user.role,
         };
-        const { kind, ref, event, target } = request.body;
+        const { kind, ref, event, target, media, background } = request.body;
         return await recordShareEvent(fastify.db, request.log, ctx, viewer, {
           kind,
           ref,
           event,
           target,
+          media,
+          background,
         });
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "share.member.events");

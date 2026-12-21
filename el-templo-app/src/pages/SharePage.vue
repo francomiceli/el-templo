@@ -219,6 +219,7 @@ import {
 import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
+import type { ShareLook } from 'src/modules/share/share-api'
 import { runShare, runShareLink } from 'src/modules/share/share-flow'
 import { SHARE_COPY, shareText, tagHandle } from 'src/modules/share/share-copy'
 import ShareTagBand from 'src/modules/share/components/ShareTagBand.vue'
@@ -479,7 +480,12 @@ async function onShare(): Promise<void> {
   notice.value = null
   const text = shareText(piece.content.messageLead, ctx.shareUrl, inviteForText(ctx))
   try {
-    const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text })
+    // Con qué sale la pieza, para los informes: la foto propia o el fondo elegido (la imagen no viaja).
+    const withPhoto = allowsPhoto.value && photoState.photo.value !== null
+    const look: ShareLook = withPhoto
+      ? { media: 'photo' }
+      : { media: 'none', background: relief.value }
+    const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text, look })
     if (disposed) return
     // Cerrar el menú sin elegir nada, la descarga o el fallo no cuentan como compartido.
     if (outcome.kind === 'shared') applyShareResult(auraAwarded)

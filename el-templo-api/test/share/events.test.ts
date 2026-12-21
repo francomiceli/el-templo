@@ -18,6 +18,11 @@
 //   (11) Un userId de otro alumno en el body no afecta a ese alumno.
 //   (12) Alumno del segundo gimnasio: su fila queda con su tenant y el primero no la ve.
 //   (13) Staff (coach): 403.
+//   (14) shared con foto guarda 'photo' y deja el fondo en NULL aunque llegue uno.
+//   (14b) shared sin foto guarda 'none' y el fondo elegido. Un video guarda 'video'.
+//   (14c) Una app vieja (sin el dato) no pisa lo que había. Sin dato nunca, queda NULL.
+//   (14d) Un medio fuera de la lista o un fondo con caracteres raros dan 400 y no registran.
+//   (14e) El dato solo se guarda con shared: en opened y shared_result se ignora.
 //
 // COMO CORRERLO
 // -------------
@@ -571,5 +576,142 @@ describe("Compartir: eventos del alumno (HTTP)", () => {
     const res = await post(token, { kind: "invite", ref: 0, event: "opened" });
     expect(res.statusCode).toBe(403);
     expect(await countSharePieces(app, coachId)).toBe(0);
+  });
+
+  // ─── (14) con qué salió la pieza: foto, video o fondo ─────────────────────
+
+  it("(14) shared con foto guarda 'photo' y deja el fondo en NULL aunque llegue uno", async () => {
+    const a = await adult();
+    const res = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "photo",
+      background: "anillas",
+    });
+    expect(res.statusCode).toBe(200);
+    const row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBe("photo");
+    expect(row?.lastBackground).toBeNull();
+  });
+
+  it("(14b) shared sin foto guarda 'none' con su fondo, y un video guarda 'video'", async () => {
+    const a = await adult();
+    const none = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "none",
+      background: "templo",
+    });
+    expect(none.statusCode).toBe(200);
+    let row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBe("none");
+    expect(row?.lastBackground).toBe("templo");
+
+    // El siguiente compartido de la misma pieza sale con video: pisa el medio y
+    // limpia el fondo del anterior.
+    const video = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "video",
+    });
+    expect(video.statusCode).toBe(200);
+    row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBe("video");
+    expect(row?.lastBackground).toBeNull();
+    expect(row?.shareCount).toBe(2);
+  });
+
+  it("(14c) una app que no manda el dato no pisa lo que había, y sin dato nunca queda NULL", async () => {
+    const a = await adult();
+    const first = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+    });
+    expect(first.statusCode).toBe(200);
+    let row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBeNull();
+    expect(row?.lastBackground).toBeNull();
+
+    await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "none",
+      background: "barra",
+    });
+    const old = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+    });
+    expect(old.statusCode).toBe(200);
+    row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBe("none");
+    expect(row?.lastBackground).toBe("barra");
+    expect(row?.shareCount).toBe(3);
+  });
+
+  it("(14d) un medio fuera de la lista o un fondo con caracteres raros dan 400 y no registran", async () => {
+    const a = await adult();
+    const badMedia = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "gif",
+    });
+    expect(badMedia.statusCode).toBe(400);
+    const badBackground = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "none",
+      background: "<script>",
+    });
+    expect(badBackground.statusCode).toBe(400);
+    const longBackground = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "none",
+      background: "a".repeat(21),
+    });
+    expect(longBackground.statusCode).toBe(400);
+    expect(await countSharePieces(app, a.id)).toBe(0);
+  });
+
+  it("(14e) el dato solo se guarda con shared: opened y shared_result lo ignoran", async () => {
+    const a = await adult();
+    await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "opened",
+      media: "photo",
+    });
+    let row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBeNull();
+
+    await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared",
+      media: "none",
+      background: "anillas",
+    });
+    const result = await post(a.token, {
+      kind: "invite",
+      ref: 0,
+      event: "shared_result",
+      target: "com.whatsapp",
+      media: "video",
+    });
+    expect(result.statusCode).toBe(200);
+    row = await readSharePiece(app, a.id, "invite", 0);
+    expect(row?.lastMedia).toBe("none");
+    expect(row?.lastBackground).toBe("anillas");
+    expect(row?.lastTarget).toBe("com.whatsapp");
   });
 });

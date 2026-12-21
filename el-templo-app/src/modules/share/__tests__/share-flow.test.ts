@@ -46,6 +46,59 @@ function makeDeps(opts: {
   return { deps, postEvent, send }
 }
 
+// 2026-12-21: con qué salió la pieza viaja pegado al evento `shared`, por los dos caminos.
+describe('runShare: con qué salió la pieza', () => {
+  const LOOK = { media: 'photo' } as const
+
+  it('con compartido, "shared" lleva el dato y la app elegida va aparte, sin él', async () => {
+    const outcome: SendOutcome = { kind: 'shared', target: 'com.whatsapp', withImage: true }
+    const { deps, postEvent } = makeDeps({ outcome })
+    await runShare({ key: KEY, blob: BLOB, text: TEXT, look: LOOK }, deps)
+    expect(postEvent.mock.calls).toEqual([
+      [KEY, 'shared', null, LOOK],
+      [KEY, 'shared_result', 'com.whatsapp'],
+    ])
+  })
+
+  it('si el alumno se va a otra app (Android), el "shared" temprano también lo lleva', async () => {
+    const menu = deferred<SendOutcome>()
+    let leave!: () => void
+    const left = new Promise<void>((resolve) => {
+      leave = resolve
+    })
+    const postEvent = vi.fn(() => Promise.resolve({ auraAwarded: 2 }))
+    const run = runShare(
+      { key: KEY, blob: BLOB, text: TEXT, look: { media: 'none', background: 'barra' } },
+      {
+        postEvent: postEvent as unknown as PostEvent,
+        send: vi.fn(() => menu.promise),
+        watchLeave: () => ({ left, stop: vi.fn() }),
+      },
+    )
+    leave()
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    expect(postEvent.mock.calls).toEqual([
+      [KEY, 'shared', null, { media: 'none', background: 'barra' }],
+    ])
+    menu.resolve({ kind: 'canceled' })
+    await run
+    expect(postEvent).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancelar el menú no manda nada, con dato o sin él', async () => {
+    const { deps, postEvent } = makeDeps({ outcome: { kind: 'canceled' } })
+    await runShare({ key: KEY, blob: BLOB, text: TEXT, look: LOOK }, deps)
+    expect(postEvent).not.toHaveBeenCalled()
+  })
+
+  it('sin el dato la llamada es la de siempre', async () => {
+    const outcome: SendOutcome = { kind: 'shared', target: null, withImage: true }
+    const { deps, postEvent } = makeDeps({ outcome })
+    await runShare({ key: KEY, blob: BLOB, text: TEXT }, deps)
+    expect(postEvent.mock.calls).toEqual([[KEY, 'shared']])
+  })
+})
+
 describe('runShare', () => {
   it('abre el menú primero y, con compartido, recién ahí manda "shared" y espera su Aura', async () => {
     const event = deferred<ShareEventResult>()
