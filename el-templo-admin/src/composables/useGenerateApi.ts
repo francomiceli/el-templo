@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { api } from 'src/boot/axios';
+import type { RegenerateImpact } from 'src/utils/regenerateConfirm';
 
 export interface WeekSummary {
   week: number;
@@ -24,6 +25,14 @@ export interface GenerateResult {
   warnings?: string[];
 }
 
+/** Alcance de una generación: lo mismo que se manda a /admin/generate, sin `regenerate`. */
+export interface GenerateScope {
+  week: number;
+  days?: string[];
+  levelGroups?: string[];
+  dayModes?: Record<string, string>;
+}
+
 export function useGenerateApi() {
   const loading = ref(false);
 
@@ -37,13 +46,15 @@ export function useGenerateApi() {
     return data;
   }
 
-  async function generateWeek(options: {
-    week: number;
-    days?: string[];
-    levelGroups?: string[];
-    regenerate?: boolean;
-    dayModes?: Record<string, string>;
-  }): Promise<GenerateResult> {
+  /** Qué se borraría si se regenera este alcance (solo lectura). */
+  async function getRegenerateImpact(scope: GenerateScope): Promise<RegenerateImpact> {
+    const { data } = await api.post<RegenerateImpact>('/admin/generate/impact', scope);
+    return data;
+  }
+
+  async function generateWeek(
+    options: GenerateScope & { regenerate?: boolean }
+  ): Promise<GenerateResult> {
     loading.value = true;
     try {
       const { data } = await api.post<GenerateResult>('/admin/generate', options, {
@@ -55,5 +66,5 @@ export function useGenerateApi() {
     }
   }
 
-  return { loading, getCurrentWeek, getWeekSummary, generateWeek };
+  return { loading, getCurrentWeek, getWeekSummary, getRegenerateImpact, generateWeek };
 }

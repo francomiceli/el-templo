@@ -112,7 +112,7 @@
                   color="primary"
                   icon="auto_awesome"
                   :label="generateButtonLabel"
-                  :loading="generateApi.loading.value"
+                  :loading="generateApi.loading.value || checkingImpact"
                   :disable="!canGenerate"
                   @click="handleGenerate"
                 />
@@ -185,7 +185,7 @@
           <q-card-section v-if="isFutureWeek && hasExistingSessionsInScope" class="bg-grey-2">
             <q-checkbox
               v-model="regenerate"
-              label="Regenerar sesiones existentes (se eliminaran permanentemente)"
+              label="Regenerar sesiones existentes (se eliminan y se pierden los cambios hechos a mano)"
             />
           </q-card-section>
         </q-card>
@@ -384,7 +384,14 @@ import {
   useGenerateApi,
   type WeekSummary,
   type GenerateResult,
+  type GenerateScope,
 } from 'src/composables/useGenerateApi';
+import {
+  buildRegenerateConfirm,
+  isTypedConfirmationValid,
+  REGENERATE_CONFIRM_WORD,
+  type RegenerateImpact,
+} from 'src/utils/regenerateConfirm';
 import { useGoalPlanAdminApi } from 'src/composables/useGoalPlanAdminApi';
 import {
   ALL_GOAL_PLAN_TYPES,
@@ -718,7 +725,27 @@ async function loadWeekSummary() {
   }
 }
 
+// Alcance en palabras para el cartel de regenerar: qué se va a borrar.
+const regenerateScopeLabel = computed(() => {
+  const weekLabel = formatWeekLabel(selectedWeek.value);
+  if (generationScope.value === 'week') {
+    return `la semana completa del ${weekLabel}`;
+  }
+  const dayLabel = DAY_FULL_LABELS[selectedDay.value] ?? selectedDay.value;
+  if (generationScope.value === 'day') {
+    return `el ${dayLabel} (todos los niveles) de la semana del ${weekLabel}`;
+  }
+  const levelLabel =
+    levelOptions.find((l) => l.value === selectedLevel.value)?.label || selectedLevel.value;
+  return `el ${dayLabel} · ${levelLabel} de la semana del ${weekLabel}`;
+});
+
+// true mientras se consulta qué se borraría (evita un segundo clic en Generar).
+const checkingImpact = ref(false);
+
 async function handleGenerate() {
+  if (checkingImpact.value) return;
+
   if (selectedWeek.value < currentWeek.value) {
     $q.notify({
       type: 'warning',
@@ -733,25 +760,66 @@ async function handleGenerate() {
     const romDays = romOverwriteDays.value;
     const romWarn =
       romDays.length > 0
-        ? ` ATENCIÓN: vas a generar ROM sobre ${romDays
+        ? `ATENCIÓN: vas a generar ROM sobre ${romDays
             .map((d) => DAY_FULL_LABELS[d] ?? d)
-            .join(', ')}. Como ROM sólo tiene BASICO y AVANZADO, TODOS los demás niveles del día (Kairos, Sigma, Omega, Spartan) del modo anterior se ELIMINARÁN y el día quedará solo con esos dos tiers.`
+            .join(
+              ', '
+            )}. Como ROM sólo tiene BASICO y AVANZADO, TODOS los demás niveles del día (Kairos, Sigma, Omega, Spartan) del modo anterior se ELIMINARÁN y el día quedará solo con esos dos tiers.`
         : '';
-    // Confirmation dialog for regeneration (permanent deletion)
+
+    // El cartel dice EXACTAMENTE qué se borra con este alcance (incidente
+    // 2026-12-21: se regeneró la semana entera creyendo que era un día). El
+    // impacto se consulta con el mismo alcance que después se manda a generar.
+    // Si la consulta falla, el cartel lo dice y pide igual el freno extra.
+    const scope = buildGenerateScope();
+    let impact: RegenerateImpact | null = null;
+    checkingImpact.value = true;
+    try {
+      impact = await generateApi.getRegenerateImpact(scope);
+    } catch (err: unknown) {
+      log.warn('No se pudo consultar el impacto de regenerar', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      checkingImpact.value = false;
+    }
+
+    // Nada para borrar (el resumen de la semana estaba viejo): generar directo.
+    if (impact && impact.sessions === 0) {
+      void doGenerate(scope);
+      return;
+    }
+
+    const confirm = buildRegenerateConfirm({
+      scopeLabel: regenerateScopeLabel.value,
+      impact,
+      dayLabels: DAY_FULL_LABELS,
+      extraWarning: romWarn,
+    });
+
+    // Freno extra solo cuando se pierde trabajo hecho (sesiones aprobadas o
+    // cambios a mano): hay que escribir la palabra para destrabar el botón.
     $q.dialog({
-      title: 'Confirmar Regeneracion',
-      message:
-        'Las sesiones existentes se ELIMINARAN permanentemente y se generaran nuevas. Esta accion no se puede deshacer.' +
-        romWarn +
-        ' Continuar?',
-      cancel: true,
+      title: confirm.title,
+      message: confirm.message,
+      cancel: { label: 'Cancelar', flat: true },
       persistent: true,
+      ...(confirm.requiresTypedConfirmation
+        ? {
+            prompt: {
+              model: '',
+              type: 'text' as const,
+              label: `Escribí ${REGENERATE_CONFIRM_WORD} para confirmar`,
+              isValid: (value: string) => isTypedConfirmationValid(value),
+            },
+          }
+        : {}),
       ok: {
-        label: 'Eliminar y Regenerar',
+        label: 'Eliminar y regenerar',
         color: 'negative',
       },
     }).onOk(() => {
-      doGenerate();
+      void doGenerate(scope);
     });
     return;
   }
@@ -764,56 +832,52 @@ async function handleGenerate() {
     }).onOk(() => {
       regenerate.value = true;
       // Show the deletion confirmation
-      handleGenerate();
+      void handleGenerate();
     });
     return;
   }
 
-  doGenerate();
+  void doGenerate(buildGenerateScope());
 }
 
-async function doGenerate() {
+/**
+ * Alcance de la generación según lo elegido en pantalla. Es UNA sola función a
+ * propósito: el cartel de confirmación consulta el impacto con este alcance y
+ * la generación se dispara con el mismo objeto, así no pueden diferir.
+ */
+function buildGenerateScope(): GenerateScope {
+  const scope: GenerateScope = { week: selectedWeek.value };
+
+  // Apply hierarchical scope
+  if (generationScope.value === 'day') {
+    scope.days = [selectedDay.value];
+  } else if (generationScope.value === 'day_level') {
+    scope.days = [selectedDay.value];
+    scope.levelGroups = [selectedLevel.value];
+  }
+
+  // Day mode override (per-run only, never persisted to day_modes — D-02).
+  // Send the selected mode for EVERY day in scope so the selector is
+  // authoritative: an explicit 'regular' must override the day_modes default
+  // too (e.g. a Saturday the coach wants NOT to be ROM), which a
+  // "skip regular" filter would silently drop back to the rom default.
+  const daysInScope = scope.days ?? ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const dayModesPayload = Object.fromEntries(
+    Object.entries(generateDayModes.value).filter(([day]) => daysInScope.includes(day))
+  );
+  if (Object.keys(dayModesPayload).length > 0) {
+    scope.dayModes = dayModesPayload;
+  }
+
+  return scope;
+}
+
+async function doGenerate(scope: GenerateScope) {
   try {
-    const options: {
-      week: number;
-      days?: string[];
-      levelGroups?: string[];
-      regenerate: boolean;
-      dayModes?: Record<string, string>;
-    } = {
-      week: selectedWeek.value,
+    lastResult.value = await generateApi.generateWeek({
+      ...scope,
       regenerate: regenerate.value,
-    };
-
-    // Apply hierarchical scope
-    if (generationScope.value === 'day') {
-      options.days = [selectedDay.value];
-    } else if (generationScope.value === 'day_level') {
-      options.days = [selectedDay.value];
-      options.levelGroups = [selectedLevel.value];
-    }
-
-    // Day mode override (per-run only, never persisted to day_modes — D-02).
-    // Send the selected mode for EVERY day in scope so the selector is
-    // authoritative: an explicit 'regular' must override the day_modes default
-    // too (e.g. a Saturday the coach wants NOT to be ROM), which a
-    // "skip regular" filter would silently drop back to the rom default.
-    const daysInScope = options.days ?? [
-      'lunes',
-      'martes',
-      'miercoles',
-      'jueves',
-      'viernes',
-      'sabado',
-    ];
-    const dayModesPayload = Object.fromEntries(
-      Object.entries(generateDayModes.value).filter(([day]) => daysInScope.includes(day))
-    );
-    if (Object.keys(dayModesPayload).length > 0) {
-      options.dayModes = dayModesPayload;
-    }
-
-    lastResult.value = await generateApi.generateWeek(options);
+    });
     const hasWarnings = lastResult.value.warnings && lastResult.value.warnings.length > 0;
     const hasFailed = lastResult.value.failed && lastResult.value.failed > 0;
     $q.notify({

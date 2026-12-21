@@ -25,10 +25,10 @@ import { COMUNIDAD_TABS } from 'src/constants/comunidad';
  * exclusivo (Fran) se resuelve ANTES del bloque dueño — así el owner NO cae
  * en /sessions sino en /tablero.
  *   1. tv                        → /tv/control (cuenta dedicada del televisor)
- *   2. coach + canAccessTraining → /sessions (sólo Fran, no el owner)
+ *   2. coach + canAccessTraining → /sessions (los planificadores, no el owner)
  *   3. owner/admin               → /tablero  (dueño, fase 206)
  *   4. coach_actividad (profe de yoga, sin plata) → /horarios
- *   5. resto (coach no-Fran/gestion/recepcion) → /cobros (empleado)
+ *   5. resto (coach no planificador/gestion/recepcion) → /cobros (empleado)
  */
 export function landingForRole(): string {
   const authStore = useAuthStore();

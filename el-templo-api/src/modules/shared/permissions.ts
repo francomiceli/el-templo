@@ -43,19 +43,36 @@ export const COACH_ROLES = [
 export const TRAINING_ROLES = ["coach", "owner"] as const;
 
 /**
- * Email of the single coach allowed into the Entrenamiento admin surface
- * (sesiones, programador, ejercicios, árbol). Identified by email rather than
- * user.id because the email is stable across environments — it is seeded
- * literally by migration 0017, whereas the numeric id depends on row insert
- * order and differs between local / staging / prod.
+ * Email of the original planning coach (Fran). Kept as its own constant because
+ * migration 0017 seeds it literally and several tests create that user. Access
+ * is decided by TRAINING_COACH_EMAILS below, not by this constant alone.
  */
 export const TRAINING_EXCLUSIVE_COACH_EMAIL = "Scaine7@hotmail.com";
 
 /**
+ * Emails of the coaches ("planificadores") allowed into the Entrenamiento admin
+ * surface (sesiones, programador, ejercicios, árbol). Identified by email rather
+ * than user.id because the email is stable across environments, whereas the
+ * numeric id depends on row insert order and differs between local / staging /
+ * prod. Mirrored in el-templo-admin/src/utils/trainingAccess.ts — keep both
+ * lists identical.
+ *
+ * 2026-12-21: se suma Luciano Luengo como planificador.
+ */
+export const TRAINING_COACH_EMAILS: readonly string[] = [
+  TRAINING_EXCLUSIVE_COACH_EMAIL,
+  "luchoeluengo@gmail.com",
+];
+
+const TRAINING_COACH_EMAILS_LOWER = new Set(
+  TRAINING_COACH_EMAILS.map((email) => email.toLowerCase()),
+);
+
+/**
  * Whether a user may access the Entrenamiento admin surface. Owners always
- * retain full access; among coaches, only the exclusive training coach
- * (TRAINING_EXCLUSIVE_COACH_EMAIL) is allowed. Stricter than TRAINING_ROLES:
- * a plain coach who is not the exclusive coach is rejected.
+ * retain full access; among the rest, only the planning coaches listed in
+ * TRAINING_COACH_EMAILS are allowed. Stricter than TRAINING_ROLES: a plain
+ * coach who is not in the list is rejected.
  */
 export function canAccessTraining(user: {
   role: string;
@@ -64,7 +81,7 @@ export function canAccessTraining(user: {
   if (user.role === "owner") return true;
   return (
     user.email != null &&
-    user.email.toLowerCase() === TRAINING_EXCLUSIVE_COACH_EMAIL.toLowerCase()
+    TRAINING_COACH_EMAILS_LOWER.has(user.email.toLowerCase())
   );
 }
 

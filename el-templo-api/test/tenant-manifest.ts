@@ -1714,6 +1714,11 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     categoria: "templo-module",
     modulo: "templo-training",
   },
+  // 2026-12-21: qué se borraría al regenerar (cartel de confirmación del admin).
+  "POST /api/admin/generate/impact": {
+    categoria: "templo-module",
+    modulo: "templo-training",
+  },
   "GET /api/admin/routes": {
     categoria: "templo-module",
     modulo: "templo-training",
