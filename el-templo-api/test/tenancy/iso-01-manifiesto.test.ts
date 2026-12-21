@@ -568,7 +568,8 @@ import {
 // 2026-12-15: 663 -> 668 por Tu camino (fase 228, plan 07): GET /api/members/camino/state, POST /api/members/camino/steps/:step/complete, POST /api/members/camino/steps/:step/skip, POST /api/members/camino/splash/shown y POST /api/members/camino/events, tenant-scoped (assertTenant + tenantWhere/tenantValues en camino/service.ts y camino/events-service.ts).
 // 2026-12-15: 668 -> 669 por el catálogo de El método (fase 228, plan 26): GET /api/members/camino/catalog, tenant-scoped (assertTenant + tenantWhere en camino/catalog-service.ts).
 // 2026-12-17: 669 -> 670 por la observación de Sin asistencia: POST /api/admin/reports/inactive/:userId/notes, tenant-scoped (assertTenant + nota en member_notes por MemberService.createNote).
-const ENTRADAS_BASELINE = 670;
+// 2026-12-21: 670 -> 671 por el cartel de regenerar la plani: POST /api/admin/generate/impact, templo-module de templo-training (assertTenant + tenantWhere en admin/regenerate-impact.ts).
+const ENTRADAS_BASELINE = 671;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -711,7 +712,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 670 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 671 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(

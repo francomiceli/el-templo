@@ -20,11 +20,15 @@ import { ROLE_BADGE_LABELS } from "../shared/role-labels";
 import {
   TRAINING_DAYS,
   DAY_OF_WEEK_MAP,
-  DAY_NAME_TO_NUMBER,
   parseDayId,
 } from "../shared/training-constants";
 import { syncInitiumAcrossDay } from "./initium-sync";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
+import {
+  DEFAULT_LEVEL_GROUPS,
+  memberLevelsForLevelGroup,
+  resolveDayMode,
+} from "./regenerate-impact";
 
 export interface SessionFilter {
   week?: number;
@@ -683,7 +687,7 @@ export class AdminSessionService {
     warnings: string[];
   }> {
     const days = options.days || [...TRAINING_DAYS];
-    const levelGroups = options.levelGroups || ["alfa_delta", "sigma", "omega"];
+    const levelGroups = options.levelGroups || [...DEFAULT_LEVEL_GROUPS];
     const requestModes = options.dayModes ?? {};
 
     let generated = 0;
@@ -709,22 +713,16 @@ export class AdminSessionService {
     for (const day of days) {
       // Check day mode for ROM/combos/tecnica routing. The request's
       // dayModes (per-day override, D-03) takes precedence over the
-      // day_modes table default; if neither is set, "regular".
-      const dayNumber = DAY_NAME_TO_NUMBER[day];
-      const dayMode =
-        requestModes[day] ??
-        (dayNumber ? (dayModeMap.get(dayNumber) ?? "regular") : "regular");
+      // day_modes table default; if neither is set, "regular". Misma regla
+      // que usa el cartel de confirmación (regenerate-impact.ts).
+      const dayMode = resolveDayMode(day, requestModes, dayModeMap);
 
       if (dayMode === "combos" || dayMode === "tecnica") {
         // Fixed-structure generation (D-10): all 6 levels across the 3
         // level groups, same expansion as the regular loop below.
         for (const levelGroup of levelGroups) {
           const memberLevels: ExerciseLevel[] =
-            levelGroup === "alfa_delta"
-              ? ["alfa", "delta", "kairos"]
-              : levelGroup === "sigma"
-                ? ["sigma"]
-                : ["omega", "spartan"];
+            memberLevelsForLevelGroup(levelGroup);
 
           for (const memberLevel of memberLevels) {
             const dayId = `W${week}-${day}-${memberLevel}`;
@@ -837,11 +835,7 @@ export class AdminSessionService {
         // INITIUM in particular generates identically for every level — the
         // printed sheet renders it once for the whole day.
         const memberLevels: ExerciseLevel[] =
-          levelGroup === "alfa_delta"
-            ? ["alfa", "delta", "kairos"]
-            : levelGroup === "sigma"
-              ? ["sigma"]
-              : ["omega", "spartan"];
+          memberLevelsForLevelGroup(levelGroup);
 
         for (const memberLevel of memberLevels) {
           const dayId = `W${week}-${day}-${memberLevel}`;

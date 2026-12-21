@@ -78,7 +78,11 @@ export type AuditAction =
   | "expense_record_update"
   | "expense_record_voided"
   | "expense_payment_registered"
-  | "expense_payment_voided";
+  | "expense_payment_voided"
+  // 2026-12-21: regenerar la plani borra sesiones con hard delete y la cascada
+  // se lleva su registro de ediciones. Esta fila es el único rastro de quién
+  // regeneró, con qué alcance y qué había (ver admin/regenerate-impact.ts).
+  | "sessions_regenerated";
 
 export type AuditTargetKind =
   | "subscription"
@@ -96,7 +100,9 @@ export type AuditTargetKind =
   // este targetKind con targetId = id del gasto (el id del pago va en el
   // payload), así el historial del gasto se lee con una sola condición.
   // target_kind es varchar(30): sin migración.
-  | "expense_record";
+  | "expense_record"
+  // target_id = número de semana de la plani (no hay tabla de "semana").
+  | "session_week";
 
 export interface AuditWriteParams {
   actorId: number;
