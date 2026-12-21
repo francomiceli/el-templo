@@ -4,6 +4,8 @@ import { createLogger } from 'src/utils/logger'
 import type { PendingPiece } from './piece-spec'
 import { PIECE_KINDS, type PieceContent, type PieceKey } from './types'
 import type { ExerciseLine } from './year-types'
+import { isPickedVideo } from './video-types'
+import type { PickedVideo } from './video-types'
 
 // Volver a Compartir cuando el teléfono cerró la app con la cámara abierta.
 //
@@ -26,8 +28,34 @@ export const SHARE_RESUME_KEY = 'eltemplo.shareResume'
  */
 export const SHARE_RESUME_TTL_MS = 10 * 60 * 1000
 
-/** De dónde iba a salir la foto cuando se cerró la app. */
-export type ResumeSource = 'camera' | 'photos'
+/**
+ * De dónde iba a salir la foto o el video cuando se cerró la app. `video-export` es el armado del
+ * video: ahí no hay nada que esperar del teléfono, solo avisar que se cortó.
+ */
+export type ResumeSource = 'camera' | 'photos' | 'video-camera' | 'video-gallery' | 'video-export'
+
+const RESUME_SOURCES: readonly ResumeSource[] = [
+  'camera',
+  'photos',
+  'video-camera',
+  'video-gallery',
+  'video-export',
+]
+
+/** Las fuentes que pertenecen al video (no a la foto). */
+export function isVideoSource(source: ResumeSource): boolean {
+  return source === 'video-camera' || source === 'video-gallery' || source === 'video-export'
+}
+
+/**
+ * Qué pasó con el video que se estaba eligiendo o grabando cuando la app se cerró: volvió, el
+ * alumno canceló, se perdió, o el armado se cortó.
+ */
+export type RestoredVideo =
+  | { kind: 'video'; picked: PickedVideo }
+  | { kind: 'canceled' }
+  | { kind: 'lost' }
+  | { kind: 'export-failed' }
 
 export interface ResumePoint {
   source: ResumeSource
@@ -92,7 +120,7 @@ function isPendingPiece(value: unknown): value is PendingPiece {
 }
 
 function isResumeSource(value: unknown): value is ResumeSource {
-  return value === 'camera' || value === 'photos'
+  return RESUME_SOURCES.some((known) => known === value)
 }
 
 /**
@@ -194,27 +222,74 @@ export function restoredPhotoOf(event: unknown): RestoredPhoto | null {
   return { kind: 'lost' }
 }
 
-// Pasamanos en memoria entre el arranque (que recibe la foto) y la pantalla de Compartir (que la
-// usa). La foto puede llegar antes o después de que la pantalla exista: sirve en los dos órdenes.
-// Solo la toma la primera pantalla de Compartir de la apertura; cuando esa pantalla se cierra, lo
-// que llegue después se descarta.
+/**
+ * Traduce el evento `appRestoredResult` de Capacitor para el video. `null` si no es el resultado de
+ * `TemploVideo.pickVideo` / `recordVideo`. Puro.
+ */
+export function restoredVideoOf(event: unknown): RestoredVideo | null {
+  if (!isRecord(event) || event.pluginId !== 'TemploVideo') return null
+  if (event.methodName !== 'pickVideo' && event.methodName !== 'recordVideo') return null
+  if (event.success === true) {
+    return isPickedVideo(event.data) ? { kind: 'video', picked: event.data } : { kind: 'lost' }
+  }
+  const error = isRecord(event.error) ? event.error : null
+  const code = error?.code
+  const message = error?.message
+  if (code === 'CANCELED' || (typeof message === 'string' && /cancel/i.test(message))) {
+    return { kind: 'canceled' }
+  }
+  return { kind: 'lost' }
+}
 
-type RestoredPhotoListener = (photo: RestoredPhoto) => void
+// Pasamanos en memoria entre el arranque (que recibe el resultado) y la pantalla de Compartir (que
+// lo usa). Puede llegar antes o después de que la pantalla exista: sirve en los dos órdenes. Solo
+// lo toma la primera pantalla de Compartir de la apertura; cuando esa pantalla se cierra, lo que
+// llegue después se descarta. Un pasamanos para la foto y otro para el video.
 
-let offered: RestoredPhoto | null = null
-let waiting: RestoredPhotoListener | null = null
-let closed = false
+interface Handoff<T> {
+  offer(value: T): void
+  claim(listener: (value: T) => void): () => void
+}
+
+function createHandoff<T>(): Handoff<T> {
+  let offered: T | null = null
+  let waiting: ((value: T) => void) | null = null
+  let closed = false
+  return {
+    offer(value) {
+      if (closed) return
+      if (waiting !== null) {
+        const deliver = waiting
+        waiting = null
+        deliver(value)
+        return
+      }
+      offered = value
+    },
+    claim(listener) {
+      if (closed) return () => undefined
+      if (offered !== null) {
+        const value = offered
+        offered = null
+        listener(value)
+      } else {
+        waiting = listener
+      }
+      return () => {
+        closed = true
+        offered = null
+        waiting = null
+      }
+    },
+  }
+}
+
+const photoHandoff = createHandoff<RestoredPhoto>()
+const videoHandoff = createHandoff<RestoredVideo>()
 
 /** El arranque deja la foto (o el aviso de que se perdió) para la pantalla de Compartir. */
 export function offerRestoredPhoto(photo: RestoredPhoto): void {
-  if (closed) return
-  if (waiting !== null) {
-    const deliver = waiting
-    waiting = null
-    deliver(photo)
-    return
-  }
-  offered = photo
+  photoHandoff.offer(photo)
 }
 
 /**
@@ -222,18 +297,16 @@ export function offerRestoredPhoto(photo: RestoredPhoto): void {
  * llegue. Devuelve la función para dejar de esperar (al salir de la pantalla), que además descarta
  * lo que no se usó.
  */
-export function claimRestoredPhoto(listener: RestoredPhotoListener): () => void {
-  if (closed) return () => undefined
-  if (offered !== null) {
-    const photo = offered
-    offered = null
-    listener(photo)
-  } else {
-    waiting = listener
-  }
-  return () => {
-    closed = true
-    offered = null
-    waiting = null
-  }
+export function claimRestoredPhoto(listener: (photo: RestoredPhoto) => void): () => void {
+  return photoHandoff.claim(listener)
+}
+
+/** El arranque deja el video (o el aviso de lo que pasó) para la pantalla de Compartir. */
+export function offerRestoredVideo(video: RestoredVideo): void {
+  videoHandoff.offer(video)
+}
+
+/** Igual que `claimRestoredPhoto`, para el video. */
+export function claimRestoredVideo(listener: (video: RestoredVideo) => void): () => void {
+  return videoHandoff.claim(listener)
 }

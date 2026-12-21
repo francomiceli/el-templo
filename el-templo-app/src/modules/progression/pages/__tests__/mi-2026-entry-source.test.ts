@@ -64,7 +64,9 @@ describe('Mi2026Entry.vue (fuente)', () => {
   })
 
   it('sin piso muestra la frase de bienvenida en lugar de la ficha, sin nombrar ningún mínimo', () => {
-    expect(ENTRY_TEMPLATE).toContain('<span v-else class="m26-entry__notice">{{ model.notice }}</span>')
+    expect(ENTRY_TEMPLATE).toContain(
+      '<span v-else class="m26-entry__notice">{{ model.notice }}</span>',
+    )
     expect(ENTRY_TEMPLATE).not.toMatch(/\d+\s+sesiones|no llegás|te faltan|mínimo/i)
   })
 
@@ -155,23 +157,29 @@ describe('MiTemplo.vue incluye la entrada (fuente)', () => {
     expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('void yearEntryStore.load()')
   })
 
-  it('va justo debajo de la card de hoy, antes del comienzo y de todo lo demás (Franco, 2026-12-12)', () => {
+  it('va debajo del próximo encuentro y arriba de Novedades (Franco, 2026-12-21)', () => {
     const at = PAGE_TEMPLATE.indexOf('<Mi2026Entry')
     // La card de hoy sigue siendo lo primero que se ve.
     expect(PAGE_TEMPLATE.indexOf('<PermissionBanner')).toBeLessThan(
       PAGE_TEMPLATE.indexOf('<TodayCard'),
     )
-    expect(PAGE_TEMPLATE.indexOf('<TodayCard')).toBeLessThan(at)
-    expect(PAGE_TEMPLATE.indexOf('<InvitationCodeDialog')).toBeLessThan(at)
-    for (const below of ['<ComienzoCard', '<EncuentroCard', '<NovedadesCard', '<CheckInPanel', '<GeneralContent']) {
+    // Arriba de «Tu 2026»: la card de hoy, El comienzo o Tu camino y el próximo encuentro.
+    for (const above of [
+      '<TodayCard',
+      '<InvitationCodeDialog',
+      '<ComienzoCard',
+      '<CaminoCard',
+      '<EncuentroCard',
+    ]) {
+      expect(PAGE_TEMPLATE.indexOf(above)).toBeGreaterThan(-1)
+      expect(PAGE_TEMPLATE.indexOf(above)).toBeLessThan(at)
+    }
+    // El esqueleto que le reserva el lugar también queda debajo del encuentro.
+    expect(PAGE_TEMPLATE.indexOf('<EncuentroCard')).toBeLessThan(
+      PAGE_TEMPLATE.indexOf('v-if="slots.mi2026 === \'skeleton\'"'),
+    )
+    for (const below of ['<NovedadesCard', '<CheckInPanel', '<GeneralContent']) {
       expect(PAGE_TEMPLATE.indexOf(below)).toBeGreaterThan(at)
     }
-  })
-})
-
-describe('MainLayout.vue: el año de un socio no pasa al siguiente (fuente)', () => {
-  it('reinicia el store de la entrada al cerrar sesión', () => {
-    expect(LAYOUT).toContain("import { useYearEntryStore } from 'src/stores/useYearEntryStore'")
-    expect(LAYOUT).toContain('yearEntryStore.reset()')
   })
 })

@@ -373,7 +373,8 @@ export function useYear2026(options: UseYear2026Options = {}) {
         },
       )
       const key: PieceKey = { kind: 'year', ref: view.spec.ref }
-      const result = await runShare({ key, blob, text })
+      // Las tarjetas del año no llevan foto ni fondo a elegir.
+      const result = await runShare({ key, blob, text, look: { media: 'none' } })
       if (disposed) return { ...result, text }
       if (result.auraAwarded > 0 && !isWelcome.value) {
         view.awarded = true

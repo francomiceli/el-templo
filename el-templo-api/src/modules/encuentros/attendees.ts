@@ -31,6 +31,7 @@ import {
 } from "../scheduling/community-service";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import type { DbOrTx } from "./queries";
+import { orderShownGoers } from "./rules";
 
 /** Fila de salida: exactamente estos campos, nada que distinga a nadie. */
 export interface EncuentroAttendee {
@@ -184,8 +185,9 @@ export function isGoerShown(
  * Quiénes de la lista se muestran a quien mira: la ÚNICA regla de visibilidad de
  * las caras, para la lectura de a uno y la de lotes. Fase 219.1 (VIS-07, DP-19):
  * un alumno de Argentina y uno de España no se ven entre sí. Pasan los del mismo
- * país que quien mira y que `isGoerShown`; quien mira va primero si aparece y el
- * resto conserva el orden de inscripción. `shownAllCount` cuenta a los que pasan
+ * país que quien mira y que `isGoerShown`; quien mira va primero si aparece. Sin
+ * `limit` el resto conserva el orden de inscripción; con `limit` (las caras) el
+ * resto son los últimos anotados, el más reciente primero (`orderShownGoers`). `shownAllCount` cuenta a los que pasan
  * ANTES de recortar con `limit`. Con la lista cerrada para quien mira
  * (`listAccess`) esta función no se llama.
  */
@@ -204,12 +206,8 @@ export function shownGoers(
       (row.branchCountry ?? "AR") === input.viewerCountry &&
       isGoerShown(row, input.todayLocal, input.consentCutoff),
   );
-  const ordered = [
-    ...shownAll.filter((row) => row.userId === input.viewerUserId),
-    ...shownAll.filter((row) => row.userId !== input.viewerUserId),
-  ];
   return {
-    shown: input.limit === undefined ? ordered : ordered.slice(0, input.limit),
+    shown: orderShownGoers(shownAll, input.viewerUserId, input.limit),
     shownAllCount: shownAll.length,
   };
 }

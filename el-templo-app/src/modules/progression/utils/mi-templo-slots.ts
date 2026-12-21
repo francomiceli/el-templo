@@ -22,11 +22,11 @@ import type { TodayCardKind } from './today-card'
 
 /** Las ocho cards con flag, en el orden de la pila. */
 export const MI_TEMPLO_CARD_KEYS: readonly CardKey[] = [
-  'mi2026',
   'comienzo',
   'camino',
-  'novedades',
   'encuentro',
+  'mi2026',
+  'novedades',
   'checkIn',
   'sponsors',
   'evaluation',

@@ -57,6 +57,16 @@
               {{ SHARE_COPY.shareLinkOnly }}
             </button>
           </div>
+          <!-- Marca de que la pieza lleva video: ícono y duración (tope 0:30). Solo decora. -->
+          <div
+            v-if="videoState.video.value"
+            class="share__badge"
+            aria-hidden="true"
+            data-testid="share-video-badge"
+          >
+            <q-icon name="play_arrow" size="16px" />
+            {{ videoDuration }}
+          </div>
         </div>
       </div>
 
@@ -86,6 +96,29 @@
             {{ SHARE_COPY.removePhoto }}
           </button>
           <button
+            v-if="allowsVideoHere"
+            class="share__chip"
+            type="button"
+            :disabled="videoBusy"
+            :aria-expanded="videoPickerOpen"
+            data-testid="share-video"
+            @click="onVideoChip"
+          >
+            <q-icon name="videocam" size="16px" />
+            {{ videoState.video.value ? SHARE_COPY.changeVideo : SHARE_COPY.addVideo }}
+          </button>
+          <button
+            v-if="allowsVideoHere && videoState.video.value"
+            class="share__chip"
+            type="button"
+            :disabled="videoBusy"
+            data-testid="share-remove-video"
+            @click="videoState.clear()"
+          >
+            <q-icon name="close" size="16px" />
+            {{ SHARE_COPY.removeVideo }}
+          </button>
+          <button
             v-if="context?.code"
             class="share__chip"
             type="button"
@@ -107,6 +140,7 @@
         <!-- Sin foto, el fondo es un relieve a elegir. Con foto la foto ocupa toda la pieza: no se muestra. -->
         <div
           v-if="!photoState.photo.value"
+          v-show="!videoState.video.value"
           class="share__chips"
           role="group"
           :aria-label="SHARE_COPY.reliefGroup"
@@ -152,12 +186,60 @@
           @change="onFileChange"
         />
 
+        <!-- Video (solo en la app instalada): grabar o elegir de la galería, sin menús flotantes. -->
+        <template v-if="allowsVideoHere && videoPickerOpen">
+          <div class="share__chips" role="group">
+            <button
+              class="share__chip"
+              type="button"
+              data-testid="share-video-record"
+              @click="pickVideo('camera')"
+            >
+              <q-icon name="videocam" size="16px" />
+              {{ SHARE_COPY.videoRecord }}
+            </button>
+            <button
+              class="share__chip"
+              type="button"
+              data-testid="share-video-gallery"
+              @click="pickVideo('gallery')"
+            >
+              <q-icon name="video_library" size="16px" />
+              {{ SHARE_COPY.videoGallery }}
+            </button>
+          </div>
+          <p class="share__small">{{ SHARE_COPY.videoHint }}</p>
+        </template>
+
         <p v-if="photoState.error.value" class="share__small share__small--err" role="alert">
           {{ photoState.error.value }}
         </p>
 
         <!-- Sketch 062: «Etiquetá o mencioná a @cuenta», fijo y sin paso extra antes del menú. -->
         <ShareTagBand v-if="tagHandleOf" :handle="tagHandleOf" :disabled="sharing" />
+
+        <!-- Mientras se arma el video: avance y salida. Es un panel de la página, no un diálogo. -->
+        <div
+          v-if="videoState.building.value"
+          class="share__building"
+          role="status"
+          aria-live="polite"
+          data-testid="share-video-building"
+        >
+          <p class="share__msg">{{ SHARE_COPY.videoBuilding }} {{ videoState.percent.value }}%</p>
+          <div class="share__bar-track" aria-hidden="true">
+            <div class="share__bar-fill" :style="{ width: videoState.percent.value + '%' }"></div>
+          </div>
+          <p class="share__small">{{ SHARE_COPY.videoBuildingHint }}</p>
+          <button
+            class="share__plain"
+            type="button"
+            data-testid="share-video-cancel"
+            @click="videoState.cancelBuild()"
+          >
+            {{ SHARE_COPY.videoCancel }}
+          </button>
+        </div>
 
         <!-- Avisos de lo que pasó al compartir. Van acá y no en un toast: este panel va por encima. -->
         <p
@@ -168,7 +250,7 @@
         >
           {{ notice.text }}
           <button
-            v-if="notice.tone === 'error'"
+            v-if="notice.tone === 'error' && notice.retry !== false"
             class="share__inline"
             type="button"
             @click="onShare"
@@ -181,7 +263,7 @@
           <button
             class="share__go"
             type="button"
-            :disabled="!imageBlob || composing || sharing"
+            :disabled="!imageBlob || composing || sharing || videoBusy"
             :aria-busy="sharing"
             data-testid="share-go"
             @click="onShare"
@@ -209,7 +291,7 @@ import { createLogger } from 'src/utils/logger'
 import { copyWithFallback } from 'src/utils/clipboard'
 import { useUserStore } from 'src/stores/useUserStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
-import { composePieceCard } from 'src/modules/share/compose-piece-card'
+import { composePieceCard, composePieceSticker } from 'src/modules/share/compose-piece-card'
 import {
   DEFAULT_PIECE_RELIEF,
   PIECE_RELIEF_IDS,
@@ -219,12 +301,16 @@ import {
 import { pieceCardOf } from 'src/modules/share/piece-copy'
 import { buildPieceSpec } from 'src/modules/share/piece-spec'
 import { fetchShareContext, postShareEvent } from 'src/modules/share/share-api'
-import { runShare, runShareLink } from 'src/modules/share/share-flow'
+import type { ShareLook } from 'src/modules/share/share-api'
+import { runShare, runShareLink, runShareVideo } from 'src/modules/share/share-flow'
 import { SHARE_COPY, shareText, tagHandle } from 'src/modules/share/share-copy'
 import ShareTagBand from 'src/modules/share/components/ShareTagBand.vue'
 import { useSharePhoto } from 'src/modules/share/useSharePhoto'
+import { useShareVideo } from 'src/modules/share/useShareVideo'
+import { allowsVideo } from 'src/modules/share/video-types'
 import {
   claimRestoredPhoto,
+  claimRestoredVideo,
   clearResumePoint,
   saveResumePoint,
 } from 'src/modules/share/share-resume'
@@ -245,6 +331,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const pieceStore = useSharePieceStore()
 const photoState = useSharePhoto()
+const videoState = useShareVideo()
 const reliefStorage = useShareReliefStorage()
 
 /** La pieza se toma una sola vez: `pending` se limpia al salir, la pantalla no depende de él. */
@@ -253,6 +340,8 @@ const piece = pieceStore.pending
 interface Notice {
   tone: 'info' | 'error'
   text: string
+  /** `false` oculta «Reintentar» (un aviso del selector de video no tiene nada que reintentar al compartir). */
+  retry?: boolean
 }
 
 const phase = ref<'loading' | 'ready' | 'error'>('loading')
@@ -266,6 +355,7 @@ const composeFailed = ref(false)
 const sharing = ref(false)
 const notice = ref<Notice | null>(null)
 const pickerOpen = ref(false)
+const videoPickerOpen = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 /** El Aura de la pieza se consume con el primer compartido de verdad (reemplaza D-31, 2026-12-12). */
 const auraTapped = ref(false)
@@ -280,6 +370,17 @@ let openedSent = false
 // Fase 226: la hazaña no lleva foto, la moneda es la protagonista (decisión del planificador, a
 // confirmar en el UAT). Sin foto no hay chips de foto ni selector: quedan el relieve y el código.
 const allowsPhoto = computed(() => piece?.key.kind !== 'achievement')
+// Fase 229: video solo en la app instalada y en invitación, semana o mes (no hazañas ni el año).
+const allowsVideoHere = computed(
+  () => videoState.supported && piece !== null && allowsVideo(piece.key.kind),
+)
+const videoBusy = computed(
+  () => videoState.picking.value || videoState.building.value || sharing.value,
+)
+const videoDuration = computed(() => {
+  const total = Math.floor(Math.min(videoState.video.value?.durationMs ?? 0, 30000) / 1000)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+})
 const tagHandleOf = computed(() => tagHandle(context.value?.instagramHandle ?? null))
 const offer = computed(() => context.value?.auraOffer ?? null)
 const showPickup = computed(() => auraGot.value || ((offer.value ?? 0) > 0 && !auraTapped.value))
@@ -322,7 +423,7 @@ async function rebuild(): Promise<void> {
   try {
     const spec = buildPieceSpec(piece, ctx, withCode.value)
     const blob = await composePieceCard(pieceCardOf(spec), spec.invite, {
-      photo: photoState.photo.value,
+      photo: photoState.photo.value ?? videoState.poster.value,
       relief: relief.value,
     })
     if (disposed || myTurn !== turn) return
@@ -341,6 +442,24 @@ async function rebuild(): Promise<void> {
 // Una sola vez por cambio real: foto nueva, interruptor del código o relieve.
 watch([photoState.photo, withCode, relief], () => {
   void rebuild()
+})
+// El cuadro del video también es la pieza: al cambiar, se vuelve a armar.
+watch(videoState.poster, () => {
+  void rebuild()
+})
+
+// Foto y video son excluyentes: el último que se elige deja al otro afuera.
+watch(videoState.video, (picked) => {
+  if (picked === null) return
+  notice.value = null
+  photoState.clear()
+})
+watch(photoState.photo, (photo) => {
+  if (photo !== null) videoState.clear()
+})
+// Los avisos del video salen en la misma caja que los del resto de la pantalla.
+watch(videoState.notice, (next) => {
+  if (next) notice.value = { ...next, retry: videoState.video.value !== null }
 })
 
 /** Elegir el fondo que ya está puesto no recompone nada; el elegido queda guardado en el teléfono. */
@@ -400,6 +519,7 @@ async function loadContext(): Promise<void> {
 
 function onPhotoChip(): void {
   if (photoState.isNative) {
+    videoPickerOpen.value = false
     pickerOpen.value = !pickerOpen.value
     return
   }
@@ -428,9 +548,45 @@ async function pickPhoto(source: 'camera' | 'gallery'): Promise<void> {
   }
 }
 
+// ── El video ─────────────────────────────────────────────────────────────────
+
+function onVideoChip(): void {
+  pickerOpen.value = false
+  videoPickerOpen.value = !videoPickerOpen.value
+}
+
+/** Un segundo toque mientras se abre la cámara o la galería no entra. */
+let choosingVideo = false
+
+/** Punto de retorno por si el teléfono cierra la app con la cámara o la galería abiertas. */
+async function rememberVideo(source: 'camera' | 'gallery'): Promise<void> {
+  if (piece) await saveResumePoint(piece, source === 'camera' ? 'video-camera' : 'video-gallery')
+}
+
+async function pickVideo(source: 'camera' | 'gallery'): Promise<void> {
+  videoPickerOpen.value = false
+  if (!piece || choosingVideo) return
+  choosingVideo = true
+  try {
+    await rememberVideo(source)
+    if (source === 'camera') await videoState.record()
+    else await videoState.pickFromGallery()
+  } finally {
+    choosingVideo = false
+    await clearResumePoint()
+  }
+}
+
 // Si esta apertura arrancó volviendo de la cámara (`boot/share-resume`), la foto recuperada llega
 // acá, antes o después de montar la pantalla. El watch de la foto arma la pieza de nuevo.
 const stopRestoredPhoto = claimRestoredPhoto((restored) => photoState.adopt(restored))
+
+// Lo mismo para el video: llega de la cámara o la galería, o un aviso de lo que se perdió.
+const stopRestoredVideo = claimRestoredVideo((restored) => {
+  if (restored.kind === 'video') void videoState.adopt(restored.picked)
+  else if (restored.kind === 'lost') videoState.lost()
+  else if (restored.kind === 'export-failed') videoState.fail('FAILED')
+})
 
 function onFileChange(ev: Event): void {
   const input = ev.target
@@ -479,7 +635,16 @@ async function onShare(): Promise<void> {
   notice.value = null
   const text = shareText(piece.content.messageLead, ctx.shareUrl, inviteForText(ctx))
   try {
-    const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text })
+    if (videoState.video.value !== null) {
+      await shareVideoPiece(ctx, text)
+      return
+    }
+    // Con qué sale la pieza, para los informes: la foto propia o el fondo elegido (la imagen no viaja).
+    const withPhoto = allowsPhoto.value && photoState.photo.value !== null
+    const look: ShareLook = withPhoto
+      ? { media: 'photo' }
+      : { media: 'none', background: relief.value }
+    const { outcome, auraAwarded, rejected } = await runShare({ key: piece.key, blob, text, look })
     if (disposed) return
     // Cerrar el menú sin elegir nada, la descarga o el fallo no cuentan como compartido.
     if (outcome.kind === 'shared') applyShareResult(auraAwarded)
@@ -502,6 +667,36 @@ async function onShare(): Promise<void> {
     if (!disposed) notice.value = { tone: 'error', text: SHARE_COPY.shareFailed }
   } finally {
     if (!disposed) sharing.value = false
+  }
+}
+
+/**
+ * Compartir con video: el sticker, el armado (con espera cancelable) y el menú con el MP4. Cualquier
+ * falla deja un aviso y el alumno sigue con foto o fondo; el video elegido queda para reintentar.
+ */
+async function shareVideoPiece(ctx: ShareContext, text: string): Promise<void> {
+  if (!piece) return
+  let sticker: Blob
+  try {
+    const spec = buildPieceSpec(piece, ctx, withCode.value)
+    sticker = await composePieceSticker(pieceCardOf(spec), spec.invite)
+  } catch (err: unknown) {
+    log.error('No se pudo armar el sticker', { message: err instanceof Error ? err.message : '' })
+    if (!disposed) notice.value = { tone: 'error', text: SHARE_COPY.videoFailed }
+    return
+  }
+  if (disposed) return
+  // Si el teléfono cierra la app en medio del armado, al reabrir se avisa y se vuelve acá.
+  await saveResumePoint(piece, 'video-export')
+  const built = await videoState.build(sticker)
+  await clearResumePoint()
+  if (disposed || built === null) return
+  const sent = await runShareVideo({ key: piece.key, uri: built.uri, text })
+  if (disposed) return
+  if (sent.outcome.kind === 'shared') applyShareResult(sent.auraAwarded)
+  notice.value = periodClosedNotice(sent.rejected)
+  if (sent.outcome.kind === 'failed') {
+    notice.value = { tone: 'error', text: SHARE_COPY.videoShareFailed }
   }
 }
 
@@ -554,8 +749,10 @@ onBeforeUnmount(() => {
   disposed = true
   turn++
   stopRestoredPhoto()
+  stopRestoredVideo()
   releaseImageUrl()
   photoState.cleanup()
+  videoState.cleanup()
   pieceStore.clear()
   // Al salir de la pantalla no queda nada anotado para volver.
   void clearResumePoint()
@@ -821,6 +1018,50 @@ $terracotta: #7e4529;
     &:disabled {
       opacity: 0.55;
       cursor: default;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 9px 3px 5px;
+    border-radius: 12px;
+    background: rgba(20, 16, 13, 0.7);
+    color: $cream;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  &__building {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  &__bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+  }
+
+  &__bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: $cream;
+    transition: width 0.25s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 

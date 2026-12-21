@@ -69,6 +69,15 @@ export const SHARE_EVENTS = [
 
 export type ShareEventName = (typeof SHARE_EVENTS)[number];
 
+/**
+ * Con qué salió la pieza: un fondo de El Templo, una foto propia o un video
+ * propio. Es solo una etiqueta para los informes: la foto y el video nunca
+ * llegan al servidor.
+ */
+export const SHARE_MEDIA = ["none", "photo", "video"] as const;
+
+export type ShareMedia = (typeof SHARE_MEDIA)[number];
+
 /** Quién pide: sale siempre del token. */
 export interface ShareRequester {
   userId: number;
@@ -102,6 +111,8 @@ const NOT_ELIGIBLE: ShareContext = {
 
 const PIECE_NOT_FOUND = "Esa pieza no existe";
 const TARGET_MAX = 100;
+/** Largo máximo del fondo que se guarda (columna `last_background`). */
+const BACKGROUND_MAX = 20;
 
 /**
  * Una lectura de `users` con su sede: edad calculada con la fecha local de la
@@ -284,6 +295,9 @@ export async function recordShareEvent(
     ref: number;
     event: ShareEventName;
     target?: string | null;
+    /** Solo se guarda con `shared`. Sin `media` no se toca lo que había. */
+    media?: ShareMedia | null;
+    background?: string | null;
   },
 ): Promise<{ auraAwarded: number }> {
   const viewer = await resolveSharingViewer(db, ctx, requester, input.kind);
@@ -296,6 +310,18 @@ export async function recordShareEvent(
     input.target === undefined || input.target === null
       ? null
       : input.target.slice(0, TARGET_MAX);
+  // El fondo solo tiene sentido sin foto ni video: con ellos se guarda NULL,
+  // así un compartido con foto no deja pegado el fondo de uno anterior.
+  const look =
+    input.media === undefined || input.media === null
+      ? null
+      : {
+          lastMedia: input.media,
+          lastBackground:
+            input.media === "none" && input.background
+              ? input.background.slice(0, BACKGROUND_MAX)
+              : null,
+        };
 
   const pieceWhere = and(
     tenantWhere(sharePieces, ctx),
@@ -388,6 +414,7 @@ export async function recordShareEvent(
         lastSharedAt: sql`CURRENT_TIMESTAMP`,
         shareCount: sql`${sharePieces.shareCount} + 1`,
         ...(target !== null ? { lastTarget: target } : {}),
+        ...(look ?? {}),
       })
       .where(pieceWhere);
 

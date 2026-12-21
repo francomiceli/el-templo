@@ -17,6 +17,8 @@ const env = vi.hoisted(() => ({
 const spies = vi.hoisted(() => ({
   addListener: vi.fn(),
   offer: vi.fn(),
+  offerVideo: vi.fn(),
+  clearVideoCache: vi.fn(),
   resume: vi.fn(),
 }))
 
@@ -38,10 +40,15 @@ vi.mock('src/modules/share/share-resume', async (original) => {
   const actual = await original<typeof import('src/modules/share/share-resume')>()
   return {
     restoredPhotoOf: actual.restoredPhotoOf,
+    restoredVideoOf: actual.restoredVideoOf,
+    isVideoSource: actual.isVideoSource,
+    offerRestoredVideo: spies.offerVideo,
     takeResumePoint: () => Promise.resolve(env.point),
     offerRestoredPhoto: spies.offer,
   }
 })
+
+vi.mock('src/modules/share/video-cache', () => ({ clearVideoCache: spies.clearVideoCache }))
 
 import bootShareResume from '../share-resume'
 
@@ -94,7 +101,130 @@ beforeEach(() => {
     return Promise.resolve({ remove: vi.fn() })
   })
   spies.offer.mockReset()
+  spies.offerVideo.mockReset()
+  spies.clearVideoCache.mockReset().mockResolvedValue(undefined)
   spies.resume.mockReset()
+})
+
+describe('boot share-resume con video', () => {
+  const PICKED = {
+    source: 'content://media/picker/0/video/1',
+    posterPath: 'file:///cache/share-video/cuadro.jpg',
+    durationMs: 9000,
+    width: 1080,
+    height: 1920,
+  }
+
+  it('sin punto de retorno limpia la caché del video, sin frenar el arranque', async () => {
+    env.point = null
+    spies.clearVideoCache.mockReturnValue(new Promise(() => undefined))
+    const { router } = makeRouter()
+    await run({ router })
+    expect(spies.clearVideoCache).toHaveBeenCalledTimes(1)
+  })
+
+  it('con un punto de foto también limpia la caché del video', async () => {
+    const { router } = makeRouter()
+    await run({ router })
+    expect(spies.clearVideoCache).toHaveBeenCalledTimes(1)
+  })
+
+  it('si falla la limpieza el arranque sigue y vuelve a Compartir', async () => {
+    spies.clearVideoCache.mockRejectedValue(new Error('disco roto'))
+    const { router, pushSpy, becomeReady } = makeRouter()
+    await run({ router })
+    becomeReady()
+    await settle()
+    expect(pushSpy).toHaveBeenCalledExactlyOnceWith({ name: 'compartir' })
+  })
+
+  it('si la limpieza tira en seco el arranque tampoco se cae', async () => {
+    spies.clearVideoCache.mockImplementation(() => {
+      throw new Error('sin plugin')
+    })
+    const { router } = makeRouter()
+    await expect(run({ router })).resolves.toBeUndefined()
+  })
+
+  it('si leer el punto tira, el arranque no se cae', async () => {
+    env.point = { source: 'video-camera', piece: null }
+    const { router } = makeRouter()
+    await expect(run({ router })).resolves.toBeUndefined()
+  })
+
+  it.each(['video-camera', 'video-gallery'])(
+    '%s en Android: NO limpia la caché, escucha el video y vuelve a Compartir',
+    async (source) => {
+      env.point = { source, piece: PIECE }
+      const { router, pushSpy, becomeReady } = makeRouter()
+      await run({ router })
+      expect(spies.clearVideoCache).not.toHaveBeenCalled()
+      expect(spies.resume).toHaveBeenCalledExactlyOnceWith(PIECE)
+      restoredListener()({
+        pluginId: 'TemploVideo',
+        methodName: 'pickVideo',
+        success: true,
+        data: PICKED,
+      })
+      expect(spies.offerVideo).toHaveBeenCalledExactlyOnceWith({ kind: 'video', picked: PICKED })
+      expect(spies.offer).not.toHaveBeenCalled()
+      becomeReady()
+      await settle()
+      expect(pushSpy).toHaveBeenCalledExactlyOnceWith({ name: 'compartir' })
+    },
+  )
+
+  it('el resultado de otro plugin no se toma por el video', async () => {
+    env.point = { source: 'video-camera', piece: PIECE }
+    const { router } = makeRouter()
+    await run({ router })
+    restoredListener()({ pluginId: 'Camera', methodName: 'getPhoto', success: true, data: {} })
+    expect(spies.offerVideo).not.toHaveBeenCalled()
+  })
+
+  it('si no se puede escuchar, vuelve a Compartir con el video perdido', async () => {
+    env.point = { source: 'video-gallery', piece: PIECE }
+    env.addListenerFails = true
+    const { router, pushSpy, becomeReady } = makeRouter()
+    await run({ router })
+    expect(spies.offerVideo).toHaveBeenCalledExactlyOnceWith({ kind: 'lost' })
+    becomeReady()
+    await settle()
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('iPhone: el video no vuelve, se avisa en el acto y no se escucha nada', async () => {
+    env.platform = 'ios'
+    env.point = { source: 'video-camera', piece: PIECE }
+    const { router } = makeRouter()
+    await run({ router })
+    expect(spies.addListener).not.toHaveBeenCalled()
+    expect(spies.offerVideo).toHaveBeenCalledExactlyOnceWith({ kind: 'lost' })
+    expect(spies.clearVideoCache).not.toHaveBeenCalled()
+  })
+
+  it('armado cortado: limpia la caché, repone la pieza, avisa y vuelve a Compartir', async () => {
+    env.point = { source: 'video-export', piece: PIECE }
+    const { router, pushSpy, becomeReady } = makeRouter()
+    await run({ router })
+    expect(spies.clearVideoCache).toHaveBeenCalledTimes(1)
+    expect(spies.resume).toHaveBeenCalledExactlyOnceWith(PIECE)
+    expect(spies.offerVideo).toHaveBeenCalledExactlyOnceWith({ kind: 'export-failed' })
+    expect(spies.addListener).not.toHaveBeenCalled()
+    becomeReady()
+    await settle()
+    expect(pushSpy).toHaveBeenCalledExactlyOnceWith({ name: 'compartir' })
+  })
+
+  it('sin sesión no vuelve a Compartir, pero igual limpia lo del armado cortado', async () => {
+    env.authenticated = false
+    env.point = { source: 'video-export', piece: PIECE }
+    const { router, pushSpy } = makeRouter()
+    await run({ router })
+    expect(spies.clearVideoCache).toHaveBeenCalledTimes(1)
+    expect(spies.resume).not.toHaveBeenCalled()
+    expect(pushSpy).not.toHaveBeenCalled()
+  })
 })
 
 describe('boot share-resume', () => {

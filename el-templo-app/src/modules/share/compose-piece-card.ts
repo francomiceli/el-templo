@@ -20,6 +20,7 @@
  */
 import {
   canvasToJpegBlob,
+  canvasToPngBlob,
   drawCover,
   ensureFonts,
   loadImage,
@@ -41,6 +42,7 @@ import {
 import type { CardResources } from './compose-year-card'
 import { layoutPieceCard, pieceCardFontSpecs } from './piece-card-layout'
 import type {
+  PieceElement,
   PieceGradientElement,
   PieceLogoElement,
   PiecePhotoElement,
@@ -181,6 +183,45 @@ async function drawPieceSvg(
 }
 
 /**
+ * Recorre los elementos del layout y los pinta. `photo` null no pinta el elemento de foto: la pieza
+ * sin foto y el sticker transparente del video comparten este recorrido.
+ */
+async function drawElements(
+  ctx: CanvasRenderingContext2D,
+  measure: Measure,
+  elements: PieceElement[],
+  photo: string | null,
+  res: CardResources,
+): Promise<void> {
+  for (const el of elements) {
+    switch (el.kind) {
+      case 'photo':
+        if (photo !== null) await drawPhoto(ctx, el, photo, res)
+        break
+      case 'gradient':
+        drawGradient(ctx, el)
+        break
+      case 'relief':
+        await drawPieceRelief(ctx, el, res)
+        break
+      case 'logo':
+        await drawPieceLogo(ctx, el, res)
+        break
+      case 'svg':
+        await drawPieceSvg(ctx, el, res)
+        break
+      case 'rule':
+      case 'band':
+        drawBlock(ctx, el)
+        break
+      case 'text':
+        drawPieceText(ctx, measure, el)
+        break
+    }
+  }
+}
+
+/**
  * Arma la imagen de una pieza: JPEG de 1080 x 1920. Rechaza (y registra sin datos del alumno) si no
  * cargan el relieve, el logo o la moneda, si la foto no se puede leer, si no hay canvas 2D o si el navegador no
  * puede exportar el JPEG.
@@ -207,32 +248,7 @@ export async function composePieceCard(
     ctx.textBaseline = 'alphabetic'
     ctx.textAlign = 'left'
 
-    for (const el of layout.elements) {
-      switch (el.kind) {
-        case 'photo':
-          if (options.photo !== null) await drawPhoto(ctx, el, options.photo, res)
-          break
-        case 'gradient':
-          drawGradient(ctx, el)
-          break
-        case 'relief':
-          await drawPieceRelief(ctx, el, res)
-          break
-        case 'logo':
-          await drawPieceLogo(ctx, el, res)
-          break
-        case 'svg':
-          await drawPieceSvg(ctx, el, res)
-          break
-        case 'rule':
-        case 'band':
-          drawBlock(ctx, el)
-          break
-        case 'text':
-          drawPieceText(ctx, measure, el)
-          break
-      }
-    }
+    await drawElements(ctx, measure, layout.elements, options.photo, res)
 
     return await canvasToJpegBlob(canvas, CARD_JPEG_QUALITY)
   } catch (err: unknown) {
@@ -245,6 +261,34 @@ export async function composePieceCard(
   } finally {
     for (const img of res.images) releaseImage(img)
     // Libera la memoria de todos los bitmaps (en iOS pesan hasta que se sueltan).
+    for (const canvas of res.canvases) releaseCanvas(canvas)
+  }
+}
+
+/**
+ * Sticker del video: PNG transparente de 1080 x 1920 con el diseño «con foto» sin la foto ni el
+ * color de fondo (velos, logo, textos con sombra y franja del código). Se superpone al video.
+ */
+export async function composePieceSticker(card: PieceCard, invite: PieceInvite): Promise<Blob> {
+  const res: CardResources = { images: [], canvases: [] }
+  try {
+    const { width, height } = YEAR_LAYOUT.canvas
+    const { canvas, ctx } = createCanvas(res, width, height)
+    await ensureFonts(pieceCardFontSpecs())
+    const measure = makeMeasure(ctx)
+    const layout = layoutPieceCard(card, invite, { photo: true }, measure)
+    ctx.textBaseline = 'alphabetic'
+    ctx.textAlign = 'left'
+    await drawElements(ctx, measure, layout.elements, null, res)
+    return await canvasToPngBlob(canvas)
+  } catch (err: unknown) {
+    logger.error('no se pudo armar el sticker', {
+      error: err instanceof Error ? err.message : String(err),
+      kind: card.kind,
+    })
+    throw err
+  } finally {
+    for (const img of res.images) releaseImage(img)
     for (const canvas of res.canvases) releaseCanvas(canvas)
   }
 }
