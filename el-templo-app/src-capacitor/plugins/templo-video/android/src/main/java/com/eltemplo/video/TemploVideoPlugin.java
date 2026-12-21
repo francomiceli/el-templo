@@ -9,9 +9,13 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.provider.MediaStore;
+import android.util.Log;
+import android.view.Window;
+import android.view.WindowManager;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -26,9 +30,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Plugin TemploVideo (Android), fase 229 plan 03: elegir un video, grabarlo y limpiar la cache.
- * Solo devuelve rutas y medidas: el video nunca viaja como datos. Las pantallas del sistema se
- * abren con startActivityForResult del plugin para que el resultado sobreviva a un reinicio.
+ * Plugin TemploVideo (Android), fase 229: elegir un video, grabarlo, armarlo con el sticker encima y
+ * limpiar la cache. Solo devuelve rutas y medidas: el video nunca viaja como datos. Las pantallas del
+ * sistema se abren con startActivityForResult del plugin para que el resultado sobreviva a un reinicio.
+ * El armado (compose) lo hace VideoComposer, que mueve solo al hilo principal lo que lo necesita.
  */
 @CapacitorPlugin(
     name = "TemploVideo",
@@ -39,7 +44,17 @@ public class TemploVideoPlugin extends Plugin {
     private static final int POSTER_MAX_SIDE = 1920;
     private static final int DEFAULT_MAX_SECONDS = 30;
 
+    private static final String TAG = "TemploVideo";
+    private static final long DEFAULT_MAX_DURATION_MS = 30000L;
+    private static final long DEFAULT_TIMEOUT_MS = 120000L;
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private VideoComposer composer;
+
+    @Override
+    public void load() {
+        composer = new VideoComposer(getContext());
+    }
 
     private boolean canRecord() {
         PackageManager pm = getContext().getPackageManager();
@@ -193,6 +208,114 @@ public class TemploVideoPlugin extends Plugin {
         }
     }
 
+    /** Lee un numero de milisegundos venga como Integer, Long, Float o Double, y lo acota. */
+    private static long readMillis(PluginCall call, String name, long min, long max, long fallback) {
+        long value = fallback;
+        Double asDouble = call.getDouble(name);
+        if (asDouble != null && !asDouble.isNaN()) {
+            value = Math.round(asDouble);
+        } else {
+            Long asLong = call.getLong(name);
+            if (asLong != null) value = asLong;
+        }
+        return Math.min(max, Math.max(min, value));
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    /** Pantalla encendida mientras se arma el video. Se prende y se apaga siempre en el hilo de la interfaz. */
+    private void setScreenKeptOn(final boolean on) {
+        try {
+            final AppCompatActivity activity = getActivity();
+            if (activity == null) return;
+            activity.runOnUiThread(
+                () -> {
+                    Window window = activity.getWindow();
+                    if (window == null) return;
+                    if (on) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot change the keep-screen-on flag", e);
+        }
+    }
+
+    /** Llega en un hilo de fondo de Capacitor: el compositor salta solo al hilo principal para el Transformer. */
+    @PluginMethod
+    public void compose(final PluginCall call) {
+        try {
+            String source = call.getString("source");
+            String stickerPath = call.getString("stickerPath");
+            if (isBlank(source) || isBlank(stickerPath)) {
+                call.reject("Missing video or sticker", "UNREADABLE");
+                return;
+            }
+            String stickerFilePath = stickerPath.startsWith("file:") ? Uri.parse(stickerPath).getPath() : stickerPath;
+            if (isBlank(stickerFilePath)) {
+                call.reject("Cannot read the sticker path", "UNREADABLE");
+                return;
+            }
+            long maxDurationMs = readMillis(call, "maxDurationMs", 1000L, 30000L, DEFAULT_MAX_DURATION_MS);
+            long timeoutMs = readMillis(call, "timeoutMs", 1000L, 300000L, DEFAULT_TIMEOUT_MS);
+            File output = VideoFiles.outputFile(getContext());
+            setScreenKeptOn(true);
+            composer.start(
+                Uri.parse(source),
+                new File(stickerFilePath),
+                output,
+                maxDurationMs,
+                timeoutMs,
+                new VideoComposer.Listener() {
+                    @Override
+                    public void onProgress(int percent) {
+                        JSObject data = new JSObject();
+                        data.put("percent", percent);
+                        notifyListeners("progress", data);
+                    }
+
+                    @Override
+                    public void onDone(VideoComposer.Result result) {
+                        setScreenKeptOn(false);
+                        JSObject out = new JSObject();
+                        out.put("uri", Uri.fromFile(new File(result.path)).toString());
+                        out.put("durationMs", result.durationMs);
+                        out.put("width", result.width);
+                        out.put("height", result.height);
+                        out.put("sizeBytes", result.sizeBytes);
+                        call.resolve(out);
+                    }
+
+                    @Override
+                    public void onError(String code, String message) {
+                        // Un BUSY es de otro armado que sigue en curso: la pantalla sigue encendida.
+                        if (!"BUSY".equals(code)) setScreenKeptOn(false);
+                        call.reject(message, code);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            setScreenKeptOn(false);
+            call.reject("Cannot compose the video", "FAILED", e);
+        }
+    }
+
+    /** Siempre resuelve. El compositor hace el post al hilo principal, donde vive el Transformer. */
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        try {
+            if (composer != null) composer.cancel();
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot cancel the composition", e);
+        }
+        call.resolve();
+    }
+
     @PluginMethod
     public void clearCache(PluginCall call) {
         VideoFiles.clear(getContext());
@@ -201,6 +324,7 @@ public class TemploVideoPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        if (composer != null) composer.cancel();
         executor.shutdown();
     }
 }
