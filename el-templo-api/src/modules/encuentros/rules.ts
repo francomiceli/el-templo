@@ -411,3 +411,25 @@ export function resolveEncuentroCountry(input: {
   if (own === null) return { ok: false, reason: "falta" };
   return { ok: true, country: own };
 }
+
+/**
+ * Orden de los anotados que ve quien mira (pedido de Franco, 2026-12-21: las
+ * caras de la tarjeta mostraban siempre a los primeros que se anotaron).
+ *
+ * `rows` llega en orden de inscripción (el más viejo primero). Quien mira va
+ * siempre primero si aparece.
+ * - Sin `limit` (la lista completa): el resto conserva el orden de inscripción.
+ * - Con `limit` (las caras de la tarjeta y de la página): el resto son los
+ *   ÚLTIMOS anotados, el más reciente primero, así las caras cambian a medida
+ *   que se suma gente.
+ */
+export function orderShownGoers<T extends { userId: number }>(
+  rows: readonly T[],
+  viewerUserId: number,
+  limit?: number,
+): T[] {
+  const me = rows.filter((row) => row.userId === viewerUserId);
+  const others = rows.filter((row) => row.userId !== viewerUserId);
+  if (limit === undefined) return [...me, ...others];
+  return [...me, ...others.reverse()].slice(0, Math.max(0, limit));
+}

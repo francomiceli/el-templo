@@ -23,6 +23,7 @@ import {
   lastCallSendAt,
   longDateEs,
   mergeChangedFields,
+  orderShownGoers,
   placeLabel,
   reminderSendAt,
   resolveEncuentroCountry,
@@ -487,5 +488,51 @@ describe("resolveEncuentroCountry (fase 221, DP-11)", () => {
         actorIsOwner: true,
       }),
     ).toEqual({ ok: false, reason: "falta" });
+  });
+});
+
+// Pedido de Franco (2026-12-21): las caras de un encuentro mostraban siempre a
+// los primeros que se anotaron. Ahora muestran a los últimos.
+describe("orderShownGoers", () => {
+  // En orden de inscripción: 1 se anotó primero, 9 último.
+  const goers = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((userId) => ({ userId }));
+  const ids = (rows: Array<{ userId: number }>) => rows.map((r) => r.userId);
+
+  it("con tope, muestra a los últimos anotados, el más reciente primero", () => {
+    expect(ids(orderShownGoers(goers, 99, 6))).toEqual([9, 8, 7, 6, 5, 4]);
+  });
+
+  it("con tope, quien mira va primero aunque se haya anotado al principio", () => {
+    expect(ids(orderShownGoers(goers, 2, 6))).toEqual([2, 9, 8, 7, 6, 5]);
+  });
+
+  it("con tope, quien mira no se repite si además es de los últimos", () => {
+    expect(ids(orderShownGoers(goers, 9, 6))).toEqual([9, 8, 7, 6, 5, 4]);
+  });
+
+  it("al anotarse alguien nuevo, entra a las caras y sale el más viejo de ellas", () => {
+    const before = ids(orderShownGoers(goers, 99, 6));
+    const after = ids(orderShownGoers([...goers, { userId: 10 }], 99, 6));
+    expect(after).toEqual([10, 9, 8, 7, 6, 5]);
+    expect(after).not.toContain(before[before.length - 1]);
+  });
+
+  it("con menos anotados que el tope, salen todos, el más reciente primero", () => {
+    expect(ids(orderShownGoers(goers.slice(0, 3), 99, 6))).toEqual([3, 2, 1]);
+  });
+
+  it("sin tope (la lista completa), conserva el orden de inscripción con quien mira primero", () => {
+    expect(ids(orderShownGoers(goers, 99))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
+    expect(ids(orderShownGoers(goers, 5))).toEqual([5, 1, 2, 3, 4, 6, 7, 8, 9]);
+  });
+
+  it("no modifica la lista que recibe y aguanta lista vacía o tope 0", () => {
+    const copy = [...goers];
+    orderShownGoers(goers, 99, 6);
+    expect(goers).toEqual(copy);
+    expect(orderShownGoers([], 99, 6)).toEqual([]);
+    expect(orderShownGoers(goers, 99, 0)).toEqual([]);
   });
 });
