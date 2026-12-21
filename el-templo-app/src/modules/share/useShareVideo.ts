@@ -12,6 +12,7 @@ import type { PluginListenerHandle } from '@capacitor/core'
 import { ensureCameraPermission } from 'src/utils/camera-permission'
 import { createLogger } from 'src/utils/logger'
 import { clearVideoCache, readPoster, writeSticker } from './video-cache'
+import { SHARE_COPY } from './share-copy'
 import { videoErrorNotice } from './video-errors'
 import type { VideoNotice } from './video-errors'
 import { TemploVideo, videoSupported } from './video-plugin'
@@ -74,6 +75,7 @@ export interface UseShareVideo {
   record(): Promise<boolean>
   adopt(picked: PickedVideo): Promise<boolean>
   fail(code: VideoErrorCode): void
+  lost(): void
   build(sticker: Blob): Promise<ComposedVideo | null>
   cancelBuild(): Promise<void>
   clear(): void
@@ -97,6 +99,12 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
     log.warn('video con aviso', { code })
     const next = videoErrorNotice(code)
     if (next) notice.value = next
+  }
+
+  /** El video no volvió tras el reinicio de la app: el alumno lo elige de nuevo. */
+  function lost(): void {
+    log.warn('video perdido tras el reinicio')
+    notice.value = { tone: 'info', text: SHARE_COPY.videoLost }
   }
 
   async function safeCancel(): Promise<void> {
@@ -259,6 +267,7 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
     record,
     adopt,
     fail,
+    lost,
     build,
     cancelBuild,
     clear,

@@ -310,6 +310,7 @@ import { useShareVideo } from 'src/modules/share/useShareVideo'
 import { allowsVideo } from 'src/modules/share/video-types'
 import {
   claimRestoredPhoto,
+  claimRestoredVideo,
   clearResumePoint,
   saveResumePoint,
 } from 'src/modules/share/share-resume'
@@ -557,9 +558,9 @@ function onVideoChip(): void {
 /** Un segundo toque mientras se abre la cámara o la galería no entra. */
 let choosingVideo = false
 
-/** Punto de retorno para cuando el teléfono cierra la app con la cámara abierta: lo completa el plan 10. */
+/** Punto de retorno por si el teléfono cierra la app con la cámara o la galería abiertas. */
 async function rememberVideo(source: 'camera' | 'gallery'): Promise<void> {
-  void source
+  if (piece) await saveResumePoint(piece, source === 'camera' ? 'video-camera' : 'video-gallery')
 }
 
 async function pickVideo(source: 'camera' | 'gallery'): Promise<void> {
@@ -572,12 +573,20 @@ async function pickVideo(source: 'camera' | 'gallery'): Promise<void> {
     else await videoState.pickFromGallery()
   } finally {
     choosingVideo = false
+    await clearResumePoint()
   }
 }
 
 // Si esta apertura arrancó volviendo de la cámara (`boot/share-resume`), la foto recuperada llega
 // acá, antes o después de montar la pantalla. El watch de la foto arma la pieza de nuevo.
 const stopRestoredPhoto = claimRestoredPhoto((restored) => photoState.adopt(restored))
+
+// Lo mismo para el video: llega de la cámara o la galería, o un aviso de lo que se perdió.
+const stopRestoredVideo = claimRestoredVideo((restored) => {
+  if (restored.kind === 'video') void videoState.adopt(restored.picked)
+  else if (restored.kind === 'lost') videoState.lost()
+  else if (restored.kind === 'export-failed') videoState.fail('FAILED')
+})
 
 function onFileChange(ev: Event): void {
   const input = ev.target
@@ -677,7 +686,10 @@ async function shareVideoPiece(ctx: ShareContext, text: string): Promise<void> {
     return
   }
   if (disposed) return
+  // Si el teléfono cierra la app en medio del armado, al reabrir se avisa y se vuelve acá.
+  await saveResumePoint(piece, 'video-export')
   const built = await videoState.build(sticker)
+  await clearResumePoint()
   if (disposed || built === null) return
   const sent = await runShareVideo({ key: piece.key, uri: built.uri, text })
   if (disposed) return
@@ -737,6 +749,7 @@ onBeforeUnmount(() => {
   disposed = true
   turn++
   stopRestoredPhoto()
+  stopRestoredVideo()
   releaseImageUrl()
   photoState.cleanup()
   videoState.cleanup()
