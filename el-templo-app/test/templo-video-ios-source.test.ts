@@ -137,6 +137,129 @@ describe('fuentes Swift del plugin iOS', () => {
   })
 })
 
+const plugin = sources.find((s) => s.file.endsWith('TemploVideoPlugin.swift'))?.text ?? ''
+const probe = sources.find((s) => s.file.endsWith('TemploVideoProbe.swift'))?.text ?? ''
+
+describe('plugin iOS TemploVideo (plan 06)', () => {
+  it('existen el plugin y el lector de medidas', () => {
+    expect(plugin.length, 'falta TemploVideoPlugin.swift').toBeGreaterThan(0)
+    expect(probe.length, 'falta TemploVideoProbe.swift').toBeGreaterThan(0)
+  })
+
+  it('hay exactamente UN @objc( con nombre en todo ios/Sources y es el del plugin', () => {
+    const marks = [...all.matchAll(/@objc\(([^)]*)\)/g)].map((m) => m[1])
+    expect(marks).toEqual(['TemploVideoPlugin'])
+    expect(plugin).toMatch(
+      /@objc\(TemploVideoPlugin\)\s*\n\s*public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin/,
+    )
+  })
+
+  it('se registra con identifier, jsName y los seis métodos del contrato', () => {
+    expect(plugin).toContain('identifier = "TemploVideoPlugin"')
+    expect(plugin).toContain('jsName = "TemploVideo"')
+    const block = /pluginMethods[^=]*=\s*\[([\s\S]*?)\n\s*\]/.exec(plugin)?.[1] ?? ''
+    const names = [
+      ...block.matchAll(/CAPPluginMethod\(name: "(\w+)", returnType: CAPPluginReturnPromise\)/g),
+    ].map((m) => m[1])
+    expect(names).toEqual([
+      'isAvailable',
+      'pickVideo',
+      'recordVideo',
+      'compose',
+      'cancel',
+      'clearCache',
+    ])
+    for (const name of names) {
+      expect(plugin, name).toMatch(new RegExp(`@objc func ${name}\\(_ call: CAPPluginCall\\)`))
+    }
+  })
+
+  it('usa el selector sin permiso y la cámara con tope de duración', () => {
+    for (const needle of [
+      'PHPickerViewController',
+      'PHPickerConfiguration',
+      '.videos',
+      'selectionLimit = 1',
+      'preferredAssetRepresentationMode',
+      'UIImagePickerController',
+      'videoMaximumDuration',
+      'loadFileRepresentation',
+      'AVCaptureDevice.authorizationStatus',
+      'isSourceTypeAvailable(.camera)',
+    ]) {
+      expect(plugin.includes(needle), needle).toBe(true)
+    }
+    expect(all).not.toContain('PHPhotoLibrary.requestAuthorization')
+  })
+
+  it('el archivo temporal se copia dentro del bloque de loadFileRepresentation', () => {
+    const block = /loadFileRepresentation[\s\S]*?\n {8}\}\n/.exec(plugin)?.[0] ?? ''
+    expect(block.length).toBeGreaterThan(0)
+    expect(block).toContain('self.ingest(url, moving: false)')
+  })
+
+  it('avisa el avance, devuelve file:// y recibe rutas con o sin file://', () => {
+    expect(plugin).toContain('notifyListeners("progress"')
+    expect(plugin).toContain('absoluteString')
+    expect(plugin).toContain('TemploVideoFiles.fileURL(from:')
+    expect(all).toContain('URL(fileURLWithPath:')
+    expect(plugin).not.toMatch(/"(source|posterPath|uri)":\s*[\w.]*\.path\b/)
+    expect(plugin).not.toMatch(/\.path,/)
+  })
+
+  it('todo segundo argumento de texto de reject y de fail está en VIDEO_ERROR_CODES', () => {
+    const codes = new Set<string>(VIDEO_ERROR_CODES)
+    const rejects = [...plugin.matchAll(/reject\(\s*"[^"]*"\s*,\s*"([^"]*)"/g)].map(
+      (m) => m[1] ?? '',
+    )
+    const fails = [...plugin.matchAll(/fail\(\s*"([^"]*)"\s*,/g)].map((m) => m[1] ?? '')
+    expect(rejects.length).toBeGreaterThan(0)
+    expect(fails.length).toBeGreaterThan(0)
+    for (const code of [...rejects, ...fails]) expect(codes.has(code), code).toBe(true)
+    // cubre lo que pide el plan: cancelar, sin cámara, permiso, ilegible
+    for (const code of ['CANCELED', 'NO_CAMERA', 'PERMISSION', 'UNREADABLE', 'BUSY']) {
+      expect([...rejects, ...fails], code).toContain(code)
+    }
+  })
+
+  it('el armado mantiene la pantalla encendida y la devuelve al terminar', () => {
+    expect(plugin).toContain('isIdleTimerDisabled = true')
+    expect(plugin).toContain('isIdleTimerDisabled = false')
+    expect(plugin).toContain('composer.cancel()')
+    expect(plugin).toContain('TemploVideoFiles.clear()')
+  })
+
+  it('presentar pantallas y resolver tras un delegado van por el hilo principal', () => {
+    expect(plugin).toMatch(
+      /DispatchQueue\.main\.async \{ \[weak self\] in[\s\S]*?host\.present\(picker/,
+    )
+    const settle = /private func settle[\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+    expect(settle).toContain('DispatchQueue.main.async')
+    expect(settle).toContain('self.pendingCall = nil')
+    // las dos presentaciones guardan la llamada y comprueban que no haya otra pantalla
+    expect(plugin.match(/host\.present\(/g)?.length).toBe(2)
+    expect(plugin.match(/presentedViewController != nil/g)?.length).toBe(2)
+  })
+
+  it('sin base64, sin la herramienta de animación y sin API posterior a iOS 15', () => {
+    expect(plugin + probe).not.toMatch(/base64|AVVideoCompositionCoreAnimationTool/i)
+    expect(plugin + probe).not.toMatch(/PHPickerFilter\.(any|all)\(/)
+    expect(plugin + probe).not.toMatch(/\bload\(|\.load\(\.|requestAuthorization/)
+  })
+
+  it('el lector de medidas usa AVAssetImageGenerator con el giro aplicado y JPEG 0,85', () => {
+    for (const needle of [
+      'appliesPreferredTrackTransform = true',
+      'maximumSize',
+      'min(1.0, seconds / 2.0)',
+      'jpegData(compressionQuality: 0.85)',
+      'preferredTransform',
+    ]) {
+      expect(probe.includes(needle), needle).toBe(true)
+    }
+  })
+})
+
 describe('XCTest del armado', () => {
   it('existe, usa Bundle.module y tiene los 8 casos', () => {
     expect(xcTest.length, 'falta TemploVideoComposerTests.swift').toBeGreaterThan(0)
