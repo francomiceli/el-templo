@@ -86,9 +86,11 @@ describe('SharePage.vue y el reinicio (fuente)', () => {
   })
 
   it("guarda 'video-export' antes de armar y lo borra después", () => {
-    const save = PAGE.indexOf("saveResumePoint(piece, 'video-export')")
-    const build = PAGE.indexOf('videoState.build(')
-    const clear = PAGE.indexOf('clearResumePoint()', build)
+    const fn = PAGE.slice(PAGE.indexOf('async function shareVideoPiece('))
+    const body = fn.slice(0, fn.indexOf('\n}\n'))
+    const save = body.indexOf("saveResumePoint(piece, 'video-export')")
+    const build = body.indexOf('videoState.build(')
+    const clear = body.indexOf('clearResumePoint()', build)
     expect(save).toBeGreaterThan(-1)
     expect(build).toBeGreaterThan(save)
     expect(clear).toBeGreaterThan(build)
