@@ -21,7 +21,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import * as schema from "../../src/db/schema";
-import { tenantValues } from "../../src/modules/shared/tenant";
+import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { addDays } from "../../src/modules/shared/date-utils";
 import type { Quincena } from "../../src/modules/analytics/community-types";
 import {
@@ -35,7 +35,9 @@ import {
   periodsFor,
   seedBranch,
   seedClass,
+  seedEncuentroOf,
   seedPeople,
+  seedPlan,
   type ComBranch,
 } from "./_community-fixtures";
 
@@ -55,15 +57,12 @@ const SCHEDULES_PER_BRANCH = 2;
 const MATRIX_PEOPLE_PER_CELL = 2;
 const RANDOM_PEOPLE = 118;
 
-/** Lo que el plan 08 tiene que sembrar encima de esta base (no hay nada de esto todavía). */
-export const PLAN_08_GAPS: readonly string[] = [
-  "rasgos: foto aprobada, tokens de avisos, 3 compañeros habituales, mismo horario (D-24), plan vigente y antigüedad",
-  "cortes: cada fila de sede, antigüedad, plan y plataforma con al menos 30 personas de cada lado, y un corte con una franja vacía",
-  "embudo de Aura: giver_attendance_id apuntando a asistencias reales, por QR, a mano y Wellhub",
-  "embudo de la lista: filas de lista con el horario y el día de una asistencia",
-  "compartir: piezas de los cinco tipos con sus pasos",
-  "encuentros: grupos con aviso, lectura, inscripciones en asiste y baja, y uno con más de 90 días",
-];
+/**
+ * Lo que el plan 07 dejaba para el 08. Desde el plan 08 se siembra todo (rasgos,
+ * cortes, embudos, compartir y encuentros): la lista queda vacía a propósito, y el
+ * test afirma que sigue vacía.
+ */
+export const PLAN_08_GAPS: readonly string[] = [];
 
 // ---------------------------------------------------------------------------
 // Generador
@@ -145,6 +144,79 @@ export interface ForeignPlan {
   day: number;
 }
 
+export type PieceKind = "week" | "year" | "achievement" | "month" | "invite";
+export type SubKind = "monthly" | "3to4m" | "6m_plus" | "trial" | "bonus";
+
+/** Suscripción de una persona: días relativos al lunes de la quincena actual. */
+export interface SubPlan {
+  person: number;
+  kind: SubKind;
+  startDay: number;
+  endDay: number | null;
+  status: "active" | "cancelled" | "expired";
+  /** Día de la baja, solo con `status` cancelled. */
+  cancelDay: number | null;
+}
+
+export interface PhotoPlan {
+  person: number;
+  status: "aprobada" | "pendiente" | "rechazada";
+}
+
+export interface TokenPlan {
+  person: number;
+  platform: "android" | "ios";
+}
+
+/** Una pieza compartible: cada paso es un instante (día relativo y hora) o null si no ocurrió. */
+export interface SharePlan {
+  person: number;
+  kind: PieceKind;
+  presented: Stamp | null;
+  opened: Stamp | null;
+  shared: Stamp | null;
+}
+
+export interface NoticePlan {
+  person: number;
+  kind: "published" | "reminder" | "last_call";
+  read: boolean;
+}
+
+export interface SignupPlan {
+  person: number;
+  status: "asiste" | "espera" | "baja";
+}
+
+/** Un encuentro con su grupo, sus avisos y sus inscripciones. */
+export interface EncuentroPlan {
+  label: string;
+  country: "AR" | "ES";
+  day: number;
+  status: "activo" | "cancelado";
+  /** Cuándo se encoló el aviso, en días antes de hoy; null: sin aviso (rige la creación del grupo). */
+  publishedDaysAgo: number | null;
+  /** Cuándo se creó el grupo, en días antes de hoy. */
+  createdDaysAgo: number;
+  notices: NoticePlan[];
+  signups: SignupPlan[];
+}
+
+/** Filas del gimnasio 2 que nombran a alumnos de El Templo y no deben contar. */
+export interface ForeignExtraPlan {
+  kind: "photo" | "token" | "share" | "notice" | "signup";
+  person: number;
+}
+
+export interface ExtrasPlan {
+  photos: PhotoPlan[];
+  tokens: TokenPlan[];
+  subs: SubPlan[];
+  shares: SharePlan[];
+  encuentros: EncuentroPlan[];
+  foreignExtras: ForeignExtraPlan[];
+}
+
 export interface DatasetPlan {
   persons: PersonPlan[];
   visits: VisitPlan[];
@@ -152,6 +224,7 @@ export interface DatasetPlan {
   logins: LoginPlan[];
   lists: ListPlan[];
   foreign: ForeignPlan[];
+  extras: ExtrasPlan;
   /** Cantidad de personas de gimnasio 2 que se siembran con sus propias filas. */
   foreignPeople: number;
   /** Etiquetas de los casos puntuales: etiqueta -> índice de persona. */
@@ -195,6 +268,14 @@ export function planDataset(seed: number = VERIFICATION_SEED): DatasetPlan {
     logins: [],
     lists: [],
     foreign: [],
+    extras: {
+      photos: [],
+      tokens: [],
+      subs: [],
+      shares: [],
+      encuentros: [],
+      foreignExtras: [],
+    },
     foreignPeople: 0,
     labels: {},
   };
@@ -238,6 +319,9 @@ export function planDataset(seed: number = VERIFICATION_SEED): DatasetPlan {
   };
 
   const listKeys = new Set<string>();
+  /** Con qué grupo quedó cada persona en cada quincena (solo para sembrar el embudo de la lista). */
+  const presenceLog: { person: number; offset: number; group: PlanGroup }[] =
+    [];
   const sources: [Source, number][] = [
     ["qr", 60],
     ["manual", 20],
@@ -258,6 +342,7 @@ export function planDataset(seed: number = VERIFICATION_SEED): DatasetPlan {
     noise: boolean,
   ): void => {
     const days = distinctDays(attendances).map((d) => offset + d);
+    presenceLog.push({ person, offset, group });
     for (const day of days) {
       visit(
         person,
@@ -636,7 +721,491 @@ export function planDataset(seed: number = VERIFICATION_SEED): DatasetPlan {
     }
     plan.foreign.push({ kind, person: null, day: 3 });
   }
+
+  addExtras();
   return plan;
+
+  /**
+   * Plan 08: rasgos, cortes, embudos, compartir y encuentros. Va al final y con su
+   * propio generador (más las llamadas a `presence` de los casos nuevos, que tiran
+   * del generador principal DESPUÉS de todo lo anterior): ningún grupo, regalo ni
+   * visita sembrados arriba cambia de lugar.
+   */
+  function addExtras(): void {
+    const x = makeRng(seed + 8);
+    const xi = (min: number, max: number): number =>
+      min + Math.floor(x() * (max - min + 1));
+    const xchance = (p: number): boolean => x() < p;
+    const xtime = (): string => `${pad(xi(8, 21))}:${pad(xi(0, 59))}`;
+    const pick = (pool: readonly number[], count: number): number[] => {
+      const copy = [...pool];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = xi(0, i);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    };
+    const gaveIn = (person: number, from: number, to: number): boolean =>
+      plan.gifts.some(
+        (g) =>
+          g.giver === person &&
+          g.kind === "alumno" &&
+          g.status === "vigente" &&
+          g.sessionDay >= from &&
+          g.sessionDay <= to,
+      );
+    const giftsBefore = plan.gifts.length;
+    const baseVisits = plan.visits.slice();
+
+    // --- la lista de la clase que de verdad se abrió, para el embudo de la lista ---
+    const visitsOf = new Map<number, VisitPlan[]>();
+    for (const v of baseVisits) {
+      visitsOf.set(v.person, [...(visitsOf.get(v.person) ?? []), v]);
+    }
+    for (const entry of presenceLog) {
+      if (entry.group !== "gives" && entry.group !== "watches") continue;
+      for (const v of visitsOf.get(entry.person) ?? []) {
+        if (v.day < entry.offset || v.day > entry.offset + 13) continue;
+        if (!xchance(0.3)) continue;
+        const key = `${v.person}|${v.branch}|${v.slot}|${v.day}`;
+        if (listKeys.has(key)) continue;
+        listKeys.add(key);
+        // el día de la clase, o el anterior si cae dentro de la misma quincena
+        const day = v.day > entry.offset && xchance(0.4) ? v.day - 1 : v.day;
+        plan.lists.push({
+          person: v.person,
+          branch: v.branch,
+          slot: v.slot,
+          sessionDay: v.day,
+          first: { day, time: xtime() },
+          last: { day, time: xtime() },
+        });
+      }
+    }
+
+    // --- personas nuevas ---------------------------------------------------------
+    const fresh: number[] = [];
+    // veteranos que dan: la única gente con más de un año, así que sus franjas no
+    // tienen a nadie del otro lado (los deja afuera de la comparación ajustada)
+    for (let n = 0; n < 3; n += 1) {
+      const person = named(`veterano ${n}`, "A", { plannedCur: "gives" });
+      fresh.push(person);
+      visit(person, "A", -500);
+      for (const offset of [0, -14])
+        presence(person, offset, "gives", "A", 9, false);
+      plan.extras.subs.push({
+        person,
+        kind: "monthly",
+        startDay: -500,
+        endDay: null,
+        status: "active",
+        cancelDay: null,
+      });
+    }
+    // compañeros habituales: cinco que dan y cinco que miran, a la misma hora de la
+    // misma sede y los mismos días, tres veces en cada quincena
+    const together = [1, 3, 5, -13, -11, -9];
+    for (let n = 0; n < 5; n += 1) {
+      const person = named(`habitual da ${n}`, "A", { plannedCur: "gives" });
+      fresh.push(person);
+      for (const day of together) visit(person, "A", day, "qr", 0);
+      for (const day of [1, -13]) {
+        plan.gifts.push({
+          giver: person,
+          receiver: -1,
+          kind: "alumno",
+          branch: "A",
+          slot: 0,
+          sessionDay: day,
+          given: { day, time: "20:15" },
+          status: "vigente",
+        });
+      }
+    }
+    for (let n = 0; n < 5; n += 1) {
+      const person = named(`habitual mira ${n}`, "A", {
+        plannedCur: "watches",
+      });
+      fresh.push(person);
+      for (const day of together) visit(person, "A", day, "qr", 0);
+      for (const day of [1, -13]) {
+        plan.lists.push({
+          person,
+          branch: "A",
+          slot: 0,
+          sessionDay: day,
+          first: { day, time: "12:00" },
+          last: { day, time: "12:00" },
+        });
+      }
+    }
+    // teléfono por los tokens: sin plataforma en los ingresos, manda el token (PD-12)
+    const tokenCases: ("android" | "ios")[][] = [
+      ["android", "android"],
+      ["android", "ios"],
+      ["ios"],
+    ];
+    tokenCases.forEach((platforms, n) => {
+      const person = named(`token ${n}`, "A", { plannedCur: "app_only" });
+      fresh.push(person);
+      for (const offset of [0, -14]) {
+        for (const day of [2, 4, 6, 8]) visit(person, "A", offset + day);
+        plan.logins.push({
+          person,
+          at: { day: offset + 3, time: "10:00" },
+          platform: null,
+        });
+      }
+      for (const platform of platforms) {
+        plan.extras.tokens.push({ person, platform });
+      }
+    });
+    // los regalos de los casos nuevos se los llevan entre ellos: no mueven a nadie de grupo
+    for (const gift of plan.gifts.slice(giftsBefore)) {
+      if (gift.receiver !== -1) continue;
+      const at = fresh.indexOf(gift.giver);
+      gift.receiver = fresh[(at + 1) % fresh.length];
+    }
+
+    // --- fotos y tokens de avisos --------------------------------------------------
+    const everyone = plan.persons
+      .map((person, index) => ({ person, index }))
+      .filter(({ person }) => person.role === "member" && !person.deleted);
+    const tokenCaseIds = new Set(plan.extras.tokens.map((t) => t.person));
+    const photoOf = new Map<number, PhotoPlan["status"]>();
+    for (const { index } of everyone) {
+      const gave = gaveIn(index, -14, 13);
+      if (xchance(gave ? 0.85 : 0.2)) photoOf.set(index, "aprobada");
+      else if (xchance(0.06))
+        photoOf.set(index, xchance(0.5) ? "pendiente" : "rechazada");
+    }
+    for (const [person, status] of photoOf) {
+      plan.extras.photos.push({ person, status });
+    }
+    for (const { index } of everyone) {
+      if (tokenCaseIds.has(index) || !xchance(0.6)) continue;
+      plan.extras.tokens.push({
+        person: index,
+        platform: xchance(0.6) ? "android" : "ios",
+      });
+    }
+
+    // --- planes y antigüedad ---------------------------------------------------------
+    const kindRoll = (): SubKind | null => {
+      const roll = x();
+      if (roll < 0.4) return "monthly";
+      if (roll < 0.55) return "3to4m";
+      if (roll < 0.65) return "6m_plus";
+      if (roll < 0.73) return "trial";
+      if (roll < 0.78) return "bonus";
+      return null;
+    };
+    const [edgeA, edgeB] = everyone
+      .filter(({ person }) => person.plannedCur === "gives")
+      .slice(0, 2)
+      .map(({ index }) => index);
+    const skipped = new Set([
+      edgeA,
+      edgeB,
+      ...[0, 1, 2].map((n) => plan.labels[`veterano ${n}`]),
+    ]);
+    for (const { index } of everyone) {
+      if (skipped.has(index)) continue;
+      const kind = kindRoll();
+      if (kind === null) continue;
+      // nadie con más de un año: solo los veteranos están en esa franja
+      const age = xchance(0.25)
+        ? xi(10, 25)
+        : xchance(0.33)
+          ? xi(35, 80)
+          : xi(100, 300);
+      const statusRoll = x();
+      const cancelled = statusRoll >= 0.82;
+      const expired = statusRoll >= 0.7 && !cancelled;
+      plan.extras.subs.push({
+        person: index,
+        kind,
+        startDay: -age,
+        endDay: expired ? xi(-12, 3) : null,
+        status: cancelled ? "cancelled" : expired ? "expired" : "active",
+        cancelDay: cancelled ? xi(-12, 10) : null,
+      });
+      if (xchance(0.1)) {
+        // una segunda suscripción encima: gana la de más duración (D-16)
+        const other: SubKind = kind === "monthly" ? "6m_plus" : "monthly";
+        plan.extras.subs.push({
+          person: index,
+          kind: other,
+          startDay: -age,
+          endDay: null,
+          status: "active",
+          cancelDay: null,
+        });
+      }
+    }
+    // dos bordes puntuales: una baja el mismo día del inicio no vale (PD-11), y una de
+    // prueba encima de una mensual pierde por duración
+    plan.extras.subs.push(
+      {
+        person: edgeA,
+        kind: "6m_plus",
+        startDay: -20,
+        endDay: null,
+        status: "cancelled",
+        cancelDay: -20,
+      },
+      {
+        person: edgeA,
+        kind: "monthly",
+        startDay: -30,
+        endDay: null,
+        status: "active",
+        cancelDay: null,
+      },
+      {
+        person: edgeB,
+        kind: "trial",
+        startDay: -30,
+        endDay: null,
+        status: "active",
+        cancelDay: null,
+      },
+      {
+        person: edgeB,
+        kind: "monthly",
+        startDay: -30,
+        endDay: null,
+        status: "active",
+        cancelDay: null,
+      },
+    );
+
+    // --- piezas compartidas -----------------------------------------------------------
+    const kinds: PieceKind[] = [
+      "week",
+      "year",
+      "achievement",
+      "month",
+      "invite",
+    ];
+    const stamp = (day: number): Stamp => ({ day, time: xtime() });
+    for (const index of pick(
+      everyone.map((e) => e.index),
+      90,
+    )) {
+      for (let n = xi(1, 3); n > 0; n -= 1) {
+        const kind = kinds[xi(0, kinds.length - 1)];
+        const day = xi(-18, 18);
+        const opened = xchance(0.7) ? day + xi(0, 2) : null;
+        plan.extras.shares.push({
+          person: index,
+          kind,
+          // lo que la app no registra para ese tipo también se siembra: no tiene que contar
+          presented: xchance(kind === "week" || kind === "year" ? 0.85 : 0.3)
+            ? stamp(day)
+            : null,
+          opened:
+            opened === null || (kind === "year" && xchance(0.7))
+              ? null
+              : stamp(opened),
+          shared: xchance(0.5) ? stamp((opened ?? day) + xi(0, 1)) : null,
+        });
+      }
+    }
+    // quienes no asistieron en la quincena entran por su sede de ficha (PD-24)
+    for (const index of everyone
+      .filter(({ person }) => person.plannedCur === null)
+      .slice(0, 12)
+      .map((e) => e.index)) {
+      plan.extras.shares.push({
+        person: index,
+        kind: "week",
+        presented: stamp(xi(0, 13)),
+        opened: stamp(xi(0, 13)),
+        shared: stamp(xi(0, 13)),
+      });
+    }
+    // staff y cuentas borradas: no cuentan
+    for (const label of ["profe", "recepción", "cuenta borrada 0"]) {
+      plan.extras.shares.push({
+        person: plan.labels[label],
+        kind: "week",
+        presented: stamp(2),
+        opened: stamp(2),
+        shared: stamp(3),
+      });
+    }
+
+    // --- encuentros -----------------------------------------------------------------------
+    const arPeople = everyone
+      .filter(({ person }) => person.branch !== "M")
+      .map((e) => e.index);
+    const esPeople = everyone
+      .filter(({ person }) => person.branch === "M")
+      .map((e) => e.index);
+    const allPeople = everyone.map((e) => e.index);
+    const kindsOfNotice: NoticePlan["kind"][] = ["reminder", "last_call"];
+    const build = (
+      label: string,
+      opts: Pick<
+        EncuentroPlan,
+        "country" | "day" | "status" | "publishedDaysAgo" | "createdDaysAgo"
+      >,
+      notified: number,
+      signed: number,
+      pool: readonly number[] = allPeople,
+    ): EncuentroPlan => {
+      const people = pick(pool, notified);
+      const notices: NoticePlan[] = people.map((person) => ({
+        person,
+        kind: "published",
+        read: xchance(0.5),
+      }));
+      for (const person of people.slice(0, Math.floor(notified / 3))) {
+        notices.push({
+          person,
+          kind: kindsOfNotice[xi(0, 1)],
+          read: xchance(0.6),
+        });
+      }
+      const signups: SignupPlan[] = [];
+      const signers = [
+        ...people.slice(0, Math.floor((signed * 2) / 3)),
+        ...pick(pool, signed)
+          .filter((p) => !people.includes(p))
+          .slice(0, signed - Math.floor((signed * 2) / 3)),
+      ];
+      for (const person of signers) {
+        const roll = x();
+        signups.push({
+          person,
+          status: roll < 0.6 ? "asiste" : roll < 0.75 ? "espera" : "baja",
+        });
+      }
+      if (signers.length > 3) {
+        // se dio de baja y volvió a anotarse: es una persona, y sigue en lista
+        signups.push({ person: signers[0], status: "baja" });
+        signups[0] = { person: signers[0], status: "asiste" };
+      }
+      return { label, ...opts, notices, signups };
+    };
+    plan.extras.encuentros.push(
+      build(
+        "reciente",
+        {
+          country: "AR",
+          day: 5,
+          status: "activo",
+          publishedDaysAgo: 12,
+          createdDaysAgo: 14,
+        },
+        60,
+        30,
+      ),
+      build(
+        "aviso viejo",
+        {
+          country: "AR",
+          day: 9,
+          status: "activo",
+          publishedDaysAgo: 120,
+          createdDaysAgo: 125,
+        },
+        20,
+        10,
+      ),
+      build(
+        "España",
+        {
+          country: "ES",
+          day: 3,
+          status: "activo",
+          publishedDaysAgo: 10,
+          createdDaysAgo: 12,
+        },
+        15,
+        8,
+        [...esPeople, ...pick(arPeople, 6)],
+      ),
+      build(
+        "España, viejo por la creación del grupo",
+        {
+          country: "ES",
+          day: 6,
+          status: "activo",
+          publishedDaysAgo: null,
+          createdDaysAgo: 100,
+        },
+        6,
+        4,
+        esPeople,
+      ),
+      build(
+        "cancelado",
+        {
+          country: "AR",
+          day: 7,
+          status: "cancelado",
+          publishedDaysAgo: 10,
+          createdDaysAgo: 12,
+        },
+        5,
+        3,
+      ),
+      build(
+        "fuera de la quincena",
+        {
+          country: "AR",
+          day: 20,
+          status: "activo",
+          publishedDaysAgo: 3,
+          createdDaysAgo: 5,
+        },
+        4,
+        2,
+      ),
+      build(
+        "sin nadie",
+        {
+          country: "AR",
+          day: 11,
+          status: "activo",
+          publishedDaysAgo: 8,
+          createdDaysAgo: 9,
+        },
+        0,
+        0,
+      ),
+    );
+
+    // --- filas del gimnasio 2 que nombran a alumnos de El Templo ---------------------------
+    const photographed = new Set(
+      plan.extras.photos
+        .filter((p) => p.status === "aprobada")
+        .map((p) => p.person),
+    );
+    const withToken = new Set(plan.extras.tokens.map((t) => t.person));
+    const withPiece = new Set(plan.extras.shares.map((sh) => sh.person));
+    const first = plan.extras.encuentros[0];
+    const noticed = new Set(first.notices.map((n) => n.person));
+    const signedUp = new Set(first.signups.map((sg) => sg.person));
+    const inBase = everyone
+      .filter(({ person }) => person.plannedCur !== null)
+      .map((e) => e.index);
+    const lacking = (has: ReadonlySet<number>): number[] =>
+      inBase.filter((index) => !has.has(index)).slice(0, 3);
+    for (const [kind, has] of [
+      ["photo", photographed],
+      ["token", withToken],
+      ["share", withPiece],
+      ["notice", noticed],
+      ["signup", signedUp],
+    ] as const) {
+      for (const person of lacking(has)) {
+        plan.extras.foreignExtras.push({ kind, person });
+      }
+    }
+  }
 }
 
 function listOpen(
@@ -664,6 +1233,13 @@ export function planCounts(plan: DatasetPlan): Record<string, number> {
     logins: plan.logins.length,
     lists: plan.lists.length,
     foreign: plan.foreign.length,
+    photos: plan.extras.photos.length,
+    tokens: plan.extras.tokens.length,
+    subs: plan.extras.subs.length,
+    shares: plan.extras.shares.length,
+    encuentros: plan.extras.encuentros.length,
+    notices: plan.extras.encuentros.reduce((n, e) => n + e.notices.length, 0),
+    signups: plan.extras.encuentros.reduce((n, e) => n + e.signups.length, 0),
   };
 }
 
@@ -681,7 +1257,9 @@ export interface VerificationDataset {
   /** Horarios de cada sede, en el orden de `slot`. */
   schedules: Record<BranchKey, number[]>;
   gym2: SegundoGimnasio;
-  /** Lo que queda para el plan 08 (ver `PLAN_08_GAPS`). */
+  /** Los encuentros sembrados, con sus ids, en el orden de `plan.extras.encuentros`. */
+  encuentros: { label: string; groupId: number; encuentroId: number }[];
+  /** Lo que queda sin sembrar (ver `PLAN_08_GAPS`): nada. */
   gaps: readonly string[];
 }
 
@@ -752,6 +1330,7 @@ export async function seedDataset(
   }
 
   const ctx = COM_CTX;
+  const encuentros: VerificationDataset["encuentros"] = [];
   const batch = 400;
   async function insertInChunks<T>(
     rows: T[],
@@ -776,12 +1355,36 @@ export async function seedDataset(
     ),
   );
 
+  // El regalo de un alumno cuelga de la asistencia con la que se dio (D-02): cada
+  // asistencia sirve una sola vez. Si no queda una libre (dos regalos un mismo día, o
+  // un regalo por una clase a la que no fue), queda con un id que no existe.
+  const attendanceRows = await app.db
+    .select({
+      id: schema.attendance.id,
+      memberId: schema.attendance.memberId,
+      branchId: schema.attendance.branchId,
+      sessionDate: schema.attendance.sessionDate,
+    })
+    .from(schema.attendance)
+    .where(tenantWhere(schema.attendance, ctx));
+  const freeAttendance = new Map<string, number[]>();
+  for (const row of attendanceRows) {
+    const key = `${row.memberId}|${row.branchId}|${row.sessionDate}`;
+    freeAttendance.set(key, [...(freeAttendance.get(key) ?? []), row.id]);
+  }
+
   let giftSeq = 0;
   await insertInChunks(plan.gifts, (chunk) =>
     app.db.insert(schema.auraGifts).values(
       chunk.map((g) => {
         giftSeq += 1;
         const sessionDate = dayOf(cur, g.sessionDay);
+        const linked =
+          g.kind === "alumno"
+            ? freeAttendance
+                .get(`${ids[g.giver]}|${branches[g.branch].id}|${sessionDate}`)
+                ?.shift()
+            : undefined;
         return tenantValues(ctx, {
           giverUserId: ids[g.giver],
           receiverUserId: ids[g.receiver],
@@ -789,7 +1392,8 @@ export async function seedDataset(
           branchId: branches[g.branch].id,
           scheduleId: schedules[g.branch][g.slot],
           sessionDate,
-          giverAttendanceId: g.kind === "alumno" ? 800000 + giftSeq : null,
+          giverAttendanceId:
+            g.kind === "alumno" ? (linked ?? 800000 + giftSeq) : null,
           receiverAttendanceId: 810000 + giftSeq,
           coachGiftDate: g.kind === "profe" ? sessionDate : null,
           reason: "tecnica" as const,
@@ -840,6 +1444,8 @@ export async function seedDataset(
       ),
     ),
   );
+
+  await seedExtras();
 
   // el segundo gimnasio
   const gym2 = await seedSecondTenant(app);
@@ -904,6 +1510,8 @@ export async function seedDataset(
     }
   }
 
+  await seedForeignExtras();
+
   return {
     plan,
     cur,
@@ -912,6 +1520,202 @@ export async function seedDataset(
     ids,
     schedules,
     gym2,
+    encuentros,
     gaps: PLAN_08_GAPS,
   };
+
+  /** Suscripciones, fotos, tokens, piezas compartidas, encuentros, avisos e inscripciones (plan 08). */
+  async function seedExtras(): Promise<void> {
+    const { extras } = plan;
+    const ficha = (person: number): BranchKey => plan.persons[person].branch;
+    const planIds: Record<SubKind, number> = {
+      monthly: await seedPlan(app, { durationDays: 30 }),
+      "3to4m": await seedPlan(app, { durationDays: 90 }),
+      "6m_plus": await seedPlan(app, { durationDays: 180 }),
+      trial: await seedPlan(app, { durationDays: 7, isTrial: true }),
+      bonus: await seedPlan(app, { durationDays: 30 }),
+    };
+    await insertInChunks(extras.subs, (chunk) =>
+      app.db.insert(schema.subscriptions).values(
+        chunk.map((sub) =>
+          tenantValues(ctx, {
+            userId: ids[sub.person],
+            planId: planIds[sub.kind],
+            branchId: branches[ficha(sub.person)].id,
+            status: sub.status,
+            startDate: dayOf(cur, sub.startDay),
+            endDate: sub.endDay === null ? null : dayOf(cur, sub.endDay),
+            pricePaid: 15000,
+            currency: "ARS",
+            priceTypeApplied: "regular" as const,
+            membershipKind:
+              sub.kind === "bonus"
+                ? ("bonificada" as const)
+                : ("paga" as const),
+            cancelledAt:
+              sub.cancelDay === null
+                ? null
+                : instant(
+                    dayOf(cur, sub.cancelDay),
+                    "12:00",
+                    tzOf(ficha(sub.person)),
+                  ),
+          }),
+        ),
+      ),
+    );
+
+    let keySeq = 0;
+    await insertInChunks(extras.photos, (chunk) =>
+      app.db.insert(schema.memberPhotos).values(
+        chunk.map((photo) => {
+          keySeq += 1;
+          return tenantValues(ctx, {
+            userId: ids[photo.person],
+            storageKey: `com231v/${seed}/${keySeq}.jpg`,
+            status: photo.status,
+          });
+        }),
+      ),
+    );
+    const tokenRun = Date.now().toString(36);
+    await insertInChunks(extras.tokens, (chunk) =>
+      app.db.insert(schema.deviceTokens).values(
+        chunk.map((token) => {
+          keySeq += 1;
+          return tenantValues(ctx, {
+            userId: ids[token.person],
+            token: `com231v-${tokenRun}-${keySeq}`,
+            platform: token.platform,
+          });
+        }),
+      ),
+    );
+    let refSeq = 0;
+    await insertInChunks(extras.shares, (chunk) =>
+      app.db.insert(schema.sharePieces).values(
+        chunk.map((piece) => {
+          refSeq += 1;
+          const when = (stamp: Stamp | null): Date | null =>
+            stamp === null ? null : at(stamp, ficha(piece.person));
+          return tenantValues(ctx, {
+            userId: ids[piece.person],
+            pieceKind: piece.kind,
+            pieceRef: refSeq,
+            firstPresentedAt: when(piece.presented),
+            firstOpenedAt: when(piece.opened),
+            firstSharedAt: when(piece.shared),
+          });
+        }),
+      ),
+    );
+
+    const day = 24 * 3600 * 1000;
+    for (const enc of extras.encuentros) {
+      const { groupId, encuentroIds } = await seedEncuentroOf(app, {
+        dates: [dayOf(cur, enc.day)],
+        title: `Encuentro ${enc.label}`,
+        country: enc.country,
+        status: enc.status,
+        publishQueuedAt:
+          enc.publishedDaysAgo === null
+            ? null
+            : new Date(Date.now() - enc.publishedDaysAgo * day),
+        groupCreatedAt: new Date(Date.now() - enc.createdDaysAgo * day),
+      });
+      const encuentroId = encuentroIds[0];
+      encuentros.push({ label: enc.label, groupId, encuentroId });
+      const kindOf = {
+        published: "encuentro_publicado",
+        reminder: "encuentro_recordatorio",
+        last_call: "encuentro_ultimo_llamado",
+      } as const;
+      await insertInChunks(enc.notices, (chunk) =>
+        app.db.insert(schema.memberNotifications).values(
+          chunk.map((notice) => {
+            keySeq += 1;
+            return tenantValues(ctx, {
+              userId: ids[notice.person],
+              kind: kindOf[notice.kind],
+              refId: notice.kind === "published" ? groupId : encuentroId,
+              title: `Aviso231v ${tokenRun} ${keySeq}`,
+              body: "Aviso sembrado por la verificación de Comunidad.",
+              readAt: notice.read ? new Date() : null,
+            });
+          }),
+        ),
+      );
+      await insertInChunks(enc.signups, (chunk) =>
+        app.db.insert(schema.encuentroInscripciones).values(
+          chunk.map((signup) =>
+            tenantValues(ctx, {
+              encuentroId,
+              userId: ids[signup.person],
+              status: signup.status,
+              ...(signup.status === "baja" ? { leftAt: new Date() } : {}),
+            }),
+          ),
+        ),
+      );
+    }
+  }
+
+  /** Filas del gimnasio 2 que nombran a alumnos de El Templo: ninguna cuenta. */
+  async function seedForeignExtras(): Promise<void> {
+    const ctxDos = { tenantId: TENANT_DOS };
+    const first = encuentros[0];
+    const stamp = instant(dayOf(cur, 2), "11:15", TZ_AR);
+    let n = 0;
+    for (const extra of plan.extras.foreignExtras) {
+      n += 1;
+      const userId = ids[extra.person];
+      if (extra.kind === "photo") {
+        await app.db.insert(schema.memberPhotos).values(
+          tenantValues(ctxDos, {
+            userId,
+            storageKey: `com231v/dos/${n}.jpg`,
+            status: "aprobada" as const,
+          }),
+        );
+      } else if (extra.kind === "token") {
+        await app.db.insert(schema.deviceTokens).values(
+          tenantValues(ctxDos, {
+            userId,
+            token: `com231v-dos-${Date.now().toString(36)}-${n}`,
+            platform: "ios" as const,
+          }),
+        );
+      } else if (extra.kind === "share") {
+        await app.db.insert(schema.sharePieces).values(
+          tenantValues(ctxDos, {
+            userId,
+            pieceKind: "week",
+            pieceRef: 900000 + n,
+            firstPresentedAt: stamp,
+            firstOpenedAt: stamp,
+            firstSharedAt: stamp,
+          }),
+        );
+      } else if (extra.kind === "notice") {
+        await app.db.insert(schema.memberNotifications).values(
+          tenantValues(ctxDos, {
+            userId,
+            kind: "encuentro_publicado",
+            refId: first.groupId,
+            title: `Aviso231v dos ${n}`,
+            body: "Aviso del gimnasio 2.",
+            readAt: new Date(),
+          }),
+        );
+      } else {
+        await app.db.insert(schema.encuentroInscripciones).values(
+          tenantValues(ctxDos, {
+            encuentroId: first.encuentroId,
+            userId,
+            status: "asiste" as const,
+          }),
+        );
+      }
+    }
+  }
 }

@@ -145,7 +145,7 @@ describe("datos de prueba de la verificación (plan 07, tarea 2)", () => {
     }
   });
 
-  it("hay una sede de España con gente, una sede sin nadie y huecos declarados para el plan 08", async () => {
+  it("hay una sede de España con gente, una sede sin nadie y ningún hueco por sembrar", async () => {
     const spain = await getNumbers(app, token, {
       country: "ES",
       quincena: data.cur.start,
@@ -159,7 +159,7 @@ describe("datos de prueba de la verificación (plan 07, tarea 2)", () => {
     });
     expect(empty.status).toBe(200);
     expect(empty.body.groups.attended.current).toBe(0);
-    expect(data.gaps.length).toBeGreaterThan(0);
+    expect(data.gaps).toEqual([]);
   });
 });
 
@@ -206,9 +206,11 @@ describe("cero diferencias entre el servicio y las consultas (plan 07, tarea 3)"
     ).toBe(true);
     expect(blocksOf(flat.keys()).filter((b) => !pendingBlocks.has(b))).toEqual([
       "comeback",
+      "cuts",
       "groups",
       "movement",
       "near",
+      "traits",
     ]);
     expect(result.pending.length).toBeGreaterThan(0);
   });
@@ -314,6 +316,180 @@ describe("cero diferencias entre el servicio y las consultas (plan 07, tarea 3)"
     });
     const all = paramsFromResponse(argentina);
     expect(all).toEqual({ start: data.cur.start, branchId: 0, country: "AR" });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Plan 08, tarea 1: rasgos y cortes
+// ---------------------------------------------------------------------------
+
+describe("rasgos y cortes (plan 08, tarea 1)", () => {
+  /** Todas las filas de cortes de la respuesta, con la dimensión. */
+  function cutRows(body: CommunityNumbers) {
+    return body.cuts.dimensions.flatMap((dimension) =>
+      dimension.rows.map((row) => ({ dimension: dimension.key, row })),
+    );
+  }
+
+  it("los datos tienen rasgos que se sostienen y rasgos que no, un corte con menos de 30 y gente excluida por falta de franja", () => {
+    const codes = argentina.traits.rows.map((row) => row.mark.code);
+    expect(argentina.traits.rows.map((row) => row.key).sort()).toEqual(
+      [
+        "accepted",
+        "app_8_days",
+        "habitual_3",
+        "photo",
+        "push",
+        "received_coach",
+        "received_peer",
+        "same_time",
+      ].sort(),
+    );
+    expect(codes).toContain("sustained");
+    expect(codes).toContain("not_sustained");
+    // quienes dan: los dos grupos tienen al menos 30 en las dos quincenas
+    expect(argentina.traits.gives.current).toBeGreaterThanOrEqual(MIN_PEOPLE);
+    expect(argentina.traits.gives.previous).toBeGreaterThanOrEqual(MIN_PEOPLE);
+    expect(argentina.traits.watches.current).toBeGreaterThanOrEqual(MIN_PEOPLE);
+    expect(argentina.traits.watches.previous).toBeGreaterThanOrEqual(
+      MIN_PEOPLE,
+    );
+
+    const cuts = cutRows(argentina);
+    expect(cuts.some(({ row }) => row.few)).toBe(true);
+    expect(
+      cuts.some(({ row }) => !row.few && row.current.comparison !== null),
+    ).toBe(true);
+    const excludedInTraits = argentina.traits.rows.some(
+      (row) => row.current.excluded > 0 && row.previous.excluded > 0,
+    );
+    const excludedInCuts = cuts.some(
+      ({ row }) => (row.current.comparison?.excluded ?? 0) > 0,
+    );
+    expect(excludedInTraits).toBe(true);
+    expect(excludedInCuts).toBe(true);
+  });
+
+  it("hay al menos una persona en cada fila de plan y de teléfono, y las cuatro dimensiones", () => {
+    const rows = cutRows(argentina);
+    const keysOf = (dimension: string): string[] =>
+      rows.filter((r) => r.dimension === dimension).map((r) => r.row.key);
+    expect(argentina.cuts.dimensions.map((d) => d.key).sort()).toEqual([
+      "branch",
+      "plan",
+      "platform",
+      "tenure",
+    ]);
+    expect(keysOf("plan").sort()).toEqual(
+      [
+        "3to4m",
+        "6m_plus",
+        "bonus",
+        "monthly",
+        "none",
+        "trial",
+        "wellhub",
+      ].sort(),
+    );
+    expect(keysOf("platform").sort()).toEqual(
+      ["android", "ios", "unknown", "web"].sort(),
+    );
+    expect(keysOf("tenure").sort()).toEqual(
+      ["1to3m", "3to12m", "gt12m", "lt1m"].sort(),
+    );
+    for (const { dimension, row } of rows) {
+      expect(row.current.total, `${dimension}.${row.key}`).toBeGreaterThan(0);
+    }
+  });
+
+  const scopes: { name: string; query: () => ComQuery }[] = [
+    {
+      name: "Argentina",
+      query: () => ({ country: "AR", quincena: data.cur.start }),
+    },
+    {
+      name: "una sede",
+      query: () => ({ branchId: data.branches.A.id, quincena: data.cur.start }),
+    },
+    {
+      name: "España",
+      query: () => ({ country: "ES", quincena: data.cur.start }),
+    },
+  ];
+  for (const scope of scopes) {
+    it(`cero diferencias en traits y cuts, con marcas y few: ${scope.name}`, async () => {
+      const { res, result } = await compareScope(scope.query());
+
+      expect(result.diffs.map(formatDiff)).toEqual([]);
+      const flat = flattenNumbers(res.body);
+      const covered = [...flat.keys()].filter(
+        (key) => key.startsWith("traits.") || key.startsWith("cuts."),
+      );
+      expect(covered.length, scope.name).toBeGreaterThan(40);
+      // marcas y few se recalcularon con los tamaños de la consulta
+      expect(result.recalculated, scope.name).toBeGreaterThan(0);
+    });
+  }
+
+  it("con una sede elegida la consulta no trae la dimensión de sede, y sin sede sí", async () => {
+    const one = await runSql(
+      renderSql("06_cortes.sql", {
+        start: data.cur.start,
+        branchId: data.branches.A.id,
+        country: "AR",
+      }),
+    );
+    const all = await runSql(
+      renderSql("06_cortes.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    expect([...one.keys()].some((k) => k.includes(".dimensions.branch."))).toBe(
+      false,
+    );
+    expect([...all.keys()].some((k) => k.includes(".dimensions.branch."))).toBe(
+      true,
+    );
+  });
+
+  it("un corte con pocos no trae comparison pero sí los tamaños de las dos quincenas", async () => {
+    const rows = await runSql(
+      renderSql("06_cortes.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    const few = cutRows(argentina).find(({ row }) => row.few);
+    expect(few).toBeDefined();
+    if (few === undefined) return;
+    const base = `cuts.dimensions.${few.dimension}.rows.${few.row.key}`;
+    for (const period of ["current", "previous"]) {
+      expect(rows.has(`${base}.${period}.comparison.difference`)).toBe(false);
+      expect(rows.has(`tam.${base}.${period}.group`)).toBe(true);
+      expect(rows.has(`tam.${base}.${period}.rest`)).toBe(true);
+    }
+    expect(few.row.current.comparison).toBeNull();
+    expect(few.row.previous.comparison).toBeNull();
+  });
+
+  it("un rasgo o un corte cambiado a mano en la respuesta produce una diferencia", async () => {
+    const edited: CommunityNumbers = JSON.parse(JSON.stringify(argentina));
+    edited.traits.rows[0].current.group.numerator += 1;
+    edited.traits.rows[1].mark = { code: "few", label: "Son muy pocos" };
+    const row = edited.cuts.dimensions[0].rows[0];
+    row.current.total += 1;
+    const result = await verifyResponse(edited, runSql);
+    const keys = result.diffs.map((d) => d.key);
+    expect(keys).toContain(
+      `traits.rows.${edited.traits.rows[0].key}.current.group.numerator`,
+    );
+    expect(keys).toContain(`traits.rows.${edited.traits.rows[1].key}.mark`);
+    expect(keys).toContain(
+      `cuts.dimensions.${edited.cuts.dimensions[0].key}.rows.${row.key}.current.total`,
+    );
   });
 });
 
@@ -506,8 +682,13 @@ const PHYSICAL_TABLES = [
   "attendance",
   "branches",
   "community_list_opens",
+  "device_tokens",
   "member_logins",
+  "member_photos",
   "member_profiles",
+  "schedules",
+  "subscription_plans",
+  "subscriptions",
   "users",
 ];
 const FORBIDDEN =
@@ -532,8 +713,15 @@ describe("los archivos SQL de la verificación", () => {
       expect(/^\s*WITH\b/i.test(code), name).toBe(true);
       expect(code, name).not.toMatch(FORBIDDEN);
       expect(code, name).not.toMatch(/convert_tz/i);
-      // la división de enteros da pocos decimales: si hiciera falta, con 1e0. Acá no hay ninguna.
-      expect(code.replace(/'[^']*'/g, "''"), name).not.toContain("/");
+      // la división de enteros da pocos decimales: toda línea con una división pasa antes
+      // por un decimal (1e0) o divide por uno (1e1)
+      for (const line of code.replace(/'[^']*'/g, "''").split("\n")) {
+        if (line.includes("/")) {
+          expect(line, `${name}: división sin 1e0 ni 1e1`).toMatch(
+            /\d+e[01]\b/,
+          );
+        }
+      }
       expect(raw, name).toContain("SOLO LECTURA");
       expect(raw, name).toMatch(/fase 231/i);
     }

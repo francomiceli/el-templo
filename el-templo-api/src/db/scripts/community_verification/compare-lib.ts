@@ -32,26 +32,27 @@ export const VERIFICATION_DIR = __dirname;
 /** Archivo con las CTE comunes que se inserta donde las consultas dicen `{{personas}}`. */
 export const PERSONAS_FILE = "_personas.sql";
 
-/** Las consultas numeradas. El plan 08 les suma las suyas. */
+/** Las diez consultas numeradas: entre todas cubren cada número de la respuesta. */
 export const VERIFICATION_FILES: readonly string[] = [
   "01_grupos.sql",
   "02_movimiento.sql",
   "03_a_un_paso.sql",
   "04_vuelta.sql",
+  "05_rasgos.sql",
+  "06_cortes.sql",
 ];
 
 /**
- * Bloques de la respuesta que todavía no tienen consulta (los cubre el plan 08).
- * Sus números se declaran como pendientes y se listan en el resumen: nunca se
- * pasan por alto en silencio. El plan 08 vacía esta lista.
+ * Bloques de la respuesta que todavía no tienen consulta. Desde el plan 08 está
+ * vacía: un número sin consulta es siempre una diferencia. Si algún día se suma un
+ * bloque a la respuesta, sus números aparecen como `no_query` hasta que tenga su
+ * archivo, no pasan en silencio.
  */
 export const PENDING_BLOCKS: readonly string[] = [
-  "traits",
   "giftFunnel",
   "listFunnel",
   "shareFunnel",
   "encuentros",
-  "cuts",
 ];
 
 /** Puntos de diferencia para "se sostiene" (D-08). Escrito acá a propósito. */
@@ -75,6 +76,18 @@ export interface RenderParams {
   /** Id de sede; 0 es todas las del país. */
   branchId: number;
   country: string;
+  /**
+   * Día de hoy `YYYY-MM-DD`: solo lo usa la consulta de encuentros, para saber si un
+   * aviso tiene más de 90 días. Por omisión, el de Buenos Aires: la verificación se
+   * corre enseguida de descargar el archivo.
+   */
+  today?: string;
+}
+
+function todayText(): string {
+  return new Date().toLocaleDateString("sv-SE", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
 }
 
 function isValidDate(text: string): boolean {
@@ -107,6 +120,12 @@ function validateParams(params: RenderParams): void {
   ) {
     throw new Error(`renderSql: país inválido: ${String(params.country)}`);
   }
+  if (
+    params.today !== undefined &&
+    (typeof params.today !== "string" || !isValidDate(params.today))
+  ) {
+    throw new Error(`renderSql: día de hoy inválido: ${String(params.today)}`);
+  }
 }
 
 function readSqlFile(dir: string, name: string): string {
@@ -123,12 +142,14 @@ function fill(text: string, params: RenderParams): string {
     .split("{{sede}}")
     .join(String(params.branchId))
     .split("{{pais}}")
-    .join(params.country);
+    .join(params.country)
+    .split("{{hoy}}")
+    .join(params.today ?? todayText());
 }
 
 /**
  * Lee `name`, inserta las CTE comunes donde dice `{{personas}}` y reemplaza
- * `{{inicio}}`, `{{sede}}` (0 es todas) y `{{pais}}`. Lanza si un dato no es
+ * `{{inicio}}`, `{{sede}}` (0 es todas), `{{pais}}` y `{{hoy}}`. Lanza si un dato no es
  * válido o si queda algún marcador sin reemplazar.
  */
 export function renderSql(
