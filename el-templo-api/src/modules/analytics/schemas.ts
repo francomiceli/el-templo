@@ -1491,6 +1491,23 @@ const nullableRatioSchema = {
   properties: ratioSchema.properties,
 } as const;
 
+/** `StepValue`: cuántos llegaron a un paso y qué parte es del paso anterior (null en la base). */
+const stepValueProperties = {
+  count: { type: "integer" },
+  ratio: nullableRatioSchema,
+} as const;
+
+const stepValueSchema = {
+  type: "object",
+  properties: stepValueProperties,
+} as const;
+
+/** Un `StepValue` que puede ser null: el paso todavía no se mide. */
+const nullableStepValueSchema = {
+  type: ["object", "null"],
+  properties: stepValueProperties,
+} as const;
+
 /** `Mark`: la calcula la API, la pantalla no decide nada. */
 const markSchema = {
   type: "object",
@@ -1667,6 +1684,62 @@ export const communityNumbersSchema = {
                   current: nullableRatioSchema,
                   previous: nullableRatioSchema,
                   dropped: nullableRatioSchema,
+                },
+              },
+            },
+          },
+        },
+        giftFunnel: {
+          type: "object",
+          properties: {
+            previousGave: ratioSchema,
+            steps: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: [
+                      "attended",
+                      "has_app",
+                      "opened_app",
+                      "gift_sheet",
+                      "gave",
+                    ],
+                  },
+                  label: { type: "string" },
+                  worst: { type: "boolean" },
+                  lost: { type: ["integer", "null"] },
+                  measured: { type: "boolean" },
+                  reason: { type: ["string", "null"] },
+                  since: { type: ["string", "null"] },
+                  all: nullableStepValueSchema,
+                  qr: nullableStepValueSchema,
+                  manual: nullableStepValueSchema,
+                  wellhub: nullableStepValueSchema,
+                },
+              },
+            },
+          },
+        },
+        listFunnel: {
+          type: "object",
+          properties: {
+            steps: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: ["attended", "has_app", "opened_app", "opened_list"],
+                  },
+                  label: { type: "string" },
+                  worst: { type: "boolean" },
+                  lost: { type: ["integer", "null"] },
+                  current: stepValueSchema,
+                  previous: stepValueSchema,
                 },
               },
             },

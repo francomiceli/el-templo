@@ -23,6 +23,7 @@ import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { closedQuincenas, previousQuincena } from "./community-definitions";
 import { buildCuts } from "./community-cuts";
 import { buildComeback } from "./community-comeback";
+import { buildGiftFunnel, buildListFunnel } from "./community-class-funnels";
 import {
   buildGroups,
   buildMovement,
@@ -95,6 +96,8 @@ export class CommunityNumbersService {
       traits: buildTraits(people.current, people.previous),
       near: buildNear(people.current, people.previous),
       comeback: buildComeback(dataset, fichas, header.scope),
+      giftFunnel: buildGiftFunnel(dataset, fichas, header.scope),
+      listFunnel: buildListFunnel(dataset, fichas, header.scope),
       cuts: buildCuts(people.current, people.previous, header.scope),
     };
     this.log.debug(

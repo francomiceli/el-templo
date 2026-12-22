@@ -233,5 +233,7 @@ export interface CommunityNumbers extends CommunityNumbersHeader {
   traits: TraitsBlock;
   near: NearBlock;
   comeback: ComebackBlock;
+  giftFunnel: GiftFunnelBlock;
+  listFunnel: ListFunnelBlock;
   cuts: CutsBlock;
 }
