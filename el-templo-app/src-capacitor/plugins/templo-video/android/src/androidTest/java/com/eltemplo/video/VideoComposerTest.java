@@ -292,7 +292,9 @@ public class VideoComposerTest {
         assertTrue("falta mdat: " + boxes, boxes.contains("mdat"));
         assertFalse("es un MP4 fragmentado: " + boxes, boxes.contains("moof"));
 
-        // el sticker esta pintado: magenta en el centro del rectangulo y no en la esquina de arriba
+        // el sticker esta pintado: magenta en el centro del rectangulo y no arriba al medio.
+        // (El video de muestra son barras de colores y su borde izquierdo ya es magenta: por eso
+        // el punto de control va arriba al medio, donde la muestra es gris.)
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
         try {
             retriever.setDataSource(file.getAbsolutePath());
@@ -300,9 +302,9 @@ public class VideoComposerTest {
             assertNotNull("no se pudo leer un cuadro", frame);
             try {
                 int center = frame.getPixel(frame.getWidth() / 2, frame.getHeight() / 2);
-                int corner = frame.getPixel(frame.getWidth() / 20, frame.getHeight() / 20);
+                int corner = frame.getPixel(frame.getWidth() / 2, frame.getHeight() / 20);
                 assertTrue("el centro no es magenta: #" + Integer.toHexString(center), isMagenta(center));
-                assertFalse("la esquina no tendria que ser magenta: #" + Integer.toHexString(corner), isMagenta(corner));
+                assertFalse("arriba al medio no tendria que ser magenta: #" + Integer.toHexString(corner), isMagenta(corner));
             } finally {
                 frame.recycle();
             }

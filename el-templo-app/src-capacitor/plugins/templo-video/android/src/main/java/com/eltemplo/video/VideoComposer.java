@@ -309,8 +309,12 @@ final class VideoComposer {
         Result result = new Result();
         result.path = s.output.getAbsolutePath();
         result.durationMs = exportResult.approximateDurationMs > 0 ? exportResult.approximateDurationMs : Math.min(s.sourceDurationMs, s.maxDurationMs);
-        result.width = exportResult.width > 0 ? exportResult.width : WIDTHS[attempt];
-        result.height = exportResult.height > 0 ? exportResult.height : HEIGHTS[attempt];
+        // Media3 codifica el video vertical acostado (por ejemplo 1920x1080) y le anota un giro de
+        // 90 grados. La salida siempre es vertical, asi que se informan las medidas como se ven.
+        int encodedWidth = exportResult.width > 0 ? exportResult.width : WIDTHS[attempt];
+        int encodedHeight = exportResult.height > 0 ? exportResult.height : HEIGHTS[attempt];
+        result.width = Math.min(encodedWidth, encodedHeight);
+        result.height = Math.max(encodedWidth, encodedHeight);
         result.sizeBytes = size;
         finishOk(s, result);
     }

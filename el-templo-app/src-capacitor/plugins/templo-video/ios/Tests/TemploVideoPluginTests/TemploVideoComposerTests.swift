@@ -288,19 +288,21 @@ final class TemploVideoComposerTests: XCTestCase {
         XCTAssertTrue(boxes.contains("mdat"), "falta mdat: \(boxes)")
         XCTAssertFalse(boxes.contains("moof"), "es un MP4 fragmentado: \(boxes)")
 
-        // el sticker esta pintado: magenta en el centro del rectangulo y no en la esquina de arriba
+        // el sticker esta pintado: magenta en el centro del rectangulo y no arriba al medio.
+        // (El video de muestra son barras de colores y su borde izquierdo ya es magenta: por eso
+        // el punto de control va arriba al medio, donde la muestra es gris.)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         let frame = try generator.copyCGImage(at: CMTime(seconds: 1.0, preferredTimescale: 600), actualTime: nil)
         guard
             let center = pixel(frame, x: frame.width / 2, y: frame.height / 2),
-            let corner = pixel(frame, x: frame.width / 20, y: frame.height / 20)
+            let corner = pixel(frame, x: frame.width / 2, y: frame.height / 20)
         else {
             XCTFail("no se pudo leer un pixel del cuadro")
             return
         }
         XCTAssertTrue(isMagenta(center), "el centro no es magenta: \(center)")
-        XCTAssertFalse(isMagenta(corner), "la esquina no tendria que ser magenta: \(corner)")
+        XCTAssertFalse(isMagenta(corner), "arriba al medio no tendria que ser magenta: \(corner)")
     }
 
     func testRecortaAlMaximoDeDuracion() throws {
