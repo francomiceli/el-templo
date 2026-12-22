@@ -1,6 +1,6 @@
-<!-- Pestaña Aura (antes "Regalos de Aura") de la página Comunidad (antes página propia, RegalosAuraPage). Fase 215, plan 23, Pantallas 6b y 6c del UI-SPEC, D-11, D-20, D-21).
+<!-- Pestaña Aura (antes "Regalos de Aura") de la página Comunidad (antes página propia, RegalosAuraPage). Fase 215, plan 23, Pantallas 6b y 6c del UI-SPEC, D-11, D-20).
      De arriba hacia abajo: el valor del regalo del profe (dueño y admin lo editan, admin_sede solo
-     lo ve), la medición de las últimas 4 semanas, los filtros y la tabla con "Anular". El filtro de
+     lo ve), los filtros y la tabla con "Anular". El filtro de
      sede lo hace el servidor (admin_sede ve solo las suyas). Fecha y hora de la clase vienen ya en
      hora de la sede: se muestran tal cual, sin convertir de zona. -->
 <template>
@@ -153,39 +153,6 @@
         <div v-else class="text-body2 q-mt-sm" data-test="regalos-warn-readonly">
           {{ warnAfterSummary(savedWarnAfter) }} Lo cambia el dueño.
         </div>
-      </q-card-section>
-    </q-card>
-
-    <!-- Medición (D-21) -->
-    <q-card flat bordered class="q-mb-md" data-test="regalos-usage">
-      <q-card-section>
-        <div class="text-subtitle1">Cómo se está usando</div>
-        <template v-if="loadState === 'loading'">
-          <q-skeleton type="text" class="q-mt-sm" />
-          <q-skeleton type="text" />
-          <q-skeleton type="text" />
-        </template>
-        <q-markup-table v-else flat dense class="q-mt-sm">
-          <thead>
-            <tr>
-              <th class="text-left">Semana</th>
-              <th class="text-right">Regalos de alumnos</th>
-              <th class="text-right">Regalos de profes</th>
-              <th class="text-right">Alumnos que asistieron</th>
-              <th class="text-right">Regalaron</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="week in weeks" :key="week.weekStart">
-              <td class="text-left">{{ weekLabel(week.weekStart) }}</td>
-              <td class="text-right tabular">{{ week.studentGifts }}</td>
-              <td class="text-right tabular">{{ week.coachGifts }}</td>
-              <td class="text-right tabular">{{ week.attendees }}</td>
-              <td class="text-right tabular">{{ Math.round(week.giversPct) }}%</td>
-            </tr>
-          </tbody>
-        </q-markup-table>
-        <div class="text-caption text-grey-8 q-mt-xs">Cuenta solo los regalos vigentes.</div>
       </q-card-section>
     </q-card>
 
@@ -389,7 +356,6 @@ import {
   giftErrorCode,
   useAuraGiftsApi,
   type AdminGiftItem,
-  type GiftWeek,
 } from 'src/composables/useAuraGiftsApi';
 import { useMembersApi } from 'src/composables/useMembersApi';
 import { useAuthStore } from 'src/stores/useAuthStore';
@@ -397,7 +363,7 @@ import type { BranchOption } from 'src/types/member';
 import { isBranchScopedRole } from 'src/utils/branch-scope';
 import { createLogger } from 'src/utils/logger';
 import { warnAfterSummary } from 'src/utils/regalos-por-profe';
-import { pad2, parseYmd, weekLabel } from 'src/utils/ymd';
+import { pad2, parseYmd } from 'src/utils/ymd';
 import RegalosPorProfeCard from 'src/components/comunidad/RegalosPorProfeCard.vue';
 import DarAuraCard from 'src/components/comunidad/DarAuraCard.vue';
 import AuraGrantsHistory from 'src/components/comunidad/AuraGrantsHistory.vue';
@@ -553,12 +519,11 @@ async function saveWarnAfter(): Promise<void> {
   }
 }
 
-// -- Filtros, lista y medición --------------------------------------------------
+// -- Filtros y lista --------------------------------------------------
 
 const loadState = ref<LoadState>('loading');
 const refreshing = ref(false);
 const items = ref<AdminGiftItem[]>([]);
-const weeks = ref<GiftWeek[]>([]);
 const truncated = ref(false);
 const branches = ref<BranchOption[]>([]);
 /** true cuando ya se resolvió la sede por defecto (admin_sede): evita pedir dos veces. */
@@ -633,7 +598,6 @@ async function load(options: { silent?: boolean } = {}): Promise<void> {
     if (seq !== loadSeq) return;
     items.value = response.items;
     truncated.value = response.truncated;
-    weeks.value = response.weeks;
     if (!options.silent) pagination.value = { ...pagination.value, page: 1 };
     loadState.value = 'ready';
   } catch (err: unknown) {
