@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 ## Current Position
 
-**Fase 232 (compartir-una-sola-decision)** en `feat/compartir-una-decision`, sin push: planes 1 y 2 de 5 completos (2026-12-22). El Swift y el test instrumentado del 02 se compilan recién en el workflow. Sigue el 03 (lógica).
+**Fase 232 (compartir-una-sola-decision)** en `feat/compartir-una-decision`, sin push: planes 1 a 3 de 5 completos (2026-12-22). El Swift y el test instrumentado del 02 se compilan recién en el workflow. Sigue el 04 (pantalla).
 
 Phase: 230 (medicion-de-comunidad) — en `feat/comunidad-analiticas`, sin push
 Plan: 4 of 4 completado. Master (fase 229) unido en `55abdd437`.
