@@ -28,6 +28,7 @@ import {
 } from "./community-groups";
 import { resolveList, parseListKey } from "./community-lists";
 import { loadCommunityDataset } from "./community-loader";
+import { buildNear } from "./community-near";
 import {
   buildPeriodPeople,
   inScope,
@@ -77,6 +78,7 @@ export class CommunityNumbersService {
       ...header,
       groups: buildGroups(people),
       movement: buildMovement(people),
+      near: buildNear(people.current, people.previous),
     };
     this.log.debug(
       {

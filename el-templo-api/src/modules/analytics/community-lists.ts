@@ -7,8 +7,7 @@
  * número, así que la cantidad de filas ES el número (L-02, REQ-03). Las claves
  * son una lista cerrada: lo que no se reconoce no se resuelve (T-231-10).
  *
- * Por ahora entienden `group.*` y `move.*`; los planes 04 a 06 suman
- * `near.*` y `cut.*` en `ListKey`, `parseListKey` y `resolveList`.
+ * Entienden `group.*`, `move.*` y `near.*`; la tarea 2 del plan 04 suma `cut.*`.
  */
 
 import { GROUPS, PLAN_ROWS } from "./community-definitions";
@@ -19,12 +18,20 @@ import {
   moveListKey,
   type ScopedPeople,
 } from "./community-groups";
+import {
+  NEAR_ROWS,
+  isNearKey,
+  membersOfNear,
+  nearListKey,
+  type NearKey,
+} from "./community-near";
 import type { PersonInPeriod } from "./community-people";
 import type { GroupKey, PeopleList } from "./community-types";
 
 export type ListKey =
   | { kind: "group"; group: GroupKey }
-  | { kind: "move"; from: GroupKey; to: GroupKey };
+  | { kind: "move"; from: GroupKey; to: GroupKey }
+  | { kind: "near"; row: NearKey };
 
 const GROUP_KEYS: readonly string[] = GROUPS.map((group) => group.key);
 
@@ -34,14 +41,20 @@ function asGroupKey(raw: string): GroupKey | null {
 
 /** La clave tal como viaja en la respuesta (inversa de `parseListKey`). */
 export function formatListKey(key: ListKey): string {
-  return key.kind === "group"
-    ? groupListKey(key.group)
-    : moveListKey(key.from, key.to);
+  switch (key.kind) {
+    case "group":
+      return groupListKey(key.group);
+    case "move":
+      return moveListKey(key.from, key.to);
+    case "near":
+      return nearListKey(key.row);
+  }
 }
 
 /**
- * Entiende `group.<grupo>` y `move.<antes>.<ahora>`. Todo lo demás (clave
- * desconocida, incompleta, con partes de más o con un grupo inventado) es `null`.
+ * Entiende `group.<grupo>`, `move.<antes>.<ahora>` y `near.<fila>`. Todo lo
+ * demás (clave desconocida, incompleta, con partes de más o con un valor
+ * inventado) es `null`.
  */
 export function parseListKey(raw: string): ListKey | null {
   const parts = raw.split(".");
@@ -53,6 +66,9 @@ export function parseListKey(raw: string): ListKey | null {
     const from = asGroupKey(parts[1]);
     const to = asGroupKey(parts[2]);
     return from === null || to === null ? null : { kind: "move", from, to };
+  }
+  if (parts[0] === "near" && parts.length === 2) {
+    return isNearKey(parts[1]) ? { kind: "near", row: parts[1] } : null;
   }
   return null;
 }
@@ -108,6 +124,54 @@ function byAttendancesThenName(a: PersonInPeriod, b: PersonInPeriod): number {
   return byName !== 0 ? byName : a.userId - b.userId;
 }
 
+/** Qué se muestra de una lista antes de ordenar a las personas. */
+interface Selection {
+  title: string;
+  subtitle: string;
+  members: PersonInPeriod[];
+  reason: (person: PersonInPeriod) => string;
+}
+
+function selectionOf(
+  key: ListKey,
+  people: ScopedPeople,
+  where: string,
+): Selection {
+  switch (key.kind) {
+    case "group":
+      return {
+        title: `${groupLabel(key.group)}${where}`,
+        subtitle: `${groupDefinition(key.group)}.`,
+        members: membersOfGroup(people.current, key.group),
+        reason: reasonFor,
+      };
+    case "move":
+      return {
+        title:
+          key.from === key.to
+            ? `${groupLabel(key.from)}: siguen igual${where}`
+            : `De "${groupLabel(key.from)}" a "${groupLabel(key.to)}"${where}`,
+        subtitle: "Vinieron en las dos quincenas.",
+        members: membersOfMove(
+          people.current,
+          people.previousByUser,
+          key.from,
+          key.to,
+        ),
+        reason: reasonFor,
+      };
+    case "near": {
+      const row = NEAR_ROWS.find((candidate) => candidate.key === key.row);
+      return {
+        title: `${row?.label ?? key.row}${where}`,
+        subtitle: row?.definition ?? "",
+        members: membersOfNear(people.current, key.row),
+        reason: reasonFor,
+      };
+    }
+  }
+}
+
 /**
  * Las personas de una lista, con título y subtítulo. `branchName` es la sede
  * elegida (" en <calle>" en el título), `null` si se miran todas.
@@ -118,26 +182,7 @@ export function resolveList(
   branchName: string | null,
 ): PeopleList {
   const where = branchName === null ? "" : ` en ${branchName}`;
-  let title: string;
-  let subtitle: string;
-  let members: PersonInPeriod[];
-  if (key.kind === "group") {
-    title = `${groupLabel(key.group)}${where}`;
-    subtitle = `${groupDefinition(key.group)}.`;
-    members = membersOfGroup(people.current, key.group);
-  } else {
-    title =
-      key.from === key.to
-        ? `${groupLabel(key.from)}: siguen igual${where}`
-        : `De "${groupLabel(key.from)}" a "${groupLabel(key.to)}"${where}`;
-    subtitle = "Vinieron en las dos quincenas.";
-    members = membersOfMove(
-      people.current,
-      people.previousByUser,
-      key.from,
-      key.to,
-    );
-  }
+  const { title, subtitle, members, reason } = selectionOf(key, people, where);
   return {
     listKey: formatListKey(key),
     title,
@@ -148,7 +193,7 @@ export function resolveList(
       name: person.name === "" ? NAMELESS : person.name,
       branchName: person.branchName,
       attendances: person.attendances,
-      reason: reasonFor(person),
+      reason: reason(person),
     })),
   };
 }

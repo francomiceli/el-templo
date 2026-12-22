@@ -1548,6 +1548,29 @@ export const communityNumbersSchema = {
             },
           },
         },
+        near: {
+          type: "object",
+          properties: {
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: ["accepted", "unanswered", "watchers", "declined"],
+                  },
+                  label: { type: "string" },
+                  definition: { type: "string" },
+                  aside: { type: "boolean" },
+                  listKey: { type: "string" },
+                  current: { type: "integer" },
+                  previous: { type: "integer" },
+                },
+              },
+            },
+          },
+        },
       },
     },
     400: errorSchema,
