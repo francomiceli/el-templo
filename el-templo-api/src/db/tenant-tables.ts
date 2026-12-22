@@ -116,6 +116,9 @@ export const GYM_OWNED_TABLES = [
   // Aperturas de la lista de anotados (fase 214, mig 0354): nace con tenant_id y
   // strict, ver TENANT_STRICT_MODULES.scheduling.
   "community_list_opens",
+  // Uso diario de las funciones de comunidad (fase 230, mig 0395): nace con
+  // tenant_id y strict, ver TENANT_STRICT_MODULES["community-usage"].
+  "community_usage_days",
   "completed_sessions",
   // Conquer v2 (fase 201, migs 0290-0291): nacen con tenant_id y strict, ver
   // TENANT_STRICT_MODULES.conquer. Las 4 de catálogo las siembra la 0292.
@@ -811,6 +814,9 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
     "notification_templates",
     "pending_notifications",
   ],
+  // 2026-12-21 (mig 0395, fase 230): uso diario de las funciones de comunidad.
+  // Nace strict, sin deuda previa.
+  "community-usage": ["community_usage_days"],
   // 2026-12-10 (mig 0385, fase 224): invitation_fallbacks e invitation_link_opens
   // nacen strict.
   referrals: [

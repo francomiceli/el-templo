@@ -207,7 +207,8 @@ describe("Migraciones 0192-0195 — tenant_id en las 87 tablas gym-owned", () =>
     // + olimpo_podiums (fase 226, 2026-12-11, mig 0387, nace strict en olimpo) = 149.
     // + absence_followups (ausentes del tab Inactivos, 2026-12-14, mig 0390, nace strict en absence-followups) = 150.
     // + camino_steps y camino_events (Tu camino nuevo, 2026-12-15, fase 228, mig 0392, nacen strict en camino) = 152.
-    expect(report.gymOwnedChecked).toBe(152);
+    // + community_usage_days (medición de comunidad, 2026-12-21, fase 230, mig 0395, nace strict en community-usage) = 153.
+    expect(report.gymOwnedChecked).toBe(153);
   });
 
   // ─── 3. Exclusiones de diseño ───────────────────────────────────────────

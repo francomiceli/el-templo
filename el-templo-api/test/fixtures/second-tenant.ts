@@ -540,6 +540,10 @@ export async function limpiarSegundoGimnasio(
   await app.db.execute(
     sql`DELETE FROM community_list_opens WHERE tenant_id = ${TENANT_DOS}`,
   );
+  // Uso diario de comunidad (0395, fase 230): FK a users, sale antes que users.
+  await app.db.execute(
+    sql`DELETE FROM community_usage_days WHERE tenant_id = ${TENANT_DOS}`,
+  );
   // Histórico de recategorizaciones (0334): FK a users y branches, sale antes
   // que ambos.
   await app.db.execute(
