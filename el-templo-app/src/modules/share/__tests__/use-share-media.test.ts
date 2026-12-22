@@ -56,8 +56,10 @@ const env = {
 }
 
 function make(overrides: Partial<ShareMediaDeps> = {}) {
+  // `fail` ya no es parte del destino: va de más para probar que la galería no le avisa nada al video.
+  const video = { adopt: env.adoptVideo, fail: env.fail }
   return useShareMedia(
-    { photo: { adopt: env.adoptPhoto }, video: { adopt: env.adoptVideo, fail: env.fail } },
+    { photo: { adopt: env.adoptPhoto }, video },
     {
       supported: () => env.native,
       plugin: {
@@ -75,7 +77,6 @@ function make(overrides: Partial<ShareMediaDeps> = {}) {
 function expectNothingTouched(): void {
   expect(env.adoptPhoto).not.toHaveBeenCalled()
   expect(env.adoptVideo).not.toHaveBeenCalled()
-  expect(env.fail).not.toHaveBeenCalled()
 }
 
 beforeEach(() => {
@@ -175,12 +176,13 @@ describe('useShareMedia: pick', () => {
     expect(media.picking.value).toBe(false)
   })
 
-  it('una foto que no se puede leer no toca la que había: solo avisa', async () => {
+  it('una foto que no se puede leer no toca la que había: queda failed', async () => {
     env.readPhoto.mockRejectedValue(new Error('no está'))
     const media = make()
     await expect(media.pick()).resolves.toBe('none')
-    expect(env.adoptPhoto).not.toHaveBeenCalled()
-    expect(env.fail).toHaveBeenCalledExactlyOnceWith('UNREADABLE')
+    expectNothingTouched()
+    expect(env.fail).not.toHaveBeenCalled()
+    expect(media.failed.value).toBe(true)
     expect(media.picking.value).toBe(false)
   })
 
@@ -199,6 +201,8 @@ describe('useShareMedia: pick', () => {
     const media = make()
     await expect(media.pick()).resolves.toBe('none')
     expect(env.fail).not.toHaveBeenCalled()
+    // El aviso propio del video (el de `adopt`) es el único: no se suma el genérico.
+    expect(media.failed.value).toBe(false)
   })
 
   it.each([{ code: 'CANCELED' }, new Error('User cancelled photos app')])(
@@ -208,23 +212,23 @@ describe('useShareMedia: pick', () => {
       const media = make()
       await expect(media.pick()).resolves.toBe('none')
       expectNothingTouched()
+      expect(media.failed.value).toBe(false)
       expect(media.picking.value).toBe(false)
     },
   )
 
-  it.each([
-    ['UNREADABLE', 'UNREADABLE'],
-    ['UNAVAILABLE', 'UNAVAILABLE'],
-    ['BUSY', 'BUSY'],
-    ['CUALQUIERA', 'FAILED'],
-  ])('un rechazo %s avisa una sola vez con %s', async (code, expected) => {
-    env.pickMedia.mockRejectedValue({ code })
-    const media = make()
-    await expect(media.pick()).resolves.toBe('none')
-    expect(env.fail).toHaveBeenCalledExactlyOnceWith(expected)
-    expect(env.adoptPhoto).not.toHaveBeenCalled()
-    expect(env.adoptVideo).not.toHaveBeenCalled()
-  })
+  it.each(['UNREADABLE', 'UNAVAILABLE', 'BUSY', 'PERMISSION', 'CUALQUIERA'])(
+    'un rechazo %s queda en failed, sin avisos de video',
+    async (code) => {
+      env.pickMedia.mockRejectedValue({ code })
+      const media = make()
+      await expect(media.pick()).resolves.toBe('none')
+      expect(media.failed.value).toBe(true)
+      expect(env.fail).not.toHaveBeenCalled()
+      expectNothingTouched()
+      expect(media.picking.value).toBe(false)
+    },
+  )
 
   it.each([
     undefined,
@@ -232,14 +236,45 @@ describe('useShareMedia: pick', () => {
     'file:///cache/foto.jpg',
     { ...PHOTO, photoPath: 'content://media/1' },
     { ...VIDEO, durationMs: 0 },
-  ])('una respuesta con otra forma es UNREADABLE (%o)', async (raw) => {
+  ])('una respuesta con otra forma queda en failed (%o)', async (raw) => {
     env.pickMedia.mockResolvedValue(raw)
     const media = make()
     await expect(media.pick()).resolves.toBe('none')
-    expect(env.fail).toHaveBeenCalledExactlyOnceWith('UNREADABLE')
+    expect(media.failed.value).toBe(true)
+    expect(env.fail).not.toHaveBeenCalled()
     expect(env.readPhoto).not.toHaveBeenCalled()
     expect(env.adoptPhoto).not.toHaveBeenCalled()
     expect(env.adoptVideo).not.toHaveBeenCalled()
+  })
+
+  it('con un video ya puesto, una foto que falla no lo toca ni le avisa', async () => {
+    env.pickMedia.mockResolvedValueOnce(VIDEO).mockResolvedValueOnce(PHOTO)
+    env.readPhoto.mockRejectedValue(new Error('no está'))
+    const media = make()
+    await expect(media.pick()).resolves.toBe('video')
+    await expect(media.pick()).resolves.toBe('none')
+    expect(env.adoptVideo).toHaveBeenCalledExactlyOnceWith(VIDEO)
+    expect(env.adoptPhoto).not.toHaveBeenCalled()
+    expect(env.fail).not.toHaveBeenCalled()
+    expect(media.failed.value).toBe(true)
+  })
+
+  it('volver a elegir apaga failed, también si se cancela', async () => {
+    env.pickMedia.mockRejectedValueOnce({ code: 'FAILED' })
+    const media = make()
+    await media.pick()
+    expect(media.failed.value).toBe(true)
+    env.pickMedia.mockRejectedValueOnce({ code: 'CANCELED' })
+    await media.pick()
+    expect(media.failed.value).toBe(false)
+  })
+
+  it('cleanup apaga failed', async () => {
+    env.pickMedia.mockRejectedValue({ code: 'FAILED' })
+    const media = make()
+    await media.pick()
+    media.cleanup()
+    expect(media.failed.value).toBe(false)
   })
 
   it('dos toques seguidos abren una sola galería', async () => {
@@ -288,6 +323,7 @@ describe('useShareMedia: pick', () => {
     chosen.reject({ code: 'FAILED' })
     await expect(result).resolves.toBe('none')
     expectNothingTouched()
+    expect(media.failed.value).toBe(false)
   })
 
   it('una lectura de foto que termina después de cleanup no la adopta', async () => {

@@ -99,6 +99,7 @@ describe('SHARE_COPY', () => {
       ownPhoto: 'Tu foto',
       ownVideo: 'Tu video',
       mediaLost: 'No pudimos traer lo que elegiste. Elegilo de nuevo.',
+      mediaFailed: 'No pudimos leer lo que elegiste. Probá con otra foto o video.',
       buildingShort: 'Armando…',
       sticker: 'Sticker',
       stickerLabel: 'Guardar el sticker en tus fotos',

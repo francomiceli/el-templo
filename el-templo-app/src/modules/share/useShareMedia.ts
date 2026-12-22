@@ -8,6 +8,9 @@
  * lo sobrescribe y, si falla, lo borra), así que la ruta no se guarda nunca. Una elección cancelada
  * o fallida no toca la foto ni el video que el alumno ya tenía.
  *
+ * Lo que falla en la galería queda en `failed` y no como aviso del video: puede haber sido una foto,
+ * y no hay nada para reintentar. Los avisos propios de `video.adopt` siguen siendo del video.
+ *
  * Sin red (CapacitorHttp rompe los Blob) y sin registrar nada: el sticker no suma Aura.
  */
 import { ref } from 'vue'
@@ -17,7 +20,7 @@ import type { RestoredMedia, RestoredPhoto } from './share-resume'
 import { readPoster, writeStickerForPhotos } from './video-cache'
 import { TemploVideo, videoSupported } from './video-plugin'
 import { isPickedPhoto, isPickedVideo, mediaFeaturesOf, videoErrorCodeOf } from './video-types'
-import type { MediaFeatures, PickedVideo, TemploVideoPlugin, VideoErrorCode } from './video-types'
+import type { MediaFeatures, PickedVideo, TemploVideoPlugin } from './video-types'
 
 const log = createLogger('useShareMedia')
 
@@ -30,7 +33,7 @@ export type StickerResult = 'saved' | 'permission' | 'failed'
 
 export interface ShareMediaTargets {
   photo: { adopt(restored: RestoredPhoto): void }
-  video: { adopt(picked: PickedVideo): Promise<boolean>; fail(code: VideoErrorCode): void }
+  video: { adopt(picked: PickedVideo): Promise<boolean> }
 }
 
 export interface ShareMediaDeps {
@@ -48,6 +51,8 @@ export interface UseShareMedia {
   picking: Ref<boolean>
   saving: Ref<boolean>
   lost: Ref<boolean>
+  /** La galería no devolvió nada que sirva. Se apaga con `pick()` y con `cleanup()`. */
+  failed: Ref<boolean>
   pick(): Promise<PickResult>
   adoptRestored(restored: RestoredMedia): Promise<void>
   saveSticker(blob: Blob): Promise<StickerResult>
@@ -77,6 +82,7 @@ export function useShareMedia(
   const picking = ref(false)
   const saving = ref(false)
   const lost = ref(false)
+  const failed = ref(false)
   // Cada `cleanup()` suma uno: lo que llega de una generación vieja se descarta.
   let generation = 0
   // El guardado en curso: un segundo toque recibe su resultado, sin escribir otra vez.
@@ -106,6 +112,11 @@ export function useShareMedia(
     }
   }
 
+  function markFailed(code: string): void {
+    log.warn('no se pudo usar lo elegido en la galería', { code })
+    failed.value = true
+  }
+
   async function openLibrary(mine: number): Promise<PickResult> {
     await ready
     if (mine !== generation) return 'none'
@@ -116,7 +127,7 @@ export function useShareMedia(
     } catch (err: unknown) {
       const code = videoErrorCodeOf(err)
       // Cancelar la galería no es un error.
-      if (mine === generation && code !== 'CANCELED') targets.video.fail(code)
+      if (mine === generation && code !== 'CANCELED') markFailed(code)
       return 'none'
     }
     if (mine !== generation) return 'none'
@@ -124,7 +135,7 @@ export function useShareMedia(
       const dataUrl = await readPhoto(raw.photoPath)
       if (mine !== generation) return 'none'
       if (dataUrl === null) {
-        targets.video.fail('UNREADABLE')
+        markFailed('UNREADABLE')
         return 'none'
       }
       targets.photo.adopt({ kind: 'photo', dataUrl })
@@ -133,7 +144,7 @@ export function useShareMedia(
     if (isPickedVideo(raw)) {
       return (await targets.video.adopt(raw)) ? 'video' : 'none'
     }
-    targets.video.fail('UNREADABLE')
+    markFailed('UNREADABLE')
     return 'none'
   }
 
@@ -142,6 +153,7 @@ export function useShareMedia(
     const mine = generation
     picking.value = true
     lost.value = false
+    failed.value = false
     try {
       return await openLibrary(mine)
     } finally {
@@ -214,6 +226,7 @@ export function useShareMedia(
     picking.value = false
     saving.value = false
     lost.value = false
+    failed.value = false
   }
 
   return {
@@ -222,6 +235,7 @@ export function useShareMedia(
     picking,
     saving,
     lost,
+    failed,
     pick,
     adoptRestored,
     saveSticker,

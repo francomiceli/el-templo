@@ -123,6 +123,7 @@ export const SHARE_COPY = {
   ownVideo: 'Tu video',
   // El teléfono cerró la app con la galería única abierta y no devolvió lo elegido.
   mediaLost: 'No pudimos traer lo que elegiste. Elegilo de nuevo.',
+  mediaFailed: 'No pudimos leer lo que elegiste. Probá con otra foto o video.',
   buildingShort: 'Armando…',
   sticker: 'Sticker',
   stickerLabel: 'Guardar el sticker en tus fotos',
