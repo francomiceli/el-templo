@@ -20,12 +20,15 @@
 // (el Wi-Fi de la sede es compartido). Frenan el vaivén de Aura "Asisto" y baja.
 
 import type { FastifyPluginAsync } from "fastify";
+import { COMMUNITY_USE } from "../community-usage/events";
+import { recordCommunityUse } from "../community-usage/record-use";
 import { attachCountryScope } from "../shared/country-scope";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
 import { listPastEncuentros } from "./agora-past";
 import { markAgoraSeen, unseenEncuentroIds } from "./agora-seen";
+import { recordEncuentroOpen } from "./encuentro-open";
 import { sendEncuentroError } from "./errors";
 import { EncuentrosMemberReadService } from "./member-read-service";
 import { loadMemberViewer } from "./queries";
@@ -143,7 +146,16 @@ export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const ctx = assertTenant(request.scope, "encuentros.member.upcoming");
-        return await reader.listUpcoming(ctx, request.user.userId);
+        const upcoming = await reader.listUpcoming(ctx, request.user.userId);
+        // Solo tras responder bien: entrar a Ágora (fase 230). No lanza.
+        await recordCommunityUse(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          { event: COMMUNITY_USE.agoraOpen },
+        );
+        return upcoming;
       } catch (err: unknown) {
         sendEncuentroError(
           err,
@@ -179,11 +191,20 @@ export const encuentrosMemberRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const ctx = assertTenant(request.scope, "encuentros.member.detail");
-        return await reader.getDetail(
+        const detail = await reader.getDetail(
           ctx,
           request.user.userId,
           request.params.id,
         );
+        // Solo tras responder bien: abrir el encuentro (fase 230). No lanza.
+        await recordEncuentroOpen(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          request.params.id,
+        );
+        return detail;
       } catch (err: unknown) {
         sendEncuentroError(err, reply, request.log, "encuentros.member.detail");
       }
