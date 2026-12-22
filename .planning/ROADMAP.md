@@ -2016,4 +2016,10 @@ Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas 
 5. «Mi 2026» solo cambia el color de la cinta de etiquetar
 6. Si el teléfono reinicia la app mientras se elige la foto o el video, el alumno vuelve a su pieza con lo que eligió
 
-**Plans:** sin planificar
+**Plans:** 5 planes, en cadena (uno por ola)
+
+- [ ] 232-01-PLAN.md — diseño de la pieza: placa, degradé, hazañas con foto y PNG del sticker
+- [ ] 232-02-PLAN.md — nativo Android y iPhone: galería única y guardar en las fotos
+- [ ] 232-03-PLAN.md — lógica de la app: elegir, guardar, piezas para deslizar y vuelta tras el reinicio
+- [ ] 232-04-PLAN.md — pantalla de Compartir y cinta crema
+- [ ] 232-05-PLAN.md — capturas, verificación y pruebas en teléfono
