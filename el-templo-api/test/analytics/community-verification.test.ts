@@ -10,13 +10,40 @@
  * datos vacíos no prueba nada. Después se compara.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { RowDataPacket } from "mysql2";
+import { and, eq } from "drizzle-orm";
+import * as schema from "../../src/db/schema";
+import { tenantValues, tenantWhere } from "../../src/modules/shared/tenant";
 import { cleanAllTestData, createTestApp } from "../helpers";
 import { ownerToken } from "../encuentros/_fixtures";
 import { limpiarSegundoGimnasio } from "../fixtures/second-tenant";
 import type { CommunityNumbers } from "../../src/modules/analytics/community-types";
-import { cleanupCommunity, getNumbers } from "./_community-fixtures";
+import {
+  COM_CTX,
+  cleanupCommunity,
+  getNumbers,
+  type ComQuery,
+} from "./_community-fixtures";
+import {
+  PENDING_BLOCKS,
+  PERSONAS_FILE,
+  VERIFICATION_DIR,
+  VERIFICATION_FILES,
+  compareNumbers,
+  flattenNumbers,
+  formatDiff,
+  renderPersonas,
+  renderSql,
+  rowsToMap,
+  type NumberMap,
+} from "../../src/db/scripts/community_verification/compare-lib";
+import {
+  paramsFromResponse,
+  verifyResponse,
+} from "../../src/db/scripts/community_verification/compare";
 import {
   VERIFICATION_SEED,
   planCounts,
@@ -133,5 +160,440 @@ describe("datos de prueba de la verificación (plan 07, tarea 2)", () => {
     expect(empty.status).toBe(200);
     expect(empty.body.groups.attended.current).toBe(0);
     expect(data.gaps.length).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tarea 3: las cuatro consultas contra el servicio
+// ---------------------------------------------------------------------------
+
+/** Corre una consulta armada contra la base de tests y la pasa a `clave -> número`. */
+async function runSql(sql: string): Promise<NumberMap> {
+  const [rows] = await app.dbPool.query<RowDataPacket[]>(sql);
+  return rowsToMap(rows as { clave: unknown; valor: unknown }[]);
+}
+
+/** Bloques (primer tramo de la ruta) de un conjunto de claves. */
+function blocksOf(keys: Iterable<string>): string[] {
+  return [...new Set([...keys].map((key) => key.split(".")[0]))].sort();
+}
+
+/** Pide la respuesta, corre los archivos del repo y devuelve lo comparado. */
+async function compareScope(query: ComQuery) {
+  const res = await getNumbers(app, token, query);
+  expect(res.status).toBe(200);
+  const result = await verifyResponse(res.body, runSql);
+  return { res, result };
+}
+
+describe("cero diferencias entre el servicio y las consultas (plan 07, tarea 3)", () => {
+  it("Argentina completa", async () => {
+    const { res, result } = await compareScope({
+      country: "AR",
+      quincena: data.cur.start,
+    });
+
+    expect(result.diffs.map(formatDiff)).toEqual([]);
+    expect(result.compared).toBeGreaterThanOrEqual(70);
+    expect(result.controls).toBeGreaterThan(0);
+    // Todo bloque con números está comparado o declarado pendiente, no callado.
+    const flat = flattenNumbers(res.body);
+    const pendingBlocks = new Set(
+      result.pending.map((key) => key.split(".")[0]),
+    );
+    expect(
+      [...pendingBlocks].every((block) => PENDING_BLOCKS.includes(block)),
+    ).toBe(true);
+    expect(blocksOf(flat.keys()).filter((b) => !pendingBlocks.has(b))).toEqual([
+      "comeback",
+      "groups",
+      "movement",
+      "near",
+    ]);
+    expect(result.pending.length).toBeGreaterThan(0);
+  });
+
+  it("una sede de Argentina", async () => {
+    const { result } = await compareScope({
+      branchId: data.branches.A.id,
+      quincena: data.cur.start,
+    });
+
+    expect(result.diffs.map(formatDiff)).toEqual([]);
+    expect(result.compared).toBeGreaterThan(50);
+  });
+
+  it("España", async () => {
+    const { res, result } = await compareScope({
+      country: "ES",
+      quincena: data.cur.start,
+    });
+
+    expect(res.body.groups.attended.current).toBeGreaterThan(0);
+    expect(result.diffs.map(formatDiff)).toEqual([]);
+    expect(result.compared).toBeGreaterThan(50);
+  });
+
+  it("una sede sin nadie: todo en cero y sin diferencias", async () => {
+    const { res, result } = await compareScope({
+      branchId: data.branches.V.id,
+      quincena: data.cur.start,
+    });
+
+    expect(res.body.groups.attended.current).toBe(0);
+    expect(result.diffs.map(formatDiff)).toEqual([]);
+    expect(result.compared).toBeGreaterThan(30);
+  });
+
+  it("la quincena anterior como elegida, cuando está entre las opciones", async (ctx) => {
+    const older = argentina.options[1];
+    if (older === undefined) {
+      ctx.skip();
+      return;
+    }
+    const { res, result } = await compareScope({
+      country: "AR",
+      quincena: older.start,
+    });
+
+    expect(res.body.quincena.start).toBe(older.start);
+    expect(result.diffs.map(formatDiff)).toEqual([]);
+    expect(result.compared).toBeGreaterThan(100);
+  });
+
+  it("mutación: mover un solo regalo de fecha entre la respuesta y la consulta produce una diferencia", async () => {
+    const res = await getNumbers(app, token, {
+      country: "AR",
+      quincena: data.cur.start,
+    });
+    const from = data.cur.start;
+    const to = data.cur.end;
+    const [found] = await app.dbPool.query<RowDataPacket[]>(
+      `SELECT g.id FROM aura_gifts g
+       WHERE g.tenant_id = 1 AND g.giver_kind = 'alumno' AND g.aura_gift_status = 'vigente'
+         AND g.session_date BETWEEN ? AND ?
+         AND g.giver_user_id IN (
+           SELECT x.giver_user_id FROM aura_gifts x
+           WHERE x.tenant_id = 1 AND x.giver_kind = 'alumno' AND x.aura_gift_status = 'vigente'
+             AND x.session_date BETWEEN ? AND ?
+           GROUP BY x.giver_user_id HAVING COUNT(*) = 1)
+       LIMIT 1`,
+      [from, to, from, to],
+    );
+    expect(found).toHaveLength(1);
+    const giftId = Number(found[0].id);
+
+    await app.dbPool.query(
+      "UPDATE aura_gifts SET session_date = DATE_ADD(session_date, INTERVAL 30 DAY) WHERE tenant_id = 1 AND id = ?",
+      [giftId],
+    );
+    try {
+      const result = await verifyResponse(res.body, runSql);
+      expect(result.diffs.length).toBeGreaterThan(0);
+      expect(result.diffs.map((d) => d.key)).toContain(
+        "groups.items.gives.current.numerator",
+      );
+    } finally {
+      await app.dbPool.query(
+        "UPDATE aura_gifts SET session_date = DATE_SUB(session_date, INTERVAL 30 DAY) WHERE tenant_id = 1 AND id = ?",
+        [giftId],
+      );
+    }
+    const again = await verifyResponse(res.body, runSql);
+    expect(again.diffs.map(formatDiff)).toEqual([]);
+  });
+
+  it("paramsFromResponse toma quincena, sede y país del JSON", async () => {
+    const res = await getNumbers(app, token, {
+      branchId: data.branches.A.id,
+      quincena: data.cur.start,
+    });
+    expect(paramsFromResponse(res.body)).toMatchObject({
+      start: data.cur.start,
+      branchId: data.branches.A.id,
+    });
+    const all = paramsFromResponse(argentina);
+    expect(all).toEqual({ start: data.cur.start, branchId: 0, country: "AR" });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// La tabla de zonas
+// ---------------------------------------------------------------------------
+
+/** Corrimiento en horas de `tz` en el instante UTC `iso` ("YYYY-MM-DD HH:MM:SS"), según el motor de zonas de JavaScript. */
+function jsOffsetHours(tz: string, iso: string): number {
+  const at = new Date(`${iso.replace(" ", "T")}Z`);
+  const wall = at.toLocaleString("sv-SE", { timeZone: tz, hourCycle: "h23" });
+  const asUtc = new Date(`${wall.replace(" ", "T")}Z`);
+  return (asUtc.getTime() - at.getTime()) / 3_600_000;
+}
+
+function shiftSeconds(iso: string, seconds: number): string {
+  const moved = new Date(
+    new Date(`${iso.replace(" ", "T")}Z`).getTime() + seconds * 1000,
+  );
+  return moved.toISOString().slice(0, 19).replace("T", " ");
+}
+
+describe("tabla de zonas de las consultas (D-20)", () => {
+  interface Tramo {
+    nombre: string;
+    desde: string;
+    hasta: string;
+    horas: number;
+  }
+  let tramos: Tramo[];
+
+  async function tablaDeZonas(): Promise<Tramo[]> {
+    const personas = renderPersonas({
+      start: data.cur.start,
+      branchId: 0,
+      country: "AR",
+    });
+    const [rows] = await app.dbPool.query<RowDataPacket[]>(
+      `WITH ${personas}
+       SELECT z.nombre, DATE_FORMAT(z.desde_utc, '%Y-%m-%d %H:%i:%s') AS desde,
+              DATE_FORMAT(z.hasta_utc, '%Y-%m-%d %H:%i:%s') AS hasta, z.horas
+       FROM zonas z ORDER BY z.nombre, z.desde_utc`,
+    );
+    return rows.map((row) => ({
+      nombre: String(row.nombre),
+      desde: String(row.desde),
+      hasta: String(row.hasta),
+      horas: Number(row.horas),
+    }));
+  }
+
+  beforeAll(async () => {
+    tramos = await tablaDeZonas();
+  });
+
+  it("cada tramo tiene el corrimiento que da toLocaleString, justo antes y justo después de cada cambio", () => {
+    expect(tramos.length).toBeGreaterThan(5);
+    for (const tramo of tramos) {
+      for (const instante of [
+        tramo.desde,
+        shiftSeconds(tramo.desde, 1),
+        shiftSeconds(tramo.hasta, -1),
+      ]) {
+        expect(
+          jsOffsetHours(tramo.nombre, instante),
+          `${tramo.nombre} ${instante}`,
+        ).toBe(tramo.horas);
+      }
+    }
+    const madrid = tramos.filter((t) => t.nombre === "Europe/Madrid");
+    expect(madrid.length).toBeGreaterThanOrEqual(8);
+    madrid.slice(0, -1).forEach((tramo, i) => {
+      const next = madrid[i + 1];
+      // sin huecos ni solapes, y el cambio de corrimiento ocurre exactamente en el borde
+      expect(tramo.hasta).toBe(next.desde);
+      expect(
+        jsOffsetHours("Europe/Madrid", shiftSeconds(tramo.hasta, -1)),
+      ).toBe(tramo.horas);
+      expect(jsOffsetHours("Europe/Madrid", tramo.hasta)).toBe(next.horas);
+      expect(next.horas).not.toBe(tramo.horas);
+    });
+  });
+
+  it("llega hasta octubre de 2028 y cada instante tiene un solo tramo en la consulta", async () => {
+    for (const nombre of ["Europe/Madrid", "America/Argentina/Buenos_Aires"]) {
+      const own = tramos.filter((t) => t.nombre === nombre);
+      expect(own[own.length - 1].hasta >= "2028-10-01").toBe(true);
+    }
+    const personas = renderPersonas({
+      start: data.cur.start,
+      branchId: 0,
+      country: "AR",
+    });
+    for (const tramo of tramos.filter((t) => t.nombre === "Europe/Madrid")) {
+      const last =
+        tramo === tramos.filter((t) => t.nombre === "Europe/Madrid").at(-1);
+      for (const instante of last
+        ? [shiftSeconds(tramo.hasta, -1)]
+        : [shiftSeconds(tramo.hasta, -1), tramo.hasta]) {
+        const [rows] = await app.dbPool.query<RowDataPacket[]>(
+          `WITH ${personas}
+           SELECT z.horas FROM zonas z
+           WHERE z.nombre = 'Europe/Madrid'
+             AND TIMESTAMP(?) >= z.desde_utc AND TIMESTAMP(?) < z.hasta_utc`,
+          [instante, instante],
+        );
+        expect(rows, `Madrid ${instante}`).toHaveLength(1);
+        expect(Number(rows[0].horas)).toBe(
+          jsOffsetHours("Europe/Madrid", instante),
+        );
+      }
+    }
+  });
+
+  it("una sede con una zona que la tabla no conoce da control.sedes_sin_zona mayor que 0 y el comparador falla", async () => {
+    const [row] = await app.db
+      .insert(schema.branches)
+      .values(
+        tenantValues(COM_CTX, {
+          name: `Zona rara ${Date.now().toString(36)}`,
+          code: `Z${Date.now().toString(36)}`.slice(0, 20),
+          country: "AR",
+          timezone: "Asia/Tokyo",
+          isVirtual: false,
+        }),
+      )
+      .$returningId();
+    try {
+      const rows = await runSql(
+        renderSql("01_grupos.sql", {
+          start: data.cur.start,
+          branchId: 0,
+          country: "AR",
+        }),
+      );
+      expect(rows.get("control.sedes_sin_zona")).toBeGreaterThan(0);
+      const flat = flattenNumbers(argentina);
+      const result = compareNumbers(flat, rows, { pending: PENDING_BLOCKS });
+      expect(result.diffs.map((d) => d.kind)).toContain("control");
+      // el servicio no se entera: el resto coincide, la diferencia es solo el control
+      expect(
+        result.diffs.filter((d) => d.kind === "control").map((d) => d.key),
+      ).toEqual(["control.sedes_sin_zona"]);
+    } finally {
+      await app.db
+        .delete(schema.branches)
+        .where(
+          and(
+            tenantWhere(schema.branches, COM_CTX),
+            eq(schema.branches.id, row.id),
+          ),
+        );
+    }
+    const clean = await runSql(
+      renderSql("01_grupos.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    expect(clean.get("control.sedes_sin_zona")).toBe(0);
+    expect(clean.get("control.zonas_vencidas")).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Los archivos SQL
+// ---------------------------------------------------------------------------
+
+/** Código de un archivo, sin los comentarios `--`. */
+function codeOf(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      const at = line.indexOf("--");
+      return at === -1 ? line : line.slice(0, at);
+    })
+    .join("\n");
+}
+
+function commentsOf(text: string): string[] {
+  return text
+    .split("\n")
+    .filter((line) => line.includes("--"))
+    .map((line) => line.slice(line.indexOf("--")));
+}
+
+const PHYSICAL_TABLES = [
+  "aura_gifts",
+  "attendance",
+  "branches",
+  "community_list_opens",
+  "member_logins",
+  "member_profiles",
+  "users",
+];
+const FORBIDDEN =
+  /\b(insert|update|delete|replace|alter|drop|create|truncate|grant|revoke|call|set|into|load|outfile|lock|rename)\b/i;
+
+describe("los archivos SQL de la verificación", () => {
+  const params = { start: "2026-12-07", branchId: 0, country: "AR" };
+  const read = (name: string): string =>
+    readFileSync(path.join(VERIFICATION_DIR, name), "utf8");
+
+  it("cada consulta es un único SELECT de solo lectura, sin punto y coma en comentarios", () => {
+    for (const name of VERIFICATION_FILES) {
+      const raw = read(name);
+      const code = codeOf(renderSql(name, params));
+      expect(raw, name).not.toContain("/*");
+      expect(
+        commentsOf(renderSql(name, params)).filter((c) => c.includes(";")),
+        name,
+      ).toEqual([]);
+      expect(code.match(/;/g), name).toHaveLength(1);
+      expect(code.trim().endsWith(";"), name).toBe(true);
+      expect(/^\s*WITH\b/i.test(code), name).toBe(true);
+      expect(code, name).not.toMatch(FORBIDDEN);
+      expect(code, name).not.toMatch(/convert_tz/i);
+      // la división de enteros da pocos decimales: si hiciera falta, con 1e0. Acá no hay ninguna.
+      expect(code.replace(/'[^']*'/g, "''"), name).not.toContain("/");
+      expect(raw, name).toContain("SOLO LECTURA");
+      expect(raw, name).toMatch(/fase 231/i);
+    }
+    const base = read(PERSONAS_FILE);
+    expect(base).not.toContain("/*");
+    expect(codeOf(base)).not.toContain(";");
+    expect(commentsOf(base).filter((c) => c.includes(";"))).toEqual([]);
+    expect(codeOf(base)).not.toMatch(FORBIDDEN);
+    expect(codeOf(base)).not.toMatch(/convert_tz/i);
+  });
+
+  it("toda tabla de la base lleva tenant_id = 1 literal con su alias", () => {
+    for (const name of VERIFICATION_FILES) {
+      const code = codeOf(renderSql(name, params));
+      const ctes = new Set(
+        [
+          ...code.matchAll(/(?:^|,|\bWITH)\s*([a-z_][a-z0-9_]*)\s+AS\s*\(/gi),
+        ].map((m) => m[1].toLowerCase()),
+      );
+      const refs = [
+        ...code.matchAll(
+          /\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)(?:\s+(?:AS\s+)?([a-z_][a-z0-9_]*))?/gi,
+        ),
+      ]
+        .map((m) => ({ table: m[1].toLowerCase(), alias: m[2] }))
+        .filter((ref) => !ctes.has(ref.table));
+      expect(refs.length, name).toBeGreaterThan(5);
+      const seen = new Set<string>();
+      for (const ref of refs) {
+        expect(PHYSICAL_TABLES, `${name}: ${ref.table}`).toContain(ref.table);
+        expect(ref.alias, `${name}: ${ref.table} sin alias`).toBeTruthy();
+        seen.add(ref.table);
+      }
+      for (const alias of new Set(refs.map((r) => r.alias))) {
+        const wanted = refs.filter((r) => r.alias === alias).length;
+        const found =
+          code.match(new RegExp(`\\b${alias}\\.tenant_id = 1\\b`, "g")) ?? [];
+        expect(
+          found.length,
+          `${name}: ${alias}.tenant_id = 1`,
+        ).toBeGreaterThanOrEqual(wanted);
+      }
+      expect(seen.has("attendance"), name).toBe(true);
+    }
+  });
+
+  it("los .sql del repo corren completos: dos columnas y ninguna clave repetida", async () => {
+    for (const name of VERIFICATION_FILES) {
+      const [rows, fields] = await app.dbPool.query<RowDataPacket[]>(
+        renderSql(name, { start: data.cur.start, branchId: 0, country: "AR" }),
+      );
+      expect(
+        fields.map((f) => f.name),
+        name,
+      ).toEqual(["clave", "valor"]);
+      expect(rows.length, name).toBeGreaterThan(5);
+      expect(
+        () => rowsToMap(rows as { clave: unknown; valor: unknown }[]),
+        name,
+      ).not.toThrow();
+    }
   });
 });

@@ -70,8 +70,14 @@ export async function verifyResponse(
   for (const file of VERIFICATION_FILES) {
     const rows = await runSql(renderSql(file, params), file);
     for (const [key, value] of rows) {
-      if (query.has(key)) {
-        throw new Error(`la clave ${key} la traen dos consultas`);
+      const before = query.get(key);
+      if (before !== undefined) {
+        // Los chequeos control.* se repiten en cada archivo: vale el peor valor.
+        if (!key.startsWith("control.")) {
+          throw new Error(`la clave ${key} la traen dos consultas`);
+        }
+        query.set(key, Math.max(before, value));
+        continue;
       }
       query.set(key, value);
     }

@@ -444,6 +444,49 @@ describe("marcas, few y worst", () => {
   });
 });
 
+describe("bloques pendientes y recalculo", () => {
+  it("las marcas, few y worst de un bloque pendiente sin consulta se declaran, no son diferencias", () => {
+    const json = {
+      groups: { a: 1 },
+      traits: { rows: [{ key: "x", mark: { code: "few" } }] },
+      cuts: { dimensions: [{ key: "plan", rows: [{ key: "t", few: true }] }] },
+      giftFunnel: { steps: [{ key: "s", worst: true, lost: 4 }] },
+    };
+    const result = compareNumbers(
+      flattenNumbers(json),
+      map({ "groups.a": 1 }),
+      { marks: flattenMarks(json) },
+    );
+
+    expect(result.diffs).toEqual([]);
+    expect(result.pending.sort()).toEqual(
+      [
+        "cuts.dimensions.plan.rows.t.few",
+        "giftFunnel.steps.s.lost",
+        "giftFunnel.steps.s.worst",
+        "traits.rows.x.mark",
+      ].sort(),
+    );
+  });
+
+  it("apenas la consulta cubre el bloque, las marcas y los worst se recalculan", () => {
+    const json = {
+      giftFunnel: {
+        steps: [
+          { key: "a", worst: true, lost: 4 },
+          { key: "b", worst: false, lost: 9 },
+        ],
+      },
+    };
+    const query = map({
+      "giftFunnel.steps.a.lost": 4,
+      "giftFunnel.steps.b.lost": 9,
+    });
+    const result = compareNumbers(flattenNumbers(json), query);
+    expect(result.diffs.map((d) => d.kind)).toEqual(["worst", "worst"]);
+  });
+});
+
 describe("parseTsv y rowsToMap", () => {
   it("lee la salida de mysql --batch, con o sin cabecera", () => {
     const withHeader = "clave\tvalor\na.b\t3\nc.d\t4.5\n";

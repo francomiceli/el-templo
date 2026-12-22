@@ -623,10 +623,15 @@ export function planDataset(seed: number = VERIFICATION_SEED): DatasetPlan {
 
   // --- el segundo gimnasio: filas propias y filas que nombran a alumnos de El Templo --
   plan.foreignPeople = 6;
+  // Una asistencia ajena a una persona que en El Templo no asistió en la quincena
+  // la sumaría a la pantalla si la consulta no filtrara por gimnasio. Los demás
+  // pasos ajenos caen sobre quienes asisten y no abrieron la app.
+  const absent = students.filter(
+    ({ person: p }) => p.plannedCur === null && p.label.startsWith("azar"),
+  );
+  const noApp = students.filter(({ person: p }) => p.plannedCur === "no_app");
   for (const kind of ["attendance", "gift", "login", "list"] as const) {
-    for (const person of students
-      .filter(({ person: p }) => p.plannedCur === "no_app")
-      .slice(0, 3)) {
+    for (const person of (kind === "attendance" ? absent : noApp).slice(0, 3)) {
       plan.foreign.push({ kind, person: person.index, day: 2 });
     }
     plan.foreign.push({ kind, person: null, day: 3 });

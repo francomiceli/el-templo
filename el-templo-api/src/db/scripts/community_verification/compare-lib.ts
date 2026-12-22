@@ -343,6 +343,15 @@ function blockOf(key: string): string {
   return cut === -1 ? key : key.slice(0, cut);
 }
 
+/** Hay alguna fila de la consulta en ese bloque (sin contar los chequeos y los tamaños). */
+function queryCoversBlock(query: NumberMap, block: string): boolean {
+  for (const key of query.keys()) {
+    if (isAuxiliary(key)) continue;
+    if (blockOf(key) === block) return true;
+  }
+  return false;
+}
+
 function isAuxiliary(key: string): boolean {
   return key.startsWith("tam.") || key.startsWith("control.");
 }
@@ -444,9 +453,11 @@ export function compareNumbers(
     if (derivedPct.has(key)) continue;
     const expected = query.get(key);
     if (expected === undefined) {
+      // `worst` y `few` no los trae la consulta: se recalculan más abajo.
+      if (key.endsWith(".worst") || key.endsWith(".few")) continue;
       if (pendingBlocks.includes(blockOf(key))) {
         pending.push(key);
-      } else if (!key.endsWith(".worst") && !key.endsWith(".few")) {
+      } else {
         diffs.push({
           kind: "no_query",
           key,
@@ -497,7 +508,17 @@ export function compareNumbers(
 
   // few y mark.code: se recalculan con los tamaños y las diferencias de la consulta.
   const marks = options.marks ?? new Map<string, string>();
+  // Un bloque pendiente que todavía no tiene consulta no se recalcula: se declara.
+  const skipped = (key: string): boolean => {
+    const block = blockOf(key);
+    if (!pendingBlocks.includes(block) || queryCoversBlock(query, block)) {
+      return false;
+    }
+    pending.push(key);
+    return true;
+  };
   for (const [markKey, actualCode] of marks) {
+    if (skipped(markKey)) continue;
     const row = parentOf(markKey);
     const expected = expectedMarkCode(row, query);
     recalculated += 1;
@@ -521,6 +542,7 @@ export function compareNumbers(
   }
   for (const [key, actual] of response) {
     if (!key.endsWith(".few")) continue;
+    if (skipped(key)) continue;
     const row = parentOf(key);
     const expected = expectedMarkCode(row, query);
     recalculated += 1;
@@ -547,6 +569,7 @@ export function compareNumbers(
   const worstByList = new Map<string, string[]>();
   for (const key of response.keys()) {
     if (!key.endsWith(".worst")) continue;
+    if (skipped(key)) continue;
     const step = parentOf(key);
     const list = parentOf(step);
     worstByList.set(list, [...(worstByList.get(list) ?? []), step]);
