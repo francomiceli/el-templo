@@ -113,6 +113,15 @@ export const auraGiftMemberRoutes: FastifyPluginAsync = async (fastify) => {
           request.user.userId,
           request.body,
         );
+        // Solo tras responder bien: regaló quien pide, no quien recibe (fase
+        // 230). No lanza.
+        await recordCommunityUse(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          { event: COMMUNITY_USE.giftGiven },
+        );
         return reply.code(201).send({
           receiverFirstName: result.receiverFirstName,
           reason: result.reason,
