@@ -1,3 +1,4 @@
+// deploy: el push de la fase 229 (a297cb4d5) murió en CI por dos tests de la API, este fuerza el build de la app (2026-12-21)
 import { api } from 'src/boot/axios'
 import type { PieceKey, ShareContext } from './types'
 

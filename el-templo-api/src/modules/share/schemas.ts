@@ -1,3 +1,4 @@
+// deploy: el push de la fase 229 (a297cb4d5) murió en CI por dos tests unitarios, este fuerza el build de la API (2026-12-21)
 /**
  * La función de compartir (fase 223, plan 06): schemas JSON de las rutas del alumno.
  *

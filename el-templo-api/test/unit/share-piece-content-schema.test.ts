@@ -11,6 +11,7 @@ import { describe, it, expect, vi } from "vitest";
 // Acá solo interesa la forma de los esquemas.
 vi.mock("../../src/modules/share/service", () => ({
   SHARE_EVENTS: ["opened", "shared", "dismissed"],
+  SHARE_MEDIA: ["none", "photo", "video"],
 }));
 
 import { EXERCISE_LINE_SCHEMA } from "../../src/modules/share/year-exercise-lines";

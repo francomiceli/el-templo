@@ -21,6 +21,7 @@ import type { DbInstance } from "../../src/modules/share/year-db";
 // `share/schemas.ts` importa `./service`, que arrastra la base y el resto del módulo.
 vi.mock("../../src/modules/share/service", () => ({
   SHARE_EVENTS: ["opened", "shared", "dismissed"],
+  SHARE_MEDIA: ["none", "photo", "video"],
 }));
 vi.mock("../../src/modules/share/period-summary", () => ({
   loadOfferedPeriod: vi.fn(),
