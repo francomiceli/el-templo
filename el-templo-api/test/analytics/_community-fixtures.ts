@@ -35,6 +35,8 @@
  *   seedInGroup(app, { userId, quincena, group, branchId, scheduleId, attendances?, receiverUserId?, count?, tz?, ctx? }): Promise<void>
  *   seedPhoto(app, { userId, status, ctx? }) / seedToken(app, { userId, platform, ctx? }) / seedConsent(app, { userId, value, ctx? }): Promise<void>
  *   seedSharePiece(app, { userId, kind, presentedAt?, openedAt?, sharedAt?, ref?, ctx? }): Promise<void>   // plan 06
+ *   seedEncuentroOf(app, { dates, title?, country?, status?, publishQueuedAt?, groupCreatedAt?, groupId?, encuentroId?, ctx? }): Promise<{ groupId, encuentroIds }>   // plan 06
+ *   seedNotice(app, { userId, kind, refId, readAt?, title?, ctx? }) / seedSignup(app, { encuentroId, userId, status, ctx? }): Promise<void>   // plan 06
  *
  * Por HTTP (plan 03, los usan también los planes 04 a 06):
  *   getNumbers(app, token, query?) / getPeople(app, token, query)   // { status, body, raw }
@@ -659,6 +661,116 @@ export async function seedSharePiece(
       firstPresentedAt: opts.presentedAt ?? null,
       firstOpenedAt: opts.openedAt ?? null,
       firstSharedAt: opts.sharedAt ?? null,
+    }),
+  );
+}
+
+/**
+ * Un grupo de encuentros con una fecha por cada día de `dates`, de un gimnasio
+ * cualquiera (los fixtures de `test/encuentros` solo siembran El Templo). Los
+ * títulos son irrepetibles. `groupId` y `encuentroId` fijan los ids a mano: sirven
+ * para probar que el id de un grupo y el de un encuentro no se confunden.
+ */
+export async function seedEncuentroOf(
+  app: FastifyInstance,
+  opts: {
+    dates: string[];
+    title?: string;
+    country?: "AR" | "ES";
+    status?: "activo" | "cancelado";
+    /** Cuándo se encoló el aviso de publicación; null: sin aviso (cae a la creación del grupo). */
+    publishQueuedAt?: Date | null;
+    groupCreatedAt?: Date;
+    groupId?: number;
+    /** Id fijo del PRIMER encuentro. */
+    encuentroId?: number;
+    ctx?: TenantContext;
+  },
+): Promise<{ groupId: number; encuentroIds: number[] }> {
+  const ctx = opts.ctx ?? COM_CTX;
+  const n = nextSeq();
+  const [group] = await app.db
+    .insert(schema.encuentroGrupos)
+    .values(
+      tenantValues(ctx, {
+        ...(opts.groupId === undefined ? {} : { id: opts.groupId }),
+        publishPushQueuedAt: opts.publishQueuedAt ?? null,
+        ...(opts.groupCreatedAt === undefined
+          ? {}
+          : { createdAt: opts.groupCreatedAt }),
+      }),
+    )
+    .$returningId();
+  const encuentroIds: number[] = [];
+  for (const [index, date] of opts.dates.entries()) {
+    const [row] = await app.db
+      .insert(schema.encuentros)
+      .values(
+        tenantValues(ctx, {
+          ...(index === 0 && opts.encuentroId !== undefined
+            ? { id: opts.encuentroId }
+            : {}),
+          groupId: group.id,
+          title: opts.title ?? `Encuentro231 ${RUN} ${n}`,
+          description: "Un encuentro sembrado por los tests de Comunidad.",
+          encuentroDate: date,
+          startTime: "21:00",
+          scopeBranchIds: [],
+          country: opts.country ?? "AR",
+          timezone: DEFAULT_TENANT_TIMEZONE,
+          status: opts.status ?? "activo",
+        }),
+      )
+      .$returningId();
+    encuentroIds.push(row.id);
+  }
+  return { groupId: group.id, encuentroIds };
+}
+
+/** Aviso de la bandeja de una persona. `title` por omisión es irrepetible. */
+export async function seedNotice(
+  app: FastifyInstance,
+  opts: {
+    userId: number;
+    kind:
+      | "encuentro_publicado"
+      | "encuentro_recordatorio"
+      | "encuentro_ultimo_llamado";
+    /** Grupo en `encuentro_publicado`; encuentro en los otros dos. */
+    refId: number;
+    readAt?: Date | null;
+    title?: string;
+    ctx?: TenantContext;
+  },
+): Promise<void> {
+  await app.db.insert(schema.memberNotifications).values(
+    tenantValues(opts.ctx ?? COM_CTX, {
+      userId: opts.userId,
+      kind: opts.kind,
+      refId: opts.refId,
+      title: opts.title ?? `Aviso231 ${RUN} ${nextSeq()}`,
+      body: "Cuerpo de un aviso sembrado por los tests de Comunidad.",
+      readAt: opts.readAt ?? null,
+    }),
+  );
+}
+
+/** Inscripción de una persona a un encuentro. */
+export async function seedSignup(
+  app: FastifyInstance,
+  opts: {
+    encuentroId: number;
+    userId: number;
+    status: "asiste" | "espera" | "baja";
+    ctx?: TenantContext;
+  },
+): Promise<void> {
+  await app.db.insert(schema.encuentroInscripciones).values(
+    tenantValues(opts.ctx ?? COM_CTX, {
+      encuentroId: opts.encuentroId,
+      userId: opts.userId,
+      status: opts.status,
+      ...(opts.status === "baja" ? { leftAt: new Date() } : {}),
     }),
   );
 }

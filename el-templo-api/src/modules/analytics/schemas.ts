@@ -1778,6 +1778,47 @@ export const communityNumbersSchema = {
             },
           },
         },
+        encuentros: {
+          type: "object",
+          properties: {
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  title: { type: "string" },
+                  date: { type: "string" },
+                  notNotified: { type: ["integer", "null"] },
+                  steps: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: {
+                          type: "string",
+                          enum: [
+                            "notified",
+                            "read",
+                            "viewed",
+                            "signed",
+                            "listed",
+                            "attended",
+                          ],
+                        },
+                        label: { type: "string" },
+                        measured: { type: "boolean" },
+                        reason: { type: ["string", "null"] },
+                        since: { type: ["string", "null"] },
+                        value: nullableStepValueSchema,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
         cuts: {
           type: "object",
           properties: {

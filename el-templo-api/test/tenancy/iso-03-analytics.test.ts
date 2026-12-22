@@ -92,8 +92,12 @@ import {
   dayInQuincena,
   instant,
   periodsFor,
+  seedEncuentroOf,
+  seedNotice,
   seedPeerGift,
   seedPerson,
+  seedSharePiece,
+  seedSignup,
   seedVisit,
 } from "../analytics/_community-fixtures";
 import {
@@ -1712,14 +1716,22 @@ describe("comunidad — GET /api/admin/analytics/community", () => {
 // GET /community/numbers y GET /community/people (fase 231, plan 03)
 // ═══════════════════════════════════════════════════════════════════════════
 
+interface SembradoDeComunidad {
+  id: number;
+  name: string;
+  encuentro: string;
+  grupoId: number;
+  encuentroId: number;
+}
+
 /**
  * Un alumno que vino y regaló, en cada gimnasio, dentro de la última quincena
  * cerrada: es "Dan" en las dos pantallas, con nombres irrepetibles para buscarlos
  * en el cuerpo crudo. El receptor no asistió, así que no cuenta como alumno.
  */
 async function sembrarDanDeComunidad(): Promise<{
-  templo: { id: number; name: string };
-  dos: { id: number; name: string };
+  templo: SembradoDeComunidad;
+  dos: SembradoDeComunidad;
   nombreSedeDos: string;
 }> {
   const { current } = periodsFor();
@@ -1728,7 +1740,7 @@ async function sembrarDanDeComunidad(): Promise<{
     ctx: typeof COM_CTX,
     branchId: number,
     firstName: string,
-  ): Promise<{ id: number; name: string }> => {
+  ): Promise<SembradoDeComunidad> => {
     const dador = await seedPerson(app, {
       branchId,
       firstName,
@@ -1751,7 +1763,43 @@ async function sembrarDanDeComunidad(): Promise<{
       givenAt: instant(dia, "20:00", "America/Argentina/Buenos_Aires"),
       ctx,
     });
-    return { id: dador.id, name: `${firstName} IsoComunidad` };
+    // Un encuentro y una pieza compartida por gimnasio, con títulos
+    // irrepetibles: la persona de cada gimnasio recibe el aviso, se anota y
+    // comparte (fase 231, plan 06).
+    const encuentro = `Encuentro${firstName}Iso`;
+    const sembrado = await seedEncuentroOf(app, {
+      dates: [dayInQuincena(current, 3)],
+      title: encuentro,
+      publishQueuedAt: new Date(),
+      ctx,
+    });
+    await seedNotice(app, {
+      userId: dador.id,
+      kind: "encuentro_publicado",
+      refId: sembrado.groupId,
+      ctx,
+    });
+    await seedSignup(app, {
+      encuentroId: sembrado.encuentroIds[0],
+      userId: dador.id,
+      status: "asiste",
+      ctx,
+    });
+    await seedSharePiece(app, {
+      userId: dador.id,
+      kind: "week",
+      presentedAt: instant(dia, "10:00", "America/Argentina/Buenos_Aires"),
+      openedAt: instant(dia, "10:05", "America/Argentina/Buenos_Aires"),
+      sharedAt: instant(dia, "10:10", "America/Argentina/Buenos_Aires"),
+      ctx,
+    });
+    return {
+      id: dador.id,
+      name: `${firstName} IsoComunidad`,
+      encuentro,
+      grupoId: sembrado.groupId,
+      encuentroId: sembrado.encuentroIds[0],
+    };
   };
   const templo = await sembrar(COM_CTX, fx.templo.branchId, "IsoComTemplo");
   const dos = await sembrar(
@@ -1759,6 +1807,35 @@ async function sembrarDanDeComunidad(): Promise<{
     gym2.branchId,
     "IsoComGimnasioDos",
   );
+  // Filas del gimnasio 2 que NOMBRAN a un alumno de El Templo y apuntan al
+  // grupo y al encuentro de El Templo: si a alguna consulta de los embudos le
+  // falta su `tenantWhere`, los pasos de El Templo pasarían de 1 a 2.
+  const intruso = await seedPerson(app, {
+    branchId: fx.templo.branchId,
+    firstName: "IsoComIntruso",
+    lastName: "IsoComunidad",
+  });
+  const ctxDos = { tenantId: TENANT_DOS };
+  await seedNotice(app, {
+    userId: intruso.id,
+    kind: "encuentro_publicado",
+    refId: templo.grupoId,
+    ctx: ctxDos,
+  });
+  await seedSignup(app, {
+    encuentroId: templo.encuentroId,
+    userId: intruso.id,
+    status: "asiste",
+    ctx: ctxDos,
+  });
+  await seedSharePiece(app, {
+    userId: intruso.id,
+    kind: "week",
+    presentedAt: instant(dia, "10:00", "America/Argentina/Buenos_Aires"),
+    openedAt: instant(dia, "10:05", "America/Argentina/Buenos_Aires"),
+    sharedAt: instant(dia, "10:10", "America/Argentina/Buenos_Aires"),
+    ctx: ctxDos,
+  });
   const [sedeDos] = await app.db
     .select({ name: schema.branches.name })
     .from(schema.branches)
@@ -1771,9 +1848,20 @@ async function sembrarDanDeComunidad(): Promise<{
   return { templo, dos, nombreSedeDos: sedeDos.name };
 }
 
+interface PasoDeComunidad {
+  key: string;
+  measured: boolean;
+  value: { count: number } | null;
+}
 interface CuerpoNumeros {
   groups: {
     items: Array<{ key: string; current: { numerator: number } }>;
+  };
+  shareFunnel: {
+    rows: Array<{ key: string; steps: PasoDeComunidad[] }>;
+  };
+  encuentros: {
+    rows: Array<{ key: string; title: string; steps: PasoDeComunidad[] }>;
   };
 }
 interface CuerpoPersonas {
@@ -1809,6 +1897,54 @@ describe("comunidad (números) — GET /api/admin/analytics/community/numbers", 
       danesDe(JSON.parse(res.body) as CuerpoNumeros),
       porQueImportaElControl(RUTA),
     ).toBe(1);
+  });
+
+  const cuentaDe = (
+    pasos: PasoDeComunidad[],
+    key: string,
+  ): number | null | undefined =>
+    pasos.find((paso) => paso.key === key)?.value?.count;
+
+  it("aislamiento de los embudos de compartir y de encuentros: el gimnasio 2 ve solo su encuentro y su pieza", async () => {
+    const sembrados = await sembrarDanDeComunidad();
+    const res = await getComoGimnasioDosSinBranch("/community/numbers");
+    expect(res.statusCode, res.body).toBe(200);
+    const cuerpo = JSON.parse(res.body) as CuerpoNumeros;
+    const motivo = porQueImportaLaMetrica(
+      RUTA,
+      "el embudo del gimnasio 2 debería contar solo a su alumno (1), no sumar al de El Templo ni al intruso",
+    );
+    // Su encuentro y no el de El Templo: títulos irrepetibles.
+    const fila = cuerpo.encuentros.rows.find(
+      (row) => row.title === sembrados.dos.encuentro,
+    );
+    expect(fila, motivo).toBeDefined();
+    expect(res.body).not.toContain(sembrados.templo.encuentro);
+    expect(cuentaDe(fila?.steps ?? [], "notified"), motivo).toBe(1);
+    expect(cuentaDe(fila?.steps ?? [], "signed"), motivo).toBe(1);
+    // Su pieza: una persona la vio, la abrió y la compartió.
+    const semana = cuerpo.shareFunnel.rows.find((row) => row.key === "week");
+    expect(cuentaDe(semana?.steps ?? [], "saw"), motivo).toBe(1);
+    expect(cuentaDe(semana?.steps ?? [], "shared"), motivo).toBe(1);
+  });
+
+  it("control: El Templo ve solo su encuentro y su pieza, aunque el gimnasio 2 tenga filas que nombran a uno de sus alumnos", async () => {
+    const sembrados = await sembrarDanDeComunidad();
+    const res = await getComoTemploSinBranch("/community/numbers");
+    expect(res.statusCode, res.body).toBe(200);
+    const cuerpo = JSON.parse(res.body) as CuerpoNumeros;
+    const motivo = porQueImportaElControl(RUTA);
+    const fila = cuerpo.encuentros.rows.find(
+      (row) => row.title === sembrados.templo.encuentro,
+    );
+    expect(fila, motivo).toBeDefined();
+    expect(res.body).not.toContain(sembrados.dos.encuentro);
+    // El intruso (alumno de El Templo con filas SOLO del gimnasio 2) no suma.
+    expect(cuentaDe(fila?.steps ?? [], "notified"), motivo).toBe(1);
+    expect(cuentaDe(fila?.steps ?? [], "signed"), motivo).toBe(1);
+    const semana = cuerpo.shareFunnel.rows.find((row) => row.key === "week");
+    expect(cuentaDe(semana?.steps ?? [], "saw"), motivo).toBe(1);
+    expect(cuentaDe(semana?.steps ?? [], "shared"), motivo).toBe(1);
   });
 });
 

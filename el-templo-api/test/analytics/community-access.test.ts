@@ -41,10 +41,17 @@ import {
   periodsFor,
   seedBranch,
   seedClass,
+  seedEncuentroOf,
   seedInGroup,
   seedLogin,
+  seedNotice,
   seedPeerGift,
   seedPerson,
+  seedPlan,
+  seedSharePiece,
+  seedSignup,
+  seedSubscription,
+  seedVisit,
   dayInQuincena,
   type ComBranch,
   type ComPerson,
@@ -574,5 +581,168 @@ describe("REQ-14: cada gimnasio ve solo lo suyo", () => {
       list: "group.gives",
     });
     expect(res.status, res.raw).toBe(403);
+  });
+});
+
+describe("REQ-14 / T-231-36: admin_sede no recibe cifras de otra sede en ningún bloque", () => {
+  const BLOCKS = [
+    "groups",
+    "movement",
+    "traits",
+    "near",
+    "comeback",
+    "giftFunnel",
+    "listFunnel",
+    "shareFunnel",
+    "encuentros",
+    "cuts",
+  ] as const;
+
+  /** Gente de una sede en las dos quincenas, con regalos, listas, ingresos, plan, pieza compartida y encuentros. */
+  async function seedWorld(
+    branch: ComBranch,
+    tag: string,
+    encuentros: { groupId: number; ids: number[] }[],
+  ): Promise<ComPerson[]> {
+    const schedule = await seedClass(app, { branchId: branch.id });
+    const receiver = await seedPerson(app, { branchId: branch.id });
+    const people: ComPerson[] = [];
+    for (const group of [
+      "gives",
+      "gives",
+      "watches",
+      "app_only",
+      "no_app",
+    ] as const) {
+      const who = await seedPerson(app, {
+        branchId: branch.id,
+        firstName: `Zq${stamp}${tag}${people.length}`,
+        lastName: `Apellido${stamp}${tag}${people.length}`,
+      });
+      people.push(who);
+      for (const quincena of [cur, prev]) {
+        await seedInGroup(app, {
+          userId: who.id,
+          quincena,
+          group,
+          branchId: branch.id,
+          scheduleId: schedule,
+          attendances: 3,
+          receiverUserId: receiver.id,
+          tz: TZ,
+        });
+      }
+    }
+    // La segunda semana de la quincena actual: la vuelta y los pasos cuentan.
+    for (const who of [people[0], people[2]]) {
+      await seedVisit(app, {
+        userId: who.id,
+        branchId: branch.id,
+        scheduleId: schedule,
+        sessionDate: dayInQuincena(cur, 8),
+      });
+    }
+    const plan = await seedPlan(app, { durationDays: 30 });
+    await seedSubscription(app, {
+      userId: people[0].id,
+      planId: plan,
+      branchId: branch.id,
+      startDate: dayInQuincena(prev, 0),
+    });
+    await seedSharePiece(app, {
+      userId: people[0].id,
+      kind: "week",
+      presentedAt: instant(dayInQuincena(cur, 2), "10:00", TZ),
+      openedAt: instant(dayInQuincena(cur, 2), "10:05", TZ),
+      sharedAt: instant(dayInQuincena(cur, 2), "10:10", TZ),
+    });
+    for (const [index, encuentro] of encuentros.entries()) {
+      for (const who of people.slice(0, 2 + index)) {
+        await seedNotice(app, {
+          userId: who.id,
+          kind: "encuentro_publicado",
+          refId: encuentro.groupId,
+          readAt: new Date(),
+        });
+        await seedSignup(app, {
+          encuentroId: encuentro.ids[0],
+          userId: who.id,
+          status: "asiste",
+        });
+      }
+    }
+    return people;
+  }
+
+  it("la respuesta ENTERA del admin_sede es igual antes y después de sembrar otra sede; el control sin sede sí cambia en cada bloque", async () => {
+    const own = await seedBranch(app, { tz: TZ });
+    const other = await seedBranch(app, { tz: TZ });
+    // Dos encuentros del país: lo ven los dos, con la gente de cada sede.
+    const encuentros: { groupId: number; ids: number[] }[] = [];
+    for (const offset of [4, 9]) {
+      const seeded = await seedEncuentroOf(app, {
+        dates: [dayInQuincena(cur, offset)],
+        publishQueuedAt: new Date(),
+      });
+      encuentros.push({ groupId: seeded.groupId, ids: seeded.encuentroIds });
+    }
+    await seedWorld(own, "Prop", encuentros);
+    const sede = await staff("admin_sede", own, "sedeIsoTotal");
+
+    const before = await getNumbers(app, sede.token, {});
+    const controlBefore = await getNumbers(app, T.owner, { country: "AR" });
+    expect(before.status, before.raw).toBe(200);
+    expect(controlBefore.status, controlBefore.raw).toBe(200);
+    // Que la sede tenga datos en los bloques que se comparan (no pasa en vacío).
+    expect(before.body.groups.attended.current).toBe(5);
+    expect(before.body.shareFunnel.rows[0].steps[0].value?.count).toBe(1);
+    expect(
+      before.body.encuentros.rows.some(
+        (row) => row.steps[3].value?.count === 2,
+      ),
+    ).toBe(true);
+
+    const otherPeople = await seedWorld(other, "Ajena", encuentros);
+    const after = await getNumbers(app, sede.token, {});
+    const controlAfter = await getNumbers(app, T.owner, { country: "AR" });
+    expect(after.status, after.raw).toBe(200);
+
+    // La respuesta entera, no bloque por bloque.
+    expect(after.body).toEqual(before.body);
+    expect(after.raw).toBe(before.raw);
+    // Sin sede (dueño de Argentina), cada bloque sí cambió.
+    for (const block of BLOCKS) {
+      expect(
+        controlAfter.body[block],
+        `el control no cambió en ${block}: el caso pasaría en vacío`,
+      ).not.toEqual(controlBefore.body[block]);
+    }
+
+    // Las listas de cada clave de la sede propia no traen a nadie de la ajena.
+    const keys = [
+      ...after.body.groups.items.map((item) => item.listKey),
+      ...after.body.movement.rows.flatMap((row) =>
+        row.cells.map((cell) => cell.listKey),
+      ),
+      ...after.body.near.rows.map((row) => row.listKey),
+      ...after.body.cuts.dimensions.flatMap((dim) =>
+        dim.rows.map((row) => row.listKey),
+      ),
+    ];
+    expect(keys.length).toBeGreaterThan(0);
+    const foreign = new Set(otherPeople.map((who) => who.id));
+    for (const key of keys) {
+      const list = await getPeople(app, sede.token, { list: key });
+      expect(list.status, `${key}: ${list.raw}`).toBe(200);
+      for (const row of list.body.people) {
+        expect(
+          foreign.has(row.userId),
+          `${key} trae a alguien de otra sede`,
+        ).toBe(false);
+      }
+      for (const who of otherPeople) {
+        expect(list.raw).not.toContain(who.firstName);
+      }
+    }
   });
 });

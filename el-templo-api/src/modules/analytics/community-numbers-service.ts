@@ -34,6 +34,7 @@ import {
   loadCommunityDataset,
   type CommunityDataset,
 } from "./community-loader";
+import { loadEncuentrosFunnel } from "./community-encuentros-funnel";
 import { buildNear } from "./community-near";
 import { loadShareFunnel } from "./community-share-funnel";
 import {
@@ -94,13 +95,17 @@ export class CommunityNumbersService {
     // Compartir y encuentros no salen de las asistencias: leen sus tablas y
     // entran por la sede que decide `placeResolver` (PD-24).
     const placeOf = placeResolver(fichas.current, dataset.branches);
-    const shareFunnel = await loadShareFunnel(
-      this.db,
-      ctx,
-      header.quincena,
-      placeOf,
-      header.scope,
-    );
+    const [shareFunnel, encuentros] = await Promise.all([
+      loadShareFunnel(this.db, ctx, header.quincena, placeOf, header.scope),
+      loadEncuentrosFunnel(
+        this.db,
+        ctx,
+        header.quincena,
+        placeOf,
+        header.scope,
+        now,
+      ),
+    ]);
     const numbers: CommunityNumbers = {
       ...header,
       groups: buildGroups(people),
@@ -111,6 +116,7 @@ export class CommunityNumbersService {
       giftFunnel: buildGiftFunnel(dataset, fichas, header.scope),
       listFunnel: buildListFunnel(dataset, fichas, header.scope),
       shareFunnel,
+      encuentros,
       cuts: buildCuts(people.current, people.previous, header.scope),
     };
     this.log.debug(
