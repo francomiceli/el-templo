@@ -195,7 +195,7 @@ describe('plugin iOS TemploVideo (plan 06)', () => {
   it('el archivo temporal se copia dentro del bloque de loadFileRepresentation', () => {
     const block = /loadFileRepresentation[\s\S]*?\n {8}\}\n/.exec(plugin)?.[0] ?? ''
     expect(block.length).toBeGreaterThan(0)
-    expect(block).toContain('self.ingest(url, moving: false)')
+    expect(block).toContain('self.ingest(url, moving: false, token: token)')
   })
 
   it('avisa el avance, devuelve file:// y recibe rutas con o sin file://', () => {
@@ -284,4 +284,53 @@ describe('videos de muestra de iOS', () => {
       expect(b.equals(a)).toBe(true)
     })
   }
+})
+
+describe('tope de espera al preparar el video elegido en iPhone (plan 12)', () => {
+  const settleFn = /private func settle[\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+  const expireFn = /private func expirePrepare[\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+  const pickerFn = /public func picker\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+  const cameraFn =
+    /public func imagePickerController\(\s*_ picker: UIImagePickerController,\s*didFinishPickingMediaWithInfo[\s\S]*?\n {4}\}\n/.exec(
+      plugin,
+    )?.[0] ?? ''
+
+  it('hay un único tope con nombre, que empieza al elegir y no al presentar las pantallas', () => {
+    expect(plugin.match(/prepareTimeoutSeconds: TimeInterval = \d+/g)?.length).toBe(1)
+    expect(plugin.match(/prepareTimeoutSeconds/g)?.length).toBe(2)
+    expect(plugin.match(/beginPrepare\(\)/g)?.length).toBe(3)
+    expect(plugin).toMatch(
+      /private func beginPrepare[\s\S]*?asyncAfter\(deadline: \.now\(\) \+ TemploVideoPlugin\.prepareTimeoutSeconds/,
+    )
+    // los dos delegados que reciben lo elegido arrancan el reloj; presentar las pantallas no
+    expect(pickerFn).toContain('beginPrepare()')
+    expect(cameraFn).toContain('beginPrepare()')
+    expect(plugin.match(/host\.present\(/g)?.length).toBe(2)
+    const presenters = /@objc func pickVideo[\s\S]*?@objc func compose/.exec(plugin)?.[0] ?? ''
+    expect(presenters).not.toContain('beginPrepare')
+  })
+
+  it('guarda el Progress de loadFileRepresentation y lo cancela al vencer', () => {
+    expect(pickerFn).toMatch(/let progress = first\.itemProvider\.loadFileRepresentation/)
+    expect(pickerFn).toContain('prepareProgress = progress')
+    expect(expireFn).toContain('prepareProgress?.cancel()')
+    expect(expireFn).toContain('"UNREADABLE"')
+  })
+
+  it('el vencimiento rechaza una sola vez: solo si la marca sigue vigente y la llamada sigue ahí', () => {
+    expect(expireFn).toMatch(/guard token == prepareToken, let call = pendingCall/)
+    expect(expireFn).toContain('pendingCall = nil')
+    expect(expireFn.match(/call\.reject\(/g)?.length).toBe(1)
+  })
+
+  it('un resultado tardío se ignora y borra lo que dejó', () => {
+    expect(settleFn).toContain('token != self.prepareToken')
+    expect(settleFn).toContain('stale?()')
+    expect(plugin).toMatch(
+      /let discard: \(\) -> Void = \{[\s\S]*?removeItem\(at: destination\)[\s\S]*?removeItem\(at: poster\)/,
+    )
+    expect(plugin).toMatch(/settle\(token, stale: discard\)/)
+    // todo fail de la preparación lleva su marca
+    expect(plugin).toContain('"No pudimos leer el video", token: token')
+  })
 })
