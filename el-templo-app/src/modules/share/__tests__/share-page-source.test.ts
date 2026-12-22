@@ -463,6 +463,13 @@ describe('SharePage.vue: la pantalla (D-01 a D-03)', () => {
     expect(TEMPLATE).toContain("'share__go--own': ownActive,")
   })
 
+  it('en pantalla angosta «✓ sumado» no tapa la palabra: el rótulo le hace lugar', () => {
+    expect(TEMPLATE).toContain("'share__go--got': auraGot,")
+    expect(SOURCE).toMatch(
+      /@media \(max-width: 374px\) \{\s*\.share \.share__go--got \.share__go-label \{\s*margin-right: 60px;/,
+    )
+  })
+
   it('mientras arma el video no se apaga, aunque Quasar apague todo lo deshabilitado', () => {
     // El CSS global de Quasar pone `[disabled] { opacity: 0.6 !important }`.
     expect(SOURCE).toMatch(/&--building:disabled \{\s*opacity: 1 !important;\s*\}/)

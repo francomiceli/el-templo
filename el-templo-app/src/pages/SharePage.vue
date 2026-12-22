@@ -140,6 +140,7 @@
         class="share__go"
         :class="{
           'share__go--own': ownActive,
+          'share__go--got': auraGot,
           'share__go--building': videoState.building.value,
           'share__go--beat': beat,
         }"
@@ -1090,6 +1091,13 @@ $cta-deep: #7c3214;
 
   &__file {
     display: none;
+  }
+}
+
+// «✓ sumado» es más ancho que «✦ +2»: en pantalla angosta tapaba el final de «Compartir».
+@media (max-width: 374px) {
+  .share .share__go--got .share__go-label {
+    margin-right: 60px;
   }
 }
 
