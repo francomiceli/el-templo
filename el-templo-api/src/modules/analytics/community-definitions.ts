@@ -17,7 +17,14 @@
 
 import { daysBetween } from "../subscriptions/month-end";
 import { addDays } from "../shared/date-utils";
-import type { GroupKey, Quincena } from "./community-types";
+import type {
+  AdjustedRate,
+  Comparison,
+  GroupKey,
+  Mark,
+  Quincena,
+  Ratio,
+} from "./community-types";
 
 // ---------------------------------------------------------------------------
 // Constantes
@@ -447,4 +454,188 @@ export function consentOf(value: string | null): ConsentState {
   if (value === "acepto") return "accepted";
   if (value === "no_acepto") return "declined";
   return "unanswered";
+}
+
+// ---------------------------------------------------------------------------
+// Porcentajes y redondeo (D-25, PD-16)
+// ---------------------------------------------------------------------------
+
+/**
+ * D-08: "se sostiene" pide al menos 10 puntos, del mismo signo, en las dos
+ * quincenas.
+ */
+export const SUSTAINED_MIN_POINTS = 10;
+
+/**
+ * P-10 (22-12): en los cortes de B-6 el umbral baja a 8. Se eligió después de
+ * ver los datos de prod (hoy solo Jujuy pasa, con 9,2 y 11,6 puntos), así que
+ * se vuelve a mirar con la quincena siguiente: es una constante con nombre
+ * justamente para poder cambiarla en un solo lugar.
+ */
+export const SUSTAINED_MIN_POINTS_CUTS = 8;
+
+/**
+ * D-12: con menos de 30 personas en alguno de los grupos que se comparan, en
+ * alguna de las dos quincenas, no hay marca: "Son muy pocos".
+ */
+export const MIN_GROUP_SIZE = 30;
+
+/**
+ * PD-16: redondeo mitad hacia arriba. Se suma 1e-9 antes de cortar para que un
+ * 1,005 que la coma flotante guarda como 1,00499999... redondee a 1,01. Se
+ * redondea por valor absoluto y se conserva el signo (-9,96 es -10,0), y nunca
+ * devuelve -0.
+ */
+export function roundHalfUp(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  const rounded = Math.floor(Math.abs(value) * factor + 0.5 + 1e-9) / factor;
+  if (rounded === 0) return 0;
+  return value < 0 ? -rounded : rounded;
+}
+
+/**
+ * P-04 / REQ-13: un porcentaje siempre con su numerador y denominador. `pct`
+ * es entero (D-25) y es `null` con denominador 0: no se usa `metricShape`
+ * porque devuelve 0 % cuando no hay casos, y "sin casos" no es cero (P-03).
+ */
+export function ratio(numerator: number, denominator: number): Ratio {
+  return {
+    numerator,
+    denominator,
+    pct:
+      denominator > 0 ? roundHalfUp((100 * numerator) / denominator, 0) : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Comparación justa por franjas (D-07, D-13, PD-14)
+// ---------------------------------------------------------------------------
+
+/**
+ * PD-14: compara el grupo `group` con el de comparación `rest` llevando a
+ * `rest` a la mezcla de franjas de `group` (D-07, P-05).
+ *
+ * - Entran las franjas de `group` donde `rest` también tiene gente. Las
+ *   personas de `group` en franjas sin nadie de `rest` quedan afuera y se
+ *   cuentan en `excluded`.
+ * - Tasa de `group`: casos sobre personas de `group` en las franjas que entran.
+ * - Tasa de `rest`: el promedio de su tasa por franja, pesado por la cantidad de
+ *   `group` en cada una (no su tasa cruda: la mezcla de `rest` puede ser muy
+ *   distinta). Su numerador y denominador son sus casos y personas en las
+ *   franjas que entran.
+ * - `difference` se calcula con las tasas sin redondear y se redondea una sola
+ *   vez a un decimal (D-25): 9,96 puntos son 10,0.
+ *
+ * Es genérica sobre el tipo de persona: `bandOf` dice en qué franja cae (la de
+ * asistencia, o asistencia y antigüedad juntas) y `has` si cuenta como caso.
+ * Sin ninguna franja en común devuelve `null`.
+ */
+export function compareAdjusted<T>(
+  group: readonly T[],
+  rest: readonly T[],
+  bandOf: (person: T) => string,
+  has: (person: T) => boolean,
+): Comparison | null {
+  const tally = (people: readonly T[]) => {
+    const byBand = new Map<string, { people: number; cases: number }>();
+    for (const person of people) {
+      const band = bandOf(person);
+      const entry = byBand.get(band) ?? { people: 0, cases: 0 };
+      entry.people += 1;
+      if (has(person)) entry.cases += 1;
+      byBand.set(band, entry);
+    }
+    return byBand;
+  };
+  const groupBands = tally(group);
+  const restBands = tally(rest);
+
+  let weight = 0;
+  let groupCases = 0;
+  let restPeople = 0;
+  let restCases = 0;
+  let restWeightedCases = 0;
+  let excluded = 0;
+  for (const [band, g] of groupBands) {
+    const r = restBands.get(band);
+    if (r === undefined) {
+      excluded += g.people;
+      continue;
+    }
+    weight += g.people;
+    groupCases += g.cases;
+    restPeople += r.people;
+    restCases += r.cases;
+    restWeightedCases += (g.people * r.cases) / r.people;
+  }
+  if (weight === 0) return null;
+
+  const groupRate = (100 * groupCases) / weight;
+  const restRate = (100 * restWeightedCases) / weight;
+  return {
+    group: adjustedRate(groupCases, weight, groupRate),
+    rest: adjustedRate(restCases, restPeople, restRate),
+    difference: roundHalfUp(groupRate - restRate, 1),
+    excluded,
+  };
+}
+
+function adjustedRate(
+  numerator: number,
+  denominator: number,
+  rate: number,
+): AdjustedRate {
+  return {
+    numerator,
+    denominator,
+    pct: roundHalfUp(rate, 0),
+    pctExact: roundHalfUp(rate, 1),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Marca (D-08, D-12, P-10, PD-15, PD-16)
+// ---------------------------------------------------------------------------
+
+export const MARKS = {
+  sustained: { code: "sustained", label: "Se sostiene" },
+  not_sustained: { code: "not_sustained", label: "No se sostiene" },
+  few: { code: "few", label: "Son muy pocos" },
+} as const satisfies Record<Mark["code"], Mark>;
+
+/**
+ * La marca de una diferencia entre dos quincenas.
+ *
+ * - `current` y `previous` son la diferencia en puntos de cada quincena, o
+ *   `null` si no hubo ninguna franja comparable (PD-15: también es "Son muy
+ *   pocos").
+ * - `sizes` son los tamaños de los grupos enteros, antes de excluir franjas, en
+ *   las dos quincenas (D-12): alguno menor a `MIN_GROUP_SIZE` es "Son muy
+ *   pocos", sea cual sea la diferencia.
+ * - Se sostiene si las dos diferencias, ya redondeadas a un decimal (D-25), son
+ *   del mismo signo y de al menos `minPoints` puntos. Una en 0 no se sostiene.
+ *
+ * `minPoints` es obligatorio a propósito: `SUSTAINED_MIN_POINTS` en todo y
+ * `SUSTAINED_MIN_POINTS_CUTS` solo en los cortes de B-6. No hay valor por
+ * omisión que se pueda olvidar.
+ */
+export function markOf(input: {
+  current: number | null;
+  previous: number | null;
+  sizes: readonly number[];
+  minPoints: number;
+}): Mark {
+  const { current, previous, sizes, minPoints } = input;
+  if (
+    current === null ||
+    previous === null ||
+    sizes.some((size) => size < MIN_GROUP_SIZE)
+  ) {
+    return MARKS.few;
+  }
+  const now = roundHalfUp(current, 1);
+  const before = roundHalfUp(previous, 1);
+  const sameSign = now * before > 0;
+  const enough = Math.min(Math.abs(now), Math.abs(before)) >= minPoints;
+  return sameSign && enough ? MARKS.sustained : MARKS.not_sustained;
 }
