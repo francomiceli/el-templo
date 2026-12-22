@@ -35,8 +35,7 @@ import {
   seedClass,
   seedCoachGift,
   seedConsent,
-  seedListOpen,
-  seedLogin,
+  seedInGroup,
   seedPeerGift,
   seedPerson,
   seedPlan,
@@ -88,46 +87,17 @@ async function seedPresence(
   presence: Presence,
   evidence: Evidence = {},
 ): Promise<void> {
-  const schedule = classOf.get(presence.branch.id) ?? 0;
-  for (let i = 0; i < presence.attendances; i += 1) {
-    await seedVisit(app, {
-      userId: person.id,
-      branchId: presence.branch.id,
-      scheduleId: schedule,
-      sessionDate: dayInQuincena(quincena, i),
-    });
-  }
-  const day0 = dayInQuincena(quincena, 0);
-  if (presence.group === "gives") {
-    const gifts = evidence.gifts ?? 1;
-    for (let i = 0; i < gifts; i += 1) {
-      const day = dayInQuincena(quincena, i);
-      await seedPeerGift(app, {
-        giverUserId: person.id,
-        receiverUserId: (evidence.giftTo ?? sink).id,
-        branchId: presence.branch.id,
-        scheduleId: schedule,
-        sessionDate: day,
-        givenAt: instant(day, "20:00", TZ),
-      });
-    }
-  } else if (presence.group === "watches") {
-    const lists = evidence.lists ?? 1;
-    for (let i = 0; i < lists; i += 1) {
-      const day = dayInQuincena(quincena, i);
-      await seedListOpen(app, {
-        userId: person.id,
-        scheduleId: schedule,
-        sessionDate: day,
-        first: instant(day, "12:00", TZ),
-      });
-    }
-  } else if (presence.group === "app_only") {
-    await seedLogin(app, {
-      userId: person.id,
-      at: instant(day0, "09:00", TZ),
-    });
-  }
+  await seedInGroup(app, {
+    userId: person.id,
+    quincena,
+    group: presence.group,
+    branchId: presence.branch.id,
+    scheduleId: classOf.get(presence.branch.id) ?? null,
+    attendances: presence.attendances,
+    receiverUserId: (evidence.giftTo ?? sink).id,
+    count: presence.group === "gives" ? evidence.gifts : evidence.lists,
+    tz: TZ,
+  });
 }
 
 async function seedMember(opts: {

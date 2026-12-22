@@ -271,11 +271,14 @@ export const EXCEPCIONES_NOMBRADAS: Readonly<Record<string, string>> = {
 // iso-03-analytics.test.ts.
 // 2026-12-10: 66 -> 67 por la llegada sin cupo (fase 224, plan 07): POST /api/members/referrals/invitations/fallback, con su caso + control en iso-03-referrals.test.ts.
 // 2026-12-10: 67 -> 68 por la consulta de código del staff (fase 224, plan 08): GET /api/admin/referrals/code-lookup, con su caso + control en iso-03-referrals.test.ts.
-const CASOS_BASELINE = 68;
+// 2026-12-22: 68 -> 70 por la pantalla nueva de Comunidad (fase 231, plan 03): `GET
+// /api/admin/analytics/community/numbers` y `GET /api/admin/analytics/community/people`,
+// con su caso + control en iso-03-analytics.test.ts.
+const CASOS_BASELINE = 70;
 
 /** Los seis archivos de la batería ISO-03 de analytics + resto del core. */
 const ARCHIVOS_BATERIA = [
-  "iso-03-analytics.test.ts", // plan 175.1-02 — 22 rutas (+1 Comunidad, 2026-12-08)
+  "iso-03-analytics.test.ts", // plan 175.1-02 — 25 rutas (+1 Comunidad, 2026-12-08; +2 Comunidad numbers/people, fase 231, 2026-12-22)
   "iso-03-campaigns.test.ts", // plan 175.1-03 — 11 rutas (+1 fase 180: POST /exchange)
   "iso-03-notifications.test.ts", // plan 175.1-04 — 8 rutas
   "iso-03-referrals.test.ts", // plan 175.1-05 — 3 rutas (+2 Invitaciones, fase 194-10; +2 reporte/bandeja, fase 194-20; +3 seguimiento de invitados; +1 llegada sin cupo, fase 224; +1 consulta de código, fase 224; 2 más ya cubiertas por members, ver EXCEPCIONES_NOMBRADAS)
@@ -455,8 +458,8 @@ describe("cobertura de la batería ISO-03 de analytics+resto — contra el manif
         claves.length,
         `${archivo} no declaró ni una sola ruta en sus describe. O el archivo ` +
           `se vació, o se renombró, o sus describe perdieron la clave del ` +
-          `manifiesto. Los seis archivos aportan (22 + 10 + 8 + 3 + 4 + 4 = ` +
-          `${CASOS_BASELINE}), así que un 0 acá es una lectura rota, no una ` +
+          `manifiesto. Los seis archivos aportan ${CASOS_BASELINE} entre todos, ` +
+          `así que un 0 acá es una lectura rota, no una ` +
           `decisión.`,
       ).toBeGreaterThan(0);
     }

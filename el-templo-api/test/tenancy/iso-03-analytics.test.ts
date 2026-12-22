@@ -33,7 +33,7 @@
  * (ticket/advanced-finance/financial — el `advance_payment` sin link que ya
  * deja `members-gimnasio-dos.ts` no le sirve a TICKET-01). Deliberadamente
  * NO usa `members-gimnasio-dos.ts`: sus tablas (notas/SEPA/logins/perfil)
- * no alimentan ninguna de las 22 rutas de este archivo (el único aporte
+ * no alimentan ninguna de las 25 rutas de este archivo (el único aporte
  * posible, `balances` para `outstandingByCurrency`, es 1 de 4 campos de
  * `/financial`, ya cubierto por las otras 3 vías) y sumarla solo agregaría
  * ruido/ambigüedad a los conteos exactos que esta batería necesita.
@@ -69,9 +69,10 @@
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import * as schema from "../../src/db/schema";
+import { tenantWhere } from "../../src/modules/shared/tenant";
 import {
   createTestApp,
   cleanAllTestData,
@@ -86,6 +87,15 @@ import {
   TENANT_TEMPLO,
   type SegundoGimnasio,
 } from "../fixtures/second-tenant";
+import {
+  COM_CTX,
+  dayInQuincena,
+  instant,
+  periodsFor,
+  seedPeerGift,
+  seedPerson,
+  seedVisit,
+} from "../analytics/_community-fixtures";
 import {
   sembrarSubsSchedGimnasioDos,
   limpiarSubsSchedDeLaBateria,
@@ -179,7 +189,7 @@ const getComoTemplo = (url: string, extra: Record<string, string> = {}) =>
 
 /**
  * Variante de `inject` SIN `branchId` (vista "todas las sedes", la que el
- * owner usa de verdad — `branchId` es `optional: true` en las 22 rutas, ver
+ * owner usa de verdad — `branchId` es `optional: true` en las 25 rutas, ver
  * `src/modules/analytics/routes.ts`). El caso "aislamiento" de cada `describe`
  * pasa `branchId` propio, y como `branches.id` es único por gimnasio eso YA
  * aísla sin necesidad de `tenantWhere` — estos helpers ejercitan el ÚNICO
@@ -238,7 +248,7 @@ function porQueImportaElControl(ruta: string): string {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("precondiciones de la batería", () => {
-  it("las 23 rutas del manifiesto para /api/admin/analytics coinciden con las 23 de este archivo", async () => {
+  it("las 25 rutas del manifiesto para /api/admin/analytics coinciden con las 25 de este archivo", async () => {
     // Transcrito a mano desde test/tenant-manifest.ts (líneas 251-279). El
     // SUMMARY vuelve a transcribir esta lista con el conteo derivado.
     const RUTAS_MANIFIESTO = [
@@ -252,6 +262,8 @@ describe("precondiciones de la batería", () => {
       "GET /api/admin/analytics/churned-members/export",
       "GET /api/admin/analytics/class-ratings",
       "GET /api/admin/analytics/community",
+      "GET /api/admin/analytics/community/numbers",
+      "GET /api/admin/analytics/community/people",
       "GET /api/admin/analytics/engagement",
       "GET /api/admin/analytics/especiales",
       "GET /api/admin/analytics/especiales/export",
@@ -266,8 +278,8 @@ describe("precondiciones de la batería", () => {
       "GET /api/admin/analytics/ticket",
       "GET /api/admin/analytics/trial-funnel",
     ];
-    expect(RUTAS_MANIFIESTO.length).toBe(23);
-    expect(new Set(RUTAS_MANIFIESTO).size).toBe(23);
+    expect(RUTAS_MANIFIESTO.length).toBe(25);
+    expect(new Set(RUTAS_MANIFIESTO).size).toBe(25);
   });
 
   it("El Templo y el gimnasio 2 quedan en 1 vs 2 socios con suscripción activa no-especial (asimetría a propósito)", async () => {
@@ -1693,5 +1705,147 @@ describe("comunidad — GET /api/admin/analytics/community", () => {
       grants: 1,
       grantsAura: 3,
     });
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GET /community/numbers y GET /community/people (fase 231, plan 03)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Un alumno que vino y regaló, en cada gimnasio, dentro de la última quincena
+ * cerrada: es "Dan" en las dos pantallas, con nombres irrepetibles para buscarlos
+ * en el cuerpo crudo. El receptor no asistió, así que no cuenta como alumno.
+ */
+async function sembrarDanDeComunidad(): Promise<{
+  templo: { id: number; name: string };
+  dos: { id: number; name: string };
+  nombreSedeDos: string;
+}> {
+  const { current } = periodsFor();
+  const dia = dayInQuincena(current, 1);
+  const sembrar = async (
+    ctx: typeof COM_CTX,
+    branchId: number,
+    firstName: string,
+  ): Promise<{ id: number; name: string }> => {
+    const dador = await seedPerson(app, {
+      branchId,
+      firstName,
+      lastName: "IsoComunidad",
+      ctx,
+    });
+    const receptor = await seedPerson(app, { branchId, ctx });
+    await seedVisit(app, {
+      userId: dador.id,
+      branchId,
+      sessionDate: dia,
+      ctx,
+    });
+    await seedPeerGift(app, {
+      giverUserId: dador.id,
+      receiverUserId: receptor.id,
+      branchId,
+      scheduleId: null,
+      sessionDate: dia,
+      givenAt: instant(dia, "20:00", "America/Argentina/Buenos_Aires"),
+      ctx,
+    });
+    return { id: dador.id, name: `${firstName} IsoComunidad` };
+  };
+  const templo = await sembrar(COM_CTX, fx.templo.branchId, "IsoComTemplo");
+  const dos = await sembrar(
+    { tenantId: TENANT_DOS },
+    gym2.branchId,
+    "IsoComGimnasioDos",
+  );
+  const [sedeDos] = await app.db
+    .select({ name: schema.branches.name })
+    .from(schema.branches)
+    .where(
+      and(
+        tenantWhere(schema.branches, { tenantId: TENANT_DOS }),
+        eq(schema.branches.id, gym2.branchId),
+      ),
+    );
+  return { templo, dos, nombreSedeDos: sedeDos.name };
+}
+
+interface CuerpoNumeros {
+  groups: {
+    items: Array<{ key: string; current: { numerator: number } }>;
+  };
+}
+interface CuerpoPersonas {
+  total: number;
+  people: Array<{ userId: number; name: string; branchName: string }>;
+}
+
+describe("comunidad (números) — GET /api/admin/analytics/community/numbers", () => {
+  const RUTA = "GET /api/admin/analytics/community/numbers";
+
+  const danesDe = (cuerpo: CuerpoNumeros): number =>
+    cuerpo.groups.items.find((item) => item.key === "gives")?.current
+      .numerator ?? -1;
+
+  it("aislamiento (sin branchId, vista 'todas las sedes'): el gimnasio 2 cuenta SOLO a su alumno que regaló", async () => {
+    await sembrarDanDeComunidad();
+    const res = await getComoGimnasioDosSinBranch("/community/numbers");
+    expect(res.statusCode, res.body).toBe(200);
+    expect(
+      danesDe(JSON.parse(res.body) as CuerpoNumeros),
+      porQueImportaLaMetrica(
+        RUTA,
+        "los que regalaron del gimnasio 2 deberían ser 1 (propio), no 2",
+      ),
+    ).toBe(1);
+  });
+
+  it("control: El Templo cuenta a su propio alumno que regaló", async () => {
+    await sembrarDanDeComunidad();
+    const res = await getComoTemploSinBranch("/community/numbers");
+    expect(res.statusCode, res.body).toBe(200);
+    expect(
+      danesDe(JSON.parse(res.body) as CuerpoNumeros),
+      porQueImportaElControl(RUTA),
+    ).toBe(1);
+  });
+});
+
+describe("comunidad (personas) — GET /api/admin/analytics/community/people", () => {
+  const RUTA = "GET /api/admin/analytics/community/people";
+
+  it("aislamiento (sin branchId): la lista del gimnasio 2 trae solo a su alumno, con su sede", async () => {
+    const sembrados = await sembrarDanDeComunidad();
+    const res = await getComoGimnasioDosSinBranch("/community/people", {
+      list: "group.gives",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const cuerpo = JSON.parse(res.body) as CuerpoPersonas;
+    expect(
+      cuerpo.people.map((p) => p.userId),
+      porQueImportaLaMetrica(
+        RUTA,
+        "la lista de quienes regalaron en el gimnasio 2 debería ser solo su alumno",
+      ),
+    ).toEqual([sembrados.dos.id]);
+    expect(cuerpo.total).toBe(1);
+    expect(cuerpo.people[0].name).toBe(sembrados.dos.name);
+    expect(cuerpo.people[0].branchName).toBe(sembrados.nombreSedeDos);
+    expect(res.body).not.toContain("IsoComTemplo");
+  });
+
+  it("control: la lista de El Templo trae a su alumno y no al del gimnasio 2", async () => {
+    const sembrados = await sembrarDanDeComunidad();
+    const res = await getComoTemploSinBranch("/community/people", {
+      list: "group.gives",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const cuerpo = JSON.parse(res.body) as CuerpoPersonas;
+    expect(
+      cuerpo.people.map((p) => p.userId),
+      porQueImportaElControl(RUTA),
+    ).toEqual([sembrados.templo.id]);
+    expect(res.body).not.toContain("IsoComGimnasioDos");
   });
 });

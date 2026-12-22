@@ -32,6 +32,7 @@
  *   cleanupCommunity(app): Promise<void>
  *   seedPlan(app, { durationDays, isTrial?, ctx? }): Promise<number>
  *   seedSubscription(app, { userId, planId, branchId, startDate, endDate?, status?, cancelledAt?, membershipKind?, ctx? }): Promise<number>
+ *   seedInGroup(app, { userId, quincena, group, branchId, scheduleId, attendances?, receiverUserId?, count?, tz?, ctx? }): Promise<void>
  *   seedPhoto(app, { userId, status, ctx? }) / seedToken(app, { userId, platform, ctx? }) / seedConsent(app, { userId, value, ctx? }): Promise<void>
  *
  * Por HTTP (plan 03, los usan también los planes 04 a 06):
@@ -443,6 +444,80 @@ export async function seedCoachGift(
     )
     .$returningId();
   return row.id;
+}
+
+/**
+ * Deja a una persona en el grupo `group` de la quincena `quincena`: `attendances`
+ * visitas (días 0, 1, 2... de la quincena) y la evidencia del grupo el día 0
+ * (regalos a `receiverUserId`, aperturas de lista o un ingreso a la app). Sin
+ * evidencia: Sin app. Lo usan los planes 03 a 06 para no repetir la siembra.
+ */
+export async function seedInGroup(
+  app: FastifyInstance,
+  opts: {
+    userId: number;
+    quincena: Pick<Quincena, "start">;
+    group: "gives" | "watches" | "app_only" | "no_app";
+    branchId: number;
+    scheduleId: number | null;
+    attendances?: number;
+    /** Solo `gives`: quién recibe los regalos (por omisión, no hay regalos). */
+    receiverUserId?: number;
+    /** Regalos que da (`gives`, por omisión 1) o listas que abre (`watches`, por omisión 1). */
+    count?: number;
+    tz?: string;
+    ctx?: TenantContext;
+  },
+): Promise<void> {
+  const tz = opts.tz ?? DEFAULT_TENANT_TIMEZONE;
+  const ctx = opts.ctx ?? COM_CTX;
+  for (let i = 0; i < (opts.attendances ?? 1); i += 1) {
+    await seedVisit(app, {
+      userId: opts.userId,
+      branchId: opts.branchId,
+      scheduleId: opts.scheduleId,
+      sessionDate: dayInQuincena(opts.quincena, i),
+      ctx,
+    });
+  }
+  const count = opts.count ?? 1;
+  if (opts.group === "gives") {
+    if (opts.receiverUserId === undefined) {
+      throw new Error("seedInGroup: `gives` necesita receiverUserId");
+    }
+    for (let i = 0; i < count; i += 1) {
+      const day = dayInQuincena(opts.quincena, i);
+      await seedPeerGift(app, {
+        giverUserId: opts.userId,
+        receiverUserId: opts.receiverUserId,
+        branchId: opts.branchId,
+        scheduleId: opts.scheduleId,
+        sessionDate: day,
+        givenAt: instant(day, "20:00", tz),
+        ctx,
+      });
+    }
+  } else if (opts.group === "watches") {
+    if (opts.scheduleId === null) {
+      throw new Error("seedInGroup: `watches` necesita un horario");
+    }
+    for (let i = 0; i < count; i += 1) {
+      const day = dayInQuincena(opts.quincena, i);
+      await seedListOpen(app, {
+        userId: opts.userId,
+        scheduleId: opts.scheduleId,
+        sessionDate: day,
+        first: instant(day, "12:00", tz),
+        ctx,
+      });
+    }
+  } else if (opts.group === "app_only") {
+    await seedLogin(app, {
+      userId: opts.userId,
+      at: instant(dayInQuincena(opts.quincena, 0), "09:00", tz),
+      ctx,
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

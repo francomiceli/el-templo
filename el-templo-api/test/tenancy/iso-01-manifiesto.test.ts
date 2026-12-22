@@ -569,7 +569,8 @@ import {
 // 2026-12-15: 668 -> 669 por el catálogo de El método (fase 228, plan 26): GET /api/members/camino/catalog, tenant-scoped (assertTenant + tenantWhere en camino/catalog-service.ts).
 // 2026-12-17: 669 -> 670 por la observación de Sin asistencia: POST /api/admin/reports/inactive/:userId/notes, tenant-scoped (assertTenant + nota en member_notes por MemberService.createNote).
 // 2026-12-21: 670 -> 671 por el cartel de regenerar la plani: POST /api/admin/generate/impact, templo-module de templo-training (assertTenant + tenantWhere en admin/regenerate-impact.ts).
-const ENTRADAS_BASELINE = 671;
+// 2026-12-22: 671 -> 673 por la pantalla nueva de Comunidad (fase 231, plan 03): GET /api/admin/analytics/community/numbers y GET /api/admin/analytics/community/people, tenant-scoped (assertTenant + tenantWhere en analytics/community-numbers-service.ts y community-loader.ts). La vieja GET /community se retira en el plan 10.
+const ENTRADAS_BASELINE = 673;
 
 describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
   let app: FastifyInstance | undefined;
@@ -712,7 +713,7 @@ describe("manifiesto de rutas — contra el app real (ISO-01)", () => {
     ).toEqual([]);
   });
 
-  it("el manifiesto tiene exactamente las 671 entradas del baseline", () => {
+  it("el manifiesto tiene exactamente las 673 entradas del baseline", () => {
     const total = Object.keys(TENANT_MANIFEST).length;
 
     expect(
