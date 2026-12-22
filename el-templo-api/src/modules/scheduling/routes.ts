@@ -25,6 +25,8 @@ import * as schema from "../../db/schema";
 import { SchedulingService } from "./service";
 import { AttendeesService } from "./attendees-service";
 import { recordListOpen } from "./list-opens";
+import { COMMUNITY_USE } from "../community-usage/events";
+import { recordCommunityUse } from "../community-usage/record-use";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { ActivityService } from "./activity-service";
@@ -1606,6 +1608,14 @@ export const schedulingMemberRoutes: FastifyPluginAsync = async (fastify) => {
           request.user.userId,
           request.params.scheduleId,
           request.params.date,
+        );
+        // Solo tras responder bien: se abrió una lista (fase 230). No lanza.
+        await recordCommunityUse(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          { event: COMMUNITY_USE.listOpen },
         );
         return view;
       } catch (err: unknown) {

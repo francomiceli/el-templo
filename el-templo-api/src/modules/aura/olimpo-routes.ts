@@ -15,11 +15,14 @@
 // Topes: por IP (`config.rateLimit`, Wi-Fi compartido en la sede) y por usuario
 // (`preHandler`), porque la respuesta trae nombres y fotos de varias personas.
 import type { FastifyPluginAsync } from "fastify";
+import { COMMUNITY_USE } from "../community-usage/events";
+import { recordCommunityUse } from "../community-usage/record-use";
 import { attachCountryScope } from "../shared/country-scope";
 import { handleServiceError } from "../shared/error-handler";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { assertTenant } from "../shared/tenant";
+import { isOlimpoCoverRequest } from "./olimpo-cover";
 import { OlimpoService } from "./olimpo-service";
 import {
   olimpoBreakdownSchema,
@@ -51,7 +54,23 @@ export const auraOlimpoRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const ctx = assertTenant(request.scope, "aura.member.olimpo");
-        return await service.getBoard(ctx, request.user.userId, request.query);
+        const isCover = isOlimpoCoverRequest(request.query);
+        const board = await service.getBoard(
+          ctx,
+          request.user.userId,
+          request.query,
+        );
+        // Solo tras responder bien y fuera de la portada (fase 230). No lanza.
+        if (!isCover) {
+          await recordCommunityUse(
+            fastify.db,
+            ctx,
+            request.log,
+            request.user.userId,
+            { event: COMMUNITY_USE.olimpoDetail },
+          );
+        }
+        return board;
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "aura.member.olimpo");
       }
@@ -72,11 +91,20 @@ export const auraOlimpoRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const ctx = assertTenant(request.scope, "aura.member.olimpo.desglose");
-        return await service.getBreakdown(
+        const breakdown = await service.getBreakdown(
           ctx,
           request.user.userId,
           request.query,
         );
+        // Solo tras responder bien: tocar una fila (fase 230). No lanza.
+        await recordCommunityUse(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          { event: COMMUNITY_USE.olimpoBreakdown },
+        );
+        return breakdown;
       } catch (err: unknown) {
         handleServiceError(
           err,

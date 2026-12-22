@@ -39,9 +39,25 @@ import {
   getShareContext,
   recordShareEvent,
   resolveSharingViewer,
+  type ShareEventName,
 } from "./service";
 import { readYearSharedRefs, withSharedFlag } from "./year-shared";
 import { branchToday, loadYearSummary } from "./year-summary";
+import {
+  COMMUNITY_USE,
+  type CommunityPlainEvent,
+} from "../community-usage/events";
+import { recordCommunityUse } from "../community-usage/record-use";
+
+// Qué paso de compartir se mide como uso de comunidad (fase 230). `shared_result`
+// va en null: es el aviso de a qué app fue, llega después de `shared` y contarlo
+// duplicaría el mismo compartir.
+const SHARE_USE_EVENT: Record<ShareEventName, CommunityPlainEvent | null> = {
+  presented: COMMUNITY_USE.sharePresented,
+  opened: COMMUNITY_USE.shareOpened,
+  shared: COMMUNITY_USE.shareShared,
+  shared_result: null,
+};
 
 export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook("onRequest", async (request, reply) => {
@@ -247,7 +263,7 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
           role: request.user.role,
         };
         const { kind, ref, event, target, media, background } = request.body;
-        return await recordShareEvent(fastify.db, request.log, ctx, viewer, {
+        const r = await recordShareEvent(fastify.db, request.log, ctx, viewer, {
           kind,
           ref,
           event,
@@ -255,6 +271,18 @@ export const shareMemberRoutes: FastifyPluginAsync = async (fastify) => {
           media,
           background,
         });
+        // Solo tras responder bien: el paso de compartir (fase 230). No lanza.
+        const useEvent = SHARE_USE_EVENT[event];
+        if (useEvent !== null) {
+          await recordCommunityUse(
+            fastify.db,
+            ctx,
+            request.log,
+            request.user.userId,
+            { event: useEvent },
+          );
+        }
+        return r;
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "share.member.events");
       }

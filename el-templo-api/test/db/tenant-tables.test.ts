@@ -162,12 +162,13 @@ describe("tenant-tables — clasificación canónica de tablas (COL-01)", () => 
     // 2026-12-11 sumó `olimpo_podiums` (fase 226, mig 0387, nace strict en olimpo): 148 -> 149, 153 -> 154.
     // 2026-12-14 sumó `absence_followups` (ausentes del tab Inactivos, mig 0390, nace strict en absence-followups): 149 -> 150, 154 -> 155.
     // 2026-12-15 sumó `camino_steps` y `camino_events` (fase 228, mig 0392, nacen strict en camino): 150 -> 152, 155 -> 157.
-    expect(GYM_OWNED_TABLES.length).toBe(152);
+    // 2026-12-21 sumó `community_usage_days` (fase 230, mig 0395, nace strict en community-usage): 152 -> 153, 157 -> 158.
+    expect(GYM_OWNED_TABLES.length).toBe(153);
     expect(TENANT_EXEMPT_TABLES.length).toBe(5);
     // Sin duplicados dentro de cada lista.
     expect(gymOwned.size).toBe(GYM_OWNED_TABLES.length);
     expect(exempt.size).toBe(TENANT_EXEMPT_TABLES.length);
-    expect(schemaTables.size).toBe(157);
+    expect(schemaTables.size).toBe(158);
     expect(gymOwned.size + exempt.size).toBe(schemaTables.size);
   });
 
@@ -499,6 +500,8 @@ describe("TENANT_STRICT_MODULES (fase 170, D-05/D-06)", () => {
     "aura-gifts": ["aura_gifts", "aura_grants"],
     // 2026-12-09 (mig 0383, fase 223): registro de piezas compartibles. Nace strict.
     share: ["share_pieces"],
+    // 2026-12-21 (mig 0395, fase 230): uso diario de comunidad. Nace strict.
+    "community-usage": ["community_usage_days"],
     // 2026-12-11 (mig 0387, fase 226): puestos del Olimpo guardados al cierre. Nace strict.
     olimpo: ["olimpo_podiums"],
     // 2026-11-27 (mig 0364, fase 219): encuentros. Nacen strict.

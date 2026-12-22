@@ -19,6 +19,8 @@
 // de la sede es compartido). El de candidatos frena que un alumno recorra clases
 // para saber quién fue a cuáles.
 import type { FastifyPluginAsync } from "fastify";
+import { COMMUNITY_USE } from "../community-usage/events";
+import { recordCommunityUse } from "../community-usage/record-use";
 import { attachCountryScope } from "../shared/country-scope";
 import { RATE_LIMITS } from "../shared/rate-limits";
 import { perUserRateLimit } from "../shared/per-user-rate-limit";
@@ -71,11 +73,20 @@ export const auraGiftMemberRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       try {
         const ctx = assertTenant(request.scope, "aura.gifts.candidates");
-        return await service.listCandidates(
+        const candidates = await service.listCandidates(
           ctx,
           request.user.userId,
           request.query.attendanceId,
         );
+        // Solo tras responder bien: se abrió la hoja (fase 230). No lanza.
+        await recordCommunityUse(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          { event: COMMUNITY_USE.giftSheetOpen },
+        );
+        return candidates;
       } catch (err: unknown) {
         sendGiftError(err, reply, request.log, "aura.gifts.candidates");
       }
@@ -101,6 +112,15 @@ export const auraGiftMemberRoutes: FastifyPluginAsync = async (fastify) => {
           ctx,
           request.user.userId,
           request.body,
+        );
+        // Solo tras responder bien: regaló quien pide, no quien recibe (fase
+        // 230). No lanza.
+        await recordCommunityUse(
+          fastify.db,
+          ctx,
+          request.log,
+          request.user.userId,
+          { event: COMMUNITY_USE.giftGiven },
         );
         return reply.code(201).send({
           receiverFirstName: result.receiverFirstName,
