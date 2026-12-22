@@ -1975,11 +1975,11 @@ Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas 
 5. Si el registro falla, la función sigue andando, y las respuestas de las rutas tocadas son idénticas a las de hoy
 6. Hay una consulta de solo lectura que muestra, por día, que el registro sigue vivo
 
-**Plans:** 2/4 plans executed (en cadena, una wave por plan)
+**Plans:** 3/4 plans executed (en cadena, una wave por plan)
 
 - [x] 230-01-PLAN.md — tabla `community_usage_days` (migración 0395), gates de tenancy y `recordCommunityUse` con plataforma
 - [x] 230-02-PLAN.md — cinco eventos nuevos: `agora_open`, `olimpo_detail`, `olimpo_breakdown`, `encuentro_open`, `gift_sheet_open`
-- [ ] 230-03-PLAN.md — siete eventos copiados: `list_open`, `gift_given`, los tres de compartir, `encuentro_signup`, `encuentro_leave`
+- [x] 230-03-PLAN.md — siete eventos copiados: `list_open`, `gift_given`, los tres de compartir, `encuentro_signup`, `encuentro_leave`
 - [ ] 230-04-PLAN.md — consulta de control diaria y cierre
 
 **Estado:** planificada el 2026-12-21, verificador sin bloqueos. Solo API. Va primero: cada día sin ella es un día de datos que no se junta. Abrir Olimpo desde la portada y el clic en el enlace de un encuentro quedan para el próximo build a tiendas que se haga por otro motivo.
