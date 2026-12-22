@@ -1053,9 +1053,10 @@ $cta-deep: #7c3214;
       opacity: 0.55;
     }
 
-    // Mientras arma el video no se apaga: muestra el avance.
+    // Mientras arma el video no se apaga: muestra el avance. Con `!important` porque Quasar apaga
+    // así todo lo deshabilitado.
     &--building:disabled {
-      opacity: 1;
+      opacity: 1 !important;
     }
 
     &:focus-visible {

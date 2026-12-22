@@ -462,6 +462,11 @@ describe('SharePage.vue: la pantalla (D-01 a D-03)', () => {
   it('«Compartir» es terracota solo si la que se ve es la propia', () => {
     expect(TEMPLATE).toContain("'share__go--own': ownActive,")
   })
+
+  it('mientras arma el video no se apaga, aunque Quasar apague todo lo deshabilitado', () => {
+    // El CSS global de Quasar pone `[disabled] { opacity: 0.6 !important }`.
+    expect(SOURCE).toMatch(/&--building:disabled \{\s*opacity: 1 !important;\s*\}/)
+  })
 })
 
 describe('SharePage.vue: los avisos sobre la pieza (fase 232)', () => {
