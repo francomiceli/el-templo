@@ -277,7 +277,8 @@ final class TemploVideoComposerTests: XCTestCase {
         let audioTracks = asset.tracks(withMediaType: .audio)
         XCTAssertEqual(audioTracks.count, 1, "falta la pista de audio")
         if let audio = audioTracks.first {
-            XCTAssertEqual(codec(of: audio), fourCC("mp4a"), "el audio tiene que ser AAC")
+            // CoreMedia nombra al AAC con el código "aac " (kAudioFormatMPEG4AAC), no con "mp4a".
+            XCTAssertEqual(codec(of: audio), fourCC("aac "), "el audio tiene que ser AAC")
         }
 
         // MP4 normal, no fragmentado: ftyp primero, moov y mdat presentes y ningun moof
