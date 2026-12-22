@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Completed 230-01-PLAN.md
-last_updated: "2026-12-22T00:39:52.306Z"
+stopped_at: Completed 230-02-PLAN.md
+last_updated: "2026-12-22T01:15:42.778Z"
 last_activity: 2026-12-22
 progress:
   total_phases: 58
   completed_phases: 31
   total_plans: 652
-  completed_plans: 611
+  completed_plans: 612
   percent: 53
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 ## Current Position
 
 Phase: 230 (medicion-de-comunidad) — EXECUTING en `feat/comunidad-analiticas`, sin push
-Plan: 1 of 4 completado (sigue 230-02)
+Plan: 2 of 4 completado (sigue 230-03)
 Status: Ready to execute
-Last activity: 2026-12-21 -- 230-01 ejecutado (tabla community_usage_days y recordCommunityUse)
+Last activity: 2026-12-21 -- 230-02 ejecutado (cinco eventos nuevos de comunidad)
 
 (La fase 222.1, el-comienzo, quedó ejecutada 10/10 con UAT pendiente.)
 
@@ -426,6 +426,7 @@ _Updated after each plan completion_
 | Phase 177 P04 | 25min | 2 tasks | 1 files |
 | Phase 177 P05 | 55min | 3 tasks | 1 files |
 | Phase 230 P01 | 22min | 3 tasks | 14 files |
+| Phase 230 P02 | 34min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -1018,6 +1019,8 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 - [Phase 185]: Columna Gimnasio del panel de plataforma reusa EjercicioScopeBadge (scope=global) para el badge Global en vez de un chip inline nuevo
 - [Phase 230]: 230-01: community_usage_days (mig 0395) nace strict en el módulo community-usage; recordCommunityUse filtra al staff dentro del helper, usa el día de la sede y nunca lanza
 - [Phase 230]: 230-01: el typecheck de test/ necesita NODE_OPTIONS=--max-old-space-size=4096; sin eso se queda sin memoria y un grep sobre su salida da verde falso
+- [Phase 230]: 230-02: la regla de la portada de Ágora vive en aura/olimpo-cover.ts y la ventana de 10 s de encuentro_open en encuentros/encuentro-open.ts
+- [Phase 230]: 230-02: GET /:id de encuentros responde 404 al staff; el filtro de rol de encuentro_open se prueba con la llamada directa
 
 ### Pending Todos
 
@@ -1050,8 +1053,8 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 
 ## Session Continuity
 
-Last session: 2026-12-22T00:39:52.280Z
-Stopped at: Completed 230-01-PLAN.md
+Last session: 2026-12-22T01:15:35.957Z
+Stopped at: Completed 230-02-PLAN.md
 Resume file: None
 
 **Planned Phase:** 114 (Reporte tabular de sesiones de prueba) — 7 plans — 2026-05-12T18:39:04.628Z
