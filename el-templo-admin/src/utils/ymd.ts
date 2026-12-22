@@ -24,3 +24,31 @@ export function weekLabel(weekStart: string): string {
   const end = new Date(start + 6 * DAY_MS);
   return `${pad2(parts.d)}/${pad2(parts.m)} al ${pad2(end.getUTCDate())}/${pad2(end.getUTCMonth() + 1)}`;
 }
+
+const MONTH_NAMES_ES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+/**
+ * "11 de diciembre" a partir de "2026-12-11". El mes sale de una lista fija, sin pasar por la zona
+ * del navegador (un `new Date('2026-12-11')` en Buenos Aires caería el 10). Si el texto no es una
+ * fecha, lo devuelve como vino.
+ */
+export function dayMonthLabel(value: string): string {
+  const parts = parseYmd(value);
+  if (!parts) return value;
+  const month = MONTH_NAMES_ES[parts.m - 1];
+  if (month === undefined) return value;
+  return `${parts.d} de ${month}`;
+}
