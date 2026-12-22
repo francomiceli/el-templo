@@ -274,11 +274,13 @@ export const EXCEPCIONES_NOMBRADAS: Readonly<Record<string, string>> = {
 // 2026-12-22: 68 -> 70 por la pantalla nueva de Comunidad (fase 231, plan 03): `GET
 // /api/admin/analytics/community/numbers` y `GET /api/admin/analytics/community/people`,
 // con su caso + control en iso-03-analytics.test.ts.
-const CASOS_BASELINE = 70;
+// 2026-12-22: 70 -> 69 por el retiro de la vieja `GET /api/admin/analytics/community`
+// (fase 231, plan 10): se borra su caso + control de iso-03-analytics.test.ts.
+const CASOS_BASELINE = 69;
 
 /** Los seis archivos de la batería ISO-03 de analytics + resto del core. */
 const ARCHIVOS_BATERIA = [
-  "iso-03-analytics.test.ts", // plan 175.1-02 — 25 rutas (+1 Comunidad, 2026-12-08; +2 Comunidad numbers/people, fase 231, 2026-12-22)
+  "iso-03-analytics.test.ts", // plan 175.1-02 — 24 rutas (+1 Comunidad, 2026-12-08; +2 Comunidad numbers/people y -1 la vieja Comunidad, fase 231, 2026-12-22)
   "iso-03-campaigns.test.ts", // plan 175.1-03 — 11 rutas (+1 fase 180: POST /exchange)
   "iso-03-notifications.test.ts", // plan 175.1-04 — 8 rutas
   "iso-03-referrals.test.ts", // plan 175.1-05 — 3 rutas (+2 Invitaciones, fase 194-10; +2 reporte/bandeja, fase 194-20; +3 seguimiento de invitados; +1 llegada sin cupo, fase 224; +1 consulta de código, fase 224; 2 más ya cubiertas por members, ver EXCEPCIONES_NOMBRADAS)

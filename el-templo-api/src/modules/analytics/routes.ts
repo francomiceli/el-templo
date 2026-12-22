@@ -19,7 +19,6 @@ import { MemberFlowsService } from "./member-flows-service";
 import { RenewalService } from "./renewal-service";
 import { LtvService } from "./ltv-service";
 import { FrequencyService } from "./frequency-service";
-import { CommunityAnalyticsService } from "./community-service";
 import { CommunityNumbersService } from "./community-numbers-service";
 import { TrialFunnelService } from "./trial-funnel-service";
 import { ClassRatingsService } from "./class-ratings-service";
@@ -47,7 +46,6 @@ import {
   renewalSchema,
   ltvSchema,
   frequencySchema,
-  communitySchema,
   communityNumbersSchema,
   communityPeopleSchema,
   trialFunnelSchema,
@@ -130,10 +128,10 @@ const requireChurnedMembersRole = async (
 
 /**
  * Guard de las rutas de Comunidad (fase 231): va DESPUÉS de los tres
- * preHandlers de `/community` (rol, `requireBranchAccess` y
- * `enforceBranchScope`, que le inyecta su sede a `admin_sede`). Un actor que no
- * es dueño, no tiene país y no pidió sede es dato corrupto: sin esto vería la
- * gente de todos los países. Falla cerrado, como `requireChurnedMembersRole`.
+ * preHandlers (rol, `requireBranchAccess` y `enforceBranchScope`, que le
+ * inyecta su sede a `admin_sede`). Un actor que no es dueño, no tiene país y
+ * no pidió sede es dato corrupto: sin esto vería la gente de todos los países.
+ * Falla cerrado, como `requireChurnedMembersRole`.
  */
 const requireCountryUnlessBranch = async (
   request: FastifyRequest<{ Querystring: { branchId?: number } }>,
@@ -170,10 +168,6 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   const renewalService = new RenewalService(fastify.db, fastify.log);
   const ltvService = new LtvService(fastify.db, fastify.log);
   const frequencyService = new FrequencyService(fastify.db, fastify.log);
-  const communityService = new CommunityAnalyticsService(
-    fastify.db,
-    fastify.log,
-  );
   const communityNumbersService = new CommunityNumbersService(
     fastify.db,
     fastify.log,
@@ -1123,49 +1117,10 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
-  // GET /community — pestaña "Comunidad": participación, Aura que circula,
-  // encuentros y uso de Ágora, con datos que ya se guardan. Solo números
-  // agregados y títulos de encuentros (nunca nombres ni ids de alumnos).
-  // ADMIN_ROLES-only vía requireAdminAnalytics; admin_sede forzado a su sede
-  // por enforceBranchScope. Scoped por sede/país (ver community-service.ts).
-  fastify.get<{
-    Querystring: {
-      branchId?: number;
-      dateFrom?: string;
-      dateTo?: string;
-    };
-  }>(
-    "/community",
-    {
-      schema: communitySchema,
-      preHandler: [
-        requireAdminAnalytics,
-        requireBranchAccess({ from: "query.branchId", optional: true }),
-        enforceBranchScope({ from: "query.branchId" }),
-      ],
-    },
-    async (request, reply) => {
-      try {
-        const filters: AnalyticsFilters = {
-          branchId: request.query.branchId,
-          country: request.scope.country ?? undefined,
-          dateFrom: request.query.dateFrom,
-          dateTo: request.query.dateTo,
-        };
-        return await communityService.getCommunity(
-          assertTenant(request.scope, "analytics.community"),
-          filters,
-        );
-      } catch (err: unknown) {
-        handleServiceError(err, reply, request.log, "get community");
-      }
-    },
-  );
-
   // GET /community/numbers — pantalla nueva de Comunidad (fase 231): grupos y
   // movimiento entre quincenas. SIN nombres de personas (T-231-08): los nombres
-  // salen solo de /community/people. Mismo esqueleto y orden de preHandlers que
-  // /community, más el guard de país. El país sale siempre de `request.scope`.
+  // salen solo de /community/people. Los mismos tres preHandlers de siempre, más
+  // el guard de país. El país sale siempre de `request.scope`.
   fastify.get<{
     Querystring: { branchId?: number; quincena?: string };
   }>(

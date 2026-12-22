@@ -33,7 +33,7 @@
  * (ticket/advanced-finance/financial — el `advance_payment` sin link que ya
  * deja `members-gimnasio-dos.ts` no le sirve a TICKET-01). Deliberadamente
  * NO usa `members-gimnasio-dos.ts`: sus tablas (notas/SEPA/logins/perfil)
- * no alimentan ninguna de las 25 rutas de este archivo (el único aporte
+ * no alimentan ninguna de las 24 rutas de este archivo (el único aporte
  * posible, `balances` para `outstandingByCurrency`, es 1 de 4 campos de
  * `/financial`, ya cubierto por las otras 3 vías) y sumarla solo agregaría
  * ruido/ambigüedad a los conteos exactos que esta batería necesita.
@@ -68,7 +68,6 @@
  * @see .planning/phases/175.1-.../175.1-CONTEXT.md — D-01, D-04, D-07
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
-import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import * as schema from "../../src/db/schema";
@@ -193,7 +192,7 @@ const getComoTemplo = (url: string, extra: Record<string, string> = {}) =>
 
 /**
  * Variante de `inject` SIN `branchId` (vista "todas las sedes", la que el
- * owner usa de verdad — `branchId` es `optional: true` en las 25 rutas, ver
+ * owner usa de verdad — `branchId` es `optional: true` en las 24 rutas, ver
  * `src/modules/analytics/routes.ts`). El caso "aislamiento" de cada `describe`
  * pasa `branchId` propio, y como `branches.id` es único por gimnasio eso YA
  * aísla sin necesidad de `tenantWhere` — estos helpers ejercitan el ÚNICO
@@ -252,7 +251,7 @@ function porQueImportaElControl(ruta: string): string {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("precondiciones de la batería", () => {
-  it("las 25 rutas del manifiesto para /api/admin/analytics coinciden con las 25 de este archivo", async () => {
+  it("las 24 rutas del manifiesto para /api/admin/analytics coinciden con las 24 de este archivo", async () => {
     // Transcrito a mano desde test/tenant-manifest.ts (líneas 251-279). El
     // SUMMARY vuelve a transcribir esta lista con el conteo derivado.
     const RUTAS_MANIFIESTO = [
@@ -265,7 +264,6 @@ describe("precondiciones de la batería", () => {
       "GET /api/admin/analytics/churned-members",
       "GET /api/admin/analytics/churned-members/export",
       "GET /api/admin/analytics/class-ratings",
-      "GET /api/admin/analytics/community",
       "GET /api/admin/analytics/community/numbers",
       "GET /api/admin/analytics/community/people",
       "GET /api/admin/analytics/engagement",
@@ -282,8 +280,8 @@ describe("precondiciones de la batería", () => {
       "GET /api/admin/analytics/ticket",
       "GET /api/admin/analytics/trial-funnel",
     ];
-    expect(RUTAS_MANIFIESTO.length).toBe(25);
-    expect(new Set(RUTAS_MANIFIESTO).size).toBe(25);
+    expect(RUTAS_MANIFIESTO.length).toBe(24);
+    expect(new Set(RUTAS_MANIFIESTO).size).toBe(24);
   });
 
   it("El Templo y el gimnasio 2 quedan en 1 vs 2 socios con suscripción activa no-especial (asimetría a propósito)", async () => {
@@ -1616,99 +1614,6 @@ describe("trial funnel — GET /api/admin/analytics/trial-funnel", () => {
     };
     expect(body.counts.reservaron, porQueImportaElControl(RUTA)).toBe(1);
     expect(body.counts.asistieron, porQueImportaElControl(RUTA)).toBe(1);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
-// GET /community
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe("comunidad — GET /api/admin/analytics/community", () => {
-  const RUTA = "GET /api/admin/analytics/community";
-  const TITULO_TEMPLO = "ISO Comunidad El Templo";
-  const TITULO_DOS = "ISO Comunidad gimnasio 2";
-
-  interface CuerpoComunidad {
-    aura: { totals: { grants: number; grantsAura: number } };
-    encuentros: Array<{ title: string; going: number }>;
-  }
-
-  /** Un encuentro de hoy y una entrega de Aura por gimnasio, con datos propios. */
-  async function sembrarComunidad(): Promise<void> {
-    const hoy = todayStr();
-    for (const [tenantId, branchId, titulo, userId, monto] of [
-      [TENANT_TEMPLO, fx.templo.branchId, TITULO_TEMPLO, fx.templo.userId, 3],
-      [TENANT_DOS, gym2.branchId, TITULO_DOS, gym2.socios[0].id, 7],
-    ] as const) {
-      const [grupo] = await app.db
-        .insert(schema.encuentroGrupos)
-        .values({ tenantId })
-        .$returningId();
-      const [encuentro] = await app.db
-        .insert(schema.encuentros)
-        .values({
-          tenantId,
-          groupId: grupo.id,
-          title: titulo,
-          description: "ISO-03",
-          encuentroDate: hoy,
-          startTime: "21:00",
-          branchId,
-          scopeBranchIds: [branchId],
-          country: "AR",
-          timezone: "America/Argentina/Buenos_Aires",
-        })
-        .$returningId();
-      await app.db.insert(schema.encuentroInscripciones).values({
-        tenantId,
-        encuentroId: encuentro.id,
-        userId,
-        status: "asiste",
-      });
-      await app.db.insert(schema.auraGrants).values({
-        tenantId,
-        batchKey: randomUUID(),
-        userId,
-        amount: monto,
-        reason: "ISO-03 comunidad",
-      });
-    }
-  }
-
-  it("aislamiento (sin branchId, vista 'todas las sedes'): el gimnasio 2 ve SOLO su encuentro y su entrega de Aura", async () => {
-    await sembrarComunidad();
-    const res = await getComoGimnasioDosSinBranch("/community");
-    expect(res.statusCode, res.body).toBe(200);
-    const body = JSON.parse(res.body) as CuerpoComunidad;
-    expect(
-      body.encuentros.map((e) => e.title),
-      porQueImportaLaMetrica(
-        RUTA,
-        "los encuentros del gimnasio 2 deberían ser solo el propio",
-      ),
-    ).toEqual([TITULO_DOS]);
-    expect(
-      body.aura.totals,
-      porQueImportaLaMetrica(
-        RUTA,
-        "las entregas de Aura del gimnasio 2 deberían ser 1 de 7 (propia), no 2 de 10",
-      ),
-    ).toMatchObject({ grants: 1, grantsAura: 7 });
-  });
-
-  it("control: El Templo ve su propio encuentro y su propia entrega de Aura", async () => {
-    await sembrarComunidad();
-    const res = await getComoTemploSinBranch("/community");
-    expect(res.statusCode, res.body).toBe(200);
-    const body = JSON.parse(res.body) as CuerpoComunidad;
-    expect(
-      body.encuentros.map((e) => e.title),
-      porQueImportaElControl(RUTA),
-    ).toEqual([TITULO_TEMPLO]);
-    expect(body.aura.totals, porQueImportaElControl(RUTA)).toMatchObject({
-      grants: 1,
-      grantsAura: 3,
-    });
   });
 });
 
