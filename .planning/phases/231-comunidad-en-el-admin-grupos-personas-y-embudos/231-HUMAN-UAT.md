@@ -15,10 +15,11 @@ La maqueta que miró Franco el 22-12 tenía números reales, pero algunas reglas
 - **"Mismo horario" mira la hora (D-24).** Quien viene lunes y miércoles a las 19 ahora cuenta como mismo horario. La maqueta tomaba cada día como un horario distinto, así que ese porcentaje cambia.
 - **Redondeo (D-25).** Las diferencias se redondean a un decimal antes de decidir si se sostienen: 9,96 puntos cuentan como 10. Algún porcentaje puede variar en 1 punto y alguna marca que estaba en el borde puede cambiar.
 
-Dos aclaraciones más:
+Tres aclaraciones más:
 
 - **"Tiene la app" en los embudos es haberla abierto alguna vez (D-21).** No coincide con el grupo "Sin app", que mira solo las dos semanas: alguien que tiene la app y no la abrió en la quincena está en "Sin app" y pasa ese paso del embudo. La maqueta, además, solo miraba desde el 26 de octubre.
 - **Encuentros sin medir** ya no dice que hubo uno solo: dejaría de ser cierto con el próximo.
+- **Orden de los planes en los cortes (D-16).** "De prueba" y "Bonificado" van antes de "Wellhub"; en la maqueta Wellhub estaba primero.
 
 El lunes siguiente al cierre, la quincena recién cerrada todavía se puede mover un poco, porque entran los arranques y los regalos de ese día. Desde el martes queda fija, salvo la foto, el cartel y los avisos, que se leen como están hoy (D-18).
 
