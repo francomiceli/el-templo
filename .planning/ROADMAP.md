@@ -2010,7 +2010,7 @@ Plans:
 - [x] 231-05-PLAN.md — Qué función hace volver y embudos de Aura y de la lista
 - [x] 231-06-PLAN.md — Embudos de compartir y de encuentros
 - [x] 231-07-PLAN.md — Verificación independiente: comparador y consultas de grupos, movimiento, a un paso y vuelta
-- [ ] 231-08-PLAN.md — Verificación independiente: consultas de rasgos, cortes y embudos, con cero diferencias en la base de test
+- [x] 231-08-PLAN.md — Verificación independiente: consultas de rasgos, cortes y embudos, con cero diferencias en la base de test
 - [ ] 231-09-PLAN.md — Admin: tipos, pedidos, panel de personas y las cinco secciones de la maqueta
 - [ ] 231-10-PLAN.md — Pantalla nueva montada en Analíticas y retiro de los bloques y la ruta de antes
 - [ ] 231-11-PLAN.md — Retiro de «Cómo se está usando» de la página Comunidad, cierre y verificaciones humanas
