@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Fase 222.1 ejecutada 10/10 y verificada (human_needed) + code review resuelto; falta revisión del contenido y UAT de Franco (222 en staging con deploy verde, falta su UAT)
-last_updated: "2026-12-04T00:09:51.517Z"
-last_activity: 2026-12-04
+stopped_at: Fase 220.1 ejecutada 7/7 (plan 07 opcional pendiente de Franco)
+last_updated: "2026-12-22T00:17:09.100Z"
+last_activity: 2026-12-22 -- Phase 230 planning complete
 progress:
-  total_phases: 49
-  completed_phases: 22
-  total_plans: 501
-  completed_plans: 449
-  percent: 45
+  total_phases: 58
+  completed_phases: 31
+  total_plans: 652
+  completed_plans: 610
+  percent: 53
 ---
 
 # Project State
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 Phase: 222.1 (el-comienzo) — EXECUTED, UAT pendiente
 Plan: 10 of 10
-Status: human_needed (UAT `222.1-UAT.md`)
-Last activity: 2026-12-04
+Status: Ready to execute
+Last activity: 2026-12-22 -- Phase 230 planning complete
 
 **Estado real al 2026-10-28** (detalle fase por fase en `ROADMAP.md`, tabla Progress):
 

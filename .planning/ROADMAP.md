@@ -1608,28 +1608,28 @@ Plans:
 
 - [x] 222-01-PLAN.md — Contrato de tipos, textos por defecto (D-11) y reglas puras de los cinco grupos, con tests unit
 
-**Wave 2** *(blocked on Wave 1 completion)*
+**Wave 2** _(blocked on Wave 1 completion)_
 
 - [x] 222-02-PLAN.md — Textos por gimnasio en `tenant_settings` y rutas de gerencia (leer, guardar, volver al original)
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3** _(blocked on Wave 2 completion)_
 
 - [x] 222-03-PLAN.md — Preferencia "Ocultar viñetas" por profe: migración 0376, `PUT /preference` y campo en `/auth/me`
 - [x] 222-04-PLAN.md — Datos de cada alumno en lote (primera paga, Wellhub, pruebas, asistencia anterior, registro del día) y `buildAccionables`
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4** _(blocked on Wave 3 completion)_
 
 - [x] 222-05-PLAN.md — Grupos en las dos rutas del diálogo (hoy y futura), gate de rol del registro del día y test HTTP
 
-**Wave 5** *(blocked on Wave 4 completion)*
+**Wave 5** _(blocked on Wave 4 completion)_
 
 - [x] 222-06-PLAN.md — Admin: tipos, clientes, util puro de los bloques y componente `AccionableGroup.vue`
 
-**Wave 6** *(blocked on Wave 5 completion)*
+**Wave 6** _(blocked on Wave 5 completion)_
 
 - [x] 222-07-PLAN.md — Admin: `SlotDetailDialog` por grupos en las dos vistas, botón de viñetas y limpieza de etiquetas
 
-**Wave 7** *(blocked on Wave 6 completion)*
+**Wave 7** _(blocked on Wave 6 completion)_
 
 - [x] 222-08-PLAN.md — Admin: pantalla "Accionables del profe" para gerencia y UAT de la fase
 
@@ -1654,39 +1654,39 @@ Plans:
 
 - [x] 222.1-01-PLAN.md — Datos de inicio del alumno extraídos de `facts.ts` a `member-start.ts` y reglas puras de El comienzo
 
-**Wave 2** *(blocked on Wave 1 completion)*
+**Wave 2** _(blocked on Wave 1 completion)_
 
 - [x] 222.1-02-PLAN.md — Migración 0377 (columnas en `member_profiles`, motivo `comienzo` del Aura, fecha de corte) y montos
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3** _(blocked on Wave 2 completion)_
 
 - [x] 222.1-03-PLAN.md — Servicio de El comienzo: estado, lectura con +20 en una transacción y cierre, con tests de integración
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4** _(blocked on Wave 3 completion)_
 
 - [x] 222.1-04-PLAN.md — Rutas `/members/comienzo/*`, límites, manifiesto de tenancy y tests HTTP
 
-**Wave 5** *(blocked on Wave 4 completion)*
+**Wave 5** _(blocked on Wave 4 completion)_
 
 - [x] 222.1-05-PLAN.md — Línea del profe "El comienzo N de 7" en los accionables de la 222
 
-**Wave 6** *(blocked on Wave 5 completion)*
+**Wave 6** _(blocked on Wave 5 completion)_
 
 - [x] 222.1-06-PLAN.md — Contenido de las secciones (archivo de datos único), secciones y store de la app
 
-**Wave 7** *(blocked on Wave 6 completion)*
+**Wave 7** _(blocked on Wave 6 completion)_
 
 - [x] 222.1-07-PLAN.md — Visor de la Guía por sección, la VI desde Tus músculos y la tarjeta del Oráculo
 
-**Wave 8** *(blocked on Wave 7 completion)*
+**Wave 8** _(blocked on Wave 7 completion)_
 
 - [x] 222.1-08-PLAN.md — Modelo de vista y tarjeta El comienzo (variante D del sketch 052) e ícono del +20
 
-**Wave 9** *(blocked on Wave 8 completion)*
+**Wave 9** _(blocked on Wave 8 completion)_
 
 - [x] 222.1-09-PLAN.md — La tarjeta en Mi Templo: slot con esqueleto, Leer y cierre del terminado
 
-**Wave 10** *(blocked on Wave 9 completion)*
+**Wave 10** _(blocked on Wave 9 completion)_
 
 - [x] 222.1-10-PLAN.md — Convivencia con Empezá acá en el layout, verificación final y `222.1-UAT.md`
 
@@ -1843,75 +1843,75 @@ Plans:
 
 - [ ] 226-01-PLAN.md — Reglas puras de las hazañas: escalones, refs, medallitas, compartible y lista ordenada de avisos
 
-**Wave 2** *(blocked on Wave 1 completion)*
+**Wave 2** _(blocked on Wave 1 completion)_
 
 - [ ] 226-02-PLAN.md — Migración 0387 `olimpo_podiums` + los seis lugares de tenancy
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3** _(blocked on Wave 2 completion)_
 
 - [ ] 226-03-PLAN.md — Cierre de podios en el tick del servidor y fecha de estreno (un solo escritor)
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4** _(blocked on Wave 3 completion)_
 
 - [ ] 226-04-PLAN.md — Integración del cierre de podios (corre en CI)
 
-**Wave 5** *(blocked on Wave 4 completion)*
+**Wave 5** _(blocked on Wave 4 completion)_
 
 - [ ] 226-05-PLAN.md — Cargador de los hechos de un alumno (sesiones, especiales, antigüedad, podios)
 
-**Wave 6** *(blocked on Wave 5 completion)*
+**Wave 6** _(blocked on Wave 5 completion)_
 
 - [ ] 226-06-PLAN.md — Ruta GET /api/members/share/achievements + manifiesto + integración
 
-**Wave 7** *(blocked on Wave 6 completion)*
+**Wave 7** _(blocked on Wave 6 completion)_
 
 - [ ] 226-07-PLAN.md — Pieza `achievement` con su validador y +2 de Aura + integración
 
-**Wave 8** *(blocked on Wave 7 completion)*
+**Wave 8** _(blocked on Wave 7 completion)_
 
 - [ ] 226-08-PLAN.md — Proveedor del aviso de hazaña nueva (toma el primero de la lista) + integración
 
-**Wave 9** *(blocked on Wave 8 completion)*
+**Wave 9** _(blocked on Wave 8 completion)_
 
 - [ ] 226-09-PLAN.md — App: contrato de las hazañas y moneda en SVG (una sola fuente)
 
-**Wave 10** *(blocked on Wave 9 completion)*
+**Wave 10** _(blocked on Wave 9 completion)_
 
 - [ ] 226-10-PLAN.md — App: palabras de las hazañas, cliente y store
 
-**Wave 11** *(blocked on Wave 10 completion)*
+**Wave 11** _(blocked on Wave 10 completion)_
 
 - [ ] 226-11-PLAN.md — App: pantalla «Mis hazañas» con las cuatro tarjetas
 
-**Wave 12** *(blocked on Wave 11 completion)*
+**Wave 12** _(blocked on Wave 11 completion)_
 
 - [ ] 226-12-PLAN.md — App: monedas en la barra de Mi Templo en lugar del sello y la antigüedad
 
-**Wave 13** *(blocked on Wave 12 completion)*
+**Wave 13** _(blocked on Wave 12 completion)_
 
 - [ ] 226-13-PLAN.md — App: tarjeta y layout de la pieza de hazaña
 
-**Wave 14** *(blocked on Wave 13 completion)*
+**Wave 14** _(blocked on Wave 13 completion)_
 
 - [ ] 226-14-PLAN.md — App: el compositor dibuja la moneda; compartir una hazaña sin foto
 
-**Wave 15** *(blocked on Wave 14 completion)*
+**Wave 15** _(blocked on Wave 14 completion)_
 
 - [ ] 226-15-PLAN.md — App: aviso a pantalla completa de la hazaña nueva (una hazaña por props)
 
-**Wave 16** *(blocked on Wave 15 completion)*
+**Wave 16** _(blocked on Wave 15 completion)_
 
 - [ ] 226-16-PLAN.md — App: pantallas de prueba (solo desarrollo) de hazañas y piezas
 
-**Wave 17** *(blocked on Wave 16 completion)*
+**Wave 17** _(blocked on Wave 16 completion)_
 
 - [ ] 226-17-PLAN.md — Suite local completa y capturas reales
 
-**Wave 18** *(blocked on Wave 17 completion)*
+**Wave 18** _(blocked on Wave 17 completion)_
 
 - [ ] 226-17b-PLAN.md — Revisión de las capturas una por una y ajustes
 
-**Wave 19** *(blocked on Wave 18 completion)*
+**Wave 19** _(blocked on Wave 18 completion)_
 
 - [ ] 226-18-PLAN.md — Verificación y hoja de prueba para Franco
 
@@ -1956,3 +1956,48 @@ Sumada el 2026-12-15, fuera del milestone, standalone api+app+admin. Sale del di
 
 **Plans:** 29 planes en cadena (228-01 a 228-29), un ejecutor por vez. E0 red de seguridad (01-02) → E1 API (03-09) → E2 contenido (10-11) → E3 reproductor (12-14) → E4 entrada (15-18) → E5 tarjeta y salto solo (19-20) → E6 registro y consulta diaria (21-22) → E7 admin (23-24) → E8 El método (25-28) → cierre (29). Restricción transversal: los 5 archivos de caracterización de `228-PUERTAS.md` pasan después de cada plan.
 **Estado:** EJECUTADA el 2026-12-16 en `feat/primer-mes` (worktree `et-primer-mes`), SIN PUSH. 29 planes más dos cambios pedidos por Franco el 16-12: el plan extra 228-30 (Aura del camino nuevo: +1 por ping pong y +5 por los siete, moneda del cierre con el monto real) y el cambio de Ágora (Encuentros baja al final si no hay ninguno a futuro). Criterios: 2 cumplidos y 7 con salvedad (sin teléfono ni servidor real, Sentry sin evento real, CI de la app sin estrenar). Espera la revisión de Franco con `228-UAT.md` y su OK para el push a staging.
+
+## Milestone: Comunidad en el admin para decidir (fases 230 y 231, fuera de v6.1)
+
+Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas → Comunidad del admin para decidir dónde poner el esfuerzo de comunidad: cada bloque responde una de cinco preguntas (quiénes son el núcleo, quiénes están a un paso, qué función hace volver, en qué paso se pierden, si cambia por plataforma, sede, antigüedad y plan) y lo que no responde ninguna queda afuera. Sale de la auditoría y el análisis sobre filas crudas de prod del 21-12 (`.docs/comunidad-2026-12-21/`). Son dos fases por decisión de Franco (tres era demasiado): llenar los "sin medir" cuando haya datos no es una fase, es un pendiente anotado al final de `231-CONTEXT.md`. El número 229 está tomado por `et-compartir-video`. Fuera de alcance en las dos: el desafío de la barra, Aura para las primeras clases de los nuevos, niveles o premios nuevos y cualquier cosa que vea el alumno.
+
+### Phase 230: Medición de comunidad — uso por día, solo desde la API
+
+**Goal**: Queda registro permanente, por alumno, día, función y plataforma, de entrar a Ágora, usar Olimpo por dentro (cambiar de sede o pestaña, mirar un desglose), abrir un encuentro y abrir la hoja de regalar Aura, sin tocar la app ni pedir build a tiendas
+**Depends on**: nada
+**Requirements**: REQ-01 a REQ-14, en `230-CONTEXT.md` (tabla decisión → requisito → test)
+**Success Criteria**:
+
+1. Entrar a Ágora, cambiar de sede o pestaña en Olimpo, mirar un desglose de Olimpo, abrir un encuentro y abrir la hoja de regalar dejan cada uno su fila del día, con contador. Abrir Olimpo desde la portada de Ágora no le pide nada al servidor (confirmado al planificar, 21-12): queda "sin medir" hasta el próximo build a tiendas
+2. Regalar, abrir una lista, anotarse o darse de baja de un encuentro y cada paso de compartir quedan también en esa tabla
+3. Cada fila dice si vino de Android, iPhone o web según el último arranque de esa persona; quien usa una app anterior a la 1.11.0 queda como "sin dato"
+4. La fase no cambia ningún archivo de la app: mide a todos desde el día del deploy, sin build ni espera de actualización
+5. Si el registro falla, la función sigue andando, y las respuestas de las rutas tocadas son idénticas a las de hoy
+6. Hay una consulta de solo lectura que muestra, por día, que el registro sigue vivo
+
+**Plans:** 4 planes, en cadena (una wave por plan)
+
+- [ ] 230-01-PLAN.md — tabla `community_usage_days` (migración 0395), gates de tenancy y `recordCommunityUse` con plataforma
+- [ ] 230-02-PLAN.md — cinco eventos nuevos: `agora_open`, `olimpo_detail`, `olimpo_breakdown`, `encuentro_open`, `gift_sheet_open`
+- [ ] 230-03-PLAN.md — siete eventos copiados: `list_open`, `gift_given`, los tres de compartir, `encuentro_signup`, `encuentro_leave`
+- [ ] 230-04-PLAN.md — consulta de control diaria y cierre
+
+**Estado:** planificada el 2026-12-21, verificador sin bloqueos. Solo API. Va primero: cada día sin ella es un día de datos que no se junta. Abrir Olimpo desde la portada y el clic en el enlace de un encuentro quedan para el próximo build a tiendas que se haga por otro motivo.
+
+### Phase 231: Comunidad en el admin — grupos, personas y embudos
+
+**Goal**: Analíticas → Comunidad responde las cinco preguntas con los datos que ya existen: cuatro grupos por quincena, quién cambió de grupo, quiénes están a un paso, qué función hace volver, dónde se pierde la gente y qué cambia por plataforma, sede, antigüedad y plan, con la lista de personas detrás de cada número
+**Depends on**: nada (no espera a la 230)
+**Requirements**: REQ-01 a REQ-17, en `231-CONTEXT.md` (tabla decisión → requisito → test)
+**Success Criteria**:
+
+1. Cada alumno que asistió en la quincena está en uno solo de los cuatro grupos (Da, Mira, Con app sin comunidad, Sin app) y la pantalla muestra cuántos cambiaron de grupo respecto de la quincena anterior
+2. Cada número de grupo abre la lista de esas personas con nombre y sede por calle, y la cantidad de filas es el número
+3. Lo que no se mide dice "sin medir" con su razón, nunca cero, y cada porcentaje dice sobre cuántos
+4. Toda comparación entre grupos se hace dentro de la misma franja de asistencia y antigüedad, y una diferencia que no se repite en las dos quincenas aparece marcada como "no se sostiene"
+5. No hay gráficos y no queda ningún bloque de los de hoy
+6. Cada número de pantalla coincide exacto con una consulta independiente corrida sobre prod, y tiene test de integración
+7. De la pantalla salen los 20 nombres por grupo y sede para los profes
+
+**Plans:** sin planificar
+**Estado:** definida el 2026-12-21. Antes de `/gsd-plan-phase 231` falta que los profes miren `.docs/comunidad-2026-12-21/NOMBRES-por-grupo-y-sede.md` y que Franco confirme el supuesto Q-03 (qué herramientas de la página Comunidad se quedan).
