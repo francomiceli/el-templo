@@ -246,7 +246,16 @@ public class VideoComposerTest {
         int width = video.getInteger(MediaFormat.KEY_WIDTH);
         int height = video.getInteger(MediaFormat.KEY_HEIGHT);
         Log.i(TAG, "medidas de salida " + width + "x" + height);
-        assertTrue("tiene que ser vertical: " + width + "x" + height, height > width);
+        // Media3 codifica el video vertical acostado (1920x1080) y le anota un giro de 90 grados,
+        // porque muchos codificadores no aceptan resoluciones verticales. Lo que ve el alumno es
+        // el tamaño ya girado, que es lo que se comprueba acá.
+        int rotation = video.containsKey(MediaFormat.KEY_ROTATION) ? video.getInteger(MediaFormat.KEY_ROTATION) : 0;
+        if (rotation == 90 || rotation == 270) {
+            int swap = width;
+            width = height;
+            height = swap;
+        }
+        assertTrue("tiene que ser vertical: " + width + "x" + height + " giro " + rotation, height > width);
         assertTrue(
             "medidas inesperadas: " + width + "x" + height,
             (width == 1080 && height == 1920) || (width == 720 && height == 1280)
