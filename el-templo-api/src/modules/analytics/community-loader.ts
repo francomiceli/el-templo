@@ -23,7 +23,18 @@
  */
 
 import { MySql2Database } from "drizzle-orm/mysql2";
-import { and, eq, gte, inArray, isNull, lt, lte, min, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  min,
+  or,
+  sql,
+} from "drizzle-orm";
 import * as schema from "../../db/schema";
 // Path directo, NUNCA por el barrel `shared/index.ts` (fase 169).
 import { tenantWhere, type TenantContext } from "../shared/tenant";
@@ -32,6 +43,10 @@ import {
   DEFAULT_TENANT_TIMEZONE,
   todayInTz,
 } from "../shared/date-utils";
+import {
+  planReferenceDay,
+  type PlanSubscription,
+} from "./community-definitions";
 import type { Quincena } from "./community-types";
 
 // ---------------------------------------------------------------------------
@@ -59,6 +74,25 @@ export interface CommunityMember {
   branchId: number;
   /** Zona de la sede de ficha: corta todos sus instantes (PD-03). */
   timezone: string;
+  /** Primera asistencia, sin límite de fecha (PD-10). */
+  firstAttendanceDate: string | null;
+  /** Inicio de la primera suscripción que no es de prueba, en cualquier estado (PD-10). */
+  firstPaidSubscriptionStart: string | null;
+  /**
+   * Suscripciones que tocan alguno de los dos días de referencia del plan
+   * (PD-11), con la baja ya pasada al día de la zona de ficha (PD-03).
+   */
+  subscriptions: PlanSubscription[];
+  /** Plataforma del último ingreso que la trae, sin límite de fecha (PD-12). */
+  loginPlatform: string | null;
+  /** Plataformas de sus tokens de avisos (PD-12). */
+  tokenPlatforms: string[];
+  /** Alguna foto `aprobada`, hoy (PD-13, D-18). */
+  hasApprovedPhoto: boolean;
+  /** `member_profiles.community_consent`, hoy: `acepto`, `no_acepto` o null (D-18). */
+  consent: string | null;
+  /** Tiene algún token de avisos, hoy (PD-13). */
+  hasToken: boolean;
 }
 
 export interface CommunityAttendance {
@@ -262,6 +296,13 @@ export async function loadCommunityDataset(
     firstLoginRows,
     firstOpenRows,
     firstGivenRows,
+    firstAttendanceRows,
+    firstPaidRows,
+    subscriptionRows,
+    platformRows,
+    tokenRows,
+    photoRows,
+    consentRows,
   ] = await Promise.all([
     inBatches(ids, (batch) =>
       db
@@ -419,15 +460,207 @@ export async function loadCommunityDataset(
         )
         .groupBy(schema.auraGifts.giverUserId),
     ),
+    // PD-10: primera asistencia, sin límite de fecha (un MIN por persona).
+    inBatches(ids, (batch) =>
+      db
+        .select({
+          userId: schema.attendance.memberId,
+          first: min(schema.attendance.sessionDate),
+        })
+        .from(schema.attendance)
+        .where(
+          and(
+            tenantWhere(schema.attendance, ctx),
+            inArray(schema.attendance.memberId, batch),
+          ),
+        )
+        .groupBy(schema.attendance.memberId),
+    ),
+    // PD-10: primera suscripción cuyo plan no es de prueba, en cualquier estado.
+    inBatches(ids, (batch) =>
+      db
+        .select({
+          userId: schema.subscriptions.userId,
+          first: min(schema.subscriptions.startDate),
+        })
+        .from(schema.subscriptions)
+        .innerJoin(
+          schema.subscriptionPlans,
+          and(
+            tenantWhere(schema.subscriptionPlans, ctx),
+            eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+            eq(schema.subscriptionPlans.isTrial, false),
+          ),
+        )
+        .where(
+          and(
+            tenantWhere(schema.subscriptions, ctx),
+            inArray(schema.subscriptions.userId, batch),
+          ),
+        )
+        .groupBy(schema.subscriptions.userId),
+    ),
+    // PD-11: suscripciones que tocan alguno de los dos días de referencia. Se
+    // piden las que empezaron a más tardar el día de referencia nuevo y no
+    // terminaron antes del viejo; `subscriptionOn` decide cuál vale en cada uno.
+    inBatches(ids, (batch) =>
+      db
+        .select({
+          id: schema.subscriptions.id,
+          userId: schema.subscriptions.userId,
+          startDate: schema.subscriptions.startDate,
+          endDate: schema.subscriptions.endDate,
+          status: schema.subscriptions.status,
+          cancelledAt: schema.subscriptions.cancelledAt,
+          membershipKind: schema.subscriptions.membershipKind,
+          durationDays: schema.subscriptionPlans.durationDays,
+          isTrial: schema.subscriptionPlans.isTrial,
+        })
+        .from(schema.subscriptions)
+        .innerJoin(
+          schema.subscriptionPlans,
+          and(
+            tenantWhere(schema.subscriptionPlans, ctx),
+            eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+          ),
+        )
+        .where(
+          and(
+            tenantWhere(schema.subscriptions, ctx),
+            inArray(schema.subscriptions.userId, batch),
+            lte(
+              schema.subscriptions.startDate,
+              planReferenceDay(periods.current.start),
+            ),
+            or(
+              isNull(schema.subscriptions.endDate),
+              gte(
+                schema.subscriptions.endDate,
+                planReferenceDay(periods.previous.start),
+              ),
+            ),
+          ),
+        ),
+    ),
+    // PD-12: la plataforma del último ingreso que la trae (hora y, si empatan,
+    // id mayor), sin límite de fecha. Un solo recorrido por el índice
+    // `(user_id, logged_in_at)`, una fila por persona.
+    inBatches(ids, async (batch) => {
+      const [rows] = await db.execute(sql`
+        SELECT ranked.user_id AS userId, ranked.platform AS platform
+        FROM (
+          SELECT user_id, platform,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY user_id
+                   ORDER BY logged_in_at DESC, id DESC
+                 ) AS rn
+          FROM member_logins
+          WHERE tenant_id = ${ctx.tenantId}
+            AND platform IS NOT NULL
+            AND user_id IN (${sql.join(
+              batch.map((id) => sql`${id}`),
+              sql`, `,
+            )})
+        ) ranked
+        WHERE ranked.rn = 1
+      `);
+      return rows as unknown as { userId: number; platform: string }[];
+    }),
+    inBatches(ids, (batch) =>
+      db
+        .selectDistinct({
+          userId: schema.deviceTokens.userId,
+          platform: schema.deviceTokens.platform,
+        })
+        .from(schema.deviceTokens)
+        .where(
+          and(
+            tenantWhere(schema.deviceTokens, ctx),
+            inArray(schema.deviceTokens.userId, batch),
+          ),
+        ),
+    ),
+    inBatches(ids, (batch) =>
+      db
+        .selectDistinct({ userId: schema.memberPhotos.userId })
+        .from(schema.memberPhotos)
+        .where(
+          and(
+            tenantWhere(schema.memberPhotos, ctx),
+            eq(schema.memberPhotos.status, "aprobada"),
+            inArray(schema.memberPhotos.userId, batch),
+          ),
+        ),
+    ),
+    inBatches(ids, (batch) =>
+      db
+        .select({
+          userId: schema.memberProfiles.userId,
+          consent: schema.memberProfiles.communityConsent,
+        })
+        .from(schema.memberProfiles)
+        .where(
+          and(
+            tenantWhere(schema.memberProfiles, ctx),
+            inArray(schema.memberProfiles.userId, batch),
+          ),
+        ),
+    ),
   ]);
+
+  const firstAttendance = new Map(
+    firstAttendanceRows.map((row) => [row.userId, row.first]),
+  );
+  const firstPaid = new Map(
+    firstPaidRows.map((row) => [row.userId, row.first]),
+  );
+  const loginPlatform = new Map(
+    platformRows.map((row) => [row.userId, row.platform]),
+  );
+  const consent = new Map(consentRows.map((row) => [row.userId, row.consent]));
+  const photos = new Set(photoRows.map((row) => row.userId));
+  const tokens = new Map<number, string[]>();
+  for (const row of tokenRows) {
+    const list = tokens.get(row.userId) ?? [];
+    list.push(row.platform);
+    tokens.set(row.userId, list);
+  }
 
   for (const row of memberRows) {
     const branch = branches.get(row.branchId);
+    const tokenPlatforms = tokens.get(row.id) ?? [];
     dataset.members.set(row.id, {
       id: row.id,
       name: fullName(row.firstName, row.lastName),
       branchId: row.branchId,
       timezone: branch?.timezone ?? DEFAULT_TENANT_TIMEZONE,
+      firstAttendanceDate: firstAttendance.get(row.id) ?? null,
+      firstPaidSubscriptionStart: firstPaid.get(row.id) ?? null,
+      subscriptions: [],
+      loginPlatform: loginPlatform.get(row.id) ?? null,
+      tokenPlatforms,
+      hasApprovedPhoto: photos.has(row.id),
+      consent: consent.get(row.id) ?? null,
+      hasToken: tokenPlatforms.length > 0,
+    });
+  }
+
+  // PD-11 / PD-03: la baja se pasa al día de la zona de ficha antes de decidir.
+  for (const row of subscriptionRows) {
+    const member = dataset.members.get(row.userId);
+    if (member === undefined) continue;
+    member.subscriptions.push({
+      id: row.id,
+      startDate: row.startDate,
+      endDate: row.endDate,
+      status: row.status,
+      cancelledOn:
+        row.status === "cancelled" && row.cancelledAt !== null
+          ? todayInTz(member.timezone, row.cancelledAt)
+          : null,
+      durationDays: row.durationDays,
+      isTrial: row.isTrial,
+      membershipKind: row.membershipKind,
     });
   }
 

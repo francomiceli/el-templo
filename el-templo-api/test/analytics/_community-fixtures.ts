@@ -30,7 +30,9 @@
  *   seedPeerGift(app, { giverUserId, receiverUserId, ..., givenAt, status?, ctx? }): Promise<number>
  *   seedCoachGift(app, { coachUserId, receiverUserId, ..., givenAt, ctx? }): Promise<number>
  *   cleanupCommunity(app): Promise<void>
- *   (tarea 2) seedPlan, seedSubscription, seedPhoto, seedToken, seedConsent
+ *   seedPlan(app, { durationDays, isTrial?, ctx? }): Promise<number>
+ *   seedSubscription(app, { userId, planId, branchId, startDate, endDate?, status?, cancelledAt?, membershipKind?, ctx? }): Promise<number>
+ *   seedPhoto(app, { userId, status, ctx? }) / seedToken(app, { userId, platform, ctx? }) / seedConsent(app, { userId, value, ctx? }): Promise<void>
  */
 import type { FastifyInstance } from "fastify";
 import { and, eq, inArray } from "drizzle-orm";
@@ -193,7 +195,7 @@ export async function seedPerson(
         branchId: opts.branchId,
         status: opts.status ?? "activo",
         deletedAt: opts.deleted ? new Date() : null,
-        membershipKindOverride: opts.bonified ? "bonificada" : null,
+        membershipKindOverride: opts.bonified ? ("bonificada" as const) : null,
       }),
     )
     .$returningId();
@@ -219,7 +221,7 @@ export async function seedPeople(
         branchId: opts.branchId,
         status: opts.status ?? "activo",
         deletedAt: opts.deleted ? new Date() : null,
-        membershipKindOverride: opts.bonified ? "bonificada" : null,
+        membershipKindOverride: opts.bonified ? ("bonificada" as const) : null,
       }),
     ),
   );
@@ -427,6 +429,119 @@ export async function seedCoachGift(
     )
     .$returningId();
   return row.id;
+}
+
+// ---------------------------------------------------------------------------
+// Plan, suscripción, foto, token y cartel (tarea 2)
+// ---------------------------------------------------------------------------
+
+/** Plan de `durationDays` días (`isTrial` para uno de prueba). Devuelve el id. */
+export async function seedPlan(
+  app: FastifyInstance,
+  opts: { durationDays: number; isTrial?: boolean; ctx?: TenantContext },
+): Promise<number> {
+  const [row] = await app.db
+    .insert(schema.subscriptionPlans)
+    .values(
+      tenantValues(opts.ctx ?? COM_CTX, {
+        name: `Plan 231 ${RUN} ${nextSeq()}`,
+        planTier: "flex" as const,
+        bookingMode: "flexible" as const,
+        planCategory: "presencial" as const,
+        priceRegular: 15000,
+        priceZero: 10000,
+        durationDays: opts.durationDays,
+        classesPerWeek: 3,
+        isTrial: opts.isTrial ?? false,
+      }),
+    )
+    .$returningId();
+  return row.id;
+}
+
+/** Suscripción. `cancelledAt` es el instante UTC de la baja (con `status: "cancelled"`). */
+export async function seedSubscription(
+  app: FastifyInstance,
+  opts: {
+    userId: number;
+    planId: number;
+    branchId: number;
+    startDate: string;
+    endDate?: string | null;
+    status?: (typeof schema.subscriptions.$inferInsert)["status"];
+    cancelledAt?: Date | null;
+    membershipKind?: "paga" | "bonificada" | "staff";
+    ctx?: TenantContext;
+  },
+): Promise<number> {
+  const [row] = await app.db
+    .insert(schema.subscriptions)
+    .values(
+      tenantValues(opts.ctx ?? COM_CTX, {
+        userId: opts.userId,
+        planId: opts.planId,
+        branchId: opts.branchId,
+        status: opts.status ?? "active",
+        startDate: opts.startDate,
+        endDate: opts.endDate === undefined ? null : opts.endDate,
+        pricePaid: 15000,
+        currency: "ARS",
+        priceTypeApplied: "regular" as const,
+        membershipKind: opts.membershipKind ?? "paga",
+        cancelledAt: opts.cancelledAt ?? null,
+      }),
+    )
+    .$returningId();
+  return row.id;
+}
+
+/** Foto del alumno en el estado indicado. */
+export async function seedPhoto(
+  app: FastifyInstance,
+  opts: {
+    userId: number;
+    status: "pendiente" | "aprobada" | "rechazada";
+    ctx?: TenantContext;
+  },
+): Promise<void> {
+  await app.db.insert(schema.memberPhotos).values(
+    tenantValues(opts.ctx ?? COM_CTX, {
+      userId: opts.userId,
+      storageKey: `com231/${RUN}/${nextSeq()}.jpg`,
+      status: opts.status,
+    }),
+  );
+}
+
+/** Token de avisos (el token es único en toda la base: se genera uno nuevo). */
+export async function seedToken(
+  app: FastifyInstance,
+  opts: { userId: number; platform: "android" | "ios"; ctx?: TenantContext },
+): Promise<void> {
+  await app.db.insert(schema.deviceTokens).values(
+    tenantValues(opts.ctx ?? COM_CTX, {
+      userId: opts.userId,
+      token: `com231-${RUN}-${nextSeq()}`,
+      platform: opts.platform,
+    }),
+  );
+}
+
+/** Respuesta al cartel de comunidad. Sin llamar a esta función, el alumno no respondió. */
+export async function seedConsent(
+  app: FastifyInstance,
+  opts: {
+    userId: number;
+    value: "acepto" | "no_acepto";
+    ctx?: TenantContext;
+  },
+): Promise<void> {
+  await app.db.insert(schema.memberProfiles).values(
+    tenantValues(opts.ctx ?? COM_CTX, {
+      userId: opts.userId,
+      communityConsent: opts.value,
+    }),
+  );
 }
 
 // ---------------------------------------------------------------------------

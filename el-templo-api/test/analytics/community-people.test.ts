@@ -556,7 +556,7 @@ describe("grupos (REQ-01)", () => {
     expect(curOf("coachReceiver")?.receivedCoach).toBe(2);
     expect(curOf("coachReceiver")?.receivedPeer).toBe(0);
     expect(curOf("coachReceiver")?.receivedEver).toBe(true);
-    expect(curOf("coachReceiver")?.receivedCoach).toBe(2);
+    expect(curOf("coachReceiver")?.group).toBe("no_app");
     expect(curOf("coachGiftFromAttendee")?.giftsGiven).toBe(0);
     expect(curOf("coachGiftFromAttendee")?.group).toBe("no_app");
     const givers = [...curPeople.values()].filter((p) => p.group === "gives");

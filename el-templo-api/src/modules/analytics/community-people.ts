@@ -10,7 +10,30 @@
  */
 
 import { addDays } from "../shared/date-utils";
-import { branchOfPeriod, groupOf, isWithin } from "./community-definitions";
+import { isWellhubAttendanceSource } from "../shared/wellhub-sources";
+import {
+  APP_DAYS_TRAIT,
+  HABITUAL_CLASSES,
+  HABITUAL_PARTNERS,
+  SAME_TIME_MIN_ATTENDANCES,
+  SAME_TIME_SHARE,
+  attendanceBand,
+  branchOfPeriod,
+  consentOf,
+  groupOf,
+  isWithin,
+  planReferenceDay,
+  planRowOf,
+  platformOf,
+  subscriptionOn,
+  tenureBand,
+  tenureDays,
+  type AttendanceBandKey,
+  type ConsentState,
+  type PlanRowKey,
+  type PlatformKey,
+  type TenureBandKey,
+} from "./community-definitions";
 import type { CommunityDataset } from "./community-loader";
 import type { GroupKey, Quincena, Scope } from "./community-types";
 
@@ -56,6 +79,26 @@ export interface PersonInPeriod {
    * quincena (la primera apertura según PD-08, sin límite hacia atrás).
    */
   everOpenedApp: boolean;
+  /** Franja de asistencias de la quincena (D-06). */
+  attendanceBand: AttendanceBandKey;
+  /** Franja de antigüedad al primer día de la quincena (PD-10): puede cambiar de una quincena a otra. */
+  tenureBand: TenureBandKey;
+  /** Fila del corte por plan: el plan vigente el octavo día de la quincena (D-16). */
+  planRow: PlanRowKey;
+  /** Teléfono por persona (D-11). */
+  platform: PlatformKey;
+  /** Respuesta al cartel, leída como está hoy (D-18). */
+  consent: ConsentState;
+  /** Foto aprobada, hoy (D-18). */
+  hasPhoto: boolean;
+  /** Tiene algún token de avisos, hoy (D-18). */
+  hasToken: boolean;
+  /** Abrió la app APP_DAYS_TRAIT días o más dentro de la quincena. */
+  manyAppDays: boolean;
+  /** Coincidió en HABITUAL_CLASSES clases o más con HABITUAL_PARTNERS alumnos distintos o más (PD-13). */
+  habitualPartners: boolean;
+  /** SAME_TIME_SHARE o más de sus asistencias empiezan a la misma hora, sin importar el día (D-24). */
+  sameTime: boolean;
 }
 
 /**
@@ -76,6 +119,61 @@ export function inScope(
   return true;
 }
 
+type Visit = CommunityDataset["attendances"][number];
+
+/**
+ * PD-13: los alumnos con tres compañeros habituales. Se calcula una vez por
+ * quincena a partir de las clases (mismo horario y misma fecha; una visita sin
+ * horario no cuenta) y no comparando cada par de personas: por cada clase se
+ * suma una coincidencia entre quienes estuvieron. Solo cuentan alumnos (el
+ * cargador no trae otra cosa).
+ */
+function habitualPartnersOf(visits: Map<number, Visit[]>): Set<number> {
+  const classes = new Map<string, Set<number>>();
+  for (const [userId, rows] of visits) {
+    for (const row of rows) {
+      if (row.scheduleId === null) continue;
+      const key = `${row.scheduleId}|${row.sessionDate}`;
+      const attendees = classes.get(key) ?? new Set<number>();
+      attendees.add(userId);
+      classes.set(key, attendees);
+    }
+  }
+  const together = new Map<number, Map<number, number>>();
+  for (const attendees of classes.values()) {
+    for (const a of attendees) {
+      const partners = together.get(a) ?? new Map<number, number>();
+      for (const b of attendees) {
+        if (a !== b) partners.set(b, (partners.get(b) ?? 0) + 1);
+      }
+      together.set(a, partners);
+    }
+  }
+  const habitual = new Set<number>();
+  for (const [userId, partners] of together) {
+    let count = 0;
+    for (const classesTogether of partners.values()) {
+      if (classesTogether >= HABITUAL_CLASSES) count += 1;
+    }
+    if (count >= HABITUAL_PARTNERS) habitual.add(userId);
+  }
+  return habitual;
+}
+
+/** D-24: con suficientes asistencias con horario, la mayoría empieza a la misma hora. */
+function hasSameTime(rows: readonly Visit[]): boolean {
+  const byTime = new Map<string, number>();
+  let withTime = 0;
+  for (const row of rows) {
+    if (row.startTime === null) continue;
+    withTime += 1;
+    byTime.set(row.startTime, (byTime.get(row.startTime) ?? 0) + 1);
+  }
+  if (withTime < SAME_TIME_MIN_ATTENDANCES) return false;
+  const most = Math.max(...byTime.values());
+  return most / withTime >= SAME_TIME_SHARE;
+}
+
 function increment(counts: Map<number, number>, key: number): void {
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
@@ -89,7 +187,7 @@ export function buildPeriodPeople(
   dataset: CommunityDataset,
   period: Quincena,
 ): Map<number, PersonInPeriod> {
-  const visits = new Map<number, CommunityDataset["attendances"]>();
+  const visits = new Map<number, Visit[]>();
   for (const attendance of dataset.attendances) {
     if (!isWithin(attendance.sessionDate, period)) continue;
     const rows = visits.get(attendance.userId) ?? [];
@@ -120,6 +218,10 @@ export function buildPeriodPeople(
     }
   }
 
+  const habitual = habitualPartnersOf(visits);
+  // D-16: no se usa `membershipInEffectSql` (shared/membership.ts) porque mira
+  // "hoy" y acá hace falta el plan de un día pasado.
+  const referenceDay = planReferenceDay(period.start);
   const everOpenedLimit = addDays(period.end, 1);
   const people = new Map<number, PersonInPeriod>();
   for (const [userId, rows] of visits) {
@@ -160,6 +262,27 @@ export function buildPeriodPeople(
       receivedCoach: receivedCoach.get(userId) ?? 0,
       receivedEver: firstGift !== undefined && firstGift <= period.end,
       everOpenedApp: firstApp !== undefined && firstApp <= everOpenedLimit,
+      attendanceBand: attendanceBand(rows.length),
+      tenureBand: tenureBand(
+        tenureDays(
+          [member.firstAttendanceDate, member.firstPaidSubscriptionStart],
+          period.start,
+        ),
+      ),
+      planRow: planRowOf(
+        subscriptionOn(member.subscriptions, referenceDay),
+        rows.some((row) => isWellhubAttendanceSource(row.source)),
+      ),
+      platform: platformOf({
+        loginPlatform: member.loginPlatform,
+        tokenPlatforms: member.tokenPlatforms,
+      }),
+      consent: consentOf(member.consent),
+      hasPhoto: member.hasApprovedPhoto,
+      hasToken: member.hasToken,
+      manyAppDays: appDays >= APP_DAYS_TRAIT,
+      habitualPartners: habitual.has(userId),
+      sameTime: hasSameTime(rows),
     });
   }
   return people;
