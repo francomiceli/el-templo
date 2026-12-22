@@ -336,6 +336,10 @@ describe("L-03 y T-231-06: nadie ve a otra sede ni a otro país", () => {
       ...numbers.body.movement.rows.flatMap((row) =>
         row.cells.map((cell) => cell.listKey),
       ),
+      ...numbers.body.near.rows.map((row) => row.listKey),
+      ...numbers.body.cuts.dimensions.flatMap((dim) =>
+        dim.rows.map((row) => row.listKey),
+      ),
     ];
     const ids = new Set<number>();
     const raws: string[] = [];
@@ -417,6 +421,67 @@ describe("L-03 y T-231-06: nadie ve a otra sede ni a otro país", () => {
   it("un admin de España ve solo España", async () => {
     const seen = await everyoneSeenBy(T.adminEs, {});
     expect([...seen.ids]).toEqual([P.s1.id]);
+  });
+});
+
+describe("T-231-11 y T-231-12: cut.branch con una sede ajena", () => {
+  it("el dueño ve a quienes están en la sede B; un admin_sede de A, con la misma clave, recibe cero personas", async () => {
+    const key = `cut.branch.${B.id}`;
+    const owner = await getPeople(app, T.owner, {
+      country: "AR",
+      branchId: B.id,
+      list: key,
+    });
+    expect(owner.status, owner.raw).toBe(200);
+    // b1 y movedAB están hoy en B con app; b2 no abrió la app.
+    expect(owner.body.people.map((p) => p.userId).sort()).toEqual(
+      [P.b1.id, P.movedAB.id].sort(),
+    );
+
+    const own = await getPeople(app, T.adminSedeA, { list: key });
+    expect(own.status, own.raw).toBe(200);
+    expect(own.body.total).toBe(0);
+    expect(own.body.people).toEqual([]);
+    // La respuesta ni siquiera nombra la sede ajena ni a sus alumnos.
+    expect(own.raw).not.toContain(B.name);
+    for (const name of NAMES_OF(["b1", "movedAB"])) {
+      expect(own.raw).not.toContain(name);
+    }
+  });
+
+  it("un admin de Argentina con la clave de la sede de España recibe cero personas; el dueño con country=ES, a s1", async () => {
+    const key = `cut.branch.${S.id}`;
+    const admin = await getPeople(app, T.admin, { list: key });
+    expect(admin.status, admin.raw).toBe(200);
+    expect(admin.body.total).toBe(0);
+    const owner = await getPeople(app, T.owner, { country: "ES", list: key });
+    expect(owner.body.people.map((p) => p.userId)).toEqual([P.s1.id]);
+  });
+
+  it("admin_sede: los cortes no traen la dimensión sede y cuentan solo su sede", async () => {
+    const res = await getNumbers(app, T.adminSedeA, {});
+    expect(res.status, res.raw).toBe(200);
+    expect(res.body.cuts.dimensions.map((dim) => dim.key)).not.toContain(
+      "branch",
+    );
+    // a1, a2, aStay y movedBA tienen app y están hoy en A.
+    for (const dim of res.body.cuts.dimensions) {
+      const total = dim.rows.reduce((sum, row) => sum + row.current.total, 0);
+      expect(total, dim.key).toBe(4);
+    }
+  });
+
+  it("un admin de Argentina no ve la sede de España en la dimensión sede ni en el resto", async () => {
+    const res = await getNumbers(app, T.admin, {});
+    expect(res.status, res.raw).toBe(200);
+    const branchRows =
+      res.body.cuts.dimensions.find((dim) => dim.key === "branch")?.rows ?? [];
+    expect(branchRows.map((row) => row.key)).not.toContain(String(S.id));
+    // a1, a2, aStay, b1, movedAB y movedBA: s1 (España) no suma.
+    for (const dim of res.body.cuts.dimensions) {
+      const total = dim.rows.reduce((sum, row) => sum + row.current.total, 0);
+      expect(total, dim.key).toBe(6);
+    }
   });
 });
 

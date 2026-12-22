@@ -21,6 +21,7 @@ import { todayInTz, DEFAULT_TENANT_TIMEZONE } from "../shared/date-utils";
 import { AppError } from "../shared/errors";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { closedQuincenas, previousQuincena } from "./community-definitions";
+import { buildCuts } from "./community-cuts";
 import {
   buildGroups,
   buildMovement,
@@ -34,6 +35,7 @@ import {
   inScope,
   type PersonInPeriod,
 } from "./community-people";
+import { buildTraits } from "./community-traits";
 import type {
   CommunityNumbers,
   CommunityNumbersHeader,
@@ -78,7 +80,9 @@ export class CommunityNumbersService {
       ...header,
       groups: buildGroups(people),
       movement: buildMovement(people),
+      traits: buildTraits(people.current, people.previous),
       near: buildNear(people.current, people.previous),
+      cuts: buildCuts(people.current, people.previous, header.scope),
     };
     this.log.debug(
       {

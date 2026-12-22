@@ -230,5 +230,7 @@ export interface PeopleList {
 export interface CommunityNumbers extends CommunityNumbersHeader {
   groups: GroupsBlock;
   movement: MovementBlock;
+  traits: TraitsBlock;
   near: NearBlock;
+  cuts: CutsBlock;
 }

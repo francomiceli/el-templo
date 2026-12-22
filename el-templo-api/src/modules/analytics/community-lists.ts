@@ -7,10 +7,22 @@
  * número, así que la cantidad de filas ES el número (L-02, REQ-03). Las claves
  * son una lista cerrada: lo que no se reconoce no se resuelve (T-231-10).
  *
- * Entienden `group.*`, `move.*` y `near.*`; la tarea 2 del plan 04 suma `cut.*`.
+ * Entienden `group.*`, `move.*`, `near.*` y `cut.*`; el plan 06 no suma claves.
  */
 
-import { GROUPS, PLAN_ROWS } from "./community-definitions";
+import {
+  GROUPS,
+  PLAN_ROWS,
+  PLATFORMS,
+  TENURE_BANDS,
+} from "./community-definitions";
+import {
+  cutListKey,
+  isCutDimension,
+  isCutValue,
+  membersOfCut,
+  type CutDimension,
+} from "./community-cuts";
 import {
   groupListKey,
   membersOfGroup,
@@ -31,7 +43,8 @@ import type { GroupKey, PeopleList } from "./community-types";
 export type ListKey =
   | { kind: "group"; group: GroupKey }
   | { kind: "move"; from: GroupKey; to: GroupKey }
-  | { kind: "near"; row: NearKey };
+  | { kind: "near"; row: NearKey }
+  | { kind: "cut"; dimension: CutDimension; value: string };
 
 const GROUP_KEYS: readonly string[] = GROUPS.map((group) => group.key);
 
@@ -48,13 +61,15 @@ export function formatListKey(key: ListKey): string {
       return moveListKey(key.from, key.to);
     case "near":
       return nearListKey(key.row);
+    case "cut":
+      return cutListKey(key.dimension, key.value);
   }
 }
 
 /**
- * Entiende `group.<grupo>`, `move.<antes>.<ahora>` y `near.<fila>`. Todo lo
- * demás (clave desconocida, incompleta, con partes de más o con un valor
- * inventado) es `null`.
+ * Entiende `group.<grupo>`, `move.<antes>.<ahora>`, `near.<fila>` y
+ * `cut.<dimensión>.<valor>`. Todo lo demás (clave desconocida, incompleta, con
+ * partes de más o con un valor inventado) es `null`.
  */
 export function parseListKey(raw: string): ListKey | null {
   const parts = raw.split(".");
@@ -69,6 +84,12 @@ export function parseListKey(raw: string): ListKey | null {
   }
   if (parts[0] === "near" && parts.length === 2) {
     return isNearKey(parts[1]) ? { kind: "near", row: parts[1] } : null;
+  }
+  if (parts[0] === "cut" && parts.length === 3) {
+    const [, dimension, value] = parts;
+    return isCutDimension(dimension) && isCutValue(dimension, value)
+      ? { kind: "cut", dimension, value }
+      : null;
   }
   return null;
 }
@@ -132,6 +153,32 @@ interface Selection {
   reason: (person: PersonInPeriod) => string;
 }
 
+/**
+ * La etiqueta de la fila de un corte. Para una sede sale de las personas de la
+ * propia selección: nunca se busca el nombre por id, así una sede fuera del
+ * alcance no revela cuál es (T-231-11).
+ */
+function cutLabel(
+  dimension: CutDimension,
+  value: string,
+  members: readonly PersonInPeriod[],
+): string {
+  switch (dimension) {
+    case "branch":
+      return members[0]?.branchName ?? "Sede";
+    case "tenure":
+      return TENURE_BANDS.find((band) => band.key === value)?.label ?? value;
+    case "plan":
+      return PLAN_ROWS.find((row) => row.key === value)?.label ?? value;
+    case "platform":
+      return PLATFORMS.find((row) => row.key === value)?.label ?? value;
+  }
+}
+
+function groupSingular(key: GroupKey): string {
+  return GROUPS.find((group) => group.key === key)?.singular ?? key;
+}
+
 function selectionOf(
   key: ListKey,
   people: ScopedPeople,
@@ -167,6 +214,17 @@ function selectionOf(
         subtitle: row?.definition ?? "",
         members: membersOfNear(people.current, key.row),
         reason: reasonFor,
+      };
+    }
+    case "cut": {
+      const members = membersOfCut(people.current, key.dimension, key.value);
+      return {
+        title: `${cutLabel(key.dimension, key.value, members)}${where}`,
+        subtitle: "Alumnos con app que vinieron en la quincena.",
+        members,
+        // El motivo empieza con el grupo: "Mira: abrió 2 listas, recibió 0".
+        reason: (person) =>
+          `${groupSingular(person.group)}: ${reasonFor(person)}`,
       };
     }
   }

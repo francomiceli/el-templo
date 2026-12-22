@@ -1461,6 +1461,60 @@ const quincenaSchema = {
   },
 } as const;
 
+/** `AdjustedRate`: la tasa de un lado de una comparación, con su base. */
+const adjustedRateSchema = {
+  type: "object",
+  properties: {
+    numerator: { type: "integer" },
+    denominator: { type: "integer" },
+    pct: { type: "integer" },
+    pctExact: { type: "number" },
+  },
+} as const;
+
+/** `Comparison`: el grupo contra el resto, ajustados a la misma mezcla de franjas. */
+const comparisonProperties = {
+  group: adjustedRateSchema,
+  rest: adjustedRateSchema,
+  difference: { type: "number" },
+  excluded: { type: "integer" },
+} as const;
+
+const comparisonSchema = {
+  type: "object",
+  properties: comparisonProperties,
+} as const;
+
+/** `Mark`: la calcula la API, la pantalla no decide nada. */
+const markSchema = {
+  type: "object",
+  properties: {
+    code: { type: "string", enum: ["sustained", "not_sustained", "few"] },
+    label: { type: "string" },
+  },
+} as const;
+
+/** `{ current, previous }` de cantidades de personas. */
+const periodCountsSchema = {
+  type: "object",
+  properties: {
+    current: { type: "integer" },
+    previous: { type: "integer" },
+  },
+} as const;
+
+/** `CutPeriod`: la mezcla de una fila en una quincena; la comparación puede ser null. */
+const cutPeriodSchema = {
+  type: "object",
+  properties: {
+    total: { type: "integer" },
+    gives: ratioSchema,
+    watches: ratioSchema,
+    appOnly: ratioSchema,
+    comparison: { type: ["object", "null"], properties: comparisonProperties },
+  },
+} as const;
+
 const communityNumbersQuerystring = {
   type: "object",
   properties: {
@@ -1548,6 +1602,26 @@ export const communityNumbersSchema = {
             },
           },
         },
+        traits: {
+          type: "object",
+          properties: {
+            gives: periodCountsSchema,
+            watches: periodCountsSchema,
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  label: { type: "string" },
+                  current: comparisonSchema,
+                  previous: comparisonSchema,
+                  mark: markSchema,
+                },
+              },
+            },
+          },
+        },
         near: {
           type: "object",
           properties: {
@@ -1566,6 +1640,40 @@ export const communityNumbersSchema = {
                   listKey: { type: "string" },
                   current: { type: "integer" },
                   previous: { type: "integer" },
+                },
+              },
+            },
+          },
+        },
+        cuts: {
+          type: "object",
+          properties: {
+            dimensions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: ["branch", "tenure", "plan", "platform"],
+                  },
+                  label: { type: "string" },
+                  note: { type: ["string", "null"] },
+                  rows: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: { type: "string" },
+                        label: { type: "string" },
+                        listKey: { type: "string" },
+                        few: { type: "boolean" },
+                        current: cutPeriodSchema,
+                        previous: cutPeriodSchema,
+                        mark: markSchema,
+                      },
+                    },
+                  },
                 },
               },
             },
