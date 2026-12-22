@@ -2007,7 +2007,7 @@ Plans:
 - [x] 231-02-PLAN.md — Lectura de las dos quincenas y ficha de cada alumno, con la siembra compartida de los tests
 - [x] 231-03-PLAN.md — Rutas de números y de personas, con grupos, movimiento, listas, permisos y aislamiento
 - [x] 231-04-PLAN.md — Quiénes están a un paso, rasgos de los que dan y cortes por sede, antigüedad, plan y teléfono
-- [ ] 231-05-PLAN.md — Qué función hace volver y embudos de Aura y de la lista
+- [x] 231-05-PLAN.md — Qué función hace volver y embudos de Aura y de la lista
 - [ ] 231-06-PLAN.md — Embudos de compartir y de encuentros
 - [ ] 231-07-PLAN.md — Verificación independiente: comparador y consultas de grupos, movimiento, a un paso y vuelta
 - [ ] 231-08-PLAN.md — Verificación independiente: consultas de rasgos, cortes y embudos, con cero diferencias en la base de test
