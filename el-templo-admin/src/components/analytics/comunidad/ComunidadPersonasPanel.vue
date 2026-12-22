@@ -5,7 +5,13 @@
      Un contador descarta las respuestas viejas si se cambia de lista, de sede o de quincena con
      un pedido en vuelo (T-231-30). Los nombres se muestran siempre interpolados (T-231-28). -->
 <template>
-  <q-dialog :model-value="modelValue" position="right" full-height @update:model-value="onToggle">
+  <q-dialog
+    class="com-panel-dialog"
+    :model-value="modelValue"
+    position="right"
+    full-height
+    @update:model-value="onToggle"
+  >
     <q-card class="com-panel column no-wrap" data-test="comunidad-personas-panel">
       <div class="com-panel__head">
         <div class="row no-wrap items-start q-col-gutter-md">
@@ -261,5 +267,18 @@ function onToggle(value: boolean): void {
 .com-panel__link:focus-visible {
   outline: 2px solid var(--q-primary);
   outline-offset: 2px;
+}
+</style>
+
+<!-- Sin `scoped`: el diálogo se dibuja fuera de este componente. Quasar le deja 24 px arriba y
+     abajo, y el panel va de borde a borde. -->
+<style>
+.com-panel-dialog .q-dialog__inner {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.com-panel-dialog .q-dialog__inner > .com-panel {
+  max-height: 100vh;
 }
 </style>

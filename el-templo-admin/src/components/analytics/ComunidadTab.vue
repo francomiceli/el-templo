@@ -61,10 +61,10 @@
 
     <template v-else-if="numbers && shownFilters">
       <ComunidadNucleo :numbers="numbers" @open-list="openList" />
-      <ComunidadAUnPaso :numbers="numbers" @open-list="openList" />
-      <ComunidadVuelta :numbers="numbers" />
-      <ComunidadEmbudos :numbers="numbers" />
-      <ComunidadCortes :numbers="numbers" @open-list="openList" />
+      <ComunidadAUnPaso class="q-mt-xl" :numbers="numbers" @open-list="openList" />
+      <ComunidadVuelta class="q-mt-xl" :numbers="numbers" />
+      <ComunidadEmbudos class="q-mt-xl" :numbers="numbers" />
+      <ComunidadCortes class="q-mt-xl" :numbers="numbers" @open-list="openList" />
 
       <ComunidadPersonasPanel
         v-model="panelOpen"

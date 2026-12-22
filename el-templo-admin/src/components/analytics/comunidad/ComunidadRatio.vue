@@ -19,6 +19,10 @@ defineProps<{
 </script>
 
 <style scoped>
+.com-ratio {
+  white-space: nowrap;
+}
+
 .com-ratio__de {
   color: #6b6459;
   font-size: 12.5px;
