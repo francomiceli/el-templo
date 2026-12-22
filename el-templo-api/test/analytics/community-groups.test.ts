@@ -698,7 +698,10 @@ describe("la respuesta HTTP es la del servicio, entera", () => {
     );
     // REQ-13: todo porcentaje trae su numerador y su denominador.
     // Ocho porcentajes de los grupos (4 x 2 quincenas) y el de `moved`.
-    expect(assertPctHasBase(all)).toBe(9);
+    const { groups, movement } = all;
+    expect(assertPctHasBase({ groups, movement })).toBe(9);
+    // Y la respuesta entera, con los bloques que se suman después.
+    expect(assertPctHasBase(all)).toBeGreaterThan(9);
   });
 });
 
@@ -899,8 +902,10 @@ describe("una clave de lista cerrada: lo que no se reconoce da 400", () => {
     "move.gives.inventado",
     "move.inventado.gives",
     "move.gives.gives.gives",
-    "near.accepted",
-    "cut.plan.monthly",
+    "near.inventado",
+    "near.accepted.extra",
+    "cut.plan.inventado",
+    "cut.inventado.monthly",
     "GROUP.gives",
     "group.GIVES",
     " group.gives",
