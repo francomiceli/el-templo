@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 ## Current Position
 
-**Fase 232 (compartir-una-sola-decision)** en `feat/compartir-una-decision`, sin push: planes 1 a 4 de 5 completos (2026-12-22). El Swift y el test instrumentado del 02 se compilan recién en el workflow. Sigue el 05 (capturas, verificación y UAT).
+**Fase 232 (compartir-una-sola-decision)** en `feat/compartir-una-decision`, sin push: 5 de 5 planes completos y revisados (2026-12-22), app 1.13.0. 7982 tests en verde. Falta: OK de Franco para subir la rama (dispara «Prueba nativa del video», primera compilación del Swift y de la app Android), staging, master, y las pruebas en teléfono (`232-UAT.md`).
 
 Phase: 230 (medicion-de-comunidad) — en `feat/comunidad-analiticas`, sin push
 Plan: 4 of 4 completado. Master (fase 229) unido en `55abdd437`.
