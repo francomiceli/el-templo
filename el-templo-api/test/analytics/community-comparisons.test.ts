@@ -290,7 +290,7 @@ afterAll(async () => {
 type Cuts = CommunityNumbers["cuts"];
 type CutRow = Cuts["dimensions"][number]["rows"][number];
 
-const AR = "AR";
+const AR = "AR" as const;
 
 async function numbersOf(
   branch: ComBranch | null,
