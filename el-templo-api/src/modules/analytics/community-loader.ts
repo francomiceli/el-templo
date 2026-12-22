@@ -164,19 +164,17 @@ export interface CommunityDataset {
 // ---------------------------------------------------------------------------
 
 /**
- * Corta una lista de ids en lotes y corre `run` por cada uno, en paralelo.
- * Sin ids no consulta nada.
+ * Corta una lista de ids en lotes y corre `run` por cada uno, uno detrás de
+ * otro: cada llamada ocupa una sola conexión del pool. Sin ids no consulta nada.
  */
 export async function inBatches<T>(
   ids: readonly number[],
   run: (batch: number[]) => Promise<T[]>,
 ): Promise<T[]> {
-  if (ids.length === 0) return [];
-  const batches: number[][] = [];
+  const results: T[][] = [];
   for (let i = 0; i < ids.length; i += ID_BATCH_SIZE) {
-    batches.push(ids.slice(i, i + ID_BATCH_SIZE));
+    results.push(await run(ids.slice(i, i + ID_BATCH_SIZE)));
   }
-  const results = await Promise.all(batches.map(run));
   return results.flat();
 }
 
@@ -287,130 +285,128 @@ export async function loadCommunityDataset(
   // Sin ids, el cargador no consulta más.
   if (ids.length === 0) return dataset;
 
-  const [
-    memberRows,
-    giftRows,
-    firstGiftRows,
-    listOpenRows,
-    loginRows,
-    firstLoginRows,
-    firstOpenRows,
-    firstGivenRows,
-    firstAttendanceRows,
-    firstPaidRows,
-    subscriptionRows,
-    platformRows,
-    tokenRows,
-    photoRows,
-    consentRows,
-  ] = await Promise.all([
-    inBatches(ids, (batch) =>
-      db
-        .select({
-          id: schema.users.id,
-          firstName: schema.users.firstName,
-          lastName: schema.users.lastName,
-          branchId: schema.users.branchId,
-        })
-        .from(schema.users)
-        .where(
-          and(tenantWhere(schema.users, ctx), inArray(schema.users.id, batch)),
-        ),
-    ),
-    // Regalos vigentes con clase en el rango, o dados (created_at) en el rango.
-    db
-      .select({
-        id: schema.auraGifts.id,
-        giverUserId: schema.auraGifts.giverUserId,
-        receiverUserId: schema.auraGifts.receiverUserId,
-        kind: schema.auraGifts.giverKind,
-        sessionDate: schema.auraGifts.sessionDate,
-        giverAttendanceId: schema.auraGifts.giverAttendanceId,
-        createdAt: schema.auraGifts.createdAt,
-      })
-      .from(schema.auraGifts)
-      .where(
-        and(
-          tenantWhere(schema.auraGifts, ctx),
-          eq(schema.auraGifts.status, "vigente"),
-          or(
+  // En tres tandas de cinco: el pool tiene 10 conexiones y lo comparten las
+  // demás rutas, así que un pedido de Comunidad nunca las ocupa todas.
+  const [memberRows, giftRows, firstGiftRows, listOpenRows, loginRows] =
+    await Promise.all([
+      inBatches(ids, (batch) =>
+        db
+          .select({
+            id: schema.users.id,
+            firstName: schema.users.firstName,
+            lastName: schema.users.lastName,
+            branchId: schema.users.branchId,
+          })
+          .from(schema.users)
+          .where(
             and(
-              gte(schema.auraGifts.sessionDate, range.start),
-              lte(schema.auraGifts.sessionDate, range.end),
-            ),
-            and(
-              gte(schema.auraGifts.createdAt, bounds.from),
-              lt(schema.auraGifts.createdAt, bounds.to),
+              tenantWhere(schema.users, ctx),
+              inArray(schema.users.id, batch),
             ),
           ),
-        ),
       ),
-    inBatches(ids, (batch) =>
+      // Regalos vigentes con clase en el rango, o dados (created_at) en el rango.
       db
         .select({
-          userId: schema.auraGifts.receiverUserId,
-          first: min(schema.auraGifts.sessionDate),
+          id: schema.auraGifts.id,
+          giverUserId: schema.auraGifts.giverUserId,
+          receiverUserId: schema.auraGifts.receiverUserId,
+          kind: schema.auraGifts.giverKind,
+          sessionDate: schema.auraGifts.sessionDate,
+          giverAttendanceId: schema.auraGifts.giverAttendanceId,
+          createdAt: schema.auraGifts.createdAt,
         })
         .from(schema.auraGifts)
         .where(
           and(
             tenantWhere(schema.auraGifts, ctx),
             eq(schema.auraGifts.status, "vigente"),
-            inArray(schema.auraGifts.receiverUserId, batch),
-          ),
-        )
-        .groupBy(schema.auraGifts.receiverUserId),
-    ),
-    // Listas con clase en el rango o con alguna apertura en el rango.
-    inBatches(ids, (batch) =>
-      db
-        .select({
-          userId: schema.communityListOpens.userId,
-          scheduleId: schema.communityListOpens.scheduleId,
-          sessionDate: schema.communityListOpens.sessionDate,
-          firstOpenedAt: schema.communityListOpens.firstOpenedAt,
-          lastOpenedAt: schema.communityListOpens.lastOpenedAt,
-        })
-        .from(schema.communityListOpens)
-        .where(
-          and(
-            tenantWhere(schema.communityListOpens, ctx),
-            inArray(schema.communityListOpens.userId, batch),
             or(
               and(
-                gte(schema.communityListOpens.sessionDate, range.start),
-                lte(schema.communityListOpens.sessionDate, range.end),
+                gte(schema.auraGifts.sessionDate, range.start),
+                lte(schema.auraGifts.sessionDate, range.end),
               ),
               and(
-                gte(schema.communityListOpens.firstOpenedAt, bounds.from),
-                lt(schema.communityListOpens.firstOpenedAt, bounds.to),
-              ),
-              and(
-                gte(schema.communityListOpens.lastOpenedAt, bounds.from),
-                lt(schema.communityListOpens.lastOpenedAt, bounds.to),
+                gte(schema.auraGifts.createdAt, bounds.from),
+                lt(schema.auraGifts.createdAt, bounds.to),
               ),
             ),
           ),
         ),
-    ),
-    // Ingresos a la app del rango: filtrados por usuario (el índice es por
-    // `(user_id, logged_in_at)`) y por fecha.
-    inBatches(ids, (batch) =>
-      db
-        .select({
-          userId: schema.memberLogins.userId,
-          loggedInAt: schema.memberLogins.loggedInAt,
-        })
-        .from(schema.memberLogins)
-        .where(
-          and(
-            tenantWhere(schema.memberLogins, ctx),
-            inArray(schema.memberLogins.userId, batch),
-            gte(schema.memberLogins.loggedInAt, bounds.from),
-            lt(schema.memberLogins.loggedInAt, bounds.to),
+      inBatches(ids, (batch) =>
+        db
+          .select({
+            userId: schema.auraGifts.receiverUserId,
+            first: min(schema.auraGifts.sessionDate),
+          })
+          .from(schema.auraGifts)
+          .where(
+            and(
+              tenantWhere(schema.auraGifts, ctx),
+              eq(schema.auraGifts.status, "vigente"),
+              inArray(schema.auraGifts.receiverUserId, batch),
+            ),
+          )
+          .groupBy(schema.auraGifts.receiverUserId),
+      ),
+      // Listas con clase en el rango o con alguna apertura en el rango.
+      inBatches(ids, (batch) =>
+        db
+          .select({
+            userId: schema.communityListOpens.userId,
+            scheduleId: schema.communityListOpens.scheduleId,
+            sessionDate: schema.communityListOpens.sessionDate,
+            firstOpenedAt: schema.communityListOpens.firstOpenedAt,
+            lastOpenedAt: schema.communityListOpens.lastOpenedAt,
+          })
+          .from(schema.communityListOpens)
+          .where(
+            and(
+              tenantWhere(schema.communityListOpens, ctx),
+              inArray(schema.communityListOpens.userId, batch),
+              or(
+                and(
+                  gte(schema.communityListOpens.sessionDate, range.start),
+                  lte(schema.communityListOpens.sessionDate, range.end),
+                ),
+                and(
+                  gte(schema.communityListOpens.firstOpenedAt, bounds.from),
+                  lt(schema.communityListOpens.firstOpenedAt, bounds.to),
+                ),
+                and(
+                  gte(schema.communityListOpens.lastOpenedAt, bounds.from),
+                  lt(schema.communityListOpens.lastOpenedAt, bounds.to),
+                ),
+              ),
+            ),
           ),
-        ),
-    ),
+      ),
+      // Ingresos a la app del rango: filtrados por usuario (el índice es por
+      // `(user_id, logged_in_at)`) y por fecha.
+      inBatches(ids, (batch) =>
+        db
+          .select({
+            userId: schema.memberLogins.userId,
+            loggedInAt: schema.memberLogins.loggedInAt,
+          })
+          .from(schema.memberLogins)
+          .where(
+            and(
+              tenantWhere(schema.memberLogins, ctx),
+              inArray(schema.memberLogins.userId, batch),
+              gte(schema.memberLogins.loggedInAt, bounds.from),
+              lt(schema.memberLogins.loggedInAt, bounds.to),
+            ),
+          ),
+      ),
+    ]);
+  const [
+    firstLoginRows,
+    firstOpenRows,
+    firstGivenRows,
+    firstAttendanceRows,
+    firstPaidRows,
+  ] = await Promise.all([
     // D-21: el primer día de app sin límite hacia atrás, un MIN por persona en
     // cada una de las tres fuentes.
     inBatches(ids, (batch) =>
@@ -500,53 +496,56 @@ export async function loadCommunityDataset(
         )
         .groupBy(schema.subscriptions.userId),
     ),
-    // PD-11: suscripciones que tocan alguno de los dos días de referencia. Se
-    // piden las que empezaron a más tardar el día de referencia nuevo y no
-    // terminaron antes del viejo; `subscriptionOn` decide cuál vale en cada uno.
-    inBatches(ids, (batch) =>
-      db
-        .select({
-          id: schema.subscriptions.id,
-          userId: schema.subscriptions.userId,
-          startDate: schema.subscriptions.startDate,
-          endDate: schema.subscriptions.endDate,
-          status: schema.subscriptions.status,
-          cancelledAt: schema.subscriptions.cancelledAt,
-          membershipKind: schema.subscriptions.membershipKind,
-          durationDays: schema.subscriptionPlans.durationDays,
-          isTrial: schema.subscriptionPlans.isTrial,
-        })
-        .from(schema.subscriptions)
-        .innerJoin(
-          schema.subscriptionPlans,
-          and(
-            tenantWhere(schema.subscriptionPlans, ctx),
-            eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
-          ),
-        )
-        .where(
-          and(
-            tenantWhere(schema.subscriptions, ctx),
-            inArray(schema.subscriptions.userId, batch),
-            lte(
-              schema.subscriptions.startDate,
-              planReferenceDay(periods.current.start),
+  ]);
+  const [subscriptionRows, platformRows, tokenRows, photoRows, consentRows] =
+    await Promise.all([
+      // PD-11: suscripciones que tocan alguno de los dos días de referencia. Se
+      // piden las que empezaron a más tardar el día de referencia nuevo y no
+      // terminaron antes del viejo; `subscriptionOn` decide cuál vale en cada uno.
+      inBatches(ids, (batch) =>
+        db
+          .select({
+            id: schema.subscriptions.id,
+            userId: schema.subscriptions.userId,
+            startDate: schema.subscriptions.startDate,
+            endDate: schema.subscriptions.endDate,
+            status: schema.subscriptions.status,
+            cancelledAt: schema.subscriptions.cancelledAt,
+            membershipKind: schema.subscriptions.membershipKind,
+            durationDays: schema.subscriptionPlans.durationDays,
+            isTrial: schema.subscriptionPlans.isTrial,
+          })
+          .from(schema.subscriptions)
+          .innerJoin(
+            schema.subscriptionPlans,
+            and(
+              tenantWhere(schema.subscriptionPlans, ctx),
+              eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
             ),
-            or(
-              isNull(schema.subscriptions.endDate),
-              gte(
-                schema.subscriptions.endDate,
-                planReferenceDay(periods.previous.start),
+          )
+          .where(
+            and(
+              tenantWhere(schema.subscriptions, ctx),
+              inArray(schema.subscriptions.userId, batch),
+              lte(
+                schema.subscriptions.startDate,
+                planReferenceDay(periods.current.start),
+              ),
+              or(
+                isNull(schema.subscriptions.endDate),
+                gte(
+                  schema.subscriptions.endDate,
+                  planReferenceDay(periods.previous.start),
+                ),
               ),
             ),
           ),
-        ),
-    ),
-    // PD-12: la plataforma del último ingreso que la trae (hora y, si empatan,
-    // id mayor), sin límite de fecha. Un solo recorrido por el índice
-    // `(user_id, logged_in_at)`, una fila por persona.
-    inBatches(ids, async (batch) => {
-      const [rows] = await db.execute(sql`
+      ),
+      // PD-12: la plataforma del último ingreso que la trae (hora y, si empatan,
+      // id mayor), sin límite de fecha. Un solo recorrido por el índice
+      // `(user_id, logged_in_at)`, una fila por persona.
+      inBatches(ids, async (batch) => {
+        const [rows] = await db.execute(sql`
         SELECT ranked.user_id AS userId, ranked.platform AS platform
         FROM (
           SELECT user_id, platform,
@@ -564,49 +563,49 @@ export async function loadCommunityDataset(
         ) ranked
         WHERE ranked.rn = 1
       `);
-      return rows as unknown as { userId: number; platform: string }[];
-    }),
-    inBatches(ids, (batch) =>
-      db
-        .selectDistinct({
-          userId: schema.deviceTokens.userId,
-          platform: schema.deviceTokens.platform,
-        })
-        .from(schema.deviceTokens)
-        .where(
-          and(
-            tenantWhere(schema.deviceTokens, ctx),
-            inArray(schema.deviceTokens.userId, batch),
+        return rows as unknown as { userId: number; platform: string }[];
+      }),
+      inBatches(ids, (batch) =>
+        db
+          .selectDistinct({
+            userId: schema.deviceTokens.userId,
+            platform: schema.deviceTokens.platform,
+          })
+          .from(schema.deviceTokens)
+          .where(
+            and(
+              tenantWhere(schema.deviceTokens, ctx),
+              inArray(schema.deviceTokens.userId, batch),
+            ),
           ),
-        ),
-    ),
-    inBatches(ids, (batch) =>
-      db
-        .selectDistinct({ userId: schema.memberPhotos.userId })
-        .from(schema.memberPhotos)
-        .where(
-          and(
-            tenantWhere(schema.memberPhotos, ctx),
-            eq(schema.memberPhotos.status, "aprobada"),
-            inArray(schema.memberPhotos.userId, batch),
+      ),
+      inBatches(ids, (batch) =>
+        db
+          .selectDistinct({ userId: schema.memberPhotos.userId })
+          .from(schema.memberPhotos)
+          .where(
+            and(
+              tenantWhere(schema.memberPhotos, ctx),
+              eq(schema.memberPhotos.status, "aprobada"),
+              inArray(schema.memberPhotos.userId, batch),
+            ),
           ),
-        ),
-    ),
-    inBatches(ids, (batch) =>
-      db
-        .select({
-          userId: schema.memberProfiles.userId,
-          consent: schema.memberProfiles.communityConsent,
-        })
-        .from(schema.memberProfiles)
-        .where(
-          and(
-            tenantWhere(schema.memberProfiles, ctx),
-            inArray(schema.memberProfiles.userId, batch),
+      ),
+      inBatches(ids, (batch) =>
+        db
+          .select({
+            userId: schema.memberProfiles.userId,
+            consent: schema.memberProfiles.communityConsent,
+          })
+          .from(schema.memberProfiles)
+          .where(
+            and(
+              tenantWhere(schema.memberProfiles, ctx),
+              inArray(schema.memberProfiles.userId, batch),
+            ),
           ),
-        ),
-    ),
-  ]);
+      ),
+    ]);
 
   const firstAttendance = new Map(
     firstAttendanceRows.map((row) => [row.userId, row.first]),

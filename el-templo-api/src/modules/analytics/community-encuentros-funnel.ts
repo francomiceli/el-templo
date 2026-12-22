@@ -183,14 +183,8 @@ export async function loadEncuentrosFunnel(
       ),
   ]);
 
-  const allowedCache = new Map<number, boolean>();
-  const allowed = (userId: number, homeBranchId: number): boolean => {
-    const cached = allowedCache.get(userId);
-    if (cached !== undefined) return cached;
-    const result = inScope(placeOf(userId, homeBranchId), scope);
-    allowedCache.set(userId, result);
-    return result;
-  };
+  const allowed = (userId: number, homeBranchId: number): boolean =>
+    inScope(placeOf(userId, homeBranchId), scope);
 
   // Avisos por grupo (publicación) y por encuentro (los otros dos): dos mapas
   // distintos porque `ref_id` no significa lo mismo en uno y en otro.

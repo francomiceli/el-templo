@@ -139,14 +139,8 @@ export async function loadShareFunnel(
       ),
     );
 
-  const placeCache = new Map<number, boolean>();
-  const allowed = (userId: number, homeBranchId: number): boolean => {
-    const cached = placeCache.get(userId);
-    if (cached !== undefined) return cached;
-    const result = inScope(placeOf(userId, homeBranchId), scope);
-    placeCache.set(userId, result);
-    return result;
-  };
+  const allowed = (userId: number, homeBranchId: number): boolean =>
+    inScope(placeOf(userId, homeBranchId), scope);
 
   const dayWithin = (instant: Date | null, timezone: string): boolean =>
     instant !== null && isWithin(todayInTz(timezone, instant), period);

@@ -109,7 +109,6 @@ const props = withDefaults(
 type Status = 'loading' | 'ready' | 'error' | 'needs-branch';
 
 const BRANCH_REQUIRED = 'BRANCH_REQUIRED';
-const INVALID_QUINCENA_MESSAGE = 'Quincena inválida';
 const GENERIC_ERROR = 'Probá de nuevo en un momento.';
 
 const status = ref<Status>('loading');
@@ -143,11 +142,12 @@ function openList(listKey: string): void {
   panelOpen.value = true;
 }
 
+/** Un 400 que no es por la sede: la quincena elegida no existe en el alcance nuevo. */
 function isInvalidQuincena(err: unknown): boolean {
   return (
     axios.isAxiosError(err) &&
     err.response?.status === 400 &&
-    err.response.data?.message === INVALID_QUINCENA_MESSAGE
+    err.response.data?.code !== BRANCH_REQUIRED
   );
 }
 
