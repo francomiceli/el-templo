@@ -40,6 +40,10 @@ export const VERIFICATION_FILES: readonly string[] = [
   "04_vuelta.sql",
   "05_rasgos.sql",
   "06_cortes.sql",
+  "07_embudo_aura.sql",
+  "08_embudo_lista.sql",
+  "09_compartir.sql",
+  "10_encuentros.sql",
 ];
 
 /**
@@ -48,12 +52,7 @@ export const VERIFICATION_FILES: readonly string[] = [
  * bloque a la respuesta, sus números aparecen como `no_query` hasta que tenga su
  * archivo, no pasan en silencio.
  */
-export const PENDING_BLOCKS: readonly string[] = [
-  "giftFunnel",
-  "listFunnel",
-  "shareFunnel",
-  "encuentros",
-];
+export const PENDING_BLOCKS: readonly string[] = [];
 
 /** Puntos de diferencia para "se sostiene" (D-08). Escrito acá a propósito. */
 export const SUSTAINED_POINTS = 10;

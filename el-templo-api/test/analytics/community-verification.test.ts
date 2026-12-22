@@ -46,6 +46,8 @@ import {
 } from "../../src/db/scripts/community_verification/compare";
 import {
   VERIFICATION_SEED,
+  dayOf,
+  idOf,
   planCounts,
   planDataset,
   seedDataset,
@@ -194,25 +196,25 @@ describe("cero diferencias entre el servicio y las consultas (plan 07, tarea 3)"
     });
 
     expect(result.diffs.map(formatDiff)).toEqual([]);
-    expect(result.compared).toBeGreaterThanOrEqual(70);
     expect(result.controls).toBeGreaterThan(0);
-    // Todo bloque con números está comparado o declarado pendiente, no callado.
+    // Sin filtro de bloques: ninguna clave de la respuesta queda sin consulta.
+    expect(result.pending).toEqual([]);
     const flat = flattenNumbers(res.body);
-    const pendingBlocks = new Set(
-      result.pending.map((key) => key.split(".")[0]),
-    );
-    expect(
-      [...pendingBlocks].every((block) => PENDING_BLOCKS.includes(block)),
-    ).toBe(true);
-    expect(blocksOf(flat.keys()).filter((b) => !pendingBlocks.has(b))).toEqual([
+    expect(blocksOf(flat.keys())).toEqual([
       "comeback",
       "cuts",
+      "encuentros",
+      "giftFunnel",
       "groups",
+      "listFunnel",
       "movement",
       "near",
+      "shareFunnel",
       "traits",
     ]);
-    expect(result.pending.length).toBeGreaterThan(0);
+    expect(result.compared + result.recalculated).toBeGreaterThanOrEqual(
+      flat.size,
+    );
   });
 
   it("una sede de Argentina", async () => {
@@ -494,6 +496,303 @@ describe("rasgos y cortes (plan 08, tarea 1)", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Plan 08, tarea 2: embudos, compartir y encuentros; la respuesta entera sin filtro
+// ---------------------------------------------------------------------------
+
+/** Un valor que tiene que existir en los datos de prueba; si no, el test avisa cuál falta. */
+function must<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) {
+    throw new Error(`los datos de prueba no tienen ${what}`);
+  }
+  return value;
+}
+
+describe("embudos, compartir y encuentros (plan 08, tarea 2)", () => {
+  const scopes: { name: string; query: () => ComQuery }[] = [
+    {
+      name: "Argentina",
+      query: () => ({ country: "AR", quincena: data.cur.start }),
+    },
+    {
+      name: "sede A",
+      query: () => ({ branchId: data.branches.A.id, quincena: data.cur.start }),
+    },
+    {
+      name: "sede B",
+      query: () => ({ branchId: data.branches.B.id, quincena: data.cur.start }),
+    },
+    {
+      name: "sede C",
+      query: () => ({ branchId: data.branches.C.id, quincena: data.cur.start }),
+    },
+    {
+      name: "sede de España",
+      query: () => ({
+        branchId: data.branches.M.id,
+        country: "ES",
+        quincena: data.cur.start,
+      }),
+    },
+    {
+      name: "España",
+      query: () => ({ country: "ES", quincena: data.cur.start }),
+    },
+  ];
+
+  for (const scope of scopes) {
+    it(`la respuesta entera, sin filtro de bloques, da cero diferencias: ${scope.name}`, async () => {
+      const { res, result } = await compareScope(scope.query());
+      const flat = flattenNumbers(res.body);
+
+      expect(result.diffs.map(formatDiff)).toEqual([]);
+      expect(result.pending).toEqual([]);
+      expect(result.controls).toBeGreaterThan(0);
+      // todo número de la respuesta está comparado o recalculado, ninguno callado
+      expect(result.compared + result.recalculated).toBeGreaterThanOrEqual(
+        flat.size,
+      );
+      for (const block of [
+        "giftFunnel",
+        "listFunnel",
+        "shareFunnel",
+        "encuentros",
+      ]) {
+        expect(blocksOf(flat.keys()), scope.name).toContain(block);
+      }
+      // los bloques nuevos traen números con valor, no ceros en las dos puntas
+      const nonZero = [...flat].filter(
+        ([key, value]) =>
+          /^(giftFunnel|listFunnel|shareFunnel|encuentros)\./.test(key) &&
+          value > 0,
+      );
+      expect(nonZero.length, scope.name).toBeGreaterThan(10);
+    });
+  }
+
+  it("una sede sin nadie da cero diferencias también en los embudos", async () => {
+    const { res, result } = await compareScope({
+      branchId: data.branches.V.id,
+      quincena: data.cur.start,
+    });
+    const flat = flattenNumbers(res.body);
+
+    expect(result.diffs.map(formatDiff)).toEqual([]);
+    expect(result.pending).toEqual([]);
+    expect(flat.get("giftFunnel.steps.attended.all.count")).toBe(0);
+  });
+
+  it("un número sumado a mano a la respuesta, sin consulta, es una diferencia", async () => {
+    const edited: CommunityNumbers = JSON.parse(JSON.stringify(argentina));
+    const step = must(
+      edited.listFunnel.steps.find((s) => s.key === "opened_list"),
+      "el paso opened_list",
+    );
+    Object.assign(step.current, { extra: 5 });
+    const result = await verifyResponse(edited, runSql);
+
+    expect(
+      result.diffs.filter((d) => d.kind === "no_query").map((d) => d.key),
+    ).toEqual(["listFunnel.steps.opened_list.current.extra"]);
+  });
+
+  it("una fila que trae la consulta y la respuesta no tiene es una diferencia", async () => {
+    const edited: CommunityNumbers = JSON.parse(JSON.stringify(argentina));
+    edited.shareFunnel.rows = edited.shareFunnel.rows.filter(
+      (row) => row.key !== "invite",
+    );
+    edited.encuentros.rows = edited.encuentros.rows.slice(1);
+    const result = await verifyResponse(edited, runSql);
+    const missing = result.diffs
+      .filter((d) => d.kind === "no_number")
+      .map((d) => d.key);
+
+    expect(
+      missing.some((key) => key.startsWith("shareFunnel.rows.invite.")),
+    ).toBe(true);
+    expect(
+      missing.some((key) => key.startsWith("encuentros.rows.enc_1.")),
+    ).toBe(true);
+  });
+
+  it("un número cambiado a mano en cada embudo, en compartir y en encuentros es una diferencia", async () => {
+    const edited: CommunityNumbers = JSON.parse(JSON.stringify(argentina));
+    must(edited.giftFunnel.previousGave, "previousGave").numerator += 1;
+    const gave = must(
+      edited.giftFunnel.steps.find((s) => s.key === "gave"),
+      "el paso gave",
+    );
+    must(gave.qr, "gave.qr").count += 1;
+    must(
+      edited.listFunnel.steps.find((s) => s.key === "opened_app"),
+      "el paso opened_app",
+    ).previous.count += 1;
+    const shared = must(
+      edited.shareFunnel.rows
+        .find((row) => row.key === "week")
+        ?.steps.find((s) => s.key === "shared"),
+      "week.shared",
+    );
+    must(shared.value, "week.shared.value").count += 1;
+    must(
+      edited.encuentros.rows[0].steps.find((s) => s.key === "signed")?.value,
+      "signed",
+    ).count += 1;
+    const result = await verifyResponse(edited, runSql);
+    const keys = result.diffs.map((d) => d.key);
+
+    expect(keys).toContain("giftFunnel.previousGave.numerator");
+    expect(keys).toContain("giftFunnel.steps.gave.qr.count");
+    expect(keys).toContain("listFunnel.steps.opened_app.previous.count");
+    expect(keys).toContain("shareFunnel.rows.week.steps.shared.value.count");
+    expect(keys).toContain(
+      `encuentros.rows.${edited.encuentros.rows[0].key}.steps.signed.value.count`,
+    );
+  });
+
+  it("D-21: quien abrió la app meses antes y el día siguiente al cierre tiene la app, quien la abrió dos días después no", async () => {
+    const labels = [
+      "app solo meses antes",
+      "app el día siguiente al cierre",
+      "app dos días después del cierre",
+    ];
+    const ids = labels.map((label) => idOf(data, label));
+    const personas = renderPersonas({
+      start: data.cur.start,
+      branchId: 0,
+      country: "AR",
+    });
+    const [rows] = await app.dbPool.query<RowDataPacket[]>(
+      `WITH ${personas} SELECT user_id, DATE_FORMAT(dia, '%Y-%m-%d') AS dia FROM primer_dia WHERE user_id IN (?)`,
+      [ids],
+    );
+    const dayOfPerson = new Map(
+      rows.map((r): [number, string] => [Number(r.user_id), String(r.dia)]),
+    );
+    const closePlusOne = dayOf(data.cur, 14);
+
+    expect(must(dayOfPerson.get(ids[0]), "primer día") < data.cur.start).toBe(
+      true,
+    );
+    expect(dayOfPerson.get(ids[1])).toBe(closePlusOne);
+    expect(dayOfPerson.get(ids[2])).toBe(dayOf(data.cur, 15));
+
+    // y las dos puntas de la regla mueven el embudo en uno: la consulta, no la respuesta
+    const aura = renderSql("07_embudo_aura.sql", {
+      start: data.cur.start,
+      branchId: 0,
+      country: "AR",
+    });
+    const hasApp = async (): Promise<number> => {
+      const map = await runSql(aura);
+      return must(map.get("giftFunnel.steps.has_app.all.count"), "has_app");
+    };
+    const before = await hasApp();
+    const shift = async (id: number, days: number): Promise<void> => {
+      await app.dbPool.query(
+        "UPDATE member_logins SET logged_in_at = DATE_ADD(logged_in_at, INTERVAL ? DAY) WHERE tenant_id = 1 AND user_id = ?",
+        [days, id],
+      );
+    };
+    await shift(ids[2], -1);
+    try {
+      expect(await hasApp()).toBe(before + 1);
+    } finally {
+      await shift(ids[2], 1);
+    }
+    await shift(ids[1], 1);
+    try {
+      expect(await hasApp()).toBe(before - 1);
+    } finally {
+      await shift(ids[1], -1);
+    }
+    expect(await hasApp()).toBe(before);
+  });
+
+  it("un paso que no se mide no tiene fila en la consulta", async () => {
+    const aura = await runSql(
+      renderSql("07_embudo_aura.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    const compartir = await runSql(
+      renderSql("09_compartir.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    const encuentros = await runSql(
+      renderSql("10_encuentros.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    const gift = must(
+      argentina.giftFunnel.steps.find((s) => s.key === "gift_sheet"),
+      "gift_sheet",
+    );
+
+    expect(gift.measured).toBe(false);
+    expect([...aura.keys()].filter((k) => k.includes("gift_sheet"))).toEqual(
+      [],
+    );
+    const unmeasured = argentina.shareFunnel.rows.flatMap((row) =>
+      row.steps
+        .filter((step) => !step.measured)
+        .map((step) => `shareFunnel.rows.${row.key}.steps.${step.key}.`),
+    );
+    expect(unmeasured.length).toBeGreaterThan(0);
+    for (const prefix of unmeasured) {
+      expect(
+        [...compartir.keys()].filter((k) => k.startsWith(prefix)),
+        prefix,
+      ).toEqual([]);
+    }
+    for (const row of argentina.encuentros.rows) {
+      for (const step of row.steps.filter((st) => !st.measured)) {
+        const prefix = `encuentros.rows.${row.key}.steps.${step.key}.`;
+        expect(
+          [...encuentros.keys()].filter((k) => k.startsWith(prefix)),
+          prefix,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it("un encuentro con el aviso de hace más de 90 días no trae avisados ni leyeron, y sí anotados", async () => {
+    const old = data.encuentros.find((e) => e.label === "aviso viejo");
+    const recent = data.encuentros.find((e) => e.label === "reciente");
+    expect(old, "el encuentro de aviso viejo").toBeDefined();
+    expect(recent, "el encuentro reciente").toBeDefined();
+    const map = await runSql(
+      renderSql("10_encuentros.sql", {
+        start: data.cur.start,
+        branchId: 0,
+        country: "AR",
+      }),
+    );
+    const rowOf = (row: string): string[] =>
+      [...map.keys()].filter((k) => k.startsWith(`encuentros.rows.${row}.`));
+
+    const oldKey = `enc_${must(old, "viejo").encuentroId}`;
+    const recentKey = `enc_${must(recent, "reciente").encuentroId}`;
+    expect(rowOf(oldKey).some((k) => k.includes(".steps.signed."))).toBe(true);
+    expect(rowOf(oldKey).some((k) => k.includes(".steps.notified."))).toBe(
+      false,
+    );
+    expect(rowOf(oldKey).some((k) => k.includes(".steps.read."))).toBe(false);
+    expect(rowOf(oldKey).some((k) => k.endsWith(".notNotified"))).toBe(false);
+    expect(rowOf(recentKey).some((k) => k.includes(".steps.notified."))).toBe(
+      true,
+    );
+    expect(rowOf(recentKey).some((k) => k.endsWith(".notNotified"))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // La tabla de zonas
 // ---------------------------------------------------------------------------
 
@@ -683,10 +982,15 @@ const PHYSICAL_TABLES = [
   "branches",
   "community_list_opens",
   "device_tokens",
+  "encuentro_grupos",
+  "encuentro_inscripciones",
+  "encuentros",
   "member_logins",
+  "member_notifications",
   "member_photos",
   "member_profiles",
   "schedules",
+  "share_pieces",
   "subscription_plans",
   "subscriptions",
   "users",

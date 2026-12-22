@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   PENDING_BLOCKS,
+  VERIFICATION_FILES,
   compareNumbers,
   flattenMarks,
   flattenNumbers,
@@ -196,17 +197,17 @@ describe("compareNumbers: tres clases de diferencia", () => {
     ]);
   });
 
-  it("por omisión los pendientes son los bloques del plan 08", () => {
-    expect([...PENDING_BLOCKS].sort()).toEqual(
-      [
-        "cuts",
-        "encuentros",
-        "giftFunnel",
-        "listFunnel",
-        "shareFunnel",
-        "traits",
-      ].sort(),
+  it("desde el plan 08 no hay bloques pendientes: un número sin consulta siempre es una diferencia", () => {
+    expect([...PENDING_BLOCKS]).toEqual([]);
+    expect([...VERIFICATION_FILES]).toHaveLength(10);
+    const result = compareNumbers(
+      map({ "encuentros.rows.enc_1.notNotified": 3 }),
+      map({}),
     );
+    expect(result.diffs.map((d) => `${d.kind} ${d.key}`)).toEqual([
+      "no_query encuentros.rows.enc_1.notNotified",
+    ]);
+    expect(result.pending).toEqual([]);
   });
 
   it("una fila control distinta de 0 es una diferencia, y una en 0 no", () => {
@@ -455,7 +456,10 @@ describe("bloques pendientes y recalculo", () => {
     const result = compareNumbers(
       flattenNumbers(json),
       map({ "groups.a": 1 }),
-      { marks: flattenMarks(json) },
+      {
+        marks: flattenMarks(json),
+        pending: ["traits", "cuts", "giftFunnel"],
+      },
     );
 
     expect(result.diffs).toEqual([]);
@@ -520,6 +524,10 @@ describe("renderSql", () => {
       "WITH {{personas}}\nSELECT '{{pais}}' AS p FROM base;\n",
     );
     writeFileSync(path.join(dir, "malo.sql"), "SELECT {{otro}};\n");
+    writeFileSync(
+      path.join(dir, "hoy.sql"),
+      "WITH {{personas}}\nSELECT DATEDIFF('{{hoy}}', '{{inicio}}') FROM base;\n",
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -562,6 +570,18 @@ describe("renderSql", () => {
     expect(() =>
       renderSql("uno.sql", { ...params, branchId: 0 }, dir),
     ).not.toThrow();
+  });
+
+  it("reemplaza {{hoy}} con el día pedido y, si no se pide, con uno válido de hoy", () => {
+    const given = renderSql("hoy.sql", { ...params, today: "2026-12-30" }, dir);
+    expect(given).toContain("DATEDIFF('2026-12-30', '2026-12-07')");
+    const byDefault = renderSql("hoy.sql", params, dir);
+    expect(byDefault).toMatch(/DATEDIFF\('\d{4}-\d{2}-\d{2}', '2026-12-07'\)/);
+    for (const today of ["2026-02-30", "hoy", "2026-12-30'; DROP"]) {
+      expect(() => renderSql("hoy.sql", { ...params, today }, dir)).toThrow(
+        /hoy/,
+      );
+    }
   });
 
   it("lanza si queda un marcador sin reemplazar y si el nombre del archivo no es válido", () => {
