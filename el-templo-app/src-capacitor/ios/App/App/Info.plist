@@ -52,7 +52,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>El Templo accede a tu galería sólo si elegís una foto o un video desde el dispositivo en lugar de tomarlo con la cámara.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>El Templo no guarda fotos en tu galería. iOS pide este permiso para que la app pueda usar la cámara.</string>
+	<string>El Templo guarda en tus fotos el sticker con tus datos solo cuando tocás «Sticker» en Compartir.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

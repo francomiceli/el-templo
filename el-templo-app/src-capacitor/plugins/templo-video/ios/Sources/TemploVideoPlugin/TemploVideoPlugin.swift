@@ -6,8 +6,9 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Plugin `TemploVideo` de iOS (fase 229, plan 06): elegir de la galeria, grabar, armar con el sticker
-/// encima y limpiar. Mismo contrato y mismos codigos de error que Android. El video nunca viaja como
-/// datos: solo rutas `file://`, numeros y textos cortos.
+/// encima y limpiar. Fase 232: elegir foto o video en una sola galeria y guardar el sticker en las fotos.
+/// Mismo contrato y mismos codigos de error que Android. El video nunca viaja como datos: solo rutas
+/// `file://`, numeros y textos cortos.
 @objc(TemploVideoPlugin)
 public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "TemploVideoPlugin"
@@ -18,7 +19,9 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "recordVideo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "compose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearCache", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clearCache", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickMedia", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise)
     ]
 
     private static let maxSeconds = 30
@@ -26,7 +29,8 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let defaultTimeoutMs = 120000
     private static let maxTimeoutMs = 300000
     private static let posterMaxSide = 1920
-    /// Tope para dejar listo el video recien elegido (copia desde la galeria o iCloud, medidas y cuadro).
+    private static let photoMaxSide = 1920
+    /// Tope para dejar listo lo recien elegido (copia desde la galeria o iCloud; video: medidas y cuadro).
     /// Empieza a contar cuando el alumno ya eligio, nunca mientras el selector o la camara estan abiertos.
     private static let prepareTimeoutSeconds: TimeInterval = 60
 
@@ -34,6 +38,9 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Llamada que espera el resultado de una pantalla (galeria o camara). Solo se toca desde el hilo principal.
     private var pendingCall: CAPPluginCall?
+
+    /// Si la galeria abierta tambien deja elegir fotos (`pickMedia`). Solo se toca desde el hilo principal.
+    private var acceptsPhotos = false
 
     /// Marca de la preparacion en curso: un resultado que llega con otra marca ya no cuenta. Solo en el hilo principal.
     private var prepareToken = 0
@@ -46,12 +53,23 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             call.resolve([
                 "available": true,
-                "canRecord": UIImagePickerController.isSourceTypeAvailable(.camera)
+                "canRecord": UIImagePickerController.isSourceTypeAvailable(.camera),
+                "canPickMedia": true,
+                "canSaveImage": true
             ])
         }
     }
 
     @objc func pickVideo(_ call: CAPPluginCall) {
+        presentLibrary(call, photos: false)
+    }
+
+    /// Una sola galeria para fotos y videos.
+    @objc func pickMedia(_ call: CAPPluginCall) {
+        presentLibrary(call, photos: true)
+    }
+
+    private func presentLibrary(_ call: CAPPluginCall, photos: Bool) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else {
                 call.reject("No pudimos abrir la galeria", "FAILED")
@@ -66,13 +84,14 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             var configuration = PHPickerConfiguration()
-            configuration.filter = .videos
+            configuration.filter = photos ? PHPickerFilter.any(of: [.images, .videos]) : .videos
             configuration.selectionLimit = 1
             configuration.preferredAssetRepresentationMode = .current
             let picker = PHPickerViewController(configuration: configuration)
             picker.delegate = self
             self.bridge?.saveCall(call)
             self.pendingCall = call
+            self.acceptsPhotos = photos
             host.present(picker, animated: true, completion: nil)
         }
     }
@@ -181,9 +200,37 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
+    /// Guarda en las fotos del telefono un PNG que esta en la cache de la app. Pide permiso solo para agregar.
+    @objc func saveImage(_ call: CAPPluginCall) {
+        guard let path = call.getString("path"), path.isEmpty == false else {
+            call.reject("No pudimos leer la imagen", "UNREADABLE")
+            return
+        }
+        let file = TemploVideoFiles.fileURL(from: path)
+        guard TemploVideoFiles.isCacheFile(file) else {
+            call.reject("No pudimos leer la imagen", "UNREADABLE")
+            return
+        }
+        let name = TemploVideoPhotos.fileName(from: call.getString("name") ?? "")
+        bridge?.saveCall(call)
+        TemploVideoPhotos.savePNG(at: file, name: name) { [weak self] outcome in
+            DispatchQueue.main.async {
+                switch outcome {
+                case .saved:
+                    call.resolve(["saved": true])
+                case .denied:
+                    call.reject("Sin permiso para guardar en tus fotos", "PERMISSION")
+                case .failed:
+                    call.reject("No pudimos guardar la imagen", "FAILED")
+                }
+                self?.bridge?.releaseCall(call)
+            }
+        }
+    }
+
     // MARK: - Resultado de las pantallas
 
-    /// Arranca la preparacion del video elegido y su tope de espera. Solo en el hilo principal.
+    /// Arranca la preparacion de lo elegido y su tope de espera. Solo en el hilo principal.
     private func beginPrepare() -> Int {
         endPrepare()
         let token = prepareToken
@@ -298,13 +345,19 @@ extension TemploVideoPlugin: PHPickerViewControllerDelegate {
             fail("CANCELED", "Cancelado")
             return
         }
+        // Primero imagen y despues video: una Live Photo declara las dos y tiene que entrar como foto.
+        let wantsPhoto = acceptsPhotos && first.itemProvider.hasItemConformingToTypeIdentifier(UTType.image.identifier)
         let movieType = UTType.movie.identifier
-        guard first.itemProvider.hasItemConformingToTypeIdentifier(movieType) else {
+        guard wantsPhoto || first.itemProvider.hasItemConformingToTypeIdentifier(movieType) else {
             fail("UNREADABLE", "No pudimos leer el video")
             return
         }
         // Desde aca el alumno ya eligio: empieza el tope de espera (baja de iCloud si hace falta).
         let token = beginPrepare()
+        if wantsPhoto {
+            loadPhoto(first.itemProvider, token: token)
+            return
+        }
         let progress = first.itemProvider.loadFileRepresentation(forTypeIdentifier: movieType) { [weak self] url, _ in
             // El archivo temporal desaparece al salir de este bloque: se copia aca adentro.
             guard let self = self else { return }
@@ -313,6 +366,29 @@ extension TemploVideoPlugin: PHPickerViewControllerDelegate {
                 return
             }
             self.ingest(url, moving: false, token: token)
+        }
+        prepareProgress = progress
+    }
+
+    /// Camino de la foto, con el tope de espera ya corriendo. Solo en el hilo principal.
+    private func loadPhoto(_ provider: NSItemProvider, token: Int) {
+        let progress = provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] url, _ in
+            // El archivo temporal desaparece al salir de este bloque: se prepara aca adentro.
+            guard let self = self else { return }
+            let destination = TemploVideoFiles.photoURL()
+            guard let url = url,
+                  let size = TemploVideoPhotos.prepare(from: url, to: destination, maxSide: TemploVideoPlugin.photoMaxSide) else {
+                self.fail("UNREADABLE", "No pudimos leer la foto", token: token)
+                return
+            }
+            let photoString = destination.absoluteString
+            self.settle(token, stale: { try? FileManager.default.removeItem(at: destination) }) { call in
+                call.resolve([
+                    "photoPath": photoString,
+                    "width": size.width,
+                    "height": size.height
+                ])
+            }
         }
         prepareProgress = progress
     }
