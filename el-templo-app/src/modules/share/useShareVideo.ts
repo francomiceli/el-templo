@@ -159,8 +159,19 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
     return acquire(() => deps.plugin.pickVideo())
   }
 
+  /** Sin cámara no hay nada que pedir: se avisa antes de molestar con el permiso. Si no se sabe, se sigue. */
+  async function hasCamera(): Promise<boolean> {
+    try {
+      const info = await deps.plugin.isAvailable()
+      return info.canRecord !== false
+    } catch {
+      return true
+    }
+  }
+
   function record(): Promise<boolean> {
     return acquire(async () => {
+      if (!(await hasCamera())) throw { code: 'NO_CAMERA' }
       if (!(await deps.ensureCamera())) throw { code: 'PERMISSION' }
       return deps.plugin.recordVideo({ maxSeconds: VIDEO_MAX_SECONDS })
     })
@@ -182,7 +193,17 @@ export function useShareVideo(overrides: Partial<ShareVideoDeps> = {}): UseShare
     let handle: PluginListenerHandle | null = null
     let timer: TimerHandle | null = null
     try {
-      const stickerPath = await deps.writeSticker(sticker)
+      let stickerPath: string
+      try {
+        stickerPath = await deps.writeSticker(sticker)
+      } catch (err: unknown) {
+        // Escribir en la caché no es un tema de permisos del alumno: aviso genérico.
+        log.warn('no se pudo escribir el sticker', {
+          err: err instanceof Error ? err.name : 'unknown',
+        })
+        if (mine === generation) fail('FAILED')
+        return null
+      }
       handle = await deps.plugin.addListener('progress', (event) => {
         if (mine === generation) percent.value = clampPercent(event.percent)
       })
