@@ -2003,7 +2003,7 @@ Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas 
 
 Plans:
 
-- [ ] 231-01-PLAN.md — Definiciones de grupos, franjas, quincenas y comparación, contrato de la respuesta y tabla de sin medir
+- [x] 231-01-PLAN.md — Definiciones de grupos, franjas, quincenas y comparación, contrato de la respuesta y tabla de sin medir
 - [ ] 231-02-PLAN.md — Lectura de las dos quincenas y ficha de cada alumno, con la siembra compartida de los tests
 - [ ] 231-03-PLAN.md — Rutas de números y de personas, con grupos, movimiento, listas, permisos y aislamiento
 - [ ] 231-04-PLAN.md — Quiénes están a un paso, rasgos de los que dan y cortes por sede, antigüedad, plan y teléfono
