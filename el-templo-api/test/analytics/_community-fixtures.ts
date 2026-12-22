@@ -34,6 +34,7 @@
  *   seedSubscription(app, { userId, planId, branchId, startDate, endDate?, status?, cancelledAt?, membershipKind?, ctx? }): Promise<number>
  *   seedInGroup(app, { userId, quincena, group, branchId, scheduleId, attendances?, receiverUserId?, count?, tz?, ctx? }): Promise<void>
  *   seedPhoto(app, { userId, status, ctx? }) / seedToken(app, { userId, platform, ctx? }) / seedConsent(app, { userId, value, ctx? }): Promise<void>
+ *   seedSharePiece(app, { userId, kind, presentedAt?, openedAt?, sharedAt?, ref?, ctx? }): Promise<void>   // plan 06
  *
  * Por HTTP (plan 03, los usan también los planes 04 a 06):
  *   getNumbers(app, token, query?) / getPeople(app, token, query)   // { status, body, raw }
@@ -629,6 +630,35 @@ export async function seedConsent(
     tenantValues(opts.ctx ?? COM_CTX, {
       userId: opts.userId,
       communityConsent: opts.value,
+    }),
+  );
+}
+
+/**
+ * Pieza compartible de una persona con los instantes de cada paso (UTC, NULL
+ * hasta que ocurre). `ref` por omisión es único por pieza: dos piezas del mismo
+ * tipo de la misma persona no chocan con el índice único.
+ */
+export async function seedSharePiece(
+  app: FastifyInstance,
+  opts: {
+    userId: number;
+    kind: "week" | "achievement" | "month" | "year" | "invite";
+    presentedAt?: Date | null;
+    openedAt?: Date | null;
+    sharedAt?: Date | null;
+    ref?: number;
+    ctx?: TenantContext;
+  },
+): Promise<void> {
+  await app.db.insert(schema.sharePieces).values(
+    tenantValues(opts.ctx ?? COM_CTX, {
+      userId: opts.userId,
+      pieceKind: opts.kind,
+      pieceRef: opts.ref ?? nextSeq(),
+      firstPresentedAt: opts.presentedAt ?? null,
+      firstOpenedAt: opts.openedAt ?? null,
+      firstSharedAt: opts.sharedAt ?? null,
     }),
   );
 }

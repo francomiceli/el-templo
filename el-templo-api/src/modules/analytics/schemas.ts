@@ -1745,6 +1745,39 @@ export const communityNumbersSchema = {
             },
           },
         },
+        shareFunnel: {
+          type: "object",
+          properties: {
+            since: { type: "string" },
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  label: { type: "string" },
+                  steps: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: {
+                          type: "string",
+                          enum: ["saw", "opened", "shared"],
+                        },
+                        label: { type: "string" },
+                        measured: { type: "boolean" },
+                        reason: { type: ["string", "null"] },
+                        since: { type: ["string", "null"] },
+                        value: nullableStepValueSchema,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
         cuts: {
           type: "object",
           properties: {

@@ -235,5 +235,6 @@ export interface CommunityNumbers extends CommunityNumbersHeader {
   comeback: ComebackBlock;
   giftFunnel: GiftFunnelBlock;
   listFunnel: ListFunnelBlock;
+  shareFunnel: ShareFunnelBlock;
   cuts: CutsBlock;
 }

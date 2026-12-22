@@ -35,9 +35,11 @@ import {
   type CommunityDataset,
 } from "./community-loader";
 import { buildNear } from "./community-near";
+import { loadShareFunnel } from "./community-share-funnel";
 import {
   buildPeriodPeople,
   inScope,
+  placeResolver,
   type PeriodFichas,
   type PersonInPeriod,
 } from "./community-people";
@@ -89,6 +91,16 @@ export class CommunityNumbersService {
       filters,
       now,
     );
+    // Compartir y encuentros no salen de las asistencias: leen sus tablas y
+    // entran por la sede que decide `placeResolver` (PD-24).
+    const placeOf = placeResolver(fichas.current, dataset.branches);
+    const shareFunnel = await loadShareFunnel(
+      this.db,
+      ctx,
+      header.quincena,
+      placeOf,
+      header.scope,
+    );
     const numbers: CommunityNumbers = {
       ...header,
       groups: buildGroups(people),
@@ -98,6 +110,7 @@ export class CommunityNumbersService {
       comeback: buildComeback(dataset, fichas, header.scope),
       giftFunnel: buildGiftFunnel(dataset, fichas, header.scope),
       listFunnel: buildListFunnel(dataset, fichas, header.scope),
+      shareFunnel,
       cuts: buildCuts(people.current, people.previous, header.scope),
     };
     this.log.debug(

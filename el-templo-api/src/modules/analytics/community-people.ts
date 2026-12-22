@@ -34,7 +34,7 @@ import {
   type PlatformKey,
   type TenureBandKey,
 } from "./community-definitions";
-import type { CommunityDataset } from "./community-loader";
+import type { CommunityBranch, CommunityDataset } from "./community-loader";
 import type { GroupKey, Quincena, Scope } from "./community-types";
 
 /**
@@ -128,6 +128,33 @@ export function inScope(
     return false;
   }
   return true;
+}
+
+/** Dónde se cuenta a una persona a los efectos del alcance: su sede y el país de esa sede. */
+export type Place = Pick<PersonInPeriod, "branchId" | "country">;
+
+/**
+ * PD-24: la sede por la que entra una persona en los bloques que no salen de
+ * las asistencias (compartir y encuentros). Quien asistió en la quincena entra
+ * por la sede de la quincena (PD-05); quien no asistió, por su sede de ficha.
+ * La arma la fachada una vez y la reciben los dos embudos.
+ */
+export type PlaceOf = (userId: number, homeBranchId: number) => Place;
+
+export function placeResolver(
+  fichas: ReadonlyMap<number, PersonInPeriod>,
+  branches: ReadonlyMap<number, CommunityBranch>,
+): PlaceOf {
+  return (userId, homeBranchId) => {
+    const ficha = fichas.get(userId);
+    if (ficha !== undefined) {
+      return { branchId: ficha.branchId, country: ficha.country };
+    }
+    return {
+      branchId: homeBranchId,
+      country: branches.get(homeBranchId)?.country ?? "",
+    };
+  };
 }
 
 type Visit = CommunityDataset["attendances"][number];
