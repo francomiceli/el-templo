@@ -26,6 +26,8 @@
 // - 221 D-22: cualquiera se anota a un encuentro de su país, sea de la sede que
 //   sea; a uno de otro país no (404). El control corre después de "ya está
 //   anotado" (quien tiene inscripción viva recibe su estado).
+// - Fase 230 (T-06): el alta y la baja se anotan como uso de comunidad DESPUÉS
+//   del commit y solo si de verdad pasaron. Subir desde la espera no cuenta.
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -35,6 +37,8 @@ import type {
   EncuentroRow,
 } from "../../db/schema/encuentros";
 import { AuraService, type AuraTx } from "../aura/service";
+import { COMMUNITY_USE } from "../community-usage/events";
+import { recordCommunityUse } from "../community-usage/record-use";
 import { readAffectedRows } from "../shared/affected-rows";
 import { isModuleEnabled } from "../shared/module-flags";
 import { isDuplicateKeyError } from "../shared/sql-errors";
@@ -320,7 +324,7 @@ export class EncuentrosSignupService {
       this.fastify.db,
     );
 
-    return await this.fastify.db.transaction(async (tx) => {
+    const outcome = await this.fastify.db.transaction(async (tx) => {
       // DP-20: la fecha queda bloqueada hasta el commit. Va PRIMERO, antes de
       // cualquier lectura común: la primera lectura común de la transacción fija
       // la foto de la base (REPEATABLE READ) y, si el bloqueo llega después, los
@@ -345,6 +349,7 @@ export class EncuentrosSignupService {
           waitlistPosition: existing.waitlistPosition,
           auraAwarded: 0,
           ...(await this.counts(tx, ctx, encuentro.id)),
+          joined: false,
         };
       }
 
@@ -418,6 +423,7 @@ export class EncuentrosSignupService {
           waitlistPosition: winner.waitlistPosition,
           auraAwarded: 0,
           ...(await this.counts(tx, ctx, encuentro.id)),
+          joined: false,
         };
       }
 
@@ -441,8 +447,19 @@ export class EncuentrosSignupService {
         waitlistPosition: position,
         auraAwarded,
         ...(await this.counts(tx, ctx, encuentro.id)),
+        joined: true,
       };
     });
+
+    // Fuera de la transacción: el registro no puede deshacer la inscripción.
+    const { joined, ...result } = outcome;
+    if (joined) {
+      await recordCommunityUse(this.fastify.db, ctx, this.fastify.log, userId, {
+        event: COMMUNITY_USE.encuentroSignup,
+        encuentroId,
+      });
+    }
+    return result;
   }
 
   /**
@@ -482,6 +499,7 @@ export class EncuentrosSignupService {
           promoted: [] as PromotedInscripcion[],
           encuentro,
           group,
+          left: false,
         };
       }
 
@@ -517,6 +535,7 @@ export class EncuentrosSignupService {
           promoted: [] as PromotedInscripcion[],
           encuentro,
           group,
+          left: false,
         };
       }
 
@@ -555,8 +574,16 @@ export class EncuentrosSignupService {
         promoted,
         encuentro,
         group,
+        left: true,
       };
     });
+
+    if (outcome.left) {
+      await recordCommunityUse(this.fastify.db, ctx, this.fastify.log, userId, {
+        event: COMMUNITY_USE.encuentroLeave,
+        encuentroId,
+      });
+    }
 
     // Avisos DESPUÉS del commit: su error solo se loguea (T-219-22).
     for (const person of outcome.promoted) {
