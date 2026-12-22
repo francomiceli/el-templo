@@ -44,8 +44,9 @@
     </template>
 
     <!-- Marco de teléfono: Chrome no baja de ~500 px de ancho de ventana, así que la pantalla real se
-         mide dentro de un marco de 390x844. El `transform` hace que su `position: fixed` se ubique
-         respecto del marco y no de la ventana. -->
+         mide dentro de un marco de 390x844 como mucho (en una ventana más chica, del tamaño de la
+         ventana). El `transform` hace que su `position: fixed` se ubique respecto del marco y no de
+         la ventana. -->
     <div v-else class="sd__phone" data-testid="marco-compartir">
       <SharePage v-if="appReady" />
     </div>
@@ -351,8 +352,8 @@ onBeforeUnmount(() => {
     position: absolute;
     top: 0;
     left: 0;
-    width: 390px;
-    height: 844px;
+    width: min(390px, 100vw);
+    height: min(844px, 100vh);
     overflow: hidden;
     transform: translateZ(0);
   }

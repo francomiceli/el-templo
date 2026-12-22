@@ -175,6 +175,12 @@ describe('la página', () => {
     expect(PAGE).toContain('role="alert"')
   })
 
+  it('el marco de teléfono se achica a una ventana menor que 390 x 844', () => {
+    expect(PAGE).toMatch(
+      /&__phone \{[^}]*width: min\(390px, 100vw\);[^}]*height: min\(844px, 100vh\);/,
+    )
+  })
+
   it('la pantalla real se monta recién cuando la pieza y el relieve están listos', () => {
     expect(PAGE).toContain('<SharePage v-if="appReady" />')
     expect(PAGE.indexOf('pieceStore.open(')).toBeLessThan(PAGE.indexOf('appReady.value = true'))
