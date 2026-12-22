@@ -774,8 +774,8 @@ describe("B-6: cortes por sede, antigüedad, plan y teléfono", () => {
 describe("REQ-13: forma y coincidencia con el servicio", () => {
   it("todo porcentaje de rasgos y cortes trae su base, y HTTP coincide con el servicio", async () => {
     for (const filters of [
-      { country: AR as const },
-      { country: AR as const, branchId: branches.K.id },
+      { country: AR },
+      { country: AR, branchId: branches.K.id },
     ]) {
       const body = await expectHttpMatchesService(app, token, filters, [
         "traits.rows",
