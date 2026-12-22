@@ -256,3 +256,16 @@ describe('tope de espera al leer el video elegido (plan 12)', () => {
     expect(plugin).toMatch(/handleOnDestroy\(\)[\s\S]*?watchdog\.shutdownNow\(\)/)
   })
 })
+
+describe('grabar sin cámara (plan 12)', () => {
+  it('recordVideo rechaza NO_CAMERA si no hay cámara, y el manifiesto deja ver la app de cámara', () => {
+    expect(plugin).toMatch(/hasSystemFeature\(PackageManager\.FEATURE_CAMERA_ANY\)/)
+    expect(plugin).toMatch(/resolveActivity\(pm\) != null/)
+    expect(plugin).toMatch(/if \(!canRecord\(\)\) \{\s*call\.reject\("[^"]*", "NO_CAMERA"\);/)
+    const manifest = readFileSync(
+      join(appRoot, 'src-capacitor', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+      'utf8',
+    )
+    expect(manifest).toContain('android.media.action.VIDEO_CAPTURE')
+  })
+})
