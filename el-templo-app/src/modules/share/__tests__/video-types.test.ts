@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  PHOTOS_STICKER_PATH,
   VIDEO_COMPOSE_GRACE_MS,
   VIDEO_COMPOSE_TIMEOUT_MS,
   VIDEO_ERROR_CODES,
@@ -45,8 +46,13 @@ describe('números del contrato', () => {
     expect(VIDEO_COMPOSE_TIMEOUT_MS).toBe(120000)
     expect(VIDEO_COMPOSE_GRACE_MS).toBe(10000)
     expect(VIDEO_STICKER_PATH).toBe('share/sticker.png')
-    expect([...VIDEO_PIECE_KINDS]).toEqual(['invite', 'week', 'month'])
+    expect([...VIDEO_PIECE_KINDS]).toEqual(['invite', 'week', 'month', 'achievement'])
     expect(VIDEO_ERROR_CODES).toHaveLength(9)
+  })
+
+  it('el sticker que va a las fotos no pisa el del video (fase 232)', () => {
+    expect(PHOTOS_STICKER_PATH).toBe('share/sticker-fotos.png')
+    expect(PHOTOS_STICKER_PATH).not.toBe(VIDEO_STICKER_PATH)
   })
 })
 
@@ -155,12 +161,12 @@ describe('isComposedVideo', () => {
 })
 
 describe('allowsVideo', () => {
-  it('solo invitación, semana y mes', () => {
+  it('invitación, semana, mes y hazaña', () => {
     expect(allowsVideo('invite')).toBe(true)
     expect(allowsVideo('week')).toBe(true)
     expect(allowsVideo('month')).toBe(true)
     expect(allowsVideo('year')).toBe(false)
-    expect(allowsVideo('achievement')).toBe(false)
+    expect(allowsVideo('achievement')).toBe(true)
   })
 })
 

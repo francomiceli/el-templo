@@ -57,6 +57,16 @@ export type RestoredVideo =
   | { kind: 'lost' }
   | { kind: 'export-failed' }
 
+/**
+ * Qué pasó con lo que se estaba eligiendo en la galería única cuando la app se cerró. La foto llega
+ * como ruta, no como datos: la lee la pantalla.
+ */
+export type RestoredMedia =
+  | { kind: 'photo-file'; path: string }
+  | { kind: 'video'; picked: PickedVideo }
+  | { kind: 'canceled' }
+  | { kind: 'lost' }
+
 export interface ResumePoint {
   source: ResumeSource
   piece: PendingPiece

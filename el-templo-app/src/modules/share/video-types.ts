@@ -15,8 +15,13 @@ export const VIDEO_COMPOSE_TIMEOUT_MS = 120000
 export const VIDEO_COMPOSE_GRACE_MS = 10000
 /** Dónde queda el sticker (PNG transparente) en `Directory.Cache`. */
 export const VIDEO_STICKER_PATH = 'share/sticker.png'
-/** Piezas que admiten video (S-01). */
-export const VIDEO_PIECE_KINDS = ['invite', 'week', 'month'] as const
+/**
+ * El sticker que se guarda en las fotos (fase 232). Ruta aparte para no pisar el del video mientras
+ * se está armando.
+ */
+export const PHOTOS_STICKER_PATH = 'share/sticker-fotos.png'
+/** Piezas que admiten video (S-01 de la 229; las hazañas desde la 232, D-08). */
+export const VIDEO_PIECE_KINDS = ['invite', 'week', 'month', 'achievement'] as const
 
 /**
  * Lo que devuelve elegir o grabar. Las rutas son `file://` en las dos plataformas, salvo `source`
@@ -156,7 +161,7 @@ export function isComposedVideo(value: unknown): value is ComposedVideo {
   )
 }
 
-/** Las piezas que admiten video: invitación, semana y mes. */
+/** Las piezas que admiten video: invitación, semana, mes y hazañas. */
 export function allowsVideo(kind: PieceKind): boolean {
   return VIDEO_PIECE_KINDS.some((allowed) => allowed === kind)
 }

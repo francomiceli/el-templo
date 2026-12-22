@@ -104,4 +104,30 @@ export const SHARE_COPY = {
   videoFailed: 'No pudimos armar tu video. Probá de nuevo o seguí con una foto.',
   videoLost: 'No pudimos traer tu video. Elegilo de nuevo.',
   videoShareFailed: 'No pudimos abrir el menú para compartir el video. Probá de nuevo.',
+  // Fase 232: una sola decisión (foto, video o fondo) y el sticker suelto.
+  addMedia: 'Poné tu foto o video',
+  openCamera: 'Abrir la cámara',
+  recordVideo: 'Grabar un video',
+  // Apps instaladas sin la galería única: los dos caminos de antes.
+  pickPhotoOld: 'Elegir una foto',
+  pickVideoOld: 'Elegir un video',
+  changeMedia: 'Cambiar',
+  chooseOther: 'Elegir otro',
+  hideCode: 'Ocultar mi código',
+  codeShown: 'Tu código se ve',
+  codeHidden: 'Tu código no se ve',
+  slideHint: 'deslizá para cambiar',
+  slidePrev: 'Fondo anterior',
+  slideNext: 'Fondo siguiente',
+  ownPhoto: 'Tu foto',
+  ownVideo: 'Tu video',
+  // El teléfono cerró la app con la galería única abierta y no devolvió lo elegido.
+  mediaLost: 'No pudimos traer lo que elegiste. Elegilo de nuevo.',
+  buildingShort: 'Armando…',
+  sticker: 'Sticker',
+  stickerLabel: 'Guardar el sticker en tus fotos',
+  stickerSaved: 'Guardamos tu sticker en tus fotos',
+  stickerPermission:
+    'Necesitamos permiso para guardar en tus fotos. Podés darlo desde los ajustes del teléfono.',
+  stickerFailed: 'No pudimos guardar tu sticker. Probá de nuevo.',
 } as const
