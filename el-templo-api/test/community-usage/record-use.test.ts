@@ -361,10 +361,12 @@ describe("recordCommunityUse (fase 230)", () => {
         "share_shared",
       ].sort(),
     );
+    // El largo sale del tipo declarado de la columna ("varchar(30)").
+    const largo = Number(
+      schema.communityUsageDays.event.getSQLType().replace(/\D/g, ""),
+    );
     for (const event of COMMUNITY_USE_EVENTS) {
-      expect(event.length, event).toBeLessThanOrEqual(
-        schema.communityUsageDays.event.length ?? 0,
-      );
+      expect(event.length, event).toBeLessThanOrEqual(largo);
     }
   });
 
