@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Phase 231, plan 10 of 11 completed
+stopped_at: Phase 231, plan 11 of 11 completed
 last_updated: "2026-12-22T02:01:53.590Z"
 last_activity: 2026-12-22
 progress:
   total_phases: 58
   completed_phases: 31
   total_plans: 663
-  completed_plans: 624
+  completed_plans: 625
   percent: 53
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 ## Current Position
 
 Phase: 231 (comunidad-en-el-admin-grupos-personas-y-embudos) — en `feat/comunidad-analiticas`, sin push
-Plan: 10 of 11 completado.
+Plan: 11 of 11 completado.
 Status: Lista para ejecutar. La 230 está en staging y en master (`590a8f415`, 2026-12-22); falta la consulta de control en producción al día siguiente del deploy (`230-HUMAN-UAT.md`).
-Last activity: 2026-12-22 -- 231-10 ejecutado (pestaña nueva montada en Analíticas y consulta vieja retirada)
+Last activity: 2026-12-22 -- 231-11 ejecutado ("Cómo se está usando" retirado, guía de verificación humana y cierre de la fase)
 
 (La fase 222.1, el-comienzo, quedó ejecutada 10/10 con UAT pendiente.)
 
