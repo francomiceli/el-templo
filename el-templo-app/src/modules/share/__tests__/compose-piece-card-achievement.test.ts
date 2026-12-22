@@ -167,11 +167,14 @@ describe('la pieza de hazaña: qué se dibuja', () => {
     }
   })
 
-  it('con una foto en las opciones, la hazaña no carga ninguna foto', async () => {
+  it('con una foto en las opciones, la hazaña dibuja la foto, sin relieve ni halo', async () => {
     await composePieceCard(SESSIONS, INVITE, { photo: PHOTO, relief: 'anillas' })
-    expect(env.images.some((i) => i.src_ === PHOTO)).toBe(false)
-    expect(env.images).toHaveLength(5)
-    expect(env.main().ctx.gradients).toHaveLength(0)
+    const sources = env.images.map((i) => i.src_)
+    expect(sources.filter((s) => s === PHOTO)).toHaveLength(1)
+    expect(sources.some((s) => s.includes(PIECE_RELIEFS.anillas.src))).toBe(false)
+    // La foto, el logo, la moneda y la contramarca.
+    expect(sources).toHaveLength(4)
+    expect(env.main().ctx.gradients).toHaveLength(3)
   })
 })
 

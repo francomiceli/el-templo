@@ -98,23 +98,23 @@ describe('orden de dibujo (D-22, D-23)', () => {
     expect(byRole(layout, 'coinMark')).toHaveLength(0)
   })
 
-  it('sin foto: nunca hay un elemento photo ni degradé, tampoco con la superficie de foto', () => {
-    for (const surface of [SOLID, { photo: true } as PieceSurface]) {
-      const layout = layoutOf(SESSIONS(), INVITE, surface)
-      expect(layout.elements.some((e) => e.kind === 'photo' || e.kind === 'gradient')).toBe(false)
-      expect(layout.background).toBe(YEAR_PALETTE.cream)
-    }
+  it('sin foto no hay un elemento photo ni degradé', () => {
+    const layout = layoutOf(SESSIONS())
+    expect(layout.elements.some((e) => e.kind === 'photo' || e.kind === 'gradient')).toBe(false)
+    expect(layout.background).toBe(YEAR_PALETTE.cream)
   })
 
-  it('con la superficie de foto sale igual que sin foto', () => {
-    expect(layoutOf(SESSIONS(), INVITE, { photo: true })).toEqual(layoutOf(SESSIONS()))
+  it('con la superficie de foto sale la foto y no el layout de sin foto', () => {
+    const conFoto = layoutOf(SESSIONS(), INVITE, { photo: true })
+    expect(conFoto.elements[0]?.kind).toBe('photo')
+    expect(conFoto).not.toEqual(layoutOf(SESSIONS()))
   })
 
-  it('con otro relieve, el relieve elegido; con foto, el de siempre', () => {
+  it('con otro relieve, el relieve elegido; con foto, ninguno', () => {
     const barra = layoutOf(SESSIONS(), INVITE, { photo: false, relief: 'barra' }).elements[0]
     expect((barra as YearReliefElement).src).toBe('/bar-train2.webp')
-    const conFoto = layoutOf(SESSIONS(), INVITE, { photo: true }).elements[0]
-    expect((conFoto as YearReliefElement).src).toBe(YEAR_LAYOUT.relief.src)
+    const conFoto = layoutOf(SESSIONS(), INVITE, { photo: true })
+    expect(conFoto.elements.some((e) => e.kind === 'relief')).toBe(false)
   })
 })
 
@@ -376,7 +376,7 @@ describe('el número, la unidad, la regla y el pie', () => {
     })
   })
 
-  it('ningún texto lleva sombra (la hazaña no lleva foto)', () => {
+  it('sin foto ningún texto lleva sombra', () => {
     for (const card of [SESSIONS(), TENURE(), SPECIALS(), PODIUM()]) {
       expect(texts(layoutOf(card)).every((t) => !t.shadow)).toBe(true)
     }
