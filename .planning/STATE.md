@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Completed 230-04-PLAN.md
+stopped_at: Phase 230 executed, awaiting staging push approval
 last_updated: "2026-12-22T02:01:53.590Z"
 last_activity: 2026-12-22
 progress:
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 ## Current Position
 
 Phase: 230 (medicion-de-comunidad) — en `feat/comunidad-analiticas`, sin push
-Plan: 4 of 4 completado; falta verificación de fase y subir a staging con OK de Franco
-Status: Falta verificación de fase
+Plan: 4 of 4 completado. Master (fase 229) unido en `55abdd437`.
+Status: Ejecutada y verificada sin huecos (28/28). Falta subir a staging con OK de Franco (CI) y correr la consulta de control en producción tras el deploy (`230-HUMAN-UAT.md`).
 Last activity: 2026-12-21 -- 230-04 ejecutado (consulta de control diaria y chequeos de cierre)
 
 (La fase 222.1, el-comienzo, quedó ejecutada 10/10 con UAT pendiente.)
