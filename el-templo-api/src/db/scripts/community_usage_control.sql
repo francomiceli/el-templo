@@ -23,7 +23,10 @@
 --    cuenta en cada fila donde aparece.
 --  * sin_dato es quien todavía no arrancó una app 1.11.0 o más nueva.
 --  * Abrir Olimpo desde la portada de Ágora y el clic en el enlace de un
---    encuentro no se miden y no aparecen.
+--    encuentro no se miden. olimpo_detail es usar Olimpo por dentro (cambiar de
+--    sede o de pestaña, llegar por un aviso). Con la tabla del mes vacía la
+--    pantalla pide sola el mes pasado y eso también cuenta: un salto a principio
+--    de mes no es más interés.
 --  * ultimo_registro_utc es la hora UTC que escribió la API, tal cual (no
 --    cambiar el time_zone de la sesión antes de correr la consulta).
 --
