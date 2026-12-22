@@ -315,6 +315,11 @@ export const PIECE_CARD = {
       solidAt: 425,
     },
   },
+  /**
+   * Sticker suelto (fase 232, D-05): PNG transparente recortado a los datos, sobre una placa
+   * redondeada con `pad` px de aire alrededor. `color` al `alpha` deja ver la foto de la historia.
+   */
+  sticker: { pad: 60, radius: 60, color: '#2e2925', alpha: 0.82 },
 } as const
 
 /** Juego de medidas del bloque: lo que cambia entre una superficie y otra (plan 04b). */
@@ -1636,6 +1641,36 @@ export function layoutPieceCard(
     dataTop: top,
     dataBottom: anchor,
     band: band === null ? null : { top: band.top, bottom: band.bottom },
+  }
+}
+
+/** La placa del sticker suelto, en coordenadas de la pieza de 1080 x 1920. */
+export interface PieceStickerPlate {
+  x: number
+  y: number
+  width: number
+  height: number
+  radius: number
+  color: string
+}
+
+/**
+ * Caja de la placa de un layout con foto: la columna de contenido y, de alto, desde el borde de
+ * arriba de los datos (en la hazaña, la moneda) hasta el pie de la franja, o hasta el borde de abajo
+ * de los datos si no hay franja.
+ */
+export function stickerPlateOf(layout: PieceCardLayout): PieceStickerPlate {
+  const { pad, radius, color, alpha } = PIECE_CARD.sticker
+  const { x: left, width } = YEAR_LAYOUT.content
+  const top = layout.dataTop - pad
+  const bottom = (layout.band?.bottom ?? layout.dataBottom) + pad
+  return {
+    x: left - pad,
+    y: top,
+    width: width + 2 * pad,
+    height: bottom - top,
+    radius,
+    color: withAlpha(color, alpha),
   }
 }
 

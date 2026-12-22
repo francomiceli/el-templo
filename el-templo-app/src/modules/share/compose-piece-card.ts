@@ -10,6 +10,10 @@
  * cargan como imagen `data:` (la misma fuente de moneda que la pantalla) y se dibujan en su caja;
  * si alguno no carga la pieza se rechaza entera, nunca sale con una moneda a medias.
  *
+ * Dos PNG salen del mismo diseño «con foto», sin la foto: el que se pega al video
+ * (`composePieceSticker`, de 1080 x 1920) y el sticker que el alumno guarda para sus historias
+ * (`composePieceCutout`, fase 232: los datos sobre una placa, del tamaño de la placa).
+ *
  * Qué NO hace: no decide ninguna medida ni color (dibuja lo que el layout devuelve), no registra
  * la foto ni el contenido de la pieza, y no importa red, stores ni servicios: la foto entra por
  * parámetro y solo puede salir dentro del JPEG.
@@ -40,13 +44,15 @@ import {
   releaseCanvas,
 } from './compose-year-card'
 import type { CardResources } from './compose-year-card'
-import { layoutPieceCard, pieceCardFontSpecs } from './piece-card-layout'
+import { layoutPieceCard, pieceCardFontSpecs, stickerPlateOf } from './piece-card-layout'
 import type {
+  PieceCardLayout,
   PieceElement,
   PieceGradientElement,
   PieceLogoElement,
   PiecePhotoElement,
   PieceRelief,
+  PieceStickerPlate,
   PieceSurface,
   PieceSvgElement,
   PieceTextElement,
@@ -265,11 +271,26 @@ export async function composePieceCard(
   }
 }
 
+interface Overlay {
+  canvas: HTMLCanvasElement
+  ctx: CanvasRenderingContext2D
+  measure: Measure
+  /** El layout «con foto» de la pieza. */
+  layout: PieceCardLayout
+  res: CardResources
+}
+
 /**
- * Sticker del video: PNG transparente de 1080 x 1920 con el diseño «con foto» sin la foto ni el
- * color de fondo (velos, logo, textos con sombra y franja del código). Se superpone al video.
+ * Lo común a los dos PNG transparentes: las fuentes, la medida, el layout «con foto», la exportación
+ * y la liberación. `paint` decide el tamaño del lienzo y qué se pinta; `failure` es el mensaje del
+ * log, que no lleva datos del alumno.
  */
-export async function composePieceSticker(card: PieceCard, invite: PieceInvite): Promise<Blob> {
+async function composeOverlay(
+  card: PieceCard,
+  invite: PieceInvite,
+  failure: string,
+  paint: (overlay: Overlay) => Promise<void>,
+): Promise<Blob> {
   const res: CardResources = { images: [], canvases: [] }
   try {
     const { width, height } = YEAR_LAYOUT.canvas
@@ -277,12 +298,10 @@ export async function composePieceSticker(card: PieceCard, invite: PieceInvite):
     await ensureFonts(pieceCardFontSpecs())
     const measure = makeMeasure(ctx)
     const layout = layoutPieceCard(card, invite, { photo: true }, measure)
-    ctx.textBaseline = 'alphabetic'
-    ctx.textAlign = 'left'
-    await drawElements(ctx, measure, layout.elements, null, res)
+    await paint({ canvas, ctx, measure, layout, res })
     return await canvasToPngBlob(canvas)
   } catch (err: unknown) {
-    logger.error('no se pudo armar el sticker', {
+    logger.error(failure, {
       error: err instanceof Error ? err.message : String(err),
       kind: card.kind,
     })
@@ -291,4 +310,70 @@ export async function composePieceSticker(card: PieceCard, invite: PieceInvite):
     for (const img of res.images) releaseImage(img)
     for (const canvas of res.canvases) releaseCanvas(canvas)
   }
+}
+
+/**
+ * Sticker del video: PNG transparente de 1080 x 1920 con el diseño «con foto» sin la foto ni el
+ * color de fondo (velos, logo, textos con sombra y franja del código). Se superpone al video.
+ */
+export async function composePieceSticker(card: PieceCard, invite: PieceInvite): Promise<Blob> {
+  return composeOverlay(
+    card,
+    invite,
+    'no se pudo armar el sticker',
+    async ({ ctx, measure, layout, res }) => {
+      ctx.textBaseline = 'alphabetic'
+      ctx.textAlign = 'left'
+      await drawElements(ctx, measure, layout.elements, null, res)
+    },
+  )
+}
+
+/**
+ * La placa redondeada, desde el origen del lienzo. Con `arcTo`: `roundRect` no existe en iOS 15 ni
+ * en los WebView viejos.
+ */
+function drawPlate(
+  ctx: CanvasRenderingContext2D,
+  plate: PieceStickerPlate,
+  width: number,
+  height: number,
+): void {
+  const { radius } = plate
+  ctx.fillStyle = plate.color
+  ctx.beginPath()
+  ctx.moveTo(radius, 0)
+  ctx.arcTo(width, 0, width, height, radius)
+  ctx.arcTo(width, height, 0, height, radius)
+  ctx.arcTo(0, height, 0, 0, radius)
+  ctx.arcTo(0, 0, width, 0, radius)
+  ctx.closePath()
+  ctx.fill()
+}
+
+/**
+ * Sticker suelto (D-05): PNG del tamaño de la placa, transparente fuera de ella, con la placa y los
+ * datos del diseño «con foto» (sin la foto ni sus degradés). Con el código oculto, `invite.code` llega
+ * en null y el código no se escribe.
+ */
+export async function composePieceCutout(card: PieceCard, invite: PieceInvite): Promise<Blob> {
+  return composeOverlay(
+    card,
+    invite,
+    'no se pudo armar el sticker suelto',
+    async ({ canvas, ctx, measure, layout, res }) => {
+      const plate = stickerPlateOf(layout)
+      const width = Math.round(plate.width)
+      const height = Math.round(plate.height)
+      // Cambiar el tamaño reinicia el estado del contexto: todo se configura después.
+      canvas.width = width
+      canvas.height = height
+      drawPlate(ctx, plate, width, height)
+      ctx.translate(-plate.x, -plate.y)
+      ctx.textBaseline = 'alphabetic'
+      ctx.textAlign = 'left'
+      const data = layout.elements.filter((e) => e.kind !== 'photo' && e.kind !== 'gradient')
+      await drawElements(ctx, measure, data, null, res)
+    },
+  )
 }
