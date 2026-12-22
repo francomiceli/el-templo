@@ -1,0 +1,154 @@
+// Module: analytics — de una listKey a sus personas (fase 231, plan 03)
+/**
+ * Módulo PURO: traduce la `listKey` que viaja en `/community/numbers` a las
+ * personas que componen ese número, con el dato que las pone ahí (L-01).
+ *
+ * `resolveList` llama a las mismas funciones `membersOf...` que cuentan el
+ * número, así que la cantidad de filas ES el número (L-02, REQ-03). Las claves
+ * son una lista cerrada: lo que no se reconoce no se resuelve (T-231-10).
+ *
+ * Por ahora entienden `group.*` y `move.*`; los planes 04 a 06 suman
+ * `near.*` y `cut.*` en `ListKey`, `parseListKey` y `resolveList`.
+ */
+
+import { GROUPS, PLAN_ROWS } from "./community-definitions";
+import {
+  groupListKey,
+  membersOfGroup,
+  membersOfMove,
+  moveListKey,
+  type ScopedPeople,
+} from "./community-groups";
+import type { PersonInPeriod } from "./community-people";
+import type { GroupKey, PeopleList } from "./community-types";
+
+export type ListKey =
+  | { kind: "group"; group: GroupKey }
+  | { kind: "move"; from: GroupKey; to: GroupKey };
+
+const GROUP_KEYS: readonly string[] = GROUPS.map((group) => group.key);
+
+function asGroupKey(raw: string): GroupKey | null {
+  return GROUP_KEYS.includes(raw) ? (raw as GroupKey) : null;
+}
+
+/** La clave tal como viaja en la respuesta (inversa de `parseListKey`). */
+export function formatListKey(key: ListKey): string {
+  return key.kind === "group"
+    ? groupListKey(key.group)
+    : moveListKey(key.from, key.to);
+}
+
+/**
+ * Entiende `group.<grupo>` y `move.<antes>.<ahora>`. Todo lo demás (clave
+ * desconocida, incompleta, con partes de más o con un grupo inventado) es `null`.
+ */
+export function parseListKey(raw: string): ListKey | null {
+  const parts = raw.split(".");
+  if (parts[0] === "group" && parts.length === 2) {
+    const group = asGroupKey(parts[1]);
+    return group === null ? null : { kind: "group", group };
+  }
+  if (parts[0] === "move" && parts.length === 3) {
+    const from = asGroupKey(parts[1]);
+    const to = asGroupKey(parts[2]);
+    return from === null || to === null ? null : { kind: "move", from, to };
+  }
+  return null;
+}
+
+function lowerFirst(text: string): string {
+  return text.length === 0 ? text : text[0].toLowerCase() + text.slice(1);
+}
+
+function cartelText(consent: PersonInPeriod["consent"]): string {
+  if (consent === "accepted") return "aceptó el cartel de comunidad";
+  if (consent === "declined") return "dijo que no al cartel";
+  return "no respondió el cartel";
+}
+
+/**
+ * El dato que pone a la persona en su grupo (L-01), tal como en la maqueta:
+ * "regaló 2, recibió 1", "abrió 1 lista, recibió 0", el cartel, o el plan en
+ * minúscula para quien no abrió la app.
+ */
+export function reasonFor(person: PersonInPeriod): string {
+  const received = person.receivedPeer + person.receivedCoach;
+  switch (person.group) {
+    case "gives":
+      return `regaló ${person.giftsGiven}, recibió ${received}`;
+    case "watches":
+      return `abrió ${person.listOpens} ${person.listOpens === 1 ? "lista" : "listas"}, recibió ${received}`;
+    case "app_only":
+      return cartelText(person.consent);
+    case "no_app": {
+      const row = PLAN_ROWS.find(
+        (candidate) => candidate.key === person.planRow,
+      );
+      return lowerFirst(row?.label ?? "");
+    }
+  }
+}
+
+function groupLabel(key: GroupKey): string {
+  return GROUPS.find((group) => group.key === key)?.label ?? key;
+}
+
+function groupDefinition(key: GroupKey): string {
+  return GROUPS.find((group) => group.key === key)?.definition ?? "";
+}
+
+/** Texto de respaldo cuando la cuenta no tiene nombre ni apellido. */
+const NAMELESS = "Sin nombre";
+
+/** Por asistencias, de más a menos, y después por nombre. */
+function byAttendancesThenName(a: PersonInPeriod, b: PersonInPeriod): number {
+  if (b.attendances !== a.attendances) return b.attendances - a.attendances;
+  const byName = a.name.localeCompare(b.name, "es");
+  return byName !== 0 ? byName : a.userId - b.userId;
+}
+
+/**
+ * Las personas de una lista, con título y subtítulo. `branchName` es la sede
+ * elegida (" en <calle>" en el título), `null` si se miran todas.
+ */
+export function resolveList(
+  key: ListKey,
+  people: ScopedPeople,
+  branchName: string | null,
+): PeopleList {
+  const where = branchName === null ? "" : ` en ${branchName}`;
+  let title: string;
+  let subtitle: string;
+  let members: PersonInPeriod[];
+  if (key.kind === "group") {
+    title = `${groupLabel(key.group)}${where}`;
+    subtitle = `${groupDefinition(key.group)}.`;
+    members = membersOfGroup(people.current, key.group);
+  } else {
+    title =
+      key.from === key.to
+        ? `${groupLabel(key.from)}: siguen igual${where}`
+        : `De "${groupLabel(key.from)}" a "${groupLabel(key.to)}"${where}`;
+    subtitle = "Vinieron en las dos quincenas.";
+    members = membersOfMove(
+      people.current,
+      people.previousByUser,
+      key.from,
+      key.to,
+    );
+  }
+  return {
+    listKey: formatListKey(key),
+    title,
+    subtitle,
+    total: members.length,
+    people: [...members].sort(byAttendancesThenName).map((person) => ({
+      userId: person.userId,
+      name: person.name === "" ? NAMELESS : person.name,
+      branchName: person.branchName,
+      attendances: person.attendances,
+      reason: reasonFor(person),
+    })),
+  };
+}

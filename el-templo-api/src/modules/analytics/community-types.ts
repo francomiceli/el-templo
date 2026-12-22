@@ -227,4 +227,7 @@ export interface PeopleList {
  * (`groups`, `movement`, `traits`, `near`, `comeback`, `giftFunnel`,
  * `listFunnel`, `shareFunnel`, `encuentros` y `cuts`).
  */
-export type CommunityNumbers = CommunityNumbersHeader;
+export interface CommunityNumbers extends CommunityNumbersHeader {
+  groups: GroupsBlock;
+  movement: MovementBlock;
+}

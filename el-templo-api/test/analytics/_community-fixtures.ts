@@ -33,7 +33,13 @@
  *   seedPlan(app, { durationDays, isTrial?, ctx? }): Promise<number>
  *   seedSubscription(app, { userId, planId, branchId, startDate, endDate?, status?, cancelledAt?, membershipKind?, ctx? }): Promise<number>
  *   seedPhoto(app, { userId, status, ctx? }) / seedToken(app, { userId, platform, ctx? }) / seedConsent(app, { userId, value, ctx? }): Promise<void>
+ *
+ * Por HTTP (plan 03, los usan también los planes 04 a 06):
+ *   getNumbers(app, token, query?) / getPeople(app, token, query)   // { status, body, raw }
+ *   assertPctHasBase(json)                                           // REQ-13
+ *   expectHttpMatchesService(app, token, filters, withData, ctx?)    // respuesta entera == servicio
  */
+import { expect } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../../src/db/schema";
@@ -52,7 +58,15 @@ import {
   closedQuincenas,
   previousQuincena,
 } from "../../src/modules/analytics/community-definitions";
-import type { Quincena } from "../../src/modules/analytics/community-types";
+import {
+  CommunityNumbersService,
+  type CommunityFilters,
+} from "../../src/modules/analytics/community-numbers-service";
+import type {
+  CommunityNumbers,
+  PeopleList,
+  Quincena,
+} from "../../src/modules/analytics/community-types";
 import { TENANT_TEMPLO } from "../fixtures/second-tenant";
 
 export const COM_CTX: TenantContext = { tenantId: TENANT_TEMPLO };
@@ -573,4 +587,152 @@ export async function cleanupCommunity(app: FastifyInstance): Promise<void> {
         ),
       );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Por HTTP: /community/numbers y /community/people (plan 03)
+// ---------------------------------------------------------------------------
+
+const NUMBERS_URL = "/api/admin/analytics/community/numbers";
+const PEOPLE_URL = "/api/admin/analytics/community/people";
+
+export type ComQuery = Record<string, string | number | undefined>;
+
+export interface ComResponse<T> {
+  status: number;
+  /** El cuerpo ya parseado; `{}` si el status no es 200. */
+  body: T;
+  /** El cuerpo tal cual lo mandó el servidor (para buscar nombres o claves). */
+  raw: string;
+}
+
+function queryString(query: ComQuery): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text === "" ? "" : `?${text}`;
+}
+
+async function getJson<T>(
+  app: FastifyInstance,
+  url: string,
+  token: string | null,
+  query: ComQuery,
+): Promise<ComResponse<T>> {
+  const res = await app.inject({
+    method: "GET",
+    url: `${url}${queryString(query)}`,
+    headers: token === null ? {} : { authorization: `Bearer ${token}` },
+  });
+  return {
+    status: res.statusCode,
+    body: res.statusCode === 200 ? (res.json() as T) : ({} as T),
+    raw: res.body,
+  };
+}
+
+/** `GET /community/numbers`. `token` null: sin autenticación. */
+export function getNumbers(
+  app: FastifyInstance,
+  token: string | null,
+  query: ComQuery = {},
+): Promise<ComResponse<CommunityNumbers>> {
+  return getJson<CommunityNumbers>(app, NUMBERS_URL, token, query);
+}
+
+/** `GET /community/people`: `query.list` es la `listKey` de un número. */
+export function getPeople(
+  app: FastifyInstance,
+  token: string | null,
+  query: ComQuery,
+): Promise<ComResponse<PeopleList>> {
+  return getJson<PeopleList>(app, PEOPLE_URL, token, query);
+}
+
+/**
+ * REQ-13 / P-04: recorre todo el JSON y exige, en cada objeto con una clave que
+ * empieza con `pct`, su numerador y su denominador como hermanos numéricos.
+ * Devuelve cuántos porcentajes revisó, para que el test pueda exigir que hubo.
+ */
+export function assertPctHasBase(json: unknown, path = "$"): number {
+  let checked = 0;
+  if (Array.isArray(json)) {
+    json.forEach((item, index) => {
+      checked += assertPctHasBase(item, `${path}[${index}]`);
+    });
+    return checked;
+  }
+  if (json === null || typeof json !== "object") return checked;
+  const record = json as Record<string, unknown>;
+  for (const [key, value] of Object.entries(record)) {
+    if (key.startsWith("pct")) {
+      checked += 1;
+      expect(
+        typeof record.numerator,
+        `${path}.${key} sin numerator hermano`,
+      ).toBe("number");
+      expect(
+        typeof record.denominator,
+        `${path}.${key} sin denominator hermano`,
+      ).toBe("number");
+    }
+    checked += assertPctHasBase(value, `${path}.${key}`);
+  }
+  return checked;
+}
+
+function valueAt(json: unknown, path: string): unknown {
+  let node: unknown = json;
+  for (const part of path.split(".")) {
+    if (node === null || typeof node !== "object") return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return node;
+}
+
+/**
+ * La respuesta HTTP de `/community/numbers` y la del servicio, con el mismo
+ * contexto y los mismos filtros, son IGUALES enteras (la del servicio pasa por
+ * JSON antes de comparar). Fastify descarta en silencio lo que no está en el
+ * schema, así que esta es la red contra un campo olvidado.
+ *
+ * `filters` es lo que la ruta le pasa al servicio: para un dueño, el `country`
+ * va también en la URL; para los demás roles la ruta lo toma de `request.scope`
+ * y hay que pasarlo igual acá. `withData`: rutas del JSON (`"groups.items"`)
+ * que no pueden venir vacías ni en null: un campo sin declarar no se nota en
+ * una lista vacía.
+ */
+export async function expectHttpMatchesService(
+  app: FastifyInstance,
+  token: string,
+  filters: CommunityFilters,
+  withData: readonly string[],
+  ctx: TenantContext = COM_CTX,
+): Promise<CommunityNumbers> {
+  const http = await getNumbers(app, token, {
+    branchId: filters.branchId,
+    quincena: filters.quincena,
+    country: filters.country,
+  });
+  expect(http.status, http.raw).toBe(200);
+  const viaService = JSON.parse(
+    JSON.stringify(
+      await new CommunityNumbersService(app.db, app.log).getNumbers(
+        ctx,
+        filters,
+      ),
+    ),
+  ) as unknown;
+  expect(http.body).toEqual(viaService);
+  for (const path of withData) {
+    const value = valueAt(http.body, path);
+    expect(value, `${path} no puede faltar ni ser null`).not.toBeUndefined();
+    expect(value, `${path} no puede faltar ni ser null`).not.toBeNull();
+    if (Array.isArray(value)) {
+      expect(value.length, `${path} no puede venir vacío`).toBeGreaterThan(0);
+    }
+  }
+  return http.body;
 }

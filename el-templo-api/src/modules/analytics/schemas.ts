@@ -1434,3 +1434,167 @@ export const communitySchema = {
     500: errorSchema,
   },
 } as const;
+
+// =============================================================================
+// Comunidad (fase 231): /community/numbers y /community/people
+// =============================================================================
+// La respuesta pasa por fast-json-stringify, que descarta en silencio todo
+// campo que no esté declarado: cada campo de cada bloque va acá (el test
+// `expectHttpMatchesService` compara la respuesta entera contra el servicio).
+
+/** `Ratio`: todo porcentaje viaja con su numerador y su denominador (P-04). */
+const ratioSchema = {
+  type: "object",
+  properties: {
+    numerator: { type: "integer" },
+    denominator: { type: "integer" },
+    pct: { type: ["integer", "null"] },
+  },
+} as const;
+
+const quincenaSchema = {
+  type: "object",
+  properties: {
+    start: { type: "string" },
+    end: { type: "string" },
+    label: { type: "string" },
+  },
+} as const;
+
+const communityNumbersQuerystring = {
+  type: "object",
+  properties: {
+    branchId: { type: "integer" },
+    // Sin `format`: la valida el servicio, que responde 400 con su mensaje.
+    quincena: { type: "string" },
+  },
+} as const;
+
+const communityGroupKeySchema = {
+  type: "string",
+  enum: ["gives", "watches", "app_only", "no_app"],
+} as const;
+
+export const communityNumbersSchema = {
+  querystring: communityNumbersQuerystring,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        quincena: quincenaSchema,
+        previous: quincenaSchema,
+        options: { type: "array", items: quincenaSchema },
+        scope: {
+          type: "object",
+          properties: {
+            branchId: { type: ["integer", "null"] },
+            branchName: { type: ["string", "null"] },
+            country: { type: ["string", "null"] },
+          },
+        },
+        currentStateNote: { type: "string" },
+        groups: {
+          type: "object",
+          properties: {
+            attended: {
+              type: "object",
+              properties: {
+                current: { type: "integer" },
+                previous: { type: "integer" },
+              },
+            },
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: communityGroupKeySchema,
+                  label: { type: "string" },
+                  definition: { type: "string" },
+                  listKey: { type: "string" },
+                  current: ratioSchema,
+                  previous: ratioSchema,
+                },
+              },
+            },
+          },
+        },
+        movement: {
+          type: "object",
+          properties: {
+            moved: ratioSchema,
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: communityGroupKeySchema,
+                  label: { type: "string" },
+                  total: { type: "integer" },
+                  cells: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: communityGroupKeySchema,
+                        label: { type: "string" },
+                        count: { type: "integer" },
+                        listKey: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    400: errorSchema,
+    401: errorSchema,
+    403: errorSchema,
+    404: errorSchema,
+    500: errorSchema,
+  },
+} as const;
+
+export const communityPeopleSchema = {
+  querystring: {
+    type: "object",
+    properties: {
+      ...communityNumbersQuerystring.properties,
+      // Obligatoria: una clave que no se reconoce da 400 en el servicio.
+      list: { type: "string" },
+    },
+    required: ["list"],
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        listKey: { type: "string" },
+        title: { type: "string" },
+        subtitle: { type: "string" },
+        total: { type: "integer" },
+        people: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              userId: { type: "integer" },
+              name: { type: "string" },
+              branchName: { type: "string" },
+              attendances: { type: "integer" },
+              reason: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    400: errorSchema,
+    401: errorSchema,
+    403: errorSchema,
+    404: errorSchema,
+    500: errorSchema,
+  },
+} as const;

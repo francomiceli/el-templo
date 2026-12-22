@@ -20,6 +20,7 @@ import { RenewalService } from "./renewal-service";
 import { LtvService } from "./ltv-service";
 import { FrequencyService } from "./frequency-service";
 import { CommunityAnalyticsService } from "./community-service";
+import { CommunityNumbersService } from "./community-numbers-service";
 import { TrialFunnelService } from "./trial-funnel-service";
 import { ClassRatingsService } from "./class-ratings-service";
 import { EspecialReportService } from "./especial-report-service";
@@ -47,6 +48,8 @@ import {
   ltvSchema,
   frequencySchema,
   communitySchema,
+  communityNumbersSchema,
+  communityPeopleSchema,
   trialFunnelSchema,
   classRatingsSchema,
   especialesSchema,
@@ -125,6 +128,29 @@ const requireChurnedMembersRole = async (
   }
 };
 
+/**
+ * Guard de las rutas de Comunidad (fase 231): va DESPUÉS de los tres
+ * preHandlers de `/community` (rol, `requireBranchAccess` y
+ * `enforceBranchScope`, que le inyecta su sede a `admin_sede`). Un actor que no
+ * es dueño, no tiene país y no pidió sede es dato corrupto: sin esto vería la
+ * gente de todos los países. Falla cerrado, como `requireChurnedMembersRole`.
+ */
+const requireCountryUnlessBranch = async (
+  request: FastifyRequest<{ Querystring: { branchId?: number } }>,
+  reply: FastifyReply,
+) => {
+  if (
+    !request.scope.isOwner &&
+    request.scope.country === null &&
+    request.query.branchId === undefined
+  ) {
+    return reply.code(403).send({
+      error: "Acceso denegado",
+      message: "Tu usuario no tiene un país asignado",
+    });
+  }
+};
+
 export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   const analyticsService = new AnalyticsService(fastify.db, fastify.log);
   const attendanceMetricsService = new AttendanceMetricsService(
@@ -145,6 +171,10 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   const ltvService = new LtvService(fastify.db, fastify.log);
   const frequencyService = new FrequencyService(fastify.db, fastify.log);
   const communityService = new CommunityAnalyticsService(
+    fastify.db,
+    fastify.log,
+  );
+  const communityNumbersService = new CommunityNumbersService(
     fastify.db,
     fastify.log,
   );
@@ -1128,6 +1158,71 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
         );
       } catch (err: unknown) {
         handleServiceError(err, reply, request.log, "get community");
+      }
+    },
+  );
+
+  // GET /community/numbers — pantalla nueva de Comunidad (fase 231): grupos y
+  // movimiento entre quincenas. SIN nombres de personas (T-231-08): los nombres
+  // salen solo de /community/people. Mismo esqueleto y orden de preHandlers que
+  // /community, más el guard de país. El país sale siempre de `request.scope`.
+  fastify.get<{
+    Querystring: { branchId?: number; quincena?: string };
+  }>(
+    "/community/numbers",
+    {
+      schema: communityNumbersSchema,
+      preHandler: [
+        requireAdminAnalytics,
+        requireBranchAccess({ from: "query.branchId", optional: true }),
+        enforceBranchScope({ from: "query.branchId" }),
+        requireCountryUnlessBranch,
+      ],
+    },
+    async (request, reply) => {
+      try {
+        return await communityNumbersService.getNumbers(
+          assertTenant(request.scope, "analytics.community.numbers"),
+          {
+            branchId: request.query.branchId,
+            country: request.scope.country ?? undefined,
+            quincena: request.query.quincena,
+          },
+        );
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "get community numbers");
+      }
+    },
+  );
+
+  // GET /community/people — las personas detrás de un número (L-01). `list` es
+  // una clave de la respuesta de /community/numbers (`listKey`).
+  fastify.get<{
+    Querystring: { branchId?: number; quincena?: string; list: string };
+  }>(
+    "/community/people",
+    {
+      schema: communityPeopleSchema,
+      preHandler: [
+        requireAdminAnalytics,
+        requireBranchAccess({ from: "query.branchId", optional: true }),
+        enforceBranchScope({ from: "query.branchId" }),
+        requireCountryUnlessBranch,
+      ],
+    },
+    async (request, reply) => {
+      try {
+        return await communityNumbersService.getPeople(
+          assertTenant(request.scope, "analytics.community.people"),
+          {
+            branchId: request.query.branchId,
+            country: request.scope.country ?? undefined,
+            quincena: request.query.quincena,
+          },
+          request.query.list,
+        );
+      } catch (err: unknown) {
+        handleServiceError(err, reply, request.log, "get community people");
       }
     },
   );
