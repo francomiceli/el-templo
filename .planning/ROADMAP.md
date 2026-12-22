@@ -2001,3 +2001,19 @@ Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas 
 
 **Plans:** sin planificar
 **Estado:** definida el 2026-12-21. Antes de `/gsd-plan-phase 231` falta que los profes miren `.docs/comunidad-2026-12-21/NOMBRES-por-grupo-y-sede.md` y que Franco confirme el supuesto Q-03 (qué herramientas de la página Comunidad se quedan).
+
+### Phase 232: Compartir — una sola decisión, sticker y hazañas con foto
+
+**Goal**: En Compartir, poner una foto, un video o un fondo es una sola decisión; la foto queda menos tapada, las hazañas también aceptan foto o video y el alumno puede guardar un sticker para Instagram.
+**Depends on**: 229 (video con el sticker encima), ya en master
+**Requirements**: D-01 a D-09, en `232-CONTEXT.md`
+**Success Criteria**:
+
+1. Al entrar, lo primero que se ve es «Poné tu foto o video», y una sola galería ofrece fotos y videos
+2. La pieza ocupa al menos el 47 % de la pantalla en 360×640 y el 70 % en 390×844, y no se achica al elegir foto o video
+3. Las cuatro clases de hazaña se comparten con foto y con video, con la medalla abajo a la derecha
+4. «Sticker» guarda un PNG transparente en las fotos del teléfono, y en una app instalada que no puede hacerlo el botón no aparece
+5. «Mi 2026» solo cambia el color de la cinta de etiquetar
+6. Si el teléfono reinicia la app mientras se elige la foto o el video, el alumno vuelve a su pieza con lo que eligió
+
+**Plans:** sin planificar

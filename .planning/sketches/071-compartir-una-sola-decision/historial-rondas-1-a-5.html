@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Compartir, una sola decisión</title>
+<meta name="claude:search" content="Prototipo tocable de la pantalla Compartir de una app de gimnasio, con tres direcciones para elegir foto, video o fondo detrás de los datos. Se abre en el teléfono, acepta una foto o un video propios y cuenta los toques. Incluye la comparación con la pantalla actual y un guion de prueba con usuarios.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="proto.css">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f4ebdc;color:#2b1a10;font:16px/1.55 Geologica,system-ui,sans-serif;overflow-x:clip}
+main section,main header{padding:clamp(28px,5vw,60px) max(5vw,16px)}main section>*,main header>*{max-width:1080px;margin-inline:auto}
+h1,h2,h3{font-family:Montserrat,sans-serif;font-weight:800;line-height:1.08;margin:0 0 14px}h1{font-size:clamp(30px,6vw,50px)}h2{font-size:clamp(23px,4vw,32px)}h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 14px}main section>p,main header>p,main section>ol,main section>ul{padding-right:max(0px,100% - 68ch)}
+.os{background:#5b2f1b;color:#fbf3e6}.os a{color:#fff}
+.tresd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,36px);margin-top:26px}
+.tresd img{width:100%;max-width:270px;border-radius:18px;display:block;box-shadow:0 16px 40px #0007}
+.tresd a.ir{display:inline-flex;align-items:center;min-height:50px;padding:0 20px;border-radius:12px;background:#fbf3e6;color:#5b2f1b;font:700 15px Montserrat;text-decoration:none;margin:4px 0 8px}
+.est{font-size:14px;line-height:2.5}.est a{margin-right:12px;white-space:nowrap}
+@media(max-width:640px){.tresd{grid-template-columns:1fr}.tresd article{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:start}}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid #7e452940;vertical-align:top}th{font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:center;padding-inline:6px}.num td:not(:first-child){font:700 clamp(14px,2.4vw,17px) Montserrat;white-space:nowrap}
+.hoy{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:18px auto}.hoy img{width:100%;border-radius:12px;display:block}.hoy figure{margin:0}figcaption{font-size:14px;line-height:1.35;margin-top:6px}
+@media(max-width:600px){.st thead{display:none}.st tr{display:block;padding:10px 0;border-bottom:1px solid #7e452940}.st td{display:block;border:0;padding:2px 0}.st td:first-child{font-weight:600}}
+#corridas{font-size:14.5px;padding-left:18px}input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+main a:focus-visible{outline:3px solid #2b1a10;outline-offset:3px}
+</style></head><body>
+<main>
+<header class="os"><h1>Compartir: tu foto es lo primero</h1>
+<p>Ronda 5 de la dirección A, la elegida: el degradé baja y se puede descargar el sticker. Abrila en el teléfono y poné una foto o un video tuyo. La pieza sale del generador real, con datos de ejemplo. Nada sale del teléfono y el menú de compartir es simulado. La X te trae de vuelta acá.</p>
+<div class="tresd" id="dirs"></div></header>
+<section><h2>Lo que cambia, en números</h2><div class="sc"><table class="num"><thead><tr><th></th><th>Hoy</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody id="cmp"></tbody></table></div>
+<p style="margin-top:12px;font-size:14.5px">Los controles no cuentan Cerrar ni Compartir, y sí cuentan Copiar. Los toques incluyen Compartir y no lo que se toca dentro de la galería o la cámara. Medido sin la barra de estado del teléfono.</p></section>
+<section style="background:#fbf6ec"><h2>El sticker para Instagram</h2>
+<img src="capturas/sticker-comparacion.webp" alt="El sticker con placa y con las letras sueltas, sobre una foto oscura y una blanca" style="width:100%;border-radius:10px">
+<p>A la izquierda, con placa: se lee sobre cualquier foto. A la derecha, solo las letras: sobre una foto clara no se leen.</p>
+<p><b>Para probarlo:</b> guardá esta imagen en el teléfono y, en una historia con tu foto, agregala desde los stickers, con el de fotos o galería.</p>
+<img src="assets/suelto-semana-con.png" alt="Sticker de la semana, para guardar" style="width:min(100%,320px)"> <img src="assets/suelto-hazana-con.png" alt="Sticker de una hazaña, para guardar" style="width:min(100%,320px)"></section>
+<section style="background:#fbf6ec"><h2>Las hazañas, con foto o video</h2>
+<img src="capturas/hazanas-con-foto.webp" alt="Cuatro hazañas sobre una foto: sesiones, años, actividad especial y podio" style="width:100%;border-radius:10px">
+<p>Sin foto, la medalla sigue grande y al centro. Con foto o video se achica y baja a la derecha, junto a los datos, para no caer sobre la cara. Los datos bajan igual que en la placa de la semana.</p></section>
+<section style="background:#fbf6ec"><h2>La placa tapa menos</h2>
+<div class="hoy" style="grid-template-columns:repeat(2,minmax(0,250px))"><figure><img src="capturas/placa-antes.webp" alt="Placa de hoy con foto"><figcaption>Hoy: 255 px oscuros debajo del código.</figcaption></figure><figure><img src="capturas/placa-ahora.webp" alt="Placa nueva con foto"><figcaption>Propuesta: 170 px, el punto medio con la ronda anterior.</figcaption></figure></div>
+<p>El tamaño de los textos no cambia. Vale para la semana, el mes y la invitación, con foto, con video o con fondo. «Mi 2026» queda como está.</p>
+<p><b>Lo que hay que probar:</b> ese espacio estaba reservado para la barra de respuesta de Instagram. En los teléfonos altos la barra suele ir debajo de la historia; en los más cortos puede llegar a tapar el renglón de abajo del código. Conviene subir una placa a una historia y mirarla desde dos teléfonos antes de publicarla.</p></section>
+<section><h2>Así está hoy</h2>
+<div class="hoy"><figure><img src="capturas/hoy-entrada-360.webp" alt="Pantalla actual al entrar"><figcaption>Al entrar: 7 controles en tres filas y la pieza en el 21 %.</figcaption></figure><figure><img src="capturas/hoy-elegir-video-360.webp" alt="Pantalla actual al elegir video"><figcaption>Al elegir video se suman dos botones y un texto. La pieza baja al 12 %.</figcaption></figure><figure><img src="capturas/hoy-con-foto-360.webp" alt="Pantalla actual con foto"><figcaption>Con foto quedan «Cambiar foto», «Sacar foto» y «Poné tu video».</figcaption></figure><figure><img src="capturas/hoy-armando-360.webp" alt="Pantalla actual armando el video"><figcaption>Armando: la espera también le quita lugar a la pieza.</figcaption></figure></div>
+<p>Entre el 16 y el 22 de diciembre se abrieron 145 piezas en esta pantalla y 62 no se compartieron (43 %). En «Mi semana» fueron 40 de 71. De las 83 compartidas, 56 salieron dentro de los 30 segundos. Casi todo esto es anterior al botón de video.</p>
+<p>Esos datos no dicen por qué no compartieron: si no encontraron el botón, si solo miraban, si tocaron «Poné tu foto» y se arrepintieron o si cancelaron el menú del teléfono. Tampoco dicen cuántos usaron foto antes de la 1.12.0.</p></section>
+<section style="background:#fbf6ec"><h2>Cada control, justificado</h2><table class="st"><thead><tr><th>Hoy</th><th>Qué se decide</th><th>¿Puede desaparecer?</th></tr></thead><tbody id="ctl"></tbody></table></section>
+<section><h2>Una sola galería para fotos y videos</h2>
+<p>Se puede en los dos teléfonos. La galería de Android y la de iPhone aceptan fotos y videos en la misma pantalla, sin pedir permisos nuevos ni sumar librerías.</p>
+<p>Hay que tocar el plugin propio de video: sumarle una función que abra la galería mixta y avise qué volvió. Si es foto, la endereza, la achica y devuelve la ruta, como ya hace con el cuadro del video. Requiere una versión nueva en las tiendas.</p>
+<p>De paso mejora la recuperación en Android: hoy, si el teléfono reinicia la app con la galería abierta, la foto se pierde y hay que elegirla otra vez.</p>
+<p>La cámara no se puede unificar igual: en Android sacar una foto y grabar son dos pedidos distintos. Por eso las tres direcciones preguntan «foto o video» solo ahí.</p></section>
+<section class="os"><h2>La prueba con cinco alumnos</h2>
+<p><b>Consigna, una sola vez y sin ayuda: «Mandá tu semana con una foto tuya».</b></p>
+<ol><li>Dale el teléfono con la dirección ya abierta. No la presentes ni nombres botones.</li><li>Si pregunta, respondé solo «hacé lo que te parezca».</li><li>Cortá a los 60 segundos o cuando toque una opción del menú simulado.</li><li>Tocá la X y mirá abajo: queda la lista de toques.</li></ol>
+<p>Logrado: salió con foto y sin tocar un botón que no llevaba a eso. Copiar la cuenta no cuenta como error. Pasa si lo logran al menos 4 de 5. Usá alumnos que no hayan visto la 1.12.0.</p>
+<p>Al final preguntá: «¿Y si quisieras cambiar el fondo?». No cuenta para aprobar, pero muestra si el gesto de la A se descubre.</p>
+<h3>Corridas en este teléfono</h3><ul id="corridas"><li>Todavía ninguna. Se borran al cerrar la página.</li></ul></section>
+</main>
+<div id="tel" hidden></div>
+<input id="f-gal" type="file" accept="image/*,video/*" tabindex="-1" aria-hidden="true"><input id="f-foto" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true"><input id="f-video" type="file" accept="video/*" capture="environment" tabindex="-1" aria-hidden="true">
+<script>
+{
+const D=[['a','A · Elegida, ronda 5','El botón de la foto es lo primero que se ve. Compartir pasa al frente cuando ya hay foto. Los fondos se deslizan y el código se oculta tocándolo.'],['b','B · Una puerta (no elegida)','Un solo botón junto a Compartir abre una hoja con todo.'],['c','C · Todo a la vista (no elegida)','Una fila de medallones: un toque para cada opción, sin menús.']]
+const E=[['elegir','elegir'],['foto','con foto'],['video','con video'],['armando','armando'],['error','error de video'],['red','sin conexión'],['hazana','hazaña'],['medalla','hazaña con foto'],['medallavideo','hazaña con video'],['clara','foto blanca'],['ruido','foto recargada']]
+document.getElementById('dirs').innerHTML=D.map(([k,n,t])=>`<article><img src="capturas/${k}-entrada-390.webp" alt="Dirección ${n}, al entrar"><div><h3 style="margin-top:14px">${n}</h3><p>${t}</p><a class="ir" href="#${k}">Probar la ${k.toUpperCase()}</a><div class="est">${E.filter(([e])=>k==='a'||!e.startsWith('medalla')).map(([e,l])=>`<a href="#${k}-${e}">${l}</a>`).join(' ')}</div></div></article>`).join('')
+document.getElementById('cmp').innerHTML=[['Controles al entrar',7,3,2,7],['Toques con foto o video de la galería',3,2,3,2],['Toques con foto de la cámara',3,3,3,3],['Pieza al entrar, 360×640','21 %','50 %','56 %','38 %'],['Pieza en su peor momento, 360×640','12 %','50 %','56 %','38 %'],['Pieza al entrar, 390×844','42 %','74 %','72 %','62 %'],['Alto mínimo de un botón','34 px','48 px','48 px','48 px']].map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')
+document.getElementById('ctl').innerHTML=[
+['Poné tu foto / Cambiar foto','Qué va detrás.','Sí, se une con video y fondo. No se pierde nada.'],
+['Poné tu video / Cambiar video','La misma decisión.','Sí, entra por la misma galería. Se pierde la palabra «video» como botón propio, por eso queda escrita.'],
+['Sacar foto / Sacar video','La misma decisión, al revés.','Sí. Elegir un fondo ya la saca.'],
+['Las anillas, La barra, El templo','La misma decisión, sin foto propia.','No, pero no necesitan tres botones fijos: se deslizan (A) o van en la hoja (B). Se pierde verlos nombrados al entrar.'],
+['Sacar una foto, Grabar, Elegir de la galería','De dónde sale.','La galería puede ser una sola. La cámara sigue aparte.'],
+['Mostrar mi código','Si tu código se ve en la pieza.','No del todo: hay quien no quiere publicarlo. Puede salir de la entrada. No medimos cuántos lo apagan.'],
+['Copiar','Llevarte la cuenta para etiquetar.','No, es parte de la cinta. Pasa de 36 a 48 px de alto.'],
+['Título «Compartir»','Ninguna: repite el botón.','Sí. Le devuelve 54 px a la pieza.']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')
+}
+</script>
+<script src="proto.js"></script>
+</body></html>

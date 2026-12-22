@@ -1,0 +1,149 @@
+@font-face{font-family:Montserrat;font-weight:700;src:url(assets/montserrat-latin-700-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:800;src:url(assets/montserrat-latin-800-normal.woff2)}
+@font-face{font-family:Geologica;font-weight:400;src:url(assets/geologica-latin-400-normal.woff2)}
+@font-face{font-family:Geologica;font-weight:600;src:url(assets/geologica-latin-600-normal.woff2)}
+:root{--crema:#fbf3e6;--terra:#7e4529;--noche:#14100d}
+/* ── el teléfono ── */
+#tel{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;overflow:hidden;font-family:Geologica,sans-serif;color:#fff;background:var(--noche);
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
+#tel[hidden]{display:none}
+@media(min-width:600px){#tel{inset:0 auto auto 50%;transform:translateX(-50%);width:390px;height:min(844px,100dvh);box-shadow:0 0 0 100vmax #0b0807}}
+#tel button{font:600 14px/1.15 Geologica,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:48px;min-width:48px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-tap-highlight-color:transparent}
+#tel button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #14100d}
+#tel svg{width:22px;height:22px;fill:currentColor;flex:none}
+.stage{flex:1;min-height:0;position:relative;container-type:size}
+.pz{--h:min(100cqh,100cqw*16/9);position:relative;height:var(--h);width:calc(var(--h)*9/16);overflow:hidden;flex:none;background:#2a211a}
+.pz>img,.pz>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dur{position:absolute;right:10px;top:68px;background:#14100d;color:var(--crema);border-radius:14px;padding:4px 10px 4px 6px;font:700 13px Montserrat;display:flex;align-items:center;gap:2px}
+#tel .dur svg{width:17px;height:17px}
+.x{position:absolute;left:8px;top:8px;z-index:6}
+#tel .x{background:#14100d;color:#fff;border-radius:50%;width:48px;height:48px;box-shadow:0 0 0 1px #ffffff40}
+.foot{flex:none;padding:8px 16px 14px;display:flex;flex-direction:column;gap:10px;position:relative;z-index:3}
+/* la cinta: igual que hoy, con «Copiar» llevado a 48 */
+.cinta{position:relative;display:flex;align-items:center;gap:11px;padding:8px 10px 8px 12px;border-radius:14px;background:linear-gradient(100deg,#8c4c2d,#6e3a22);box-shadow:inset 0 0 0 1px #fbf3e624;color:var(--crema)}
+.cinta i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--crema);color:var(--terra);display:grid;place-items:center;font:800 18px Montserrat}
+.cinta div{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#fbf3e6d9}
+.cinta b{display:block;font:800 16.5px/1.2 Montserrat;color:var(--crema)}
+.cinta small{font-size:11px}
+#tel .cinta button{padding:0 13px;border-radius:24px;border:1px solid #fbf3e673;font-size:12px;gap:5px}
+#tel .cinta svg{width:15px;height:15px}
+#tel .cinta button.ya{background:var(--crema);color:var(--terra)}
+.fila{display:flex;gap:10px;position:relative}
+#tel .go{flex:1;height:52px;border-radius:12px;background:var(--crema);color:var(--terra);font:700 16px Montserrat;position:relative;overflow:hidden}
+#tel .go span{position:relative;display:inline-flex;gap:8px;align-items:center}
+.go u{position:absolute;inset:0 auto 0 0;background:#e3c3a2;transition:width .2s}
+.aura{position:absolute;top:-13px;right:14px;height:26px;padding:0 10px;border-radius:13px;background:linear-gradient(#fffaf0,#f6e7bd);box-shadow:inset 0 0 0 1.5px #d9bf74,0 3px 8px #0006;font:800 12px/26px Montserrat;color:#6b4c12;pointer-events:none}
+.pop{position:absolute;z-index:7;display:flex;flex-direction:column;background:var(--crema);color:var(--terra);border-radius:16px;box-shadow:0 10px 34px #000a;overflow:hidden}
+#tel .pop button{justify-content:flex-start;padding:0 18px 0 14px;height:52px;width:100%}
+#tel .pop button+button{border-top:1px solid #7e452933}
+.pop small{font-weight:400;opacity:.85;font-size:12px}
+.velo{position:absolute;inset:0;z-index:5}
+.card{position:absolute;z-index:6;left:50%;top:42%;transform:translate(-50%,-50%);width:min(300px,86%);background:#14100d;color:#fff;border-radius:18px;padding:18px 16px 12px;text-align:center;font-size:15px;line-height:1.4;box-shadow:0 12px 40px #000b,0 0 0 1px #ffffff2e}
+.card p{margin:0 0 10px}.card .dos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#tel .card button{padding:0 16px;border-radius:24px;border:1px solid #ffffff80}
+#tel .card button.si{background:var(--crema);color:var(--terra);border-color:var(--crema)}
+.flash{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;padding:10px 16px;border-radius:22px;background:#2f4a2a;color:#eef5e6;font-size:13px;box-shadow:0 8px 22px #0008;z-index:8}
+/* menú del teléfono, simulado */
+.menu{position:absolute;inset:0;z-index:20;background:#000a;display:flex;align-items:flex-end}
+.menu>div{background:#f1f1f3;color:#1c1c1e;width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));font-size:14px}
+.menu p{margin:0 0 12px;color:#55555c}.menu section{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+#tel .menu button{flex-direction:column;height:84px;background:#fff;border-radius:14px;font-size:12px}
+#tel .menu button.no{width:100%;height:50px;flex-direction:row;font-size:15px}
+/* ── A · Sobre la pieza ── */
+.A .fondo{position:absolute;inset:-60px;z-index:0;background-size:cover;background-position:center;filter:blur(34px) brightness(.36) saturate(.9)}
+.A .stage{z-index:1;margin-top:8px}
+.riel{height:100%;display:flex;align-items:center;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc((100cqw - min(100cqh,100cqw*16/9)*9/16)/2)}
+.riel::-webkit-scrollbar{display:none}.riel .pz{scroll-snap-align:center;scroll-snap-stop:always;border-radius:10px}
+.A .guia{height:20px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;color:#fff;margin:0 0 -2px}
+.guia s{width:7px;height:7px;border-radius:50%;background:#ffffff66}.guia s.on{background:#fff;width:18px;border-radius:4px}.guia em{font-style:normal;margin-left:5px}
+.pill{position:absolute;z-index:4;left:50%;top:max(96px,23%);transform:translate(-50%,-50%);display:flex;background:var(--crema);color:var(--terra);border-radius:30px;box-shadow:0 8px 28px #0009,0 0 0 1px #7e452955}
+#tel .pill button{height:58px;font:700 14px/1.15 Montserrat;white-space:nowrap;color:var(--terra)}
+#tel .pill .g{padding:0 12px 0 18px}#tel .pill .c{width:58px;border-left:1px solid #7e452944}
+.A .pop.cam{left:50%;top:calc(max(96px,23%) + 38px);transform:translateX(-50%);min-width:236px}
+.camb{position:absolute;z-index:4;right:8px;top:8px}
+#tel .camb{background:#14100d;color:#fff;border-radius:24px;padding:0 16px 0 12px;box-shadow:0 0 0 1px #ffffff40}
+
+/* ── B · Una puerta ── */
+#tel.B{background:#efe6d8 url(assets/marmol.webp) center/cover;color:#2b1a10}
+.B .stage{display:grid;place-items:center;margin:10px 0 2px}
+.B .pz{--h:min(100cqh,(100cqw - 24px)*16/9);border:5px solid #fff;border-radius:6px;box-shadow:0 14px 34px #3a201059,0 0 0 1px #3a201022}
+#tel .B-abrir{flex:1;height:52px;border-radius:12px;background:#fff;color:var(--terra);box-shadow:inset 0 0 0 2px var(--terra);font:700 14.5px Montserrat}
+.B .go{background:var(--terra)!important;color:#fff!important}.B .go u{background:#a86a45}
+.hoja{position:absolute;inset:auto 0 0;z-index:9;background:#fbf6ec;color:#2b1a10;border-radius:22px 22px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 50px #0007}
+.hoja h2{font:800 18px/1.2 Montserrat;margin:0;flex:1}.hoja header{display:flex;align-items:center}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 14px}
+#tel .tres button{flex-direction:column;gap:5px;height:92px;border-radius:14px;background:var(--terra);color:#fff;font-size:13.5px}
+#tel .tres button small{font-weight:400;font-size:12px}#tel .tres svg{width:27px;height:27px}
+.hoja h3{font:600 13.5px Geologica;margin:0 0 6px;color:#5b3a26}
+#tel .tres button.r{padding:0;height:auto;background:none;color:#2b1a10;gap:4px;font-size:13px}
+.r img{width:100%;height:74px;object-fit:cover;object-position:50% 12%;border-radius:12px;border:3px solid transparent}
+.r.on img{border-color:var(--terra)}
+#tel .sw{width:100%;justify-content:space-between;border-top:1px solid #7e452933;font-size:15px;min-height:52px}
+.sw i{width:46px;height:28px;border-radius:14px;background:#a89787;position:relative}.sw i::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px}
+.sw.on i{background:var(--terra)}.sw.on i::after{left:21px}
+/* ── C · Todo a la vista ── */
+#tel.C{background:radial-gradient(120% 70% at 50% 20%,#8a4b2e,#4a2616 75%)}
+.C .stage{display:grid;place-items:center;margin-top:8px}.C .pz{border-radius:12px;box-shadow:0 14px 34px #0008}
+.tira{display:flex;justify-content:center;gap:clamp(4px,1.6vw,10px)}
+#tel .tira button{flex-direction:column;gap:5px;width:62px;font-size:12px;line-height:1.1;font-weight:400;color:#fff}
+.tira b{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#e9dcc8;color:var(--terra);overflow:hidden;box-shadow:inset 0 2px 5px #fff8,inset 0 -3px 6px #7e452966,0 3px 8px #0006}
+.tira b img,.tira b video{width:100%;height:100%;object-fit:cover;object-position:50% 14%}
+.tira .on b{outline:3px solid #fff;outline-offset:3px}.tira .on{font-weight:600!important}
+.C .pop.cam{left:16px;bottom:0;min-width:236px}
+@media(prefers-reduced-motion:no-preference){.hoja,.pop{animation:sube .18s ease-out}@keyframes sube{from{opacity:0;translate:0 14px}}}
+/* sin conexión todavía no hay pieza ni cuenta que mostrar */
+.red .pz{background:#8a7a6a33!important;border-color:transparent!important;box-shadow:none!important}.red .pz>*{display:none}.red .foot,.red .camb,.red .fondo{visibility:hidden}
+#tel .B-abrir small{display:block;font:400 12px Geologica}
+
+/* ── Ronda 2 · A con énfasis: lo primero que se mira es dónde va la foto ── */
+.A .pill{background:none;box-shadow:none;border-radius:36px;top:max(112px,25%)}
+#tel.A .pill .g{height:70px;padding:0 20px 0 10px;border-radius:35px 0 0 35px;background:#a8481f;color:#fff;font:800 17px/1.15 Montserrat;gap:11px;border:3px solid #fff;border-right:0}
+#tel.A .pill .g b{width:46px;height:46px;border-radius:50%;background:#fff;color:#a8481f;display:grid;place-items:center;flex:none}
+#tel.A .pill .g svg{width:26px;height:26px}
+#tel.A .pill .c{height:70px;width:64px;border-radius:0 35px 35px 0;background:#7c3214;color:#fff;border:3px solid #fff;border-left:1px solid #ffffff59}
+#tel.A .pill .c svg{width:26px;height:26px}
+.A .pill{filter:drop-shadow(0 10px 22px #0009)}
+.A .pill::before{content:'';position:absolute;inset:0;border-radius:36px;box-shadow:0 0 0 3px #fff;opacity:0;pointer-events:none}
+.A .pop.cam{top:calc(max(112px,25%) + 44px)}
+/* sin foto, Compartir está disponible pero no compite; con foto pasa a ser el protagonista */
+#tel.A.vacia .go{background:#14100dcc;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffffa6}
+/* la piedra se apaga un poco para que el botón resalte (solo en pantalla, no en la pieza) */
+.A.vacia .riel .pz::after{content:'';position:absolute;inset:0 0 45%;background:linear-gradient(#14100d8c 55%,#14100d00);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+.A.entra .pill{animation:cae .42s .12s cubic-bezier(.2,1.3,.4,1) both}
+.A.entra .pill::before{animation:onda 1.5s .7s ease-out 3}
+.A.lista .go{animation:late .5s ease-out}
+@keyframes cae{from{opacity:0;scale:.7}}@keyframes onda{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.22,1.75)}}@keyframes late{40%{scale:1.035}}}
+@media(max-width:374px){#tel.A .pill .g{font-size:15.5px;padding-right:14px}#tel.A .pill .c{width:58px}}
+/* ── Ronda 3 · la cinta toma la crema del botón de la ronda 1 ── */
+.A .cinta{background:var(--crema);color:#7e4529;box-shadow:0 0 0 1px #7e452955}
+.A .cinta i{background:#7e4529;color:var(--crema)}
+.A .cinta div,.A .cinta b{color:#7e4529}
+#tel.A .cinta button{border-color:#7e4529;color:#7e4529}
+#tel.A .cinta button.ya{background:#7e4529;color:var(--crema)}
+/* con la cinta en crema, Compartir pasa al terracota del botón de la foto cuando es el paso siguiente */
+#tel.A:not(.vacia) .go{background:#a8481f;color:#fff}
+#tel.A .go u{background:#7c3214}
+/* ── Ronda 4 · hazañas con foto o video: el botón va arriba para no tapar la medalla ── */
+#tel.A.haz .pill{top:8px;left:calc(50% + 30px);transform:translateX(-50%)}
+#tel.A.haz .pill .g{height:58px;font-size:15px;padding:0 14px 0 6px}#tel.A.haz .pill .g b{width:40px;height:40px}#tel.A.haz .pill .c{height:58px;width:56px}
+#tel.A.haz .pop.cam{top:74px}
+#tel.A.haz.vacia .riel .pz::after{display:none}
+@media(max-width:374px){#tel.A.haz .pill{top:4px}#tel.A.haz .pill .g,#tel.A.haz .pill .c{height:50px}#tel.A.haz .pill .g{font-size:14px}#tel.A.haz .pill .g b{width:34px;height:34px}#tel.A.haz .pop.cam{top:60px}}
+/* ── Ronda 5 · descargar el sticker, en la misma fila de Compartir ── */
+
+.hojastk{position:fixed;inset:0;z-index:99;background:#14100dcc;display:grid;place-items:end center}.hojastk>div{width:min(100%,480px);background:#fbf3e6;color:#5b2f1b;border-radius:22px 22px 0 0;padding:20px 18px 22px;text-align:center;font:15px/1.4 Geologica,sans-serif}
+.hojastk b{font:800 20px Montserrat}.hojastk img{width:100%;max-width:360px;display:block;margin:14px auto}.hojastk p{margin:0 0 14px}.hojastk button{width:100%;height:52px;border:0;border-radius:12px;background:#a8481f;color:#fff;font:700 16px Montserrat}
+/* ── Ronda 7 · la cinta ocupa lo justo, copiar es solo el ícono y el resto es para el sticker ── */
+.A .junta{display:flex;gap:8px;align-items:stretch}
+.A .junta .cinta{flex:none;padding:8px 4px 8px 14px;gap:4px}.A .cinta i{display:none}.A .cinta small{white-space:nowrap}
+#tel.A .cinta button{width:48px;height:48px;padding:0;justify-content:center;border:0;background:none;color:#7e4529}#tel.A .cinta button svg{width:24px;height:24px}
+#tel.A .cinta button.ya{background:none;color:#7e4529}
+#tel.A .stk{flex:1;min-width:0;border-radius:12px;background:var(--crema);color:#7e4529;box-shadow:0 0 0 1px #7e452955;font:700 15px Montserrat;display:flex;align-items:center;justify-content:center;gap:8px;padding:0}
+#tel.A .stk svg{width:24px;height:24px;fill:currentColor}
+#tel.A .aura{top:50%;right:12px;transform:translateY(-50%)}
+/* ── Ronda 8 · Compartir vuelve a ser el botón principal ── */
+#tel.A .go{height:66px;font-size:20px;font-weight:800;border-radius:16px}#tel.A .go svg{width:27px;height:27px}
+/* Ronda 9 · Sticker mide lo que ocupa su contenido y la cinta toma el resto */
+.A .junta .cinta{flex:1;justify-content:space-between;padding:8px 2px 8px 11px;gap:2px}
+#tel.A .stk{flex:none;padding:0 11px;gap:5px;font-size:17px;font-weight:700}#tel.A .stk svg{width:25px;height:25px}

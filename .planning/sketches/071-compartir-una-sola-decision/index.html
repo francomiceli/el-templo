@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Compartir, una sola decisión</title>
+<meta name="claude:search" content="Prototipo tocable de la pantalla Compartir de una app de gimnasio: poner una foto o un video detrás de los datos, compartir hazañas y descargar un sticker para Instagram.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="proto.css">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f4ebdc;color:#2b1a10;font:17px/1.5 Geologica,system-ui,sans-serif;overflow-x:clip}
+main section{padding:36px 18px;border-top:1px solid #7e452933}main section>div{max-width:880px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:36px;align-items:center}
+h1,h2{font-family:Montserrat,sans-serif;font-weight:800;line-height:1.1;margin:0 0 12px}h1{font-size:34px}h2{font-size:26px}p{margin:0 0 14px}ol{padding-left:22px;margin:0 0 14px}li{margin-bottom:8px}
+main section img{width:100%;display:block;border-radius:16px}
+.ir{display:inline-flex;align-items:center;min-height:56px;padding:0 24px;border-radius:14px;background:#a8481f;color:#fff!important;font:700 17px Montserrat;text-decoration:none}
+.os{background:#3b2417;color:#fbf3e6}.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dos figure{margin:0}figcaption{font-size:14px;margin-top:6px}
+details{max-width:880px;margin:auto}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}details a{display:inline-flex;align-items:center;min-height:48px;margin-right:18px;color:#7e4529}
+@media(max-width:700px){main section>div{grid-template-columns:minmax(0,1fr);gap:22px}main section img{max-width:340px;margin:auto}}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style></head>
+<body><main>
+<section class="os" style="border:0"><div><div><h1>Compartir</h1><p>Abrí la pantalla y usala como en la app: poné una foto o un video tuyo, cambiá el fondo, compartí.</p><p>El sticker está abajo a la derecha, al lado de la cuenta para etiquetar.</p><a class="ir" href="#a">Abrir la pantalla</a></div><img src="capturas/a-entrada-390.webp" alt="Pantalla Compartir: arriba el botón para poner foto o video, abajo los botones Sticker y Compartir"></div></section>
+<section id="sticker"><div><div><h2>Probar el sticker en Instagram</h2><ol><li>Mantené apretada la imagen y guardala en tus fotos.</li><li>En Instagram, empezá una historia con una foto tuya.</li><li>Tocá el ícono de stickers, elegí el de fotos o galería y buscá la imagen.</li></ol><p>Tiene que verse la foto alrededor de la placa, sin un recuadro negro ni blanco.</p></div><img src="assets/suelto-semana-con.png" alt="Sticker de la semana con los datos y el código" style="border-radius:0"></div></section>
+<section><div><div><h2>Una hazaña</h2><p>Con foto o video, la medalla se achica y va abajo a la derecha.</p><a class="ir" href="#a-hazana">Abrir una hazaña</a></div><img src="capturas/a-medalla-390.webp" alt="Hazaña de cien sesiones con una foto detrás"></div></section>
+<section><div><div><h2>La placa, antes y ahora</h2><p>Menos oscuro debajo del código y un degradé más bajo.</p></div><div class="dos"><figure><img src="capturas/placa-antes.webp" alt="Placa actual"><figcaption>Hoy en la app</figcaption></figure><figure><img src="capturas/placa-ahora.webp" alt="Placa propuesta"><figcaption>Propuesta</figcaption></figure></div></div></section>
+<section><details><summary>Ver otras situaciones</summary><a href="#a-armando">Armando el video</a><a href="#a-error">Falló el video</a><a href="#a-red">Sin conexión</a><a href="#a-clara">Foto muy clara</a><a href="#a-ruido">Foto recargada</a></details></section>
+</main>
+<ul id="corridas" hidden></ul>
+<div id="tel" hidden></div>
+<input id="f-gal" type="file" accept="image/*,video/*" tabindex="-1" aria-hidden="true"><input id="f-foto" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true"><input id="f-video" type="file" accept="video/*" capture="environment" tabindex="-1" aria-hidden="true">
+<script src="proto.js"></script>
+</body></html>
