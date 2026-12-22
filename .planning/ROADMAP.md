@@ -2015,4 +2015,4 @@ Plans:
 - [x] 231-10-PLAN.md — Pantalla nueva montada en Analíticas y retiro de los bloques y la ruta de antes
 - [x] 231-11-PLAN.md — Retiro de «Cómo se está usando» de la página Comunidad, cierre y verificaciones humanas
 
-**Estado:** planificada (2026-12-22). La consulta a los profes quedó descartada, Q-03 resuelta (no se tocan esas herramientas) y la maqueta con datos reales vista por Franco.
+**Estado:** ejecutada en local (2026-12-22), 11 de 11 planes, sin subir. Falta: OK de Franco para staging y los seis puntos de `231-HUMAN-UAT.md`. No se cierra hasta que la comparación contra producción dé cero diferencias.
