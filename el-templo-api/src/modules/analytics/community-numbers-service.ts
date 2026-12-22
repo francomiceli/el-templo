@@ -22,17 +22,22 @@ import { AppError } from "../shared/errors";
 import { tenantWhere, type TenantContext } from "../shared/tenant";
 import { closedQuincenas, previousQuincena } from "./community-definitions";
 import { buildCuts } from "./community-cuts";
+import { buildComeback } from "./community-comeback";
 import {
   buildGroups,
   buildMovement,
   type ScopedPeople,
 } from "./community-groups";
 import { resolveList, parseListKey } from "./community-lists";
-import { loadCommunityDataset } from "./community-loader";
+import {
+  loadCommunityDataset,
+  type CommunityDataset,
+} from "./community-loader";
 import { buildNear } from "./community-near";
 import {
   buildPeriodPeople,
   inScope,
+  type PeriodFichas,
   type PersonInPeriod,
 } from "./community-people";
 import { buildTraits } from "./community-traits";
@@ -59,6 +64,9 @@ export interface CommunityFilters {
 interface Prepared {
   header: CommunityNumbersHeader;
   people: ScopedPeople;
+  /** Lo que leyó el cargador y las fichas SIN recorte: los bloques por asistencia (plan 05) filtran solos. */
+  dataset: CommunityDataset;
+  fichas: PeriodFichas;
 }
 
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,13 +83,18 @@ export class CommunityNumbersService {
     filters: CommunityFilters,
     now: Date = new Date(),
   ): Promise<CommunityNumbers> {
-    const { header, people } = await this.prepare(ctx, filters, now);
+    const { header, people, dataset, fichas } = await this.prepare(
+      ctx,
+      filters,
+      now,
+    );
     const numbers: CommunityNumbers = {
       ...header,
       groups: buildGroups(people),
       movement: buildMovement(people),
       traits: buildTraits(people.current, people.previous),
       near: buildNear(people.current, people.previous),
+      comeback: buildComeback(dataset, fichas, header.scope),
       cuts: buildCuts(people.current, people.previous, header.scope),
     };
     this.log.debug(
@@ -199,6 +212,8 @@ export class CommunityNumbersService {
         previous: within(previousAll),
         previousByUser: previousAll,
       },
+      dataset,
+      fichas: { current: currentAll, previous: previousAll },
     };
   }
 }

@@ -232,5 +232,6 @@ export interface CommunityNumbers extends CommunityNumbersHeader {
   movement: MovementBlock;
   traits: TraitsBlock;
   near: NearBlock;
+  comeback: ComebackBlock;
   cuts: CutsBlock;
 }

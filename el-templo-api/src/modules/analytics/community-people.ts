@@ -102,6 +102,17 @@ export interface PersonInPeriod {
 }
 
 /**
+ * Las fichas de TODOS los alumnos de cada quincena, sin recortar por alcance.
+ * Los bloques que cuentan asistencias (vuelta y embudos, plan 05) buscan acá la
+ * ficha de quien asistió: una asistencia puede ser de alguien cuya sede de la
+ * quincena es otra, y en el mapa recortado esa persona no estaría.
+ */
+export interface PeriodFichas {
+  current: Map<number, PersonInPeriod>;
+  previous: Map<number, PersonInPeriod>;
+}
+
+/**
  * PD-24 / T-231-04: ¿la persona entra en el alcance pedido? Compara la sede de
  * la persona EN LA QUINCENA y su país, nunca la sede de ficha. Es la única
  * función que decide: los bloques y las listas no repiten este filtro.

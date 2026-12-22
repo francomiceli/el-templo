@@ -1485,6 +1485,12 @@ const comparisonSchema = {
   properties: comparisonProperties,
 } as const;
 
+/** `Ratio` que puede ser null: lo que no se mide viaja con todos sus valores en null (P-03). */
+const nullableRatioSchema = {
+  type: ["object", "null"],
+  properties: ratioSchema.properties,
+} as const;
+
 /** `Mark`: la calcula la API, la pantalla no decide nada. */
 const markSchema = {
   type: "object",
@@ -1640,6 +1646,27 @@ export const communityNumbersSchema = {
                   listKey: { type: "string" },
                   current: { type: "integer" },
                   previous: { type: "integer" },
+                },
+              },
+            },
+          },
+        },
+        comeback: {
+          type: "object",
+          properties: {
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  label: { type: "string" },
+                  measured: { type: "boolean" },
+                  reason: { type: ["string", "null"] },
+                  since: { type: ["string", "null"] },
+                  current: nullableRatioSchema,
+                  previous: nullableRatioSchema,
+                  dropped: nullableRatioSchema,
                 },
               },
             },
