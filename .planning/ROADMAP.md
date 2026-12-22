@@ -1975,9 +1975,9 @@ Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas 
 5. Si el registro falla, la función sigue andando, y las respuestas de las rutas tocadas son idénticas a las de hoy
 6. Hay una consulta de solo lectura que muestra, por día, que el registro sigue vivo
 
-**Plans:** 4 planes, en cadena (una wave por plan)
+**Plans:** 1/4 plans executed (en cadena, una wave por plan)
 
-- [ ] 230-01-PLAN.md — tabla `community_usage_days` (migración 0395), gates de tenancy y `recordCommunityUse` con plataforma
+- [x] 230-01-PLAN.md — tabla `community_usage_days` (migración 0395), gates de tenancy y `recordCommunityUse` con plataforma
 - [ ] 230-02-PLAN.md — cinco eventos nuevos: `agora_open`, `olimpo_detail`, `olimpo_breakdown`, `encuentro_open`, `gift_sheet_open`
 - [ ] 230-03-PLAN.md — siete eventos copiados: `list_open`, `gift_given`, los tres de compartir, `encuentro_signup`, `encuentro_leave`
 - [ ] 230-04-PLAN.md — consulta de control diaria y cierre

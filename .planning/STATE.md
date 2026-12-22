@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Fase 220.1 ejecutada 7/7 (plan 07 opcional pendiente de Franco)
-last_updated: "2026-12-22T00:17:09.100Z"
-last_activity: 2026-12-22 -- Phase 230 planning complete
+stopped_at: Completed 230-01-PLAN.md
+last_updated: "2026-12-22T00:39:52.306Z"
+last_activity: 2026-12-22
 progress:
   total_phases: 58
   completed_phases: 31
   total_plans: 652
-  completed_plans: 610
+  completed_plans: 611
   percent: 53
 ---
 
@@ -21,14 +21,16 @@ progress:
 See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 **Core value (v6.0):** El Templo pasa de "una gimnasia hardcodeada" a "el tenant #1 de una plataforma multi-tenant", **sin downtime y sin que el staff note nada**. Alcance: tablas `tenants`/`tenant_settings` + `tenant_id` denormalizado en las 87 tablas gym-owned + las 5 capas de enforcement (scope server-side, helpers `tenantWhere`/`tenantValues` + `TenantContext`, sentinel de pool mysql2, lint en CI, manifiesto de rutas fail-closed + batería de aislamiento), y adopción módulo a módulo en orden estricto de criticidad: finance → members → subscriptions → scheduling → analytics → resto core. 11 fases (166-176), 24 REQ-IDs (FUND/COL/CON/ISO/ADO/MOD). Reglas duras: `tenant_id` SIEMPRE server-side (jamás payload ni JWT); migraciones incrementales compatibles con código viejo (nullable → backfill → NOT NULL); staging-first estricto; reservar bloque de numeración al arrancar la 166 (**actualizado 2026-07-27: la 166 aplicó 0190 y 0191 en `eltemplo_staging` y en `eltemplo` — el tope en producción es 0191 y las fases siguientes reservan desde 0192**). **Gate del MILESTONE (no de una fase): el tenant 2 no se onboardea hasta que la batería de aislamiento (ISO-03) esté verde sobre el 100% de las rutas core `tenant-scoped`.** Diseño CERRADO en `.docs/saas-multitenancy/` (README + docs 03/04/05/06, §8 resuelto 2026-07-26) — no re-litigar en discuss/plan-phase.
-**Current focus:** Phase 219.1 — consentimiento-de-la-comunidad
+**Current focus:** Phase 230 — medicion-de-comunidad
 
 ## Current Position
 
-Phase: 222.1 (el-comienzo) — EXECUTED, UAT pendiente
-Plan: 10 of 10
+Phase: 230 (medicion-de-comunidad) — EXECUTING en `feat/comunidad-analiticas`, sin push
+Plan: 1 of 4 completado (sigue 230-02)
 Status: Ready to execute
-Last activity: 2026-12-22 -- Phase 230 planning complete
+Last activity: 2026-12-21 -- 230-01 ejecutado (tabla community_usage_days y recordCommunityUse)
+
+(La fase 222.1, el-comienzo, quedó ejecutada 10/10 con UAT pendiente.)
 
 **Estado real al 2026-10-28** (detalle fase por fase en `ROADMAP.md`, tabla Progress):
 
@@ -423,6 +425,7 @@ _Updated after each plan completion_
 | Phase 177 P03 | ~10min | 2 tasks | 1 files |
 | Phase 177 P04 | 25min | 2 tasks | 1 files |
 | Phase 177 P05 | 55min | 3 tasks | 1 files |
+| Phase 230 P01 | 22min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -1013,6 +1016,8 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 - [Phase 177]: 177-05: enforce del tope semanal confirmado por lectura de codigo (booking-service.ts:294-311) y test end-to-end -- isBonus solo exime en planes bookingMode=fixed, paquete es flexible
 - [Phase ?]: Filtro Gimnasio del panel de plataforma se alimenta de GET /platform/tenants (todos los tenants), no solo de los presentes en la pagina actual
 - [Phase 185]: Columna Gimnasio del panel de plataforma reusa EjercicioScopeBadge (scope=global) para el badge Global en vez de un chip inline nuevo
+- [Phase 230]: 230-01: community_usage_days (mig 0395) nace strict en el módulo community-usage; recordCommunityUse filtra al staff dentro del helper, usa el día de la sede y nunca lanza
+- [Phase 230]: 230-01: el typecheck de test/ necesita NODE_OPTIONS=--max-old-space-size=4096; sin eso se queda sin memoria y un grep sobre su salida da verde falso
 
 ### Pending Todos
 
@@ -1045,9 +1050,9 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:49:13.430Z
-Stopped at: Fase 220.1 ejecutada 7/7 (plan 07 opcional pendiente de Franco)
-Resume file: .planning/phases/220.1-aura-que-invita/220.1-UAT.md
+Last session: 2026-12-22T00:39:52.280Z
+Stopped at: Completed 230-01-PLAN.md
+Resume file: None
 
 **Planned Phase:** 114 (Reporte tabular de sesiones de prueba) — 7 plans — 2026-05-12T18:39:04.628Z
 
