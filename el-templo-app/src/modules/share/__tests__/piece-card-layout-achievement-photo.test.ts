@@ -71,6 +71,8 @@ const LONG: [string, PieceCard][] = [
   ['10000 sesiones', achievementCard(2010000, '10000', `SESIONES${IN_TEMPLE}`)],
   ['puesto 10 con «º»', achievementCard(5002611, '10', 'PODIO\nDEL MES')],
   ['1000 actividades', achievementCard(3001000, '1000', SPECIALS_UNIT)],
+  // Con una unidad corta la columna no alcanza a achicar el número: lo frena la medalla.
+  ['10000 con unidad corta', achievementCard(2010000, '10000', 'DÍAS')],
 ]
 
 const ALL = [...CARDS, ...LONG]

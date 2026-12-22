@@ -25,6 +25,8 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 ## Current Position
 
+**Fase 232 (compartir-una-sola-decision)** en `feat/compartir-una-decision`, sin push: plan 1 de 5 completo (2026-12-22). Sigue el 02 (nativo).
+
 Phase: 230 (medicion-de-comunidad) — en `feat/comunidad-analiticas`, sin push
 Plan: 4 of 4 completado. Master (fase 229) unido en `55abdd437`.
 Status: Ejecutada y verificada sin huecos (28/28). Falta subir a staging con OK de Franco (CI) y correr la consulta de control en producción tras el deploy (`230-HUMAN-UAT.md`).
