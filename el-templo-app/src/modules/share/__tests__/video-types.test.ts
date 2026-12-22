@@ -10,7 +10,9 @@ import {
   allowsVideo,
   clampPercent,
   isComposedVideo,
+  isPickedPhoto,
   isPickedVideo,
+  mediaFeaturesOf,
   videoErrorCodeOf,
 } from '../video-types'
 
@@ -19,6 +21,12 @@ const PICKED = {
   posterPath: 'file:///cache/share-video/cuadro.jpg',
   durationMs: 12000,
   width: 1080,
+  height: 1920,
+}
+
+const PHOTO = {
+  photoPath: 'file:///cache/share-video/foto.jpg',
+  width: 1280,
   height: 1920,
 }
 
@@ -73,6 +81,55 @@ describe('isPickedVideo', () => {
   it('rechaza un posterPath que no es file://', () => {
     expect(isPickedVideo({ ...PICKED, posterPath: '/data/user/0/cache/cuadro.jpg' })).toBe(false)
     expect(isPickedVideo({ ...PICKED, posterPath: '' })).toBe(false)
+  })
+})
+
+describe('isPickedPhoto', () => {
+  it('acepta file:// con medidas positivas', () => {
+    expect(isPickedPhoto(PHOTO)).toBe(true)
+  })
+
+  it('rechaza content://, una ruta suelta y medidas en 0', () => {
+    expect(isPickedPhoto({ ...PHOTO, photoPath: 'content://media/picker/0/1' })).toBe(false)
+    expect(isPickedPhoto({ ...PHOTO, photoPath: '/data/user/0/cache/foto.jpg' })).toBe(false)
+    expect(isPickedPhoto({ ...PHOTO, width: 0 })).toBe(false)
+    expect(isPickedPhoto({ ...PHOTO, height: 0 })).toBe(false)
+  })
+
+  it('rechaza un video y lo que no es un objeto', () => {
+    expect(isPickedPhoto(PICKED)).toBe(false)
+    expect(isPickedPhoto(null)).toBe(false)
+    expect(isPickedPhoto(undefined)).toBe(false)
+    expect(isPickedPhoto([PHOTO])).toBe(false)
+  })
+
+  it('una foto no pasa por video', () => {
+    expect(isPickedVideo(PHOTO)).toBe(false)
+  })
+})
+
+describe('mediaFeaturesOf', () => {
+  const NONE = { pickMedia: false, saveImage: false }
+
+  it('la respuesta de la app 1.12.0 (sin las claves nuevas) da todo false', () => {
+    expect(mediaFeaturesOf({ available: true, canRecord: true })).toEqual(NONE)
+  })
+
+  it('lo que no es un objeto da todo false', () => {
+    expect(mediaFeaturesOf(undefined)).toEqual(NONE)
+    expect(mediaFeaturesOf(null)).toEqual(NONE)
+    expect(mediaFeaturesOf('true')).toEqual(NONE)
+    expect(mediaFeaturesOf([{ canPickMedia: true }])).toEqual(NONE)
+  })
+
+  it('solo el booleano true prende cada función', () => {
+    expect(mediaFeaturesOf({ canPickMedia: 'true', canSaveImage: 1 })).toEqual(NONE)
+    expect(mediaFeaturesOf({ canPickMedia: true })).toEqual({ pickMedia: true, saveImage: false })
+    expect(mediaFeaturesOf({ canSaveImage: true })).toEqual({ pickMedia: false, saveImage: true })
+    expect(mediaFeaturesOf({ canPickMedia: true, canSaveImage: true })).toEqual({
+      pickMedia: true,
+      saveImage: true,
+    })
   })
 })
 

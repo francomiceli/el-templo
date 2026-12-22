@@ -34,7 +34,8 @@ type TimerHandle = ReturnType<typeof setTimeout>
 
 export interface ShareVideoDeps {
   supported(): boolean
-  plugin: TemploVideoPlugin
+  /** Sin lo de la fase 232: la galería única y el guardado del sticker van por otro lado. */
+  plugin: Omit<TemploVideoPlugin, 'pickMedia' | 'saveImage'>
   ensureCamera(): Promise<boolean>
   writeSticker(blob: Blob): Promise<string>
   readPoster(path: string): Promise<string>

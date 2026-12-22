@@ -25,7 +25,16 @@ const plugin = sources.find((s) => s.file.endsWith('TemploVideoPlugin.java'))?.t
 const composer = sources.find((s) => s.file.endsWith('VideoComposer.java'))?.text ?? ''
 
 /** Nombres de los métodos de la interfaz `TemploVideoPlugin` de la app. */
-const APP_METHODS = ['isAvailable', 'pickVideo', 'recordVideo', 'compose', 'cancel', 'clearCache']
+const APP_METHODS = [
+  'isAvailable',
+  'pickVideo',
+  'recordVideo',
+  'compose',
+  'cancel',
+  'clearCache',
+  'pickMedia',
+  'saveImage',
+]
 
 describe('fuentes Java del plugin Android', () => {
   it('hay fuentes que leer', () => {
@@ -43,12 +52,13 @@ describe('fuentes Java del plugin Android', () => {
   it('abre galería y cámara con startActivityForResult del plugin y su @ActivityCallback', () => {
     expect(plugin).toContain('startActivityForResult(call, intent, "onPickResult")')
     expect(plugin).toContain('startActivityForResult(call, intent, "onRecordResult")')
-    for (const name of ['onPickResult', 'onRecordResult']) {
+    expect(plugin).toContain('startActivityForResult(call, intent, "onPickMediaResult")')
+    for (const name of ['onPickResult', 'onRecordResult', 'onPickMediaResult']) {
       expect(plugin, name).toMatch(
         new RegExp(`@ActivityCallback\\s+private void ${name}\\(PluginCall call, ActivityResult`),
       )
     }
-    expect((plugin.match(/@ActivityCallback/g) ?? []).length).toBe(2)
+    expect((plugin.match(/@ActivityCallback/g) ?? []).length).toBe(3)
   })
 
   it('no usa lanzadores propios, base64, APIs nuevas de colecciones ni micrófono', () => {
@@ -114,11 +124,14 @@ describe('fuentes Java del plugin Android', () => {
     expect(plugin).toMatch(/handleOnDestroy\(\)[\s\S]*?shutdown/)
   })
 
-  it('el permiso de cámara está declarado en el plugin y no hay otros', () => {
+  it('los permisos del plugin son cámara y escritura de fotos, y no hay otros', () => {
     expect(plugin).toMatch(
       /@Permission\(alias = "camera", strings = \{ Manifest\.permission\.CAMERA \}\)/,
     )
-    expect((plugin.match(/@Permission\(/g) ?? []).length).toBe(1)
+    expect(plugin).toMatch(
+      /@Permission\(alias = "storage", strings = \{ Manifest\.permission\.WRITE_EXTERNAL_STORAGE \}\)/,
+    )
+    expect((plugin.match(/@Permission\(/g) ?? []).length).toBe(2)
   })
 })
 
@@ -176,7 +189,7 @@ describe('armado con Media3 (VideoComposer y compose)', () => {
     expect(plugin).toContain('new VideoComposer(')
   })
 
-  it('el plugin expone exactamente los seis métodos del contrato', () => {
+  it('el plugin expone exactamente los ocho métodos del contrato', () => {
     const names = [...plugin.matchAll(/@PluginMethod\s+public void (\w+)\(/g)].map(
       (m) => m[1] ?? '',
     )
@@ -267,5 +280,104 @@ describe('grabar sin cámara (plan 12)', () => {
       'utf8',
     )
     expect(manifest).toContain('android.media.action.VIDEO_CAPTURE')
+  })
+})
+
+describe('galería de fotos y videos (fase 232, D-09)', () => {
+  const callback = /private void onPickMediaResult\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+
+  it('pickMedia abre una sola galería con fotos y videos, y pickVideo sigue con solo videos', () => {
+    expect(plugin).toContain('ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE')
+    expect(plugin).toContain('ActivityResultContracts.PickVisualMedia.VideoOnly.INSTANCE')
+    expect(plugin.match(/createIntent\(/g)?.length).toBe(1)
+  })
+
+  it('al volver mira el tipo del archivo y sale sin hacer nada si la llamada es null', () => {
+    expect(callback).toContain('if (call == null) return;')
+    expect(callback).toContain('getContentResolver().getType(uri)')
+    expect(callback).toContain('startsWith("image/")')
+    expect(callback).toContain('startsWith("video/")')
+  })
+
+  it('la foto pasa por el mismo tope de espera y sale con photoPath file://', () => {
+    expect(plugin).toContain('PhotoPrep.prepare(')
+    expect(plugin).toMatch(/put\("photoPath",\s*Uri\.fromFile\([^)]*\)\.toString\(\)\)/)
+    expect(plugin).toContain('VideoFiles.photoFile(')
+  })
+
+  it('PhotoPrep y GallerySaver no dependen de Capacitor', () => {
+    for (const name of ['PhotoPrep.java', 'GallerySaver.java']) {
+      const text = sources.find((s) => s.file.endsWith(name))?.text ?? ''
+      expect(text.length, `falta ${name}`).toBeGreaterThan(0)
+      expect(text, name).not.toContain('com.getcapacitor')
+    }
+  })
+
+  it('PhotoPrep endereza, achica, aplana sobre blanco y guarda JPEG 85', () => {
+    const text = sources.find((s) => s.file.endsWith('PhotoPrep.java'))?.text ?? ''
+    for (const needle of [
+      'ImageDecoder',
+      'ALLOCATOR_SOFTWARE',
+      'setTargetSize',
+      'inSampleSize',
+      'android.media.ExifInterface',
+      'Color.WHITE',
+      'Bitmap.CompressFormat.JPEG, 85',
+      'OutOfMemoryError',
+    ]) {
+      expect(text.includes(needle), needle).toBe(true)
+    }
+  })
+})
+
+describe('guardar el sticker en las fotos (fase 232, D-05)', () => {
+  const saver = sources.find((s) => s.file.endsWith('GallerySaver.java'))?.text ?? ''
+  const save = /public void saveImage\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+
+  it('isAvailable avisa las dos funciones nuevas', () => {
+    expect(plugin).toContain('put("canPickMedia", true)')
+    expect(plugin).toContain('put("canSaveImage", true)')
+  })
+
+  it('IS_PENDING se prende y se apaga, y si falla se borra la fila', () => {
+    expect(saver).toMatch(/put\(MediaStore\.Images\.Media\.IS_PENDING, 1\)/)
+    expect(saver).toMatch(/put\(MediaStore\.Images\.Media\.IS_PENDING, 0\)/)
+    expect(saver).toMatch(/finally \{\s*if \(!published\) resolver\.delete\(row, null, null\);/)
+  })
+
+  it('copia los bytes tal cual: no decodifica ni recomprime', () => {
+    expect(saver.length).toBeGreaterThan(0)
+    expect(saver).not.toMatch(/BitmapFactory|ImageDecoder|\.compress\(/)
+    expect(saver).toContain('Environment.DIRECTORY_PICTURES')
+    expect(saver).toContain('"El Templo"')
+    expect(saver).toContain('MediaScannerConnection.scanFile')
+  })
+
+  it('el permiso de escritura solo se pide antes de Android 10', () => {
+    expect(save).toMatch(
+      /if \(Build\.VERSION\.SDK_INT < 29 && getPermissionState\("storage"\) != PermissionState\.GRANTED\) \{\s*requestPermissionForAlias\("storage", call, "onStoragePermission"\);/,
+    )
+    expect(plugin.match(/requestPermissionForAlias\(/g)?.length).toBe(1)
+    expect(plugin).toMatch(
+      /@PermissionCallback\s+private void onStoragePermission\(PluginCall call\) \{\s*if \(call == null\) return;/,
+    )
+    expect(plugin).toContain('"PERMISSION"')
+  })
+
+  it('solo acepta archivos dentro de la caché, en forma canónica, y limpia el nombre', () => {
+    expect(plugin).toMatch(/getCacheDir\(\)\.getCanonicalPath\(\) \+ File\.separator/)
+    expect(plugin).toContain('getCanonicalFile()')
+    expect(saver).toContain('replaceAll("[^A-Za-z0-9_-]", "")')
+    expect(saver).toContain('".png"')
+  })
+
+  it('el manifiesto pide la escritura con tope en Android 9', () => {
+    const manifest = readFileSync(
+      join(appRoot, 'src-capacitor', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+      'utf8',
+    )
+    expect(manifest).toMatch(
+      /<uses-permission\s+android:name="android\.permission\.WRITE_EXTERNAL_STORAGE"\s+android:maxSdkVersion="28"\s*\/>/,
+    )
   })
 })

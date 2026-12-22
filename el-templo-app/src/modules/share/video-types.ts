@@ -30,6 +30,22 @@ export interface PickedVideo {
   height: number
 }
 
+/** Una foto elegida de la galería, ya derecha y achicada: `photoPath` es siempre `file://`. */
+export interface PickedPhoto {
+  photoPath: string
+  width: number
+  height: number
+}
+
+/** Lo que devuelve la galería única: se distinguen por la forma. */
+export type PickedMedia = PickedPhoto | PickedVideo
+
+/** Funciones que no tiene el plugin de las apps ya instaladas (1.12.0). */
+export interface MediaFeatures {
+  pickMedia: boolean
+  saveImage: boolean
+}
+
 /** Lo que devuelve el armado: `uri` es siempre `file://`. */
 export interface ComposedVideo {
   uri: string
@@ -54,8 +70,17 @@ export const VIDEO_ERROR_CODES = [
 export type VideoErrorCode = (typeof VIDEO_ERROR_CODES)[number]
 
 export interface TemploVideoPlugin {
-  isAvailable(): Promise<{ available: boolean; canRecord: boolean }>
+  isAvailable(): Promise<{
+    available: boolean
+    canRecord: boolean
+    canPickMedia?: boolean
+    canSaveImage?: boolean
+  }>
   pickVideo(): Promise<PickedVideo>
+  /** Una sola galería para fotos y videos. Solo si `mediaFeaturesOf` dice `pickMedia`. */
+  pickMedia(): Promise<PickedMedia>
+  /** Guarda un PNG de la caché en las fotos del teléfono. Solo si `mediaFeaturesOf` dice `saveImage`. */
+  saveImage(options: { path: string; name: string }): Promise<{ saved: boolean }>
   recordVideo(options: { maxSeconds: number }): Promise<PickedVideo>
   compose(options: {
     source: string
@@ -98,6 +123,26 @@ export function isPickedVideo(value: unknown): value is PickedVideo {
     isPositive(value.width) &&
     isPositive(value.height)
   )
+}
+
+export function isPickedPhoto(value: unknown): value is PickedPhoto {
+  return (
+    isRecord(value) &&
+    isFileUri(value.photoPath) &&
+    isPositive(value.width) &&
+    isPositive(value.height)
+  )
+}
+
+/**
+ * Lee la respuesta de `isAvailable()`, que el plugin 1.12.0 contesta sin las claves nuevas. Preguntar
+ * por un método que no existe no sirve: `isPluginAvailable` da `true` igual en las apps viejas.
+ */
+export function mediaFeaturesOf(info: unknown): MediaFeatures {
+  return {
+    pickMedia: isRecord(info) && info.canPickMedia === true,
+    saveImage: isRecord(info) && info.canSaveImage === true,
+  }
 }
 
 export function isComposedVideo(value: unknown): value is ComposedVideo {

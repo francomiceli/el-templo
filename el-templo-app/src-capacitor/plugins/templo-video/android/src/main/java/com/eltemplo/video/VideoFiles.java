@@ -28,6 +28,11 @@ final class VideoFiles {
         return new File(dir(context), "cuadro.jpg");
     }
 
+    /** La foto elegida de la galería, ya derecha y achicada. */
+    static File photoFile(Context context) {
+        return new File(dir(context), "foto.jpg");
+    }
+
     static File outputFile(Context context) {
         return new File(dir(context), "salida.mp4");
     }
