@@ -47,6 +47,9 @@ importers:
       '@capacitor/share':
         specifier: 8.0.1
         version: 8.0.1(@capacitor/core@8.2.0)
+      templo-video:
+        specifier: link:./plugins/templo-video
+        version: link:plugins/templo-video
     devDependencies:
       '@capacitor/assets':
         specifier: ^3.0.5

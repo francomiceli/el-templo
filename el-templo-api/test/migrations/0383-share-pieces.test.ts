@@ -51,6 +51,9 @@ const EXPECTED_COLUMNS: Record<
   share_count: { type: "int", nullable: "NO", def: "0" },
   last_target: { type: "varchar(100)", nullable: "YES", def: null },
   created_at: { type: "timestamp", nullable: "NO", def: null },
+  // Migración 0394: con qué salió el último compartido.
+  last_media: { type: "varchar(10)", nullable: "YES", def: null },
+  last_background: { type: "varchar(20)", nullable: "YES", def: null },
 };
 
 describe("Migración 0383 — share_pieces", () => {

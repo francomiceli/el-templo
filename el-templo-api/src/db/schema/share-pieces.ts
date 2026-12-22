@@ -23,6 +23,10 @@ import { tenantIdColumn } from "./tenant-column";
  *   migrar. `piece_ref` es el id de la cosa compartida (según el tipo).
  * - Los cinco timestamps son UTC y quedan NULL hasta que ocurre el hecho.
  *   `share_count` cuenta las veces que tocó Compartir.
+ * - `last_media` y `last_background` (mig 0394) dicen con qué salió el ÚLTIMO
+ *   compartido: foto propia, video o un fondo de El Templo (y cuál). NULL si la
+ *   app que compartió todavía no mandaba el dato. La foto y el video nunca
+ *   llegan al servidor: solo esta etiqueta.
  * - `user_id` lleva ON DELETE CASCADE: la fila se va con la cuenta.
  */
 export const sharePieces = mysqlTable(
@@ -44,6 +48,8 @@ export const sharePieces = mysqlTable(
     shareCount: int("share_count").notNull().default(0),
     lastTarget: varchar("last_target", { length: 100 }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    lastMedia: varchar("last_media", { length: 10 }),
+    lastBackground: varchar("last_background", { length: 20 }),
   },
   (table) => [
     uniqueIndex("uq_share_pieces_tenant_user_piece").on(

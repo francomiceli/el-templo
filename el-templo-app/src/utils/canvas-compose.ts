@@ -131,3 +131,13 @@ export function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Pr
     )
   })
 }
+
+/** Exporta el canvas a PNG (con transparencia). Rechaza si el navegador devuelve null. */
+export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(new Error('canvas.toBlob devolvió null'))
+    }, 'image/png')
+  })
+}

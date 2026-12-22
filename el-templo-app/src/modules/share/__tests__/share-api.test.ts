@@ -9,7 +9,12 @@ vi.mock('src/boot/axios', () => ({
 }))
 
 import { api } from 'src/boot/axios'
-import { cleanShareTarget, fetchShareContext, postShareEvent } from '../share-api'
+import {
+  cleanShareBackground,
+  cleanShareTarget,
+  fetchShareContext,
+  postShareEvent,
+} from '../share-api'
 import type { ShareContext } from '../types'
 
 const CONTEXT: ShareContext = {
@@ -115,6 +120,80 @@ describe('postShareEvent', () => {
   it('no atrapa errores: los deja pasar a quien llama', async () => {
     vi.mocked(api.post).mockRejectedValue(new Error('500'))
     await expect(postShareEvent({ kind: 'invite', ref: 0 }, 'presented')).rejects.toThrow('500')
+  })
+})
+
+// 2026-12-21: con qué salió la pieza (foto propia, video o un fondo de El Templo), para los informes.
+describe('postShareEvent: con qué salió la pieza', () => {
+  beforeEach(() => {
+    vi.mocked(api.post).mockReset()
+    vi.mocked(api.post).mockResolvedValue({ data: { auraAwarded: 0 } })
+  })
+
+  const KEY = { kind: 'week', ref: 20261130 } as const
+  const sentBody = (call = 0) => vi.mocked(api.post).mock.calls[call][1] as Record<string, unknown>
+
+  it('con foto manda media "photo" y nunca el fondo, aunque llegue uno', async () => {
+    await postShareEvent(KEY, 'shared', null, { media: 'photo', background: 'anillas' })
+    expect(sentBody()).toEqual({ kind: 'week', ref: 20261130, event: 'shared', media: 'photo' })
+  })
+
+  it('con video manda media "video" sin fondo', async () => {
+    await postShareEvent(KEY, 'shared', null, { media: 'video' })
+    expect(sentBody()).toEqual({ kind: 'week', ref: 20261130, event: 'shared', media: 'video' })
+  })
+
+  it('sin foto ni video manda media "none" y el fondo elegido', async () => {
+    await postShareEvent(KEY, 'shared', null, { media: 'none', background: 'templo' })
+    expect(sentBody()).toEqual({
+      kind: 'week',
+      ref: 20261130,
+      event: 'shared',
+      media: 'none',
+      background: 'templo',
+    })
+  })
+
+  it('un fondo que el servidor rechazaría no viaja: el compartido no puede dar 400 por eso', async () => {
+    await postShareEvent(KEY, 'shared', null, { media: 'none', background: 'Con Espacios' })
+    await postShareEvent(KEY, 'shared', null, { media: 'none', background: 'a'.repeat(21) })
+    await postShareEvent(KEY, 'shared', null, { media: 'none', background: null })
+    await postShareEvent(KEY, 'shared', null, { media: 'none' })
+    for (let i = 0; i < 4; i++) {
+      expect(sentBody(i)).toEqual({ kind: 'week', ref: 20261130, event: 'shared', media: 'none' })
+    }
+  })
+
+  it('solo viaja con "shared": los otros eventos no lo llevan', async () => {
+    for (const event of ['presented', 'opened', 'shared_result'] as const) {
+      await postShareEvent(KEY, event, null, { media: 'photo' })
+    }
+    for (let i = 0; i < 3; i++) {
+      expect(sentBody(i)).not.toHaveProperty('media')
+      expect(sentBody(i)).not.toHaveProperty('background')
+    }
+  })
+
+  it('sin el dato el cuerpo es el de siempre', async () => {
+    await postShareEvent(KEY, 'shared', 'com.whatsapp')
+    await postShareEvent(KEY, 'shared', 'com.whatsapp', null)
+    expect(Object.keys(sentBody(0)).sort()).toEqual(['event', 'kind', 'ref', 'target'])
+    expect(Object.keys(sentBody(1)).sort()).toEqual(['event', 'kind', 'ref', 'target'])
+  })
+})
+
+describe('cleanShareBackground', () => {
+  it('deja pasar los fondos de la app', () => {
+    for (const id of ['anillas', 'barra', 'templo']) expect(cleanShareBackground(id)).toBe(id)
+  })
+
+  it('devuelve null con mayúsculas, espacios, más de 20 caracteres o algo que no es texto', () => {
+    expect(cleanShareBackground('Anillas')).toBeNull()
+    expect(cleanShareBackground('las anillas')).toBeNull()
+    expect(cleanShareBackground('a'.repeat(21))).toBeNull()
+    expect(cleanShareBackground('')).toBeNull()
+    expect(cleanShareBackground(null)).toBeNull()
+    expect(cleanShareBackground(3)).toBeNull()
   })
 })
 

@@ -1,3 +1,4 @@
+// deploy: el push de la fase 229 (a297cb4d5) murió en CI por dos tests unitarios, este fuerza el build de la API (2026-12-21)
 /**
  * La función de compartir (fase 223, plan 06): schemas JSON de las rutas del alumno.
  *
@@ -8,7 +9,12 @@
  * solo admite caracteres de un identificador de app.
  */
 import { PIECE_KINDS, type PieceKind } from "./types";
-import { SHARE_EVENTS, type ShareEventName } from "./service";
+import {
+  SHARE_EVENTS,
+  SHARE_MEDIA,
+  type ShareEventName,
+  type ShareMedia,
+} from "./service";
 import { EXERCISE_LINE_SCHEMA } from "./year-exercise-lines";
 
 const PIECE_REF_MAX = 99999999;
@@ -285,6 +291,13 @@ export const postShareEventSchema = {
         maxLength: 100,
         pattern: "^[A-Za-z0-9._:-]+$",
       },
+      // Con qué salió la pieza (solo una etiqueta, la imagen no viaja).
+      media: { type: "string", enum: [...SHARE_MEDIA] },
+      background: {
+        type: "string",
+        maxLength: 20,
+        pattern: "^[a-z0-9_-]+$",
+      },
     },
   },
   response: {
@@ -307,4 +320,6 @@ export interface ShareEventBody {
   ref: number;
   event: ShareEventName;
   target?: string;
+  media?: ShareMedia;
+  background?: string;
 }

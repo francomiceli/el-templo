@@ -1,13 +1,18 @@
 import { boot } from 'quasar/wrappers'
+import type { Router } from 'vue-router'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useAuthStore } from 'src/stores/useAuthStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
 import {
+  isVideoSource,
   offerRestoredPhoto,
+  offerRestoredVideo,
   restoredPhotoOf,
+  restoredVideoOf,
   takeResumePoint,
 } from 'src/modules/share/share-resume'
+import { clearVideoCache } from 'src/modules/share/video-cache'
 import { createLogger } from 'src/utils/logger'
 
 const log = createLogger('ShareResumeBoot')
@@ -24,10 +29,52 @@ const log = createLogger('ShareResumeBoot')
  * Va después de `auth` (necesita saber si hay sesión). No espera al router: los boot files corren
  * antes de instalarlo.
  */
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
+
+/** Borra lo que quedó del video, sin frenar el arranque: ni espera ni rechaza. */
+function dropVideoCache(): void {
+  try {
+    void clearVideoCache().catch((err: unknown) => {
+      log.warn('No se pudo limpiar la caché del video', { err: messageOf(err) })
+    })
+  } catch (err: unknown) {
+    log.warn('No se pudo limpiar la caché del video', { err: messageOf(err) })
+  }
+}
+
+/** Android devuelve el video por `appRestoredResult`; si no se puede escuchar, se avisa que se perdió. */
+async function expectRestoredVideo(): Promise<void> {
+  try {
+    await App.addListener('appRestoredResult', (event) => {
+      const restored = restoredVideoOf(event)
+      // Resultados de otros plugins: no son el video, se ignoran.
+      if (restored !== null) offerRestoredVideo(restored)
+    })
+  } catch (err: unknown) {
+    log.warn('No se pudo escuchar el video recuperado', { err: messageOf(err) })
+    offerRestoredVideo({ kind: 'lost' })
+  }
+}
+
 export default boot(async ({ router }) => {
   if (!Capacitor.isNativePlatform()) return
 
+  try {
+    await resumeShare(router)
+  } catch (err: unknown) {
+    // El arranque nunca falla por volver a Compartir.
+    log.warn('No se pudo retomar Compartir', { err: messageOf(err) })
+  }
+})
+
+async function resumeShare(router: Router): Promise<void> {
   const point = await takeResumePoint()
+  // La caché del video se borra DESPUÉS de leer el punto: si hay un video por recuperar, no se toca.
+  const recovering =
+    point !== null && (point.source === 'video-camera' || point.source === 'video-gallery')
+  if (!recovering) dropVideoCache()
   if (point === null) return
   // Sin sesión no hay a quién devolverle la pieza (ya quedó borrada al leerla).
   if (!useAuthStore().isAuthenticated) return
@@ -38,7 +85,15 @@ export default boot(async ({ router }) => {
     kind: point.piece.key.kind,
   })
 
-  if (Capacitor.getPlatform() === 'android' && point.source === 'camera') {
+  if (isVideoSource(point.source)) {
+    if (point.source === 'video-export') {
+      offerRestoredVideo({ kind: 'export-failed' })
+    } else if (Capacitor.getPlatform() === 'android') {
+      await expectRestoredVideo()
+    } else {
+      offerRestoredVideo({ kind: 'lost' })
+    }
+  } else if (Capacitor.getPlatform() === 'android' && point.source === 'camera') {
     try {
       await App.addListener('appRestoredResult', (event) => {
         const restored = restoredPhotoOf(event)
@@ -46,9 +101,7 @@ export default boot(async ({ router }) => {
         if (restored !== null) offerRestoredPhoto(restored)
       })
     } catch (err: unknown) {
-      log.warn('No se pudo escuchar la foto recuperada', {
-        err: err instanceof Error ? err.message : String(err),
-      })
+      log.warn('No se pudo escuchar la foto recuperada', { err: messageOf(err) })
       offerRestoredPhoto({ kind: 'lost' })
     }
   } else {
@@ -59,8 +112,6 @@ export default boot(async ({ router }) => {
     .isReady()
     .then(() => router.push({ name: 'compartir' }))
     .catch((err: unknown) => {
-      log.warn('No se pudo volver a Compartir', {
-        err: err instanceof Error ? err.message : String(err),
-      })
+      log.warn('No se pudo volver a Compartir', { err: messageOf(err) })
     })
-})
+}

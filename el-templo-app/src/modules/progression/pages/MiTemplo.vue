@@ -4,7 +4,7 @@
          de error. Cada card reserva su lugar (esqueleto) o degrada sola; un fallo de stats solo se
          avisa con el toast de `fetchStats`.
          Orden fijo de la pila (fase 199, D-02):
-         card de hoy → Tu 2026 → El comienzo (fase 222.1) → Próximo encuentro (fase 219) → Novedades → Registro del día → Patrocinadores →
+         card de hoy → El comienzo (fase 222.1) → Próximo encuentro (fase 219) → Tu 2026 → Novedades → Registro del día → Patrocinadores →
          Evaluación de nivel (si aplica) → Para vos → Frase del día. El saludo vive en el layout. -->
     <div
       class="mi-templo__content"
@@ -37,21 +37,6 @@
         @click="invitationCodeOpen = true"
       />
       <InvitationCodeDialog v-model="invitationCodeOpen" />
-
-      <!-- Fase 225 (plan 10) + sketch 060: «Tu 2026», la entrada al resumen del año, mientras el alumno sea
-           elegible (lo decide la API). Franco, 2026-12-12: va justo debajo de la card de hoy. Como está
-           arriba de todo, reserva su lugar con esqueleto si la última vez hubo entrada (fase 203): sin eso
-           empujaba la pila entera al cargar. Quien no es elegible no ve nada, ni esqueleto. -->
-      <CardSkeleton
-        v-if="slots.mi2026 === 'skeleton'"
-        :height="YEAR_ENTRY_HEIGHT_PX"
-        :radius="YEAR_ENTRY_RADIUS_PX"
-        :label="YEAR_SCREEN_COPY.entry.loading"
-      />
-      <Mi2026Entry
-        v-else-if="slots.mi2026 === 'content' && yearEntryStore.model"
-        :model="yearEntryStore.model"
-      />
 
       <!-- El comienzo (fase 222.1, D-01, DP-9): entre la card de hoy y el próximo encuentro. Reserva el lugar
            con esqueleto solo si la última vez hubo tarjeta. Quien no es elegible o ya la cerró no ve nada,
@@ -102,6 +87,21 @@
         @open="onOpenEncuentro"
         @attend="onAttendEncuentro"
         @reserve="onReserveEncuentro"
+      />
+
+      <!-- Fase 225 (plan 10) + sketch 060: «Tu 2026», la entrada al resumen del año, mientras el alumno sea
+           elegible (lo decide la API). Franco, 2026-12-21: va DEBAJO del próximo encuentro (antes estaba
+           justo debajo de la card de hoy, 2026-12-12). Como está arriba en la pila, reserva su lugar con
+           esqueleto si la última vez hubo entrada (fase 203): sin eso empujaba la pila al cargar. Quien no es elegible no ve nada, ni esqueleto. -->
+      <CardSkeleton
+        v-if="slots.mi2026 === 'skeleton'"
+        :height="YEAR_ENTRY_HEIGHT_PX"
+        :radius="YEAR_ENTRY_RADIUS_PX"
+        :label="YEAR_SCREEN_COPY.entry.loading"
+      />
+      <Mi2026Entry
+        v-else-if="slots.mi2026 === 'content' && yearEntryStore.model"
+        :model="yearEntryStore.model"
       />
 
       <!-- Novedades (D-08): mismo diseño del sketch 004, debajo del próximo encuentro.

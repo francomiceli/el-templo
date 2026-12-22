@@ -1,0 +1,137 @@
+# Compila el plugin de video con el sticker y arma un video de muestra en un teléfono simulado de Android y uno de iPhone.
+name: Prueba nativa del video
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'el-templo-app/src-capacitor/plugins/templo-video/**'
+      - 'el-templo-app/src-capacitor/package.json'
+      - 'el-templo-app/src-capacitor/pnpm-lock.yaml'
+      - '.github/workflows/native-video-test.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-video-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  android:
+    # Prueba: el plugin arma videos de verdad en un emulador de Android 14 y la app entera compila en release.
+    name: Android (emulador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Install Capacitor dependencies
+        working-directory: el-templo-app/src-capacitor
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync native plugins
+        working-directory: el-templo-app/src-capacitor
+        run: |
+          mkdir -p www
+          echo '<html></html>' > www/index.html
+          npx cap sync android
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Plugin tests on emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: el-templo-app/src-capacitor/android
+          script: ./gradlew :templo-video:connectedDebugAndroidTest
+
+      - name: Build whole app in release (unsigned)
+        if: always()
+        working-directory: el-templo-app/src-capacitor/android
+        run: ./gradlew :app:assembleStagingRelease
+
+      - name: Upload Android reports and sample video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-android
+          path: |
+            el-templo-app/src-capacitor/plugins/templo-video/android/build/reports/androidTests/
+            el-templo-app/src-capacitor/plugins/templo-video/android/build/outputs/connected_android_test_additional_output/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ios:
+    # Prueba: el plugin arma videos de verdad en un simulador de iPhone (tests del paquete Swift).
+    name: iPhone (simulador)
+    runs-on: macos-26
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: List schemes
+        working-directory: el-templo-app/src-capacitor/plugins/templo-video
+        run: xcodebuild -list
+
+      - name: Run tests on simulator
+        working-directory: el-templo-app/src-capacitor/plugins/templo-video
+        run: |
+          LIST=$(xcodebuild -list)
+          if echo "$LIST" | grep -qx '[[:space:]]*TemploVideo'; then
+            SCHEME=TemploVideo
+          elif echo "$LIST" | grep -qx '[[:space:]]*TemploVideo-Package'; then
+            SCHEME=TemploVideo-Package
+          else
+            echo "ERROR: no hay esquema TemploVideo ni TemploVideo-Package. Esquemas:"
+            echo "$LIST"
+            exit 1
+          fi
+          DEVICE=$(xcrun simctl list devices available | grep -m1 'iPhone' | sed -E 's/^[[:space:]]*(.*) \([0-9A-F-]{36}\).*$/\1/')
+          if [ -z "$DEVICE" ]; then
+            echo "ERROR: no hay ningun iPhone disponible en el simulador:"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Esquema: $SCHEME - Simulador: $DEVICE"
+          xcodebuild test -scheme "$SCHEME" -destination "platform=iOS Simulator,name=$DEVICE" -resultBundlePath TestResults.xcresult
+
+      - name: Upload iPhone test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-ios
+          path: el-templo-app/src-capacitor/plugins/templo-video/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 14

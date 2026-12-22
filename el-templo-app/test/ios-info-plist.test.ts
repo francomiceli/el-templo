@@ -40,11 +40,23 @@ describe('iOS Info.plist', () => {
     )
   })
 
-  it.each(cameraPluginRequiredKeys())('tiene %s con texto (si falta, getPhoto falla en iPhone)', (key) => {
-    expect(hasNonEmptyKey(infoPlist, key)).toBe(true)
-  })
+  it.each(cameraPluginRequiredKeys())(
+    'tiene %s con texto (si falta, getPhoto falla en iPhone)',
+    (key) => {
+      expect(hasNonEmptyKey(infoPlist, key)).toBe(true)
+    },
+  )
 
   it('tiene NSMicrophoneUsageDescription (grabar videos para el coach en Conquer)', () => {
     expect(hasNonEmptyKey(infoPlist, 'NSMicrophoneUsageDescription')).toBe(true)
+  })
+
+  it('los textos de cámara y micrófono nombran los videos para compartir y siguen nombrando Conquer', () => {
+    for (const key of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription']) {
+      const text =
+        new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(infoPlist)?.[1] ?? ''
+      expect(text, key).toContain('compart')
+      expect(text, key).toContain('Conquer')
+    }
   })
 })

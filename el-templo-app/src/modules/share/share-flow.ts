@@ -2,9 +2,11 @@ import axios from 'axios'
 import { createLogger } from 'src/utils/logger'
 import { postShareEvent } from './share-api'
 import { sendImage, sendTextOnly } from './send-image'
+import { sendVideo } from './send-video'
 import { noLeaveWatch, watchAndroidLeave } from './leave-watch'
 import type { LeaveWatch } from './leave-watch'
 import type { SendOutcome } from './send-image'
+import type { ShareLook } from './share-api'
 import type { PieceKey } from './types'
 
 // Fase 223 (plan 12): el gesto del botón "Compartir" en una sola función con sus dependencias
@@ -18,6 +20,8 @@ export interface RunShareInput {
   blob: Blob
   /** La frase completa con el link adentro (el link NO va aparte). */
   text: string
+  /** Con qué sale la pieza (foto, video o fondo): viaja con `shared`, solo para los informes. */
+  look?: ShareLook
 }
 
 export interface RunShareDeps {
@@ -50,9 +54,17 @@ interface SharedPost {
   rejected: boolean
 }
 
-/** Manda `shared` sin lanzar nunca: solo informa si el servidor lo rechazó con un 400. */
-function postShared(key: PieceKey, postEvent: RunShareDeps['postEvent']): Promise<SharedPost> {
-  return postEvent(key, 'shared').then(
+/**
+ * Manda `shared` sin lanzar nunca: solo informa si el servidor lo rechazó con un 400. Con `look`
+ * manda además con qué salió la pieza; sin él la llamada es la de siempre.
+ */
+function postShared(
+  key: PieceKey,
+  postEvent: RunShareDeps['postEvent'],
+  look?: ShareLook,
+): Promise<SharedPost> {
+  const posted = look ? postEvent(key, 'shared', null, look) : postEvent(key, 'shared')
+  return posted.then(
     (result) => ({ auraAwarded: result.auraAwarded, rejected: false }),
     (err: unknown) => {
       log.warn('No se pudo registrar el compartido', {
@@ -90,6 +102,7 @@ async function runGesture(
   postEvent: RunShareDeps['postEvent'],
   watchLeave: () => LeaveWatch,
   open: () => Promise<SendOutcome>,
+  look?: ShareLook,
 ): Promise<RunShareResult> {
   const watch = watchLeave()
   let early: Promise<SharedPost> | null = null
@@ -99,7 +112,7 @@ async function runGesture(
     const first = await Promise.race([opened, watch.left.then(() => 'left' as const)])
     if (first === 'left') {
       // El alumno se fue a otra app con el menú abierto: registrar ya, puede que no vuelva.
-      early = postShared(key, postEvent)
+      early = postShared(key, postEvent, look)
       outcome = await opened
     } else {
       outcome = first
@@ -113,7 +126,7 @@ async function runGesture(
     return { outcome, auraAwarded: 0, rejected: false }
   }
 
-  const { auraAwarded, rejected } = await (early ?? postShared(key, postEvent))
+  const { auraAwarded, rejected } = await (early ?? postShared(key, postEvent, look))
 
   const target = outcome.kind === 'shared' ? outcome.target : null
   if (target) {
@@ -131,8 +144,12 @@ export async function runShare(
   input: RunShareInput,
   deps: RunShareDeps = DEFAULT_DEPS,
 ): Promise<RunShareResult> {
-  return runGesture(input.key, deps.postEvent, deps.watchLeave ?? noLeaveWatch, () =>
-    deps.send(input.blob, input.text),
+  return runGesture(
+    input.key,
+    deps.postEvent,
+    deps.watchLeave ?? noLeaveWatch,
+    () => deps.send(input.blob, input.text),
+    input.look,
   )
 }
 
@@ -165,5 +182,40 @@ export async function runShareLink(
 ): Promise<RunShareResult> {
   return runGesture(input.key, deps.postEvent, deps.watchLeave ?? noLeaveWatch, () =>
     deps.sendText(input.text),
+  )
+}
+
+export interface RunShareVideoInput {
+  key: PieceKey
+  /** Ruta `file://` del MP4 armado. */
+  uri: string
+  /** La frase completa con el link adentro. */
+  text: string
+}
+
+export interface RunShareVideoDeps {
+  postEvent: typeof postShareEvent
+  sendVideo: (uri: string, text: string) => Promise<SendOutcome>
+  /** Igual que en `RunShareDeps`. */
+  watchLeave?: () => LeaveWatch
+}
+
+const DEFAULT_VIDEO_DEPS: RunShareVideoDeps = {
+  postEvent: postShareEvent,
+  sendVideo,
+  watchLeave: watchAndroidLeave,
+}
+
+/** El mismo gesto que `runShare`, con el MP4 y `media: 'video'` en el registro. */
+export async function runShareVideo(
+  input: RunShareVideoInput,
+  deps: RunShareVideoDeps = DEFAULT_VIDEO_DEPS,
+): Promise<RunShareResult> {
+  return runGesture(
+    input.key,
+    deps.postEvent,
+    deps.watchLeave ?? noLeaveWatch,
+    () => deps.sendVideo(input.uri, input.text),
+    { media: 'video' },
   )
 }

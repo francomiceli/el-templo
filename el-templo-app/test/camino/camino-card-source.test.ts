@@ -81,15 +81,19 @@ describe('CaminoCard.vue', () => {
 })
 
 describe('MiTemplo.vue: Tu camino', () => {
-  it('la tarjeta nueva va justo antes de El comienzo, después de «Tu 2026» y antes del encuentro', () => {
+  // Franco, 2026-12-21: el próximo encuentro pasó arriba de «Tu 2026»; Tu camino sigue antes de
+  // El comienzo y los dos antes del encuentro.
+  it('la tarjeta nueva va justo antes de El comienzo y antes del encuentro; «Tu 2026» queda debajo del encuentro', () => {
+    const today = TEMPLATE.indexOf('<TodayCard')
     const year = TEMPLATE.indexOf('<Mi2026Entry')
     const camino = TEMPLATE.indexOf('<CaminoCard')
     const comienzo = TEMPLATE.indexOf('<ComienzoCard')
     const encuentro = TEMPLATE.indexOf('<EncuentroCard')
-    expect(year).toBeGreaterThan(-1)
-    expect(camino).toBeGreaterThan(year)
+    expect(today).toBeGreaterThan(-1)
+    expect(camino).toBeGreaterThan(today)
     expect(comienzo).toBeGreaterThan(camino)
     expect(encuentro).toBeGreaterThan(comienzo)
+    expect(year).toBeGreaterThan(encuentro)
   })
 
   it('la tarjeta nueva y su esqueleto salen del slot `camino`', () => {

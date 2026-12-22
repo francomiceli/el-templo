@@ -327,9 +327,12 @@ describe('SharePage.vue: volver acá si el teléfono cierra la app con la cámar
 
   it('lo que se anota es la pieza: la foto no pasa por ahí', () => {
     const calls = SCRIPT.match(/saveResumePoint\([^)]*\)/g) ?? []
-    expect(calls).toHaveLength(1)
-    expect(calls[0]).toMatch(/^saveResumePoint\(piece, /)
-    expect(calls[0]).not.toMatch(/photoState|photo\.value|dataUrl|base64/)
+    // La foto, la cámara/galería del video y el armado del video (fase 229): los tres anotan solo la pieza.
+    expect(calls).toHaveLength(3)
+    for (const call of calls) {
+      expect(call).toMatch(/^saveResumePoint\(piece, /)
+      expect(call).not.toMatch(/photoState|videoState|photo\.value|dataUrl|base64|posterPath/)
+    }
   })
 
   it('toma la foto recuperada y deja de esperarla al salir', () => {

@@ -83,4 +83,25 @@ export const SHARE_COPY = {
   tagCopied: 'Copiado',
   tagCopyLabel: 'Copiar la cuenta',
   tagCopyFailed: 'No pudimos copiarla. Escribila en tu historia.',
+  // Fase 229 (borrador S-09): video con el sticker encima.
+  addVideo: 'Poné tu video',
+  changeVideo: 'Cambiar video',
+  removeVideo: 'Sacar video',
+  videoRecord: 'Grabar',
+  videoGallery: 'Elegir de la galería',
+  videoHint: 'Hasta 30 segundos',
+  videoBuilding: 'Armando tu video…',
+  videoBuildingHint: 'No cierres la app.',
+  videoCancel: 'Cancelar',
+  videoPermission:
+    'Necesitamos permiso para usar la cámara. Podés darlo desde los ajustes del teléfono.',
+  videoNoCamera: 'No encontramos una cámara para grabar. Probá con un video de la galería.',
+  videoUnreadable: 'No pudimos leer ese video. Probá con otro o seguí con una foto.',
+  videoUnavailable: 'En este teléfono no se puede armar el video. Seguí con una foto o un fondo.',
+  videoBusy: 'Ya estamos armando un video. Esperá un momento.',
+  videoTimeout:
+    'El video tardó demasiado en armarse. Probá con uno más corto o seguí con una foto.',
+  videoFailed: 'No pudimos armar tu video. Probá de nuevo o seguí con una foto.',
+  videoLost: 'No pudimos traer tu video. Elegilo de nuevo.',
+  videoShareFailed: 'No pudimos abrir el menú para compartir el video. Probá de nuevo.',
 } as const
