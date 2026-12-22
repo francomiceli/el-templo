@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Completed 230-03-PLAN.md
-last_updated: "2026-12-22T01:52:59.961Z"
+stopped_at: Completed 230-04-PLAN.md
+last_updated: "2026-12-22T02:01:53.590Z"
 last_activity: 2026-12-22
 progress:
   total_phases: 58
   completed_phases: 31
   total_plans: 652
-  completed_plans: 613
+  completed_plans: 614
   percent: 53
 ---
 
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 ## Current Position
 
-Phase: 230 (medicion-de-comunidad) — EXECUTING en `feat/comunidad-analiticas`, sin push
-Plan: 3 of 4 completado (sigue 230-04)
-Status: Ready to execute
-Last activity: 2026-12-21 -- 230-03 ejecutado (siete eventos de comunidad copiados)
+Phase: 230 (medicion-de-comunidad) — en `feat/comunidad-analiticas`, sin push
+Plan: 4 of 4 completado; falta verificación de fase y subir a staging con OK de Franco
+Status: Falta verificación de fase
+Last activity: 2026-12-21 -- 230-04 ejecutado (consulta de control diaria y chequeos de cierre)
 
 (La fase 222.1, el-comienzo, quedó ejecutada 10/10 con UAT pendiente.)
 
@@ -428,6 +428,7 @@ _Updated after each plan completion_
 | Phase 230 P01 | 22min | 3 tasks | 14 files |
 | Phase 230 P02 | 34min | 3 tasks | 8 files |
 | Phase 230 P03 | 36min | 2 tasks | 7 files |
+| Phase 230 P04 | 8min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1023,6 +1024,7 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 - [Phase 230]: 230-02: la regla de la portada de Ágora vive en aura/olimpo-cover.ts y la ventana de 10 s de encuentro_open en encuentros/encuentro-open.ts
 - [Phase 230]: 230-02: GET /:id de encuentros responde 404 al staff; el filtro de rol de encuentro_open se prueba con la llamada directa
 - [Phase 230]: 230-03: shared_result no se copia al uso de comunidad; encuentro_signup y encuentro_leave se registran en signup-service despues del commit y solo si hubo alta o baja real
+- [Phase 230]: 230-04: la consulta de control devuelve dia y ultimo_registro_utc como texto para que ningún cliente les corra la hora
 
 ### Pending Todos
 
@@ -1055,8 +1057,8 @@ Plan 111-04: dedup by user id with matchedField='dni' preferred when both criter
 
 ## Session Continuity
 
-Last session: 2026-12-22T01:52:55.795Z
-Stopped at: Completed 230-03-PLAN.md
+Last session: 2026-12-22T02:01:46.516Z
+Stopped at: Completed 230-04-PLAN.md
 Resume file: None
 
 **Planned Phase:** 114 (Reporte tabular de sesiones de prueba) — 7 plans — 2026-05-12T18:39:04.628Z
