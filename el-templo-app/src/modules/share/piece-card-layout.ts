@@ -66,10 +66,20 @@ const TEMPLE_FILTER = 'grayscale(1) sepia(.62) brightness(1.24) contrast(.9)'
  */
 export const PIECE_RELIEFS: Record<
   PieceRelief,
-  { label: string; src: string; width: number; posX: number; posY: number; filter: string }
+  {
+    label: string
+    /** Nombre corto, para «Anillas · deslizá para cambiar» (fase 232). */
+    short: string
+    src: string
+    width: number
+    posX: number
+    posY: number
+    filter: string
+  }
 > = {
   anillas: {
     label: 'Las anillas',
+    short: 'Anillas',
     src: YEAR_LAYOUT.relief.src,
     width: YEAR_LAYOUT.relief.width,
     posX: 0.04,
@@ -78,6 +88,7 @@ export const PIECE_RELIEFS: Record<
   },
   barra: {
     label: 'La barra',
+    short: 'Barra',
     src: '/bar-train2.webp',
     width: 1620,
     posX: 0.5,
@@ -88,6 +99,7 @@ export const PIECE_RELIEFS: Record<
   // con cielo: va en gris completo y sepia para que se lea como los otros dos relieves.
   templo: {
     label: 'El templo',
+    short: 'Templo',
     src: '/temple3.webp',
     width: 1300,
     posX: 0.5,
@@ -138,6 +150,11 @@ export const PIECE_CARD = {
     },
   },
   plain: {
+    /**
+     * D-06 (fase 232): la franja de semana, mes e invitación empieza más abajo que la del año. Las
+     * tarjetas del año y la hazaña sin foto siguen con `YEAR_LAYOUT.band.top`.
+     */
+    bandTop: 1488,
     /** El logo de las tarjetas del año (330 x 75): el mismo sin foto. */
     logoWidth: YEAR_LAYOUT.logo.width,
     logoHeight: YEAR_LAYOUT.logo.height,
@@ -223,7 +240,7 @@ export const PIECE_CARD = {
      * de Instagram tapa el código, se sube este número y nada más: la franja y los datos se mueven
      * juntos.
      */
-    codeBottomGap: 255,
+    codeBottomGap: 170,
     /** Aire entre el borde de abajo de los datos y la línea fina de la franja. */
     dataGap: 36,
     /** `.pf .lk`: 88 x 20. */
@@ -249,14 +266,14 @@ export const PIECE_CARD = {
       unitLineHeight: 1.3,
       unitBottomInset: 3,
     },
-    /** `.pf.t1 .velo`: del 38% (alfa 0) al 56% (alfa .62), y sigue hasta abajo. */
+    /** `.pf.t1 .velo`, más bajo y más suave (D-07, fase 232): llega a su alfa y sigue hasta abajo. */
     veil: {
       /** Negro cálido: 24, 16, 10. */
       color: '#18100a',
-      alpha: 0.62,
+      alpha: 0.5,
       /** Dónde arranca (alfa 0) y dónde llega a su alfa, en px sobre el borde de abajo de los datos. */
-      startAbove: 689,
-      fullAbove: 344,
+      startAbove: 500,
+      fullAbove: 250,
     },
     /**
      * Oscurecido extra detrás del título (UAT 5): el durazno de «MI SEMANA», «MI MES» y «TE INVITO A
@@ -266,24 +283,25 @@ export const PIECE_CARD = {
      * un solo número.
      */
     titleScrim: {
-      alpha: 0.48,
+      alpha: 0.42,
       holdAbove: 12,
       holdBelow: 12,
-      fadeAbove: 200,
+      fadeAbove: 120,
       fadeBelow: 200,
     },
     /**
-     * `.pf .fade`: 244 px de alto pegado al borde de abajo, con paradas al 0%, 26%, 44% y 58%. Mide
-     * 267 px sobre la línea fina de la franja, y las paradas van en px desde su inicio.
+     * `.pf .fade`: pegado al borde de abajo. Arranca `reach` px sobre la línea fina de la franja y
+     * las paradas van en px desde su inicio. `opacity` multiplica todas las opacidades (D-07).
      */
     fade: {
-      reach: 267,
+      reach: 200,
+      opacity: 0.82,
       stops: [
         { at: 0, alpha: 0 },
         { at: 190, alpha: 0.55 },
         { at: 322, alpha: 0.93 },
       ],
-      /** Desde acá es el oscuro macizo del año hasta el borde de abajo. */
+      /** Desde acá es el oscuro del año, parejo, hasta el borde de abajo. */
       solidAt: 425,
     },
   },
@@ -954,9 +972,9 @@ const REFERENCE_INVITE: PieceInvite = {
 }
 
 /**
- * Velo (D-06): oscurece la foto detrás de los datos. Arranca transparente 689 px sobre el borde de
- * abajo de los datos, llega a su alfa 344 px sobre él y sigue igual hasta el borde de abajo de la
- * pieza (el fundido va encima).
+ * Velo (D-06): oscurece la foto detrás de los datos. Arranca transparente `startAbove` px sobre el
+ * borde de abajo de los datos, llega a su alfa `fullAbove` px sobre él y sigue igual hasta el borde
+ * de abajo de la pieza (el fundido va encima).
  */
 function veilElement(dataBottom: number): PieceGradientElement {
   const { veil } = PIECE_CARD.photo
@@ -981,7 +999,8 @@ function veilElement(dataBottom: number): PieceGradientElement {
 
 /**
  * Fundido al oscuro (D-07): desde `reach` px sobre la línea fina de la franja hasta el borde de
- * abajo. Sus paradas van en px desde su inicio; desde `solidAt` es el oscuro macizo del año.
+ * abajo. Sus paradas van en px desde su inicio; desde `solidAt` es el oscuro del año. Ninguna parada
+ * es opaca: todas van multiplicadas por `opacity`, para que la foto se siga viendo.
  */
 function fadeElement(bandTop: number): PieceGradientElement {
   const { fade } = PIECE_CARD.photo
@@ -996,10 +1015,10 @@ function fadeElement(bandTop: number): PieceGradientElement {
     stops: [
       ...fade.stops.map((stop) => ({
         offset: stop.at / height,
-        color: withAlpha(YEAR_PALETTE.dark, stop.alpha),
+        color: withAlpha(YEAR_PALETTE.dark, stop.alpha * fade.opacity),
       })),
-      { offset: fade.solidAt / height, color: YEAR_PALETTE.dark },
-      { offset: 1, color: YEAR_PALETTE.dark },
+      { offset: fade.solidAt / height, color: withAlpha(YEAR_PALETTE.dark, fade.opacity) },
+      { offset: 1, color: withAlpha(YEAR_PALETTE.dark, fade.opacity) },
     ],
   }
 }
@@ -1247,10 +1266,10 @@ function layoutAchievementCard(
   card: AchievementCard,
   invite: PieceInvite,
   relief: PieceRelief,
-  m: Measure,
+  measure: Measure,
 ): PieceCardLayout {
   const a = PIECE_CARD.achievement
-  const measured = measureAchievement(card, m)
+  const measured = measureAchievement(card, measure)
   const left = YEAR_LAYOUT.content.x
   const style = SOLID_STYLE
   const t = PIECE_CARD.block.title
@@ -1261,7 +1280,7 @@ function layoutAchievementCard(
     ...reliefElement(relief, a.reliefBottom - PIECE_CARD.plain.reliefReach),
     fadeFrom: a.reliefFadeFrom,
   }
-  const elements: PieceElement[] = [reliefEl, ...placeCoin(card, m)]
+  const elements: PieceElement[] = [reliefEl, ...placeCoin(card, measure)]
 
   // Fila del logo y el título: el renglón del título comparte el borde de abajo del logo, menos el relleno.
   const logoSize = { logoWidth: a.cab.logoWidth, logoHeight: a.cab.logoHeight }
@@ -1284,7 +1303,7 @@ function layoutAchievementCard(
         color: style.accent,
         letterSpacingEm: t.letterSpacingEm,
       },
-      m,
+      measure,
       false,
     ),
   )
@@ -1304,7 +1323,7 @@ function layoutAchievementCard(
       color: style.ink,
       letterSpacingEm: a.hero.letterSpacingEm,
     },
-    m,
+    measure,
     false,
   )
   elements.push(numberEl)
@@ -1325,7 +1344,7 @@ function layoutAchievementCard(
           color: style.ink,
           letterSpacingEm: supSpacingEm(),
         },
-        m,
+        measure,
         false,
       ),
     )
@@ -1347,7 +1366,7 @@ function layoutAchievementCard(
           color: style.accent,
           letterSpacingEm: u.letterSpacingEm,
         },
-        m,
+        measure,
         false,
       ),
     )
@@ -1374,7 +1393,7 @@ function layoutAchievementCard(
     color: style.accent,
     letterSpacingEm: a.foot.letterSpacingEm,
   } as const
-  elements.push(textOf({ ...footBase, text: card.foot.name, x: left }, m, false))
+  elements.push(textOf({ ...footBase, text: card.foot.name, x: left }, measure, false))
   if (card.foot.period !== null) {
     elements.push(
       textOf(
@@ -1384,13 +1403,13 @@ function layoutAchievementCard(
           x: left + YEAR_LAYOUT.content.width,
           align: 'right',
         },
-        m,
+        measure,
         false,
       ),
     )
   }
 
-  const band = layoutCodeBand(invite, m)
+  const band = layoutCodeBand(invite, measure)
   elements.push(...(band?.elements ?? []).map((element) => shaded(element, false)))
   return {
     background: YEAR_PALETTE.cream,
@@ -1430,8 +1449,9 @@ export function layoutPieceCard(
       overrides?.codeBottomGap ?? PIECE_CARD.photo.codeBottomGap,
     )
   }
+  const { bandTop } = PIECE_CARD.plain
   const anchor =
-    YEAR_LAYOUT.band.top -
+    bandTop -
     (card.kind === 'period' ? PIECE_CARD.plain.bottomGap.period : PIECE_CARD.plain.bottomGap.invite)
   const { top, block } = layoutBlock(
     card,
@@ -1442,7 +1462,7 @@ export function layoutPieceCard(
     measure,
   )
 
-  const band = layoutCodeBand(invite, measure)
+  const band = layoutCodeBand(invite, measure, { top: bandTop })
   const elements: PieceElement[] = [
     reliefElement(surface.relief, top),
     ...block,

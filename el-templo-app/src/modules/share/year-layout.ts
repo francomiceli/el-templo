@@ -622,10 +622,15 @@ function sessionsLine(sessions: number | null): string {
 
 export interface CodeBandOptions {
   /**
-   * `solid` (por defecto): rectángulo de tinta desde `band.top` hasta abajo, como en las tarjetas
+   * `solid` (por defecto): rectángulo de tinta desde `top` hasta abajo, como en las tarjetas
    * del año. `fade`: sin rectángulo, con una línea fina arriba, para ir sobre un fundido de foto.
    */
   surface?: 'solid' | 'fade'
+  /**
+   * Solo en `solid`: dónde empieza el rectángulo. Por defecto `band.top`, el de las tarjetas del
+   * año y la hazaña sin foto; la pieza de semana, mes e invitación lo baja (fase 232, D-06).
+   */
+  top?: number
   /** Donde termina el pie de texto. Obligatorio en `fade`; en `solid` se ignora. */
   bottom?: number
 }
@@ -726,8 +731,8 @@ export function layoutCodeBand(
   let top: number
   let rowBottom: number
   if (surface === 'solid') {
-    top = b.top
-    rowBottom = b.top + b.padTop + rowHeight
+    top = options.top ?? b.top
+    rowBottom = top + b.padTop + rowHeight
   } else {
     rowBottom = (fadeBottom ?? 0) - footHeight - b.footMargin
     top = rowBottom - rowHeight - b.fadePadTop - ruleHeight

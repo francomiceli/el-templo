@@ -63,9 +63,8 @@ const gradients = (layout: PieceCardLayout): PieceGradientElement[] =>
 const stopY = (g: PieceGradientElement, index: number): number =>
   g.y + (g.stops[index]?.offset ?? Number.NaN) * g.height
 
-/** Alfa de un color del degradé: el oscuro macizo del año es hexadecimal (alfa 1). */
+/** Alfa de un color del degradé. */
 function alphaOf(color: string): number {
-  if (color === YEAR_PALETTE.dark) return 1
   const match = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(color)
   if (match === null) throw new Error(`color inesperado: ${color}`)
   return Number(match[4])
@@ -147,9 +146,9 @@ describe('semana con cuatro ejercicios, con foto (D-05 a D-09)', () => {
     expect(layout.background).toBe(YEAR_PALETTE.dark)
   })
 
-  it('la franja termina exactamente a 255 px del borde de abajo (D-08)', () => {
-    expect(GAP).toBe(255)
-    expect(band.bottom).toBeCloseTo(1665, 2)
+  it('la franja termina exactamente a 170 px del borde de abajo (D-08)', () => {
+    expect(GAP).toBe(170)
+    expect(band.bottom).toBeCloseTo(1750, 2)
     expect(band.bottom).toBeCloseTo(BAND_BOTTOM, 2)
   })
 
@@ -168,11 +167,11 @@ describe('semana con cuatro ejercicios, con foto (D-05 a D-09)', () => {
     expect(layout.dataBottom).toBeCloseTo(band.top - 36, 0)
   })
 
-  it('el fundido arranca 267 px sobre la franja, llega al borde de abajo y termina en el oscuro macizo (D-07)', () => {
+  it('el fundido arranca 200 px sobre la franja, llega al borde de abajo y termina en el oscuro al .82 (D-07)', () => {
     const { fade } = veilAndFade(layout)
     expect(fade.x).toBe(0)
     expect(fade.width).toBe(1080)
-    expect(fade.y).toBeCloseTo(band.top - 267, 1)
+    expect(fade.y).toBeCloseTo(band.top - 200, 1)
     expect(fade.y + fade.height).toBeCloseTo(CANVAS_HEIGHT, 1)
     const offsets = fade.stops.map((s) => s.offset)
     for (let i = 1; i < offsets.length; i += 1) {
@@ -180,53 +179,55 @@ describe('semana con cuatro ejercicios, con foto (D-05 a D-09)', () => {
     }
     expect(offsets[0]).toBe(0)
     expect(alphaOf((fade.stops[0] as { color: string }).color)).toBe(0)
-    expect((fade.stops[fade.stops.length - 1] as { color: string }).color).toBe(YEAR_PALETTE.dark)
+    expect((fade.stops[fade.stops.length - 1] as { color: string }).color).toBe(
+      'rgba(46, 42, 38, 0.82)',
+    )
   })
 
-  it('las paradas del fundido: 0, 190, 322 y 425 px desde su inicio, en .55, .93 y macizo', () => {
+  it('las paradas del fundido: 0, 190, 322 y 425 px desde su inicio, en 0, .451, .7626 y .82', () => {
     const { fade } = veilAndFade(layout)
     const at = [0, 1, 2, 3].map((i) => stopY(fade, i) - fade.y)
     expect(at[0]).toBeCloseTo(0, 1)
     expect(at[1]).toBeCloseTo(190, 1)
     expect(at[2]).toBeCloseTo(322, 1)
     expect(at[3]).toBeCloseTo(425, 1)
-    expect(alphaOf((fade.stops[1] as { color: string }).color)).toBeCloseTo(0.55, 5)
-    expect(alphaOf((fade.stops[2] as { color: string }).color)).toBeCloseTo(0.93, 5)
-    expect(alphaOf((fade.stops[3] as { color: string }).color)).toBe(1)
-    for (const stop of fade.stops.slice(0, 3)) expect(rgbOf(stop.color)).toBe('46, 42, 38')
+    expect(alphaOf((fade.stops[1] as { color: string }).color)).toBeCloseTo(0.451, 5)
+    expect(alphaOf((fade.stops[2] as { color: string }).color)).toBeCloseTo(0.7626, 5)
+    expect(alphaOf((fade.stops[3] as { color: string }).color)).toBeCloseTo(0.82, 5)
+    for (const stop of fade.stops) expect(rgbOf(stop.color)).toBe('46, 42, 38')
   })
 
-  it('a la altura de la franja el fundido ya está en .55 o más, y abajo del todo en macizo', () => {
+  it('a la altura de la franja el fundido ya está en .46 o más, y abajo del todo en .82', () => {
     const { fade } = veilAndFade(layout)
-    expect(alphaAt(fade, band.top)).toBeGreaterThanOrEqual(0.55)
-    expect(alphaAt(fade, CANVAS_HEIGHT)).toBe(1)
+    expect(alphaAt(fade, band.top)).toBeGreaterThanOrEqual(0.46)
+    expect(alphaAt(fade, CANVAS_HEIGHT)).toBeCloseTo(0.82, 5)
   })
 
-  it('el velo: alfa 0 arriba, .62 abajo, con el color base del velo', () => {
+  it('el velo: alfa 0 arriba, .50 abajo, con el color base del velo', () => {
     const { veil } = veilAndFade(layout)
     expect(veil.x).toBe(0)
     expect(veil.width).toBe(1080)
     expect(alphaOf((veil.stops[0] as { color: string }).color)).toBe(0)
     expect(alphaOf((veil.stops[veil.stops.length - 1] as { color: string }).color)).toBeCloseTo(
-      0.62,
+      0.5,
       5,
     )
     for (const stop of veil.stops) expect(rgbOf(stop.color)).toBe('24, 16, 10')
   })
 
-  it('el velo empieza 689 px sobre los datos, llega a .62 a 344 px y sigue en .62 hasta el fundido', () => {
+  it('el velo empieza 500 px sobre los datos, llega a .50 a 250 px y sigue en .50 hasta el fundido', () => {
     const { veil, fade } = veilAndFade(layout)
-    expect(stopY(veil, 0)).toBeCloseTo(layout.dataBottom - 689, 1)
-    expect(veil.y).toBeCloseTo(layout.dataBottom - 689, 1)
+    expect(stopY(veil, 0)).toBeCloseTo(layout.dataBottom - 500, 1)
+    expect(veil.y).toBeCloseTo(layout.dataBottom - 500, 1)
     // Todo el bloque, aun con cuatro ejercicios, tiene algo de velo.
     expect(veil.y).toBeLessThan(layout.dataTop)
-    expect(alphaAt(veil, layout.dataBottom - 689)).toBe(0)
-    expect(alphaAt(veil, layout.dataBottom - 344)).toBeCloseTo(0.62, 5)
-    expect(alphaAt(veil, fade.y)).toBeCloseTo(0.62, 5)
-    expect(alphaAt(veil, fade.y - 1)).toBeCloseTo(0.62, 5)
+    expect(alphaAt(veil, layout.dataBottom - 500)).toBe(0)
+    expect(alphaAt(veil, layout.dataBottom - 250)).toBeCloseTo(0.5, 5)
+    expect(alphaAt(veil, fade.y)).toBeCloseTo(0.5, 5)
+    expect(alphaAt(veil, fade.y - 1)).toBeCloseTo(0.5, 5)
     // Y no vuelve a clarear por debajo: la foto sigue velada bajo el fundido.
     expect(veil.y + veil.height).toBeCloseTo(CANVAS_HEIGHT, 1)
-    expect(alphaAt(veil, CANVAS_HEIGHT)).toBeCloseTo(0.62, 5)
+    expect(alphaAt(veil, CANVAS_HEIGHT)).toBeCloseTo(0.5, 5)
   })
 
   it('el logo es de 264 x 60, crema, con sombra, en la fila de arriba del bloque (D-09)', () => {
@@ -320,6 +321,35 @@ describe('semana con cuatro ejercicios, con foto (D-05 a D-09)', () => {
   })
 })
 
+describe('degradé más bajo y más suave (D-07, fase 232)', () => {
+  const layout = photoOf(week(FOUR))
+
+  it('las medidas aprobadas: velo, fundido y sombra del título', () => {
+    expect(PIECE_CARD.photo.veil).toMatchObject({ startAbove: 500, fullAbove: 250, alpha: 0.5 })
+    expect(PIECE_CARD.photo.fade).toMatchObject({ reach: 200, opacity: 0.82 })
+    expect(PIECE_CARD.photo.titleScrim).toMatchObject({
+      alpha: 0.42,
+      fadeAbove: 120,
+      fadeBelow: 200,
+      holdAbove: 12,
+      holdBelow: 12,
+    })
+  })
+
+  it('el fundido nunca es opaco: su techo es .82', () => {
+    const { fade } = veilAndFade(layout)
+    expect(Math.max(...fade.stops.map((s) => alphaOf(s.color)))).toBeCloseTo(0.82, 5)
+  })
+
+  it('el degradé no mueve ningún texto: las posiciones dependen solo de la franja', () => {
+    // Las mismas distancias a la línea fina con cualquier `codeBottomGap`.
+    const offsets = (l: PieceCardLayout): number[] =>
+      texts(l).map((t) => Math.round((t.y - (l.band?.top ?? 0)) * 1000) / 1000)
+    expect(offsets(photoOf(week(FOUR), INVITE, { codeBottomGap: 255 }))).toEqual(offsets(layout))
+    expect(layout.dataBottom).toBeCloseTo((layout.band?.top ?? 0) - PIECE_CARD.photo.dataGap, 6)
+  })
+})
+
 describe('cantidad de ejercicios con foto (D-13)', () => {
   const four = photoOf(week(FOUR))
 
@@ -363,15 +393,15 @@ describe('cantidad de ejercicios con foto (D-13)', () => {
   })
 })
 
-describe('el código a 255 px del borde de abajo es UN valor (D-08, T-225.1-40)', () => {
+describe('el código a 170 px del borde de abajo es UN valor (D-08, T-225.1-40)', () => {
   const base = photoOf(week(FOUR))
   const moved = photoOf(week(FOUR), INVITE, { codeBottomGap: 320 })
 
-  it('con 320 en vez de 255 sube todo exactamente 65 px: franja, línea, fundido, velo y datos', () => {
-    expect(moved.band?.top).toBeCloseTo((base.band?.top ?? 0) - 65, 2)
+  it('con 320 en vez de 170 sube todo exactamente 150 px: franja, línea, fundido, velo y datos', () => {
+    expect(moved.band?.top).toBeCloseTo((base.band?.top ?? 0) - 150, 2)
     expect(moved.band?.bottom).toBeCloseTo(1600, 2)
-    expect(moved.dataTop).toBeCloseTo(base.dataTop - 65, 2)
-    expect(moved.dataBottom).toBeCloseTo(base.dataBottom - 65, 2)
+    expect(moved.dataTop).toBeCloseTo(base.dataTop - 150, 2)
+    expect(moved.dataBottom).toBeCloseTo(base.dataBottom - 150, 2)
     const a = veilAndFade(base)
     const b = veilAndFade(moved)
     for (const [from, to] of [
@@ -379,20 +409,20 @@ describe('el código a 255 px del borde de abajo es UN valor (D-08, T-225.1-40)'
       [a.fade, b.fade],
       [scrimOf(base), scrimOf(moved)],
     ] as const) {
-      expect(to.y).toBeCloseTo(from.y - 65, 2)
+      expect(to.y).toBeCloseTo(from.y - 150, 2)
       expect(to.stops).toHaveLength(from.stops.length)
       from.stops.forEach((stop, index) => {
         // Si la última parada es el borde de abajo del lienzo (velo y fundido), ahí no se mueve nada.
         const reachesCanvasBottom = Math.abs(from.y + from.height - CANVAS_HEIGHT) < 0.01
         if (stop.offset === 1 && reachesCanvasBottom)
           return expect(stopY(to, index)).toBeCloseTo(CANVAS_HEIGHT, 2)
-        expect(stopY(to, index)).toBeCloseTo(stopY(from, index) - 65, 2)
+        expect(stopY(to, index)).toBeCloseTo(stopY(from, index) - 150, 2)
         expect(to.stops[index]?.color).toBe(stop.color)
       })
     }
   })
 
-  it('cada elemento del bloque y de la franja sube 65 px y la foto no se mueve', () => {
+  it('cada elemento del bloque y de la franja sube 150 px y la foto no se mueve', () => {
     expect(moved.elements).toHaveLength(base.elements.length)
     expect(moved.elements[0]).toEqual(base.elements[0])
     base.elements.forEach((element, index) => {
@@ -401,7 +431,7 @@ describe('el código a 255 px del borde de abajo es UN valor (D-08, T-225.1-40)'
       if (element.kind === 'photo' || element.kind === 'gradient') return
       if (other.kind === 'photo' || other.kind === 'gradient') return
       expect((other as { y: number }).y, `${element.kind} #${index}`).toBeCloseTo(
-        (element as { y: number }).y - 65,
+        (element as { y: number }).y - 150,
         2,
       )
       if (element.kind === 'text' && other.kind === 'text') {
@@ -420,8 +450,8 @@ describe('el código a 255 px del borde de abajo es UN valor (D-08, T-225.1-40)'
     const card = inviteCard()
     const a = photoOf(card, COMPACT)
     const b = photoOf(card, COMPACT, { codeBottomGap: 300 })
-    expect(b.dataTop).toBeCloseTo(a.dataTop - 45, 2)
-    expect(b.band?.top).toBeCloseTo((a.band?.top ?? 0) - 45, 2)
+    expect(b.dataTop).toBeCloseTo(a.dataTop - 130, 2)
+    expect(b.band?.top).toBeCloseTo((a.band?.top ?? 0) - 130, 2)
   })
 })
 
@@ -525,7 +555,7 @@ describe('franja y fundido según el código', () => {
     expect(gradients(none)).toHaveLength(2)
     expect(none.elements.some((e) => isBandElement(e))).toBe(false)
     const veil = gradients(none)[0] as PieceGradientElement
-    expect(alphaAt(veil, none.dataBottom - 344)).toBeCloseTo(0.62, 5)
+    expect(alphaAt(veil, none.dataBottom - 250)).toBeCloseTo(0.5, 5)
     expect(none.dataBottom).toBeCloseTo(withBand.dataBottom, 0)
     expect(none.dataTop).toBeCloseTo(withBand.dataTop, 0)
   })
@@ -587,7 +617,7 @@ describe('zonas de Instagram con foto (D-09)', () => {
   )
 
   it.each(cards)(
-    '%s: los datos no pasan de la franja ni hay texto en los últimos 255 px',
+    '%s: los datos no pasan de la franja ni hay texto en los últimos 170 px',
     (_name, card, invite) => {
       const layout = photoOf(card, invite)
       const limit = layout.band?.top ?? layout.dataBottom + 36
@@ -747,7 +777,7 @@ describe('oscurecido detrás del título (UAT 5)', () => {
 
   it('el color y la intensidad salen de constantes: el archivo no repite el alfa', () => {
     const source = readFileSync(join(__dirname, '..', 'piece-card-layout.ts'), 'utf-8')
-    expect(source.match(/alpha: 0\.48/g)).toHaveLength(1)
+    expect(source.match(/alpha: 0\.42/g)).toHaveLength(1)
     expect(source).toMatch(/titleScrim: \{/)
   })
 })
@@ -756,7 +786,7 @@ describe('el archivo del layout, con foto', () => {
   const source = readFileSync(join(__dirname, '..', 'piece-card-layout.ts'), 'utf-8')
 
   it('la distancia al borde de abajo es una sola constante', () => {
-    expect(source.match(/codeBottomGap: 255/g)).toHaveLength(1)
+    expect(source.match(/codeBottomGap: 170/g)).toHaveLength(1)
     expect(source).toMatch(/surface: 'fade'/)
     expect(source).toMatch(/PIECE_CARD\.photo/)
   })
