@@ -122,4 +122,8 @@ describe('ShareTagBand.vue: la forma angosta de Compartir (D-04)', () => {
     expect(copy).toContain('width: 48px')
     expect(copy).toContain('height: 48px')
   })
+
+  it('los tres renglones van sin aire extra: mide lo del boceto y la pieza no pierde alto', () => {
+    expect(COMPACT).toMatch(/\.tag-band__handle,\s*\.tag-band__sub \{\s*margin-top: 0;\s*\}/)
+  })
 })

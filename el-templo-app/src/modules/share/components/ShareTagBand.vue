@@ -252,6 +252,13 @@ $terracotta: #7e4529;
     gap: 2px;
     padding: 8px 2px 8px 11px;
 
+    // Sin el aire entre renglones de la forma ancha: la fila mide lo aprobado (sketch 071) y la pieza
+    // no pierde alto.
+    .tag-band__handle,
+    .tag-band__sub {
+      margin-top: 0;
+    }
+
     .tag-band__copy {
       justify-content: center;
       width: 48px;
