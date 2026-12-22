@@ -75,6 +75,13 @@ describe('SharePage.vue y el reinicio (fuente)', () => {
     expect(PAGE).toContain('stopRestoredPhoto()')
   })
 
+  it('pide lo de la galería única, lo anota como media y lo suelta al salir (fase 232)', () => {
+    expect(PAGE).toContain('claimRestoredMedia(')
+    expect(PAGE).toContain('media.adoptRestored(restored)')
+    expect(PAGE).toContain('stopRestoredMedia()')
+    expect(PAGE).toContain("saveResumePoint(piece, 'media')")
+  })
+
   it('adopta, avisa si se perdió y si el armado se cortó', () => {
     expect(PAGE).toContain('videoState.adopt(restored.picked)')
     expect(PAGE).toContain('videoState.lost()')

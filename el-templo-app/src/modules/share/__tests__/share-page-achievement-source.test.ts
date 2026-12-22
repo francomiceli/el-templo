@@ -2,10 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-// Fase 226, plan 14 (D-16, D-18): la pantalla de compartir de la hazaña no ofrece foto. La página
-// no se monta en un test (no hay @vue/test-utils), así que se lee como texto, igual que
-// `share-page-source.test.ts`, que sigue fijando lo común a todas las piezas (el interruptor del
-// código, el grupo de relieves, el orden foto -> relieves -> selector).
+// Fase 226, plan 14 (D-16, D-18): la pantalla de compartir de la hazaña. La página no se monta en un
+// test (no hay @vue/test-utils), así que se lee como texto, igual que `share-page-source.test.ts`.
+// Fase 232 (D-08): la hazaña ya ofrece foto y video como las demás piezas.
 
 function read(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
@@ -24,60 +23,31 @@ const SCRIPT = stripScriptComments(
   SOURCE.slice(SOURCE.indexOf('<script'), SOURCE.indexOf('</script>')),
 )
 
-/** La etiqueta de apertura (hasta su `>`) del elemento que contiene `needle`. */
-function openingTagOf(needle: string): string {
-  const at = TEMPLATE.indexOf(needle)
-  expect(at, `no se encontró ${needle}`).toBeGreaterThan(-1)
-  const start = Math.max(
-    TEMPLATE.lastIndexOf('<button', at),
-    TEMPLATE.lastIndexOf('<div', at),
-    TEMPLATE.lastIndexOf('<input', at),
-  )
-  return TEMPLATE.slice(start, TEMPLATE.indexOf('>', at))
-}
+describe('SharePage.vue: la hazaña lleva foto y video (fase 232, D-08)', () => {
+  it('ya no hay excepción para la foto', () => {
+    expect(SOURCE).not.toContain('allowsPhoto')
+  })
 
-describe('SharePage.vue: la hazaña no lleva foto', () => {
-  it('allowsPhoto sale de la pieza pendiente: es falso solo para la hazaña', () => {
-    expect(SCRIPT).toMatch(
-      /const allowsPhoto = computed\(\(\) => piece\?\.key\.kind !== 'achievement'\)/,
+  it('el video se ofrece si el teléfono puede y la pieza lo admite, sin excluir la hazaña', () => {
+    const line = SCRIPT.slice(
+      SCRIPT.indexOf('const allowsVideoHere'),
+      SCRIPT.indexOf('const legacy'),
     )
+    expect(line).toContain('videoState.supported')
+    expect(line).toContain('allowsVideo(piece.key.kind)')
+    expect(line).not.toMatch(/achievement|isAchievement/)
   })
 
-  it('el chip de agregar o cambiar la foto va bajo allowsPhoto', () => {
-    expect(openingTagOf('data-testid="share-photo"')).toContain('v-if="allowsPhoto"')
+  it('el botón de la foto va arriba para no tapar la medalla, y la piedra no se oscurece', () => {
+    expect(SCRIPT).toContain("const isAchievement = piece?.key.kind === 'achievement'")
+    expect(TEMPLATE).toContain(':top="isAchievement"')
+    expect(TEMPLATE).toContain(':dim="!ownActive && !isAchievement"')
   })
 
-  it('el chip de quitar la foto va bajo allowsPhoto y sigue pidiendo que haya foto', () => {
-    expect(openingTagOf('data-testid="share-remove-photo"')).toContain(
-      'v-if="allowsPhoto && photoState.photo.value"',
-    )
-  })
-
-  it('el selector de cámara o galería y el input de archivos van bajo allowsPhoto', () => {
-    expect(TEMPLATE).toContain('v-if="allowsPhoto && pickerOpen && photoState.isNative"')
-    expect(openingTagOf('ref="fileInput"')).toContain('allowsPhoto && !photoState.isNative')
-  })
-
-  it('allowsPhoto se usa en exactamente esos cuatro lugares de la plantilla', () => {
-    expect(TEMPLATE.match(/allowsPhoto/g)).toHaveLength(4)
-  })
-
-  it('el interruptor del código y el grupo de relieves NO dependen de allowsPhoto', () => {
-    const codeSwitch = openingTagOf('data-testid="share-code-switch"')
-    expect(codeSwitch).toContain('v-if="context?.code"')
-    expect(codeSwitch).not.toContain('allowsPhoto')
-    const reliefStart = TEMPLATE.indexOf('SHARE_COPY.reliefGroup')
-    const reliefGroup = TEMPLATE.slice(
-      TEMPLATE.lastIndexOf('<div', reliefStart),
-      TEMPLATE.indexOf('@click="chooseRelief(id)"'),
-    )
-    expect(reliefGroup).toContain('v-if="!photoState.photo.value"')
-    expect(reliefGroup).not.toContain('allowsPhoto')
-  })
-
-  it('el layout y el compositor siguen recibiendo la foto: la hazaña la ignora ahí, no en la página', () => {
-    expect(SCRIPT).toContain('photo: photoState.photo.value')
-    expect(SCRIPT).toMatch(/watch\(\s*\[\s*photoState\.photo\s*,\s*withCode\s*,\s*relief\s*\]/)
+  it('con foto, el registro dice foto: depende de la pieza que se ve, no de su clase', () => {
+    const look = SCRIPT.slice(SCRIPT.indexOf('const look'), SCRIPT.indexOf('await runShare('))
+    expect(look).toContain("current === 'own'")
+    expect(look).not.toMatch(/achievement|isAchievement|key\.kind/)
   })
 })
 

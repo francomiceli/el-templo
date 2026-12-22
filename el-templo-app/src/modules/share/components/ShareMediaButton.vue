@@ -282,7 +282,7 @@ $night: #14100d;
 
   // Parte «Poné tu foto / o video» en dos renglones.
   &__label {
-    max-width: 7.6em;
+    max-width: 7.1em;
   }
 
   &__change {

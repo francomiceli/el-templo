@@ -13,6 +13,7 @@ function read(relative: string): string {
 }
 
 const SOURCE = read('../../../pages/SharePage.vue')
+const NOTICE_CARD = read('../components/ShareNoticeCard.vue')
 const ROUTES = read('../../../router/routes.ts')
 
 function stripScriptComments(code: string): string {
@@ -65,15 +66,18 @@ describe('SharePage.vue (fuente)', () => {
     expect(SOURCE).not.toMatch(/gender/i)
   })
 
-  it('el fondo sin foto es el relieve elegido, pasado al generador', () => {
-    expect(SCRIPT).toContain('relief: relief.value')
-    expect(SCRIPT).not.toContain('relief: DEFAULT_PIECE_RELIEF')
-    expect(SCRIPT).toContain('ref<PieceRelief>(DEFAULT_PIECE_RELIEF)')
+  it('cada pieza se arma con su fondo, y la propia con la foto o el cuadro (usePieceSlides)', () => {
+    expect(SCRIPT).toContain('usePieceSlides(')
+    expect(SCRIPT).toContain("photo: id === 'own' ? ownImage.value : null")
+    expect(SCRIPT).toContain("relief: id === 'own' ? DEFAULT_PIECE_RELIEF : id")
     expect(SCRIPT).toContain("from 'src/modules/share/piece-card-layout'")
   })
 
-  it('vuelve a armar la imagen solo al cambiar la foto, el interruptor del código o el relieve', () => {
-    expect(SCRIPT).toMatch(/watch\(\s*\[\s*photoState\.photo\s*,\s*withCode\s*,\s*relief\s*\]/)
+  it('vuelve a armar solo lo que cambió: la propia con otra foto o cuadro, todo con el código', () => {
+    const own = SCRIPT.slice(SCRIPT.indexOf('watch(ownImage'), SCRIPT.indexOf('watch(withCode'))
+    expect(own).toContain('slides.setOwn(image !== null)')
+    expect(own).toContain("slides.refresh(['own'])")
+    expect(SCRIPT).toMatch(/watch\(withCode, \(\) => \{\s*void slides\.refresh\(\)\s*\}\)/)
   })
 
   it('el interruptor del código es un switch accesible', () => {
@@ -81,17 +85,24 @@ describe('SharePage.vue (fuente)', () => {
     expect(TEMPLATE).toContain(':aria-checked="withCode"')
   })
 
-  it('suelta la URL de objeto, la foto y la pieza pendiente al salir', () => {
-    expect(SCRIPT).toContain('URL.revokeObjectURL')
-    expect(SCRIPT).toContain('URL.createObjectURL')
-    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*photoState\.cleanup\(\)[\s\S]*\}\)/)
-    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*releaseImageUrl\(\)[\s\S]*\}\)/)
-    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*pieceStore\.clear\(\)[\s\S]*\}\)/)
+  it('suelta las URL de objeto, la foto y la pieza pendiente al salir', () => {
+    // La URL de objeto la maneja `usePieceSlides`: la página solo le da cómo crearla y soltarla.
+    expect(SCRIPT).toContain('createUrl: (blob) => URL.createObjectURL(blob)')
+    expect(SCRIPT).toContain('revokeUrl: (url) => URL.revokeObjectURL(url)')
+    for (const call of [
+      'slides.cleanup()',
+      'media.cleanup()',
+      'photoState.cleanup()',
+      'pieceStore.clear()',
+    ]) {
+      const body = SCRIPT.slice(SCRIPT.indexOf('onBeforeUnmount(() => {'))
+      expect(body).toContain(call)
+    }
   })
 
-  it('descarta lo que llega tarde: armados viejos y todo lo posterior al desmontaje', () => {
-    expect(SCRIPT).toContain('myTurn !== turn')
-    expect(SCRIPT).toContain('disposed')
+  it('descarta todo lo que llega después del desmontaje', () => {
+    expect(SCRIPT).toContain('if (disposed) return')
+    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{\s*disposed = true/)
   })
 
   it('un doble toque no entra dos veces: sharing se pone antes de la primera espera', () => {
@@ -144,44 +155,21 @@ describe('SharePage.vue (fuente)', () => {
 })
 
 describe('SharePage.vue: el relieve de fondo (D-02, D-03)', () => {
-  const GROUP = TEMPLATE.slice(
-    TEMPLATE.indexOf('SHARE_COPY.reliefGroup') - 200,
-    TEMPLATE.indexOf('@click="chooseRelief(id)"') + 120,
+  const ON_STEP = SCRIPT.slice(
+    SCRIPT.indexOf('function onStep'),
+    SCRIPT.indexOf('function showFlash'),
   )
 
-  it('hay un grupo accesible con el nombre del copy, solo cuando no hay foto', () => {
-    expect(TEMPLATE).toContain(':aria-label="SHARE_COPY.reliefGroup"')
-    expect(GROUP).toContain('role="group"')
-    expect(GROUP).toContain('v-if="!photoState.photo.value"')
+  it('se cambia deslizando la pieza: sin chips y sin nombres a mano', () => {
+    expect(TEMPLATE).toContain('<PieceRail')
+    expect(TEMPLATE).toContain('@step="onStep"')
+    expect(TEMPLATE).not.toContain('share-relief-')
+    expect(SOURCE).not.toMatch(/chooseRelief|Las anillas|La barra|El templo/)
   })
 
-  it('los chips recorren PIECE_RELIEF_IDS y muestran la etiqueta del relieve, sin nombres a mano', () => {
-    expect(GROUP).toContain('v-for="id in PIECE_RELIEF_IDS"')
-    expect(GROUP).toContain('PIECE_RELIEFS[id].label')
-    expect(SOURCE).not.toMatch(/Las anillas|La barra|El templo/)
-  })
-
-  it('cada chip dice si está elegido, se puede probar por id y se frena mientras se comparte', () => {
-    expect(GROUP).toContain(':aria-pressed="relief === id"')
-    expect(GROUP).toContain(`:data-testid="'share-relief-' + id"`)
-    expect(GROUP).toContain(':disabled="sharing"')
-    expect(GROUP).toContain('@click="chooseRelief(id)"')
-  })
-
-  it('el grupo va debajo de la fila de la foto y arriba del selector de cámara o galería', () => {
-    const photoRow = TEMPLATE.indexOf('data-testid="share-photo"')
-    const group = TEMPLATE.indexOf('SHARE_COPY.reliefGroup')
-    const picker = TEMPLATE.indexOf('pickPhoto(')
-    expect(photoRow).toBeGreaterThan(-1)
-    expect(group).toBeGreaterThan(photoRow)
-    expect(picker).toBeGreaterThan(group)
-  })
-
-  it('elegir uno distinto lo asigna y lo guarda; el ya elegido (o compartiendo) no hace nada', () => {
-    const body = SCRIPT.slice(SCRIPT.indexOf('function chooseRelief'))
-    expect(body).toMatch(/id === relief\.value \|\| sharing\.value\) return/)
-    expect(body.indexOf('relief.value = id')).toBeGreaterThan(body.indexOf('return'))
-    expect(body).toContain('reliefStorage.save(id)')
+  it('pasar a un fondo lo guarda; la pieza propia no, y compartiendo no se mueve', () => {
+    expect(ON_STEP).toMatch(/if \(sharing\.value \|\| !slides\.step\(delta\)\) return/)
+    expect(ON_STEP).toContain("if (id !== 'own') void reliefStorage.save(id)")
     expect(SCRIPT.match(/\.save\(/g)).toHaveLength(1)
   })
 
@@ -196,51 +184,43 @@ describe('SharePage.vue: el relieve de fondo (D-02, D-03)', () => {
     expect(body).toMatch(
       /Promise\.all\(\[\s*fetchShareContext\(piece\.key\),\s*reliefStorage\.load\(\)/,
     )
-    const assign = body.indexOf('relief.value = savedRelief')
-    const settled = body.indexOf('await nextTick()')
     const ready = body.indexOf('context.value = loaded')
-    const first = body.indexOf('await rebuild()')
-    expect(assign).toBeGreaterThan(-1)
-    expect(settled).toBeGreaterThan(assign)
-    expect(ready).toBeGreaterThan(settled)
-    expect(first).toBeGreaterThan(ready)
-    expect(body.match(/rebuild\(\)/g)).toHaveLength(1)
+    expect(ready).toBeGreaterThan(-1)
+    expect(body.indexOf('await slides.start(savedRelief)')).toBeGreaterThan(ready)
+    expect(SCRIPT.match(/slides\.start\(/g)).toHaveLength(1)
   })
 })
 
 describe('SharePage.vue: si la pieza no se puede armar, error y «Reintentar» (UAT 15)', () => {
-  const rebuildBody = SCRIPT.slice(
-    SCRIPT.indexOf('async function rebuild'),
-    SCRIPT.indexOf('watch([photoState.photo'),
+  const CARD = SCRIPT.slice(
+    SCRIPT.indexOf('const card = computed'),
+    SCRIPT.indexOf('function leave'),
   )
-  const FAIL_BLOCK = TEMPLATE.slice(TEMPLATE.indexOf('v-else-if="composeFailed"'))
 
-  it('el rechazo del compositor (relieve, logo o foto) marca el error y no deja imagen vieja', () => {
-    const catchBlock = rebuildBody.slice(rebuildBody.indexOf('catch (err: unknown)'))
-    expect(catchBlock).toContain('log.error(')
-    expect(catchBlock).toContain('setImage(null)')
-    expect(catchBlock).toContain('composeFailed.value = true')
-    // Nada se traga en silencio: el armado no tiene otro catch ni deja pasar la pieza sin recursos.
-    expect(rebuildBody.match(/catch/g)).toHaveLength(1)
+  it('la tarjeta dice el error y «Reintentar» vuelve a armar la que se ve', () => {
+    expect(CARD).toContain('if (slides.failed.value)')
+    expect(CARD).toContain(
+      'return { text: SHARE_COPY.composeError, retry: retryCompose, linkOnly: true }',
+    )
+    expect(SCRIPT).toContain('void slides.refresh([slides.current.value])')
+    expect(TEMPLATE).toContain('@retry="card.retry?.()"')
+    expect(NOTICE_CARD).toContain('@click="emit(\'retry\')"')
+    expect(NOTICE_CARD).toContain('{{ SHARE_COPY.retry }}')
   })
 
-  it('muestra el texto de error con «Reintentar», que vuelve a armar la pieza', () => {
-    expect(FAIL_BLOCK).toContain('SHARE_COPY.composeError')
-    expect(FAIL_BLOCK).toMatch(/@click="rebuild"[^>]*>\s*\{\{ SHARE_COPY\.retry \}\}/)
-    // Al reintentar se baja el error y se vuelve a pedir la imagen con la misma pieza.
-    expect(rebuildBody).toContain('composeFailed.value = false')
-    expect(rebuildBody).toContain('composePieceCard(')
+  it('sin imagen «Compartir» no sale: la que se ve no tiene blob', () => {
+    expect(TEMPLATE).toContain(':disabled="!slides.blob.value || slides.composing.value || busy"')
   })
 })
 
 describe('SharePage.vue: compartir solo el link cuando la imagen falla', () => {
-  const FAIL_BLOCK = TEMPLATE.slice(TEMPLATE.indexOf('v-else-if="composeFailed"'))
-
-  it('el botón vive en el estado de error de la imagen y solo si hay link', () => {
-    expect(FAIL_BLOCK).toContain('data-testid="share-link-only"')
-    expect(FAIL_BLOCK).toContain('v-if="context?.shareUrl"')
-    expect(FAIL_BLOCK).toContain('@click="onShareLink"')
-    expect(FAIL_BLOCK).toContain('SHARE_COPY.shareLinkOnly')
+  it('lo ofrece la tarjeta del error de la imagen y solo si hay link', () => {
+    expect(TEMPLATE).toContain(':share-link="card.linkOnly && !!context?.shareUrl"')
+    expect(TEMPLATE).toContain('@link="onShareLink"')
+    expect(SCRIPT.match(/linkOnly: true/g)).toHaveLength(1)
+    expect(NOTICE_CARD).toContain('data-testid="share-link-only"')
+    expect(NOTICE_CARD).toContain('v-if="shareLink"')
+    expect(NOTICE_CARD).toContain('SHARE_COPY.shareLinkOnly')
   })
 
   it('sale por runShareLink (mismo evento que el botón normal) y arma el texto con shareText', () => {
@@ -327,8 +307,9 @@ describe('SharePage.vue: volver acá si el teléfono cierra la app con la cámar
 
   it('lo que se anota es la pieza: la foto no pasa por ahí', () => {
     const calls = SCRIPT.match(/saveResumePoint\([^)]*\)/g) ?? []
-    // La foto, la cámara/galería del video y el armado del video (fase 229): los tres anotan solo la pieza.
-    expect(calls).toHaveLength(3)
+    // La foto, la cámara/galería del video, el armado (fase 229) y la galería única (fase 232): los
+    // cuatro anotan solo la pieza.
+    expect(calls).toHaveLength(4)
     for (const call of calls) {
       expect(call).toMatch(/^saveResumePoint\(piece, /)
       expect(call).not.toMatch(/photoState|videoState|photo\.value|dataUrl|base64|posterPath/)
@@ -349,5 +330,169 @@ describe('SharePage.vue: volver acá si el teléfono cierra la app con la cámar
   it('la página no toca el almacenamiento a mano: pasa por share-resume', () => {
     expect(SCRIPT).toContain("from 'src/modules/share/share-resume'")
     expect(SOURCE).not.toMatch(/localStorage|Preferences/)
+  })
+})
+
+/** El cuerpo de una función del script, hasta su llave de cierre. */
+function functionBody(name: string): string {
+  const at = SCRIPT.indexOf(`function ${name}(`)
+  expect(at, `no se encontró ${name}`).toBeGreaterThan(-1)
+  return SCRIPT.slice(at, SCRIPT.indexOf('\n}', at))
+}
+
+describe('SharePage.vue: se comparte la pieza que se ve (fase 232)', () => {
+  const ON_SHARE = functionBody('onShare')
+
+  it('el video sale solo si la que se ve es la propia', () => {
+    expect(SCRIPT).toContain("const ownActive = computed(() => slides.current.value === 'own')")
+    expect(ON_SHARE).toContain('if (ownActive.value && videoState.video.value !== null)')
+  })
+
+  it('el registro dice lo que se ve, no si hay una foto cargada', () => {
+    expect(ON_SHARE).toContain('const current: SlideId = slides.current.value')
+    expect(ON_SHARE).toMatch(
+      /current === 'own' \? \{ media: 'photo' \} : \{ media: 'none', background: current \}/,
+    )
+    const look = ON_SHARE.slice(ON_SHARE.indexOf('const look'), ON_SHARE.indexOf('await runShare('))
+    expect(look).not.toContain('photoState')
+  })
+
+  it('lo que sale es la imagen de la que se ve', () => {
+    expect(ON_SHARE).toContain('const blob = slides.blob.value')
+  })
+})
+
+describe('SharePage.vue: la galería única (D-09)', () => {
+  const PICK = functionBody('pickFromLibrary')
+
+  it('anota la pieza antes de abrirla y lo borra al volver', () => {
+    const save = PICK.indexOf("await saveResumePoint(piece, 'media')")
+    expect(save).toBeGreaterThan(-1)
+    expect(PICK.indexOf('await media.pick()')).toBeGreaterThan(save)
+    expect(PICK).toMatch(/finally \{[\s\S]*await clearResumePoint\(\)/)
+  })
+
+  it('un segundo toque no entra: se prende antes de la primera espera', () => {
+    expect(PICK).toContain('if (!piece || sharing.value || opening.value) return')
+    expect(PICK.indexOf('opening.value = true')).toBeLessThan(PICK.indexOf('await saveResumePoint'))
+  })
+
+  it('en la web abre el selector en el mismo toque, sin esperas antes', () => {
+    const click = PICK.indexOf('fileInput.value?.click()')
+    expect(click).toBeGreaterThan(-1)
+    expect(click).toBeLessThan(PICK.indexOf('await '))
+  })
+
+  it('una app vieja cae a los dos caminos de antes, sin parecer vieja antes de saberlo', () => {
+    expect(PICK).toContain("if (result === 'unsupported') mediaButton.value?.openOld()")
+    expect(SCRIPT).toContain(
+      'const legacy = computed(() => isNative && mediaReady.value && !media.features.value.pickMedia)',
+    )
+    expect(SCRIPT).toMatch(/media\.ready\.then\([\s\S]{0,80}mediaReady\.value = true/)
+    expect(TEMPLATE).toContain('@old-photo="pickPhoto(\'gallery\')"')
+    expect(TEMPLATE).toContain('@old-video="pickVideo(\'gallery\')"')
+  })
+
+  it('la cámara no se unifica', () => {
+    expect(TEMPLATE).toContain('@take-photo="pickPhoto(\'camera\')"')
+    expect(TEMPLATE).toContain('@record="pickVideo(\'camera\')"')
+  })
+
+  it('empezar otra elección apaga los avisos de la anterior', () => {
+    const dismiss = functionBody('dismissCards')
+    expect(dismiss).toContain('media.failed.value = false')
+    expect(dismiss).toContain('media.lost.value = false')
+    for (const name of ['pickFromLibrary', 'pickPhoto', 'pickVideo']) {
+      expect(functionBody(name)).toContain('dismissCards()')
+    }
+  })
+
+  it('el teléfono devuelve lo elegido tras un reinicio y se deja de esperar al salir', () => {
+    expect(SCRIPT).toContain('claimRestoredMedia((restored) => void media.adoptRestored(restored))')
+    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*stopRestoredMedia\(\)/)
+  })
+})
+
+describe('SharePage.vue: «Sticker» (D-05)', () => {
+  const BUTTON = TEMPLATE.slice(
+    TEMPLATE.lastIndexOf('<button', TEMPLATE.indexOf('data-testid="share-sticker"')),
+    TEMPLATE.indexOf('data-testid="share-sticker"'),
+  )
+  const ON_STICKER = functionBody('onSticker')
+
+  it('aparece solo si el teléfono puede guardarlo', () => {
+    expect(BUTTON).toContain('v-if="media.features.value.saveImage"')
+  })
+
+  it('no es un compartido: ni menú, ni registro, ni Aura', () => {
+    expect(ON_STICKER).not.toMatch(/runShare|postShareEvent|applyShareResult|auraTapped|markShared/)
+  })
+
+  it('sale del mismo diseño, respetando el código oculto', () => {
+    expect(ON_STICKER).toContain('buildPieceSpec(piece, ctx, withCode.value)')
+    expect(ON_STICKER).toContain('composePieceCutout(pieceCardOf(spec), spec.invite)')
+    expect(ON_STICKER).toContain('media.saveSticker(cutout)')
+  })
+
+  it('un doble toque no guarda ni avisa dos veces', () => {
+    expect(ON_STICKER).toContain('stickerBusy.value || media.saving.value) return')
+    expect(ON_STICKER.indexOf('stickerBusy.value = true')).toBeLessThan(
+      ON_STICKER.indexOf('await '),
+    )
+  })
+})
+
+describe('SharePage.vue: la pantalla (D-01 a D-03)', () => {
+  it('no hay título arriba: el nombre queda en el diálogo', () => {
+    expect(TEMPLATE).not.toContain('<h1')
+    expect(TEMPLATE).toContain(':aria-label="SHARE_COPY.title"')
+  })
+
+  it('«Cerrar» está fuera de los estados de carga y de error', () => {
+    expect(TEMPLATE.indexOf('data-testid="share-close"')).toBeLessThan(
+      TEMPLATE.indexOf('v-if="phase === \'loading\'"'),
+    )
+  })
+
+  it('el texto de los puntos sale del nombre corto del fondo y de slideHint', () => {
+    expect(SCRIPT).toContain('PIECE_RELIEFS[id].short')
+    expect(TEMPLATE).toContain('{{ currentName }} · {{ SHARE_COPY.slideHint }}')
+  })
+
+  it('«Compartir» es terracota solo si la que se ve es la propia', () => {
+    expect(TEMPLATE).toContain("'share__go--own': ownActive,")
+  })
+})
+
+describe('SharePage.vue: los avisos sobre la pieza (fase 232)', () => {
+  const CARD = SCRIPT.slice(
+    SCRIPT.indexOf('const card = computed'),
+    SCRIPT.indexOf('function leave'),
+  )
+
+  it('lo que falla en la galería o se pierde ofrece «Elegir otro», sin «Reintentar»', () => {
+    expect(CARD).toContain(
+      'if (media.failed.value) return { text: SHARE_COPY.mediaFailed, other: true }',
+    )
+    expect(CARD).toContain(
+      'if (media.lost.value) return { text: SHARE_COPY.mediaLost, other: true }',
+    )
+  })
+
+  it('el aviso del video solo ofrece «Reintentar» si es del armado', () => {
+    expect(CARD).toContain('retry: buildFailed.value ? onShare : undefined')
+    const share = SCRIPT.slice(SCRIPT.indexOf('async function shareVideoPiece'))
+    expect(share).toContain('buildFailed.value = videoState.notice.value !== null')
+  })
+
+  it('no se corre nada de lugar: la tarjeta y el aviso de una línea flotan', () => {
+    expect(TEMPLATE).toContain('<ShareNoticeCard')
+    for (const [source, selector] of [
+      [NOTICE_CARD, '.notice {'],
+      [SOURCE, '&__flash {'],
+    ] as const) {
+      const rule = source.slice(source.indexOf(selector))
+      expect(rule.slice(0, rule.indexOf('}'))).toContain('position: absolute')
+    }
   })
 })
