@@ -26,11 +26,19 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let defaultTimeoutMs = 120000
     private static let maxTimeoutMs = 300000
     private static let posterMaxSide = 1920
+    /// Tope para dejar listo el video recien elegido (copia desde la galeria o iCloud, medidas y cuadro).
+    /// Empieza a contar cuando el alumno ya eligio, nunca mientras el selector o la camara estan abiertos.
+    private static let prepareTimeoutSeconds: TimeInterval = 60
 
     private let composer = TemploVideoComposer()
 
     /// Llamada que espera el resultado de una pantalla (galeria o camara). Solo se toca desde el hilo principal.
     private var pendingCall: CAPPluginCall?
+
+    /// Marca de la preparacion en curso: un resultado que llega con otra marca ya no cuenta. Solo en el hilo principal.
+    private var prepareToken = 0
+    private var prepareProgress: Progress?
+    private var prepareTimeout: DispatchWorkItem?
 
     // MARK: - Metodos
 
@@ -175,27 +183,77 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - Resultado de las pantallas
 
+    /// Arranca la preparacion del video elegido y su tope de espera. Solo en el hilo principal.
+    private func beginPrepare() -> Int {
+        endPrepare()
+        let token = prepareToken
+        let work = DispatchWorkItem { [weak self] in
+            self?.expirePrepare(token)
+        }
+        prepareTimeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + TemploVideoPlugin.prepareTimeoutSeconds, execute: work)
+        return token
+    }
+
+    /// Apaga el reloj y deja vieja la marca actual: lo que llegue despues se ignora. Solo en el hilo principal.
+    private func endPrepare() {
+        prepareTimeout?.cancel()
+        prepareTimeout = nil
+        prepareProgress = nil
+        prepareToken += 1
+    }
+
+    /// Se cumplio el tope: corta la lectura y rechaza una sola vez. Solo en el hilo principal.
+    private func expirePrepare(_ token: Int) {
+        guard token == prepareToken, let call = pendingCall else { return }
+        prepareProgress?.cancel()
+        pendingCall = nil
+        endPrepare()
+        bridge?.releaseCall(call)
+        call.reject("No pudimos leer el video a tiempo", "UNREADABLE")
+    }
+
     /// Cierra la llamada pendiente (si sigue ahi) en el hilo principal y la limpia.
-    private func settle(_ block: @escaping (CAPPluginCall) -> Void) {
+    /// Con `token`, un resultado de una preparacion ya vencida o reemplazada no hace nada y corre `stale`.
+    private func settle(_ token: Int? = nil, stale: (() -> Void)? = nil, _ block: @escaping (CAPPluginCall) -> Void) {
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, let call = self.pendingCall else { return }
+            guard let self = self else {
+                stale?()
+                return
+            }
+            // Si ya empezo otra preparacion, los archivos de la vieja pueden ser los de la nueva: no se tocan.
+            let canDiscard = self.prepareTimeout == nil
+            if let token = token, token != self.prepareToken {
+                if canDiscard { stale?() }
+                return
+            }
+            guard let call = self.pendingCall else {
+                if canDiscard { stale?() }
+                return
+            }
             self.pendingCall = nil
+            self.endPrepare()
             self.bridge?.releaseCall(call)
             block(call)
         }
     }
 
-    private func fail(_ code: String, _ message: String) {
-        settle { call in
+    private func fail(_ code: String, _ message: String, token: Int? = nil, stale: (() -> Void)? = nil) {
+        settle(token, stale: stale) { call in
             call.reject(message, code)
         }
     }
 
     /// Copia o mueve el archivo a la carpeta de trabajo y resuelve con los datos del video.
     /// Se llama desde un hilo de fondo; el resultado vuelve por el hilo principal.
-    private func ingest(_ url: URL, moving: Bool) {
+    private func ingest(_ url: URL, moving: Bool, token: Int) {
         let destination = TemploVideoFiles.pickedURL(ext: url.pathExtension)
         let poster = TemploVideoFiles.posterURL()
+        // Si el resultado llega despues del corte, no queda nada en la carpeta de trabajo.
+        let discard: () -> Void = {
+            try? FileManager.default.removeItem(at: destination)
+            try? FileManager.default.removeItem(at: poster)
+        }
         do {
             try? FileManager.default.removeItem(at: destination)
             if moving {
@@ -208,17 +266,18 @@ public class TemploVideoPlugin: CAPPlugin, CAPBridgedPlugin {
                 try FileManager.default.copyItem(at: url, to: destination)
             }
         } catch {
-            fail("UNREADABLE", "No pudimos leer el video")
+            fail("UNREADABLE", "No pudimos leer el video", token: token, stale: discard)
             return
         }
         guard let info = TemploVideoProbe.info(url: destination),
               TemploVideoProbe.writePoster(from: destination, to: poster, maxSide: TemploVideoPlugin.posterMaxSide) else {
-            fail("UNREADABLE", "No pudimos leer el video")
+            discard()
+            fail("UNREADABLE", "No pudimos leer el video", token: token)
             return
         }
         let sourceString = destination.absoluteString
         let posterString = poster.absoluteString
-        settle { call in
+        settle(token, stale: discard) { call in
             call.resolve([
                 "source": sourceString,
                 "posterPath": posterString,
@@ -244,15 +303,18 @@ extension TemploVideoPlugin: PHPickerViewControllerDelegate {
             fail("UNREADABLE", "No pudimos leer el video")
             return
         }
-        first.itemProvider.loadFileRepresentation(forTypeIdentifier: movieType) { [weak self] url, _ in
+        // Desde aca el alumno ya eligio: empieza el tope de espera (baja de iCloud si hace falta).
+        let token = beginPrepare()
+        let progress = first.itemProvider.loadFileRepresentation(forTypeIdentifier: movieType) { [weak self] url, _ in
             // El archivo temporal desaparece al salir de este bloque: se copia aca adentro.
             guard let self = self else { return }
             guard let url = url else {
-                self.fail("UNREADABLE", "No pudimos leer el video")
+                self.fail("UNREADABLE", "No pudimos leer el video", token: token)
                 return
             }
-            self.ingest(url, moving: false)
+            self.ingest(url, moving: false, token: token)
         }
+        prepareProgress = progress
     }
 }
 
@@ -273,8 +335,9 @@ extension TemploVideoPlugin: UIImagePickerControllerDelegate, UINavigationContro
             fail("UNREADABLE", "No pudimos leer el video")
             return
         }
+        let token = beginPrepare()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            self?.ingest(url, moving: true)
+            self?.ingest(url, moving: true, token: token)
         }
     }
 }

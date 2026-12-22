@@ -216,3 +216,56 @@ describe('armado con Media3 (VideoComposer y compose)', () => {
     expect(composer).toContain('"BUSY"')
   })
 })
+
+describe('tope de espera al leer el video elegido (plan 12)', () => {
+  const describeFn = /private void describe\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+
+  it('hay un único tope con nombre y se agenda solo al leer, nunca al abrir las pantallas', () => {
+    expect(describeFn.length).toBeGreaterThan(0)
+    expect(plugin.match(/PREPARE_TIMEOUT_MS = \d+L/g)?.length).toBe(1)
+    expect(plugin.match(/watchdog\.schedule\(/g)?.length).toBe(1)
+    expect(describeFn).toContain('watchdog.schedule(')
+    expect(describeFn).toContain('PREPARE_TIMEOUT_MS')
+    // abrir galería o cámara no arranca ningún reloj
+    const openers = /public void pickVideo[\s\S]*?private void onPickResult/.exec(plugin)?.[0] ?? ''
+    expect(openers).not.toContain('PREPARE_TIMEOUT_MS')
+    expect(openers).not.toContain('watchdog')
+  })
+
+  it('al vencer corta el trabajo, borra el cuadro parcial y rechaza con UNREADABLE', () => {
+    const timer = /watchdog\.schedule\([\s\S]*?PREPARE_TIMEOUT_MS/.exec(describeFn)?.[0] ?? ''
+    expect(timer).toContain('job.cancel(true)')
+    expect(timer).toContain('discardPoster(poster)')
+    expect(timer).toContain('replaceWorkers(worker)')
+    expect(timer).toMatch(/call\.reject\("Timed out reading the video", "UNREADABLE"\)/)
+  })
+
+  it('la llamada se cierra una sola vez: trabajo, error y reloj pasan por compareAndSet', () => {
+    expect(
+      describeFn.match(/settled\.compareAndSet\(false, true\)/g)?.length,
+    ).toBeGreaterThanOrEqual(4)
+    // ningún resolve/reject de la lectura queda fuera de un compareAndSet previo
+    for (const m of describeFn.matchAll(/call\.(resolve|reject)\(/g)) {
+      const before = describeFn.slice(0, m.index)
+      expect(before.lastIndexOf('compareAndSet'), m[0]).toBeGreaterThan(-1)
+    }
+  })
+
+  it('el reloj se apaga al terminar y el planificador se apaga al destruirse', () => {
+    expect(describeFn.match(/stopTimer\(timer\)/g)?.length).toBeGreaterThanOrEqual(3)
+    expect(plugin).toMatch(/handleOnDestroy\(\)[\s\S]*?watchdog\.shutdownNow\(\)/)
+  })
+})
+
+describe('grabar sin cámara (plan 12)', () => {
+  it('recordVideo rechaza NO_CAMERA si no hay cámara, y el manifiesto deja ver la app de cámara', () => {
+    expect(plugin).toMatch(/hasSystemFeature\(PackageManager\.FEATURE_CAMERA_ANY\)/)
+    expect(plugin).toMatch(/resolveActivity\(pm\) != null/)
+    expect(plugin).toMatch(/if \(!canRecord\(\)\) \{\s*call\.reject\("[^"]*", "NO_CAMERA"\);/)
+    const manifest = readFileSync(
+      join(appRoot, 'src-capacitor', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+      'utf8',
+    )
+    expect(manifest).toContain('android.media.action.VIDEO_CAPTURE')
+  })
+})

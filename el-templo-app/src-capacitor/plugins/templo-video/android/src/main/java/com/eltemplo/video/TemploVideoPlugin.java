@@ -28,6 +28,13 @@ import com.getcapacitor.annotation.Permission;
 import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Plugin TemploVideo (Android), fase 229: elegir un video, grabarlo, armarlo con el sticker encima y
@@ -48,7 +55,15 @@ public class TemploVideoPlugin extends Plugin {
     private static final long DEFAULT_MAX_DURATION_MS = 30000L;
     private static final long DEFAULT_TIMEOUT_MS = 120000L;
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /**
+     * Tope para leer el video recien elegido (medidas y cuadro). Corre desde que el alumno eligio:
+     * nunca mientras la galeria o la camara estan abiertas. Un solo lugar para el numero.
+     */
+    private static final long PREPARE_TIMEOUT_MS = 60000L;
+
+    private ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicInteger describeCount = new AtomicInteger();
     private VideoComposer composer;
 
     @Override
@@ -181,15 +196,49 @@ public class TemploVideoPlugin extends Plugin {
         }
     }
 
-    /** Lee las medidas y deja el cuadro de vista previa, fuera del hilo principal. */
+    private synchronized ExecutorService workers() {
+        return executor;
+    }
+
+    /** Despues de un corte por tiempo el hilo viejo puede seguir colgado: los proximos van a un hilo nuevo. */
+    private synchronized void replaceWorkers(ExecutorService stuck) {
+        stuck.shutdownNow();
+        if (executor == stuck) executor = Executors.newSingleThreadExecutor();
+    }
+
+    private static void discardPoster(File poster) {
+        try {
+            if (poster.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                poster.delete();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot delete the poster", e);
+        }
+    }
+
+    private static void stopTimer(AtomicReference<ScheduledFuture<?>> timer) {
+        ScheduledFuture<?> pending = timer.get();
+        if (pending != null) pending.cancel(false);
+    }
+
+    /**
+     * Lee las medidas y deja el cuadro de vista previa, fuera del hilo principal, con un tope de
+     * PREPARE_TIMEOUT_MS. La llamada se cierra una sola vez: gana el trabajo o gana el reloj, y lo que
+     * llegue despues se ignora (el reloj ya borro el cuadro parcial).
+     */
     private void describe(final PluginCall call, final Uri source) {
         final Context context = getContext();
+        final AtomicBoolean settled = new AtomicBoolean(false);
+        final AtomicReference<ScheduledFuture<?>> timer = new AtomicReference<>();
+        final int mine = describeCount.incrementAndGet();
         try {
-            executor.execute(
+            final File poster = VideoFiles.posterFile(context);
+            final ExecutorService worker = workers();
+            final Future<?> job = worker.submit(
                 () -> {
                     try {
                         VideoProbe.Info info = VideoProbe.probe(context, source);
-                        File poster = VideoFiles.posterFile(context);
                         VideoProbe.writePoster(context, source, poster, POSTER_MAX_SIDE);
                         JSObject out = new JSObject();
                         out.put("source", source.toString());
@@ -197,14 +246,39 @@ public class TemploVideoPlugin extends Plugin {
                         out.put("durationMs", info.durationMs);
                         out.put("width", info.width);
                         out.put("height", info.height);
+                        if (!settled.compareAndSet(false, true)) {
+                            // Llego tarde: el reloj ya rechazo. Se borra el cuadro solo si nadie eligio otro video despues.
+                            if (describeCount.get() == mine) discardPoster(poster);
+                            return;
+                        }
+                        stopTimer(timer);
                         call.resolve(out);
                     } catch (Exception e) {
+                        if (!settled.compareAndSet(false, true)) return;
+                        stopTimer(timer);
+                        discardPoster(poster);
                         call.reject("Cannot read the video", "UNREADABLE", e);
                     }
                 }
             );
+            timer.set(
+                watchdog.schedule(
+                    () -> {
+                        if (!settled.compareAndSet(false, true)) return;
+                        job.cancel(true);
+                        replaceWorkers(worker);
+                        discardPoster(poster);
+                        call.reject("Timed out reading the video", "UNREADABLE");
+                    },
+                    PREPARE_TIMEOUT_MS,
+                    TimeUnit.MILLISECONDS
+                )
+            );
         } catch (Exception e) {
-            call.reject("Cannot read the video", "UNREADABLE", e);
+            if (settled.compareAndSet(false, true)) {
+                stopTimer(timer);
+                call.reject("Cannot read the video", "UNREADABLE", e);
+            }
         }
     }
 
@@ -325,6 +399,7 @@ public class TemploVideoPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         if (composer != null) composer.cancel();
-        executor.shutdown();
+        workers().shutdown();
+        watchdog.shutdownNow();
     }
 }

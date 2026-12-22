@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useShareVideo } from '../useShareVideo'
 import type { ShareVideoDeps } from '../useShareVideo'
+import { SHARE_COPY } from '../share-copy'
 import type { ComposedVideo, PickedVideo } from '../video-types'
 
 vi.mock('src/utils/logger', () => ({
@@ -339,5 +340,51 @@ describe('useShareVideo: nada rechaza', () => {
     expect(await v.build(STICKER)).toBeNull()
     expect(v.building.value).toBe(false)
     expect(v.notice.value).not.toBeNull()
+  })
+})
+
+describe('useShareVideo: huecos cerrados en el plan 12', () => {
+  it('si el plugin corta la lectura del video, avisa y se puede seguir con otro', async () => {
+    const f = makeFake()
+    f.plugin.pickVideo.mockRejectedValueOnce({ code: 'UNREADABLE' })
+    const v = useShareVideo(f.deps)
+    expect(await v.pickFromGallery()).toBe(false)
+    expect(v.picking.value).toBe(false)
+    expect(v.notice.value?.text).toBe(SHARE_COPY.videoUnreadable)
+    expect(await v.pickFromGallery()).toBe(true)
+    expect(v.notice.value).toBeNull()
+  })
+
+  it('si falla escribir el sticker, el aviso es el genérico y no habla de permisos', async () => {
+    const f = makeFake()
+    const v = useShareVideo({
+      ...f.deps,
+      writeSticker: () => Promise.reject(new Error('EACCES: Permission denied')),
+    })
+    await v.pickFromGallery()
+    expect(await v.build(STICKER)).toBeNull()
+    expect(v.notice.value?.text).toBe(SHARE_COPY.videoFailed)
+    expect(v.notice.value?.text).not.toBe(SHARE_COPY.videoPermission)
+    expect(v.building.value).toBe(false)
+    expect(f.plugin.compose).not.toHaveBeenCalled()
+  })
+
+  it('sin cámara, «Grabar» avisa sin pedir permiso ni abrir la cámara', async () => {
+    const f = makeFake()
+    f.plugin.isAvailable.mockResolvedValue({ available: true, canRecord: false })
+    const v = useShareVideo(f.deps)
+    expect(await v.record()).toBe(false)
+    expect(v.notice.value?.text).toBe(SHARE_COPY.videoNoCamera)
+    expect(f.ensureCamera).not.toHaveBeenCalled()
+    expect(f.plugin.recordVideo).not.toHaveBeenCalled()
+    expect(v.picking.value).toBe(false)
+  })
+
+  it('si no se puede saber si hay cámara, se sigue como antes', async () => {
+    const f = makeFake()
+    f.plugin.isAvailable.mockRejectedValue(new Error('boom'))
+    const v = useShareVideo(f.deps)
+    expect(await v.record()).toBe(true)
+    expect(f.plugin.recordVideo).toHaveBeenCalledWith({ maxSeconds: 30 })
   })
 })
