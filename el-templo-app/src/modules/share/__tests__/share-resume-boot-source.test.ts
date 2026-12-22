@@ -45,6 +45,13 @@ describe('boot/share-resume.ts (fuente)', () => {
     }
   })
 
+  it('nombra lo de la galería única (fase 232)', () => {
+    expect(BOOT).toContain('keepsCache(point.source)')
+    expect(BOOT).toContain('restoredMediaOf')
+    expect(BOOT).toContain('offerRestoredMedia')
+    expect(BOOT).toContain("'media'")
+  })
+
   it('trata el armado cortado: ofrece export-failed', () => {
     expect(BOOT).toContain("'video-export'")
     expect(BOOT).toContain("kind: 'export-failed'")
