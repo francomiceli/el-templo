@@ -1997,7 +1997,22 @@ Sumado el 2026-12-21, standalone. Franco pidió rehacer Comunidad y Analíticas 
 4. Toda comparación entre grupos se hace dentro de la misma franja de asistencia y antigüedad, y una diferencia que no se repite en las dos quincenas aparece marcada como "no se sostiene"
 5. No hay gráficos y no queda ningún bloque de los de hoy
 6. Cada número de pantalla coincide exacto con una consulta independiente corrida sobre prod, y tiene test de integración
-7. De la pantalla salen los 20 nombres por grupo y sede para los profes
+7. La pantalla respeta la maqueta con datos reales del 22-12 en orden, textos y tablas, y cada lista se puede buscar por nombre
 
-**Plans:** sin planificar
-**Estado:** definida el 2026-12-21. Antes de `/gsd-plan-phase 231` falta que los profes miren `.docs/comunidad-2026-12-21/NOMBRES-por-grupo-y-sede.md` y que Franco confirme el supuesto Q-03 (qué herramientas de la página Comunidad se quedan).
+**Plans:** 11 plans, uno por ola, en cadena
+
+Plans:
+
+- [ ] 231-01-PLAN.md — Definiciones de grupos, franjas, quincenas y comparación, contrato de la respuesta y tabla de sin medir
+- [ ] 231-02-PLAN.md — Lectura de las dos quincenas y ficha de cada alumno, con la siembra compartida de los tests
+- [ ] 231-03-PLAN.md — Rutas de números y de personas, con grupos, movimiento, listas, permisos y aislamiento
+- [ ] 231-04-PLAN.md — Quiénes están a un paso, rasgos de los que dan y cortes por sede, antigüedad, plan y teléfono
+- [ ] 231-05-PLAN.md — Qué función hace volver y embudos de Aura y de la lista
+- [ ] 231-06-PLAN.md — Embudos de compartir y de encuentros
+- [ ] 231-07-PLAN.md — Verificación independiente: comparador y consultas de grupos, movimiento, a un paso y vuelta
+- [ ] 231-08-PLAN.md — Verificación independiente: consultas de rasgos, cortes y embudos, con cero diferencias en la base de test
+- [ ] 231-09-PLAN.md — Admin: tipos, pedidos, panel de personas y las cinco secciones de la maqueta
+- [ ] 231-10-PLAN.md — Pantalla nueva montada en Analíticas y retiro de los bloques y la ruta de antes
+- [ ] 231-11-PLAN.md — Retiro de «Cómo se está usando» de la página Comunidad, cierre y verificaciones humanas
+
+**Estado:** planificada (2026-12-22). La consulta a los profes quedó descartada, Q-03 resuelta (no se tocan esas herramientas) y la maqueta con datos reales vista por Franco.
