@@ -1094,6 +1094,19 @@ $cta-deep: #7c3214;
   }
 }
 
+// En los teléfonos más angostos «Sticker» pone el ícono arriba: así la cuenta entra en un renglón.
+@media (max-width: 340px) {
+  .share .share__row {
+    gap: 6px;
+  }
+
+  .share .share__sticker {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 7px;
+  }
+}
+
 // «✓ sumado» es más ancho que «✦ +2»: en pantalla angosta tapaba el final de «Compartir».
 @media (max-width: 374px) {
   .share .share__go--got .share__go-label {

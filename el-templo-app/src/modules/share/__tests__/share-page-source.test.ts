@@ -470,6 +470,14 @@ describe('SharePage.vue: la pantalla (D-01 a D-03)', () => {
     )
   })
 
+  it('a 320 px la fila le hace lugar a la cuenta para que no se parta a la mitad', () => {
+    const narrow = SOURCE.slice(SOURCE.indexOf('@media (max-width: 340px)'))
+    expect(narrow).toMatch(/^@media \(max-width: 340px\) \{\s*\.share \.share__row \{\s*gap: 6px;/)
+    expect(narrow).toMatch(
+      /\.share \.share__sticker \{\s*flex-direction: column;\s*gap: 2px;\s*padding: 0 7px;/,
+    )
+  })
+
   it('mientras arma el video no se apaga, aunque Quasar apague todo lo deshabilitado', () => {
     // El CSS global de Quasar pone `[disabled] { opacity: 0.6 !important }`.
     expect(SOURCE).toMatch(/&--building:disabled \{\s*opacity: 1 !important;\s*\}/)
