@@ -3417,10 +3417,11 @@ export class SubscriptionService {
   }
 
   /**
-   * Edit a subscription's startDate. Recalculates endDate from the plan's
-   * durationDays, transitions status (scheduled ↔ active) when the new
-   * startDate crosses today, regenerates bookings for fixed/anchored
-   * presencial subs, and recomputes the member's user.status.
+   * Edit a subscription's startDate. Shifts endDate rigidly by the same
+   * number of days (so compensated days, resumed pauses and prorated periods
+   * keep their length), transitions status (scheduled ↔ active) when the new
+   * startDate crosses today, syncs bookings for fixed/anchored presencial
+   * subs, and recomputes the member's user.status. Money is never touched.
    *
    * Guards:
    * - Sub must be in active / paused / scheduled (not editable once
@@ -3428,6 +3429,11 @@ export class SubscriptionService {
    * - newStartDate must fall within the same window as assignPlan.
    * - Cannot move startDate past an existing attendance — would orphan
    *   the attended class outside the new sub range.
+   * - The new range cannot be already over (would expire on the spot).
+   * - The new range cannot overlap another live sub of the same plan group
+   *   (same criterion as assignPlan). Exception: when a running sub moves
+   *   forward, its scheduled renewal is shifted with it instead of blocking
+   *   (`shiftScheduledSuccessors`, same as compensateDays).
    */
   // Fase 173 (D-13, cascada mecánica): `ctx` PRIMERO, solo para reenviar a
   // `recomputeUserStatus` (el compilador nombró este call site al migrar el
@@ -3437,7 +3443,9 @@ export class SubscriptionService {
     subscriptionId: number,
     newStartDate: string,
     actorId: number,
-  ): Promise<SubscriptionDetail> {
+  ): Promise<
+    SubscriptionDetail & { scheduledRenewalShifts?: ScheduledRenewalShift[] }
+  > {
     const sub = await this.getSubscriptionById(ctx, subscriptionId);
     if (!sub) {
       throw new NotFoundError("Suscripcion no encontrada");
@@ -3486,10 +3494,12 @@ export class SubscriptionService {
       );
     }
 
-    // Plan-derived duration drives the new endDate (single source of truth
-    // — same formula as assignPlan / renew).
     const [plan] = await this.db
-      .select({ durationDays: schema.subscriptionPlans.durationDays })
+      .select({
+        durationDays: schema.subscriptionPlans.durationDays,
+        isTrial: schema.subscriptionPlans.isTrial,
+        planCategory: schema.subscriptionPlans.planCategory,
+      })
       .from(schema.subscriptionPlans)
       .where(
         and(
@@ -3502,9 +3512,17 @@ export class SubscriptionService {
       throw new BadRequestError("Plan no encontrado");
     }
 
-    const newEndDateObj = new Date(newStartDate);
-    newEndDateObj.setDate(newEndDateObj.getDate() + plan.durationDays);
-    const newEndDate = newEndDateObj.toISOString().split("T")[0];
+    // Corrimiento RÍGIDO: el vencimiento se mueve los mismos días que el
+    // inicio. Recalcularlo con `durationDays` borraba los días compensados o de
+    // pausa y estiraba a un mes completo las prorrateadas. Es también lo que
+    // muestra el diálogo del admin antes de guardar.
+    const previousEndDate = sub.endDate;
+    const newEndDate = previousEndDate
+      ? addDaysToDateString(
+          previousEndDate,
+          daysBetween(sub.startDate, newStartDate),
+        )
+      : addDaysToDateString(newStartDate, plan.durationDays);
 
     const today = todayDateString();
     // Paused subs stay paused — only the date window shifts. For active /
@@ -3516,14 +3534,38 @@ export class SubscriptionService {
           ? "scheduled"
           : "active";
 
+    if (newEndDate < today) {
+      throw new BadRequestError(
+        `Con esa fecha de inicio la membresía ya estaría vencida (vencería el ${formatDateAr(newEndDate)})`,
+      );
+    }
+
+    const siblings = (await this.listLiveInGroup(ctx, sub)).filter(
+      // Un acceso de invitación vigente no compite con un plan real (D-07).
+      (other) => isInvitationPlan(plan) || !isInvitationPlan(other),
+    );
+    const overlapping = siblings.find(
+      (other) =>
+        // La renovación programada de una vigente no bloquea: se corre abajo.
+        (other.status !== "scheduled" || sub.status === "scheduled") &&
+        other.startDate < newEndDate &&
+        (other.endDate === null || other.endDate > newStartDate),
+    );
+    if (overlapping) {
+      throw new BadRequestError(
+        `Las nuevas fechas se superponen con otra membresía del alumno (${overlapping.planName}, del ${formatDateAr(overlapping.startDate)}${overlapping.endDate ? ` al ${formatDateAr(overlapping.endDate)}` : ", sin vencimiento"})`,
+      );
+    }
+
     const previousStartDate = sub.startDate;
     const previousStatus = sub.status;
 
     // Rastro en la ficha: mover la fecha ya no pasa por cancelar + recargar,
     // así que la nota es lo que conserva la historia (quién, cuándo, de qué
     // fecha a cuál). Misma tx que el update para no dejar una sin la otra.
-    const noteContent = `Fecha de inicio movida del ${formatDateAr(previousStartDate)} al ${formatDateAr(newStartDate)}. Vence el ${formatDateAr(newEndDate)}.`;
+    let noteContent = `Fecha de inicio movida del ${formatDateAr(previousStartDate)} al ${formatDateAr(newStartDate)}. Vence el ${formatDateAr(newEndDate)}.`;
 
+    let renewalShifts: ScheduledRenewalShift[] = [];
     await this.db.transaction(async (tx) => {
       await tx
         .update(schema.subscriptions)
@@ -3539,6 +3581,20 @@ export class SubscriptionService {
           ),
         );
 
+      // La vigente ahora termina después: su renovación programada corre con
+      // ella (misma tx, nunca quedan solapadas).
+      if (sub.status !== "scheduled") {
+        renewalShifts = await this.shiftScheduledSuccessors(
+          ctx,
+          tx,
+          sub,
+          newEndDate,
+        );
+        if (renewalShifts.length > 0) {
+          noteContent += ` La renovación programada ahora empieza el ${formatDateAr(renewalShifts[0].newStartDate)}.`;
+        }
+      }
+
       await tx.insert(schema.memberNotes).values(
         tenantValues(ctx, {
           userId: sub.userId,
@@ -3550,29 +3606,71 @@ export class SubscriptionService {
       await this.recomputeUserStatus(ctx, sub.userId, tx);
     });
 
-    // Regenerate bookings for presencial subs with anchors. Cancel covers
-    // the whole future range (today onwards); regen seeds bookings from
-    // max(today, newStartDate) to newEndDate so a moved-to-future sub
-    // doesn't materialize bookings before it actually starts.
+    // Turnos fijos. Las reservas se atan por socio + horario + fecha (`bookings`
+    // no tiene subscription_id): al liberar turnos de esta sub también caen los
+    // de otra del grupo que comparta horario, por eso se resiembran después.
     if (
       this.bookingService &&
       sub.scheduleIds.length > 0 &&
       newStatus !== "paused"
     ) {
-      await this.bookingService.cancelFutureBookings(ctx, subscriptionId);
-      const regenStart = newStartDate > today ? newStartDate : today;
-      if (regenStart <= newEndDate) {
+      let releasedThrough: string | undefined;
+      let released = true;
+      if (sub.status === "active" && newStatus === "active") {
+        // Sigue vigente: hoy en adelante ya estaba cubierto, solo cambia la
+        // cola. No se tocan las demás reservas (respeta las que el alumno
+        // canceló a mano).
+        if (previousEndDate && newEndDate < previousEndDate) {
+          const vacatedFrom = addDaysToDateString(newEndDate, 1);
+          await cancelBookingsInRange(
+            ctx,
+            this.db,
+            this.log,
+            subscriptionId,
+            vacatedFrom,
+            previousEndDate,
+          );
+          releasedThrough = previousEndDate;
+        } else {
+          released = false;
+          const tailFrom = previousEndDate
+            ? addDaysToDateString(previousEndDate, 1)
+            : today;
+          await populateBookings(ctx, this.db, this.log, subscriptionId, {
+            fromDate: tailFrom > today ? tailFrom : today,
+          });
+        }
+      } else {
+        // Cruza hoy (programada ↔ activa) o sigue programada: se rehace todo
+        // el rango futuro, sembrando desde el nuevo inicio.
+        await this.bookingService.cancelFutureBookings(ctx, subscriptionId);
         await this.bookingService.generateFixedBookings(
           ctx,
           subscriptionId,
           sub.userId,
           sub.scheduleIds,
-          regenStart,
+          newStartDate > today ? newStartDate : today,
           newEndDate,
           sub.branchId,
         );
       }
+
+      if (released) {
+        const shiftedIds = new Set(renewalShifts.map((r) => r.subscriptionId));
+        for (const other of siblings) {
+          if (other.status === "paused" || shiftedIds.has(other.id)) continue;
+          await populateBookings(ctx, this.db, this.log, other.id, {
+            fromDate: other.startDate > today ? other.startDate : today,
+            throughDate:
+              releasedThrough &&
+              (other.endDate === null || releasedThrough < other.endDate)
+                ? releasedThrough
+                : undefined,
+          });
+        }
+      }
     }
+    await this.syncBookingsAfterShift(ctx, subscriptionId, renewalShifts);
 
     this.log.info(
       {
@@ -3581,14 +3679,68 @@ export class SubscriptionService {
         actorId,
         previousStartDate,
         newStartDate,
+        previousEndDate,
+        newEndDate,
         previousStatus,
         newStatus,
+        renewalShifts,
       },
       "Subscription start date edited",
     );
 
     const updated = await this.getSubscriptionById(ctx, subscriptionId);
-    return updated!;
+    if (!updated) throw new Error("Failed to retrieve updated subscription");
+    return renewalShifts.length > 0
+      ? { ...updated, scheduledRenewalShifts: renewalShifts }
+      : updated;
+  }
+
+  /**
+   * Las demás subs vivas (activa, pausada o programada) del mismo socio y mismo
+   * grupo de planes que `sub`, con lo necesario para detectar superposición.
+   */
+  private async listLiveInGroup(
+    ctx: TenantContext,
+    sub: Pick<
+      SubscriptionDetail,
+      "id" | "userId" | "planCategory" | "specialLine"
+    >,
+  ) {
+    return this.db
+      .select({
+        id: schema.subscriptions.id,
+        status: schema.subscriptions.status,
+        startDate: schema.subscriptions.startDate,
+        endDate: schema.subscriptions.endDate,
+        planName: schema.subscriptionPlans.name,
+        isTrial: schema.subscriptionPlans.isTrial,
+        planCategory: schema.subscriptionPlans.planCategory,
+      })
+      .from(schema.subscriptions)
+      .innerJoin(
+        schema.subscriptionPlans,
+        and(
+          tenantWhere(schema.subscriptionPlans, ctx),
+          eq(schema.subscriptionPlans.id, schema.subscriptions.planId),
+        ),
+      )
+      .where(
+        and(
+          tenantWhere(schema.subscriptions, ctx),
+          eq(schema.subscriptions.userId, sub.userId),
+          inArray(schema.subscriptions.status, [
+            "active",
+            "paused",
+            "scheduled",
+          ]),
+          ne(schema.subscriptions.id, sub.id),
+          samePlanGroupCondition(sub),
+        ),
+      )
+      .orderBy(
+        asc(schema.subscriptions.startDate),
+        asc(schema.subscriptions.id),
+      );
   }
 
   /**
@@ -5159,19 +5311,37 @@ export class SubscriptionService {
       currentPlan,
     );
     if (scheduledToCancel.length > 0) {
-      await this.db
-        .update(schema.subscriptions)
-        .set({
-          status: "cancelled",
-          cancelledAt: new Date(),
-          notes: "Cancelado por cambio de plan",
-        })
-        .where(
-          and(
-            tenantWhere(schema.subscriptions, ctx),
-            inArray(schema.subscriptions.id, scheduledToCancel),
-          ),
-        );
+      await this.db.transaction(async (tx) => {
+        await tx
+          .update(schema.subscriptions)
+          .set({
+            status: "cancelled",
+            cancelledAt: new Date(),
+            notes: "Cancelado por cambio de plan",
+          })
+          .where(
+            and(
+              tenantWhere(schema.subscriptions, ctx),
+              inArray(schema.subscriptions.id, scheduledToCancel),
+            ),
+          );
+        // La renovación que ya no va a existir tampoco se debe (caso Claudia
+        // Benavente, 2026-12-23: quedaron $58.500 de una renovación sin cobrar
+        // cancelada acá). Igual que al cancelar a mano: solo positivos, un
+        // saldo a favor sobrevive.
+        await tx
+          .update(schema.balances)
+          .set({ amount: 0, lastRecomputedAt: new Date() })
+          .where(
+            and(
+              tenantWhere(schema.balances, ctx),
+              eq(schema.balances.memberId, userId),
+              eq(schema.balances.targetKind, "subscription"),
+              inArray(schema.balances.targetId, scheduledToCancel),
+              sql`${schema.balances.amount} > 0`,
+            ),
+          );
+      });
     }
 
     // Calculate proration from CURRENT subscription only (single record, no accumulation)

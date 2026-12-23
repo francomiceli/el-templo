@@ -768,6 +768,54 @@ describe("Subscriptions API — Change plan", () => {
       expect(await subBalance(member.id, subA)).toBe(0);
       expect(await subBalance(member.id, subB)).toBe(0);
     });
+
+    async function renewUnpaid(memberId: number, amountReceived?: number) {
+      const res = await app.inject({
+        method: "POST",
+        url: `${SUBSCRIPTIONS_URL}/members/${memberId}/subscription/renew`,
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: { paymentMethod: "cash", amountReceived: amountReceived ?? 0 },
+      });
+      expect(res.statusCode).toBe(201);
+      const body = JSON.parse(res.body);
+      expect(body.status).toBe("scheduled");
+      return body.id as number;
+    }
+
+    // Caso Claudia Benavente (2026-12-23): renovación cargada sin cobrar y, acto
+    // seguido, cambio de plan. La renovación se cancelaba sola pero su deuda no.
+    it("renovación programada sin cobrar: el cambio la cancela y salda su deuda", async () => {
+      const { planA, planB } = await setupPlans("renovacion");
+      const member = await createMember(app);
+      await assignPlan(app, adminToken, member.id, { planId: planA.id });
+      const renewalId = await renewUnpaid(member.id);
+      expect(await subBalance(member.id, renewalId)).toBe(8000);
+
+      await changePlan(member.id, { planId: planB.id });
+
+      const [renewal] = await app.db
+        .select({ status: subscriptions.status })
+        .from(subscriptions)
+        .where(
+          and(
+            tenantWhere(subscriptions, TEMPLO_CTX),
+            eq(subscriptions.id, renewalId),
+          ),
+        );
+      expect(renewal.status).toBe("cancelled");
+      expect(await subBalance(member.id, renewalId)).toBe(0);
+    });
+
+    it("renovación programada con saldo a favor: el cambio no se lo borra", async () => {
+      const { planA, planB } = await setupPlans("renovacion a favor");
+      const member = await createMember(app);
+      await assignPlan(app, adminToken, member.id, { planId: planA.id });
+      const renewalId = await renewUnpaid(member.id);
+      await setSubBalance(member.id, renewalId, -1500);
+
+      await changePlan(member.id, { planId: planB.id });
+      expect(await subBalance(member.id, renewalId)).toBe(-1500);
+    });
   });
 
   describe("startMode=after_current (scheduled change)", () => {

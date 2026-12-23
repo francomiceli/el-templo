@@ -179,6 +179,16 @@
           color="warning"
           @click="emit('compensate')"
         />
+        <!-- Corregir una fecha mal cargada sin anular el cobro ni cancelar: el
+             pago queda donde estaba, el cambio deja nota en la ficha y el API
+             rechaza dejar asistencias afuera o superponer membresías. -->
+        <q-btn
+          flat
+          icon="event"
+          label="Editar fecha"
+          color="primary"
+          @click="emit('edit-start-date')"
+        />
         <q-btn flat icon="cancel" label="Cancelar" color="negative" @click="emit('cancel')" />
       </template>
       <template v-else-if="subscription.status === 'paused'">
@@ -217,9 +227,6 @@
           color="primary"
           @click="emit('change-turnos')"
         />
-        <!-- Sólo en programadas (se ocultó en d39cef9c1 por trazabilidad): acá
-             no hay asistencias ni días consumidos que falsear, el cobro queda
-             donde estaba y el cambio deja nota en la ficha. -->
         <q-btn
           flat
           icon="event"
