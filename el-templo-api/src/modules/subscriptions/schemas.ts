@@ -1207,6 +1207,29 @@ const scheduleChangeEntrySchema = {
   },
 } as const;
 
+// Fastify descarta lo no declarado: el corrimiento de la renovación programada
+// (si hubo) se declara acá.
+const subscriptionWithRenewalShiftsSchema = {
+  ...subscriptionDetailSchema,
+  properties: {
+    ...subscriptionDetailSchema.properties,
+    scheduledRenewalShifts: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          subscriptionId: { type: "integer" },
+          prevStartDate: { type: "string" },
+          prevEndDate: { type: ["string", "null"] },
+          newStartDate: { type: "string" },
+          newEndDate: { type: ["string", "null"] },
+          shiftedDays: { type: "integer" },
+        },
+      },
+    },
+  },
+};
+
 export const editStartDateSchema = {
   params: {
     type: "object",
@@ -1223,7 +1246,7 @@ export const editStartDateSchema = {
     },
   },
   response: {
-    200: subscriptionDetailSchema,
+    200: subscriptionWithRenewalShiftsSchema,
     400: errorSchema,
     404: errorSchema,
   },
@@ -1247,28 +1270,7 @@ export const compensateDaysSchema = {
     },
   },
   response: {
-    // Fastify descarta lo no declarado: el corrimiento de la renovación
-    // programada (si hubo) se declara acá.
-    200: {
-      ...subscriptionDetailSchema,
-      properties: {
-        ...subscriptionDetailSchema.properties,
-        scheduledRenewalShifts: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              subscriptionId: { type: "integer" },
-              prevStartDate: { type: "string" },
-              prevEndDate: { type: ["string", "null"] },
-              newStartDate: { type: "string" },
-              newEndDate: { type: ["string", "null"] },
-              shiftedDays: { type: "integer" },
-            },
-          },
-        },
-      },
-    },
+    200: subscriptionWithRenewalShiftsSchema,
     400: errorSchema,
     404: errorSchema,
   },

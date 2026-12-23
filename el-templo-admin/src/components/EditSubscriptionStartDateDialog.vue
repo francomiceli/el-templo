@@ -51,6 +51,10 @@
           Permitido entre {{ formatDate(minDate) }} y {{ formatDate(maxDate) }}.
         </div>
 
+        <div class="text-caption text-grey-7 q-mb-md">
+          El pago no se modifica. El cambio queda anotado en la ficha.
+        </div>
+
         <q-card v-if="newStartDate && newEndDate" flat bordered class="bg-grey-1">
           <q-card-section>
             <div class="text-caption text-grey-7 q-mb-xs">Resumen del cambio</div>
@@ -179,8 +183,19 @@ async function save() {
   if (!props.subscription) return;
   saving.value = true;
   try {
-    await subsApi.editSubscriptionStartDate(props.subscription.id, newStartDate.value);
-    $q.notify({ type: 'positive', message: 'Fecha de inicio actualizada' });
+    const result = await subsApi.editSubscriptionStartDate(
+      props.subscription.id,
+      newStartDate.value
+    );
+    const renewalShift = result.scheduledRenewalShifts?.[0];
+    $q.notify({
+      type: 'positive',
+      message:
+        'Fecha de inicio actualizada' +
+        (renewalShift
+          ? `. La renovación programada ahora empieza el ${formatDate(renewalShift.newStartDate)}.`
+          : ''),
+    });
     emit('saved');
     emit('update:modelValue', false);
   } catch (err: unknown) {
