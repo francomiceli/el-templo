@@ -9,7 +9,8 @@
  *   `attendance.session_date`, que ya son fechas locales de la sesión.
  * - Los HECHOS del período (D-13, D-15, D-18): las sesiones son días distintos con sesión (la misma
  *   cuenta que la tarjeta 1 del año, `distinctDates`) y los ejercicios salen de la MISMA función del
- *   año (`exerciseLinesOf`) con la escala fina de `PERIOD_EXERCISE_LINE_RULES`. Acá no rige el
+ *   año (`periodExerciseLinesOf`, que suma las familias de relleno cuando sobran lugares) con la
+ *   escala fina de `PERIOD_EXERCISE_LINE_RULES`. Acá no rige el
  *   mínimo de dos líneas: con un solo ejercicio sale una línea y con ninguno la lista queda vacía,
  *   y la pieza muestra solo las sesiones.
  *
@@ -25,7 +26,7 @@
 import { isValidIsoDate, mondayOf, shiftDate } from "../shared/week-dates";
 import {
   PERIOD_EXERCISE_LINE_RULES,
-  exerciseLinesOf,
+  periodExerciseLinesOf,
   type ExerciseLine,
   type YearExerciseTotals,
 } from "./year-exercise-lines";
@@ -34,6 +35,8 @@ import { distinctDates, type DateWindow } from "./year-summary-rules";
 /** Hechos de una semana o de un mes: sesiones y líneas de ejercicios. */
 export interface PeriodFacts {
   sessions: number;
+  /** Las fechas con sesión dentro de la ventana, distintas y ordenadas ('YYYY-MM-DD'). */
+  dates: string[];
   lines: ExerciseLine[];
 }
 
@@ -105,8 +108,9 @@ export function buildPeriodFacts(input: {
   );
   return {
     sessions: inside.length,
+    dates: [...inside].sort(),
     lines: exerciseTotals
-      ? exerciseLinesOf(exerciseTotals, PERIOD_EXERCISE_LINE_RULES)
+      ? periodExerciseLinesOf(exerciseTotals, PERIOD_EXERCISE_LINE_RULES)
       : [],
   };
 }

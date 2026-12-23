@@ -133,6 +133,8 @@ function isPieceContent(value: unknown): value is PieceContent {
     typeof value.hero.unit === 'string' &&
     Array.isArray(value.exercises) &&
     value.exercises.every(isExerciseLine) &&
+    (value.days === undefined ||
+      (Array.isArray(value.days) && value.days.every((day) => typeof day === 'string'))) &&
     typeof value.messageLead === 'string'
   )
 }

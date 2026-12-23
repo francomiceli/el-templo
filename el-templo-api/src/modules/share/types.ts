@@ -38,6 +38,11 @@ export interface PieceContent {
   kicker: string;
   hero: { value: string; unit: string };
   exercises: ExerciseLine[];
+  /**
+   * Solo «Mi semana» y «Mi mes» (2026-12-18): las fechas con sesión del período ('YYYY-MM-DD'),
+   * para la tira de días. Las demás piezas no lo mandan y las apps anteriores lo ignoran.
+   */
+  days?: string[];
   messageLead: string;
 }
 

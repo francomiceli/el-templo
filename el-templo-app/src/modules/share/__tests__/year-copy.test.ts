@@ -269,6 +269,21 @@ describe('tarjeta 4 · Lo que entrené (D-31)', () => {
     expect(s.list).toEqual([{ prefix: '+ de', value: '300', label: 'squats' }])
   })
 
+  it('las familias de relleno de semana y mes no entran a la tarjeta del año', () => {
+    const s = spec({
+      ...MEDIO.c4,
+      lines: [
+        { family: 'rows', unit: 'reps', atLeast: 100 },
+        { family: 'frontLever', unit: 'minutes', atLeast: 5 },
+        { family: 'squats', unit: 'reps', atLeast: 300 },
+      ],
+    })
+    expect(s.list).toEqual([{ prefix: '+ de', value: '300', label: 'squats' }])
+    expect(
+      yearCardSpec({ ...MEDIO.c4, lines: [{ family: 'pushUps', unit: 'reps', atLeast: 9 }] }),
+    ).toBeNull()
+  })
+
   it('una familia desconocida se saltea y sin filas no hay tarjeta', () => {
     const rara = { family: 'burpees', unit: 'reps', atLeast: 100 } as unknown as ExerciseLine
     expect(yearCardSpec({ ...MEDIO.c4, lines: [rara] })).toBeNull()
@@ -335,7 +350,11 @@ describe('tarjeta 6 · Mi 2026 en El Templo (D-29)', () => {
   it('nunca trae un dato «en El Templo» y los nulls no dan renglón', () => {
     const s = spec({ ...MEDIO.c6, hour: null, aura: null })
     expect(s.facts).toEqual([{ value: '23', label: 'semanas entrenando' }])
-    expect(spec(MEDIO.c6).facts.map((f) => f.label).join(' ')).not.toContain('en El Templo')
+    expect(
+      spec(MEDIO.c6)
+        .facts.map((f) => f.label)
+        .join(' '),
+    ).not.toContain('en El Templo')
   })
 })
 

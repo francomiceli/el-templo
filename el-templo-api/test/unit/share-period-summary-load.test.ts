@@ -66,6 +66,10 @@ function zeroTotals(): YearExerciseTotals {
     verticalSeconds: 0,
     plankSeconds: 0,
     squats: 0,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLeverSeconds: 0,
     daysCounted: 0,
   };
 }
@@ -93,6 +97,10 @@ describe("loadPeriodFacts: con sesiones en la ventana", () => {
       verticalSeconds: 42.9,
       plankSeconds: 62.5,
       squats: 87.75,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLeverSeconds: 0,
       daysCounted: 3,
     });
     const { db } = fakeDb([rowsOf("2026-12-07", "2026-12-09", "2026-12-11")]);
@@ -128,7 +136,11 @@ describe("loadPeriodFacts: con sesiones en la ventana", () => {
     vi.mocked(loadExerciseTotals).mockResolvedValue(zeroTotals());
     const { db } = fakeDb([rowsOf("2026-12-07", "2026-12-08")]);
     const facts = await loadPeriodFacts(db, ctx, 7, WEEK);
-    expect(facts).toEqual({ sessions: 2, lines: [] });
+    expect(facts).toEqual({
+      sessions: 2,
+      dates: ["2026-12-07", "2026-12-08"],
+      lines: [],
+    });
   });
 
   it("pasa a loadExerciseTotals la ventana del mes tal cual", async () => {
@@ -144,7 +156,7 @@ describe("loadPeriodFacts: sin sesiones", () => {
   it("sin filas devuelve sesiones 0 y líneas vacías, sin la lectura cara", async () => {
     const { db, selects } = fakeDb([[]]);
     const facts = await loadPeriodFacts(db, ctx, 7, WEEK);
-    expect(facts).toEqual({ sessions: 0, lines: [] });
+    expect(facts).toEqual({ sessions: 0, dates: [], lines: [] });
     expect(loadExerciseTotals).not.toHaveBeenCalled();
     expect(selects()).toBe(1);
   });
@@ -152,7 +164,7 @@ describe("loadPeriodFacts: sin sesiones", () => {
   it("con filas solo fuera de la ventana tampoco paga la lectura cara", async () => {
     const { db } = fakeDb([rowsOf("2026-12-01", "2026-12-20")]);
     const facts = await loadPeriodFacts(db, ctx, 7, WEEK);
-    expect(facts).toEqual({ sessions: 0, lines: [] });
+    expect(facts).toEqual({ sessions: 0, dates: [], lines: [] });
     expect(loadExerciseTotals).not.toHaveBeenCalled();
   });
 });
@@ -266,6 +278,10 @@ describe("loadExerciseTotals = loadYearExerciseTotals con YEAR_WINDOW", () => {
       verticalSeconds: 0,
       plankSeconds: 400,
       squats: 0,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLeverSeconds: 0,
       daysCounted: 2,
     });
     expect(viaWindow).toEqual(viaYear);
@@ -347,7 +363,7 @@ describe("fuente: el período no copia el cálculo", () => {
 
   it("period-rules.ts usa la escala fina por nombre", () => {
     expect(code("period-rules.ts")).toMatch(
-      /exerciseLinesOf\(exerciseTotals, PERIOD_EXERCISE_LINE_RULES\)/,
+      /periodExerciseLinesOf\(exerciseTotals, PERIOD_EXERCISE_LINE_RULES\)/,
     );
   });
 });

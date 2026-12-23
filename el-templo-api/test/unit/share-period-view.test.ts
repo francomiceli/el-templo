@@ -53,6 +53,7 @@ const WEEK_PERIOD: OfferedPeriod = {
   start: "2026-12-07",
   end: "2026-12-13",
   sessions: 3,
+  days: ["2026-12-07", "2026-12-09", "2026-12-11"],
   exercises: [{ family: "pullUps", unit: "reps", atLeast: 50 }],
   presented: true,
   shared: false,
@@ -64,6 +65,7 @@ const MONTH_PERIOD: OfferedPeriod = {
   start: "2026-11-01",
   end: "2026-11-30",
   sessions: 9,
+  days: ["2026-11-02", "2026-11-04"],
   exercises: [],
   presented: false,
   shared: true,
@@ -89,17 +91,19 @@ describe("toPeriodItem", () => {
     expect(toPeriodItem(null)).toBeNull();
   });
 
-  it("descarta kind y presented y deja exactamente los seis campos", () => {
+  it("descarta kind y presented y deja exactamente los siete campos (days desde 2026-12-18)", () => {
     const item = toPeriodItem(WEEK_PERIOD);
     expect(item).toEqual({
       ref: 20261207,
       start: "2026-12-07",
       end: "2026-12-13",
       sessions: 3,
+      days: ["2026-12-07", "2026-12-09", "2026-12-11"],
       exercises: [{ family: "pullUps", unit: "reps", atLeast: 50 }],
       shared: false,
     });
     expect(Object.keys(item ?? {}).sort()).toEqual([
+      "days",
       "end",
       "exercises",
       "ref",

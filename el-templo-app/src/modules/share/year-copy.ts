@@ -57,7 +57,22 @@ export const EXERCISE_LABELS: Record<
   vertical: { label: 'minutos de vertical', unit: 'minutes' },
   plank: { label: 'minutos de plancha', unit: 'minutes' },
   squats: { label: 'squats', unit: 'reps' },
+  rows: { label: 'remos', unit: 'reps' },
+  pushUps: { label: 'flexiones', unit: 'reps' },
+  lunges: { label: 'estocadas', unit: 'reps' },
+  frontLever: { label: 'front lever', unit: 'minutes' },
 }
+
+/**
+ * La tarjeta del año solo cuenta las cuatro principales: las de relleno son de semana y mes y, si
+ * alguna llegara en una línea del año, no se escribe.
+ */
+export const YEAR_EXERCISE_FAMILIES: readonly ExerciseFamily[] = [
+  'pullUps',
+  'vertical',
+  'plank',
+  'squats',
+]
 
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
@@ -207,7 +222,14 @@ function card3(card: CardOf<3>): YearCardSpec | null {
 
 function exerciseRow(line: ExerciseLine): YearListRow | null {
   const copy = EXERCISE_LABELS[line.family] as (typeof EXERCISE_LABELS)[ExerciseFamily] | undefined
-  if (copy === undefined || copy.unit !== line.unit || !shown(line.atLeast)) return null
+  if (
+    copy === undefined ||
+    !YEAR_EXERCISE_FAMILIES.includes(line.family) ||
+    copy.unit !== line.unit ||
+    !shown(line.atLeast)
+  ) {
+    return null
+  }
   return { prefix: EXERCISE_PREFIX, value: String(line.atLeast), label: copy.label }
 }
 

@@ -133,14 +133,14 @@ describe('lo que se borró de la 223 no vuelve', () => {
 })
 
 describe('el contrato de la pieza coincide con el del servidor (T-225.1-22)', () => {
-  const EXPECTED = ['kicker', 'hero', 'exercises', 'messageLead']
+  const EXPECTED = ['kicker', 'hero', 'exercises', 'days', 'messageLead']
 
-  it('PieceContent de la app declara exactamente kicker, hero, exercises y messageLead', () => {
+  it('PieceContent de la app declara exactamente kicker, hero, exercises, days y messageLead', () => {
     const keys = pieceContentKeys(readFileSync(join(SHARE_DIR, 'types.ts'), 'utf8'))
     expect([...keys].sort()).toEqual([...EXPECTED].sort())
   })
 
-  it('PieceContent del servidor declara las mismas cuatro claves', () => {
+  it('PieceContent del servidor declara las mismas cinco claves', () => {
     const keys = pieceContentKeys(readFileSync(API_TYPES, 'utf8'))
     expect([...keys].sort()).toEqual([...EXPECTED].sort())
   })

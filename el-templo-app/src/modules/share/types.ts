@@ -22,13 +22,18 @@ export interface PieceKey {
 
 /**
  * Contenido que se dibuja de una pieza. Espejo de `PieceContent` de
- * `el-templo-api/src/modules/share/types.ts`: las mismas cuatro claves. `exercises` son las líneas
+ * `el-templo-api/src/modules/share/types.ts`: las mismas claves. `exercises` son las líneas
  * «+ de N» de la pieza de semana o de mes (las mismas del resumen del año), vacío en el resto.
  */
 export interface PieceContent {
   kicker: string
   hero: { value: string; unit: string }
   exercises: ExerciseLine[]
+  /**
+   * Solo «Mi semana» y «Mi mes»: las fechas con sesión del período ('YYYY-MM-DD'), para la tira de
+   * días de la semana. Opcional: una pieza guardada o un servidor anterior no lo traen.
+   */
+  days?: string[]
   messageLead: string
 }
 

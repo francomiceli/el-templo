@@ -26,7 +26,7 @@ import {
   baselineIn,
   layoutCodeBand,
 } from '../year-layout'
-import type { YearReliefElement } from '../year-layout'
+import type { YearReliefElement, YearRuleElement } from '../year-layout'
 import type { ExerciseLine } from '../year-types'
 import {
   FOUR,
@@ -401,6 +401,84 @@ describe('«1 SESIÓN» y el mes', () => {
     expect(one(layout, 'title').text).toBe('MI MES')
     expect(one(layout, 'hero').text).toBe('1')
     expect(one(layout, 'unit').text).toBe('SESIÓN')
+  })
+})
+
+describe('tira de días de la semana', () => {
+  const rulesOf = (layout: PieceCardLayout): YearRuleElement[] =>
+    layout.elements.filter((e): e is YearRuleElement => e.kind === 'rule')
+  const DAYS = ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11']
+  const weekWithStrip = (lines: ExerciseLine[]): PieceCard =>
+    periodCard('week', 4, lines, { ref: 20261207, days: DAYS })
+
+  it('dibuja L M M J V S D, con la marca solo en los días con sesión', () => {
+    const layout = layoutOf(weekWithStrip(FOUR))
+    const letters = byRole(layout, 'weekDay')
+    expect(letters.map((e) => e.text)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+    const marked = letters.map((e) => !e.color.startsWith('rgba'))
+    expect(marked).toEqual([true, true, false, true, true, false, false])
+    const marks = rulesOf(layout).filter((e) => e.width < 100)
+    expect(marks).toHaveLength(4)
+  })
+
+  it('va debajo del dato grande y arriba de la línea fina y de las celdas', () => {
+    const layout = layoutOf(weekWithStrip(FOUR))
+    const hero = one(layout, 'hero')
+    const letters = byRole(layout, 'weekDay')
+    const rule = rulesOf(layout).find((e) => e.width >= 100)
+    const marks = rulesOf(layout).filter((e) => e.width < 100)
+    expect(rule).toBeDefined()
+    for (const letter of letters) expect(topOf(letter)).toBeGreaterThan(hero.y)
+    const stripBottom = Math.max(...marks.map((e) => e.y + e.height))
+    expect(stripBottom).toBeLessThan(rule?.y ?? 0)
+    expect(Math.min(...byRole(layout, 'gridPrefix').map(topOf))).toBeGreaterThan(stripBottom)
+  })
+
+  it('cada letra queda dentro de la columna', () => {
+    const letters = byRole(layoutOf(weekWithStrip(FOUR)), 'weekDay')
+    for (const letter of letters) {
+      expect(leftOf(letter)).toBeGreaterThanOrEqual(LEFT)
+      expect(rightOf(letter)).toBeLessThanOrEqual(RIGHT)
+    }
+    for (let i = 1; i < letters.length; i += 1) {
+      expect(leftOf(letters[i])).toBeGreaterThan(rightOf(letters[i - 1]))
+    }
+  })
+
+  it('se ve aunque no haya celdas de ejercicios, y entonces no hay línea fina', () => {
+    const layout = layoutOf(weekWithStrip([]))
+    expect(byRole(layout, 'weekDay')).toHaveLength(7)
+    expect(layout.elements.filter((e) => e.kind === 'rule' && e.width >= 100)).toHaveLength(0)
+    expect(byRole(layout, 'gridValue')).toHaveLength(0)
+  })
+
+  it('suma su alto al bloque de datos: el logo queda más arriba que sin tira', () => {
+    const without = layoutOf(periodCard('week', 4, FOUR))
+    const withStrip = layoutOf(weekWithStrip(FOUR))
+    expect(withStrip.dataTop).toBeLessThan(without.dataTop)
+    expect(withStrip.dataBottom).toBe(without.dataBottom)
+  })
+
+  it('sin `days` o en el mes no hay tira y la pieza queda como antes', () => {
+    const plain = layoutOf(periodCard('week', 4, FOUR))
+    expect(byRole(plain, 'weekDay')).toHaveLength(0)
+    const month = layoutOf(periodCard('month', 4, FOUR, { ref: 202612, days: DAYS }))
+    expect(byRole(month, 'weekDay')).toHaveLength(0)
+    expect(month.dataTop).toBe(layoutOf(periodCard('month', 4, FOUR)).dataTop)
+  })
+
+  it('con FRONT LEVER y ESTOCADAS (el rótulo más largo) las celdas entran en la columna', () => {
+    const lines = [
+      lineOf('lunges', 40),
+      lineOf('frontLever', 1),
+      lineOf('rows', 20),
+      lineOf('pushUps', 30),
+    ]
+    const layout = layoutOf(periodCard('week', 4, lines, { ref: 20261207, days: DAYS }))
+    for (const label of byRole(layout, 'gridLabel')) {
+      expect(leftOf(label)).toBeGreaterThanOrEqual(LEFT)
+      expect(rightOf(label)).toBeLessThanOrEqual(RIGHT + 0.5)
+    }
   })
 })
 

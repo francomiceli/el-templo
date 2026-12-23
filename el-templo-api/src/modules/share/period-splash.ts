@@ -71,6 +71,7 @@ export function periodSplashPiece(period: OfferedPeriod): SplashPiece {
         unit: period.sessions === 1 ? "sesión" : "sesiones",
       },
       exercises: period.exercises,
+      days: period.days,
       messageLead: isWeek
         ? "Mirá mi semana en El Templo."
         : "Mirá mi mes en El Templo.",

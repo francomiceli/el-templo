@@ -124,6 +124,33 @@ describe('periodPieceContent y periodPendingPiece', () => {
     expect(content.exercises).toBe(ITEM.exercises)
   })
 
+  it('`days` viaja a la pieza si llegó, y no aparece si no', () => {
+    const days = ['2026-12-07', '2026-12-09']
+    const withDays = periodPieceContent('week', { sessions: 2, exercises: [], days })
+    expect(withDays.days).toEqual(days)
+    expect('days' in periodPieceContent('week', { sessions: 2, exercises: [] })).toBe(false)
+  })
+
+  it('la tarjeta de la semana arma la tira desde el ítem, la del mes no', () => {
+    const days = ['2026-12-08', '2026-12-13']
+    const week = pieceCardOf(
+      buildPieceSpec(periodPendingPiece('week', { ...ITEM, ref: 20261207, days }), CONTEXT, false),
+    )
+    expect(week.kind === 'period' && week.weekDays).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ])
+    const month = pieceCardOf(
+      buildPieceSpec(periodPendingPiece('month', { ...ITEM, ref: 202612, days }), CONTEXT, false),
+    )
+    expect(month.kind === 'period' && month.weekDays).toBeNull()
+  })
+
   it('la pieza pendiente lleva su clave y no es compacta', () => {
     const pending = periodPendingPiece('month', { ...ITEM, ref: 202611 })
     expect(pending.key).toEqual({ kind: 'month', ref: 202611 })

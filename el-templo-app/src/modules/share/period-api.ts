@@ -40,6 +40,8 @@ function isPeriodItem(value: unknown): value is PeriodItem {
     typeof value.sessions === 'number' &&
     Number.isFinite(value.sessions) &&
     Array.isArray(value.exercises) &&
+    (value.days === undefined ||
+      (Array.isArray(value.days) && value.days.every((day) => typeof day === 'string'))) &&
     typeof value.shared === 'boolean'
   )
 }
