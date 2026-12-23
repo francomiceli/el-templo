@@ -8,8 +8,8 @@
 //   PUT  /gift-settings  cambia el valor y/o el umbral (solo dueño y admin)
 //   POST /gifts/:id/void anula un regalo vigente (dueño, admin y admin_sede;
 //                        el admin_sede solo en sus sedes, D-20)
-//   GET  /gifts          lista de regalos del período y medición de las últimas
-//                        4 semanas (dueño, admin y admin_sede; D-20, D-21)
+//   GET  /gifts          lista de regalos del período (dueño, admin y
+//                        admin_sede; D-20)
 //   GET  /gifts/by-coach regalos vigentes de cada profe en una semana (mismo
 //                        alcance que la lista; ajustes de la 215, ME-06)
 //
@@ -46,11 +46,7 @@ import {
   tenantWhere,
   type TenantContext,
 } from "../shared/tenant";
-import {
-  giftsByCoach,
-  listAdminGifts,
-  weeklyGiftUsage,
-} from "./gift-admin-queries";
+import { giftsByCoach, listAdminGifts } from "./gift-admin-queries";
 import { GiftError, sendGiftError } from "./gift-errors";
 import {
   getCoachGiftAmount,
@@ -177,9 +173,9 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
-  // GET /gifts — regalos del período y medición de las últimas 4 semanas.
-  // "Hoy" y las semanas se miden con la zona de la sede filtrada (o la única
-  // sede del actor); sin sede, con la del gimnasio por defecto.
+  // GET /gifts — regalos del período. "Hoy" se mide con la zona de la sede
+  // filtrada (o la única sede del actor); sin sede, con la del gimnasio por
+  // defecto.
   fastify.get<{ Querystring: AdminGiftsListQuery }>(
     "/gifts",
     {
@@ -203,16 +199,13 @@ export const auraGiftAdminRoutes: FastifyPluginAsync = async (fastify) => {
 
         const todayLocal = await resolveTodayLocal(ctx, branchIds);
 
-        const [list, weeks] = await Promise.all([
-          listAdminGifts(fastify.db, ctx, {
-            branchIds,
-            days,
-            includeVoided,
-            todayLocal,
-          }),
-          weeklyGiftUsage(fastify.db, ctx, { branchIds, todayLocal }),
-        ]);
-        return { items: list.items, truncated: list.truncated, weeks };
+        const list = await listAdminGifts(fastify.db, ctx, {
+          branchIds,
+          days,
+          includeVoided,
+          todayLocal,
+        });
+        return { items: list.items, truncated: list.truncated };
       } catch (err: unknown) {
         sendGiftError(err, reply, request.log, "aura.admin.gift.list");
       }

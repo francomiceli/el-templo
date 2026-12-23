@@ -41,201 +41,205 @@
         />
       </div>
 
-      <div class="col-12 col-sm-3">
-        <q-select
-          v-model="selectedPlanId"
-          :options="planOptions"
-          label="Plan"
-          dense
-          outlined
-          emit-value
-          map-options
-          :loading="loadingPlans"
-          @update:model-value="onFilterChange"
-        />
-      </div>
+      <template v-if="!isCommunityTab">
+        <div class="col-12 col-sm-3">
+          <q-select
+            v-model="selectedPlanId"
+            :options="planOptions"
+            label="Plan"
+            dense
+            outlined
+            emit-value
+            map-options
+            :loading="loadingPlans"
+            @update:model-value="onFilterChange"
+          />
+        </div>
 
-      <div v-if="showTurnoFilter" class="col-auto" style="min-width: 160px">
-        <q-select
-          v-model="selectedTurno"
-          :options="turnoOptions"
-          label="Turno"
-          dense
-          outlined
-          emit-value
-          map-options
-          @update:model-value="onFilterChange"
-        />
-      </div>
+        <div v-if="showTurnoFilter" class="col-auto" style="min-width: 160px">
+          <q-select
+            v-model="selectedTurno"
+            :options="turnoOptions"
+            label="Turno"
+            dense
+            outlined
+            emit-value
+            map-options
+            @update:model-value="onFilterChange"
+          />
+        </div>
 
-      <div class="col-auto">
-        <q-btn-dropdown outline :label="dateRangeLabel" icon="date_range" dense>
-          <q-list dense>
-            <q-item
-              v-for="preset in datePresets"
-              :key="preset.label"
-              clickable
-              v-close-popup
-              @click="applyPreset(preset)"
-            >
-              <q-item-section>{{ preset.label }}</q-item-section>
-            </q-item>
-            <q-separator />
-            <q-item clickable @click="showCustomRange = !showCustomRange">
-              <q-item-section>Personalizado</q-item-section>
-              <q-item-section side>
-                <q-icon :name="showCustomRange ? 'expand_less' : 'expand_more'" />
-              </q-item-section>
-            </q-item>
-            <template v-if="showCustomRange">
-              <q-item>
-                <q-item-section>
-                  <q-input v-model="customFrom" type="date" label="Desde" dense outlined />
+        <div class="col-auto">
+          <q-btn-dropdown outline :label="dateRangeLabel" icon="date_range" dense>
+            <q-list dense>
+              <q-item
+                v-for="preset in datePresets"
+                :key="preset.label"
+                clickable
+                v-close-popup
+                @click="applyPreset(preset)"
+              >
+                <q-item-section>{{ preset.label }}</q-item-section>
+              </q-item>
+              <q-separator />
+              <q-item clickable @click="showCustomRange = !showCustomRange">
+                <q-item-section>Personalizado</q-item-section>
+                <q-item-section side>
+                  <q-icon :name="showCustomRange ? 'expand_less' : 'expand_more'" />
                 </q-item-section>
               </q-item>
-              <q-item>
-                <q-item-section>
-                  <q-input v-model="customTo" type="date" label="Hasta" dense outlined />
-                </q-item-section>
-              </q-item>
-              <q-item>
-                <q-item-section>
-                  <q-btn
-                    label="Aplicar"
-                    color="primary"
-                    dense
-                    flat
-                    v-close-popup
-                    @click="applyCustomRange"
-                  />
-                </q-item-section>
-              </q-item>
-            </template>
-          </q-list>
-        </q-btn-dropdown>
-      </div>
+              <template v-if="showCustomRange">
+                <q-item>
+                  <q-item-section>
+                    <q-input v-model="customFrom" type="date" label="Desde" dense outlined />
+                  </q-item-section>
+                </q-item>
+                <q-item>
+                  <q-item-section>
+                    <q-input v-model="customTo" type="date" label="Hasta" dense outlined />
+                  </q-item-section>
+                </q-item>
+                <q-item>
+                  <q-item-section>
+                    <q-btn
+                      label="Aplicar"
+                      color="primary"
+                      dense
+                      flat
+                      v-close-popup
+                      @click="applyCustomRange"
+                    />
+                  </q-item-section>
+                </q-item>
+              </template>
+            </q-list>
+          </q-btn-dropdown>
+        </div>
+      </template>
     </div>
 
     <!-- ================================================================== -->
     <!-- KPI Cards -->
     <!-- ================================================================== -->
-    <div v-if="loadingKpis" class="row q-col-gutter-md q-mb-md">
-      <div v-for="n in 3" :key="n" class="col-12 col-sm-6 col-md-4">
-        <q-card flat bordered>
-          <q-card-section>
-            <q-skeleton type="text" width="60%" />
-            <q-skeleton type="text" width="40%" class="q-mt-sm" />
-          </q-card-section>
-        </q-card>
+    <template v-if="!isCommunityTab">
+      <div v-if="loadingKpis" class="row q-col-gutter-md q-mb-md">
+        <div v-for="n in 3" :key="n" class="col-12 col-sm-6 col-md-4">
+          <q-card flat bordered>
+            <q-card-section>
+              <q-skeleton type="text" width="60%" />
+              <q-skeleton type="text" width="40%" class="q-mt-sm" />
+            </q-card-section>
+          </q-card>
+        </div>
       </div>
-    </div>
 
-    <div v-else class="row q-col-gutter-md q-mb-md">
-      <div v-for="kpi in kpiCards" :key="kpi.key" class="col-12 col-sm-6 col-md-4">
-        <q-card flat bordered>
-          <q-card-section>
-            <div class="row items-center no-wrap q-mb-xs">
-              <q-icon :name="kpi.icon" size="24px" class="q-mr-sm" color="primary" />
-              <span class="text-caption text-grey-7">{{ kpi.label }}</span>
-              <!-- Desglose (solo informativo): solo la card de activos lo tiene -->
-              <template v-if="kpi.key === 'activeMembers' && activeBreakdown">
-                <q-space />
-                <q-icon name="info" size="18px" color="grey-6" class="cursor-pointer">
-                  <q-menu anchor="bottom right" self="top right">
-                    <div class="q-pa-md" style="min-width: 260px">
-                      <div class="text-subtitle2 q-mb-xs">Desglose de activos</div>
-                      <q-list dense>
-                        <q-item>
-                          <q-item-section>Con membresía paga</q-item-section>
-                          <q-item-section side class="text-weight-bold">
-                            {{ activeBreakdown.paying }}
-                          </q-item-section>
-                        </q-item>
-                        <q-separator spaced />
-                        <q-item-label header class="q-py-none">
-                          No contados en esta métrica
-                        </q-item-label>
-                        <q-item>
-                          <q-item-section>Staff</q-item-section>
-                          <q-item-section side>{{ activeBreakdown.staff }}</q-item-section>
-                        </q-item>
-                        <q-item>
-                          <q-item-section>Bonificadas</q-item-section>
-                          <q-item-section side>{{ activeBreakdown.bonificada }}</q-item-section>
-                        </q-item>
-                        <q-item>
-                          <q-item-section>
-                            Solo pase Aura
-                            <q-item-label caption>externos sin membresía</q-item-label>
-                          </q-item-section>
-                          <q-item-section side>{{ activeBreakdown.onlyEspecial }}</q-item-section>
-                        </q-item>
-                        <q-separator spaced />
-                        <q-item>
-                          <q-item-section class="text-weight-medium">
-                            Con membresía vigente
-                          </q-item-section>
-                          <q-item-section side class="text-weight-bold">
-                            {{ activeBreakdown.totalActive }}
-                          </q-item-section>
-                        </q-item>
-                      </q-list>
-                      <div class="text-caption text-grey-6 q-mt-sm">
-                        No considera deuda · los pausados cuentan
+      <div v-else class="row q-col-gutter-md q-mb-md">
+        <div v-for="kpi in kpiCards" :key="kpi.key" class="col-12 col-sm-6 col-md-4">
+          <q-card flat bordered>
+            <q-card-section>
+              <div class="row items-center no-wrap q-mb-xs">
+                <q-icon :name="kpi.icon" size="24px" class="q-mr-sm" color="primary" />
+                <span class="text-caption text-grey-7">{{ kpi.label }}</span>
+                <!-- Desglose (solo informativo): solo la card de activos lo tiene -->
+                <template v-if="kpi.key === 'activeMembers' && activeBreakdown">
+                  <q-space />
+                  <q-icon name="info" size="18px" color="grey-6" class="cursor-pointer">
+                    <q-menu anchor="bottom right" self="top right">
+                      <div class="q-pa-md" style="min-width: 260px">
+                        <div class="text-subtitle2 q-mb-xs">Desglose de activos</div>
+                        <q-list dense>
+                          <q-item>
+                            <q-item-section>Con membresía paga</q-item-section>
+                            <q-item-section side class="text-weight-bold">
+                              {{ activeBreakdown.paying }}
+                            </q-item-section>
+                          </q-item>
+                          <q-separator spaced />
+                          <q-item-label header class="q-py-none">
+                            No contados en esta métrica
+                          </q-item-label>
+                          <q-item>
+                            <q-item-section>Staff</q-item-section>
+                            <q-item-section side>{{ activeBreakdown.staff }}</q-item-section>
+                          </q-item>
+                          <q-item>
+                            <q-item-section>Bonificadas</q-item-section>
+                            <q-item-section side>{{ activeBreakdown.bonificada }}</q-item-section>
+                          </q-item>
+                          <q-item>
+                            <q-item-section>
+                              Solo pase Aura
+                              <q-item-label caption>externos sin membresía</q-item-label>
+                            </q-item-section>
+                            <q-item-section side>{{ activeBreakdown.onlyEspecial }}</q-item-section>
+                          </q-item>
+                          <q-separator spaced />
+                          <q-item>
+                            <q-item-section class="text-weight-medium">
+                              Con membresía vigente
+                            </q-item-section>
+                            <q-item-section side class="text-weight-bold">
+                              {{ activeBreakdown.totalActive }}
+                            </q-item-section>
+                          </q-item>
+                        </q-list>
+                        <div class="text-caption text-grey-6 q-mt-sm">
+                          No considera deuda · los pausados cuentan
+                        </div>
                       </div>
-                    </div>
-                  </q-menu>
-                </q-icon>
-              </template>
-            </div>
-            <!-- Número + tendencia a la izquierda. En la card de activos, el
+                    </q-menu>
+                  </q-icon>
+                </template>
+              </div>
+              <!-- Número + tendencia a la izquierda. En la card de activos, el
                  apartado Wellhub va AL COSTADO (no debajo) para no agregar alto
                  y que las 3 cards de la fila queden parejas. Fuera del número
                  grande (no pagan membresía); solo si hubo visitas, así no
                  aparece en gimnasios sin Wellhub. -->
-            <div class="row items-center no-wrap">
-              <div class="col">
-                <div class="text-h5 q-mb-xs">{{ kpi.formattedValue }}</div>
-                <div class="row items-center no-wrap">
-                  <q-icon
-                    :name="trendIcon(kpi.trend.direction)"
-                    :color="trendColor(kpi.key, kpi.trend.direction)"
-                    size="18px"
-                  />
-                  <span
-                    class="text-caption q-ml-xs"
-                    :class="'text-' + trendColor(kpi.key, kpi.trend.direction)"
-                  >
-                    {{ kpi.trend.percentage.toFixed(1) }}%
-                  </span>
+              <div class="row items-center no-wrap">
+                <div class="col">
+                  <div class="text-h5 q-mb-xs">{{ kpi.formattedValue }}</div>
+                  <div class="row items-center no-wrap">
+                    <q-icon
+                      :name="trendIcon(kpi.trend.direction)"
+                      :color="trendColor(kpi.key, kpi.trend.direction)"
+                      size="18px"
+                    />
+                    <span
+                      class="text-caption q-ml-xs"
+                      :class="'text-' + trendColor(kpi.key, kpi.trend.direction)"
+                    >
+                      {{ kpi.trend.percentage.toFixed(1) }}%
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <template v-if="kpi.key === 'activeMembers' && wellhubVisitors > 0">
-                <q-separator vertical class="q-mx-md" />
-                <!-- El ícono va ANTES de la columna (no adentro) y el número lleva "+",
+                <template v-if="kpi.key === 'activeMembers' && wellhubVisitors > 0">
+                  <q-separator vertical class="q-mx-md" />
+                  <!-- El ícono va ANTES de la columna (no adentro) y el número lleva "+",
                      para que se lea como algo que se SUMA a los activos y no como parte
                      del número grande. -->
-                <q-icon
-                  name="confirmation_number"
-                  size="20px"
-                  color="grey-7"
-                  class="col-auto q-mr-sm"
-                />
-                <div class="col-auto wellhub-aside">
-                  <div class="row items-center no-wrap text-body2">
-                    <span class="text-weight-bold q-mr-xs">+{{ wellhubVisitors }}</span>
-                    por Wellhub
+                  <q-icon
+                    name="confirmation_number"
+                    size="20px"
+                    color="grey-7"
+                    class="col-auto q-mr-sm"
+                  />
+                  <div class="col-auto wellhub-aside">
+                    <div class="row items-center no-wrap text-body2">
+                      <span class="text-weight-bold q-mr-xs">+{{ wellhubVisitors }}</span>
+                      por Wellhub
+                    </div>
+                    <div class="text-caption text-grey-6 wellhub-aside__caption">
+                      Vinieron en el período, sin membresía vigente
+                    </div>
                   </div>
-                  <div class="text-caption text-grey-6 wellhub-aside__caption">
-                    Vinieron en el período, sin membresía vigente
-                  </div>
-                </div>
-              </template>
-            </div>
-          </q-card-section>
-        </q-card>
+                </template>
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
       </div>
-    </div>
+    </template>
 
     <!-- ================================================================== -->
     <!-- Tabs -->
@@ -327,9 +331,13 @@
         <IngresosTab :ticket="ticketData" :ltv="ltvData" :loading="loadingIngresos" />
       </q-tab-panel>
 
-      <!-- Comunidad — participación, Aura, encuentros y Ágora -->
+      <!-- Comunidad (fase 231) — carga sola, con su quincena y sus propios pedidos -->
       <q-tab-panel name="comunidad">
-        <ComunidadTab :data="communityData" :loading="loadingComunidad" :error="errorComunidad" />
+        <ComunidadTab
+          :branch-id="selectedBranchId"
+          :country="currentFilters.country"
+          :scope-ready="!loadingBranches"
+        />
       </q-tab-panel>
     </q-tab-panels>
   </q-page>
@@ -368,7 +376,6 @@ import type {
   TicketAnalytics,
   LtvAnalytics,
   EspecialesReport,
-  CommunityAnalytics,
 } from 'src/types/analytics';
 import type { BranchOption } from 'src/types/member';
 
@@ -585,6 +592,10 @@ const currentFilters = computed<AnalyticsFilters>(() => ({
 
 const activeTab = ref('miembros');
 
+// Comunidad (fase 231) trae sus propios filtros y cuenta por quincena: el plan, el turno, el
+// rango de fechas y las tarjetas de arriba (que son del mes) no le aplican.
+const isCommunityTab = computed(() => activeTab.value === 'comunidad');
+
 // Rol de alcance forzado por sede (admin_sede, 2026-09-09 feedback UAT): sin
 // "Todas las sedes" en el selector (preseleccionada la suya). Las pestañas sin
 // dimensión de sede (Programas, Invitaciones A/B) se retiraron en 2026-12.
@@ -618,9 +629,6 @@ const ltvData = ref<LtvAnalytics | null>(null);
 const loadingTrialFunnel = ref(false);
 const loadingRetencionGestion = ref(false);
 const loadingFrecuencia = ref(false);
-const communityData = ref<CommunityAnalytics | null>(null);
-const loadingComunidad = ref(false);
-const errorComunidad = ref(false);
 const loadingIngresos = ref(false);
 
 // Clases — puntuación de clase (tab)
@@ -822,21 +830,6 @@ async function fetchFrecuencia() {
   }
 }
 
-async function fetchComunidad() {
-  loadingComunidad.value = true;
-  errorComunidad.value = false;
-  try {
-    communityData.value = await analyticsApi.getCommunity(currentFilters.value);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error desconocido';
-    log.error('Error fetching community analytics', { error: message });
-    communityData.value = null;
-    errorComunidad.value = true;
-  } finally {
-    loadingComunidad.value = false;
-  }
-}
-
 async function fetchIngresos() {
   loadingIngresos.value = true;
   try {
@@ -898,7 +891,7 @@ async function fetchTabData() {
       await Promise.all([fetchFinancialData(), fetchAdvancedFinanceData(), fetchIngresos()]);
       break;
     case 'comunidad':
-      await fetchComunidad();
+      // La pestaña carga sola (su quincena y sus pedidos son propios).
       break;
   }
 }

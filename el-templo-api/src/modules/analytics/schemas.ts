@@ -1350,87 +1350,471 @@ export const classRatingsSchema = {
   },
 } as const;
 
-// -----------------------------------------------------------------------------
-// GET /community — pestaña "Comunidad" (números agregados, sin nombres ni ids de
-// alumnos). Mismo querystring que las demás rutas de KPIs. TODOS los campos
-// declarados: fast-json-stringify descarta lo que no figura acá.
-// -----------------------------------------------------------------------------
-export const communitySchema = {
-  querystring: analyticsQuerystring,
+// =============================================================================
+// Comunidad (fase 231): /community/numbers y /community/people
+// =============================================================================
+// La respuesta pasa por fast-json-stringify, que descarta en silencio todo
+// campo que no esté declarado: cada campo de cada bloque va acá (el test
+// `expectHttpMatchesService` compara la respuesta entera contra el servicio).
+
+/** `Ratio`: todo porcentaje viaja con su numerador y su denominador (P-04). */
+const ratioSchema = {
+  type: "object",
+  properties: {
+    numerator: { type: "integer" },
+    denominator: { type: "integer" },
+    pct: { type: ["integer", "null"] },
+  },
+} as const;
+
+const quincenaSchema = {
+  type: "object",
+  properties: {
+    start: { type: "string" },
+    end: { type: "string" },
+    label: { type: "string" },
+  },
+} as const;
+
+/** `AdjustedRate`: la tasa de un lado de una comparación, con su base. */
+const adjustedRateSchema = {
+  type: "object",
+  properties: {
+    numerator: { type: "integer" },
+    denominator: { type: "integer" },
+    pct: { type: "integer" },
+    pctExact: { type: "number" },
+  },
+} as const;
+
+/** `Comparison`: el grupo contra el resto, ajustados a la misma mezcla de franjas. */
+const comparisonProperties = {
+  group: adjustedRateSchema,
+  rest: adjustedRateSchema,
+  difference: { type: "number" },
+  excluded: { type: "integer" },
+} as const;
+
+const comparisonSchema = {
+  type: "object",
+  properties: comparisonProperties,
+} as const;
+
+/** `Ratio` que puede ser null: lo que no se mide viaja con todos sus valores en null (P-03). */
+const nullableRatioSchema = {
+  type: ["object", "null"],
+  properties: ratioSchema.properties,
+} as const;
+
+/** `StepValue`: cuántos llegaron a un paso y qué parte es del paso anterior (null en la base). */
+const stepValueProperties = {
+  count: { type: "integer" },
+  ratio: nullableRatioSchema,
+} as const;
+
+const stepValueSchema = {
+  type: "object",
+  properties: stepValueProperties,
+} as const;
+
+/** Un `StepValue` que puede ser null: el paso todavía no se mide. */
+const nullableStepValueSchema = {
+  type: ["object", "null"],
+  properties: stepValueProperties,
+} as const;
+
+/** `Mark`: la calcula la API, la pantalla no decide nada. */
+const markSchema = {
+  type: "object",
+  properties: {
+    code: { type: "string", enum: ["sustained", "not_sustained", "few"] },
+    label: { type: "string" },
+  },
+} as const;
+
+/** `{ current, previous }` de cantidades de personas. */
+const periodCountsSchema = {
+  type: "object",
+  properties: {
+    current: { type: "integer" },
+    previous: { type: "integer" },
+  },
+} as const;
+
+/** `CutPeriod`: la mezcla de una fila en una quincena; la comparación puede ser null. */
+const cutPeriodSchema = {
+  type: "object",
+  properties: {
+    total: { type: "integer" },
+    gives: ratioSchema,
+    watches: ratioSchema,
+    appOnly: ratioSchema,
+    comparison: { type: ["object", "null"], properties: comparisonProperties },
+  },
+} as const;
+
+const communityNumbersQuerystring = {
+  type: "object",
+  properties: {
+    branchId: { type: "integer" },
+    // Sin `format`: la valida el servicio, que responde 400 con su mensaje.
+    quincena: { type: "string" },
+  },
+} as const;
+
+const communityGroupKeySchema = {
+  type: "string",
+  enum: ["gives", "watches", "app_only", "no_app"],
+} as const;
+
+export const communityNumbersSchema = {
+  querystring: communityNumbersQuerystring,
   response: {
     200: {
       type: "object",
       properties: {
-        participation: {
+        quincena: quincenaSchema,
+        previous: quincenaSchema,
+        options: { type: "array", items: quincenaSchema },
+        scope: {
           type: "object",
           properties: {
-            activeMembers: { type: "integer" },
-            appearing: { type: "integer" },
-            hidden: { type: "integer" },
-            minors: { type: "integer" },
-            consentPending: { type: "integer" },
-            photosApproved: { type: "integer" },
-            photosPending: { type: "integer" },
+            branchId: { type: ["integer", "null"] },
+            branchName: { type: ["string", "null"] },
+            country: { type: ["string", "null"] },
           },
         },
-        aura: {
+        currentStateNote: { type: "string" },
+        groups: {
           type: "object",
           properties: {
-            weeks: {
+            attended: {
+              type: "object",
+              properties: {
+                current: { type: "integer" },
+                previous: { type: "integer" },
+              },
+            },
+            items: {
               type: "array",
               items: {
                 type: "object",
                 properties: {
-                  weekStart: { type: "string" },
-                  studentGifts: { type: "integer" },
-                  coachGifts: { type: "integer" },
-                  grants: { type: "integer" },
-                  grantsAura: { type: "integer" },
-                  givers: { type: "integer" },
-                  receivers: { type: "integer" },
+                  key: communityGroupKeySchema,
+                  label: { type: "string" },
+                  definition: { type: "string" },
+                  listKey: { type: "string" },
+                  current: ratioSchema,
+                  previous: ratioSchema,
                 },
               },
             },
-            totals: {
-              type: "object",
-              properties: {
-                studentGifts: { type: "integer" },
-                coachGifts: { type: "integer" },
-                grants: { type: "integer" },
-                grantsAura: { type: "integer" },
-                givers: { type: "integer" },
-                receivers: { type: "integer" },
+          },
+        },
+        movement: {
+          type: "object",
+          properties: {
+            moved: ratioSchema,
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: communityGroupKeySchema,
+                  label: { type: "string" },
+                  total: { type: "integer" },
+                  cells: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: communityGroupKeySchema,
+                        label: { type: "string" },
+                        count: { type: "integer" },
+                        listKey: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        traits: {
+          type: "object",
+          properties: {
+            gives: periodCountsSchema,
+            watches: periodCountsSchema,
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  label: { type: "string" },
+                  current: comparisonSchema,
+                  previous: comparisonSchema,
+                  mark: markSchema,
+                },
+              },
+            },
+          },
+        },
+        near: {
+          type: "object",
+          properties: {
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: ["accepted", "unanswered", "watchers", "declined"],
+                  },
+                  label: { type: "string" },
+                  definition: { type: "string" },
+                  aside: { type: "boolean" },
+                  listKey: { type: "string" },
+                  current: { type: "integer" },
+                  previous: { type: "integer" },
+                },
+              },
+            },
+          },
+        },
+        comeback: {
+          type: "object",
+          properties: {
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  label: { type: "string" },
+                  measured: { type: "boolean" },
+                  reason: { type: ["string", "null"] },
+                  since: { type: ["string", "null"] },
+                  current: nullableRatioSchema,
+                  previous: nullableRatioSchema,
+                  dropped: nullableRatioSchema,
+                },
+              },
+            },
+          },
+        },
+        giftFunnel: {
+          type: "object",
+          properties: {
+            previousGave: ratioSchema,
+            steps: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: [
+                      "attended",
+                      "has_app",
+                      "opened_app",
+                      "gift_sheet",
+                      "gave",
+                    ],
+                  },
+                  label: { type: "string" },
+                  worst: { type: "boolean" },
+                  lost: { type: ["integer", "null"] },
+                  measured: { type: "boolean" },
+                  reason: { type: ["string", "null"] },
+                  since: { type: ["string", "null"] },
+                  all: nullableStepValueSchema,
+                  qr: nullableStepValueSchema,
+                  manual: nullableStepValueSchema,
+                  wellhub: nullableStepValueSchema,
+                },
+              },
+            },
+          },
+        },
+        listFunnel: {
+          type: "object",
+          properties: {
+            steps: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: ["attended", "has_app", "opened_app", "opened_list"],
+                  },
+                  label: { type: "string" },
+                  worst: { type: "boolean" },
+                  lost: { type: ["integer", "null"] },
+                  current: stepValueSchema,
+                  previous: stepValueSchema,
+                },
+              },
+            },
+          },
+        },
+        shareFunnel: {
+          type: "object",
+          properties: {
+            since: { type: "string" },
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  label: { type: "string" },
+                  steps: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: {
+                          type: "string",
+                          enum: ["saw", "opened", "shared"],
+                        },
+                        label: { type: "string" },
+                        measured: { type: "boolean" },
+                        reason: { type: ["string", "null"] },
+                        since: { type: ["string", "null"] },
+                        value: nullableStepValueSchema,
+                      },
+                    },
+                  },
+                },
               },
             },
           },
         },
         encuentros: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              title: { type: "string" },
-              date: { type: "string" },
-              cancelled: { type: "boolean" },
-              going: { type: "integer" },
-              waiting: { type: "integer" },
-              left: { type: "integer" },
-              capacity: { type: ["integer", "null"] },
+          type: "object",
+          properties: {
+            rows: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string" },
+                  title: { type: "string" },
+                  date: { type: "string" },
+                  notNotified: { type: ["integer", "null"] },
+                  steps: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: {
+                          type: "string",
+                          enum: [
+                            "notified",
+                            "read",
+                            "viewed",
+                            "signed",
+                            "listed",
+                            "attended",
+                          ],
+                        },
+                        label: { type: "string" },
+                        measured: { type: "boolean" },
+                        reason: { type: ["string", "null"] },
+                        since: { type: ["string", "null"] },
+                        value: nullableStepValueSchema,
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
         },
-        agora: {
+        cuts: {
           type: "object",
           properties: {
-            visitedLast7Days: { type: "integer" },
-            visitedLast30Days: { type: "integer" },
-            listOpeners: { type: "integer" },
+            dimensions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: {
+                    type: "string",
+                    enum: ["branch", "tenure", "plan", "platform"],
+                  },
+                  label: { type: "string" },
+                  note: { type: ["string", "null"] },
+                  rows: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        key: { type: "string" },
+                        label: { type: "string" },
+                        listKey: { type: "string" },
+                        few: { type: "boolean" },
+                        current: cutPeriodSchema,
+                        previous: cutPeriodSchema,
+                        mark: markSchema,
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
       },
     },
+    400: errorSchema,
     401: errorSchema,
     403: errorSchema,
+    404: errorSchema,
+    500: errorSchema,
+  },
+} as const;
+
+export const communityPeopleSchema = {
+  querystring: {
+    type: "object",
+    properties: {
+      ...communityNumbersQuerystring.properties,
+      // Obligatoria: una clave que no se reconoce da 400 en el servicio.
+      list: { type: "string" },
+    },
+    required: ["list"],
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        listKey: { type: "string" },
+        title: { type: "string" },
+        subtitle: { type: "string" },
+        total: { type: "integer" },
+        people: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              userId: { type: "integer" },
+              name: { type: "string" },
+              branchName: { type: "string" },
+              attendances: { type: "integer" },
+              reason: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    400: errorSchema,
+    401: errorSchema,
+    403: errorSchema,
+    404: errorSchema,
     500: errorSchema,
   },
 } as const;

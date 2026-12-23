@@ -2,7 +2,7 @@
  * Unit tests de las reglas puras del regalo de Aura (fase 215).
  *
  * Todo es puro, sin DB: ventana (D-12), semana del tope (D-05), motivos (D-16),
- * montos (D-10, D-11) y porcentaje de la medición (D-21).
+ * montos (D-10, D-11) y textos.
  */
 
 import { describe, it, expect } from "vitest";
@@ -27,7 +27,6 @@ import {
   isAnonymousGiver,
   giftReasonLabel,
   giftWeekRange,
-  giversPct,
   isGiftReason,
   isValidCoachGiftAmount,
   isWithinGiftWindow,
@@ -203,19 +202,6 @@ describe("referencias del ledger", () => {
 
   it("el movimiento de quien regala se llama 'Por regalar Aura'", () => {
     expect(GIFT_GIVER_LABEL).toBe("Por regalar Aura");
-  });
-});
-
-describe("porcentaje de quienes regalaron (D-21)", () => {
-  it("redondea al entero más cercano", () => {
-    expect(giversPct(3, 12)).toBe(25);
-    expect(giversPct(1, 3)).toBe(33);
-    expect(giversPct(2, 3)).toBe(67);
-  });
-
-  it("sin base da 0", () => {
-    expect(giversPct(0, 0)).toBe(0);
-    expect(giversPct(5, 0)).toBe(0);
   });
 });
 

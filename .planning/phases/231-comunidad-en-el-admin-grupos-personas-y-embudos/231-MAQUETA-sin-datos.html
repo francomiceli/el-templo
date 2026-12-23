@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta: Analíticas, Comunidad</title>
+<style>
+/*FUENTES*/
+:root{color-scheme:light;--bg:#f2ede5;--sup:#e9e2d6;--tx:#3d3732;--mut:#6b6459;--pri:#96593a;--line:#d6ccbc;--ok:#3b7249;--oro:#7d6520}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 14px/1.5 Geologica,sans-serif}
+button,select,input{font:inherit;color:inherit}
+header{background:var(--pri);color:#fff;padding:12px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header b{font-weight:500;font-size:16px}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 80px}
+h1{font-size:24px;font-weight:400;margin:0 0 12px}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);overflow-x:auto;color:var(--mut)}
+.tabs span{padding:10px 2px;white-space:nowrap}.tabs .on{color:var(--pri);font-weight:500;box-shadow:inset 0 -2px var(--pri)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:16px;align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
+.bar label{display:grid;gap:3px;font-size:12px;color:var(--mut)}
+select,input{background:var(--bg);border:1px solid #a89d8c;border-radius:4px;padding:8px 10px;font-size:14px;color:var(--tx);min-width:200px;max-width:100%}
+.bar .sp{flex:1}
+.ghost{background:none;border:1px solid var(--pri);color:var(--pri);border-radius:4px;padding:8px 14px;cursor:pointer}
+section{margin-top:44px}
+h2{font-size:20px;font-weight:500;margin:0 0 4px;text-wrap:balance}
+h3{font-size:15px;font-weight:500;margin:28px 0 4px}
+p{margin:0 0 12px;color:var(--mut);max-width:78ch}p b{color:var(--tx);font-weight:500}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.g4 button{background:none;border:0;border-left:1px solid var(--line);text-align:left;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.g4 button:first-child{border-left:0}
+.g4 .num{font-size:32px;line-height:1.15;color:var(--pri);font-weight:500}
+.g4 .nm{font-weight:500;font-size:15px}.g4 small{color:var(--mut);font-size:13px}
+.g4 small.ant{margin-top:auto;padding-top:8px}
+button:hover{background:var(--sup)!important}
+:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:12px;color:var(--mut);text-align:left;vertical-align:bottom;background:var(--sup)}
+th,td{padding:9px 14px;border-top:1px solid var(--line)}thead tr:first-child th{border-top:0}
+td.r,th.r{text-align:right;white-space:nowrap}
+td small{color:var(--mut);font-size:12.5px}
+tr.no td{color:var(--mut)}tr.sep th{background:var(--bg);color:var(--tx);font-size:13px;padding-top:16px}
+.lk{background:none;border:0;border-bottom:1px solid var(--pri);color:var(--pri);padding:0 1px;cursor:pointer;font-weight:500;font-variant-numeric:tabular-nums}
+.si{color:var(--ok);font-weight:500;white-space:nowrap}.ns{color:var(--mut);white-space:nowrap}
+.sm{color:var(--oro);font-weight:500}
+.same{background:var(--sup)}
+.peor td{background:#ecdccf}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.two>div{min-width:0}
+.back{position:fixed;inset:0;background:#2e2a2680;z-index:5;display:none}
+.pan{position:fixed;top:0;right:0;bottom:0;width:min(680px,100vw);background:var(--bg);z-index:6;display:none;flex-direction:column}
+.abre .back{display:block}.abre .pan{display:flex}
+.ph{padding:20px 24px 12px;border-bottom:1px solid var(--line)}
+.ph .t{display:flex;justify-content:space-between;gap:16px;align-items:start}.ph h2{font-size:18px}
+.ph input{width:100%;margin-top:8px}
+.pb{overflow:auto;flex:1}.pb th{position:sticky;top:0}
+@media(max-width:860px){.g4{grid-template-columns:1fr 1fr}.g4 button:nth-child(3){border-left:0}.g4 button:nth-child(n+3){border-top:1px solid var(--line)}.two{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}.bar{position:static}}
+</style></head><body>
+<header><b>El Templo Admin</b><span>Maqueta con datos reales. No está conectada a nada.</span></header>
+<main><h1>Analíticas</h1>
+<div class="tabs"><span>Miembros</span><span>Conversión</span><span>Retención</span><span>Asistencia</span><span>Finanzas</span><span class="on">Comunidad</span></div>
+<div class="bar"><label>Sucursal<select id="sede"></select></label>
+<label>Quincena<select><option>7 al 20 de diciembre</option></select></label>
+<span class="sp"></span><button class="ghost" id="baja">Descargar números</button></div>
+<div id="out"></div></main>
+<div class="back"></div><aside class="pan" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="ph"><div class="t"><div><h2 id="pt"></h2><p id="ps" style="margin:0"></p></div><button class="ghost" id="cerrar">Cerrar</button></div><input id="busca" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div><div class="pb"><table><thead><tr><th>Alumno</th><th>Sede</th><th class="r">Vino</th><th>Por qué está acá</th></tr></thead><tbody id="pl"></tbody></table></div></aside>
+<script>
+const D=/*DATOS*/;
+const N=x=>x.toLocaleString('es-AR'),pc=(a,b)=>b?Math.round(100*a/b)+' %':'sin casos',$=i=>document.getElementById(i);
+const SN=Object.fromEntries(D.sedes),G=['Dan','Miran','Con app, sin comunidad','Sin app'],G1=['Da','Mira','Con app, sin comunidad','Sin app'];
+const DEF=['Regalaron Aura al menos una vez','Abrieron la lista de una clase y no regalaron','Abrieron la app, pero ni lista ni regalo','Vinieron y no abrieron la app'];
+const CA={si:'aceptó el cartel de comunidad',no:'dijo que no al cartel',nr:'no respondió el cartel'};
+const KN={'<1m':'Menos de 1 mes','1-3m':'1 a 3 meses','3-12m':'3 a 12 meses','>12m':'Más de 12 meses',mensual:'Mensual','3-4 meses':'3 a 4 meses','6 meses o más':'6 meses o más',prueba:'De prueba','bonificada/staff':'Bonificado','sin plan vigente':'Sin plan vigente','sin dato':'Sin dato'};
+let S='0',L={},k=0;
+const inS=q=>p=>p.q[q]&&(S==='0'||p.q[q].s==S);
+const dato=(p,q=1)=>{const f=p.q[q];return f.g===0?`regaló ${f.d}, recibió ${f.r}`:f.g===1?`abrió ${f.l} ${f.l===1?'lista':'listas'}, recibió ${f.r}`:f.g===2?CA[p.c]:(KN[f.plan]||f.plan).replace(/^Sin/,'sin')};
+function lk(txt,tit,sub,ps,fn){const id='l'+k++;L[id]={tit,sub,ps,fn:fn||(p=>dato(p))};return `<button class="lk" data-l="${id}">${txt}</button>`}
+const ver=o=>o?'<span class="si">Se sostiene</span>':'<span class="ns">No se sostiene</span>';
+const xy=(a,b)=>`${pc(a,b)} <small>${N(a)} de ${N(b)}</small>`;
+const SM='<span class="sm">Sin medir</span>';
+function pinta(){L={};k=0;const z=D.sc[S],P=D.p.filter(inS(1)),lug=S==='0'?'':' en '+SN[S];let h='';
+// 1
+h+=`<section><h2>¿Quiénes son el núcleo y qué hacen que el resto no?</h2><p><b>${N(z.asist[1])} alumnos vinieron</b> al menos una vez${lug} en la quincena. Cada uno está en un solo grupo. Tocá un grupo para ver los nombres.</p><div class="g4">`;
+G1.forEach((g,i)=>{const id='l'+k++,v=z.grupos[g];L[id]={tit:G[i]+lug,sub:DEF[i]+'.',ps:P.filter(p=>p.q[1].g===i),fn:p=>dato(p)};
+h+=`<button data-l="${id}"><span class="num">${N(v[1])}</span><span class="nm">${G[i]}</span><small>${DEF[i]}</small><small class="ant">${pc(v[1],z.asist[1])} de ${N(z.asist[1])}. Quincena anterior: ${pc(v[0],z.asist[0])}, ${N(v[0])} de ${N(z.asist[0])}</small></button>`});
+h+=`</div><h3>Qué tienen los que dan y no los que miran</h3><p>Comparados entre alumnos que vienen parecido y llevan un tiempo parecido en El Templo. "Se sostiene" quiere decir 10 puntos o más de diferencia, para el mismo lado, en las dos quincenas. Con menos de 30 personas en un grupo no se compara.</p>`;
+const da=z.grupos.Da,mi=z.grupos.Mira;
+const poc=Math.min(...da,...mi)<30;h+=z.rasgos.length?`<div class="tw"><table><thead><tr><th></th><th class="r">Dan<br>sobre ${N(da[1])}</th><th class="r">Miran<br>sobre ${N(mi[1])}</th><th class="r">Quincena anterior<br>dan ${N(da[0])}, miran ${N(mi[0])}</th><th></th></tr></thead><tbody>`+[...z.rasgos].sort((a,b)=>poc?0:b.ok-a.ok).map(r=>`<tr class="${r.ok&&!poc?'':'no'}"><td>${r.n}${r.fuera[1]?`<br><small>${r.fuera[1]} de los que dan quedan afuera: no hay con quién compararlos</small>`:''}</td><td class="r">${Math.round(r.v[1][0])} %</td><td class="r">${Math.round(r.v[1][1])} %</td><td class="r">${Math.round(r.v[0][0])} % contra ${Math.round(r.v[0][1])} %</td><td>${poc?'<span class="ns">Son muy pocos</span>':ver(r.ok)}</td></tr>`).join('')+'</tbody></table></div>':'<p>No hay gente suficiente para comparar.</p>';
+h+='</section>';
+// 2
+const ap=q=>D.p.filter(inS(q)).filter(p=>p.q[q].g===2&&p.q[q].n>=3),m5=q=>D.p.filter(inS(q)).filter(p=>p.q[q].g===1&&p.q[q].n>=5&&!p.q[q].e);
+const fila=(t,d,f)=>{const a=f(1),b=f(0);return `<tr><td>${t}<br><small>${d}</small></td><td class="r">${lk(N(a.length),t+lug,d,a)}</td><td class="r">${N(b.length)}</td></tr>`};
+h+=`<section><h2>¿Quiénes están a un paso?</h2><p>Gente que ya viene seguido y a la que le falta poco para participar.</p><div class="tw"><table><thead><tr><th></th><th class="r">Personas</th><th class="r">Quincena anterior</th></tr></thead><tbody>`
++fila('Aceptaron el cartel y no usan comunidad','Vinieron 3 o más veces, abren la app, no abrieron listas ni regalaron.',q=>ap(q).filter(p=>p.c==='si'))
++fila('Todavía no respondieron el cartel','Lo mismo, pero nunca dijeron si quieren aparecer.',q=>ap(q).filter(p=>p.c==='nr'))
++fila('Miran y nunca recibieron Aura','Vinieron 5 o más veces y abren listas, pero nadie les regaló nunca.',m5)
++`<tr class="sep"><th colspan="3">Aparte: eligieron quedar afuera</th></tr>`
++fila('Dijeron que no al cartel','Vienen 3 o más veces y abren la app. No están a un paso.',q=>ap(q).filter(p=>p.c==='no'))+'</tbody></table></div>';
+const B=P.filter(p=>p.q[0]),cam=B.filter(p=>p.q[0].g!==p.q[1].g);
+h+=`<h3>Quién cambió de grupo</h3><p><b>${N(cam.length)} de ${N(B.length)}</b> (${pc(cam.length,B.length)}) de los que vinieron en las dos quincenas cambiaron de grupo. Cada fila muestra dónde estaban antes, y cada columna dónde están ahora.</p><div class="tw"><table><thead><tr><th>Antes</th>${G.map(g=>`<th class="r">Ahora: ${g.toLowerCase()}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>`
++G.map((g,i)=>{const R=B.filter(p=>p.q[0].g===i);return `<tr><td>${g}</td>${G.map((c,j)=>{const x=R.filter(p=>p.q[1].g===j);return `<td class="r ${i===j?'same':''}">${x.length?lk(N(x.length),i===j?`${g}: siguen igual${lug}`:`De "${g}" a "${c}"${lug}`,'Vinieron en las dos quincenas.',x):'0'}</td>`}).join('')}<td class="r">${N(R.length)}</td></tr>`}).join('')+'</tbody></table></div></section>';
+// 3
+h+=`<section><h2>¿Qué función hace volver y cuál se abandona?</h2><p>Entre los que vinieron a entrenar las semanas que se comparan, para no confundir dejar la función con dejar de venir.</p><div class="tw"><table><thead><tr><th>Función</th><th class="r">La usaron una semana y la<br>volvieron a usar la siguiente</th><th class="r">Quincena anterior</th><th class="r">La usaron en la quincena<br>anterior y en esta no</th></tr></thead><tbody>`
++z.vuelta.map(v=>`<tr><td>${v.n}</td><td class="r">${xy(...v.v[1])}</td><td class="r">${xy(...v.v[0])}</td><td class="r">${xy(...v.ab)}</td></tr>`).join('')
++[['Compartir','Hay registro desde el 15 de diciembre. Falta completar cuatro semanas.'],['Encuentros','Se sabe quién se anotó, no quién lo abrió. Hubo un solo encuentro.'],['Ágora','Hasta ahora se guardaba solo la última entrada de cada persona.'],['Olimpo','Hasta ahora no se guardaba nada. Abrirlo desde Ágora necesita una versión nueva de la app.']].map(r=>`<tr><td>${r[0]}</td><td colspan="3">${SM}. <small>${r[1]}</small></td></tr>`).join('')+'</tbody></table></div></section>';
+// 4
+const pasos=['Asistencias','El alumno tiene la app','Abrió la app ese día o el siguiente','Abrió la hoja de regalar','Regaló Aura'];
+const A=z.aura,T=A.Todas[1];
+const cel=(v,i)=>{if(i===0)return N(v[0]);if(v[i]===null)return '';let j=i-1;while(v[j]===null)j--;return v[j]?xy(v[i],v[j]):'<small>nadie llega</small>'};
+h+=`<section><h2>¿En qué paso se pierde la gente?</h2><p>Cada paso se cuenta sobre los que llegaron al anterior. La fila marcada es donde se pierden más.</p><h3>Regalar Aura</h3><p>Se cuenta por asistencia, no por persona: cada clase es una oportunidad de regalar.</p><div class="tw"><table><thead><tr><th>Paso</th><th class="r">Todas</th><th class="r">Se pierden</th><th class="r">Por QR</th><th class="r">Tomada a mano</th><th class="r">Wellhub</th></tr></thead><tbody>`
++pasos.map((p,i)=>i===3?`<tr><td>${p}</td><td colspan="5">${SM}. <small>Se sabrá cuando haya cuatro semanas del registro nuevo. La pérdida grande está antes o después de este paso, y hoy no se distingue.</small></td></tr>`:`<tr class="${i===4?'peor':''}"><td>${p}</td><td class="r">${cel(T,i)}</td><td class="r">${i?N(T[i===4?2:i-1]-T[i]):''}</td>${['Por QR','A mano','Wellhub'].map(s=>`<td class="r">${cel(A[s][1],i)}</td>`).join('')}</tr>`).join('')
++`</tbody></table></div><p style="margin-top:8px">Quincena anterior: regalaron en ${xy(A.Todas[0][4],A.Todas[0][2])} de las asistencias que llegaron hasta la app.</p>`;
+const F=(cab,fs)=>`<div class="tw"><table><thead><tr>${cab.map((c,i)=>`<th class="${i?'r':''}">${c}</th>`).join('')}</tr></thead><tbody>${fs}</tbody></table></div>`;
+const l=z.lista[1],l0=z.lista[0];
+h+=`<h3>Mirar la lista de la clase</h3>`+F(['Paso','Esta quincena','Se pierden','Quincena anterior'],['Asistencias','El alumno tiene la app','Abrió la app ese día o el anterior','Abrió la lista de esa clase'].map((p,i)=>`<tr class="${i===3?'peor':''}"><td>${p}</td><td class="r">${cel(l,i)}</td><td class="r">${i?N(l[i-1]-l[i]):''}</td><td class="r">${cel(l0,i)}</td></tr>`).join(''));
+const c=z.comp,e=z.enc;
+h+=`<div class="two"><div><h3>Compartir</h3><p>Desde el 15 de diciembre, por tipo de pieza.</p>`+F(['Pieza','La vieron','La abrieron','La compartieron'],c.map(r=>`<tr><td>${r.n}</td>${r.v.map(v=>`<td class="r">${v===null?SM:N(v)}</td>`).join('')}</tr>`).join(''))
++`</div><div><h3>Encuentros: fiesta del 11 de diciembre</h3><p>${N(e.sinav)} de los anotados no habían recibido el aviso.</p>`+F(['Paso','Personas'],[['Recibieron el aviso',N(e.avis)],['Leyeron algún aviso',xy(e.ley,e.avis)],['Vieron el encuentro',SM],['Se anotaron',N(e.anot)],['Siguen en lista',xy(e.sigue,e.anot)],['Fueron',SM]].map(r=>`<tr><td>${r[0]}</td><td class="r">${r[1]}</td></tr>`).join(''))+'</div></div></section>';
+// 5
+h+=`<section><h2>¿Cambia según sede, antigüedad, plan o teléfono?</h2><p>Solo alumnos con app. La comparación es contra el resto de los alumnos, entre gente que viene parecido y lleva un tiempo parecido. Acá "se sostiene" pide 8 puntos o más, para el mismo lado, en las dos quincenas.</p><div class="tw"><table><thead><tr><th></th><th class="r">Con app</th><th class="r">Dan</th><th class="r">Miran</th><th class="r">Sin comunidad</th><th class="r">Dan, contra<br>el resto</th><th class="r">Quincena<br>anterior</th><th></th></tr></thead><tbody>`;
+z.cortes.forEach(ct=>{h+=`<tr class="sep"><th colspan="8">${ct.n}</th></tr>`;ct.f.forEach(f=>{const q=f.q[1],a=f.q[0],n=KN[f.n]||f.n,ks={sede:'s',ant:'ant',plan:'plan',plat:'plat'}[ct.key],pp=P.filter(p=>p.q[1].app&&p.q[1][ks]==f.k),cc=x=>x.aj&&!f.poco?`${Math.round(x.aj[0])} % contra ${Math.round(x.aj[1])} %`:'';
+h+=`<tr class="${f.ok?'':'no'}"><td>${n}</td><td class="r">${lk(N(q.n),n+lug,'Alumnos con app que vinieron en la quincena.',pp,p=>G1[p.q[1].g]+': '+dato(p))}</td>${q.c.map(v=>`<td class="r">${xy(v,q.n)}</td>`).join('')}<td class="r">${cc(q)}</td><td class="r">${cc(a)}</td><td>${f.poco?'<span class="ns">Son muy pocos</span>':ver(f.ok)}</td></tr>`})});
+h+='</tbody></table></div></section>';
+$('out').innerHTML=h}
+let cur,foco;const esc=s=>s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+function lista(){const b=$('busca').value.toLowerCase();$('pl').innerHTML=cur.ps.filter(p=>p.nom.toLowerCase().includes(b)).sort((a,b)=>b.q[1].n-a.q[1].n).map(p=>`<tr><td>${esc(p.nom)}</td><td>${SN[p.q[1].s]}</td><td class="r">${p.q[1].n}</td><td>${cur.fn(p)}</td></tr>`).join('')||'<tr><td colspan="4">Nadie con ese nombre.</td></tr>'}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(b){cur=L[b.dataset.l];foco=b;$('pt').textContent=`${cur.tit}: ${N(cur.ps.length)}`;$('ps').textContent=cur.sub;$('busca').value='';lista();document.body.classList.add('abre');$('busca').focus()}else if(ev.target.closest('.back,#cerrar'))cierra()});
+function cierra(){document.body.classList.remove('abre');foco&&foco.focus()}
+document.addEventListener('keydown',e=>e.key==='Escape'&&cierra());$('busca').oninput=lista;
+$('sede').innerHTML='<option value="0">Todas</option>'+D.sedes.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+$('sede').onchange=e=>{S=e.target.value;pinta()};
+$('baja').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D.sc[S],null,1)],{type:'application/json'}));a.download='comunidad-numeros.json';a.click()};
+pinta();
+</script></body></html>

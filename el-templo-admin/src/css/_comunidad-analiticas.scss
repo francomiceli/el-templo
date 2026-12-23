@@ -1,0 +1,83 @@
+// Fase 231: estilo de las tablas de Analíticas → Comunidad. Se importa con
+// `@import 'src/css/comunidad-analiticas';` desde cada sección (`ComunidadNucleo.vue`,
+// `ComunidadAUnPaso.vue`, ...), que incluye los mixins en su propio `<style scoped>`.
+// Paleta cálida de la maqueta (sin azul): terracota, arena y verde del admin.
+
+$com-primary: #96593a;
+$com-muted: #6b6459;
+$com-ink: #3d3732;
+$com-ok: #3b7249;
+$com-gold: #7d6520;
+
+// Encabezados y celdas de las tablas (clase `.com-tabla` en el `q-markup-table`).
+@mixin com-tabla {
+  .com-tabla th,
+  .com-tabla td {
+    padding: 9px 14px;
+    font-variant-numeric: tabular-nums;
+    // Quasar no parte los renglones: una razón larga de "Sin medir" cortaría la tabla.
+    white-space: normal;
+  }
+
+  .com-tabla th {
+    font-size: 12px;
+    font-weight: 500;
+    color: $com-muted;
+    background: rgba($com-primary, 0.08);
+    vertical-align: bottom;
+  }
+
+  .com-tabla td small {
+    color: $com-muted;
+    font-size: 12.5px;
+  }
+
+  // Separador de grupo dentro de una tabla.
+  .com-tabla tr.com-sep th {
+    padding-top: 16px;
+    font-size: 13px;
+    color: $com-ink;
+    background: transparent;
+  }
+
+  // Fila que no se sostiene o no se mide: apagada, no escondida.
+  .com-tabla tr.com-apagada td {
+    color: $com-muted;
+  }
+
+  // Fila donde se pierde más gente.
+  .com-tabla tr.com-peor td {
+    background: rgba($com-primary, 0.16);
+  }
+
+  // Diagonal de la tabla de movimiento: los que siguen igual.
+  .com-tabla td.com-igual {
+    background: rgba($com-primary, 0.08);
+  }
+}
+
+// Lo que dice una marca o un "Sin medir".
+@mixin com-textos {
+  .com-bajada {
+    max-width: 78ch;
+    margin: 0 0 12px;
+    color: $com-muted;
+  }
+
+  .com-bajada b {
+    font-weight: 500;
+    color: $com-ink;
+  }
+}
+
+// Texto oculto a la vista, que sí leen los lectores de pantalla.
+@mixin com-solo-lector {
+  .com-solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

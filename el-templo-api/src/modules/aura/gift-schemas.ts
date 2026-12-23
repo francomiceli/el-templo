@@ -408,9 +408,9 @@ export interface AdminGiftsListQuery {
 }
 
 /**
- * `GET /gifts` (admin, fase 215 plan 10): los regalos del período y la
- * medición de las últimas 4 semanas (D-20, D-21). El 403 puede venir del rol,
- * de la sede o del guard de staff: solo `error` y `message` son obligatorios.
+ * `GET /gifts` (admin, fase 215 plan 10): los regalos del período (D-20). El
+ * 403 puede venir del rol, de la sede o del guard de staff: solo `error` y
+ * `message` son obligatorios.
  */
 export const adminGiftsListSchema = {
   querystring: {
@@ -425,7 +425,7 @@ export const adminGiftsListSchema = {
   response: {
     200: {
       type: "object",
-      required: ["items", "truncated", "weeks"],
+      required: ["items", "truncated"],
       additionalProperties: false,
       properties: {
         truncated: { type: "boolean" },
@@ -459,27 +459,6 @@ export const adminGiftsListSchema = {
               status: { type: "string", enum: ["vigente", "anulado"] },
               voidCause: { type: ["string", "null"] },
               voidedByName: { type: ["string", "null"] },
-            },
-          },
-        },
-        weeks: {
-          type: "array",
-          items: {
-            type: "object",
-            required: [
-              "weekStart",
-              "studentGifts",
-              "coachGifts",
-              "attendees",
-              "giversPct",
-            ],
-            additionalProperties: false,
-            properties: {
-              weekStart: { type: "string" },
-              studentGifts: { type: "integer" },
-              coachGifts: { type: "integer" },
-              attendees: { type: "integer" },
-              giversPct: { type: "integer" },
             },
           },
         },
