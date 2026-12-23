@@ -230,6 +230,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: 1.13.0 (Compartir, Mi semana, Comunidad) a staging, redeploy tras CI rojo por una sede ES sin huso que dejaba otro test en community-groups (paths-filter, 2026-12-23)
 // deploy: «Tu semana» desde el viernes, redeploy tras CI rojo de period-class-wait.test (horarios borrados por la limpieza, paths-filter, 2026-12-15)
 // deploy: franja «Etiquetá o mencioná» (sketch 062), redeploy tras CI rojo del test (14) de achievement-events (paths-filter, 2026-12-15)
 // deploy: compartir logros (1.10.2), tercer redeploy tras CI rojo por el cupo de invitaciones que quedaba en 1 entre tests (paths-filter, 2026-12-14)
