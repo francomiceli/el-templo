@@ -276,6 +276,7 @@
 </template>
 
 <script setup lang="ts">
+// deploy: 1.13.0 (Compartir, Mi semana, Comunidad) a staging, redeploy tras CI rojo por una sede ES sin huso que dejaba otro test en community-groups (paths-filter, 2026-12-23)
 // deploy: Bajas en reportes (f9b685b7b) + compartir, redeploy tras CI rojo del test de puertas de entrada que caía en domingo (paths-filter, 2026-12-17)
 // deploy: compartir logros (1.10.2), tercer redeploy tras CI rojo por el cupo de invitaciones que quedaba en 1 entre tests (paths-filter, 2026-12-14)
 // deploy: compartir logros (1.10.2), segundo redeploy tras CI rojo de admin-access.test en staging (paths-filter, 2026-12-14)

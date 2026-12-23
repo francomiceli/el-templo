@@ -847,11 +847,13 @@ describe("REQ-12: el cierre es por la hora local de la sede", () => {
   const service = (): CommunityNumbersService =>
     new CommunityNumbersService(app.db, app.log);
 
+  // Se pide por sede y no por país: otros archivos dejan en la misma base sedes
+  // de ES con el huso por defecto (Buenos Aires), y esas atrasan el cierre.
   it("a las 23:30 del último domingo la quincena no se ofrece; a las 00:30 del lunes, sí", async () => {
     const sunday = addDays(cur.end, 14); // el domingo de cierre de la quincena que sigue
     const lastCall = await service().getNumbers(
       COM_CTX,
-      { country: "AR" },
+      { branchId: A.id },
       instant(sunday, "23:30", TZ),
     );
     expect(lastCall.options[0].start).toBe(cur.start);
@@ -860,7 +862,7 @@ describe("REQ-12: el cierre es por la hora local de la sede", () => {
     );
     const monday = await service().getNumbers(
       COM_CTX,
-      { country: "AR" },
+      { branchId: A.id },
       instant(addDays(sunday, 1), "00:30", TZ),
     );
     expect(monday.options[0].start).toBe(addDays(cur.start, 14));
@@ -868,7 +870,7 @@ describe("REQ-12: el cierre es por la hora local de la sede", () => {
     // Y la que cerró un domingo antes se puede pedir en las dos horas.
     const asked = await service().getNumbers(
       COM_CTX,
-      { country: "AR", quincena: cur.start },
+      { branchId: A.id, quincena: cur.start },
       instant(sunday, "23:30", TZ),
     );
     expect(asked.quincena.start).toBe(cur.start);
@@ -880,7 +882,7 @@ describe("REQ-12: el cierre es por la hora local de la sede", () => {
     const instantMadrid = instant(addDays(sunday, 1), "00:30", MADRID);
     const onlySpain = await service().getNumbers(
       COM_CTX,
-      { country: "ES" },
+      { branchId: M.id },
       instantMadrid,
     );
     expect(onlySpain.options[0].start).toBe(addDays(cur.start, 14));
