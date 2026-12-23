@@ -119,6 +119,41 @@ describe('layoutCodeBand: por defecto es la franja de las tarjetas del año', ()
   })
 })
 
+describe('layoutCodeBand: la franja sólida más baja (fase 232, D-06)', () => {
+  const shifted = (i: PieceInvite) => band(i, { top: 1488 })
+
+  it('con `top` 1488 es la misma franja, 141 px más abajo, y el rectángulo llega a 1920', () => {
+    for (const i of [invite(), invite({ code: null }), invite({ compact: true })]) {
+      const base = band(i)
+      const moved = shifted(i)
+      expect(moved.top).toBe(1488)
+      expect(moved.bottom).toBeCloseTo(base.bottom + 141, 6)
+      expect(moved.elements).toHaveLength(base.elements.length)
+      moved.elements.forEach((el, index) => {
+        const ref = base.elements[index]
+        if (el.kind === 'band') {
+          expect(el).toEqual({ ...ref, y: 1488, height: 1920 - 1488 })
+          return
+        }
+        if (el.kind !== 'text' || ref?.kind !== 'text') throw new Error(`inesperado: ${el.kind}`)
+        expect({ ...el, y: 0 }).toEqual({ ...ref, y: 0 })
+        expect(el.y).toBeCloseTo(ref.y + 141, 6)
+      })
+    }
+  })
+
+  it('sin `top` es la de siempre, y `top` con el valor de siempre no cambia nada', () => {
+    expect(band(invite(), { top: B.top })).toEqual(band(invite()))
+    expect(band(invite()).top).toBe(1347)
+  })
+
+  it('en `fade` `top` se ignora: manda `bottom`', () => {
+    expect(band(invite(), { surface: 'fade', bottom: 1665, top: 1488 })).toEqual(
+      band(invite(), { surface: 'fade', bottom: 1665 }),
+    )
+  })
+})
+
 describe('layoutCodeBand: invite.compact omite el beneficio (D-20)', () => {
   it('no dibuja la columna derecha', () => {
     const result = band(invite({ compact: true }))

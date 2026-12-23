@@ -30,6 +30,10 @@ const ZERO: YearExerciseTotals = {
   verticalSeconds: 0,
   plankSeconds: 0,
   squats: 0,
+  rows: 0,
+  pushUps: 0,
+  lunges: 0,
+  frontLeverSeconds: 0,
   daysCounted: 0,
 };
 
@@ -130,6 +134,10 @@ describe("ejemplos de Franco (D-15)", () => {
       verticalSeconds: 42.9,
       plankSeconds: 62.5,
       squats: 87.75,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLeverSeconds: 0,
       daysCounted: 3,
     });
     expect(fine(week)).toEqual([
@@ -145,6 +153,10 @@ describe("ejemplos de Franco (D-15)", () => {
       verticalSeconds: 171.7,
       plankSeconds: 250,
       squats: 351,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLeverSeconds: 0,
       daysCounted: 12,
     });
     expect(fine(month)).toEqual([
@@ -171,6 +183,10 @@ describe("mínimo de líneas (D-13)", () => {
           verticalSeconds: 59,
           plankSeconds: 59,
           squats: 9,
+          rows: 0,
+          pushUps: 0,
+          lunges: 0,
+          frontLeverSeconds: 0,
           daysCounted: 2,
         }),
       ),
@@ -248,6 +264,10 @@ describe("el año sigue igual (D-16)", () => {
       verticalSeconds: 515,
       plankSeconds: 750,
       squats: 1053,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLeverSeconds: 0,
       daysCounted: 36,
     }),
     totals({
@@ -476,7 +496,11 @@ describe("buildPeriodFacts: líneas", () => {
       sessionDates: ["2026-12-07", "2026-12-09"],
       exerciseTotals: null,
     });
-    expect(facts).toEqual({ sessions: 2, lines: [] });
+    expect(facts).toEqual({
+      sessions: 2,
+      dates: ["2026-12-07", "2026-12-09"],
+      lines: [],
+    });
   });
 
   it("con totales, las líneas son las de la escala fina", () => {
@@ -488,6 +512,10 @@ describe("buildPeriodFacts: líneas", () => {
         verticalSeconds: 42.9,
         plankSeconds: 62.5,
         squats: 87.75,
+        rows: 0,
+        pushUps: 0,
+        lunges: 0,
+        frontLeverSeconds: 0,
         daysCounted: 3,
       }),
     });
@@ -505,7 +533,7 @@ describe("buildPeriodFacts: líneas", () => {
       sessionDates: ["2026-12-07"],
       exerciseTotals: ZERO,
     });
-    expect(facts).toEqual({ sessions: 1, lines: [] });
+    expect(facts).toEqual({ sessions: 1, dates: ["2026-12-07"], lines: [] });
   });
 
   it("un solo ejercicio que llega → una línea (sin mínimo de dos)", () => {

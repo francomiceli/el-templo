@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { composePieceCard, composePieceSticker } from '../compose-piece-card'
-import { periodCard, plainCard } from '../piece-copy'
+import { PIECE_RELIEFS, PIECE_RELIEF_IDS } from '../piece-card-layout'
+import { periodCard, pieceCardOf, plainCard } from '../piece-copy'
 import type { PieceCard } from '../piece-copy'
 import { createFakeCanvasEnv } from './helpers/fake-canvas'
 import type { FakeCanvas } from './helpers/fake-canvas'
@@ -25,11 +26,26 @@ const INVITATION: PieceCard = plainCard('Te invito a El Templo', {
   unit: 'sesiones gratis\nde prueba',
 })
 const PHOTO = 'data:image/jpeg;base64,AAAA'
+
+const achievement = (ref: number, value: string, unit: string): PieceCard =>
+  pieceCardOf({
+    key: { kind: 'achievement', ref },
+    content: { kicker: 'X', hero: { value, unit }, exercises: [], messageLead: 'Mirá' },
+    invite: INVITE,
+    auraOffer: null,
+  })
+const ACHIEVEMENTS: [string, PieceCard, typeof INVITE][] = [
+  ['hazaña de sesiones', achievement(2000100, '100', 'SESIONES\nEN EL TEMPLO'), INVITE],
+  ['hazaña de antigüedad', achievement(1000024, '2', 'AÑOS\nEN EL TEMPLO'), INVITE],
+  ['hazaña de especiales', achievement(3000005, '5', 'ACTIVIDADES\nESPECIALES'), INVITE],
+  ['hazaña de podio', achievement(4261130, '1', 'PODIO\nDE LA SEMANA'), INVITE],
+]
 const CASES: [string, PieceCard, typeof INVITE][] = [
   ['semana', WEEK, INVITE],
   ['semana sin código', WEEK, NOTHING],
   ['mes', MONTH, INVITE],
   ['invitación', INVITATION, { ...INVITE, compact: true }],
+  ...ACHIEVEMENTS,
 ]
 
 function textsOf(c: FakeCanvas): string[] {
@@ -76,6 +92,18 @@ describe('composePieceSticker', () => {
       // La pieza con foto suma un dibujo más: la foto misma.
       expect(env.main().ctx.gradients.length).toBe(grads)
       expect(env.main().ctx.draws.length).toBe(logos + 1)
+    },
+  )
+
+  it.each(ACHIEVEMENTS)(
+    'el sticker del video no tiene relieve ni relleno opaco (%s)',
+    async (_n, card, invite) => {
+      await composePieceSticker(card, invite)
+      const reliefs = PIECE_RELIEF_IDS.map((id) => PIECE_RELIEFS[id].src)
+      expect(env.images.some((i) => reliefs.some((src) => i.src_.includes(src)))).toBe(false)
+      expect(
+        env.main().ctx.rects.some((r) => r.w === 1080 && typeof r.fillStyle === 'string'),
+      ).toBe(false)
     },
   )
 

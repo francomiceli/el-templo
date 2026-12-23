@@ -59,4 +59,13 @@ describe('iOS Info.plist', () => {
       expect(text, key).toContain('Conquer')
     }
   })
+
+  it('el texto de agregar fotos dice que se guarda el sticker (ya no que no guarda nada)', () => {
+    const text =
+      /<key>NSPhotoLibraryAddUsageDescription<\/key>\s*<string>([^<]*)<\/string>/.exec(
+        infoPlist,
+      )?.[1] ?? ''
+    expect(text).toContain('sticker')
+    expect(text).not.toContain('no guarda')
+  })
 })

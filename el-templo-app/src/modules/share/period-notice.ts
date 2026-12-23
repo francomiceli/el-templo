@@ -23,6 +23,8 @@ export interface PeriodItem {
   start: string
   end: string
   sessions: number
+  /** Fechas con sesión del período ('YYYY-MM-DD'). Un servidor anterior no lo manda. */
+  days?: string[]
   exercises: ExerciseLine[]
   shared: boolean
 }
@@ -110,12 +112,13 @@ const MESSAGE_LEADS: Record<PeriodKind, string> = {
 /** El contenido de la pieza de semana o mes: las sesiones como número grande y los ejercicios. */
 export function periodPieceContent(
   kind: PeriodKind,
-  item: Pick<PeriodItem, 'sessions' | 'exercises'>,
+  item: Pick<PeriodItem, 'sessions' | 'exercises' | 'days'>,
 ): PieceContent {
   return {
     kicker: PERIOD_TITLES[kind],
     hero: { value: String(item.sessions), unit: sessionsUnit(item.sessions) },
     exercises: item.exercises,
+    ...(item.days === undefined ? {} : { days: item.days }),
     messageLead: MESSAGE_LEADS[kind],
   }
 }

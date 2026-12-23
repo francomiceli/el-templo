@@ -8,6 +8,9 @@
        pieza      semana | mes | invitacion | hazana-sesiones | hazana-antiguedad
                   | hazana-especiales | hazana-podio
        ejercicios 0 a 4 (cuántos ejercicios entran; 3 es la semana típica, 1 es solo plancha)
+       dias       días con sesión para la tira de la semana: 1 = lunes … 7 = domingo (`dias=1,2,4,5`)
+       familias   ejercicios por nombre, en el orden pedido (`familias=vertical,squats,rows,pushUps`):
+                  pullUps vertical plank squats rows pushUps lunges frontLever; manda sobre `ejercicios`
        cifras     1 o 4: números de cuatro cifras (1000, 120)
        sesiones   0 a 999 (el dato grande; 1 prueba el singular)
        codigo     normal (FRAN-7K2Q, también 1) | largo (ALEJANDRA-7K2Q) | sin (también 0)
@@ -16,6 +19,7 @@
        /compartir-demo
        /compartir-demo?vista=pieza&pieza=mes&ejercicios=3&sesiones=1&fondo=barra
        /compartir-demo?vista=pieza&pieza=semana&cifras=1&fondo=foto-clara&codigo=largo
+       /compartir-demo?vista=pieza&pieza=semana&dias=1,2,4,5&familias=vertical,squats,rows,pushUps
        /compartir-demo?vista=app&pieza=semana&fondo=templo
      En `app` la foto no se puede inyectar (la pone el alumno con la cámara): `foto-*` se trata como
      `anillas`. -->
@@ -44,8 +48,9 @@
     </template>
 
     <!-- Marco de teléfono: Chrome no baja de ~500 px de ancho de ventana, así que la pantalla real se
-         mide dentro de un marco de 390x844. El `transform` hace que su `position: fixed` se ubique
-         respecto del marco y no de la ventana. -->
+         mide dentro de un marco de 390x844 como mucho (en una ventana más chica, del tamaño de la
+         ventana). El `transform` hace que su `position: fixed` se ubique respecto del marco y no de
+         la ventana. -->
     <div v-else class="sd__phone" data-testid="marco-compartir">
       <SharePage v-if="appReady" />
     </div>
@@ -143,6 +148,22 @@ function buildGroups(): DemoGroup[] {
         link('Cuatro cifras', { pieza: pieza.id, cifras: true }),
         link('1 sesión', { pieza: pieza.id, sesiones: 1, ejercicios: 3 }),
         link('1 sesión sin ejercicios', { pieza: pieza.id, sesiones: 1, ejercicios: 0 }),
+        link('4 sesiones con tira y ejercicios mezclados', {
+          pieza: pieza.id,
+          dias: [1, 2, 4, 5],
+          familias: ['vertical', 'squats', 'rows', 'pushUps'],
+        }),
+        link('2 sesiones con tira y sin ejercicios', {
+          pieza: pieza.id,
+          sesiones: 2,
+          dias: [3, 6],
+          ejercicios: 0,
+        }),
+        link('Front lever y estocadas', {
+          pieza: pieza.id,
+          dias: [1, 3, 5],
+          familias: ['lunges', 'frontLever'],
+        }),
         link('Código largo', { pieza: pieza.id, codigo: 'largo' }),
         link('Sin código', { pieza: pieza.id, codigo: 'sin' }),
         ...reliefs.map((relief) => link(relief.name, { pieza: pieza.id, fondo: relief.id })),
@@ -351,8 +372,8 @@ onBeforeUnmount(() => {
     position: absolute;
     top: 0;
     left: 0;
-    width: 390px;
-    height: 844px;
+    width: min(390px, 100vw);
+    height: min(844px, 100vh);
     overflow: hidden;
     transform: translateZ(0);
   }

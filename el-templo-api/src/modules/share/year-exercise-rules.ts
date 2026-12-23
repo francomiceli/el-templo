@@ -20,10 +20,13 @@
 // TV: el alumno no las ve (`/daily` y `/weekly` las esconden). Sumarlas contaría ejercicios que
 // nadie hizo.
 //
-// ─── Por qué se toma el menor de los dos Deuteros ─────────────────────────────────────────────
+// ─── Por qué se cuenta UNO de los dos Deuteros, el que más suma ───────────────────────────────
 // Con Deuteros el alumno hace UNO de los dos bloques (`requiredBlockRoles`,
-// `sessions/proposed-time.ts`). No sabemos cuál, así que por familia se suma el menor: el número
-// sigue siendo un piso y nunca cuenta de más.
+// `sessions/proposed-time.ts`) y no sabemos cuál. Hasta el 2026-12-18 se sumaba, por familia, el
+// menor de los dos: como los dos bloques casi siempre trabajan cosas distintas (sentadillas en uno,
+// dominadas en el otro), daba 0 en todo y la pieza de la semana quedaba solo con las sesiones.
+// Decisión de Franco (2026-12-18): se cuenta UN bloque entero, el que más suma
+// (`pickDeuterosBlock`). Nunca se suman los dos, así que sigue sin contar de más.
 //
 // Limitación conocida: si un bloque Deuteros no tiene ninguna prescripción `main`, el loader no lo
 // ve y el otro cuenta entero. Es un caso raro (un bloque vacío) y se acepta.
@@ -44,9 +47,12 @@ import {
 } from "../sessions/session-view";
 import { ALTERNATIVE_BLOCK_ROLES, type BlockRole } from "../sessions/types";
 import {
+  ALL_EXERCISE_FAMILY_ORDER,
   EXERCISE_FAMILY_ORDER,
-  type ExerciseFamily,
+  EXTRA_EXERCISE_FAMILY_ORDER,
+  emptyYearExerciseTotals,
   type FamilyTotals,
+  type LineFamily,
   type YearExerciseTotals,
 } from "./year-exercise-lines";
 
@@ -153,7 +159,53 @@ export const EXERCISE_FAMILIES = {
       },
     ],
   },
-} as const satisfies Record<ExerciseFamily, FamilyDefinition>;
+
+  // ─── familias de relleno de «Mi semana» y «Mi mes» (2026-12-18) ─────────────────────────────
+  // Inventario de nombres en `session_prescriptions` de prod (semanas 1 a 52) del 2026-12-18.
+
+  // Remos: todo nombre con la palabra ROW y categoría PULL HORIZONTAL (rutas OAR y FLR: remos
+  // inclinados, horizontales, archer, a la cintura y los remos de front lever). Cuentan CON y EXC;
+  // las isométricas quedan afuera por la contracción.
+  rows: {
+    measure: "reps",
+    contractions: ["CON", "EXC"],
+    alternatives: [{ categories: ["PULL HORIZONTAL"], name: /\bROW\b/ }],
+  },
+  // Flexiones: P.U, PUSH UP, PLPU (flexiones de planche) y OAPU (a un brazo, en todas sus
+  // variantes: OAPU90, OAPURINGS…), solo categoría PUSH HORIZONTAL (así no entran las pike, que son
+  // de vertical). Exclusiones: SCAPULAR es movilidad de escápula y PIKE por las dudas.
+  pushUps: {
+    measure: "reps",
+    contractions: ["CON", "EXC"],
+    alternatives: [
+      {
+        categories: ["PUSH HORIZONTAL"],
+        name: /\bP\.U\b|PUSH UP|\bPLPU\b|\bOAPU/,
+        excludeName: /SCAPULAR|PIKE/,
+      },
+    ],
+  },
+  // Estocadas: la ruta L entera (LUNGE, BULGARIAN LUNGE, LS) y todo nombre con la palabra LUNGE.
+  lunges: {
+    measure: "reps",
+    contractions: ["CON", "EXC"],
+    alternatives: [{ routes: ["L"] }, { name: /\bLUNGE\b/ }],
+  },
+  // Front lever: isométricas con la palabra FL y categoría PULL HORIZONTAL (FL TUCK, ADV TUCK,
+  // SUPER ADV, HALF LAYOUT, FULL, BA FL STRADDLE…). Se mide en minutos, como la vertical. Quedan
+  // afuera ESC, PRESS y ROW (son tirones, no la posición).
+  frontLever: {
+    measure: "seconds",
+    contractions: ["ISO"],
+    alternatives: [
+      {
+        categories: ["PULL HORIZONTAL"],
+        name: /\bFL\b/,
+        excludeName: /ESC|PRESS|ROW/,
+      },
+    ],
+  },
+} as const satisfies Record<LineFamily, FamilyDefinition>;
 
 export interface PrescriptionRow {
   dayId: string;
@@ -194,10 +246,7 @@ function alternativeMatches(
 }
 
 /** Si la prescripción cuenta en esa familia (cada familia por separado, para probar exclusividad). */
-export function matchesFamily(
-  family: ExerciseFamily,
-  row: ClassifyInput,
-): boolean {
+export function matchesFamily(family: LineFamily, row: ClassifyInput): boolean {
   const def: FamilyDefinition = EXERCISE_FAMILIES[family];
   if (!def.contractions.includes(row.contraction.trim().toUpperCase())) {
     return false;
@@ -210,11 +259,12 @@ export function matchesFamily(
   );
 }
 
-/** Primera familia que coincide, en el orden de `EXERCISE_FAMILY_ORDER`. */
-export function classifyPrescription(
-  row: ClassifyInput,
-): ExerciseFamily | null {
-  for (const family of EXERCISE_FAMILY_ORDER) {
+/**
+ * Primera familia que coincide, en el orden de `ALL_EXERCISE_FAMILY_ORDER`: las principales ganan
+ * siempre, así sumar las de relleno no le saca nada a la tarjeta del año.
+ */
+export function classifyPrescription(row: ClassifyInput): LineFamily | null {
+  for (const family of ALL_EXERCISE_FAMILY_ORDER) {
     if (matchesFamily(family, row)) return family;
   }
   return null;
@@ -251,7 +301,16 @@ const DEUTEROS_1_ROLE: BlockRole = "DEUTEROS_1";
 const DEUTEROS_2_ROLE: BlockRole = "DEUTEROS_2";
 
 function emptyTotals(): FamilyTotals {
-  return { pullUps: 0, vertical: 0, plank: 0, squats: 0 };
+  return {
+    pullUps: 0,
+    vertical: 0,
+    plank: 0,
+    squats: 0,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLever: 0,
+  };
 }
 
 function cleanAmount(value: number): number {
@@ -286,12 +345,37 @@ function blockTotalsOf(rows: readonly PrescriptionRow[]): BlockTotals[] {
 }
 
 function addInto(target: FamilyTotals, source: FamilyTotals): void {
-  for (const family of EXERCISE_FAMILY_ORDER) target[family] += source[family];
+  for (const family of ALL_EXERCISE_FAMILY_ORDER) {
+    target[family] += source[family];
+  }
+}
+
+function sumOf(totals: FamilyTotals, families: readonly LineFamily[]): number {
+  let sum = 0;
+  for (const family of families) sum += totals[family];
+  return sum;
+}
+
+/**
+ * Cuál de los dos Deuteros se cuenta (decisión de Franco del 2026-12-18): el que más suma en las
+ * cuatro familias principales; si empatan, el que más suma en las de relleno; si siguen empatados,
+ * el primero. Repeticiones y segundos se suman tal cual: es solo para elegir, no se muestra.
+ */
+export function pickDeuterosBlock(
+  first: FamilyTotals,
+  second: FamilyTotals,
+): FamilyTotals {
+  const mainFirst = sumOf(first, EXERCISE_FAMILY_ORDER);
+  const mainSecond = sumOf(second, EXERCISE_FAMILY_ORDER);
+  if (mainFirst !== mainSecond) return mainFirst > mainSecond ? first : second;
+  const extraFirst = sumOf(first, EXTRA_EXERCISE_FAMILY_ORDER);
+  const extraSecond = sumOf(second, EXTRA_EXERCISE_FAMILY_ORDER);
+  return extraSecond > extraFirst ? second : first;
 }
 
 /**
  * Totales por sesión (`dayId`). Descarta los bloques alternativos y, si están los dos Deuteros,
- * suma por familia el menor de los dos (ver la cabecera del archivo).
+ * cuenta uno solo, el que más suma (`pickDeuterosBlock`, ver la cabecera del archivo).
  */
 export function sessionFamilyTotals(
   rows: readonly PrescriptionRow[],
@@ -317,12 +401,7 @@ export function sessionFamilyTotals(
       addInto(total, b.totals);
     }
     if (deuteros1 && deuteros2) {
-      for (const family of EXERCISE_FAMILY_ORDER) {
-        total[family] += Math.min(
-          deuteros1.totals[family],
-          deuteros2.totals[family],
-        );
-      }
+      addInto(total, pickDeuterosBlock(deuteros1.totals, deuteros2.totals));
     } else {
       const only = deuteros1 ?? deuteros2;
       if (only) addInto(total, only.totals);
@@ -412,13 +491,7 @@ export function exerciseTotalsOf(input: {
   romDayNumbers: ReadonlySet<number>;
   sessions: ReadonlyMap<string, FamilyTotals>;
 }): YearExerciseTotals {
-  const out: YearExerciseTotals = {
-    pullUps: 0,
-    verticalSeconds: 0,
-    plankSeconds: 0,
-    squats: 0,
-    daysCounted: 0,
-  };
+  const out = emptyYearExerciseTotals();
   for (const date of new Set(input.dates)) {
     const level = input.levels.get(date) ?? input.fallbackLevel;
     const candidates = planDayCandidates(date, level, input.romDayNumbers);
@@ -431,6 +504,10 @@ export function exerciseTotalsOf(input: {
     out.verticalSeconds += totals.vertical;
     out.plankSeconds += totals.plank;
     out.squats += totals.squats;
+    out.rows += totals.rows;
+    out.pushUps += totals.pushUps;
+    out.lunges += totals.lunges;
+    out.frontLeverSeconds += totals.frontLever;
     out.daysCounted += 1;
   }
   return out;

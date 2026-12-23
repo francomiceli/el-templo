@@ -1,5 +1,5 @@
 /**
- * Fase 215 (plan 10; SC-7, D-20, D-21) — lista de regalos y medición del staff:
+ * Fase 215 (plan 10; SC-7, D-20) — lista de regalos del staff:
  *   GET /api/admin/aura/gifts?branchId&days&includeVoided
  *
  * Los regalos se siembran por SQL (`seedGift`): este test mide la lectura, no la
@@ -25,12 +25,7 @@ import {
 } from "../helpers";
 import * as schema from "../../src/db/schema";
 import { tenantWhere } from "../../src/modules/shared/tenant";
-import {
-  addDays,
-  DEFAULT_TENANT_TIMEZONE,
-  todayInTz,
-} from "../../src/modules/shared/date-utils";
-import { giftWeekRange } from "../../src/modules/aura/gift-rules";
+import { addDays } from "../../src/modules/shared/date-utils";
 import {
   TENANT_DOS,
   limpiarSegundoGimnasio,
@@ -70,18 +65,9 @@ interface GiftItem {
   voidedByName: string | null;
 }
 
-interface WeekUsage {
-  weekStart: string;
-  studentGifts: number;
-  coachGifts: number;
-  attendees: number;
-  giversPct: number;
-}
-
 interface ListBody {
   truncated: boolean;
   items: GiftItem[];
-  weeks: WeekUsage[];
 }
 
 interface ErrorBody {
@@ -98,7 +84,7 @@ interface StaffUser {
 
 let staffSeq = 0;
 
-describe("Fase 215-10: lista de regalos y medición para el staff", () => {
+describe("Fase 215-10: lista de regalos para el staff", () => {
   let app: FastifyInstance;
   let gym2: SegundoGimnasio;
   let cls: GiftClass;
@@ -448,7 +434,7 @@ describe("Fase 215-10: lista de regalos y medición para el staff", () => {
       expect(deRecepcion.body.items).toBeUndefined();
     });
 
-    it("(8) el admin del gimnasio 2 no ve regalos ni asistencias del gimnasio 1", async () => {
+    it("(8) el admin del gimnasio 2 no ve los regalos del gimnasio 1", async () => {
       await setModuleFlag(app, TENANT_DOS, "templo-gamification", true);
       const g = await asistente(cls.sessionDate);
       const a = await asistente(cls.sessionDate);
@@ -464,115 +450,6 @@ describe("Fase 215-10: lista de regalos y medición para el staff", () => {
 
       expect(res.statusCode).toBe(200);
       expect(res.body.items).toHaveLength(0);
-      expect(res.body.weeks).toHaveLength(4);
-      for (const week of res.body.weeks) {
-        expect(week).toMatchObject({
-          studentGifts: 0,
-          coachGifts: 0,
-          attendees: 0,
-          giversPct: 0,
-        });
-      }
-    });
-  });
-
-  // ── 6 y 7. la medición ────────────────────────────────────────────────────
-
-  describe("medición de las últimas 4 semanas (D-21)", () => {
-    it("(6) cuenta solo regalos vigentes y asistentes sin staff ni Wellhub: 2 de 3 es 67 %", async () => {
-      const semana = giftWeekRange(cls.today).start;
-      const coach = await staff("coach", cls.branchId);
-      const a = await asistente(semana);
-      const b = await asistente(semana, "manual");
-      const c = await asistente(semana);
-      // No cuentan: una visita Wellhub y un profe que fue a la clase.
-      await asistente(semana, "wellhub", "wellhub");
-      await seedAttendance(app, {
-        memberId: coach.id,
-        branchId: cls.branchId,
-        scheduleId: cls.scheduleId,
-        sessionDate: semana,
-      });
-      const comunes = {
-        branchId: cls.branchId,
-        scheduleId: cls.scheduleId,
-        sessionDate: semana,
-      };
-      await seedGift(app, {
-        giverUserId: a.id,
-        receiverUserId: c.id,
-        giverAttendanceId: a.attendanceId,
-        receiverAttendanceId: c.attendanceId,
-        ...comunes,
-      });
-      await seedGift(app, {
-        giverUserId: b.id,
-        receiverUserId: c.id,
-        giverAttendanceId: b.attendanceId,
-        receiverAttendanceId: c.attendanceId,
-        ...comunes,
-      });
-      // Anulado: no cuenta como regalo ni hace que C sea quien regaló.
-      const anulado = await seedGift(app, {
-        giverUserId: c.id,
-        receiverUserId: a.id,
-        giverAttendanceId: c.attendanceId,
-        receiverAttendanceId: a.attendanceId,
-        ...comunes,
-      });
-      await anularPorSql(anulado, await adminId());
-      // Del profe: cuenta como regalo de profe, no como alumno que regaló.
-      await seedGift(app, {
-        giverUserId: coach.id,
-        receiverUserId: a.id,
-        giverKind: "profe",
-        receiverAttendanceId: a.attendanceId,
-        ...comunes,
-      });
-
-      const res = await listar(adminToken, { branchId: cls.branchId });
-
-      expect(res.statusCode).toBe(200);
-      expect(res.body.weeks[0]).toEqual({
-        weekStart: semana,
-        studentGifts: 2,
-        coachGifts: 1,
-        attendees: 3,
-        giversPct: 67,
-      });
-    });
-
-    it("(7) trae 4 semanas con la actual primero y reparte los regalos por su semana", async () => {
-      const semanaActual = giftWeekRange(cls.today).start;
-      const g = await alumno();
-      const a = await alumno();
-      await seedGift(app, {
-        giverUserId: g.id,
-        receiverUserId: a.id,
-        branchId: cls.branchId,
-        scheduleId: cls.scheduleId,
-        sessionDate: addDays(semanaActual, -3),
-      });
-
-      const res = await listar(adminToken, { branchId: cls.branchId });
-
-      expect(res.body.weeks.map((w) => w.weekStart)).toEqual([
-        semanaActual,
-        addDays(semanaActual, -7),
-        addDays(semanaActual, -14),
-        addDays(semanaActual, -21),
-      ]);
-      expect(res.body.weeks.map((w) => w.studentGifts)).toEqual([0, 1, 0, 0]);
-      expect(res.body.weeks[0]).toMatchObject({ attendees: 0, giversPct: 0 });
-    });
-
-    it("(7b) sin filtro de sede las semanas se miden con el día de Buenos Aires", async () => {
-      const semana = giftWeekRange(todayInTz(DEFAULT_TENANT_TIMEZONE)).start;
-
-      const res = await listar(adminToken);
-
-      expect(res.statusCode).toBe(200);
-      expect(res.body.weeks[0].weekStart).toBe(semana);
     });
   });
 });

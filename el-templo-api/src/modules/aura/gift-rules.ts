@@ -10,7 +10,6 @@
  * - D-12: se puede regalar el día de la clase y hasta el fin del día siguiente.
  * - D-16: cuatro motivos fijos; el texto sale siempre de `GIFT_REASONS`.
  * - D-19: el aviso dice quién dio y el motivo.
- * - D-21: porcentaje de quienes regalaron, para la medición.
  * - D-22: ningún texto promete discreción: el aviso dice siempre quién dio.
  * - ME-01 y #38 (revisión del 2026-11-18): si la otra persona HOY está oculta de
  *   las listas, o quien regaló no tiene nombre, el texto no la nombra ni dice
@@ -138,12 +137,6 @@ export const GIFT_REFERENCE = {
   giver: "aura_gift_giver",
   giverVoid: "aura_gift_giver_void",
 } as const;
-
-/** D-21: porcentaje entero (redondeado) de `givers` sobre `total`. Sin base, 0. */
-export function giversPct(givers: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.round((givers * 100) / total);
-}
 
 /** Destino de la push y de la fila de la bandeja: el detalle de Aura. */
 export const GIFT_ROUTE = "/mi-templo?aura=detalle";

@@ -41,6 +41,15 @@ export interface FakeDrawCall {
   shadowBlur: number
   shadowColor: string
   shadowOffsetY: number
+  /** Corrimiento del origen (`translate`) vigente al dibujar: `args` no lo incluye. */
+  offset: { x: number; y: number }
+}
+
+/** Un `fill` de un trazado: con qué color y qué se trazó desde el último `beginPath`. */
+export interface FakeFillCall {
+  seq: number
+  fillStyle: unknown
+  path: { op: 'moveTo' | 'arcTo' | 'closePath'; args: number[] }[]
 }
 
 export interface FakeRectCall {
@@ -77,6 +86,7 @@ export interface FakeCtx {
   draws: FakeDrawCall[]
   rects: FakeRectCall[]
   gradients: FakeGradient[]
+  fills: FakeFillCall[]
 }
 
 export interface FakeCanvas {
@@ -84,6 +94,8 @@ export interface FakeCanvas {
   height: number
   ctx: FakeCtx
   toBlobArgs: { type: string; quality: number } | null
+  /** El tamaño al exportar: después se pone en 0 para liberar la memoria. */
+  blobSize: { width: number; height: number } | null
 }
 
 export interface FakeImage {
@@ -213,6 +225,8 @@ export function createFakeCanvasEnv(): FakeCanvasEnv {
     draws: FakeDrawCall[] = []
     rects: FakeRectCall[] = []
     gradients: FakeGradient[] = []
+    fills: FakeFillCall[] = []
+    private path: FakeFillCall['path'] = []
     private stack: Snapshot[] = []
     private t = { tx: 0, ty: 0, sx: 1, sy: 1 }
 
@@ -252,6 +266,21 @@ export function createFakeCanvasEnv(): FakeCanvasEnv {
     scale(a: number, b: number): void {
       this.t.sx *= a
       this.t.sy *= b
+    }
+    beginPath(): void {
+      this.path = []
+    }
+    moveTo(x: number, y: number): void {
+      this.path.push({ op: 'moveTo', args: [x, y] })
+    }
+    arcTo(x1: number, y1: number, x2: number, y2: number, radius: number): void {
+      this.path.push({ op: 'arcTo', args: [x1, y1, x2, y2, radius] })
+    }
+    closePath(): void {
+      this.path.push({ op: 'closePath', args: [] })
+    }
+    fill(): void {
+      this.fills.push({ seq: tick(), fillStyle: this.fillStyle, path: [...this.path] })
     }
     measureText(text: string): { width: number } {
       const spacing = this.letterSpacing ? Number.parseFloat(this.letterSpacing) : 0
@@ -296,6 +325,7 @@ export function createFakeCanvasEnv(): FakeCanvasEnv {
         shadowBlur: this.shadowBlur,
         shadowColor: this.shadowColor,
         shadowOffsetY: this.shadowOffsetY,
+        offset: { x: this.t.tx, y: this.t.ty },
       })
     }
     createLinearGradient(...args: number[]): {
@@ -320,11 +350,13 @@ export function createFakeCanvasEnv(): FakeCanvasEnv {
       height: 0,
       ctx,
       toBlobArgs: null as { type: string; quality: number } | null,
+      blobSize: null as { width: number; height: number } | null,
       getContext(): FakeCtx | null {
         return env.noContext ? null : ctx
       },
       toBlob(cb: (b: Blob | null) => void, type: string, quality: number): void {
         canvas.toBlobArgs = { type, quality }
+        canvas.blobSize = { width: canvas.width, height: canvas.height }
         cb(env.blobIsNull ? null : new Blob(['jpeg'], { type }))
       },
     }

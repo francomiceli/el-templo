@@ -12,6 +12,9 @@ function read(relative: string): string {
 
 const SOURCE = read('../../../pages/SharePage.vue')
 const COPY = read('../share-copy.ts')
+const MEDIA_BUTTON = read('../components/ShareMediaButton.vue')
+const NOTICE_CARD = read('../components/ShareNoticeCard.vue')
+const RAIL = read('../components/PieceRail.vue')
 
 function stripScriptComments(code: string): string {
   return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
@@ -36,9 +39,9 @@ describe('SharePage.vue con video (fuente)', () => {
     )
   })
 
-  it('el botón del video depende de que sea nativo y del tipo de pieza', () => {
-    expect(TEMPLATE).toMatch(/data-testid="share-video"/)
-    expect(TEMPLATE).toContain('v-if="allowsVideoHere"')
+  it('el video depende de que sea nativo y del tipo de pieza', () => {
+    expect(TEMPLATE).toContain(':video="allowsVideoHere"')
+    expect(TEMPLATE).toContain(":mode=\"allowsVideoHere ? 'media' : 'photo'\"")
     expect(SCRIPT).toMatch(/const allowsVideoHere = computed\([\s\S]*videoState\.supported/)
     expect(SCRIPT).toMatch(
       /const allowsVideoHere = computed\([\s\S]*allowsVideo\(piece\.key\.kind\)/,
@@ -46,25 +49,20 @@ describe('SharePage.vue con video (fuente)', () => {
   })
 
   it('existen los data-testid del video', () => {
-    for (const id of [
-      'share-video',
-      'share-video-record',
-      'share-video-gallery',
-      'share-remove-video',
-      'share-video-badge',
-      'share-video-building',
-      'share-video-cancel',
-    ]) {
-      expect(TEMPLATE).toContain(`data-testid="${id}"`)
-    }
+    expect(MEDIA_BUTTON).toContain('data-testid="share-video-record"')
+    expect(MEDIA_BUTTON).toContain('data-testid="share-old-video"')
+    expect(RAIL).toContain('data-testid="share-video-badge"')
+    expect(NOTICE_CARD).toContain("'share-video-building'")
+    expect(NOTICE_CARD).toContain('data-testid="share-video-cancel"')
   })
 
-  it('el panel de espera avisa con role status y «Cancelar» cancela el armado', () => {
-    const panel = TEMPLATE.slice(TEMPLATE.indexOf('data-testid="share-video-building"') - 300)
-    expect(panel.slice(0, 600)).toContain('role="status"')
-    expect(TEMPLATE).toMatch(
-      /data-testid="share-video-cancel"[\s\S]{0,200}cancelBuild\(\)|cancelBuild\(\)[\s\S]{0,200}data-testid="share-video-cancel"/,
-    )
+  it('mientras arma avisa con role status y «Cancelar» cancela el armado', () => {
+    expect(NOTICE_CARD).toContain(`:role="building ? 'status' : 'alert'"`)
+    expect(NOTICE_CARD).toContain('@click="emit(\'cancel\')"')
+    expect(TEMPLATE).toContain('@cancel="videoState.cancelBuild()"')
+    expect(SCRIPT).toMatch(/videoState\.building\.value\) \{[\s\S]{0,200}building: true/)
+    // El mismo botón de compartir muestra el avance.
+    expect(TEMPLATE).toContain('{{ SHARE_COPY.buildingShort }} {{ videoState.percent.value }}%')
   })
 
   it('al salir se cancela y se borra la caché', () => {
@@ -88,19 +86,33 @@ describe('SharePage.vue con video (fuente)', () => {
 
   it('el cuadro del video entra como foto y el video y la foto son excluyentes', () => {
     expect(SCRIPT).toContain('photoState.photo.value ?? videoState.poster.value')
-    expect(SCRIPT).toMatch(/watch\(\s*videoState\.poster/)
+    expect(SCRIPT).toMatch(/watch\(ownImage/)
     expect(SCRIPT).toContain('photoState.clear()')
     expect(SCRIPT).toContain('videoState.clear()')
   })
 
   it('los textos del video salen de SHARE_COPY y existen en share-copy.ts', () => {
-    const used = new Set(SOURCE.match(/SHARE_COPY\.(?:video\w+|addVideo|changeVideo|removeVideo)/g))
-    expect(used.size).toBeGreaterThan(6)
-    for (const key of used) {
-      const name = key.replace('SHARE_COPY.', '')
+    const all = [SOURCE, MEDIA_BUTTON, NOTICE_CARD].join('\n')
+    for (const name of [
+      'videoBuilding',
+      'videoBuildingHint',
+      'videoCancel',
+      'videoHint',
+      'videoFailed',
+      'videoShareFailed',
+      'recordVideo',
+      'pickVideoOld',
+      'ownVideo',
+    ]) {
+      expect(all).toContain(`SHARE_COPY.${name}`)
       expect(COPY).toMatch(new RegExp(`\\b${name}:`))
     }
-    expect(TEMPLATE).not.toMatch(/Poné tu video|Grabar|Armando tu video|Sacar video/)
+    for (const source of [SOURCE, MEDIA_BUTTON, NOTICE_CARD]) {
+      const template = source.slice(0, source.indexOf('<script'))
+      expect(template.replace(/<!--[\s\S]*?-->/g, '')).not.toMatch(
+        /Poné tu video|Grabar|Armando tu video|Sacar video/,
+      )
+    }
   })
 
   it('sin diálogos, toasts, medición de layout ni v-html', () => {
@@ -110,6 +122,9 @@ describe('SharePage.vue con video (fuente)', () => {
   })
 
   it('la barra de avance respeta prefers-reduced-motion', () => {
-    expect(SOURCE).toContain('prefers-reduced-motion')
+    const style = SOURCE.slice(SOURCE.indexOf('<style'))
+    const motion = style.slice(style.indexOf('@media (prefers-reduced-motion: no-preference)'))
+    expect(motion).toContain('.share__fill')
+    expect(style.slice(0, style.indexOf('@media'))).not.toMatch(/transition|animation/)
   })
 })

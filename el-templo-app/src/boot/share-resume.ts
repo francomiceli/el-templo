@@ -6,8 +6,11 @@ import { useAuthStore } from 'src/stores/useAuthStore'
 import { useSharePieceStore } from 'src/stores/useSharePieceStore'
 import {
   isVideoSource,
+  keepsCache,
+  offerRestoredMedia,
   offerRestoredPhoto,
   offerRestoredVideo,
+  restoredMediaOf,
   restoredPhotoOf,
   restoredVideoOf,
   takeResumePoint,
@@ -22,9 +25,11 @@ const log = createLogger('ShareResumeBoot')
  * abierta y la abrió de cero al terminar. Ver `src/modules/share/share-resume.ts`.
  *
  * Si al arrancar hay una pieza anotada y sigue la misma sesión, se vuelve a abrir Compartir con esa
- * pieza. La foto solo se recupera con la cámara de Android: Capacitor la entrega por el evento
- * `appRestoredResult` de `@capacitor/app` (lo retiene hasta que alguien lo escucha). En la galería
- * de Android y en iPhone el teléfono no la devuelve: el alumno la elige otra vez.
+ * pieza. Lo elegido solo se recupera en Android: Capacitor lo entrega por el evento
+ * `appRestoredResult` de `@capacitor/app` (lo retiene hasta que alguien lo escucha). Vale para la
+ * cámara de fotos, el video (`video-camera`, `video-gallery`) y la galería única (`media`); en estos
+ * tres últimos la caché del plugin se conserva (`keepsCache`). La galería vieja de fotos y el iPhone
+ * no devuelven nada: el alumno lo elige otra vez.
  *
  * Va después de `auth` (necesita saber si hay sesión). No espera al router: los boot files corren
  * antes de instalarlo.
@@ -44,17 +49,24 @@ function dropVideoCache(): void {
   }
 }
 
-/** Android devuelve el video por `appRestoredResult`; si no se puede escuchar, se avisa que se perdió. */
-async function expectRestoredVideo(): Promise<void> {
+/**
+ * Android devuelve lo elegido por `appRestoredResult`; si no se puede escuchar, se avisa que se
+ * perdió.
+ */
+async function expectRestored<T>(
+  parse: (event: unknown) => T | null,
+  offer: (restored: T) => void,
+  lost: T,
+): Promise<void> {
   try {
     await App.addListener('appRestoredResult', (event) => {
-      const restored = restoredVideoOf(event)
-      // Resultados de otros plugins: no son el video, se ignoran.
-      if (restored !== null) offerRestoredVideo(restored)
+      const restored = parse(event)
+      // Resultados de otros plugins o métodos: no son lo que se esperaba, se ignoran.
+      if (restored !== null) offer(restored)
     })
   } catch (err: unknown) {
-    log.warn('No se pudo escuchar el video recuperado', { err: messageOf(err) })
-    offerRestoredVideo({ kind: 'lost' })
+    log.warn('No se pudo escuchar lo que se estaba eligiendo', { err: messageOf(err) })
+    offer(lost)
   }
 }
 
@@ -71,9 +83,9 @@ export default boot(async ({ router }) => {
 
 async function resumeShare(router: Router): Promise<void> {
   const point = await takeResumePoint()
-  // La caché del video se borra DESPUÉS de leer el punto: si hay un video por recuperar, no se toca.
-  const recovering =
-    point !== null && (point.source === 'video-camera' || point.source === 'video-gallery')
+  // La caché del video se borra DESPUÉS de leer el punto: si hay algo por recuperar (un video, o lo
+  // elegido en la galería única), no se toca.
+  const recovering = point !== null && keepsCache(point.source)
   if (!recovering) dropVideoCache()
   if (point === null) return
   // Sin sesión no hay a quién devolverle la pieza (ya quedó borrada al leerla).
@@ -85,25 +97,23 @@ async function resumeShare(router: Router): Promise<void> {
     kind: point.piece.key.kind,
   })
 
-  if (isVideoSource(point.source)) {
+  const android = Capacitor.getPlatform() === 'android'
+  if (point.source === 'media') {
+    if (android) {
+      await expectRestored(restoredMediaOf, offerRestoredMedia, { kind: 'lost' })
+    } else {
+      offerRestoredMedia({ kind: 'lost' })
+    }
+  } else if (isVideoSource(point.source)) {
     if (point.source === 'video-export') {
       offerRestoredVideo({ kind: 'export-failed' })
-    } else if (Capacitor.getPlatform() === 'android') {
-      await expectRestoredVideo()
+    } else if (android) {
+      await expectRestored(restoredVideoOf, offerRestoredVideo, { kind: 'lost' })
     } else {
       offerRestoredVideo({ kind: 'lost' })
     }
-  } else if (Capacitor.getPlatform() === 'android' && point.source === 'camera') {
-    try {
-      await App.addListener('appRestoredResult', (event) => {
-        const restored = restoredPhotoOf(event)
-        // Resultados de otros plugins: no son la foto, se ignoran.
-        if (restored !== null) offerRestoredPhoto(restored)
-      })
-    } catch (err: unknown) {
-      log.warn('No se pudo escuchar la foto recuperada', { err: messageOf(err) })
-      offerRestoredPhoto({ kind: 'lost' })
-    }
+  } else if (android && point.source === 'camera') {
+    await expectRestored(restoredPhotoOf, offerRestoredPhoto, { kind: 'lost' })
   } else {
     offerRestoredPhoto({ kind: 'lost' })
   }

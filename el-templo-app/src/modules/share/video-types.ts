@@ -15,8 +15,13 @@ export const VIDEO_COMPOSE_TIMEOUT_MS = 120000
 export const VIDEO_COMPOSE_GRACE_MS = 10000
 /** Dónde queda el sticker (PNG transparente) en `Directory.Cache`. */
 export const VIDEO_STICKER_PATH = 'share/sticker.png'
-/** Piezas que admiten video (S-01). */
-export const VIDEO_PIECE_KINDS = ['invite', 'week', 'month'] as const
+/**
+ * El sticker que se guarda en las fotos (fase 232). Ruta aparte para no pisar el del video mientras
+ * se está armando.
+ */
+export const PHOTOS_STICKER_PATH = 'share/sticker-fotos.png'
+/** Piezas que admiten video (S-01 de la 229; las hazañas desde la 232, D-08). */
+export const VIDEO_PIECE_KINDS = ['invite', 'week', 'month', 'achievement'] as const
 
 /**
  * Lo que devuelve elegir o grabar. Las rutas son `file://` en las dos plataformas, salvo `source`
@@ -28,6 +33,22 @@ export interface PickedVideo {
   durationMs: number
   width: number
   height: number
+}
+
+/** Una foto elegida de la galería, ya derecha y achicada: `photoPath` es siempre `file://`. */
+export interface PickedPhoto {
+  photoPath: string
+  width: number
+  height: number
+}
+
+/** Lo que devuelve la galería única: se distinguen por la forma. */
+export type PickedMedia = PickedPhoto | PickedVideo
+
+/** Funciones que no tiene el plugin de las apps ya instaladas (1.12.0). */
+export interface MediaFeatures {
+  pickMedia: boolean
+  saveImage: boolean
 }
 
 /** Lo que devuelve el armado: `uri` es siempre `file://`. */
@@ -54,8 +75,17 @@ export const VIDEO_ERROR_CODES = [
 export type VideoErrorCode = (typeof VIDEO_ERROR_CODES)[number]
 
 export interface TemploVideoPlugin {
-  isAvailable(): Promise<{ available: boolean; canRecord: boolean }>
+  isAvailable(): Promise<{
+    available: boolean
+    canRecord: boolean
+    canPickMedia?: boolean
+    canSaveImage?: boolean
+  }>
   pickVideo(): Promise<PickedVideo>
+  /** Una sola galería para fotos y videos. Solo si `mediaFeaturesOf` dice `pickMedia`. */
+  pickMedia(): Promise<PickedMedia>
+  /** Guarda un PNG de la caché en las fotos del teléfono. Solo si `mediaFeaturesOf` dice `saveImage`. */
+  saveImage(options: { path: string; name: string }): Promise<{ saved: boolean }>
   recordVideo(options: { maxSeconds: number }): Promise<PickedVideo>
   compose(options: {
     source: string
@@ -100,6 +130,26 @@ export function isPickedVideo(value: unknown): value is PickedVideo {
   )
 }
 
+export function isPickedPhoto(value: unknown): value is PickedPhoto {
+  return (
+    isRecord(value) &&
+    isFileUri(value.photoPath) &&
+    isPositive(value.width) &&
+    isPositive(value.height)
+  )
+}
+
+/**
+ * Lee la respuesta de `isAvailable()`, que el plugin 1.12.0 contesta sin las claves nuevas. Preguntar
+ * por un método que no existe no sirve: `isPluginAvailable` da `true` igual en las apps viejas.
+ */
+export function mediaFeaturesOf(info: unknown): MediaFeatures {
+  return {
+    pickMedia: isRecord(info) && info.canPickMedia === true,
+    saveImage: isRecord(info) && info.canSaveImage === true,
+  }
+}
+
 export function isComposedVideo(value: unknown): value is ComposedVideo {
   return (
     isRecord(value) &&
@@ -111,7 +161,7 @@ export function isComposedVideo(value: unknown): value is ComposedVideo {
   )
 }
 
-/** Las piezas que admiten video: invitación, semana y mes. */
+/** Las piezas que admiten video: invitación, semana, mes y hazañas. */
 export function allowsVideo(kind: PieceKind): boolean {
   return VIDEO_PIECE_KINDS.some((allowed) => allowed === kind)
 }

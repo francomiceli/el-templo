@@ -51,8 +51,9 @@ describe("esquema del aviso de pieza: content", () => {
     expect(exercises.items).toBe(EXERCISE_LINE_SCHEMA);
   });
 
-  it("conserva kicker, hero y messageLead", () => {
+  it("conserva kicker, hero y messageLead (y suma days, 2026-12-18)", () => {
     expect(Object.keys(contentProps).sort()).toEqual([
+      "days",
       "exercises",
       "hero",
       "kicker",
@@ -202,13 +203,17 @@ describe("la línea de ejercicio se declara una sola vez", () => {
     expect(lines.items).toBe(EXERCISE_LINE_SCHEMA);
   });
 
-  it("EXERCISE_LINE_SCHEMA: cuatro familias, dos unidades, atLeast entero, todo requerido y cerrado", () => {
+  it("EXERCISE_LINE_SCHEMA: cuatro familias más las cuatro de relleno, dos unidades, atLeast entero, todo requerido y cerrado", () => {
     const props = asRecord(EXERCISE_LINE_SCHEMA.properties);
     expect(asRecord(props.family).enum).toEqual([
       "pullUps",
       "vertical",
       "plank",
       "squats",
+      "rows",
+      "pushUps",
+      "lunges",
+      "frontLever",
     ]);
     expect(asRecord(props.unit).enum).toEqual(["reps", "minutes"]);
     expect(asRecord(props.atLeast).type).toBe("integer");

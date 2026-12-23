@@ -2,9 +2,11 @@
      invita a etiquetar o mencionar la cuenta de la sede del alumno. NO es un paso: «Compartir» sigue
      abriendo el menú del teléfono de una. «Copiar» es opcional: deja la cuenta con arroba en el
      portapapeles y muestra un aviso de éxito arriba de la franja. El aviso vive acá y no en un
-     `Notify`: la pantalla de compartir va por encima de todo y lo taparía. -->
+     `Notify`: la pantalla de compartir va por encima de todo y lo taparía.
+     Fase 232 (D-04): la franja es crema. `compact` es la forma angosta de Compartir, que deja lugar
+     a «Sticker» en la misma fila: sin el círculo de arroba y copiar solo con el ícono. -->
 <template>
-  <div class="tag-band" data-testid="share-tag">
+  <div class="tag-band" :class="{ 'tag-band--compact': compact }" data-testid="share-tag">
     <transition name="tag-band-flash">
       <p
         v-if="flash"
@@ -21,7 +23,7 @@
       </p>
     </transition>
 
-    <span class="tag-band__at" aria-hidden="true">@</span>
+    <span v-if="!compact" class="tag-band__at" aria-hidden="true">@</span>
     <div class="tag-band__text">
       <span class="tag-band__lead">{{ SHARE_COPY.tagLead }}</span>
       <span class="tag-band__handle" data-testid="share-tag-handle">@{{ handle }}</span>
@@ -36,8 +38,10 @@
       data-testid="share-tag-copy"
       @click="onCopy"
     >
-      <q-icon :name="copied ? 'check' : 'content_copy'" size="15px" />
-      {{ copied ? SHARE_COPY.tagCopied : SHARE_COPY.tagCopy }}
+      <q-icon :name="copied ? 'check' : 'content_copy'" :size="compact ? '24px' : '15px'" />
+      <template v-if="!compact">
+        {{ copied ? SHARE_COPY.tagCopied : SHARE_COPY.tagCopy }}
+      </template>
     </button>
   </div>
 </template>
@@ -51,6 +55,8 @@ const props = defineProps<{
   /** La cuenta sin arroba (ya limpia con `tagHandle`). */
   handle: string
   disabled?: boolean
+  /** La forma angosta de Compartir; en «Mi 2026» no se pasa. */
+  compact?: boolean
 }>()
 
 /** Cuánto se ve el aviso de éxito o de error. */
@@ -107,9 +113,9 @@ $terracotta: #7e4529;
   gap: 11px;
   padding: 10px 10px 10px 12px;
   border-radius: 14px;
-  background: linear-gradient(100deg, #8c4c2d, #6e3a22);
-  box-shadow: inset 0 0 0 1px rgba(251, 243, 230, 0.14);
-  color: $cream;
+  background: $cream;
+  box-shadow: 0 0 0 1px rgba($terracotta, 0.33);
+  color: $terracotta;
   text-align: left;
 
   &__at {
@@ -117,8 +123,8 @@ $terracotta: #7e4529;
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: $cream;
-    color: $terracotta;
+    background: $terracotta;
+    color: $cream;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -140,7 +146,7 @@ $terracotta: #7e4529;
     font-weight: 500;
     font-size: 12px;
     line-height: 1.3;
-    color: rgba(251, 243, 230, 0.82);
+    color: $terracotta;
   }
 
   &__handle {
@@ -149,7 +155,7 @@ $terracotta: #7e4529;
     font-weight: 800;
     font-size: 16.5px;
     line-height: 1.2;
-    color: $cream;
+    color: $terracotta;
     overflow-wrap: anywhere;
   }
 
@@ -158,7 +164,7 @@ $terracotta: #7e4529;
     font-family: 'Geologica', sans-serif;
     font-size: 11px;
     line-height: 1.3;
-    color: rgba(251, 243, 230, 0.7);
+    color: $terracotta;
   }
 
   &__copy {
@@ -169,9 +175,9 @@ $terracotta: #7e4529;
     min-height: 36px;
     padding: 0 12px;
     border-radius: 18px;
-    border: 1px solid rgba(251, 243, 230, 0.45);
+    border: 1px solid $terracotta;
     background: none;
-    color: $cream;
+    color: $terracotta;
     font-family: 'Geologica', sans-serif;
     font-weight: 600;
     font-size: 12px;
@@ -183,14 +189,13 @@ $terracotta: #7e4529;
     }
 
     &:focus-visible {
-      outline: 2px solid $cream;
+      outline: 2px solid $terracotta;
       outline-offset: 2px;
     }
 
     &--done {
-      background: $cream;
-      border-color: $cream;
-      color: $terracotta;
+      background: $terracotta;
+      color: $cream;
     }
   }
 
@@ -237,6 +242,37 @@ $terracotta: #7e4529;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  // La forma angosta de Compartir: la franja toma lo que «Sticker» le deja en la fila.
+  &--compact {
+    flex: 1;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 8px 2px 8px 11px;
+
+    // Sin el aire entre renglones de la forma ancha: la fila mide lo aprobado (sketch 071) y la pieza
+    // no pierde alto.
+    .tag-band__handle,
+    .tag-band__sub {
+      margin-top: 0;
+    }
+
+    .tag-band__copy {
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+    }
+
+    // Copiado: cambia el ícono por la tilde, sin rellenar el círculo.
+    .tag-band__copy--done {
+      background: none;
+      color: $terracotta;
+    }
   }
 }
 

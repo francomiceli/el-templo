@@ -1013,7 +1013,7 @@ describe("Compartir: resumen del año (HTTP)", () => {
           { role: "COMBOS_II_ALT", ...pullAndPlank(50, 300) },
         ],
       });
-      // Deuteros: el alumno elige uno de los dos, cuenta el menor.
+      // Deuteros: el alumno hace uno de los dos y cuenta ENTERO el que más suma (2026-12-18).
       await seedPlanSession(app, SHARE_CTX, {
         dayId: "W41-jueves-alfa",
         blocks: [
@@ -1022,11 +1022,11 @@ describe("Compartir: resumen del año (HTTP)", () => {
         ],
       });
       const card = cardOf(bodyOf(await call(a.token)), 4);
-      // Dominadas 50 + 50 = 100 (con el ALT serían 150, con el Deuteros mayor 150).
-      // Plancha 300 + 300 = 600 s = 10 min (con el ALT 15, con el Deuteros mayor 15).
+      // Dominadas 50 + 100 = 150 (con el ALT serían 200, con los dos Deuteros 200).
+      // Plancha 300 + 600 = 900 s = 15 min (con el ALT 20, con los dos Deuteros 20).
       expect(card?.lines).toEqual([
-        { family: "pullUps", unit: "reps", atLeast: 100 },
-        { family: "plank", unit: "minutes", atLeast: 10 },
+        { family: "pullUps", unit: "reps", atLeast: 150 },
+        { family: "plank", unit: "minutes", atLeast: 15 },
       ]);
     });
   });

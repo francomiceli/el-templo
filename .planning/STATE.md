@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v6.1
 milestone_name: Módulo Gimnasio
 status: executing
-stopped_at: Phase 230 executed, awaiting staging push approval
+stopped_at: Phase 231, plan 11 of 11 completed
 last_updated: "2026-12-22T02:01:53.590Z"
 last_activity: 2026-12-22
 progress:
   total_phases: 58
   completed_phases: 31
-  total_plans: 652
-  completed_plans: 614
+  total_plans: 663
+  completed_plans: 625
   percent: 53
 ---
 
@@ -21,14 +21,18 @@ progress:
 See: .planning/PROJECT.md (milestone v6.0 initialized 2026-07-26)
 
 **Core value (v6.0):** El Templo pasa de "una gimnasia hardcodeada" a "el tenant #1 de una plataforma multi-tenant", **sin downtime y sin que el staff note nada**. Alcance: tablas `tenants`/`tenant_settings` + `tenant_id` denormalizado en las 87 tablas gym-owned + las 5 capas de enforcement (scope server-side, helpers `tenantWhere`/`tenantValues` + `TenantContext`, sentinel de pool mysql2, lint en CI, manifiesto de rutas fail-closed + batería de aislamiento), y adopción módulo a módulo en orden estricto de criticidad: finance → members → subscriptions → scheduling → analytics → resto core. 11 fases (166-176), 24 REQ-IDs (FUND/COL/CON/ISO/ADO/MOD). Reglas duras: `tenant_id` SIEMPRE server-side (jamás payload ni JWT); migraciones incrementales compatibles con código viejo (nullable → backfill → NOT NULL); staging-first estricto; reservar bloque de numeración al arrancar la 166 (**actualizado 2026-07-27: la 166 aplicó 0190 y 0191 en `eltemplo_staging` y en `eltemplo` — el tope en producción es 0191 y las fases siguientes reservan desde 0192**). **Gate del MILESTONE (no de una fase): el tenant 2 no se onboardea hasta que la batería de aislamiento (ISO-03) esté verde sobre el 100% de las rutas core `tenant-scoped`.** Diseño CERRADO en `.docs/saas-multitenancy/` (README + docs 03/04/05/06, §8 resuelto 2026-07-26) — no re-litigar en discuss/plan-phase.
-**Current focus:** Phase 230 — medicion-de-comunidad
+**Current focus:** Phase 231 — comunidad-en-el-admin-grupos-personas-y-embudos
 
 ## Current Position
 
-Phase: 230 (medicion-de-comunidad) — en `feat/comunidad-analiticas`, sin push
-Plan: 4 of 4 completado. Master (fase 229) unido en `55abdd437`.
-Status: Ejecutada y verificada sin huecos (28/28). Falta subir a staging con OK de Franco (CI) y correr la consulta de control en producción tras el deploy (`230-HUMAN-UAT.md`).
-Last activity: 2026-12-21 -- 230-04 ejecutado (consulta de control diaria y chequeos de cierre)
+**Entrega 1.13.0** en `feat/compartir-una-decision` (2026-12-23): junta la fase 232 (Compartir), «Mi semana» (tira de días y familias nuevas) y la fase 231 (Comunidad en el admin). La 230 ya está en master. Falta: «Prueba nativa del video» en GitHub (primera compilación del Swift y de la app Android), OK de Franco para staging y después para master, pruebas en teléfono (`232-UAT.md`) y un solo build de tiendas.
+
+**Fase 232 (compartir-una-sola-decision)**: 5 de 5 planes completos y revisados (2026-12-22), app 1.13.0.
+
+Phase: 231 (comunidad-en-el-admin-grupos-personas-y-embudos) — unida en `feat/compartir-una-decision`
+Plan: 11 of 11 completado.
+Status: Ejecutada, falta staging. La 230 está en staging y en master (`590a8f415`, 2026-12-22); falta la consulta de control en producción al día siguiente del deploy (`230-HUMAN-UAT.md`).
+Last activity: 2026-12-22 -- 231-11 ejecutado ("Cómo se está usando" retirado, guía de verificación humana y cierre de la fase)
 
 (La fase 222.1, el-comienzo, quedó ejecutada 10/10 con UAT pendiente.)
 

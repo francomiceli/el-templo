@@ -136,8 +136,13 @@ describe('manifest de la app y MainActivity', () => {
     )
   })
 
-  it('conserva CAMERA y no pide micrófono ni almacenamiento', () => {
+  it('conserva CAMERA, pide escribir fotos solo hasta Android 9 y no pide micrófono ni lectura', () => {
     expect(manifest).toContain('android.permission.CAMERA')
+    expect(manifest).toMatch(
+      /android:name="android\.permission\.WRITE_EXTERNAL_STORAGE"\s+android:maxSdkVersion="28"/,
+    )
+    expect(manifest.match(/WRITE_EXTERNAL_STORAGE/g)?.length).toBe(1)
+    expect(manifest).not.toContain('READ_MEDIA_IMAGES')
     expect(manifest).not.toContain('RECORD_AUDIO')
     expect(manifest).not.toContain('READ_MEDIA_VIDEO')
     expect(manifest).not.toContain('READ_EXTERNAL_STORAGE')

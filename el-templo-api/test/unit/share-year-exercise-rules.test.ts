@@ -20,14 +20,19 @@ import {
   levelByDate,
   matchesFamily,
   normalizeExerciseName,
+  pickDeuterosBlock,
   planDayCandidates,
   sessionFamilyTotals,
   type PrescriptionRow,
 } from "../../src/modules/share/year-exercise-rules";
 import {
   EXERCISE_FAMILY_ORDER,
+  EXTRA_EXERCISE_FAMILY_ORDER,
   YEAR_EXERCISE_LINE_RULES,
+  emptyYearExerciseTotals,
   exerciseLinesOf,
+  periodExerciseLinesOf,
+  type LineFamily,
   floorToScale,
   type ExerciseFamily,
   type FamilyTotals,
@@ -279,8 +284,11 @@ describe("exclusividad de familias", () => {
     }
   });
 
-  it("EXERCISE_FAMILIES declara las cuatro familias en el orden de la hoja", () => {
-    expect(Object.keys(EXERCISE_FAMILIES)).toEqual([...EXERCISE_FAMILY_ORDER]);
+  it("EXERCISE_FAMILIES declara las cuatro familias en el orden de la hoja, y después las de relleno", () => {
+    expect(Object.keys(EXERCISE_FAMILIES)).toEqual([
+      ...EXERCISE_FAMILY_ORDER,
+      ...EXTRA_EXERCISE_FAMILY_ORDER,
+    ]);
   });
 });
 
@@ -336,7 +344,16 @@ describe("montos por fila (mínimo del rango)", () => {
         reps: 50,
       }),
     ]);
-    expect(t).toEqual({ pullUps: 0, vertical: 0, plank: 0, squats: 0 });
+    expect(t).toEqual({
+      pullUps: 0,
+      vertical: 0,
+      plank: 0,
+      squats: 0,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLever: 0,
+    });
   });
 });
 
@@ -424,13 +441,17 @@ describe("bloques alternativos (no los ve el alumno)", () => {
       vertical: 0,
       plank: 0,
       squats: 0,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLever: 0,
     });
   });
 });
 
 // ─── Deuteros ─────────────────────────────────────────────────────────────────
 
-describe("Deuteros: el alumno hace uno, se toma el menor por familia", () => {
+describe("Deuteros: el alumno hace uno, se cuenta el que más suma (2026-12-18)", () => {
   const plank = (
     blockId: number,
     role: string,
@@ -446,8 +467,34 @@ describe("Deuteros: el alumno hace uno, se toma el menor por familia", () => {
       reps: 0,
       seconds,
     });
+  const squats = (
+    blockId: number,
+    role: string,
+    reps: number,
+  ): PrescriptionRow =>
+    row({
+      blockId,
+      role,
+      exerciseName: "SUMO SQ",
+      route: "PS",
+      category: "HIP DOMINANT",
+      reps,
+    });
+  const rowsEx = (
+    blockId: number,
+    role: string,
+    reps: number,
+  ): PrescriptionRow =>
+    row({
+      blockId,
+      role,
+      exerciseName: "ROW INCLINED",
+      route: "OAR",
+      category: "PULL HORIZONTAL",
+      reps,
+    });
 
-  it("D1 con 30 dominadas y 60 s, D2 con 20 y 90 s → 20 y 60", () => {
+  it("D1 con 30 dominadas y 60 s, D2 con 20 y 90 s → cuenta D2 entero (110 > 90)", () => {
     const t = totalsOf([
       row({ blockId: 1, role: "DEUTEROS_1", reps: 30 }),
       plank(1, "DEUTEROS_1", 60),
@@ -455,7 +502,7 @@ describe("Deuteros: el alumno hace uno, se toma el menor por familia", () => {
       plank(2, "DEUTEROS_2", 90),
     ]);
     expect(t.pullUps).toBe(20);
-    expect(t.plank).toBe(60);
+    expect(t.plank).toBe(90);
   });
 
   it("con solo DEUTEROS_1 → 30 y 60", () => {
@@ -467,28 +514,59 @@ describe("Deuteros: el alumno hace uno, se toma el menor por familia", () => {
     expect(t.plank).toBe(60);
   });
 
-  it("si una familia está solo en uno de los dos, el piso es 0", () => {
+  it("familias distintas en cada uno (el lunes de la W43): cuenta uno entero, nunca 0 en todo", () => {
+    const t = totalsOf([
+      squats(1, "DEUTEROS_1", 20),
+      row({ blockId: 2, role: "DEUTEROS_2", reps: 10 }),
+    ]);
+    expect(t.squats).toBe(20);
+    expect(t.pullUps).toBe(0);
+  });
+
+  it("nunca suma los dos bloques", () => {
     const t = totalsOf([
       row({ blockId: 1, role: "DEUTEROS_1", reps: 30 }),
-      plank(2, "DEUTEROS_2", 60),
+      row({ blockId: 2, role: "DEUTEROS_2", reps: 30 }),
     ]);
-    expect(t.pullUps).toBe(0);
-    expect(t.plank).toBe(0);
+    expect(t.pullUps).toBe(30);
+  });
+
+  it("empate en las principales: desempata el que más suma en las de relleno", () => {
+    const t = totalsOf([
+      row({ blockId: 1, role: "DEUTEROS_1", reps: 10 }),
+      row({ blockId: 2, role: "DEUTEROS_2", reps: 10 }),
+      rowsEx(2, "DEUTEROS_2", 40),
+    ]);
+    expect(t.pullUps).toBe(10);
+    expect(t.rows).toBe(40);
+  });
+
+  it("sin nada de las principales en ninguno: cuenta el de más relleno", () => {
+    const t = totalsOf([
+      rowsEx(1, "DEUTEROS_1", 20),
+      rowsEx(2, "DEUTEROS_2", 50),
+    ]);
+    expect(t.rows).toBe(50);
+  });
+
+  it("empate total: cuenta DEUTEROS_1", () => {
+    const t = totalsOf([
+      row({ blockId: 1, role: "DEUTEROS_1", reps: 15 }),
+      squats(2, "DEUTEROS_2", 15),
+    ]);
+    expect(t.pullUps).toBe(15);
+    expect(t.squats).toBe(0);
+  });
+
+  it("pickDeuterosBlock devuelve uno de los dos objetos, sin mezclar", () => {
+    const a = totalsOf([row({ blockId: 1, role: "NUCLEUS", reps: 5 })]);
+    const b = totalsOf([squats(1, "NUCLEUS", 9)]);
+    expect(pickDeuterosBlock(a, b)).toBe(b);
+    expect(pickDeuterosBlock(b, a)).toBe(b);
   });
 
   it("un DEUTEROS_2 cooperativo se divide a la mitad ANTES de comparar", () => {
     const t = totalsOf([
-      row({ blockId: 1, role: "DEUTEROS_1", reps: 30 }),
-      row({
-        blockId: 2,
-        role: "DEUTEROS_2",
-        reps: 100,
-        formatName: "Circuito cooperativo",
-      }),
-    ]);
-    // D2 = 50, D1 = 30 → menor 30 (sin dividir antes, también 30: por eso el caso inverso)
-    expect(t.pullUps).toBe(30);
-    const t2 = totalsOf([
       row({ blockId: 1, role: "DEUTEROS_1", reps: 60 }),
       row({
         blockId: 2,
@@ -497,8 +575,8 @@ describe("Deuteros: el alumno hace uno, se toma el menor por familia", () => {
         formatName: "Circuito cooperativo",
       }),
     ]);
-    // D2 = 50 < D1 = 60. Sin dividir antes el menor sería 60.
-    expect(t2.pullUps).toBe(50);
+    // D2 = 50 < D1 = 60 → cuenta D1. Sin dividir antes ganaría D2 con 100.
+    expect(t.pullUps).toBe(60);
   });
 
   it("NUCLEUS y ATHLOS del mismo día se suman aparte", () => {
@@ -508,7 +586,7 @@ describe("Deuteros: el alumno hace uno, se toma el menor por familia", () => {
       row({ blockId: 3, role: "DEUTEROS_1", reps: 30 }),
       row({ blockId: 4, role: "DEUTEROS_2", reps: 20 }),
     ]);
-    expect(t.pullUps).toBe(10 + 5 + 20);
+    expect(t.pullUps).toBe(10 + 5 + 30);
   });
 
   it("las sesiones se agrupan por dayId", () => {
@@ -639,12 +717,19 @@ describe("exerciseTotalsOf", () => {
     vertical: 0,
     plank: 0,
     squats,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLever: 0,
   });
 
   it("suma por fecha y pasa vertical/plancha a segundos del año", () => {
     const sessions = new Map<string, FamilyTotals>([
-      ["W2-lunes-alfa", { pullUps: 10, vertical: 30, plank: 60, squats: 100 }],
-      ["W2-martes-alfa", { pullUps: 5, vertical: 20, plank: 0, squats: 50 }],
+      [
+        "W2-lunes-alfa",
+        { ...t(10, 100), vertical: 30, plank: 60, rows: 40, frontLever: 20 },
+      ],
+      ["W2-martes-alfa", { ...t(5, 50), vertical: 20, pushUps: 12, lunges: 8 }],
     ]);
     expect(
       exerciseTotalsOf({
@@ -659,6 +744,10 @@ describe("exerciseTotalsOf", () => {
       verticalSeconds: 50,
       plankSeconds: 60,
       squats: 150,
+      rows: 40,
+      pushUps: 12,
+      lunges: 8,
+      frontLeverSeconds: 20,
       daysCounted: 2,
     });
   });
@@ -780,6 +869,10 @@ describe("exerciseLinesOf", () => {
     verticalSeconds: 0,
     plankSeconds: 0,
     squats: 0,
+    rows: 0,
+    pushUps: 0,
+    lunges: 0,
+    frontLeverSeconds: 0,
     daysCounted: 10,
   };
 
@@ -828,6 +921,10 @@ describe("exerciseLinesOf", () => {
       plankSeconds: 600,
       verticalSeconds: 600,
       pullUps: 100,
+      rows: 0,
+      pushUps: 0,
+      lunges: 0,
+      frontLeverSeconds: 0,
       daysCounted: 40,
     });
     expect(lines.map((l) => l.family)).toEqual([
@@ -849,5 +946,199 @@ describe("year-exercise-lines.ts es un archivo hoja", () => {
     );
     const imports = text.split("\n").filter((l) => /^\s*import\b/.test(l));
     expect(imports).toEqual([]);
+  });
+});
+
+// ─── familias de relleno de «Mi semana» y «Mi mes» (2026-12-18) ───────────────
+// Nombres reales del inventario de `session_prescriptions` de prod del 2026-12-18.
+
+const EXTRA_CASES: Array<[LineFamily, string[], string[]]> = [
+  [
+    "rows",
+    [
+      "ROW INCLINED | CON | OAR | PULL HORIZONTAL",
+      "ROW OA DECLINED | EXC | OAR | PULL HORIZONTAL",
+      "ROW ARCHER HORIZONTAL | CON | OAR | PULL HORIZONTAL",
+      "ROW A LA CINTURA INCLINED | CON | FLR | PULL HORIZONTAL",
+      "ROW FRONT RING TUCK | EXC | FLR | PULL HORIZONTAL",
+    ],
+    [
+      "ROW INCLINED | ISO | OAR | PULL HORIZONTAL",
+      "FL ESC PULL FLOOR | CON | FL | PULL HORIZONTAL",
+    ],
+  ],
+  [
+    "pushUps",
+    [
+      "P.U INCLINED | CON | OAPU | PUSH HORIZONTAL",
+      "DEEP P.U KNEE | CON | OAPU | PUSH HORIZONTAL",
+      "OAPURINGS STRADDLE | EXC | OAPU | PUSH HORIZONTAL",
+      "OAPU90 STRADDLE | CON | OAPU | PUSH HORIZONTAL",
+      "PLPU ADV TUCK | CON | PLPU | PUSH HORIZONTAL",
+    ],
+    [
+      "P.U PIKE | CON | HSPU | PUSH VERTICAL",
+      "SCAPULAR P.U KNEE | CON | OAPU | PUSH HORIZONTAL",
+      "DEEP P.U KNEE | ISO | OAPU | PUSH HORIZONTAL",
+      "COBRA PUSH UP | CON | OAPU | PULL HORIZONTAL",
+      "PLANK UP AND DOWN | CON | OAPU | PUSH HORIZONTAL",
+    ],
+  ],
+  [
+    "lunges",
+    [
+      "BULGARIAN LUNGE W | EXC | L | KNEE DOMINANT",
+      "LUNGE FULL ROM | CON | L | KNEE DOMINANT",
+      "DEEP LS W | CON | L | KNEE DOMINANT",
+      "LUNGE JUMP | CON | — | PLYO",
+    ],
+    ["LUNGE | ISO | L | KNEE DOMINANT"],
+  ],
+  [
+    "frontLever",
+    [
+      "FL WIDE FULL | ISO | FL | PULL HORIZONTAL",
+      "FL ADV TUCK | ISO | FL | PULL HORIZONTAL",
+      "BA FL WIDE STRADDLE | ISO | FLR | PULL HORIZONTAL",
+    ],
+    [
+      "FL PRESS FULL | EXC | FL | PULL HORIZONTAL",
+      "FL ESC PULL FLOOR | ISO | FL | PULL HORIZONTAL",
+      "DF ADV TUCK | ISO | FL | PULL HORIZONTAL",
+      "BOAT TUCK | ISO | FL | CORE ANTERIOR",
+    ],
+  ],
+];
+
+describe("familias de relleno: casos reales", () => {
+  for (const [family, inside, outside] of EXTRA_CASES) {
+    it.each(inside)(`${family} — entra: %s`, (line) => {
+      expect(classifyPrescription(parse(line))).toBe(family);
+    });
+    it.each(outside)(`${family} — queda afuera: %s`, (line) => {
+      expect(matchesFamily(family, parse(line))).toBe(false);
+    });
+  }
+
+  it("las principales ganan: SUMO SQ es sentadilla y PL.UP sigue siendo dominada", () => {
+    expect(
+      classifyPrescription(parse("SUMO SQ | CON | PS | HIP DOMINANT")),
+    ).toBe("squats");
+    expect(
+      classifyPrescription(parse("PL.UP RACK | EXC | OAP | PULL VERTICAL")),
+    ).toBe("pullUps");
+  });
+});
+
+describe("periodExerciseLinesOf: relleno hasta 4 líneas", () => {
+  const zero = emptyYearExerciseTotals();
+
+  it("con las cuatro principales no entra ninguna de relleno", () => {
+    expect(
+      periodExerciseLinesOf({
+        ...zero,
+        pullUps: 20,
+        verticalSeconds: 120,
+        plankSeconds: 120,
+        squats: 40,
+        rows: 100,
+        pushUps: 100,
+      }).map((l) => l.family),
+    ).toEqual(["pullUps", "vertical", "plank", "squats"]);
+  });
+
+  it("con dos principales completa con las dos primeras de relleno que llegan, en orden", () => {
+    expect(
+      periodExerciseLinesOf({
+        ...zero,
+        squats: 40,
+        plankSeconds: 60,
+        rows: 5, // no llega a 10
+        pushUps: 30,
+        lunges: 20,
+        frontLeverSeconds: 120,
+      }),
+    ).toEqual([
+      { family: "plank", unit: "minutes", atLeast: 1 },
+      { family: "squats", unit: "reps", atLeast: 40 },
+      { family: "pushUps", unit: "reps", atLeast: 30 },
+      { family: "lunges", unit: "reps", atLeast: 20 },
+    ]);
+  });
+
+  it("sin principales: hasta 4 de relleno, front lever en minutos", () => {
+    expect(
+      periodExerciseLinesOf({
+        ...zero,
+        rows: 160,
+        pushUps: 40,
+        lunges: 75,
+        frontLeverSeconds: 130,
+      }),
+    ).toEqual([
+      { family: "rows", unit: "reps", atLeast: 150 },
+      { family: "pushUps", unit: "reps", atLeast: 40 },
+      { family: "lunges", unit: "reps", atLeast: 75 },
+      { family: "frontLever", unit: "minutes", atLeast: 2 },
+    ]);
+  });
+
+  it("la tarjeta del año (exerciseLinesOf) nunca trae familias de relleno", () => {
+    expect(
+      exerciseLinesOf({ ...zero, rows: 5000, pushUps: 5000, squats: 60 }),
+    ).toEqual([{ family: "squats", unit: "reps", atLeast: 50 }]);
+  });
+
+  it("la semana W43 alfa de lunes a viernes ya no queda vacía (caso real del 2026-12-18)", () => {
+    const P = (
+      dayId: string,
+      blockId: number,
+      role: string,
+      line: string,
+      amount: number,
+    ): PrescriptionRow => {
+      const c = parse(line);
+      return row({
+        dayId,
+        blockId,
+        role,
+        ...c,
+        reps: c.contraction === "ISO" ? 0 : amount,
+        seconds: c.contraction === "ISO" ? amount : 0,
+      });
+    };
+    const LUN = "W43-lunes-alfa";
+    const VIE = "W43-viernes-alfa";
+    const m = sessionFamilyTotals([
+      P(LUN, 1, "NUCLEUS", "DEEP P.U KNEE | CON | OAPU | PUSH HORIZONTAL", 12),
+      P(LUN, 2, "DEUTEROS_1", "SUMO SQ | CON | PS | HIP DOMINANT", 20),
+      P(LUN, 2, "DEUTEROS_1", "LUNGE FULL ROM | CON | L | KNEE DOMINANT", 40),
+      P(LUN, 3, "DEUTEROS_2", "CH.UP ASSIST | CON | OAP | PULL VERTICAL", 10),
+      P(VIE, 4, "NUCLEUS", "ROW INCLINED | CON | OAR | PULL HORIZONTAL", 12),
+      P(VIE, 5, "DEUTEROS_1", "CLOSE SQUAT | ISO | PS | KNEE DOMINANT", 120),
+      P(VIE, 6, "DEUTEROS_2", "HS BOX | ISO | HS | PUSH VERTICAL", 60),
+      P(VIE, 7, "ATHLOS", "DEEP P.U KNEE | CON | OAPU | PUSH HORIZONTAL", 40),
+    ]);
+    const lun = m.get(LUN);
+    const vie = m.get(VIE);
+    expect(lun?.squats).toBe(20);
+    expect(lun?.lunges).toBe(40);
+    expect(lun?.pullUps).toBe(0);
+    expect(vie?.vertical).toBe(60);
+    const total = {
+      ...zero,
+      squats: 20,
+      verticalSeconds: 60,
+      rows: 12,
+      pushUps: 52,
+      lunges: 40,
+      daysCounted: 2,
+    };
+    expect(periodExerciseLinesOf(total)).toEqual([
+      { family: "vertical", unit: "minutes", atLeast: 1 },
+      { family: "squats", unit: "reps", atLeast: 20 },
+      { family: "rows", unit: "reps", atLeast: 10 },
+      { family: "pushUps", unit: "reps", atLeast: 50 },
+    ]);
   });
 });

@@ -45,6 +45,13 @@ describe('boot/share-resume.ts (fuente)', () => {
     }
   })
 
+  it('nombra lo de la galería única (fase 232)', () => {
+    expect(BOOT).toContain('keepsCache(point.source)')
+    expect(BOOT).toContain('restoredMediaOf')
+    expect(BOOT).toContain('offerRestoredMedia')
+    expect(BOOT).toContain("'media'")
+  })
+
   it('trata el armado cortado: ofrece export-failed', () => {
     expect(BOOT).toContain("'video-export'")
     expect(BOOT).toContain("kind: 'export-failed'")
@@ -66,6 +73,13 @@ describe('SharePage.vue y el reinicio (fuente)', () => {
     expect(PAGE).toContain('claimRestoredVideo(')
     expect(PAGE).toContain('stopRestoredVideo()')
     expect(PAGE).toContain('stopRestoredPhoto()')
+  })
+
+  it('pide lo de la galería única, lo anota como media y lo suelta al salir (fase 232)', () => {
+    expect(PAGE).toContain('claimRestoredMedia(')
+    expect(PAGE).toContain('media.adoptRestored(restored)')
+    expect(PAGE).toContain('stopRestoredMedia()')
+    expect(PAGE).toContain("saveResumePoint(piece, 'media')")
   })
 
   it('adopta, avisa si se perdió y si el armado se cortó', () => {

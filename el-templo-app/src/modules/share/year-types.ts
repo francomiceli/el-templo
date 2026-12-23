@@ -48,7 +48,19 @@ export const YEAR_CARD_N = {
 export const YEAR_CARD_COUNT = 6
 
 export type YearBand = 'manana' | 'tarde' | 'noche'
-export type ExerciseFamily = 'pullUps' | 'vertical' | 'plank' | 'squats'
+/**
+ * Las cuatro familias principales (las de la tarjeta del año) y las de relleno de semana y mes:
+ * remos, flexiones, estocadas y front lever completan hasta 4 celdas cuando una principal no llega.
+ */
+export type ExerciseFamily =
+  | 'pullUps'
+  | 'vertical'
+  | 'plank'
+  | 'squats'
+  | 'rows'
+  | 'pushUps'
+  | 'lunges'
+  | 'frontLever'
 
 /** Una línea «+ de N» de la tarjeta de ejercicios (espejo de `ExerciseLine` de la API). */
 export interface ExerciseLine {

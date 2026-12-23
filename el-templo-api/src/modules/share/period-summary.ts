@@ -64,7 +64,7 @@ export async function loadPeriodFacts(
     exerciseTotals: null,
   });
   if (empty.sessions < (opts.minSessions ?? 1)) {
-    return { sessions: empty.sessions, lines: [] };
+    return { sessions: empty.sessions, dates: empty.dates, lines: [] };
   }
 
   const totals = await loadExerciseTotals(db, ctx, userId, rows, window);
@@ -102,6 +102,8 @@ export interface OfferedPeriod {
   start: string;
   end: string;
   sessions: number;
+  /** Las fechas con sesión del período ('YYYY-MM-DD'): la tira de días de «Mi semana». */
+  days: string[];
   exercises: ExerciseLine[];
   presented: boolean;
   shared: boolean;
@@ -145,6 +147,7 @@ export async function loadOfferedPeriod(
     start: window.firstDay,
     end: window.lastDay,
     sessions: facts.sessions,
+    days: facts.dates,
     exercises: facts.lines,
     presented: state.presented,
     shared: state.shared,

@@ -113,8 +113,22 @@ describe('parseResumePoint', () => {
     expect(parseResumePoint(stored({ source: 'prompt' }), NOW)).toBeNull()
   })
 
+  it('una pieza con `days` se conserva, y sin `days` también', () => {
+    const withDays = {
+      ...PIECE,
+      content: { ...PIECE.content, days: ['2026-12-07', '2026-12-09'] },
+    }
+    expect(parseResumePoint(stored({ piece: withDays }), NOW)).toEqual({
+      source: 'camera',
+      piece: withDays,
+    })
+    expect(parseResumePoint(stored(), NOW)?.piece.content.days).toBeUndefined()
+  })
+
   it.each([
     ['sin pieza', undefined],
+    ['`days` que no es lista', { ...PIECE, content: { ...PIECE.content, days: '2026-12-07' } }],
+    ['`days` con algo que no es texto', { ...PIECE, content: { ...PIECE.content, days: [7] } }],
     ['tipo de pieza desconocido', { ...PIECE, key: { kind: 'story', ref: 1 } }],
     ['ref no entero', { ...PIECE, key: { kind: 'week', ref: 1.5 } }],
     ['ref como texto', { ...PIECE, key: { kind: 'week', ref: '20261207' } }],

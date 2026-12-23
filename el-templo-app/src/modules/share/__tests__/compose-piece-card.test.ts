@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { composePieceCard } from '../compose-piece-card'
-import { layoutPieceCard, PIECE_RELIEFS, pieceCardFontSpecs } from '../piece-card-layout'
+import {
+  layoutPieceCard,
+  PIECE_CARD,
+  PIECE_RELIEFS,
+  pieceCardFontSpecs,
+} from '../piece-card-layout'
 import type { PieceElement, PieceRelief, PieceSurface } from '../piece-card-layout'
 import { periodCard, plainCard } from '../piece-copy'
 import type { PieceCard } from '../piece-copy'
@@ -155,8 +160,8 @@ describe('composePieceCard sin foto: textos y franja', () => {
     const band = ctx.rects.find((r) => r.fillStyle === YEAR_PALETTE.ink && r.w === 1080)
     expect(band).toMatchObject({
       x: 0,
-      y: YEAR_LAYOUT.band.top,
-      h: YEAR_LAYOUT.canvas.height - YEAR_LAYOUT.band.top,
+      y: PIECE_CARD.plain.bandTop,
+      h: YEAR_LAYOUT.canvas.height - PIECE_CARD.plain.bandTop,
     })
     const label = ctx.texts.find((t) => t.text === 'USÁ EL CÓDIGO')
     expect(band?.seq).toBeLessThan(label?.seq ?? 0)
@@ -166,7 +171,7 @@ describe('composePieceCard sin foto: textos y franja', () => {
     await composePieceCard(INVITATION, COMPACT_INVITE, { photo: null, relief: 'barra' })
     const calls = env.main().ctx.texts
     expect(calls.some((t) => t.text === 'TE INVITO A EL TEMPLO')).toBe(true)
-    const inBand = calls.filter((t) => t.y > YEAR_LAYOUT.band.top)
+    const inBand = calls.filter((t) => t.y > PIECE_CARD.plain.bandTop)
     expect(inBand.length).toBeGreaterThan(0)
     expect(inBand.some((t) => t.text === 'DE PRUEBA')).toBe(false)
     expect(inBand.some((t) => t.text === 'USÁ EL CÓDIGO')).toBe(true)
@@ -175,7 +180,7 @@ describe('composePieceCard sin foto: textos y franja', () => {
   it('sin código ni cuenta no hay franja y la pieza igual sale', async () => {
     const blob = await composePieceCard(WEEK, NOTHING, { photo: null, relief: 'anillas' })
     expect(blob.size).toBeGreaterThan(0)
-    expect(env.main().ctx.rects.some((r) => r.y === YEAR_LAYOUT.band.top)).toBe(false)
+    expect(env.main().ctx.rects.some((r) => r.y === PIECE_CARD.plain.bandTop)).toBe(false)
   })
 })
 

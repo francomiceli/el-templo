@@ -350,10 +350,12 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
     // Noviembre: solo el lunes (20 dominadas, 1 min). Diciembre: solo el martes (40, 2 min).
     expect(await facts(a.id, november)).toEqual({
       sessions: 1,
+      dates: [nov30],
       lines: [pullUps(20), plank(1)],
     });
     expect(await facts(a.id, december)).toEqual({
       sessions: 1,
+      dates: [dec1],
       lines: [pullUps(40), plank(2)],
     });
   });
@@ -420,6 +422,7 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
 
     expect(await facts(a.id, windowOfWeek(40))).toEqual({
       sessions: 0,
+      dates: [],
       lines: [],
     });
   });
@@ -440,8 +443,16 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
     const month = monthWindowOf(202601);
     if (week === null || month === null) throw new Error("sin ventana");
 
-    expect(await facts(a.id, week)).toEqual({ sessions: 1, lines: [] });
-    expect(await facts(a.id, month)).toEqual({ sessions: 1, lines: [] });
+    expect(await facts(a.id, week)).toEqual({
+      sessions: 1,
+      dates: [monday],
+      lines: [],
+    });
+    expect(await facts(a.id, month)).toEqual({
+      sessions: 1,
+      dates: [monday],
+      lines: [],
+    });
   });
 
   // ─── (8) el año es un caso más ────────────────────────────────────────────
@@ -525,6 +536,10 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
       verticalSeconds: first.verticalSeconds + second.verticalSeconds,
       plankSeconds: first.plankSeconds + second.plankSeconds,
       squats: first.squats + second.squats,
+      rows: first.rows + second.rows,
+      pushUps: first.pushUps + second.pushUps,
+      lunges: first.lunges + second.lunges,
+      frontLeverSeconds: first.frontLeverSeconds + second.frontLeverSeconds,
       daysCounted: first.daysCounted + second.daysCounted,
     });
     // Los números reales de la siembra: 55 y 30 dominadas, 105 y 105 s de vertical, etc.
@@ -565,6 +580,7 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
     // El alumno de El Templo no cambia: 2 sesiones, 40 dominadas, 2 min de plancha.
     expect(await facts(a.id, windowOfWeek(40))).toEqual({
       sessions: 2,
+      dates: [dateOf(40, "lunes"), dateOf(40, "martes")],
       lines: [pullUps(40), plank(2)],
     });
     // El socio del otro gimnasio ve sus cuatro sesiones en SU gimnasio, sin líneas (su actividad
@@ -576,11 +592,20 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
         socio.id,
         windowOfWeek(40),
       ),
-    ).toEqual({ sessions: 4, lines: [] });
+    ).toEqual({
+      sessions: 4,
+      dates: [
+        dateOf(40, "lunes"),
+        dateOf(40, "martes"),
+        dateOf(40, "miercoles"),
+        dateOf(40, "jueves"),
+      ],
+      lines: [],
+    });
     // Con el contexto de El Templo ese socio no existe: no se ve nada suyo.
     expect(
       await loadPeriodFacts(app.db, SHARE_CTX, socio.id, windowOfWeek(40)),
-    ).toEqual({ sessions: 0, lines: [] });
+    ).toEqual({ sessions: 0, dates: [], lines: [] });
   });
 
   // ─── (11) otro alumno ─────────────────────────────────────────────────────
@@ -603,10 +628,17 @@ describe("Compartir: sesiones y ejercicios por ventana (semana y mes)", () => {
     // `a` fue un solo día. `b` fueron cuatro: 4 × 20 = 80 dominadas → 75, y 4 × 60 s = 4 min → 3.
     expect(await facts(a.id, windowOfWeek(40))).toEqual({
       sessions: 1,
+      dates: [dateOf(40, "lunes")],
       lines: [pullUps(20), plank(1)],
     });
     expect(await facts(b.id, windowOfWeek(40))).toEqual({
       sessions: 4,
+      dates: [
+        dateOf(40, "lunes"),
+        dateOf(40, "martes"),
+        dateOf(40, "miercoles"),
+        dateOf(40, "jueves"),
+      ],
       lines: [pullUps(75), plank(3)],
     });
   });

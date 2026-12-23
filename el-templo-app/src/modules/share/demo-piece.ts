@@ -48,6 +48,10 @@ export interface DemoPieceQuery {
   ejercicios: 0 | 1 | 2 | 3 | 4
   cifras: boolean
   sesiones: number | null
+  /** Días con sesión para la tira: 1 = lunes … 7 = domingo (en el mes, 1 a 31). Vacío = sin `days`. */
+  dias: number[]
+  /** Familias pedidas por nombre (`familias=vertical,squats,rows`); si hay, mandan sobre `ejercicios`. */
+  familias: DemoFamily[] | null
   codigo: DemoCodeMode
   fondo: DemoBackgroundId
 }
@@ -59,6 +63,8 @@ const DEFAULT_QUERY: DemoPieceQuery = {
   ejercicios: 4,
   cifras: false,
   sesiones: null,
+  dias: [],
+  familias: null,
   codigo: 'normal',
   fondo: 'anillas',
 }
@@ -96,6 +102,28 @@ function sessionsCount(value: string | null): number | null {
   return Number(value)
 }
 
+/** `dias=1,2,4,5`: números de 1 a 31, sin repetir y en orden. Lo que no es número se ignora. */
+function daysList(value: string | null): number[] {
+  if (value === null) return []
+  const days = value
+    .split(',')
+    .filter((part) => /^\d{1,2}$/.test(part.trim()))
+    .map((part) => Number(part.trim()))
+    .filter((day) => day >= 1 && day <= 31)
+  return [...new Set(days)].sort((a, b) => a - b)
+}
+
+/** `familias=vertical,squats,rows,pushUps`: solo las familias que existen; vacío = null. */
+function familiesList(value: string | null): DemoFamily[] | null {
+  if (value === null) return null
+  const known = Object.keys(FAMILY_UNIT)
+  const families = value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part): part is DemoFamily => known.includes(part))
+  return families.length > 0 ? families : null
+}
+
 function codeMode(value: string | null): DemoCodeMode {
   if (value === '0') return 'sin'
   if (value === '1') return 'normal'
@@ -114,6 +142,8 @@ export function parseDemoQuery(query: Record<string, unknown>): DemoPieceQuery {
     ejercicios: exercisesCount(firstText(query, 'ejercicios')),
     cifras: cifras === '1' || cifras === '4',
     sesiones: sessionsCount(firstText(query, 'sesiones')),
+    dias: daysList(firstText(query, 'dias')),
+    familias: familiesList(firstText(query, 'familias')),
     codigo: codeMode(firstText(query, 'codigo')),
     fondo: oneOf(firstText(query, 'fondo'), DEMO_BACKGROUND_IDS, DEFAULT_QUERY.fondo),
   }
@@ -135,17 +165,57 @@ const FAMILY_UNIT: Record<DemoFamily, ExerciseLine['unit']> = {
   vertical: 'minutes',
   plank: 'minutes',
   squats: 'reps',
+  rows: 'reps',
+  pushUps: 'reps',
+  lunges: 'reps',
+  frontLever: 'minutes',
 }
 
 /** DE MENTIRA: los pisos de la semana típica, del mes típico (D-15) y de los números de cuatro cifras. */
 const AT_LEAST: Record<'week' | 'month' | 'wide', Record<DemoFamily, number>> = {
-  week: { pullUps: 15, vertical: 1, plank: 1, squats: 75 },
-  month: { pullUps: 75, vertical: 2, plank: 3, squats: 300 },
-  wide: { pullUps: 1000, vertical: 120, plank: 120, squats: 1000 },
+  week: {
+    pullUps: 15,
+    vertical: 1,
+    plank: 1,
+    squats: 75,
+    rows: 20,
+    pushUps: 30,
+    lunges: 40,
+    frontLever: 1,
+  },
+  month: {
+    pullUps: 75,
+    vertical: 2,
+    plank: 3,
+    squats: 300,
+    rows: 80,
+    pushUps: 120,
+    lunges: 150,
+    frontLever: 2,
+  },
+  wide: {
+    pullUps: 1000,
+    vertical: 120,
+    plank: 120,
+    squats: 1000,
+    rows: 1000,
+    pushUps: 1000,
+    lunges: 1000,
+    frontLever: 120,
+  },
 }
 
 const DEMO_REFS = { week: 20261207, month: 202612 } as const
 const DEMO_SESSIONS = { week: 4, month: 14 } as const
+/** DE MENTIRA: la fecha de cada día pedido: del lunes del `ref` (semana) o desde el día 1 (mes). */
+function demoDays(kind: 'week' | 'month', days: readonly number[]): string[] {
+  return days.map((day) => {
+    const date =
+      kind === 'week' ? new Date(Date.UTC(2026, 11, 6 + day)) : new Date(Date.UTC(2026, 11, day))
+    return date.toISOString().slice(0, 10)
+  })
+}
+
 const DEMO_LEADS = {
   week: 'Mirá mi semana en El Templo.',
   month: 'Mirá mi mes en El Templo.',
@@ -154,10 +224,18 @@ const DEMO_LEADS = {
 /** DE MENTIRA: una semana o un mes de ejemplo, con la forma que tendrá el contrato real. */
 export function demoPeriodPiece(
   kind: 'week' | 'month',
-  options: { ejercicios: 0 | 1 | 2 | 3 | 4; cifras: boolean; sesiones: number | null },
+  options: {
+    ejercicios: 0 | 1 | 2 | 3 | 4
+    cifras: boolean
+    sesiones: number | null
+    dias?: readonly number[]
+    familias?: readonly DemoFamily[] | null
+  },
 ): PendingPiece {
   const floors = AT_LEAST[options.cifras ? 'wide' : kind]
-  const exercises: ExerciseLine[] = FAMILIES_BY_COUNT[options.ejercicios].map((family) => ({
+  const families = options.familias ?? FAMILIES_BY_COUNT[options.ejercicios]
+  const days = options.dias ?? []
+  const exercises: ExerciseLine[] = families.map((family) => ({
     family,
     unit: FAMILY_UNIT[family],
     atLeast: floors[family],
@@ -170,6 +248,7 @@ export function demoPeriodPiece(
       kicker: kind === 'week' ? 'MI SEMANA' : 'MI MES',
       hero: { value: String(options.sesiones ?? DEMO_SESSIONS[kind]), unit: 'sesiones' },
       exercises,
+      ...(days.length > 0 ? { days: demoDays(kind, days) } : {}),
       messageLead: DEMO_LEADS[kind],
     },
     compact: false,
@@ -201,6 +280,8 @@ export function demoPending(query: DemoPieceQuery): PendingPiece {
     ejercicios: query.ejercicios,
     cifras: query.cifras,
     sesiones: query.sesiones,
+    dias: query.dias,
+    familias: query.familias,
   })
 }
 
@@ -213,6 +294,10 @@ export function demoQueryString(query: Partial<DemoPieceQuery>): string {
   if (query.cifras !== undefined) params.set('cifras', query.cifras ? '1' : '0')
   if (query.sesiones !== undefined && query.sesiones !== null) {
     params.set('sesiones', String(query.sesiones))
+  }
+  if (query.dias !== undefined && query.dias.length > 0) params.set('dias', query.dias.join(','))
+  if (query.familias !== undefined && query.familias !== null) {
+    params.set('familias', query.familias.join(','))
   }
   if (query.codigo !== undefined) params.set('codigo', query.codigo)
   if (query.fondo !== undefined) params.set('fondo', query.fondo)

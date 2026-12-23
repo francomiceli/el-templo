@@ -30,21 +30,10 @@ export interface AdminGiftItem {
   voidedByName: string | null;
 }
 
-export interface GiftWeek {
-  /** Lunes de la semana, YYYY-MM-DD. La semana actual viene primero. */
-  weekStart: string;
-  studentGifts: number;
-  coachGifts: number;
-  attendees: number;
-  /** Porcentaje de asistentes que regalaron (0 a 100). */
-  giversPct: number;
-}
-
 export interface AdminGiftsResponse {
   items: AdminGiftItem[];
   /** true si la lista se cortó en el tope y faltan los regalos más viejos. */
   truncated: boolean;
-  weeks: GiftWeek[];
 }
 
 /** Sesión en la que el profe dio más regalos vigentes que el umbral (la calcula el servidor). */

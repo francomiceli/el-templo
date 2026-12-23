@@ -5,10 +5,24 @@ import Foundation
 enum TemploVideoFiles {
     private static let fileScheme = "file://"
 
+    /// Carpeta de cache de la app: ahi deja la web el sticker.
+    private static func cachesDirectory() -> URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)
+        return caches.first ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    }
+
+    /// Verdadero solo para un archivo que existe dentro de la cache, con los enlaces simbolicos resueltos.
+    static func isCacheFile(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+        guard exists, isDirectory.boolValue == false else { return false }
+        let base = cachesDirectory().resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        return url.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(base)
+    }
+
     /// `<cache>/share-video/`, creada si no existe.
     static func directory() -> URL {
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)
-        let base = caches.first ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        let base = cachesDirectory()
         let dir = base.appendingPathComponent("share-video", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
         return dir
@@ -24,6 +38,11 @@ enum TemploVideoFiles {
     /// Cuadro de vista previa: `cuadro.jpg`.
     static func posterURL() -> URL {
         return directory().appendingPathComponent("cuadro.jpg", isDirectory: false)
+    }
+
+    /// La foto elegida de la galeria, ya derecha y achicada: `foto.jpg`.
+    static func photoURL() -> URL {
+        return directory().appendingPathComponent("foto.jpg", isDirectory: false)
     }
 
     /// Resultado del armado: `salida.mp4`.

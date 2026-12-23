@@ -48,7 +48,9 @@ describe('ShareTagBand.vue (fuente)', () => {
 
   it('el aviso se va solo y el timer se limpia al salir, sin onUnmounted', () => {
     expect(SCRIPT).toMatch(/setTimeout\([\s\S]*FLASH_MS\)/)
-    expect(SCRIPT).toMatch(/onBeforeUnmount\(\(\) => \{[\s\S]*clearTimeout\(flashTimer\)[\s\S]*\}\)/)
+    expect(SCRIPT).toMatch(
+      /onBeforeUnmount\(\(\) => \{[\s\S]*clearTimeout\(flashTimer\)[\s\S]*\}\)/,
+    )
     expect(SCRIPT).not.toContain('onUnmounted')
   })
 
@@ -64,15 +66,64 @@ describe('ShareTagBand.vue (fuente)', () => {
     expect(TEMPLATE).toContain('type="button"')
     expect(TEMPLATE).toContain(':aria-label=')
     expect(TEMPLATE).toContain(':disabled="disabled"')
+    // Los 36 px son de la forma ancha (la de Mi 2026); la angosta mide 48 (ver abajo).
     expect(STYLE).toContain('min-height: 36px')
   })
 
-  it('la franja es terracota (paleta cálida, sin azules)', () => {
-    expect(STYLE).toContain('#8c4c2d')
+  it('la franja es crema con texto terracota, sin degradé (D-04, paleta cálida, sin azules)', () => {
+    expect(STYLE).toContain('$cream: #fbf3e6')
+    expect(STYLE).toContain('$terracotta: #7e4529')
+    const root = STYLE.slice(STYLE.indexOf('.tag-band {'), STYLE.indexOf('&__at'))
+    expect(root).toContain('background: $cream')
+    expect(root).toContain('color: $terracotta')
+    expect(STYLE).not.toMatch(/linear-gradient|#8c4c2d|#6e3a22/)
     expect(STYLE).not.toMatch(/blue/i)
+  })
+
+  it('los textos secundarios no se aclaran: mismo color en todos (contraste)', () => {
+    for (const part of ['&__lead', '&__handle', '&__sub']) {
+      const block = STYLE.slice(STYLE.indexOf(part), STYLE.indexOf('}', STYLE.indexOf(part)))
+      expect(block, part).toContain('color: $terracotta')
+      expect(block, part).not.toMatch(/rgba|opacity/)
+    }
+  })
+
+  it('el foco se ve sobre crema', () => {
+    expect(STYLE).toContain('outline: 2px solid $terracotta')
+    expect(STYLE).not.toContain('outline: 2px solid $cream')
   })
 
   it('respeta «reducir movimiento»', () => {
     expect(STYLE).toContain('prefers-reduced-motion: reduce')
+  })
+})
+
+describe('ShareTagBand.vue: la forma angosta de Compartir (D-04)', () => {
+  const COMPACT = STYLE.slice(STYLE.indexOf('&--compact'))
+
+  it('es una propiedad optativa: sin ella la estructura es la de siempre', () => {
+    expect(SCRIPT).toMatch(/compact\?: boolean/)
+    expect(TEMPLATE).toContain(':class="{ \'tag-band--compact\': compact }"')
+  })
+
+  it('sin círculo de arroba', () => {
+    expect(TEMPLATE).toContain('<span v-if="!compact" class="tag-band__at"')
+  })
+
+  it('copiar es solo el ícono, con la tilde al copiar y la cuenta en la etiqueta', () => {
+    expect(TEMPLATE).toContain("<q-icon :name=\"copied ? 'check' : 'content_copy'\"")
+    expect(TEMPLATE).toContain(":size=\"compact ? '24px' : '15px'\"")
+    expect(TEMPLATE).toContain('<template v-if="!compact">')
+    expect(TEMPLATE).toContain(':aria-label="`${SHARE_COPY.tagCopyLabel} @${handle}`"')
+  })
+
+  it('el botón angosto mide 48 por 48', () => {
+    const copy = COMPACT.slice(COMPACT.indexOf('.tag-band__copy'))
+    expect(copy).toContain('width: 48px')
+    expect(copy).toContain('height: 48px')
+  })
+
+  it('los tres renglones van sin aire extra: mide lo del boceto y la pieza no pierde alto', () => {
+    expect(COMPACT).toMatch(/\.tag-band__handle,\s*\.tag-band__sub \{\s*margin-top: 0;\s*\}/)
   })
 })

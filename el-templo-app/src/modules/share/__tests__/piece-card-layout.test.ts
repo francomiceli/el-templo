@@ -26,7 +26,7 @@ import {
   baselineIn,
   layoutCodeBand,
 } from '../year-layout'
-import type { YearReliefElement } from '../year-layout'
+import type { YearReliefElement, YearRuleElement } from '../year-layout'
 import type { ExerciseLine } from '../year-types'
 import {
   FOUR,
@@ -51,7 +51,7 @@ const SOLID: PieceSurface = { photo: false, relief: 'anillas' }
 
 const { x: LEFT, width: WIDTH } = YEAR_LAYOUT.content
 const RIGHT = LEFT + WIDTH
-const BAND_TOP = YEAR_LAYOUT.band.top
+const BAND_TOP = PIECE_CARD.plain.bandTop
 
 function layoutOf(
   card: PieceCard,
@@ -102,9 +102,9 @@ describe('semana con cuatro ejercicios, sin foto (D-01, D-10 a D-12)', () => {
 
   it('el bloque se ancla abajo: termina 126 px sobre la franja', () => {
     expect(layout.dataBottom).toBeCloseTo(BAND_TOP - 126, 1)
-    expect(layout.dataBottom).toBeCloseTo(1221, 1)
-    expect(layout.dataTop).toBeGreaterThan(712)
-    expect(layout.dataTop).toBeLessThan(716)
+    expect(layout.dataBottom).toBeCloseTo(1362, 1)
+    expect(layout.dataTop).toBeGreaterThan(853)
+    expect(layout.dataTop).toBeLessThan(857)
   })
 
   it('el logo va en (72, dataTop), de 330 x 75 y teñido de tinta', () => {
@@ -186,12 +186,7 @@ describe('semana con cuatro ejercicios, sin foto (D-01, D-10 a D-12)', () => {
 
   it('cuatro celdas en el orden dominadas, vertical, plancha, sentadillas', () => {
     const cells = cellsOf(layout)
-    expect(cells.map((c) => c.label?.text)).toEqual([
-      'DOMINADAS',
-      'VERTICAL',
-      'PLANCHA',
-      'SQUATS',
-    ])
+    expect(cells.map((c) => c.label?.text)).toEqual(['DOMINADAS', 'VERTICAL', 'PLANCHA', 'SQUATS'])
     expect(cells.map((c) => c.value.text)).toEqual(['75', '2', '3', '300'])
   })
 
@@ -264,8 +259,8 @@ describe('cantidad de ejercicios (D-13)', () => {
   it('sin ejercicios el bloque es más bajo: empieza más abajo y el relieve gana ese lugar', () => {
     const empty = layoutOf(week([]))
     expect(empty.dataTop).toBeGreaterThan(four.dataTop)
-    expect(empty.dataTop).toBeGreaterThan(929)
-    expect(empty.dataTop).toBeLessThan(933)
+    expect(empty.dataTop).toBeGreaterThan(1070)
+    expect(empty.dataTop).toBeLessThan(1074)
     expect(relief(empty).clipHeight).toBeGreaterThan(relief(four).clipHeight)
   })
 
@@ -409,6 +404,84 @@ describe('«1 SESIÓN» y el mes', () => {
   })
 })
 
+describe('tira de días de la semana', () => {
+  const rulesOf = (layout: PieceCardLayout): YearRuleElement[] =>
+    layout.elements.filter((e): e is YearRuleElement => e.kind === 'rule')
+  const DAYS = ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11']
+  const weekWithStrip = (lines: ExerciseLine[]): PieceCard =>
+    periodCard('week', 4, lines, { ref: 20261207, days: DAYS })
+
+  it('dibuja L M M J V S D, con la marca solo en los días con sesión', () => {
+    const layout = layoutOf(weekWithStrip(FOUR))
+    const letters = byRole(layout, 'weekDay')
+    expect(letters.map((e) => e.text)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+    const marked = letters.map((e) => !e.color.startsWith('rgba'))
+    expect(marked).toEqual([true, true, false, true, true, false, false])
+    const marks = rulesOf(layout).filter((e) => e.width < 100)
+    expect(marks).toHaveLength(4)
+  })
+
+  it('va debajo del dato grande y arriba de la línea fina y de las celdas', () => {
+    const layout = layoutOf(weekWithStrip(FOUR))
+    const hero = one(layout, 'hero')
+    const letters = byRole(layout, 'weekDay')
+    const rule = rulesOf(layout).find((e) => e.width >= 100)
+    const marks = rulesOf(layout).filter((e) => e.width < 100)
+    expect(rule).toBeDefined()
+    for (const letter of letters) expect(topOf(letter)).toBeGreaterThan(hero.y)
+    const stripBottom = Math.max(...marks.map((e) => e.y + e.height))
+    expect(stripBottom).toBeLessThan(rule?.y ?? 0)
+    expect(Math.min(...byRole(layout, 'gridPrefix').map(topOf))).toBeGreaterThan(stripBottom)
+  })
+
+  it('cada letra queda dentro de la columna', () => {
+    const letters = byRole(layoutOf(weekWithStrip(FOUR)), 'weekDay')
+    for (const letter of letters) {
+      expect(leftOf(letter)).toBeGreaterThanOrEqual(LEFT)
+      expect(rightOf(letter)).toBeLessThanOrEqual(RIGHT)
+    }
+    for (let i = 1; i < letters.length; i += 1) {
+      expect(leftOf(letters[i])).toBeGreaterThan(rightOf(letters[i - 1]))
+    }
+  })
+
+  it('se ve aunque no haya celdas de ejercicios, y entonces no hay línea fina', () => {
+    const layout = layoutOf(weekWithStrip([]))
+    expect(byRole(layout, 'weekDay')).toHaveLength(7)
+    expect(layout.elements.filter((e) => e.kind === 'rule' && e.width >= 100)).toHaveLength(0)
+    expect(byRole(layout, 'gridValue')).toHaveLength(0)
+  })
+
+  it('suma su alto al bloque de datos: el logo queda más arriba que sin tira', () => {
+    const without = layoutOf(periodCard('week', 4, FOUR))
+    const withStrip = layoutOf(weekWithStrip(FOUR))
+    expect(withStrip.dataTop).toBeLessThan(without.dataTop)
+    expect(withStrip.dataBottom).toBe(without.dataBottom)
+  })
+
+  it('sin `days` o en el mes no hay tira y la pieza queda como antes', () => {
+    const plain = layoutOf(periodCard('week', 4, FOUR))
+    expect(byRole(plain, 'weekDay')).toHaveLength(0)
+    const month = layoutOf(periodCard('month', 4, FOUR, { ref: 202612, days: DAYS }))
+    expect(byRole(month, 'weekDay')).toHaveLength(0)
+    expect(month.dataTop).toBe(layoutOf(periodCard('month', 4, FOUR)).dataTop)
+  })
+
+  it('con FRONT LEVER y ESTOCADAS (el rótulo más largo) las celdas entran en la columna', () => {
+    const lines = [
+      lineOf('lunges', 40),
+      lineOf('frontLever', 1),
+      lineOf('rows', 20),
+      lineOf('pushUps', 30),
+    ]
+    const layout = layoutOf(periodCard('week', 4, lines, { ref: 20261207, days: DAYS }))
+    for (const label of byRole(layout, 'gridLabel')) {
+      expect(leftOf(label)).toBeGreaterThanOrEqual(LEFT)
+      expect(rightOf(label)).toBeLessThanOrEqual(RIGHT + 0.5)
+    }
+  })
+})
+
 describe('los tres relieves (D-02)', () => {
   const EXPECTED: Record<PieceRelief, { src: string; width: number }> = {
     anillas: { src: '/bars-open.webp', width: 1836 },
@@ -463,8 +536,11 @@ describe('los tres relieves (D-02)', () => {
       it('el encuadre vertical depende de la posición', () => {
         const expected = (el.clipHeight - r.width * RELIEF_IMAGE_ASPECT) * r.posY
         expect(el.imageOffsetY).toBeCloseTo(expected, 5)
-        if (id === 'anillas') expect(el.imageOffsetY).toBe(0)
-        else expect(el.imageOffsetY).toBeLessThan(0)
+        // Con la franja más baja (fase 232) el templo, que es la imagen más corta, entra entero:
+        // no sobra imagen para encuadrar.
+        if (id === 'templo') expect(el.clipHeight).toBeCloseTo(r.width * RELIEF_IMAGE_ASPECT, 5)
+        if (id === 'barra') expect(el.imageOffsetY).toBeLessThan(0)
+        else expect(el.imageOffsetY).toBe(0)
       })
     })
   }
@@ -500,12 +576,12 @@ describe('los tres relieves (D-02)', () => {
 describe('franja del código (D-21, D-22)', () => {
   it('en semana y mes es la misma franja del año, con el beneficio a la derecha', () => {
     const layout = layoutOf(week(FOUR))
-    const expected = (layoutCodeBand(INVITE, measure)?.elements ?? []).map((e) =>
-      e.kind === 'text' ? { ...e, shadow: false } : e,
+    const expected = (layoutCodeBand(INVITE, measure, { top: BAND_TOP })?.elements ?? []).map(
+      (e) => (e.kind === 'text' ? { ...e, shadow: false } : e),
     )
     expect(layout.elements.slice(layout.elements.length - expected.length)).toEqual(expected)
     expect(layout.band).toEqual({ top: BAND_TOP, bottom: expect.any(Number) as number })
-    expect(layout.band?.top).toBe(YEAR_LAYOUT.band.top)
+    expect(layout.band?.top).toBe(PIECE_CARD.plain.bandTop)
     expect(byRole(layout, 'bandRight').map((t) => t.text)).toEqual([
       '3 SESIONES GRATIS',
       'DE PRUEBA',
@@ -562,7 +638,7 @@ describe('franja del código (D-21, D-22)', () => {
     expect(dataElements(layout)).toEqual(dataElements(withBand))
   })
 
-  it('el bloque termina antes de la franja y el pie de la franja antes de la zona segura de abajo', () => {
+  it('el bloque termina antes de la franja y el pie de la franja antes del margen de abajo (D-06)', () => {
     const cards: PieceCard[] = [
       week(FOUR),
       week([]),
@@ -572,7 +648,9 @@ describe('franja del código (D-21, D-22)', () => {
       for (const invite of [INVITE, NO_CODE]) {
         const layout = layoutOf(card, invite)
         expect(layout.dataBottom).toBeLessThan(layout.band?.top ?? 0)
-        expect(layout.band?.bottom ?? 0).toBeLessThanOrEqual(YEAR_LAYOUT.safeBottom)
+        expect(layout.band?.bottom ?? 0).toBeLessThanOrEqual(
+          YEAR_LAYOUT.canvas.height - PIECE_CARD.photo.codeBottomGap,
+        )
       }
     }
   })
@@ -635,8 +713,8 @@ describe('invitación (D-19, D-20)', () => {
 
   it('el bloque termina 98 px sobre la franja', () => {
     expect(layout.dataBottom).toBeCloseTo(BAND_TOP - 98, 1)
-    expect(layout.dataTop).toBeGreaterThan(671)
-    expect(layout.dataTop).toBeLessThan(674)
+    expect(layout.dataTop).toBeGreaterThan(812)
+    expect(layout.dataTop).toBeLessThan(815)
   })
 
   it('la franja no repite el beneficio: no hay texto «bandRight»', () => {

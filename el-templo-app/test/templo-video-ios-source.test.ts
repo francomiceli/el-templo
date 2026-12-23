@@ -154,7 +154,7 @@ describe('plugin iOS TemploVideo (plan 06)', () => {
     )
   })
 
-  it('se registra con identifier, jsName y los seis métodos del contrato', () => {
+  it('se registra con identifier, jsName y los ocho métodos del contrato', () => {
     expect(plugin).toContain('identifier = "TemploVideoPlugin"')
     expect(plugin).toContain('jsName = "TemploVideo"')
     const block = /pluginMethods[^=]*=\s*\[([\s\S]*?)\n\s*\]/.exec(plugin)?.[1] ?? ''
@@ -168,6 +168,8 @@ describe('plugin iOS TemploVideo (plan 06)', () => {
       'compose',
       'cancel',
       'clearCache',
+      'pickMedia',
+      'saveImage',
     ])
     for (const name of names) {
       expect(plugin, name).toMatch(new RegExp(`@objc func ${name}\\(_ call: CAPPluginCall\\)`))
@@ -189,7 +191,13 @@ describe('plugin iOS TemploVideo (plan 06)', () => {
     ]) {
       expect(plugin.includes(needle), needle).toBe(true)
     }
-    expect(all).not.toContain('PHPhotoLibrary.requestAuthorization')
+    // el selector no pide permiso: lo único permitido es pedir el de agregar, al guardar el sticker
+    for (const s of sources) {
+      const calls = [...s.text.matchAll(/requestAuthorization\b[^\n{]*/g)].map((m) => m[0])
+      if (calls.length === 0) continue
+      expect(s.file).toMatch(/TemploVideo(Photos|Plugin)\.swift$/)
+      for (const call of calls) expect(call).toMatch(/^requestAuthorization\(for: \.addOnly\)/)
+    }
   })
 
   it('el archivo temporal se copia dentro del bloque de loadFileRepresentation', () => {
@@ -243,7 +251,7 @@ describe('plugin iOS TemploVideo (plan 06)', () => {
 
   it('sin base64, sin la herramienta de animación y sin API posterior a iOS 15', () => {
     expect(plugin + probe).not.toMatch(/base64|AVVideoCompositionCoreAnimationTool/i)
-    expect(plugin + probe).not.toMatch(/PHPickerFilter\.(any|all)\(/)
+    expect(plugin + probe).not.toMatch(/PHPickerFilter\.all\(/)
     expect(plugin + probe).not.toMatch(/\bload\(|\.load\(\.|requestAuthorization/)
   })
 
@@ -332,5 +340,81 @@ describe('tope de espera al preparar el video elegido en iPhone (plan 12)', () =
     expect(plugin).toMatch(/settle\(token, stale: discard\)/)
     // todo fail de la preparación lleva su marca
     expect(plugin).toContain('"No pudimos leer el video", token: token')
+  })
+})
+
+const photos = sources.find((s) => s.file.endsWith('TemploVideoPhotos.swift'))?.text ?? ''
+
+describe('galería de fotos y videos en iPhone (fase 232, D-09)', () => {
+  const pickerFn = /public func picker\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+  const photoFn = /private func loadPhoto\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+
+  it('pickMedia abre fotos y videos y pickVideo sigue con solo videos', () => {
+    expect(plugin).toContain('PHPickerFilter.any(of: [.images, .videos])')
+    expect(plugin).toContain('presentLibrary(call, photos: false)')
+    expect(plugin).toContain('presentLibrary(call, photos: true)')
+  })
+
+  it('pregunta primero por imagen y después por video: una Live Photo entra como foto', () => {
+    const image = pickerFn.indexOf('UTType.image')
+    const movie = pickerFn.indexOf('UTType.movie')
+    expect(image).toBeGreaterThan(-1)
+    expect(movie).toBeGreaterThan(image)
+    expect(pickerFn).toContain('acceptsPhotos')
+  })
+
+  it('la foto se prepara dentro del bloque de loadFileRepresentation, con su marca y descarte', () => {
+    const block =
+      /loadFileRepresentation\(forTypeIdentifier: UTType\.image\.identifier\)[\s\S]*?\n {8}\}\n/.exec(
+        photoFn,
+      )?.[0] ?? ''
+    expect(block).toContain('TemploVideoPhotos.prepare(')
+    expect(block).toContain('settle(token, stale:')
+    expect(block).toContain('"photoPath": photoString')
+    expect(photoFn).toContain('prepareProgress = progress')
+  })
+
+  it('endereza y achica con ImageIO, sin abrir la foto entera, sobre blanco y en JPEG 0,85', () => {
+    for (const needle of [
+      'CGImageSourceCreateThumbnailAtIndex',
+      'kCGImageSourceCreateThumbnailFromImageAlways',
+      'kCGImageSourceCreateThumbnailWithTransform',
+      'kCGImageSourceThumbnailMaxPixelSize',
+      'setFillColor(red: 1, green: 1, blue: 1, alpha: 1)',
+      'kCGImageDestinationLossyCompressionQuality: 0.85',
+    ]) {
+      expect(photos.includes(needle), needle).toBe(true)
+    }
+    expect(photos).not.toContain('UIImage')
+    expect(photos).not.toMatch(/import\s+Capacitor/)
+    expect(filesHelper).toContain('foto.jpg')
+  })
+})
+
+describe('guardar el sticker en las fotos del iPhone (fase 232, D-05)', () => {
+  it('isAvailable avisa las dos funciones nuevas', () => {
+    expect(plugin).toContain('"canPickMedia": true')
+    expect(plugin).toContain('"canSaveImage": true')
+  })
+
+  it('copia el archivo tal cual con PHAssetCreationRequest, nunca con UIImage', () => {
+    expect(photos).toContain('PHAssetCreationRequest.forAsset()')
+    expect(photos).toContain('addResource(with: .photo, fileURL:')
+    expect(photos).toContain('originalFilename')
+    expect(photos).toContain('performChanges')
+    expect(all).not.toContain('UIImageWriteToSavedPhotosAlbum')
+  })
+
+  it('solo acepta archivos de la caché de la app, con los enlaces simbólicos resueltos', () => {
+    expect(plugin).toContain('TemploVideoFiles.isCacheFile(')
+    expect(filesHelper).toContain('resolvingSymlinksInPath()')
+  })
+
+  it('sin permiso rechaza con PERMISSION y responde en el hilo principal', () => {
+    const save = /@objc func saveImage\([\s\S]*?\n {4}\}\n/.exec(plugin)?.[0] ?? ''
+    expect(save).toContain('DispatchQueue.main.async')
+    expect(save).toContain('"PERMISSION"')
+    expect(save).toContain('"FAILED"')
+    expect(photos).toContain('status == .authorized || status == .limited')
   })
 })
