@@ -1,5 +1,5 @@
 import type { AdminRole, AdminUser } from 'src/types/admin';
-import { canAccessTraining } from 'src/utils/trainingAccess';
+import { canAccessTraining, canReviewExercises3d } from 'src/utils/trainingAccess';
 
 /**
  * Templo Config — single declarative source of truth for the admin drawer.
@@ -275,10 +275,18 @@ export const PLANIS_ROLES: AdminRole[] = ['coach', 'admin', 'owner', 'coach_acti
 export const ANATOMIA_ROLES: AdminRole[] = ['coach', 'admin', 'owner', 'coach_actividad'];
 
 /**
- * Piloto de ejercicios con cuerpo 3D (reemplazo de los videos): por ahora lo ve solo el dueño.
- * No tiene API: la pantalla dibuja en el navegador con datos que viajan en el propio admin.
+ * Ejercicios con cuerpo 3D (reemplazo de los videos), pantalla técnica del piloto (revisión
+ * automática y rendimiento): la ve solo el dueño. No tiene API: dibuja en el navegador con datos
+ * que viajan en el propio admin.
  */
 export const EJERCICIOS_3D_ROLES: AdminRole[] = ['owner'];
+
+/**
+ * Revisión de los ejercicios 3D (pasa / no pasa): roles que PUEDEN ser revisores. Dentro de
+ * estos, el filtro por persona es `canReviewExercises3d` (un coach común no entra, solo los
+ * planificadores). El gate real es el API.
+ */
+export const EJERCICIOS_3D_REVISION_ROLES: AdminRole[] = ['coach', 'admin', 'owner'];
 
 /**
  * "Conquer" (fase 201 D-08): quién maneja el módulo — activa alumnos, ve el tablero y las fichas,
@@ -322,6 +330,8 @@ export interface NavItem {
   roles?: AdminRole[];
   /** Entrenamiento surface: visibility from canAccessTraining (owner or Fran), not roles (D-08). */
   trainingOnly?: boolean;
+  /** Revisión de ejercicios 3D: visible para los revisores (canReviewExercises3d), no por roles. */
+  exercises3dReview?: boolean;
   /** Belongs to the Templo layer — additionally gated by TEMPLO_ENABLED. */
   templo?: boolean;
   /** Routines surface (D-02) — additionally gated by TEMPLO_TRAINING_ROUTINES (per-installation). */
@@ -416,7 +426,7 @@ export const NAV_MODEL: NavCategory[] = [
         path: '/ejercicios-3d',
         label: 'Ejercicios 3D',
         icon: 'view_in_ar',
-        roles: EJERCICIOS_3D_ROLES,
+        exercises3dReview: true,
       },
       {
         // Conquer (fase 201 D-08, D-12): owner/admin; la pelotita cuenta los pedidos de desbloqueo
@@ -608,6 +618,9 @@ export function isNavItemVisible(item: NavItem, user: AdminUser | null): boolean
   if (item.routines && !TEMPLO_TRAINING_ROUTINES) return false;
   if (item.trainingOnly) {
     return canAccessTraining(user);
+  }
+  if (item.exercises3dReview) {
+    return canReviewExercises3d(user);
   }
   if (!user || !item.roles) return false;
   return item.roles.includes(user.role);

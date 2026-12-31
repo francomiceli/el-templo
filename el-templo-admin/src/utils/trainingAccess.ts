@@ -37,3 +37,17 @@ export function canAccessTraining(
   if (user.role === 'owner') return true;
   return !!user.email && TRAINING_COACH_EMAILS_LOWER.has(user.email.toLowerCase());
 }
+
+/**
+ * Quién revisa los ejercicios con cuerpo 3D (pasa / no pasa): el dueño y los admin, más los
+ * profes planificadores de TRAINING_COACH_EMAILS (Fran y Luciano). Espejo de
+ * `canReviewExercises3d` en el-templo-api/src/modules/shared/permissions.ts: el API es el filtro
+ * real, este solo decide qué muestra el admin.
+ */
+export function canReviewExercises3d(
+  user: Pick<AdminUser, 'role' | 'email'> | null | undefined
+): boolean {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  return canAccessTraining(user);
+}

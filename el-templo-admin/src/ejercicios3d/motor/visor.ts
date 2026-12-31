@@ -92,7 +92,7 @@ export class Visor {
     private ambiente: Ambiente = NICHO_DE_MUSEO
   ) {
     this.render = new Render(canvas, cuerpo, ambiente);
-    this.esqueleto = new Esqueleto(cuerpo.json);
+    this.esqueleto = new Esqueleto(cuerpo.json).usarPiel(cuerpo);
     this.matrices = new Float32Array(this.esqueleto.n * 16);
     this.camara.conectar(canvas, () => {
       this.giro = null;

@@ -148,6 +148,9 @@ export const GYM_OWNED_TABLES = [
   "encuentro_inscripciones",
   "encuentros",
   "evaluation_requests",
+  // Revisión de los ejercicios con cuerpo 3D (mig 0399): nace con tenant_id y
+  // strict, ver TENANT_STRICT_MODULES["exercises-3d"].
+  "exercise_3d_reviews",
   "exercise_adjustments",
   "exercise_dimension_proposals",
   "exercise_milestone_proposals",
@@ -817,6 +820,9 @@ export const TENANT_STRICT_MODULES: Record<string, readonly string[]> = {
   // 2026-12-21 (mig 0395, fase 230): uso diario de las funciones de comunidad.
   // Nace strict, sin deuda previa.
   "community-usage": ["community_usage_days"],
+  // 2026-12-31 (mig 0399): revisión de los ejercicios con cuerpo 3D. Nace
+  // strict, sin deuda previa.
+  "exercises-3d": ["exercise_3d_reviews"],
   // 2026-12-10 (mig 0385, fase 224): invitation_fallbacks e invitation_link_opens
   // nacen strict.
   referrals: [

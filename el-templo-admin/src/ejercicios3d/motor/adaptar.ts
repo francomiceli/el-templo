@@ -10,7 +10,7 @@
  * Los grosores (el radio de una barra, el de la anilla) no cambian: la mano los agarra igual.
  */
 
-import type { Camara, Ejercicio3d, ManoEn, Objeto, PorLado, Postura } from '../tipos';
+import type { Camara, Contacto, Ejercicio3d, ManoEn, Objeto, PorLado, Postura } from '../tipos';
 import type { CuerpoJson } from './cuerpo';
 import { type V3, distancia, escalar } from './mate';
 
@@ -53,6 +53,13 @@ function objetoA(o: Objeto, k: number): Objeto {
   };
 }
 
+function contactoA(c: Contacto, k: number): Contacto {
+  if (c.parte === 'manos') {
+    return c.tipo === 'fijo' ? { ...c, en: [escalar(c.en[0], k), escalar(c.en[1], k)] } : c;
+  }
+  return { ...c, en: escalar(c.en, k) };
+}
+
 function manoA(m: ManoEn, k: number): ManoEn {
   return { ...m, adelante: m.adelante * k, arriba: m.arriba * k, afuera: m.afuera * k };
 }
@@ -74,7 +81,7 @@ function adaptar(ej: Ejercicio3d, m: Medidas): Ejercicio3d {
   return {
     ...ej,
     objetos: ej.objetos.map((o) => objetoA(o, m.altura)),
-    contactos: ej.contactos.map((c) => ('en' in c ? { ...c, en: escalar(c.en, m.altura) } : c)),
+    contactos: ej.contactos.map((c) => contactoA(c, m.altura)),
     posturas,
     camara: camaraA(ej.camara, m.altura),
     ...(ej.camaraMusculos ? { camaraMusculos: camaraA(ej.camaraMusculos, m.altura) } : {}),

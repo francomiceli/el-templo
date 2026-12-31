@@ -65,10 +65,9 @@ describe('ejercicioParaCuerpo', () => {
     expect(ej.camara.distancia).toBeCloseTo(ROW_INCLINED.camara.distancia * 0.9, 6);
     expect(ej.camara.azimut).toBe(ROW_INCLINED.camara.azimut);
 
-    const pie = ROW_INCLINED.contactos.find((c) => 'en' in c);
-    const pieAdaptado = ej.contactos.find((c) => 'en' in c);
-    if (!pie || !('en' in pie) || !pieAdaptado || !('en' in pieAdaptado))
-      throw new Error('sin apoyo');
+    const pie = ROW_INCLINED.contactos.find((c) => c.parte === 'pies');
+    const pieAdaptado = ej.contactos.find((c) => c.parte === 'pies');
+    if (pie?.parte !== 'pies' || pieAdaptado?.parte !== 'pies') throw new Error('sin apoyo');
     expect(pieAdaptado.en[2]).toBeCloseTo(pie.en[2] * 0.9, 6);
   });
 

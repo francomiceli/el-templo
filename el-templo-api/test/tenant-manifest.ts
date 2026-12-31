@@ -1931,6 +1931,16 @@ export const TENANT_MANIFEST: Record<string, EntradaManifiesto> = {
     modulo: "templo-training",
   },
 
+  // ── templo-training · exercises-3d (revisión de ejercicios 3D) ───────────
+  "GET /api/admin/exercises-3d/reviews": {
+    categoria: "templo-module",
+    modulo: "templo-training",
+  },
+  "PUT /api/admin/exercises-3d/reviews": {
+    categoria: "templo-module",
+    modulo: "templo-training",
+  },
+
   // ── templo-training · conquer (fase 201) ─────────────────────────────────
   "GET /api/members/conquer/state": {
     categoria: "templo-module",

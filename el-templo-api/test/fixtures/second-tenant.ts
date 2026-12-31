@@ -512,6 +512,10 @@ export async function limpiarSegundoGimnasio(
   await app.db.execute(
     sql`DELETE FROM invitation_fallbacks WHERE tenant_id = ${TENANT_DOS}`,
   );
+  // Revisión de ejercicios 3D (0399): FK a users, sale antes que users.
+  await app.db.execute(
+    sql`DELETE FROM exercise_3d_reviews WHERE tenant_id = ${TENANT_DOS}`,
+  );
   // Bandeja de avisos (0350): FK a users, sale antes que users.
   await app.db.execute(
     sql`DELETE FROM member_notifications WHERE tenant_id = ${TENANT_DOS}`,

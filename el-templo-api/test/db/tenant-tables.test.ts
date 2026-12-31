@@ -163,12 +163,13 @@ describe("tenant-tables — clasificación canónica de tablas (COL-01)", () => 
     // 2026-12-14 sumó `absence_followups` (ausentes del tab Inactivos, mig 0390, nace strict en absence-followups): 149 -> 150, 154 -> 155.
     // 2026-12-15 sumó `camino_steps` y `camino_events` (fase 228, mig 0392, nacen strict en camino): 150 -> 152, 155 -> 157.
     // 2026-12-21 sumó `community_usage_days` (fase 230, mig 0395, nace strict en community-usage): 152 -> 153, 157 -> 158.
-    expect(GYM_OWNED_TABLES.length).toBe(153);
+    // 2026-12-31 sumó `exercise_3d_reviews` (revisión de ejercicios 3D, mig 0399, nace strict en exercises-3d): 153 -> 154, 158 -> 159.
+    expect(GYM_OWNED_TABLES.length).toBe(154);
     expect(TENANT_EXEMPT_TABLES.length).toBe(5);
     // Sin duplicados dentro de cada lista.
     expect(gymOwned.size).toBe(GYM_OWNED_TABLES.length);
     expect(exempt.size).toBe(TENANT_EXEMPT_TABLES.length);
-    expect(schemaTables.size).toBe(158);
+    expect(schemaTables.size).toBe(159);
     expect(gymOwned.size + exempt.size).toBe(schemaTables.size);
   });
 
@@ -607,6 +608,8 @@ describe("TENANT_STRICT_MODULES (fase 170, D-05/D-06)", () => {
     ],
     // Fase 206 (Tablero semanal, mig 0319): el módulo nace strict.
     "weekly-board": ["weekly_board_leads", "weekly_board_snapshots"],
+    // Mig 0399 (revisión de ejercicios 3D): el módulo nace strict.
+    "exercises-3d": ["exercise_3d_reviews"],
   };
 
   it("declara exactamente los módulos ya adoptados, con sus tablas exactas (172-21: finance; 173-30: members; 174.1-10: subscriptions+scheduling; 175.1-07: auth+campaigns+improvement-proposals+notifications+referrals+wellhub; 2026-09-07: staff-attendance; 2026-09-24: renewals; 2026-09-26: trial-followups; 2026-10: invitations en referrals (fase 194); 2026-10-07: marketing (fase 195))", () => {
