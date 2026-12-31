@@ -275,6 +275,12 @@ export const PLANIS_ROLES: AdminRole[] = ['coach', 'admin', 'owner', 'coach_acti
 export const ANATOMIA_ROLES: AdminRole[] = ['coach', 'admin', 'owner', 'coach_actividad'];
 
 /**
+ * Piloto de ejercicios con cuerpo 3D (reemplazo de los videos): por ahora lo ve solo el dueño.
+ * No tiene API: la pantalla dibuja en el navegador con datos que viajan en el propio admin.
+ */
+export const EJERCICIOS_3D_ROLES: AdminRole[] = ['owner'];
+
+/**
  * "Conquer" (fase 201 D-08): quién maneja el módulo — activa alumnos, ve el tablero y las fichas,
  * acepta recortes y pasos de nivel. Espejo de `CONQUER_MANAGER_ROLES` del API
  * (`modules/conquer/permissions.ts`); el gate real es el API (403), el nav y la ruta solo ordenan.
@@ -406,6 +412,12 @@ export const NAV_MODEL: NavCategory[] = [
       { path: '/exercises', label: 'Ejercicios', icon: 'sports_gymnastics', trainingOnly: true },
       { path: '/tree-map', label: 'Árbol', icon: 'hub', trainingOnly: true },
       { path: '/anatomia', label: 'Anatomía', icon: 'accessibility_new', roles: ANATOMIA_ROLES },
+      {
+        path: '/ejercicios-3d',
+        label: 'Ejercicios 3D',
+        icon: 'view_in_ar',
+        roles: EJERCICIOS_3D_ROLES,
+      },
       {
         // Conquer (fase 201 D-08, D-12): owner/admin; la pelotita cuenta los pedidos de desbloqueo
         // y las correcciones con video sin responder (fase 202 D-26).
