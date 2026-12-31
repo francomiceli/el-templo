@@ -17,6 +17,7 @@ const MANOS: [V3, V3] = [
 
 export const TTB_90_TUCK: Ejercicio3d = {
   clave: 'TTB 90 TUCK',
+  revision: 2,
   titulo: 'Rodillas a la cadera colgado',
   contraccion: 'CON',
   ruta: 'TTB',
@@ -27,7 +28,7 @@ export const TTB_90_TUCK: Ejercicio3d = {
     abajo: {
       inclinacion: 0,
       escapulas: { elevacion: 12 },
-      manosEn: { adelante: 0.02, arriba: 0.565, afuera: 0.08, codo: [0.4, 0, 1] },
+      manosEn: { adelante: 0.02, arriba: 0.6, afuera: 0.08, codo: [0.4, 0, 1] },
       manos: 0.95,
       tobillos: -25,
     },
@@ -35,7 +36,7 @@ export const TTB_90_TUCK: Ejercicio3d = {
       inclinacion: 4,
       columna: { flexion: 14 },
       escapulas: { elevacion: 6 },
-      manosEn: { adelante: 0.04, arriba: 0.563, afuera: 0.08, codo: [0.4, 0, 1] },
+      manosEn: { adelante: 0.04, arriba: 0.58, afuera: 0.08, codo: [0.4, 0, 1] },
       manos: 0.95,
       caderas: { flexion: 92 },
       rodillas: 95,

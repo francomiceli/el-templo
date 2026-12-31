@@ -4,7 +4,19 @@
  */
 
 import type { Camara } from '../tipos';
-import { GRADOS, type M4, type V3, acotar, m4Mirar, m4Perspectiva } from './mate';
+import {
+  GRADOS,
+  type M4,
+  type V3,
+  acotar,
+  cruz,
+  escalar,
+  m4Mirar,
+  m4Perspectiva,
+  normalizar,
+  punto,
+  sumar,
+} from './mate';
 
 const ELEVACION_MIN = -75;
 const ELEVACION_MAX = 85;
@@ -15,13 +27,82 @@ const OBJETIVO_MIN: V3 = [-1.5, 0.15, -2.5];
 const OBJETIVO_MAX: V3 = [1.5, 2.4, 2.5];
 /** El piso es macizo: el ojo nunca baja de esta altura (desde abajo solo se vería el piso). */
 const OJO_ALTURA_MIN = 0.12;
-const CAMPO_VISUAL = 35 * GRADOS;
+/** Campo visual de fábrica, en grados. Las distancias y los topes de arriba están pensados para este. */
+const LENTE_NORMAL = 35;
+
+/** Cuánto del ancho del cuadro puede ocupar el cuerpo cuando lo que manda es el ancho (acostado). */
+const ANCHO_MAXIMO = 0.86;
+const PASADAS_DE_ENCUADRE = 5;
+
+/**
+ * Encuadre automático: desde el ángulo de `base`, a qué distancia y mirando a dónde hay que
+ * poner la cámara para que `puntos` (el cuerpo a lo largo de todo el movimiento) ocupe `ocupa`
+ * del alto del cuadro, con `aireArriba` del alto libre por encima.
+ */
+export function encuadrar(
+  base: Camara,
+  puntos: V3[],
+  campoVertical: number,
+  aspecto: number,
+  ocupa: number,
+  aireArriba: number
+): Camara {
+  if (puntos.length === 0) return base;
+  const az = base.azimut * GRADOS;
+  const el = base.elevacion * GRADOS;
+  const ce = Math.cos(el);
+  // Ejes de la cámara: z hacia el ojo, x a la derecha de la pantalla, y hacia arriba.
+  const z: V3 = [ce * Math.sin(az), Math.sin(el), ce * Math.cos(az)];
+  const x = normalizar(cruz([0, 1, 0], z), [1, 0, 0]);
+  const y = cruz(z, x);
+  // Medio alto del cuadro, en «tangentes»: lo que mide en pantalla un objeto a un metro del ojo.
+  const medio = Math.tan(campoVertical / 2);
+  let objetivo: V3 = [...base.objetivo];
+  let distancia = base.distancia;
+  // Lo que está más cerca del ojo se ve más grande, así que no se resuelve de una: se mide cómo
+  // queda el cuerpo en pantalla, se corrige la cámara y se vuelve a medir.
+  for (let pasada = 0; pasada < PASADAS_DE_ENCUADRE; pasada++) {
+    const ojo = sumar(objetivo, escalar(z, distancia));
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (const p of puntos) {
+      const r: V3 = [p[0] - ojo[0], p[1] - ojo[1], p[2] - ojo[2]];
+      const fondo = Math.max(0.05, -punto(r, z));
+      const px = punto(r, x) / fondo;
+      const py = punto(r, y) / fondo;
+      x0 = Math.min(x0, px);
+      x1 = Math.max(x1, px);
+      y0 = Math.min(y0, py);
+      y1 = Math.max(y1, py);
+    }
+    // Cuánto más grande (o más chico) de lo pedido se ve: manda el alto, salvo que no entre a lo ancho.
+    const k = Math.max(
+      (y1 - y0) / (ocupa * 2 * medio),
+      (x1 - x0) / (ANCHO_MAXIMO * 2 * medio * aspecto)
+    );
+    // Lo que sobra del alto se reparte arriba y abajo en la misma proporción que con el cuerpo parado.
+    const sobra = 2 * medio - (y1 - y0) / k;
+    const topeBuscado = medio - sobra * (aireArriba / (1 - ocupa));
+    const correrX = (x0 + x1) / 2;
+    const correrY = y1 - topeBuscado * k;
+    objetivo = sumar(
+      objetivo,
+      sumar(escalar(x, correrX * distancia), escalar(y, correrY * distancia))
+    );
+    distancia *= k;
+  }
+  return { azimut: base.azimut, elevacion: base.elevacion, distancia, objetivo };
+}
 
 export class CamaraOrbital {
   azimut = 0;
   elevacion = 10;
   distancia = 3.5;
   objetivo: V3 = [0, 1, 0];
+  /** Campo visual en grados. Más chico = lente más cerrada (menos deformación, cámara más lejos). */
+  lente = LENTE_NORMAL;
 
   private punteros = new Map<number, { x: number; y: number }>();
   private separacionAnterior = 0;
@@ -49,7 +130,9 @@ export class CamaraOrbital {
 
   private limitar(): void {
     this.elevacion = acotar(this.elevacion, ELEVACION_MIN, ELEVACION_MAX);
-    this.distancia = acotar(this.distancia, DISTANCIA_MIN, DISTANCIA_MAX);
+    // Con una lente más cerrada, la misma toma se hace desde más lejos: los topes se corren igual.
+    const k = Math.tan((LENTE_NORMAL * GRADOS) / 2) / Math.tan((this.lente * GRADOS) / 2);
+    this.distancia = acotar(this.distancia, DISTANCIA_MIN * k, DISTANCIA_MAX * k);
     for (const i of [0, 1, 2] as const) {
       this.objetivo[i] = acotar(this.objetivo[i], OBJETIVO_MIN[i], OBJETIVO_MAX[i]);
     }
@@ -74,10 +157,15 @@ export class CamaraOrbital {
     return m4Mirar(this.ojo(), this.objetivo);
   }
 
+  /** Campo visual vertical, en radianes. En pantallas angostas se abre para que el cuerpo entre igual. */
+  campoVertical(aspecto: number): number {
+    const campo = this.lente * GRADOS;
+    const fov = aspecto < 1 ? 2 * Math.atan(Math.tan(campo / 2) / aspecto) : campo;
+    return Math.min(fov, 80 * GRADOS);
+  }
+
   proyeccion(aspecto: number): M4 {
-    // En pantallas angostas se abre el campo para que el cuerpo entre igual.
-    const fov = aspecto < 1 ? 2 * Math.atan(Math.tan(CAMPO_VISUAL / 2) / aspecto) : CAMPO_VISUAL;
-    return m4Perspectiva(Math.min(fov, 80 * GRADOS), aspecto, 0.05, 60);
+    return m4Perspectiva(this.campoVertical(aspecto), aspecto, 0.05, 60);
   }
 
   private desplazar(dx: number, dy: number): void {

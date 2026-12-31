@@ -40,6 +40,7 @@ export function primitivasDe(
         rot: qDesdeHasta([0, 1, 0], eje),
         escala: [o.radio, distancia(o.desde, o.hasta), o.radio],
         color: colores.acero,
+        ...(o.sosten ? { fantasma: true } : {}),
       });
     } else if (o.tipo === 'caja') {
       out.push({
@@ -79,6 +80,7 @@ export function primitivasDe(
         rot,
         escala: [ANCHO_CORREA, distancia(arribaDelAro, c.anclaje), GROSOR_CORREA],
         color: colores.correa,
+        material: 'tela',
       });
     }
   }

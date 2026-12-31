@@ -10,6 +10,7 @@ import { MUSCULOS_ABDOMINAL_CORTO } from './musculos-comunes';
 
 export const ABS_CRUNCH: Ejercicio3d = {
   clave: 'ABS CRUNCH',
+  revision: 2,
   titulo: 'Abdominal corto',
   contraccion: 'CON',
   ruta: 'TTB',
@@ -28,7 +29,7 @@ export const ABS_CRUNCH: Ejercicio3d = {
     },
     arriba: {
       inclinacion: 90,
-      columna: { flexion: 42 },
+      columna: { enrollar: 36 },
       cuello: { flexion: 12 },
       caderas: { flexion: 58 },
       rodillas: 112,

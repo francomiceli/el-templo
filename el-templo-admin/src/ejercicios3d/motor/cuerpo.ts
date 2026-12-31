@@ -67,6 +67,11 @@ export interface RopaDelCuerpo {
      * recto; con más dibuja la sisa y el cuello de una musculosa.
      */
     curva: [number, number];
+    /**
+     * Lo mismo pero solo hacia afuera: cuánto se abre la tira hacia el costado y en qué alto. Dibuja
+     * la sisa como una curva que baja del hombro a la axila. Si falta, vale lo de `curva`.
+     */
+    sisa?: [number, number];
   };
 }
 

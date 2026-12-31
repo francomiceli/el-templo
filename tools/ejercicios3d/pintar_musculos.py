@@ -152,7 +152,8 @@ HUESOS_PIERNA = ("upperleg01", "upperleg02", "lowerleg01", "lowerleg02", "foot")
 #            `espalda`; `escote` es cuánto baja en el medio del pecho; `ancho` es el medio ancho
 #            de la banda; `tira` = (distancia al medio, medio ancho, hasta qué altura sube);
 #            `curva` = (cuánto se ensancha la tira al llegar a la banda, en qué alto lo hace):
-#            con 0 la tira es un bretel recto, con más dibuja la sisa y el cuello de una musculosa.
+#            con 0 la tira es un bretel recto, con más dibuja el cuello de una musculosa.
+#            `sisa` = lo mismo pero solo hacia afuera (opcional): la curva del hombro a la axila.
 #   alisado: bandas (desde, hasta, pasadas, liso) donde se borra el detalle de la malla. `liso`
 #            es cuánto relieve se quita: 1 = tela gruesa, menos = tela pegada que deja ver la forma.
 #   parche_pecho: reemplaza la punta de cada pecho por un parche liso (maniquí).
@@ -165,8 +166,9 @@ ROPA = {
             "espalda": 1.4,
             "escote": 0.05,
             "ancho": 0.3,
-            "tira": (0.085, 0.032, 1.5),
+            "tira": (0.085, 0.032, 1.466),
             "curva": (0.05, 0.08),
+            "sisa": (0.13, 0.16),
         },
         "alisado": [(0.64, 1.0, 14, 1.0), (0.95, 1.4, 8, 0.5)],
     },

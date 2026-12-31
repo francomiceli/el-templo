@@ -67,8 +67,12 @@ def armar_pagina(carpeta, cuerpo):
     return pagina
 
 
+# Parámetros que van en todas las capturas (por ejemplo, el ambiente elegido con --ambiente).
+EXTRA = {}
+
+
 def foto(pagina, parametros, salida, ancho, alto, perfil):
-    url = "file:" + ruta_para_chrome(pagina).replace("\\", "/") + "#" + urlencode(parametros)
+    url = "file:" + ruta_para_chrome(pagina).replace("\\", "/") + "#" + urlencode({**parametros, **EXTRA})
     subprocess.run(
         [
             CHROME,
@@ -148,6 +152,34 @@ def cmd_hoja(args, pagina, tmp):
         print(f"{clave}: {', '.join(posturas)} → {salida}")
 
 
+# Vistas de la película: costado, diagonal y de frente. De frente se ve lo que el costado tapa
+# (por ejemplo, un codo que se mete en la rodilla).
+VISTAS_DE_PELICULA = [("costado", 90, 4), ("diagonal", 35, 14), ("frente", 0, 8)]
+
+
+def cmd_pelicula(args, pagina, tmp):
+    """Una captura por ejercicio con varios instantes del movimiento (no solo las posturas clave),
+    cada uno desde tres vistas. Sirve para encontrar lo que pasa A MITAD de camino: partes del
+    cuerpo que se cruzan, saltos, manos que se despegan."""
+    lado = args.lado
+    for clave in ejercicios_del_repo():
+        if args.ejercicio and clave not in args.ejercicio:
+            continue
+        duracion = duracion_de(clave, "CON")
+        instantes = [duracion * i / args.cuadros for i in range(args.cuadros)]
+        tomas = [f"@{t:.3f}:{az}:{el}" for _, az, el in VISTAS_DE_PELICULA for t in instantes]
+        archivo = os.path.join(tmp, "pelicula.png")
+        if os.path.exists(archivo):
+            os.remove(archivo)
+        parametros = {"ej": clave, "tomas": "|".join(tomas), "cols": args.cuadros, "lado": lado}
+        if args.sin_musculos:
+            parametros["sin"] = "1"
+        foto(pagina, parametros, archivo, lado * args.cuadros, lado * len(VISTAS_DE_PELICULA), os.path.join(tmp, "perfil"))
+        salida = os.path.join(args.salida, f"{nombre_de_archivo(clave)}-{args.cuerpo}-pelicula.png")
+        Image.open(archivo).convert("RGB").save(salida)
+        print(f"{clave}: {args.cuadros} instantes en {duracion:.1f} s → {salida}")
+
+
 def nombre_de_archivo(clave):
     return re.sub(r"[^a-z0-9]+", "-", clave.lower()).strip("-")
 
@@ -204,6 +236,12 @@ def main():
     hj.add_argument("--ejercicio", action="append", help="solo este (se puede repetir; por defecto, todos)")
     hj.add_argument("--lado", type=int, default=420)
     hj.add_argument("--salida", required=True)
+    pe = sub.add_parser("pelicula", help="una captura por ejercicio con varios instantes del movimiento desde tres vistas")
+    pe.add_argument("--ejercicio", action="append", help="solo este (se puede repetir; por defecto, todos)")
+    pe.add_argument("--cuadros", type=int, default=6)
+    pe.add_argument("--lado", type=int, default=330)
+    pe.add_argument("--sin-musculos", action="store_true")
+    pe.add_argument("--salida", required=True)
     v = sub.add_parser("video", help="video de un ejercicio desde su cámara inicial")
     v.add_argument("--ejercicio", required=True)
     v.add_argument("--ritmo", default="CON", choices=["CON", "EXC", "ISO"])
@@ -213,9 +251,12 @@ def main():
     v.add_argument("--vueltas", type=int, default=2)
     v.add_argument("--sin-musculos", action="store_true")
     v.add_argument("--salida", required=True)
-    for x in (p, hj, v):
+    for x in (p, hj, pe, v):
         x.add_argument("--cuerpo", default="hombre", choices=["hombre", "mujer"])
+        x.add_argument("--ambiente", default="rotonda", choices=["nicho", "rotonda"])
     args = ap.parse_args()
+    if args.ambiente != "rotonda":
+        EXTRA["amb"] = args.ambiente
 
     os.makedirs(args.salida, exist_ok=True)
     # El Chrome de Windows no puede escribir en /tmp de Linux por la red: se trabaja al lado de la salida.
@@ -225,6 +266,8 @@ def main():
             cmd_posturas(args, pagina, tmp)
         elif args.comando == "hoja":
             cmd_hoja(args, pagina, tmp)
+        elif args.comando == "pelicula":
+            cmd_pelicula(args, pagina, tmp)
         else:
             cmd_video(args, pagina, tmp)
 

@@ -5,13 +5,14 @@
 
 import type { Camara, Ejercicio3d, Ritmo } from '../tipos';
 import { ejercicioParaCuerpo } from './adaptar';
-import { type Ambiente, NICHO_DE_MUSEO } from './ambiente';
-import { CamaraOrbital } from './camara';
+import { type Ambiente, AMBIENTE_POR_DEFECTO } from './ambiente';
+import { CamaraOrbital, encuadrar } from './camara';
 import type { Cuerpo } from './cuerpo';
 import { primitivasDe } from './escena';
 import { Esqueleto } from './esqueleto';
+import { GRADOS, type V3 } from './mate';
 import { tintesDe } from './musculos';
-import { MAX_MUSCULOS, Render } from './render';
+import { MAX_CONTACTOS, MAX_MUSCULOS, MAX_PUNTOS_DEL_CUERPO, Render } from './render';
 import {
   type Estado,
   type LineaDeTiempo,
@@ -44,6 +45,93 @@ const SIN_TINTES = new Float32Array(MAX_MUSCULOS * 4);
 /** Cada cuánto se guarda la inclinación ya resuelta (entre medio se interpola). */
 const MUESTRAS_POR_SEGUNDO = 60;
 
+/**
+ * Partes del cuerpo que pueden apoyar en el piso, para la sombra de contacto. `punto` = punto de
+ * referencia sobre la piel, o `hueso` = articulación (queda adentro del cuerpo: `grosor` es lo
+ * que hay de ahí a la piel). `radio` = tamaño de la mancha. Medidas en metros.
+ */
+const APOYOS_EN_EL_PISO: readonly {
+  punto?: string;
+  hueso?: string;
+  grosor: number;
+  radio: number;
+}[] = [
+  { punto: 'talon.L', grosor: 0, radio: 0.1 },
+  { punto: 'talon.R', grosor: 0, radio: 0.1 },
+  { punto: 'metatarso.L', grosor: 0, radio: 0.1 },
+  { punto: 'metatarso.R', grosor: 0, radio: 0.1 },
+  { punto: 'punta.L', grosor: 0, radio: 0.07 },
+  { punto: 'punta.R', grosor: 0, radio: 0.07 },
+  { punto: 'palma.L', grosor: 0.03, radio: 0.12 },
+  { punto: 'palma.R', grosor: 0.03, radio: 0.12 },
+  { punto: 'rodilla.L', grosor: 0, radio: 0.12 },
+  { punto: 'rodilla.R', grosor: 0, radio: 0.12 },
+  { hueso: 'root', grosor: 0.11, radio: 0.27 },
+  { hueso: 'spine03', grosor: 0.1, radio: 0.25 },
+  { hueso: 'spine01', grosor: 0.11, radio: 0.27 },
+  { hueso: 'head', grosor: 0.1, radio: 0.15 },
+  { hueso: 'lowerarm01.L', grosor: 0.045, radio: 0.1 },
+  { hueso: 'lowerarm01.R', grosor: 0.045, radio: 0.1 },
+  { hueso: 'upperleg02.L', grosor: 0.08, radio: 0.17 },
+  { hueso: 'upperleg02.R', grosor: 0.08, radio: 0.17 },
+  { hueso: 'lowerleg02.L', grosor: 0.05, radio: 0.12 },
+  { hueso: 'lowerleg02.R', grosor: 0.05, radio: 0.12 },
+];
+
+/** Articulaciones que dicen por dónde pasa el cuerpo en pantalla, y los tramos entre ellas. */
+const ARTICULACIONES = [
+  'root',
+  'spine03',
+  'spine01',
+  'head',
+  ...['.L', '.R'].flatMap((s) => [
+    `upperarm01${s}`,
+    `lowerarm01${s}`,
+    `wrist${s}`,
+    `upperleg01${s}`,
+    `lowerleg01${s}`,
+    `foot${s}`,
+  ]),
+];
+const TRAMOS_DEL_CUERPO: readonly [string, string][] = [
+  ['root', 'spine01'],
+  ['spine01', 'head'],
+  ...['.L', '.R'].flatMap((s): [string, string][] => [
+    [`upperarm01${s}`, `lowerarm01${s}`],
+    [`lowerarm01${s}`, `wrist${s}`],
+    [`upperleg01${s}`, `lowerleg01${s}`],
+    [`lowerleg01${s}`, `foot${s}`],
+  ]),
+];
+
+/** Huesos del tórax que se ensanchan al respirar, y cuánto de la amplitud le toca a cada uno. */
+const HUESOS_QUE_RESPIRAN: readonly [string, number][] = [
+  ['spine01', 1],
+  ['spine02', 1],
+  ['spine03', 0.5],
+];
+
+/** Centro, visto desde arriba, de lo que ocupan el cuerpo (en todo el movimiento) y su aparato. */
+function centroEnElPiso(ej: Ejercicio3d, recorrido: V3[]): [number, number] {
+  const puntos: V3[] = [...recorrido];
+  for (const o of ej.objetos) {
+    if (o.tipo === 'cilindro') puntos.push(o.desde, o.hasta);
+    else if (o.tipo === 'caja') puntos.push(o.centro);
+    else puntos.push(...o.anclajes);
+  }
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const p of puntos) {
+    x0 = Math.min(x0, p[0]);
+    x1 = Math.max(x1, p[0]);
+    z0 = Math.min(z0, p[2]);
+    z1 = Math.max(z1, p[2]);
+  }
+  return puntos.length > 0 ? [(x0 + x1) / 2, (z0 + z1) / 2] : [0, 0];
+}
+
 export class Visor {
   readonly camara = new CamaraOrbital();
   private render: Render;
@@ -68,6 +156,14 @@ export class Visor {
   private estado: Estado | null = null;
   private observador: ResizeObserver | null = null;
   private vista: Vista = 'movimiento';
+  /** Las dos cámaras del ejercicio, ya encuadradas si el ambiente lo pide. */
+  private camaras: { movimiento: Camara; musculos: Camara | null } | null = null;
+  private giroDecorado = 0;
+  private centroDecorado: [number, number] | undefined;
+  /** 0 = vista del movimiento, 1 = vista de los músculos. */
+  private enfasis = 0;
+  private contactos = new Float32Array(MAX_CONTACTOS * 4);
+  private puntosDelCuerpo = new Float32Array(MAX_PUNTOS_DEL_CUERPO * 3);
   /** Giro de cámara en curso entre dos vistas (lo corta cualquier gesto del dedo). */
   private giro: { desde: Camara; hasta: Camara; inicio: number } | null = null;
 
@@ -89,11 +185,12 @@ export class Visor {
   constructor(
     private canvas: HTMLCanvasElement,
     private cuerpo: Cuerpo,
-    private ambiente: Ambiente = NICHO_DE_MUSEO
+    private ambiente: Ambiente = AMBIENTE_POR_DEFECTO
   ) {
     this.render = new Render(canvas, cuerpo, ambiente);
     this.esqueleto = new Esqueleto(cuerpo.json).usarPiel(cuerpo);
     this.matrices = new Float32Array(this.esqueleto.n * 16);
+    if (ambiente.encuadre) this.camara.lente = ambiente.encuadre.lente;
     this.camara.conectar(canvas, () => {
       this.giro = null;
       this.marcarSucio();
@@ -119,22 +216,82 @@ export class Visor {
     // Cambiar solo el ritmo no le mueve la cámara a quien ya la acomodó.
     if (!mismoEjercicio) {
       this.giro = null;
-      this.camara.fijar(this.camaraDe(this.vista) ?? ejercicio.camara);
+      const recorrido = this.recorridoDe(ejercicio, this.linea);
+      this.camaras = this.camarasDe(ejercicio, recorrido);
+      // El decorado acompaña al ejercicio: su fondo queda detrás del cuerpo en la vista inicial,
+      // y el piso se centra bajo el cuerpo y su aparato.
+      this.giroDecorado = this.ambiente.decoradoGira ? ejercicio.camara.azimut * GRADOS : 0;
+      this.centroDecorado = this.ambiente.decoradoGira
+        ? centroEnElPiso(ejercicio, recorrido)
+        : undefined;
+      this.camara.fijar(this.camaraDe(this.vista) ?? this.camaras.movimiento);
+      this.enfasis = this.vista === 'musculos' && this.camaras.musculos ? 1 : 0;
     }
     this.marcarSucio();
   }
 
+  /**
+   * Las cámaras del ejercicio. Si el ambiente pide encuadre automático, el ejercicio pone el
+   * ángulo y acá se calcula desde dónde mirar para que el cuerpo ocupe lo pedido del cuadro
+   * durante todo el movimiento.
+   */
+  private camarasDe(
+    ej: Ejercicio3d,
+    recorrido: V3[]
+  ): { movimiento: Camara; musculos: Camara | null } {
+    const enc = this.ambiente.encuadre;
+    if (!enc) return { movimiento: ej.camara, musculos: ej.camaraMusculos ?? null };
+    const aspecto = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight) || 1;
+    const campo = this.camara.campoVertical(aspecto);
+    return {
+      movimiento: encuadrar(ej.camara, recorrido, campo, aspecto, enc.ocupa, enc.aireArriba),
+      // La vista de músculos va más cerca: ahí lo que importa es el cuerpo, no el lugar.
+      musculos: ej.camaraMusculos
+        ? encuadrar(
+            ej.camaraMusculos,
+            recorrido,
+            campo,
+            aspecto,
+            enc.ocupaMusculos,
+            enc.aireArriba / 2
+          )
+        : null,
+    };
+  }
+
+  /** Por dónde pasa el cuerpo en todo el movimiento: los extremos y la mitad de cada tramo. */
+  private recorridoDe(ej: Ejercicio3d, linea: LineaDeTiempo): V3[] {
+    if (!this.ambiente.encuadre && !this.ambiente.decoradoGira) return [];
+    const puntos: V3[] = [];
+    const extremos = ['coronilla', 'punta.L', 'punta.R', 'talon.L', 'talon.R'];
+    for (const tramo of linea.tramos) {
+      for (const t of [tramo.t0, (tramo.t0 + tramo.t1) / 2]) {
+        const { fk } = evaluar(this.esqueleto, ej, posturaEn(ej, linea, t));
+        for (const p of fk.pos) puntos.push([p[0], p[1], p[2]]);
+        for (const nombre of extremos) puntos.push(this.esqueleto.puntoMundo(fk, nombre));
+      }
+    }
+    return puntos;
+  }
+
   private camaraDe(vista: Vista): Camara | null {
-    if (!this.ejercicio) return null;
-    return vista === 'musculos' ? (this.ejercicio.camaraMusculos ?? null) : this.ejercicio.camara;
+    if (!this.camaras) return null;
+    return vista === 'musculos' ? this.camaras.musculos : this.camaras.movimiento;
   }
 
   /** Vuelve a la vista elegida (movimiento o músculos), de golpe. */
   reencuadrar(): void {
     this.giro = null;
-    const destino = this.camaraDe(this.vista) ?? this.ejercicio?.camara;
+    const destino = this.camaraDe(this.vista) ?? this.camaras?.movimiento;
     if (destino) this.camara.fijar(destino);
+    this.enfasis = this.vista === 'musculos' && this.camaras?.musculos ? 1 : 0;
     this.marcarSucio();
+  }
+
+  /** Pasa a una vista de golpe, sin girar de a poco (para las capturas). */
+  verVista(vista: Vista): void {
+    this.vista = vista;
+    this.reencuadrar();
   }
 
   /** Gira la cámara, de a poco, hacia la vista del movimiento o hacia la de los músculos. */
@@ -171,6 +328,8 @@ export class Visor {
         entre(g.desde.objetivo[2], g.hasta.objetivo[2]),
       ],
     });
+    // La piel se apaga (o vuelve) al mismo paso que gira la cámara.
+    this.enfasis = this.vista === 'musculos' ? k : 1 - k;
     if (x >= 1) this.giro = null;
     return this.giro !== null;
   }
@@ -294,8 +453,12 @@ export class Visor {
     return a + (en(i + 1) - a) * (f - i);
   }
 
-  /** Calcula y dibuja el instante actual, sin esperar al navegador (también lo usan las capturas). */
-  dibujarAhora(): void {
+  /**
+   * Calcula y dibuja el instante actual, sin esperar al navegador (también lo usan las capturas).
+   * `reloj` = milisegundos para la respiración. Si falta, respira con el reloj de verdad y solo
+   * mientras reproduce.
+   */
+  dibujarAhora(reloj?: number): void {
     if (!this.ejercicio || !this.linea) return;
     const inicio = performance.now();
     const estado = evaluar(
@@ -306,6 +469,8 @@ export class Visor {
     );
     this.estado = estado;
     this.esqueleto.matricesDePiel(estado.fk, this.matrices);
+    if (reloj !== undefined) this.respirar(reloj);
+    else if (!this.pausado) this.respirar(inicio);
     const aspecto = this.render.ajustarTamano();
     this.render.dibujar({
       vista: this.camara.vista(),
@@ -314,6 +479,11 @@ export class Visor {
       matricesDePiel: this.matrices,
       tintes: this.conMusculos ? this.tintes : SIN_TINTES,
       primitivas: primitivasDe(this.ejercicio, estado, this.ambiente.objetos),
+      giroDecorado: this.giroDecorado,
+      ...(this.centroDecorado ? { centroDecorado: this.centroDecorado } : {}),
+      contactos: this.contactosDe(estado),
+      puntosDelCuerpo: this.puntosDe(estado),
+      enfasis: this.conMusculos ? this.enfasis : 0,
     });
     const ms = performance.now() - inicio;
     this.msPorCuadro += (ms - this.msPorCuadro) * (this.msPorCuadro === 0 ? 1 : 0.05);
@@ -325,6 +495,68 @@ export class Visor {
       msPorCuadro: this.msPorCuadro,
       cuadrosPorSegundo: this.cuadrosPorSegundo,
     });
+  }
+
+  /** Sombras de contacto: una mancha por cada parte del cuerpo que toca el piso o está por tocarlo. */
+  private contactosDe(estado: Estado): Float32Array {
+    const d = this.contactos.fill(0);
+    const pide = this.ambiente.contactos;
+    if (!pide) return d;
+    const manchas: [number, number, number, number][] = [];
+    for (const a of APOYOS_EN_EL_PISO) {
+      const p = a.punto
+        ? this.esqueleto.puntoMundo(estado.fk, a.punto)
+        : estado.fk.pos[this.esqueleto.i(a.hueso ?? 'root')];
+      const fuerza = pide.fuerza * (1 - Math.max(0, p[1] - a.grosor) / pide.altura);
+      if (fuerza > 0.01) manchas.push([p[0], p[2], a.radio, fuerza]);
+    }
+    manchas.sort((a, b) => b[3] - a[3]);
+    manchas.slice(0, MAX_CONTACTOS).forEach((m, i) => d.set(m, i * 4));
+    return d;
+  }
+
+  /** Por dónde pasa el cuerpo: articulaciones y la mitad de cada tramo largo. */
+  private puntosDe(estado: Estado): Float32Array {
+    const d = this.puntosDelCuerpo;
+    if (!this.ambiente.objetos.fantasma) return d;
+    const pos = (nombre: string): V3 => estado.fk.pos[this.esqueleto.i(nombre)];
+    let k = 0;
+    for (const nombre of ARTICULACIONES) {
+      d.set(pos(nombre), k);
+      k += 3;
+    }
+    for (const [a, b] of TRAMOS_DEL_CUERPO) {
+      const pa = pos(a);
+      const pb = pos(b);
+      d.set([(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2], k);
+      k += 3;
+    }
+    return d;
+  }
+
+  /**
+   * Respiración: ensancha apenas el tórax, sobre todo hacia adelante. Toca solo la piel (las
+   * matrices ya calculadas), no las articulaciones: manos y pies no se mueven de su apoyo.
+   */
+  private respirar(reloj: number): void {
+    const pide = this.ambiente.respiracion;
+    if (!pide) return;
+    const onda = 0.5 - 0.5 * Math.cos((reloj / 1000 / pide.segundos) * 2 * Math.PI);
+    for (const [nombre, parte] of HUESOS_QUE_RESPIRAN) {
+      const i = this.esqueleto.i(nombre);
+      const m = this.matrices.subarray(i * 16, i * 16 + 16);
+      const eje = this.esqueleto.cabeza[i];
+      // Escala en los ejes de reposo (x = ancho, z = fondo) alrededor del arranque del hueso.
+      const ex = 1 + pide.amplitud * parte * onda * 0.4;
+      const ez = 1 + pide.amplitud * parte * onda;
+      const tx = eje[0] * (1 - ex);
+      const tz = eje[2] * (1 - ez);
+      for (let f = 0; f < 3; f++) {
+        m[12 + f] += m[f] * tx + m[8 + f] * tz;
+        m[f] *= ex;
+        m[8 + f] *= ez;
+      }
+    }
   }
 
   cleanup(): void {

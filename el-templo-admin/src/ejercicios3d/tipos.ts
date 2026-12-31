@@ -41,7 +41,11 @@ export interface Postura {
   /** Rango donde buscar la inclinación cuando la resuelve el motor (se toma la más acostada). Por defecto 0 a 90. */
   inclinacionEntre?: [number, number];
 
-  columna?: { flexion?: number; inclinacionLateral?: number; rotacion?: number };
+  /**
+   * Columna. `flexion` se reparte pareja de la cintura al pecho. `enrollar` es flexión solo de la
+   * parte alta: la zona lumbar queda como está y se curva el dorso (el abdominal corto).
+   */
+  columna?: { flexion?: number; inclinacionLateral?: number; rotacion?: number; enrollar?: number };
   cuello?: { flexion?: number; inclinacionLateral?: number; rotacion?: number };
 
   /** Escápulas: protracción (+ adelante, − atrás/juntas) y elevación (+ arriba, − abajo). */
@@ -84,7 +88,9 @@ export interface Fase {
 export type Ritmo = 'CON' | 'EXC' | 'ISO';
 
 export type Objeto =
-  | { tipo: 'cilindro'; id: string; desde: V3; hasta: V3; radio: number }
+  // `sosten` = parte del aparato que el cuerpo no toca (un poste): el visor puede dejarla ver a
+  // través cuando queda delante del cuerpo.
+  | { tipo: 'cilindro'; id: string; desde: V3; hasta: V3; radio: number; sosten?: boolean }
   | { tipo: 'caja'; id: string; centro: V3; tamano: V3 }
   | {
       tipo: 'anillas';
@@ -109,7 +115,10 @@ export type Contacto =
   /** Apoyo que no se mueve pero deja girar al cuerpo sobre él (el talón en el remo inclinado). */
   | { parte: 'pies'; tipo: 'pivote'; punto: PuntoDePie; en: V3 }
   /** Apoyo que no se mueve ni gira (pie plano sobre una barra o el piso). */
-  | { parte: 'pies'; tipo: 'plantado'; punto: PuntoDePie; en: V3 }
+  // `separacion` = distancia entre los dos pies, en metros. Con ella el motor abre o cierra las
+  // caderas lo que haga falta para que cada pie quede clavado en su lugar todo el movimiento
+  // (sin ella, una sentadilla con los pies juntos los va abriendo al bajar).
+  | { parte: 'pies'; tipo: 'plantado'; punto: PuntoDePie; en: V3; separacion?: number }
   /** La mano agarra una anilla que se mueve con ella; lo que no cambia es el largo de la correa. */
   | { parte: 'manos'; tipo: 'colgado'; objeto: string }
   /**
@@ -125,7 +134,9 @@ export type Contacto =
        * dónde mira la palma y hacia dónde apuntan los dedos de la mano IZQUIERDA, en el salón.
        * La derecha es el espejo. Si falta, la mano se orienta con `pronacion` y `munecas`.
        */
-      mano?: { palma: V3; dedos: V3 };
+      // `agarra` = la mano cierra alrededor de un caño (una barra): lo que queda en `en` es el
+      // centro del caño, envuelto por los dedos, y no la palma.
+      mano?: { palma: V3; dedos: V3; agarra?: boolean };
     }
   /**
    * El cuerpo descansa sobre el piso con lo que tenga más abajo (espalda, cola, rodillas…).

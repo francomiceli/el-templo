@@ -10,16 +10,19 @@ import { MUSCULOS_SENTADILLA } from './musculos-comunes';
 
 export const CLOSE_SQUAT: Ejercicio3d = {
   clave: 'CLOSE SQUAT',
+  revision: 2,
   titulo: 'Sentadilla con pies juntos',
   contraccion: 'CON',
   ruta: 'PS',
   mirando: 0,
   objetos: [],
-  contactos: [{ parte: 'pies', tipo: 'plantado', punto: 'metatarso', en: [0, 0, 0] }],
+  contactos: [
+    { parte: 'pies', tipo: 'plantado', punto: 'metatarso', en: [0, 0, 0], separacion: 0.12 },
+  ],
   posturas: {
     arriba: {
       inclinacion: 0,
-      caderas: { abduccion: -6 },
+      caderas: { abduccion: -3 },
       manosEn: { adelante: 0.24, arriba: -0.16, afuera: -0.13, codo: [0, -1, 0.5] },
       manos: 0.6,
     },
@@ -27,9 +30,11 @@ export const CLOSE_SQUAT: Ejercicio3d = {
       inclinacion: -12,
       columna: { flexion: 18 },
       cuello: { flexion: -22 },
-      caderas: { flexion: 114, abduccion: -6 },
+      caderas: { flexion: 114, abduccion: -12 },
       rodillas: 132,
-      manosEn: { adelante: 0.3, arriba: -0.12, afuera: -0.13, codo: [0, -1, 0.5] },
+      // Abajo las manos van adelante y a la altura del hombro, con los codos abiertos: así los
+      // antebrazos pasan por encima de las rodillas y no se meten en los muslos.
+      manosEn: { adelante: 0.42, arriba: 0.0, afuera: -0.13, codo: [0.1, -0.35, 1] },
       manos: 0.6,
     },
   },

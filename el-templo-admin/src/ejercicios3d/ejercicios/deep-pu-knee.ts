@@ -17,6 +17,7 @@ const MANOS: [V3, V3] = [
 
 export const DEEP_PU_KNEE: Ejercicio3d = {
   clave: 'DEEP P.U KNEE',
+  revision: 2,
   titulo: 'Flexión de brazos profunda de rodillas',
   contraccion: 'CON',
   ruta: 'OAPU',

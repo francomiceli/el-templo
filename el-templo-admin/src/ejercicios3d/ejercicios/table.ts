@@ -18,6 +18,7 @@ const MANOS: [V3, V3] = [
 
 export const TABLE: Ejercicio3d = {
   clave: 'TABLE',
+  revision: 2,
   titulo: 'Mesa',
   contraccion: 'CON',
   ruta: 'BRIDGE',
