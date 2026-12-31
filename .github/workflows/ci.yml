@@ -77,7 +77,7 @@ jobs:
 
   # ===========================================
   # API - Integration Tests
-  # Runs Vitest against a real MySQL 8.0 service container.
+  # Runs Vitest against a real MySQL 8.0 (the one preinstalled on the runner).
   # Tests cover auth, sessions, and admin endpoints.
   # ===========================================
   # Repartido en 4 partes que corren a la vez (`vitest --shard`), cada una en su
@@ -85,27 +85,13 @@ jobs:
   # septiembre y octubre de 2026 y en una sola máquina tardaba 25-30 min.
   api-test:
     name: API - Integration Tests (${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
+    # Fijo en Ubuntu 24.04 a propósito: trae MySQL 8.0, el mismo paquete que corre en
+    # producción. `ubuntu-latest` ya es 26.04, que trae MySQL 8.4.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-
-    services:
-      mysql:
-        # Espejo oficial de la misma imagen en AWS: Docker Hub corta las descargas de los
-        # servidores de GitHub (429 Too Many Requests, 2026-12-16).
-        image: public.ecr.aws/docker/library/mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: test
-          MYSQL_DATABASE: eltemplo_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=3
 
     defaults:
       run:
@@ -130,10 +116,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # El MySQL de los tests es el que ya viene instalado en el servidor de GitHub: no se baja
+      # ninguna imagen. Antes era un contenedor, y la descarga fallaba cada tanto por el límite
+      # de los registros (429 de Docker Hub, «Data limit exceeded» del espejo de AWS).
+      # Los tests arman sus propias bases: acá solo se prende y se le pone la clave que usan.
+      - name: Start MySQL
+        working-directory: .
+        run: |
+          sudo systemctl start mysql.service
+          sudo mysql -uroot -proot -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'test'"
+          mysql -h127.0.0.1 -uroot -ptest -e "SELECT VERSION()"
+
       - name: Run integration tests
         run: pnpm test --shard=${{ matrix.shard }}/4
         env:
-          DB_HOST: localhost
+          DB_HOST: 127.0.0.1
           DB_USER: root
           DB_PASSWORD: test
           DB_NAME: eltemplo_test

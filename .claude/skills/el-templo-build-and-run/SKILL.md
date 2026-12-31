@@ -52,7 +52,7 @@ Ancillary directories (not part of the 4-app build/deploy pipeline):
   `engines` accept `^20 || ^22 || ^24 || ^26 || ^28`.
 - **pnpm**: CI pins **pnpm 10** (`pnpm/action-setup@v4` with `version: 10`);
   `el-templo-api/package.json` declares `"packageManager": "pnpm@10.28.1"`.
-- **MySQL 8.0** running locally on port 3306 (CI uses the `mysql:8.0` image).
+- **MySQL 8.0** running locally on port 3306 (CI uses the MySQL 8.0 preinstalled on the `ubuntu-24.04` runner; no image is pulled).
   There is no docker-compose in the repo — MySQL is provisioned by you.
 - **Java 21 (Zulu)** — only for local Android builds (normally done in CI).
 
