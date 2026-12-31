@@ -1,6 +1,7 @@
 /**
- * Lectura del archivo del cuerpo (`cuerpo.json` + `cuerpo.bin`), generado por
- * `tools/ejercicios3d/generar_cuerpo.py` a partir de la malla hm08 de MakeHuman (CC0).
+ * Lectura del archivo del cuerpo (`cuerpo-<variante>.json` + `.bin`), generado por
+ * `tools/ejercicios3d/generar_cuerpo.py` a partir de la malla hm08 de MakeHuman (CC0) y pintado
+ * por `tools/ejercicios3d/pintar_musculos.py` (músculos, relieve y ropa).
  */
 
 import type { V3 } from './mate';
@@ -31,6 +32,42 @@ export interface CuerpoJson {
   puntos: Record<string, { hueso: string; pos: V3 }>;
   /** Ids de músculos, en el orden de los índices de `musculoIdx` (lo agrega `pintar_musculos.py`). */
   musculos?: string[];
+  /**
+   * Canal de cada músculo (mismo orden que `musculos`). Dos músculos vecinos nunca comparten
+   * canal: así el dibujado puede dejar una línea de piel entre ellos.
+   */
+  canales?: number[];
+  /** Media rampa del campo guardado en `musculoPeso`, en metros. */
+  campoR?: number;
+  /** Ropa pintada sobre este cuerpo (la escribe `pintar_musculos.py`, que también alisa la malla debajo). */
+  ropa?: RopaDelCuerpo;
+}
+
+/**
+ * Ropa pintada, medida en la pose de reposo (metros). No es otra malla: es color sobre la piel,
+ * así se mueve con el cuerpo y los músculos se siguen marcando encima.
+ */
+export interface RopaDelCuerpo {
+  /** Short: desde y hasta qué altura. */
+  short: [number, number];
+  arriba?: {
+    prenda: 'top' | 'musculosa';
+    /** Banda que rodea el tronco: desde y hasta qué altura (adelante). */
+    banda: [number, number];
+    /** Hasta dónde sube la banda en la espalda. */
+    espalda: number;
+    /** Cuánto baja el escote en el medio del pecho. */
+    escote: number;
+    /** Medio ancho de la banda. */
+    ancho: number;
+    /** Tiras que suben al hombro: a qué distancia del medio, medio ancho de la tira y hasta qué altura. */
+    tira: [number, number, number];
+    /**
+     * Cuánto se ensancha la tira al llegar a la banda y en qué alto lo hace. Con 0 es un bretel
+     * recto; con más dibuja la sisa y el cuello de una musculosa.
+     */
+    curva: [number, number];
+  };
 }
 
 export interface Cuerpo {
@@ -42,7 +79,13 @@ export interface Cuerpo {
   indices: Uint16Array;
   /** Hasta 4 músculos por vértice (índice sobre `json.musculos`; 255 = ninguno). */
   musculoIdx: Uint8Array | null;
+  /**
+   * Campo de distancia al borde de cada uno de esos músculos: 0.5 = justo en el borde, más =
+   * adentro. El dibujado corta por píxel en 0.5, así el borde sale nítido a cualquier zoom.
+   */
   musculoPeso: Uint8Array | null;
+  /** Relieve de la malla por vértice, en dos escalas (fino, ancho): 0 = lomo, 0.5 = liso, 1 = surco. */
+  relieve: Uint8Array | null;
 }
 
 export function leerCuerpo(json: CuerpoJson, buffer: ArrayBuffer): Cuerpo {
@@ -67,8 +110,12 @@ export function leerCuerpo(json: CuerpoJson, buffer: ArrayBuffer): Cuerpo {
     indices: new Uint16Array(buffer, idx.offset, idx.cantidad ?? json.triangulos * 3),
     musculoIdx: u8('musculoIdx'),
     musculoPeso: u8('musculoPeso'),
+    relieve: u8('relieve'),
   };
 }
+
+/** Los cuerpos que hay para elegir: `public/ejercicios3d/cuerpo-<variante>.{json,bin}`. */
+export type VarianteDeCuerpo = 'hombre' | 'mujer';
 
 export async function cargarCuerpo(urlBase: string): Promise<Cuerpo> {
   const [rJson, rBin] = await Promise.all([fetch(`${urlBase}.json`), fetch(`${urlBase}.bin`)]);

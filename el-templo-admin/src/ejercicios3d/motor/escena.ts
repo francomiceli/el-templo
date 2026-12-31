@@ -16,18 +16,19 @@ import {
   restar,
   sumar,
 } from './mate';
-import type { Color, Primitiva } from './render';
+import type { Ambiente } from './ambiente';
+import type { Primitiva } from './render';
 import type { Estado } from './resolver';
-
-const MADERA: Color = [0.8, 0.62, 0.4];
-const CORREA: Color = [0.42, 0.39, 0.34];
-const ACERO: Color = [0.3, 0.28, 0.26];
-const CAJON: Color = [0.55, 0.46, 0.36];
 
 const ANCHO_CORREA = 0.036;
 const GROSOR_CORREA = 0.006;
 
-export function primitivasDe(ej: Ejercicio3d, estado: Estado): Primitiva[] {
+/** `colores` = los de los aparatos en el ambiente donde se dibuja. */
+export function primitivasDe(
+  ej: Ejercicio3d,
+  estado: Estado,
+  colores: Ambiente['objetos']
+): Primitiva[] {
   const out: Primitiva[] = [];
 
   for (const o of ej.objetos) {
@@ -38,10 +39,16 @@ export function primitivasDe(ej: Ejercicio3d, estado: Estado): Primitiva[] {
         pos: escalar(sumar(o.desde, o.hasta), 0.5),
         rot: qDesdeHasta([0, 1, 0], eje),
         escala: [o.radio, distancia(o.desde, o.hasta), o.radio],
-        color: ACERO,
+        color: colores.acero,
       });
     } else if (o.tipo === 'caja') {
-      out.push({ forma: 'caja', pos: o.centro, rot: [0, 0, 0, 1], escala: o.tamano, color: CAJON });
+      out.push({
+        forma: 'caja',
+        pos: o.centro,
+        rot: [0, 0, 0, 1],
+        escala: o.tamano,
+        color: colores.cajon,
+      });
     }
   }
 
@@ -62,7 +69,7 @@ export function primitivasDe(ej: Ejercicio3d, estado: Estado): Primitiva[] {
         pos: centro,
         rot,
         escala: [1, 1, 1],
-        color: MADERA,
+        color: colores.madera,
         aro: { radio: a.radioAnilla, tubo: a.grosor / 2 },
       });
       const arribaDelAro = sumar(centro, escalar(haciaAnclaje, a.radioAnilla));
@@ -71,7 +78,7 @@ export function primitivasDe(ej: Ejercicio3d, estado: Estado): Primitiva[] {
         pos: escalar(sumar(arribaDelAro, c.anclaje), 0.5),
         rot,
         escala: [ANCHO_CORREA, distancia(arribaDelAro, c.anclaje), GROSOR_CORREA],
-        color: CORREA,
+        color: colores.correa,
       });
     }
   }

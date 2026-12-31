@@ -7,6 +7,7 @@
  */
 
 import type { Ejercicio3d, Ritmo } from '../tipos';
+import { ejercicioParaCuerpo } from './adaptar';
 import { CamaraOrbital } from './camara';
 import type { Cuerpo } from './cuerpo';
 import { type Esqueleto, type Fk, type Lado, LADOS, sufijoDeLado } from './esqueleto';
@@ -409,7 +410,7 @@ function tecnica(esq: Esqueleto, ej: Ejercicio3d, muestras: Muestra[]): Comproba
 // ── Músculos a la vista ─────────────────────────────────────────────────────
 
 /**
- * Para cada músculo motor: qué parte de su zona mira hacia la cámara inicial en el mejor
+ * Para cada músculo motor: qué parte de su zona mira hacia la vista de músculos en el mejor
  * instante del movimiento. No tiene en cuenta si otra parte del cuerpo lo tapa.
  */
 function musculosALaVista(
@@ -419,7 +420,7 @@ function musculosALaVista(
   muestras: Muestra[]
 ): Comprobacion {
   const camara = new CamaraOrbital();
-  camara.fijar(ej.camara);
+  camara.fijar(ej.camaraMusculos ?? ej.camara);
   const ojo = camara.ojo();
   const motores = ej.musculos.filter((x) => x.rol === 'motor' && GRUPO_DE_ROL[x.rol]);
   const mIdx = cuerpo.musculoIdx;
@@ -428,7 +429,7 @@ function musculosALaVista(
     return {
       id: 'musculos-visibles',
       grupo: 'tecnica',
-      titulo: 'Los músculos que hacen la fuerza se ven desde la vista inicial',
+      titulo: 'Los músculos que hacen la fuerza quedan a la vista al tocar «Ver músculos»',
       ok: false,
       detalle: 'El cuerpo no tiene los músculos pintados.',
     };
@@ -474,7 +475,7 @@ function musculosALaVista(
   return {
     id: 'musculos-visibles',
     grupo: 'tecnica',
-    titulo: 'Los músculos que hacen la fuerza se ven desde la vista inicial',
+    titulo: 'Los músculos que hacen la fuerza quedan a la vista al tocar «Ver músculos»',
     ok: ocultos.length === 0 && pintados.length > 0,
     detalle: `Parte de cada zona que mira a la cámara en su mejor momento: ${texto}.${sinZona.length ? ` Sin zona en la piel: ${sinZona.join(', ')}.` : ''}`,
   };
@@ -507,7 +508,13 @@ function pielDeVertice(cuerpo: Cuerpo, matrices: Float32Array, v: number): { pos
 // ── Entrada ─────────────────────────────────────────────────────────────────
 
 /** Corre todas las comprobaciones de un ejercicio, en sus tres ritmos. */
-export function comprobar(esq: Esqueleto, cuerpo: Cuerpo, ej: Ejercicio3d): Comprobacion[] {
+export function comprobar(
+  esq: Esqueleto,
+  cuerpo: Cuerpo,
+  ejercicioDelCatalogo: Ejercicio3d
+): Comprobacion[] {
+  // Se revisa lo mismo que se muestra: el ejercicio llevado a la medida de este cuerpo.
+  const ej = ejercicioParaCuerpo(ejercicioDelCatalogo, cuerpo.json);
   const muestras = RITMOS.flatMap((ritmo) => muestrear(esq, ej, ritmo));
   return [
     ...fisica(esq, ej, muestras),

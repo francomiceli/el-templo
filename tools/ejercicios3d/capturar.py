@@ -29,7 +29,7 @@ from PIL import Image
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
 ADMIN = os.path.join(REPO, "el-templo-admin")
-CUERPO = os.path.join(ADMIN, "public", "ejercicios3d", "cuerpo")
+CUERPOS = os.path.join(ADMIN, "public", "ejercicios3d")
 ESBUILD = os.path.join(ADMIN, "node_modules", ".bin", "esbuild")
 CHROME = os.environ.get("CHROME", "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe")
 
@@ -44,12 +44,13 @@ def ruta_para_chrome(ruta):
     return ruta
 
 
-def armar_pagina(carpeta):
+def armar_pagina(carpeta, cuerpo):
     js = os.path.join(carpeta, "banco.js")
     subprocess.check_call([ESBUILD, os.path.join(AQUI, "banco.ts"), "--bundle", "--format=iife", f"--outfile={js}", "--log-level=warning"])
-    with open(CUERPO + ".json", encoding="utf-8") as f:
+    base = os.path.join(CUERPOS, f"cuerpo-{cuerpo}")
+    with open(base + ".json", encoding="utf-8") as f:
         cuerpo_json = f.read()
-    with open(CUERPO + ".bin", "rb") as f:
+    with open(base + ".bin", "rb") as f:
         cuerpo_b64 = base64.b64encode(f.read()).decode()
     with open(js, encoding="utf-8") as f:
         codigo = f.read()
@@ -124,7 +125,7 @@ def cmd_posturas(args, pagina, tmp):
                     os.remove(archivo)
                 foto(pagina, {"ej": clave, "p": postura, "az": az, "el": el}, archivo, 720, 720, os.path.join(tmp, "perfil"))
                 imagenes.append(Image.open(archivo).convert("RGB"))
-        salida = os.path.join(args.salida, f"{clave.lower().replace(' ', '-')}-posturas.png")
+        salida = os.path.join(args.salida, f"{clave.lower().replace(' ', '-')}-{args.cuerpo}-posturas.png")
         hoja(imagenes, len(VISTAS), salida)
         print(f"{clave}: {', '.join(posturas)} × {', '.join(v[0] for v in VISTAS)} → {salida}")
 
@@ -163,7 +164,7 @@ def cmd_video(args, pagina, tmp):
             x, y = (i % columnas) * lado, (i // columnas) * lado
             tira.crop((x, y, x + lado, y + lado)).save(os.path.join(cuadros, f"{n:05d}.png"))
             n += 1
-    salida = os.path.join(args.salida, f"{args.ejercicio.lower().replace(' ', '-')}-{args.ritmo.lower()}.mp4")
+    salida = os.path.join(args.salida, f"{args.ejercicio.lower().replace(' ', '-')}-{args.cuerpo}-{args.ritmo.lower()}.mp4")
     subprocess.check_call(
         ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", str(args.vueltas - 1), "-framerate", str(fps), "-i", os.path.join(cuadros, "%05d.png"),
          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart", salida]
@@ -186,12 +187,14 @@ def main():
     v.add_argument("--vueltas", type=int, default=2)
     v.add_argument("--sin-musculos", action="store_true")
     v.add_argument("--salida", required=True)
+    for x in (p, v):
+        x.add_argument("--cuerpo", default="hombre", choices=["hombre", "mujer"])
     args = ap.parse_args()
 
     os.makedirs(args.salida, exist_ok=True)
     # El Chrome de Windows no puede escribir en /tmp de Linux por la red: se trabaja al lado de la salida.
     with tempfile.TemporaryDirectory(dir=args.salida, prefix=".banco-") as tmp:
-        pagina = armar_pagina(tmp)
+        pagina = armar_pagina(tmp, args.cuerpo)
         if args.comando == "posturas":
             cmd_posturas(args, pagina, tmp)
         else:

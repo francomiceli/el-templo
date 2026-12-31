@@ -4,7 +4,8 @@
 visor WebGL: un `cuerpo-<variante>.bin` (posiciones, normales, huesos, pesos e índices) y un
 `cuerpo-<variante>.json` (offsets del binario, esqueleto de 76 huesos y puntos de apoyo).
 
-Variantes: `hombre`, `mujer` y `hombre-atletico`.
+Variantes: `hombre`, `mujer`, `hombre-atletico`, y las dos que usa el visor, con más tono
+muscular: `hombre-definido` y `mujer-atletica`.
 
 ## De dónde salen los datos
 
@@ -28,20 +29,38 @@ El script imprime las verificaciones (altura, simetría, pesos, posiciones clave
 En la comparación del rig contra `default_position`, la fila que vale es la del "humano
 neutro": esos valores se guardaron sobre la mezcla mitad hombre, mitad mujer.
 
-## Después de generar el cuerpo: pintar los músculos
+## Después de generar el cuerpo: pintar los músculos y la ropa
 
-El cuerpo que usa el admin vive en `el-templo-admin/public/ejercicios3d/cuerpo.{json,bin}`
-(hoy, la variante `hombre-atletico`). `pintar_musculos.py` le agrega, por cada vértice, hasta
-4 músculos con su intensidad. Se puede correr las veces que haga falta: pisa lo anterior.
+Los cuerpos que usa el admin viven en `el-templo-admin/public/ejercicios3d/`:
+`cuerpo-hombre.{json,bin}` (variante `hombre-definido`) y `cuerpo-mujer.{json,bin}` (variante
+`mujer-atletica`). Salen de pasar el cuerpo recién generado por `pintar_musculos.py`, que:
+
+- guarda, por cada vértice, hasta 4 músculos con la distancia a su borde (el visor corta por
+  píxel, así el borde sale nítido a cualquier zoom) y reparte los músculos en canales para que
+  dos vecinos queden separados por una línea de piel;
+- calcula el relieve de la malla y realza las normales, para que la luz marque los volúmenes;
+- alisa la malla debajo de la ropa y deja las medidas de la ropa en el `.json`.
 
 ```bash
-python3 tools/ejercicios3d/pintar_musculos.py --cuerpo el-templo-admin/public/ejercicios3d/cuerpo
+python3 tools/ejercicios3d/pintar_musculos.py \
+  --cuerpo <carpeta-de-salida>/cuerpo-hombre-definido \
+  --salida el-templo-admin/public/ejercicios3d/cuerpo-hombre
+python3 tools/ejercicios3d/pintar_musculos.py \
+  --cuerpo <carpeta-de-salida>/cuerpo-mujer-atletica \
+  --salida el-templo-admin/public/ejercicios3d/cuerpo-mujer
 ```
+
+Siempre se parte del cuerpo recién generado: uno ya pintado está alisado y el script lo rechaza.
 
 Las zonas de cada músculo están escritas al principio del script (un polígono sobre el tronco
 o una franja alrededor de un hueso). Los ids son los de anatomía
 (`el-templo-api/src/modules/anatomy/content/musculos.ts`). Manguito, psoas y cuadrado lumbar
 no tienen zona en la piel: el visor los muestra solo en la lista escrita.
+
+La ropa de cada variante está en `ROPA`, en el mismo script: short y prenda de arriba (top en
+el cuerpo femenino, musculosa en el masculino). No es otra malla: el visor la pinta sobre la
+piel con esas medidas, y los músculos se siguen marcando encima. Los colores de la tela, como
+todo el aspecto de la escena, están en `el-templo-admin/src/ejercicios3d/motor/ambiente.ts`.
 
 ## Comprobaciones de física y de técnica
 
@@ -53,7 +72,8 @@ del piloto.
 ```bash
 el-templo-admin/node_modules/.bin/esbuild tools/ejercicios3d/comprobar.ts \
   --bundle --platform=node --format=cjs --outfile=<carpeta-temporal>/comprobar.cjs
-node <carpeta-temporal>/comprobar.cjs el-templo-admin/public/ejercicios3d/cuerpo
+node <carpeta-temporal>/comprobar.cjs el-templo-admin/public/ejercicios3d/cuerpo-hombre
+node <carpeta-temporal>/comprobar.cjs el-templo-admin/public/ejercicios3d/cuerpo-mujer
 ```
 
 ## Banco de capturas: fotos y videos sin abrir la app
@@ -63,8 +83,8 @@ en un Chrome sin ventana. Necesita Pillow, `ffmpeg` (solo para video) y un Chrom
 Chrome se toma de la variable `CHROME` (por defecto, el de Windows visto desde WSL).
 
 ```bash
-# Hojas con cada postura clave de costado, en diagonal y de atrás:
-python3 tools/ejercicios3d/capturar.py posturas --salida <carpeta>
+# Hojas con cada postura clave de costado, en diagonal y de atrás (--cuerpo hombre o mujer):
+python3 tools/ejercicios3d/capturar.py posturas --cuerpo mujer --salida <carpeta>
 
 # Video de un ejercicio desde su cámara inicial (unos 40 segundos de espera):
 python3 tools/ejercicios3d/capturar.py video --ejercicio "ROW INCLINED" --salida <carpeta>

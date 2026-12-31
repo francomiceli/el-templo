@@ -144,6 +144,11 @@ export interface Ejercicio3d {
   /** Nombre normalizado del catálogo (mayúsculas, sin espacios dobles). */
   clave: string;
   titulo: string;
+  /**
+   * Contracción con la que figura en el catálogo. Define el ritmo con que se muestra: CON el
+   * movimiento normal, EXC la bajada lenta, ISO sostener. No se elige en pantalla.
+   */
+  contraccion: Ritmo;
   /** Ruta de anatomía de la que salen los músculos por defecto. */
   ruta: string;
   /** Hacia dónde mira el cuerpo en la escena, en grados alrededor de la vertical. */
@@ -157,6 +162,12 @@ export interface Ejercicio3d {
   /** Postura en la que se frena la versión sostenida (ISO). */
   sostenida: string;
   musculos: MusculoDelEjercicio[];
+  /** Vista con la que se abre: la que mejor deja entender el movimiento. */
   camara: Camara;
+  /**
+   * Vista a la que gira la cámara al tocar «Ver músculos»: desde donde mejor se ven los que
+   * hacen la fuerza. Si falta, la cámara se queda donde está.
+   */
+  camaraMusculos?: Camara;
   tecnica: Tecnica;
 }

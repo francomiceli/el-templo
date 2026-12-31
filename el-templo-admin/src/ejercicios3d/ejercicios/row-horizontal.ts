@@ -15,6 +15,7 @@ import { MUSCULOS_REMO_DOS_MANOS } from './musculos-comunes';
 export const ROW_HORIZONTAL: Ejercicio3d = {
   clave: 'ROW HORIZONTAL',
   titulo: 'Remo horizontal en anillas',
+  contraccion: 'EXC',
   ruta: 'OAR',
   mirando: 0,
   objetos: [
@@ -85,6 +86,8 @@ export const ROW_HORIZONTAL: Ejercicio3d = {
   sostenida: 'arriba',
   musculos: MUSCULOS_REMO_DOS_MANOS,
   camara: { azimut: 118, elevacion: 8, distancia: 3.6, objetivo: [0, 0.9, 0.35] },
+  // De atrás y un poco desde abajo: la espalda entera a la vista.
+  camaraMusculos: { azimut: 205, elevacion: -8, distancia: 3.2, objetivo: [0, 0.9, 0.35] },
   tecnica: {
     cuerpoRecto: { hasta: 'rodilla', toleranciaGrados: 10 },
     escapulasActivas: true,
