@@ -13,6 +13,7 @@ import { MUSCULOS_REMO_DOS_MANOS } from './musculos-comunes';
 export const ROW_INCLINED: Ejercicio3d = {
   clave: 'ROW INCLINED',
   titulo: 'Remo inclinado en anillas',
+  contraccion: 'CON',
   ruta: 'OAR',
   mirando: 0,
   objetos: [
@@ -74,6 +75,8 @@ export const ROW_INCLINED: Ejercicio3d = {
   sostenida: 'arriba',
   musculos: MUSCULOS_REMO_DOS_MANOS,
   camara: { azimut: 122, elevacion: 6, distancia: 3.7, objetivo: [0, 0.95, -0.35] },
+  // De atrás y un poco desde abajo: la espalda entera a la vista.
+  camaraMusculos: { azimut: 200, elevacion: -6, distancia: 3.4, objetivo: [0, 0.95, -0.35] },
   tecnica: {
     cuerpoRecto: { hasta: 'tobillo', toleranciaGrados: 10 },
     escapulasActivas: true,

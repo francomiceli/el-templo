@@ -1,6 +1,6 @@
 <template>
   <div class="visor3d">
-    <div class="visor3d__lienzo">
+    <div class="visor3d__lienzo" :style="{ background: AMBIENTE.fondoCss }">
       <canvas
         ref="lienzo"
         class="visor3d__canvas"
@@ -47,14 +47,14 @@
         @input="alArrastrar"
       />
       <button
+        v-if="ejercicio.camaraMusculos"
         type="button"
-        class="visor3d__boton"
-        :class="{ 'visor3d__boton--on': conMusculos }"
-        :aria-pressed="conMusculos"
-        aria-label="Mostrar los músculos"
-        @click="alternarMusculos"
+        class="visor3d__vista"
+        :aria-pressed="vista === 'musculos'"
+        @click="alternarVista"
       >
-        <q-icon name="accessibility_new" size="22px" />
+        <q-icon :name="vista === 'musculos' ? 'directions_run' : 'accessibility_new'" size="18px" />
+        {{ vista === 'musculos' ? 'Ver movimiento' : 'Ver músculos' }}
       </button>
     </div>
   </div>
@@ -63,17 +63,27 @@
 <script setup lang="ts">
 /**
  * Visor de un ejercicio con cuerpo 3D: animación en bucle, pausa, barra de tiempo, cámara que
- * se gira, se acerca y se desplaza con el dedo o el mouse, y músculos pintados sobre la piel.
+ * se gira, se acerca y se desplaza con el dedo o el mouse, músculos pintados sobre la piel y
+ * un botón que gira la cámara hacia donde mejor se ven.
  *
- * El cuerpo (malla + esqueleto, ~700 KB) se baja una sola vez para todos los ejercicios.
+ * Cada cuerpo (malla + esqueleto, ~740 KB) se baja una sola vez para todos los ejercicios. El
+ * cuerpo no se cambia en caliente: quien lo cambie tiene que armar el componente de nuevo (`key`).
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { type Cuerpo, cuerpoCompartido } from 'src/ejercicios3d/motor/cuerpo';
-import { type InfoDeCuadro, Visor } from 'src/ejercicios3d/motor/visor';
+import { NICHO_DE_MUSEO } from 'src/ejercicios3d/motor/ambiente';
+import {
+  type Cuerpo,
+  type VarianteDeCuerpo,
+  cuerpoCompartido,
+} from 'src/ejercicios3d/motor/cuerpo';
+import { type InfoDeCuadro, type Vista, Visor } from 'src/ejercicios3d/motor/visor';
 import type { Ejercicio3d, Ritmo } from 'src/ejercicios3d/tipos';
 import { createLogger } from 'src/utils/logger';
 
-const props = defineProps<{ ejercicio: Ejercicio3d; ritmo: Ritmo }>();
+const props = withDefaults(
+  defineProps<{ ejercicio: Ejercicio3d; ritmo: Ritmo; cuerpo?: VarianteDeCuerpo }>(),
+  { cuerpo: 'hombre' }
+);
 const emit = defineEmits<{
   listo: [cuerpo: Cuerpo];
   cuadro: [info: InfoDeCuadro];
@@ -81,11 +91,14 @@ const emit = defineEmits<{
 
 const log = createLogger('VisorEjercicio3d');
 
+/** El lienzo es transparente donde no hay escena: el fondo del ambiente lo pone esta caja. */
+const AMBIENTE = NICHO_DE_MUSEO;
+
 const lienzo = ref<HTMLCanvasElement | null>(null);
 const cargando = ref(true);
 const error = ref<string | null>(null);
 const pausado = ref(false);
-const conMusculos = ref(true);
+const vista = ref<Vista>('movimiento');
 const tiempo = ref(0);
 const duracion = ref(1);
 const fase = ref('');
@@ -99,9 +112,11 @@ function mensajeDe(e: unknown): string {
 
 onMounted(async () => {
   try {
-    const cuerpo = await cuerpoCompartido(`${import.meta.env.BASE_URL}ejercicios3d/cuerpo`);
+    const cuerpo = await cuerpoCompartido(
+      `${import.meta.env.BASE_URL}ejercicios3d/cuerpo-${props.cuerpo}`
+    );
     if (desmontado || !lienzo.value) return;
-    visor = new Visor(lienzo.value, cuerpo);
+    visor = new Visor(lienzo.value, cuerpo, AMBIENTE);
     visor.alCuadro = (info) => {
       tiempo.value = info.tiempo;
       duracion.value = info.duracion;
@@ -158,9 +173,9 @@ function alArrastrar(evento: Event): void {
   pausado.value = true;
 }
 
-function alternarMusculos(): void {
-  conMusculos.value = !conMusculos.value;
-  visor?.verMusculos(conMusculos.value);
+function alternarVista(): void {
+  vista.value = vista.value === 'musculos' ? 'movimiento' : 'musculos';
+  visor?.mirar(vista.value);
 }
 
 function reencuadrar(): void {
@@ -270,11 +285,23 @@ $terracota: #c07a56;
   background: rgba($crema, 0.1);
   color: $crema;
   cursor: pointer;
+}
 
-  &--on {
-    background: $terracota;
-    color: $carbon;
-  }
+.visor3d__vista {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: $terracota;
+  color: $carbon;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .visor3d__tiempo {

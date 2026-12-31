@@ -30,6 +30,17 @@ VARIANTES = {
     "mujer": _targets_base("female"),
     "hombre-atletico": _targets_base("male")
     + [("macrodetails/universal-male-young-maxmuscle-averageweight", 0.5)],
+    # Las dos que usa el visor: más tono muscular, para que el volumen se lea con la luz.
+    "hombre-definido": _targets_base("male")
+    + [
+        ("macrodetails/universal-male-young-maxmuscle-averageweight", 0.8),
+        ("macrodetails/universal-male-young-maxmuscle-minweight", 0.45),
+    ],
+    "mujer-atletica": _targets_base("female")
+    + [
+        ("macrodetails/universal-female-young-maxmuscle-averageweight", 0.5),
+        ("macrodetails/universal-female-young-maxmuscle-minweight", 0.3),
+    ],
 }
 
 HUESOS_CENTRALES = [

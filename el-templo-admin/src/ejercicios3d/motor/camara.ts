@@ -11,8 +11,10 @@ const ELEVACION_MAX = 85;
 const DISTANCIA_MIN = 0.7;
 const DISTANCIA_MAX = 7;
 /** Hasta dónde se puede desplazar el punto que mira la cámara, para no perder al cuerpo. */
-const OBJETIVO_MIN: V3 = [-1.5, 0, -2.5];
+const OBJETIVO_MIN: V3 = [-1.5, 0.15, -2.5];
 const OBJETIVO_MAX: V3 = [1.5, 2.4, 2.5];
+/** El piso es macizo: el ojo nunca baja de esta altura (desde abajo solo se vería el piso). */
+const OJO_ALTURA_MIN = 0.12;
 const CAMPO_VISUAL = 35 * GRADOS;
 
 export class CamaraOrbital {
@@ -36,12 +38,24 @@ export class CamaraOrbital {
     this.limitar();
   }
 
+  leer(): Camara {
+    return {
+      azimut: this.azimut,
+      elevacion: this.elevacion,
+      distancia: this.distancia,
+      objetivo: [this.objetivo[0], this.objetivo[1], this.objetivo[2]],
+    };
+  }
+
   private limitar(): void {
     this.elevacion = acotar(this.elevacion, ELEVACION_MIN, ELEVACION_MAX);
     this.distancia = acotar(this.distancia, DISTANCIA_MIN, DISTANCIA_MAX);
     for (const i of [0, 1, 2] as const) {
       this.objetivo[i] = acotar(this.objetivo[i], OBJETIVO_MIN[i], OBJETIVO_MAX[i]);
     }
+    // Mirando desde abajo, la elevación se frena cuando el ojo llega casi al piso.
+    const seno = (OJO_ALTURA_MIN - this.objetivo[1]) / this.distancia;
+    this.elevacion = Math.max(this.elevacion, Math.asin(acotar(seno, -1, 1)) / GRADOS);
   }
 
   /** Posición del ojo. Azimut 0 = de frente al cuerpo (que mira a +Z). */

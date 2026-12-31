@@ -7,6 +7,7 @@
  */
 
 import type { MusculoDelEjercicio, RolMuscular } from '../tipos';
+import { NICHO_DE_MUSEO } from './ambiente';
 import type { Cuerpo } from './cuerpo';
 import { type Color, MAX_MUSCULOS } from './render';
 
@@ -28,20 +29,19 @@ export const TITULO_DE_GRUPO: Readonly<Record<GrupoMuscular, string>> = {
   estira: 'Se estira',
 };
 
-/** Paleta cálida de la marca, sin azul. */
-export const COLOR_DE_GRUPO: Readonly<Record<GrupoMuscular, Color>> = {
-  fuerte: [0.86, 0.3, 0.14],
-  sostiene: [0.83, 0.64, 0.25],
-  estira: [0.5, 0.6, 0.36],
-};
+/** Color de cada grupo en las leyendas: el mismo con que el ambiente los marca sobre el cuerpo. */
+export const COLOR_DE_GRUPO: Readonly<Record<GrupoMuscular, Color>> = NICHO_DE_MUSEO.tintes;
 
-/** Qué tan fuerte se pinta cada rol: el motor principal se ve más que el que ayuda. */
-const INTENSIDAD_DE_ROL: Readonly<Record<RolMuscular, number>> = {
-  motor: 0.95,
-  sinergista: 0.62,
-  estabilizador: 0.6,
+/**
+ * Número de rol que entiende el dibujado: 1 = hace la fuerza, 2 = ayuda, 3 = sostiene,
+ * 4 = se estira. 0 = no se marca. Entre dos roles del mismo músculo gana el número más bajo.
+ */
+const NUMERO_DE_ROL: Readonly<Record<RolMuscular, number>> = {
+  motor: 1,
+  sinergista: 2,
+  estabilizador: 3,
+  estira: 4,
   antagonista: 0,
-  estira: 0.6,
 };
 
 /** Nombres para mostrar. Espejo de `el-templo-api/src/modules/anatomy/content/musculos.ts`. */
@@ -85,22 +85,23 @@ export function indicesDeMusculo(cuerpo: Cuerpo, m: string, lado?: 'izq' | 'der'
   return lados.map((s) => lista.indexOf(`${m}.${s}`)).filter((i) => i >= 0 && i < MAX_MUSCULOS);
 }
 
-/** Colores e intensidades para el sombreador: 4 números por músculo del cuerpo. */
+/** Lo que necesita el dibujado para marcar los músculos: 4 números por músculo del cuerpo (canal, rol, 0, 0). */
 export function tintesDe(
   cuerpo: Cuerpo,
   musculos: readonly MusculoDelEjercicio[],
   destino: Float32Array = new Float32Array(MAX_MUSCULOS * 4)
 ): Float32Array {
   destino.fill(0);
+  const canales = cuerpo.json.canales ?? [];
   for (const x of musculos) {
-    const grupo = GRUPO_DE_ROL[x.rol];
-    if (!grupo) continue;
-    const color = COLOR_DE_GRUPO[grupo];
-    const intensidad = INTENSIDAD_DE_ROL[x.rol];
+    const rol = NUMERO_DE_ROL[x.rol];
+    if (rol === 0) continue;
     for (const i of indicesDeMusculo(cuerpo, x.m, x.lado)) {
       // Si un músculo aparece dos veces, gana el rol más fuerte.
-      if (destino[i * 4 + 3] >= intensidad) continue;
-      destino.set([color[0], color[1], color[2], intensidad], i * 4);
+      const anterior = destino[i * 4 + 1];
+      if (anterior > 0 && anterior <= rol) continue;
+      destino[i * 4] = canales[i] ?? 0;
+      destino[i * 4 + 1] = rol;
     }
   }
   return destino;

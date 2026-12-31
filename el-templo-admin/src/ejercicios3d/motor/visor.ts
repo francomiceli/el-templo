@@ -3,7 +3,9 @@
  * No depende de Vue: el componente lo crea, le pasa el lienzo y llama a `cleanup()` al salir.
  */
 
-import type { Ejercicio3d, Ritmo } from '../tipos';
+import type { Camara, Ejercicio3d, Ritmo } from '../tipos';
+import { ejercicioParaCuerpo } from './adaptar';
+import { type Ambiente, NICHO_DE_MUSEO } from './ambiente';
 import { CamaraOrbital } from './camara';
 import type { Cuerpo } from './cuerpo';
 import { primitivasDe } from './escena';
@@ -32,6 +34,12 @@ export interface InfoDeCuadro {
   cuadrosPorSegundo: number;
 }
 
+/** Las dos vistas del visor: la del movimiento (inicial) y la que muestra los músculos. */
+export type Vista = 'movimiento' | 'musculos';
+
+/** Cuánto tarda la cámara en girar sola de una vista a la otra. */
+const SEGUNDOS_DE_GIRO = 0.9;
+
 const SIN_TINTES = new Float32Array(MAX_MUSCULOS * 4);
 /** Cada cuánto se guarda la inclinación ya resuelta (entre medio se interpola). */
 const MUESTRAS_POR_SEGUNDO = 60;
@@ -40,6 +48,7 @@ export class Visor {
   readonly camara = new CamaraOrbital();
   private render: Render;
   private esqueleto: Esqueleto;
+  /** El ejercicio ya llevado a la medida del cuerpo (ver `adaptar.ts`). */
   private ejercicio: Ejercicio3d | null = null;
   private linea: LineaDeTiempo | null = null;
   private tintes = new Float32Array(MAX_MUSCULOS * 4);
@@ -58,6 +67,9 @@ export class Visor {
   private cuadrosPorSegundo = 0;
   private estado: Estado | null = null;
   private observador: ResizeObserver | null = null;
+  private vista: Vista = 'movimiento';
+  /** Giro de cámara en curso entre dos vistas (lo corta cualquier gesto del dedo). */
+  private giro: { desde: Camara; hasta: Camara; inicio: number } | null = null;
 
   /** Se llama después de cada cuadro dibujado (para la barra de tiempo y el nombre de la fase). */
   alCuadro: (info: InfoDeCuadro) => void = () => {};
@@ -76,12 +88,16 @@ export class Visor {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private cuerpo: Cuerpo
+    private cuerpo: Cuerpo,
+    private ambiente: Ambiente = NICHO_DE_MUSEO
   ) {
-    this.render = new Render(canvas, cuerpo);
+    this.render = new Render(canvas, cuerpo, ambiente);
     this.esqueleto = new Esqueleto(cuerpo.json);
     this.matrices = new Float32Array(this.esqueleto.n * 16);
-    this.camara.conectar(canvas, () => this.marcarSucio());
+    this.camara.conectar(canvas, () => {
+      this.giro = null;
+      this.marcarSucio();
+    });
     canvas.addEventListener('webglcontextlost', this.alPerder);
     canvas.addEventListener('webglcontextrestored', this.alRecuperar);
     if (typeof ResizeObserver !== 'undefined') {
@@ -90,7 +106,8 @@ export class Visor {
     }
   }
 
-  cargar(ejercicio: Ejercicio3d, ritmo: Ritmo): void {
+  cargar(ejercicioDelCatalogo: Ejercicio3d, ritmo: Ritmo): void {
+    const ejercicio = ejercicioParaCuerpo(ejercicioDelCatalogo, this.cuerpo.json);
     const mismoEjercicio = this.ejercicio === ejercicio;
     this.ejercicio = ejercicio;
     this.linea = lineaDeTiempo(ejercicio, ritmo);
@@ -100,13 +117,62 @@ export class Visor {
     this.tiempo = 0;
     tintesDe(this.cuerpo, ejercicio.musculos, this.tintes);
     // Cambiar solo el ritmo no le mueve la cámara a quien ya la acomodó.
-    if (!mismoEjercicio) this.camara.fijar(ejercicio.camara);
+    if (!mismoEjercicio) {
+      this.giro = null;
+      this.camara.fijar(this.camaraDe(this.vista) ?? ejercicio.camara);
+    }
     this.marcarSucio();
   }
 
+  private camaraDe(vista: Vista): Camara | null {
+    if (!this.ejercicio) return null;
+    return vista === 'musculos' ? (this.ejercicio.camaraMusculos ?? null) : this.ejercicio.camara;
+  }
+
+  /** Vuelve a la vista elegida (movimiento o músculos), de golpe. */
   reencuadrar(): void {
-    if (this.ejercicio) this.camara.fijar(this.ejercicio.camara);
+    this.giro = null;
+    const destino = this.camaraDe(this.vista) ?? this.ejercicio?.camara;
+    if (destino) this.camara.fijar(destino);
     this.marcarSucio();
+  }
+
+  /** Gira la cámara, de a poco, hacia la vista del movimiento o hacia la de los músculos. */
+  mirar(vista: Vista): void {
+    this.vista = vista;
+    const hasta = this.camaraDe(vista);
+    if (!hasta) return;
+    this.giro = { desde: this.camara.leer(), hasta, inicio: 0 };
+    this.marcarSucio();
+  }
+
+  get vistaActual(): Vista {
+    return this.vista;
+  }
+
+  /** Avanza el giro de cámara según el reloj. Devuelve si todavía falta. */
+  private avanzarGiro(reloj: number): boolean {
+    const g = this.giro;
+    if (!g) return false;
+    if (g.inicio === 0) g.inicio = reloj;
+    const x = Math.min(1, (reloj - g.inicio) / (SEGUNDOS_DE_GIRO * 1000));
+    // Arranca y frena suave.
+    const k = x * x * (3 - 2 * x);
+    // El giro va por el camino más corto alrededor del cuerpo.
+    const vuelta = ((((g.hasta.azimut - g.desde.azimut) % 360) + 540) % 360) - 180;
+    const entre = (a: number, b: number): number => a + (b - a) * k;
+    this.camara.fijar({
+      azimut: g.desde.azimut + vuelta * k,
+      elevacion: entre(g.desde.elevacion, g.hasta.elevacion),
+      distancia: entre(g.desde.distancia, g.hasta.distancia),
+      objetivo: [
+        entre(g.desde.objetivo[0], g.hasta.objetivo[0]),
+        entre(g.desde.objetivo[1], g.hasta.objetivo[1]),
+        entre(g.desde.objetivo[2], g.hasta.objetivo[2]),
+      ],
+    });
+    if (x >= 1) this.giro = null;
+    return this.giro !== null;
   }
 
   reproducir(): void {
@@ -185,7 +251,10 @@ export class Visor {
       }
       this.ultimoReloj = reloj;
     }
-    if (corriendo || this.sucio) {
+    // El último paso del giro también mueve la cámara: ese cuadro se dibuja igual.
+    const movioLaCamara = this.giro !== null;
+    const girando = this.avanzarGiro(reloj);
+    if (corriendo || this.sucio || movioLaCamara) {
       try {
         this.dibujarAhora();
       } catch (e: unknown) {
@@ -195,7 +264,7 @@ export class Visor {
       }
       this.sucio = false;
     }
-    if (corriendo) this.pedirCuadro();
+    if (corriendo || girando) this.pedirCuadro();
   }
 
   /**
@@ -244,7 +313,7 @@ export class Visor {
       ojo: this.camara.ojo(),
       matricesDePiel: this.matrices,
       tintes: this.conMusculos ? this.tintes : SIN_TINTES,
-      primitivas: primitivasDe(this.ejercicio, estado),
+      primitivas: primitivasDe(this.ejercicio, estado, this.ambiente.objetos),
     });
     const ms = performance.now() - inicio;
     this.msPorCuadro += (ms - this.msPorCuadro) * (this.msPorCuadro === 0 ? 1 : 0.05);

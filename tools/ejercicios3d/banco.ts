@@ -11,6 +11,7 @@ import {
   type CuerpoJson,
   leerCuerpo,
 } from "../../el-templo-admin/src/ejercicios3d/motor/cuerpo";
+import { NICHO_DE_MUSEO } from "../../el-templo-admin/src/ejercicios3d/motor/ambiente";
 import { lineaDeTiempo } from "../../el-templo-admin/src/ejercicios3d/motor/resolver";
 import { Visor } from "../../el-templo-admin/src/ejercicios3d/motor/visor";
 import type { Ritmo } from "../../el-templo-admin/src/ejercicios3d/tipos";
@@ -29,6 +30,8 @@ function principal(): void {
   if (!ej) throw new Error(`No existe el ejercicio «${h.get("ej")}»`);
   const ritmo = (h.get("ritmo") ?? "CON") as Ritmo;
   const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+  // El lienzo es transparente donde no hay escena: el fondo lo pone la página, como en la app.
+  canvas.style.background = NICHO_DE_MUSEO.fondoCss;
   const tira = num("tira", 0);
   const lado = num("lado", 480);
   if (tira > 0) {
@@ -80,7 +83,7 @@ function principal(): void {
     copia.width = lado;
     copia.height = lado;
     // La regla de estilo de la página estira todo `canvas` a pantalla completa: acá no.
-    copia.style.cssText = `width:${lado}px;height:${lado}px`;
+    copia.style.cssText = `width:${lado}px;height:${lado}px;background:${NICHO_DE_MUSEO.fondoCss}`;
     copia.getContext("2d")?.drawImage(canvas, 0, 0, lado, lado);
     grilla.appendChild(copia);
   }
