@@ -72,7 +72,7 @@ export interface LadoPlano {
 
 /** Postura con todos los campos presentes y los dos lados explícitos: lista para mezclar. */
 export interface PosturaPlana {
-  /** `null` = la resuelve el motor para que las correas queden tensas. */
+  /** `null` = la resuelve el motor: correas tensas, o manos a la altura de su apoyo. */
   inclinacion: number | null;
   inclinacionEntre: [number, number];
   columna: Tronco3;
@@ -125,7 +125,7 @@ export function aplanar(p: Postura): PosturaPlana {
     rotacion: t?.rotacion ?? 0,
   });
   return {
-    inclinacion: p.inclinacion === 'colgar' ? null : p.inclinacion,
+    inclinacion: typeof p.inclinacion === 'number' ? p.inclinacion : null,
     inclinacionEntre: p.inclinacionEntre ?? [0, 90],
     columna: tronco(p.columna),
     cuello: tronco(p.cuello),
@@ -191,6 +191,9 @@ export function mezclarPosturas(a: PosturaPlana, b: PosturaPlana, k: number): Po
 const rx = (grados: number): Q => qEjeAngulo([1, 0, 0], grados * GRADOS);
 const ry = (grados: number): Q => qEjeAngulo([0, 1, 0], grados * GRADOS);
 const rz = (grados: number): Q => qEjeAngulo([0, 0, 1], grados * GRADOS);
+
+/** Cuánto se abre el pulgar de una mano plana apoyada (negativo = se aleja de la palma). */
+const PULGAR_APOYADO = -0.9;
 
 export interface ApoyoDePies {
   tipo: 'pivote' | 'plantado';
@@ -273,6 +276,12 @@ export function objetivoDeMano(esq: Esqueleto, fk: Fk, lado: Lado, m: ManoEn): V
   return sumar(hombroFijo, qRotar(fk.rot[esq.torax], [s * m.afuera, m.arriba, m.adelante]));
 }
 
+/** Orientación de una mano apoyada, en el mundo: hacia dónde mira la palma y hacia dónde apuntan los dedos. */
+export interface ManoFija {
+  palma: V3;
+  dedos: V3;
+}
+
 export interface InfoBrazo {
   hombro: V3;
   codo: V3;
@@ -302,7 +311,8 @@ export function posarBrazo(
   fk: Fk,
   lado: Lado,
   L: LadoPlano,
-  objetivo: V3 | null
+  objetivo: V3 | null,
+  manoFija: ManoFija | null = null
 ): InfoBrazo {
   const s = signoDeLado(lado);
   const b = esq.brazo[lado];
@@ -310,7 +320,20 @@ export function posarBrazo(
   const rPadre = fk.rot[b.omoplato];
   const hombro = fk.pos[b.brazo1];
   const l1 = b.largoBrazo;
-  const l2 = b.largoAntebrazo + b.largoPalma;
+  // Mano apoyada con orientación fija: se sabe dónde queda la muñeca (la palma va sobre el
+  // apoyo y la mano no gira), así que el brazo se resuelve hasta la muñeca. Si no, hasta el
+  // centro del agarre en línea con el antebrazo.
+  const rManoFija = manoFija
+    ? qEntreMarcos(
+        b.manoDir0,
+        b.palma0,
+        normalizar(manoFija.dedos),
+        normalizar(perpendicularA(manoFija.palma, normalizar(manoFija.dedos)))
+      )
+    : null;
+  const l2 = rManoFija ? b.largoAntebrazo : b.largoAntebrazo + b.largoPalma;
+  const meta =
+    objetivo && rManoFija ? restar(objetivo, qRotar(rManoFija, b.palmaDesdeMuneca)) : objetivo;
 
   let u: V3;
   let f: V3;
@@ -319,8 +342,8 @@ export function posarBrazo(
   let agarre: V3;
   let faltaAlcance = 0;
 
-  if (objetivo && L.manoEn) {
-    const a = restar(objetivo, hombro);
+  if (meta && L.manoEn) {
+    const a = restar(meta, hombro);
     const d = largo(a);
     const dAlcanzable = acotar(d, Math.abs(l1 - l2) + 1e-4, (l1 + l2) * 0.9999);
     faltaAlcance = Math.abs(d - dAlcanzable);
@@ -337,9 +360,10 @@ export function posarBrazo(
     );
     const sinA = Math.sqrt(1 - cosA * cosA);
     codo = sumar(hombro, sumar(escalar(eje, l1 * cosA), escalar(haciaCodo, l1 * sinA)));
-    agarre = sumar(hombro, escalar(eje, dAlcanzable));
+    const fin = sumar(hombro, escalar(eje, dAlcanzable));
+    agarre = rManoFija ? sumar(fin, qRotar(rManoFija, b.palmaDesdeMuneca)) : fin;
     u = normalizar(restar(codo, hombro));
-    f = normalizar(restar(agarre, codo));
+    f = normalizar(restar(fin, codo));
     const bisagra = cruz(u, f);
     h = largo(bisagra) > 1e-4 ? normalizar(bisagra) : normalizar(cruz(haciaCodo, eje));
   } else {
@@ -367,7 +391,11 @@ export function posarBrazo(
   const palmaNeutra = normalizar(perpendicularA(medial, f), qRotar(rTorax, [0, 0, 1]));
   let palma = qRotar(qEjeAngulo(f, s * L.pronacion * GRADOS), palmaNeutra);
   let manoDir = f;
-  if (Math.abs(L.muneca) > 1e-6) {
+  if (manoFija) {
+    // Mano apoyada: su orientación la fija el apoyo y la muñeca absorbe lo que haga el antebrazo.
+    manoDir = normalizar(manoFija.dedos);
+    palma = normalizar(perpendicularA(manoFija.palma, manoDir));
+  } else if (Math.abs(L.muneca) > 1e-6) {
     const flex = qEjeAngulo(cruz(f, palma), L.muneca * GRADOS);
     manoDir = qRotar(flex, f);
     palma = qRotar(flex, palma);
@@ -379,10 +407,14 @@ export function posarBrazo(
   pose.rot[b.mano] = qMul(qInv(mitad), relativa);
 
   const cierre = acotar(L.mano, 0, 1);
+  // Mano abierta y apoyada: el pulgar se abre hasta el plano de la palma (en reposo cuelga por
+  // debajo y atravesaría el piso).
+  const pulgarAbierto = manoFija !== null && cierre < 0.3;
   for (const dedo of b.dedos) {
     const maximos = dedo.pulgar ? [30, 30, 45] : [70, 95, 55];
+    const cuanto = dedo.pulgar && pulgarAbierto ? PULGAR_APOYADO : cierre;
     dedo.huesos.forEach((hueso, k) => {
-      pose.rot[hueso] = qEjeAngulo(dedo.ejes[k], cierre * maximos[k] * GRADOS);
+      pose.rot[hueso] = qEjeAngulo(dedo.ejes[k], cuanto * maximos[k] * GRADOS);
     });
   }
 

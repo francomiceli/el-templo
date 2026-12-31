@@ -9,6 +9,7 @@ import {
   TV_CONTROL_ROLES,
   PLANIS_ROLES,
   ANATOMIA_ROLES,
+  EJERCICIOS_3D_REVISION_ROLES,
   EJERCICIOS_3D_ROLES,
   CONQUER_MANAGER_ROLES,
   PARTNERS_ROLES,
@@ -302,8 +303,16 @@ const routes: RouteRecordRaw[] = [
         meta: { allowedRoles: ANATOMIA_ROLES },
       },
       {
-        // Piloto de ejercicios con cuerpo 3D: solo el dueño. No llama al API.
+        // Revisión de ejercicios con cuerpo 3D (pasa / no pasa, de a uno): dueño, admin y profes
+        // planificadores. El gate real es /api/admin/exercises-3d/reviews.
         path: 'ejercicios-3d',
+        component: () => import('pages/Ejercicios3dRevisionPage.vue'),
+        meta: { allowedRoles: EJERCICIOS_3D_REVISION_ROLES, exercises3dReview: true },
+      },
+      {
+        // Pantalla técnica del piloto (revisión automática y rendimiento): solo el dueño. No
+        // llama al API.
+        path: 'ejercicios-3d/piloto',
         component: () => import('pages/Ejercicios3dPilotoPage.vue'),
         meta: { allowedRoles: EJERCICIOS_3D_ROLES },
       },

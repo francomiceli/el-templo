@@ -8,6 +8,7 @@
  */
 
 import type { Ejercicio3d } from '../tipos';
+import { barraAlta } from './aparatos';
 import { MUSCULOS_REMO_DOS_MANOS } from './musculos-comunes';
 
 export const ROW_INCLINED: Ejercicio3d = {
@@ -17,14 +18,8 @@ export const ROW_INCLINED: Ejercicio3d = {
   ruta: 'OAR',
   mirando: 0,
   objetos: [
-    // Barra alta de la que cuelgan las correas.
-    {
-      tipo: 'cilindro',
-      id: 'barra-alta',
-      desde: [-0.75, 2.4, 0.2],
-      hasta: [0.75, 2.4, 0.2],
-      radio: 0.017,
-    },
+    // Barra alta de la que cuelgan las correas, con sus postes.
+    ...barraAlta(0.2),
     {
       tipo: 'anillas',
       id: 'anillas',

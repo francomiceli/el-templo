@@ -57,6 +57,7 @@ import {
 } from "./modules/check-ins";
 import { programRoutes } from "./modules/programs";
 import { anatomyRoutes } from "./modules/anatomy";
+import { exercises3dRoutes } from "./modules/exercises-3d";
 import { conquerMemberRoutes, conquerAdminRoutes } from "./modules/conquer";
 import { inboxMemberRoutes, notificationRoutes } from "./modules/notifications";
 import { communicationsRoutes, tvAvisosRoutes } from "./modules/communications";
@@ -471,6 +472,11 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   // Fase 200: contenido de anatomía (solo lectura)
   await moduleScope(app, "templo-training", anatomyRoutes, { prefix: "/api" });
+
+  // Revisión de los ejercicios con cuerpo 3D (staff: pasa / no pasa)
+  await moduleScope(app, "templo-training", exercises3dRoutes, {
+    prefix: "/api",
+  });
 
   // Fase 201: Conquer v2, exclusivo de El Templo (404 en gimnasios sin el
   // módulo). Alumno bajo /api/members/conquer, admin bajo /api/admin/conquer.

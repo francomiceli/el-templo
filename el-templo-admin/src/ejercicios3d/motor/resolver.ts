@@ -3,12 +3,23 @@
  * inclina el cuerpo para que las correas queden tensas, y dónde quedan manos y anillas.
  */
 
-import type { Ejercicio3d, Fase, Objeto, Postura, Ritmo } from '../tipos';
-import { type Esqueleto, type Fk, type Lado, LADOS, type Pose } from './esqueleto';
-import { type V3, acotar, distancia, escalar, normalizar, restar, suavizar, sumar } from './mate';
+import type { Contacto, Ejercicio3d, Fase, Objeto, Postura, Ritmo } from '../tipos';
+import { type Esqueleto, type Fk, type Lado, LADOS, type Pose, sufijoDeLado } from './esqueleto';
+import {
+  type V3,
+  acotar,
+  distancia,
+  escalar,
+  largo,
+  normalizar,
+  restar,
+  suavizar,
+  sumar,
+} from './mate';
 import {
   type ApoyoDePies,
   type InfoBrazo,
+  type ManoFija,
   type PosturaPlana,
   aplanar,
   errorDeCorrea,
@@ -19,6 +30,9 @@ import {
 } from './postura';
 
 type Anillas = Extract<Objeto, { tipo: 'anillas' }>;
+/** Centro del agarre de cada mano: [izquierda, derecha]. */
+type ManosFijas = [V3, V3];
+type ContactoManosFijas = Extract<Contacto, { parte: 'manos'; tipo: 'fijo' }>;
 
 // ── Línea de tiempo ─────────────────────────────────────────────────────────
 
@@ -42,6 +56,8 @@ const SOSTENIDA_SEGUNDOS = 4;
 /** Búsqueda de la inclinación: de a cuántos grados se barre y cuántas veces se parte el tramo al medio. */
 const PASO_DE_BUSQUEDA = 4;
 const PASOS_DE_AJUSTE = 16;
+/** Cuántas veces se corrige el objetivo de una mano apoyada para que la palma caiga en su lugar. */
+const PASADAS_DE_PALMA = 3;
 
 function fasesSegunRitmo(ej: Ejercicio3d, ritmo: Ritmo): Fase[] {
   if (ritmo === 'ISO') {
@@ -125,6 +141,8 @@ export interface Estado {
   brazos: Record<Lado, InfoBrazo>;
   colgados: Colgado[];
   anillas: Anillas | null;
+  /** Dónde están apoyadas las manos cuando no se mueven de su lugar. */
+  manosFijas: ManosFijas | null;
   apoyo: ApoyoDePies | null;
 }
 
@@ -148,35 +166,63 @@ function anillasDe(ej: Ejercicio3d): Anillas | null {
   return null;
 }
 
+function contactoDeManosFijas(ej: Ejercicio3d): ContactoManosFijas | null {
+  for (const c of ej.contactos) {
+    if (c.parte === 'manos' && c.tipo === 'fijo') return c;
+  }
+  return null;
+}
+
+const manosFijasDe = (ej: Ejercicio3d): ManosFijas | null => contactoDeManosFijas(ej)?.en ?? null;
+
+/** La orientación de la mano apoyada de un lado: la derecha es el espejo de la izquierda. */
+function manoFijaDe(c: ContactoManosFijas | null, lado: Lado): ManoFija | null {
+  if (!c?.mano) return null;
+  const espejo = (v: V3): V3 => (lado === 'izq' ? v : [-v[0], v[1], v[2]]);
+  return { palma: espejo(c.mano.palma), dedos: espejo(c.mano.dedos) };
+}
+
+function sobrePisoDe(ej: Ejercicio3d): V3 | null {
+  for (const c of ej.contactos) {
+    if (c.parte === 'cuerpo') return c.en;
+  }
+  return null;
+}
+
 const anclajeDe = (a: Anillas, lado: Lado): V3 => a.anclajes[lado === 'izq' ? 0 : 1];
+const fijaDe = (m: ManosFijas, lado: Lado): V3 => m[lado === 'izq' ? 0 : 1];
 
 /**
  * Busca la inclinación del cuerpo con la que las manos, puestas donde dice la postura, quedan
- * justo al largo de la correa. Con los pies apoyados y los brazos en una forma dada, lo único
- * que queda libre es cuánto se acuesta el cuerpo.
+ * donde tienen que estar: al largo de la correa (anillas) o a la altura de su apoyo (manos
+ * fijas). Con los pies apoyados y los brazos en una forma dada, lo único que queda libre es
+ * cuánto se acuesta el cuerpo.
  */
 function resolverInclinacion(
   esq: Esqueleto,
   ej: Ejercicio3d,
   p: PosturaPlana,
   apoyo: ApoyoDePies | null,
-  anillas: Anillas
+  manos: { anillas: Anillas } | { fijas: ManosFijas } | { espaldaA: number }
 ): { inclinacion: number; exacta: boolean } {
   const error = (inclinacion: number): number => {
     const { fk } = posarBase(esq, p, inclinacion, ej.mirando, apoyo);
+    // Espalda al piso: los brazos no cuentan (quedan sin posar), mandan tórax y cabeza.
+    if ('espaldaA' in manos) return esq.alturaMasBaja(fk, true) - manos.espaldaA;
     let suma = 0;
     let n = 0;
     for (const lado of LADOS) {
       const m = p[lado].manoEn;
       if (!m) continue;
-      suma += errorDeCorrea(
-        objetivoDeMano(esq, fk, lado, m),
-        anclajeDe(anillas, lado),
-        anillas.largo
-      );
+      const objetivo = objetivoDeMano(esq, fk, lado, m);
+      suma +=
+        'anillas' in manos
+          ? errorDeCorrea(objetivo, anclajeDe(manos.anillas, lado), manos.anillas.largo)
+          : objetivo[1] - fijaDe(manos.fijas, lado)[1];
       n++;
     }
-    if (n === 0) throw new Error(`${ej.clave}: inclinación «colgar» sin \`manosEn\``);
+    if (n === 0)
+      throw new Error(`${ej.clave}: la inclinación la resuelve el motor y falta \`manosEn\``);
     return suma / n;
   };
 
@@ -214,7 +260,7 @@ function resolverInclinacion(
 }
 
 /**
- * La inclinación del cuerpo para una postura: la escrita, o la que deja las correas tensas.
+ * La inclinación del cuerpo para una postura: la escrita, o la que resuelve el motor.
  * Es la parte cara del cálculo; el visor la guarda para no repetirla en cada cuadro.
  */
 export function inclinacionDe(
@@ -224,8 +270,22 @@ export function inclinacionDe(
 ): { inclinacion: number; exacta: boolean } {
   if (p.inclinacion !== null) return { inclinacion: p.inclinacion, exacta: true };
   const anillas = anillasDe(ej);
-  if (!anillas) throw new Error(`${ej.clave}: inclinación «colgar» sin anillas`);
-  return resolverInclinacion(esq, ej, p, apoyoDePies(ej), anillas);
+  if (anillas) return resolverInclinacion(esq, ej, p, apoyoDePies(ej), { anillas });
+  const fijas = manosFijasDe(ej);
+  if (fijas) return resolverInclinacion(esq, ej, p, apoyoDePies(ej), { fijas });
+  const suelo = sobrePisoDe(ej);
+  const apoyo = apoyoDePies(ej);
+  // Pies fijos y espalda en el piso (puente de glúteos): se acuesta hasta que la espalda toca.
+  if (suelo && apoyo) return resolverInclinacion(esq, ej, p, apoyo, { espaldaA: suelo[1] });
+  throw new Error(
+    `${ej.clave}: la inclinación la resuelve el motor, pero no hay anillas ni manos fijas`
+  );
+}
+
+/** Corre el cuerpo entero sin cambiarle la postura. */
+function mover(pose: Pose, fk: Fk, d: V3): Fk {
+  pose.raiz = sumar(pose.raiz, d);
+  return { rot: fk.rot, pos: fk.pos.map((x) => sumar(x, d)) };
 }
 
 /**
@@ -240,6 +300,9 @@ export function evaluar(
 ): Estado {
   const apoyo = apoyoDePies(ej);
   const anillas = anillasDe(ej);
+  const contactoFijo = contactoDeManosFijas(ej);
+  const fijas = contactoFijo?.en ?? null;
+  const suelo = sobrePisoDe(ej);
   const resuelta =
     inclinacionSabida === undefined
       ? inclinacionDe(esq, ej, p)
@@ -247,28 +310,76 @@ export function evaluar(
   const inclinacion = resuelta.inclinacion;
   const inclinacionResuelta = resuelta.exacta;
 
-  const { pose, fk: fkBase } = posarBase(esq, p, inclinacion, ej.mirando, apoyo);
+  const base = posarBase(esq, p, inclinacion, ej.mirando, apoyo);
+  const pose = base.pose;
+  let fkBase = base.fk;
+
+  /** Dónde pide la postura que vaya la mano, antes de mirar correas o apoyos fijos. */
+  const pedido = (lado: Lado): V3 | null => {
+    const m = p[lado].manoEn;
+    return m ? objetivoDeMano(esq, fkBase, lado, m) : null;
+  };
+
   const colgados: Colgado[] = [];
   const brazos = {} as Record<Lado, InfoBrazo>;
-  for (const lado of LADOS) {
-    const m = p[lado].manoEn;
-    let objetivo = m ? objetivoDeMano(esq, fkBase, lado, m) : null;
-    if (objetivo && anillas) {
-      // La correa no se estira ni se afloja: el agarre va sobre la esfera de radio `largo`.
-      const anclaje = anclajeDe(anillas, lado);
-      const sobreCorrea = sumar(
-        anclaje,
-        escalar(normalizar(restar(objetivo, anclaje)), anillas.largo)
-      );
-      colgados.push({
-        lado,
-        anclaje,
-        agarre: sobreCorrea,
-        desvio: distancia(objetivo, sobreCorrea),
-      });
-      objetivo = sobreCorrea;
+  const posarBrazos = (): void => {
+    colgados.length = 0;
+    for (const lado of LADOS) {
+      let objetivo = pedido(lado);
+      if (objetivo && anillas) {
+        // La correa no se estira ni se afloja: el agarre va sobre la esfera de radio `largo`.
+        const anclaje = anclajeDe(anillas, lado);
+        const sobreCorrea = sumar(
+          anclaje,
+          escalar(normalizar(restar(objetivo, anclaje)), anillas.largo)
+        );
+        colgados.push({
+          lado,
+          anclaje,
+          agarre: sobreCorrea,
+          desvio: distancia(objetivo, sobreCorrea),
+        });
+        objetivo = sobreCorrea;
+      } else if (objetivo && fijas) {
+        // El giro del antebrazo corre unos milímetros la muñeca respecto de lo calculado: se
+        // corrige el objetivo hasta que la palma cae justo sobre su apoyo.
+        const fija = fijaDe(fijas, lado);
+        const orientacion = manoFijaDe(contactoFijo, lado);
+        const palma = `palma${sufijoDeLado(lado)}`;
+        objetivo = fija;
+        for (let i = 0; i < PASADAS_DE_PALMA; i++) {
+          brazos[lado] = posarBrazo(esq, pose, fkBase, lado, p[lado], objetivo, orientacion);
+          if (brazos[lado].faltaAlcance > 0) break;
+          const error = restar(fija, esq.puntoMundo(esq.fk(pose), palma));
+          if (largo(error) < 0.0005) break;
+          objetivo = sumar(objetivo, error);
+        }
+        continue;
+      }
+      brazos[lado] = posarBrazo(esq, pose, fkBase, lado, p[lado], objetivo);
     }
-    brazos[lado] = posarBrazo(esq, pose, fkBase, lado, p[lado], objetivo);
+  };
+
+  if (!apoyo && fijas && !suelo) {
+    // Sin apoyo de pies, el cuerpo cuelga de las manos o se sostiene sobre ellas: se ubica para
+    // que las manos, puestas donde dice la postura, caigan sobre su apoyo.
+    const donde = (lado: Lado): V3 =>
+      pedido(lado) ?? posarBrazo(esq, pose, fkBase, lado, p[lado], null).agarre;
+    const medioPedido = escalar(sumar(donde('izq'), donde('der')), 0.5);
+    const medioFijo = escalar(sumar(fijas[0], fijas[1]), 0.5);
+    fkBase = mover(pose, fkBase, restar(medioFijo, medioPedido));
+  } else if (!apoyo && suelo) {
+    const raiz = fkBase.pos[esq.raiz];
+    fkBase = mover(pose, fkBase, [suelo[0] - raiz[0], 0, suelo[2] - raiz[2]]);
+  }
+
+  posarBrazos();
+  if (!apoyo && suelo) {
+    // Se baja o se sube el cuerpo hasta que lo más bajo toque el piso. Las manos fijas se
+    // vuelven a buscar después, porque el hombro cambió de altura.
+    const masBajo = esq.alturaMasBaja(esq.fk(pose));
+    fkBase = mover(pose, fkBase, [0, suelo[1] - masBajo, 0]);
+    if (fijas) posarBrazos();
   }
 
   return {
@@ -280,6 +391,7 @@ export function evaluar(
     brazos,
     colgados,
     anillas,
+    manosFijas: fijas,
     apoyo,
   };
 }

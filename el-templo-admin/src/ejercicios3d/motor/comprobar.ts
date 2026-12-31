@@ -57,7 +57,8 @@ const RANGOS: Record<string, [number, number]> = {
   protraccion: [-25, 25],
   elevacion: [-15, 30],
   pronacion: [-90, 90],
-  muneca: [-70, 70],
+  // Con la mano plana en el piso y el brazo vertical, la muñeca se extiende casi 90°.
+  muneca: [-90, 80],
   'cadera.flexion': [-20, 125],
   'cadera.abduccion': [-20, 45],
   rodilla: [0, 150],
@@ -214,6 +215,35 @@ function fisica(esq: Esqueleto, ej: Ejercicio3d, muestras: Muestra[]): Comprobac
         sinSolucion > 0
           ? `En ${sinSolucion} instantes no hay forma de colgar con esa postura.`
           : `El largo cambia como mucho ${mm(peorCorrea)}; la mano se separa de la anilla ${mm(peorMano)}.`,
+    });
+  }
+
+  // 3b. Las manos apoyadas en algo fijo (barra, paralelas, piso) no se mueven de ahí.
+  const fijas = muestras[0].estado.manosFijas;
+  if (fijas) {
+    let peor = 0;
+    let sinSolucion = 0;
+    for (const { estado } of muestras) {
+      if (!estado.inclinacionResuelta) sinSolucion++;
+      for (const lado of LADOS) {
+        if (!estado.postura[lado].manoEn) continue;
+        const palma = esq.puntoMundo(estado.fk, `palma${sufijoDeLado(lado)}`);
+        peor = Math.max(
+          peor,
+          distancia(palma, fijas[lado === 'izq' ? 0 : 1]),
+          estado.brazos[lado].faltaAlcance
+        );
+      }
+    }
+    out.push({
+      id: 'manos-fijas',
+      grupo: 'fisica',
+      titulo: 'Las manos no se mueven de su apoyo',
+      ok: peor <= CONTACTO_MAX_M && sinSolucion === 0,
+      detalle:
+        sinSolucion > 0
+          ? `En ${sinSolucion} instantes las manos no llegan a su apoyo con esa postura.`
+          : `Se separan como mucho ${mm(peor)}.`,
     });
   }
 
@@ -374,7 +404,8 @@ function tecnica(esq: Esqueleto, ej: Ejercicio3d, muestras: Muestra[]): Comproba
     });
   }
 
-  {
+  // Colgado de anillas la muñeca va derecha. Apoyado en el piso o en una barra se dobla, y está bien.
+  if (muestras[0].estado.anillas) {
     let peor = 0;
     for (const { estado } of muestras) {
       for (const lado of LADOS) peor = Math.max(peor, Math.abs(estado.postura[lado].muneca));
@@ -515,6 +546,7 @@ export function comprobar(
 ): Comprobacion[] {
   // Se revisa lo mismo que se muestra: el ejercicio llevado a la medida de este cuerpo.
   const ej = ejercicioParaCuerpo(ejercicioDelCatalogo, cuerpo.json);
+  esq.usarPiel(cuerpo);
   const muestras = RITMOS.flatMap((ritmo) => muestrear(esq, ej, ritmo));
   return [
     ...fisica(esq, ej, muestras),

@@ -1,15 +1,17 @@
 /**
- * ROW HORIZONTAL — remo horizontal en anillas, con los pies sobre una barra baja.
+ * ROW HORIZONTAL — remo horizontal en anillas, con los pies apoyados en el piso.
  *
- * Fuente: el video del catálogo (exercises/3325.mp4), con una corrección pedida por Franco:
- * la cadera va EN LÍNEA con hombros y rodillas (en el video cuelga un poco). Pies parados
- * sobre una barra baja, rodillas flexionadas, correas casi verticales. Abajo el tronco queda
- * paralelo al piso; arriba termina con la cabeza un poco más alta y una pausa.
+ * Fuente: el video del catálogo (exercises/3325.mp4), con dos correcciones pedidas por Franco:
+ * la cadera va EN LÍNEA con hombros y rodillas (en el video cuelga un poco) y los pies van en
+ * el piso (en el video están sobre una barra baja). Rodillas flexionadas, correas casi
+ * verticales. Abajo el tronco queda paralelo al piso; arriba termina con la cabeza un poco más
+ * alta y una pausa.
  *
  * Este archivo es la prueba de que el formato alcanza: no agrega nada al motor.
  */
 
 import type { Ejercicio3d } from '../tipos';
+import { barraAlta } from './aparatos';
 import { MUSCULOS_REMO_DOS_MANOS } from './musculos-comunes';
 
 export const ROW_HORIZONTAL: Ejercicio3d = {
@@ -19,13 +21,7 @@ export const ROW_HORIZONTAL: Ejercicio3d = {
   ruta: 'OAR',
   mirando: 0,
   objetos: [
-    {
-      tipo: 'cilindro',
-      id: 'barra-alta',
-      desde: [-0.75, 2.4, 0],
-      hasta: [0.75, 2.4, 0],
-      radio: 0.017,
-    },
+    ...barraAlta(0),
     {
       tipo: 'anillas',
       id: 'anillas',
@@ -33,23 +29,13 @@ export const ROW_HORIZONTAL: Ejercicio3d = {
         [0.25, 2.383, 0],
         [-0.25, 2.383, 0],
       ],
-      largo: 1.1,
+      largo: 1.32,
       radioAnilla: 0.104,
       grosor: 0.028,
     },
-    // Barra baja donde se paran los pies, con sus dos soportes.
-    {
-      tipo: 'cilindro',
-      id: 'barra-baja',
-      desde: [-0.6, 0.2, 1.02],
-      hasta: [0.6, 0.2, 1.02],
-      radio: 0.02,
-    },
-    { tipo: 'caja', id: 'soporte-izq', centro: [0.6, 0.1, 1.02], tamano: [0.04, 0.2, 0.04] },
-    { tipo: 'caja', id: 'soporte-der', centro: [-0.6, 0.1, 1.02], tamano: [0.04, 0.2, 0.04] },
   ],
   contactos: [
-    { parte: 'pies', tipo: 'plantado', punto: 'metatarso', en: [0, 0.22, 1.02] },
+    { parte: 'pies', tipo: 'plantado', punto: 'metatarso', en: [0, 0, 1.02] },
     { parte: 'manos', tipo: 'colgado', objeto: 'anillas' },
   ],
   posturas: {

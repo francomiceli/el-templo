@@ -34,7 +34,7 @@ function principal(): void {
   canvas.style.background = NICHO_DE_MUSEO.fondoCss;
   const tira = num("tira", 0);
   const lado = num("lado", 480);
-  if (tira > 0) {
+  if (tira > 0 || h.has("tomas")) {
     canvas.style.width = `${lado}px`;
     canvas.style.height = `${lado}px`;
   }
@@ -66,7 +66,11 @@ function principal(): void {
   };
   const t = h.has("p") ? tiempoDe(h.get("p") as string) : num("t", 0);
 
-  if (tira === 0) {
+  // Hoja de revisión: varias tomas en una sola captura. Cada toma es `postura:azimut:elevación`
+  // o `@segundos:azimut:elevación`, separadas por `|`.
+  const tomas = (h.get("tomas") ?? "").split("|").filter((x) => x !== "");
+
+  if (tira === 0 && tomas.length === 0) {
     visor.irA(t);
     visor.dibujarAhora();
     return;
@@ -76,8 +80,22 @@ function principal(): void {
   const grilla = document.createElement("div");
   grilla.style.cssText = `display:grid;grid-template-columns:repeat(${cols},${lado}px);position:absolute;left:0;top:0`;
   document.body.appendChild(grilla);
-  for (let i = 0; i < tira; i++) {
-    visor.irA(num("t0", 0) + i * num("dt", 1 / 30));
+  const cuantas = tomas.length > 0 ? tomas.length : tira;
+  for (let i = 0; i < cuantas; i++) {
+    if (tomas.length > 0) {
+      const [donde, az, el] = tomas[i].split(":");
+      visor.irA(
+        donde.startsWith("@") ? Number(donde.slice(1)) : tiempoDe(donde),
+      );
+      c.fijar({
+        azimut: Number(az),
+        elevacion: Number(el),
+        distancia: c.distancia,
+        objetivo: c.objetivo,
+      });
+    } else {
+      visor.irA(num("t0", 0) + i * num("dt", 1 / 30));
+    }
     visor.dibujarAhora();
     const copia = document.createElement("canvas");
     copia.width = lado;

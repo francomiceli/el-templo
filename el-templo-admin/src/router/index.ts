@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import routes, { landingForRole } from './routes';
 import { useAuthStore } from 'stores/useAuthStore';
 import type { AdminRole } from 'src/types/admin';
-import { canAccessTraining } from 'src/utils/trainingAccess';
+import { canAccessTraining, canReviewExercises3d } from 'src/utils/trainingAccess';
 
 export default defineRouter(function () {
   const Router = createRouter({
@@ -69,6 +69,12 @@ export default defineRouter(function () {
     // access — to avoid a redirect loop (a plain coach's default is /sessions,
     // which is itself trainingOnly).
     if (to.meta.trainingOnly && !canAccessTraining(authStore.user)) {
+      return '/alumnos';
+    }
+
+    // Revisión de ejercicios 3D: allowedRoles deja pasar a cualquier coach, pero solo revisan
+    // el dueño, los admin y los profes planificadores. El resto vuelve a /alumnos.
+    if (to.meta.exercises3dReview && !canReviewExercises3d(authStore.user)) {
       return '/alumnos';
     }
 

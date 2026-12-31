@@ -130,6 +130,28 @@ def cmd_posturas(args, pagina, tmp):
         print(f"{clave}: {', '.join(posturas)} × {', '.join(v[0] for v in VISTAS)} → {salida}")
 
 
+def cmd_hoja(args, pagina, tmp):
+    """Una sola captura por ejercicio: cada postura clave desde tres vistas. Es la forma rápida
+    de revisar muchos ejercicios (una apertura de Chrome por ejercicio y no una por foto)."""
+    lado = args.lado
+    for clave, posturas in ejercicios_del_repo().items():
+        if args.ejercicio and clave not in args.ejercicio:
+            continue
+        tomas = [f"{p}:{az}:{el}" for p in posturas for _, az, el in VISTAS]
+        archivo = os.path.join(tmp, "hoja.png")
+        if os.path.exists(archivo):
+            os.remove(archivo)
+        parametros = {"ej": clave, "tomas": "|".join(tomas), "cols": len(VISTAS), "lado": lado}
+        foto(pagina, parametros, archivo, lado * len(VISTAS), lado * len(posturas), os.path.join(tmp, "perfil"))
+        salida = os.path.join(args.salida, f"{nombre_de_archivo(clave)}-{args.cuerpo}-hoja.png")
+        Image.open(archivo).convert("RGB").save(salida)
+        print(f"{clave}: {', '.join(posturas)} → {salida}")
+
+
+def nombre_de_archivo(clave):
+    return re.sub(r"[^a-z0-9]+", "-", clave.lower()).strip("-")
+
+
 def duracion_de(clave, ritmo):
     """Duración del bucle, sumando las fases escritas en el archivo del ejercicio (solo ritmo CON)."""
     carpeta = os.path.join(ADMIN, "src", "ejercicios3d", "ejercicios")
@@ -178,6 +200,10 @@ def main():
     p = sub.add_parser("posturas", help="hojas con las posturas clave desde varias vistas")
     p.add_argument("--ejercicio", help="solo este (por defecto, todos)")
     p.add_argument("--salida", required=True)
+    hj = sub.add_parser("hoja", help="una captura por ejercicio con sus posturas clave desde tres vistas")
+    hj.add_argument("--ejercicio", action="append", help="solo este (se puede repetir; por defecto, todos)")
+    hj.add_argument("--lado", type=int, default=420)
+    hj.add_argument("--salida", required=True)
     v = sub.add_parser("video", help="video de un ejercicio desde su cámara inicial")
     v.add_argument("--ejercicio", required=True)
     v.add_argument("--ritmo", default="CON", choices=["CON", "EXC", "ISO"])
@@ -187,7 +213,7 @@ def main():
     v.add_argument("--vueltas", type=int, default=2)
     v.add_argument("--sin-musculos", action="store_true")
     v.add_argument("--salida", required=True)
-    for x in (p, v):
+    for x in (p, hj, v):
         x.add_argument("--cuerpo", default="hombre", choices=["hombre", "mujer"])
     args = ap.parse_args()
 
@@ -197,6 +223,8 @@ def main():
         pagina = armar_pagina(tmp, args.cuerpo)
         if args.comando == "posturas":
             cmd_posturas(args, pagina, tmp)
+        elif args.comando == "hoja":
+            cmd_hoja(args, pagina, tmp)
         else:
             cmd_video(args, pagina, tmp)
 

@@ -21,6 +21,9 @@ declare module 'vue-router' {
     // Entrenamiento surface: beyond allowedRoles, only owner or the exclusive
     // training coach may enter (see canAccessTraining / router guard).
     trainingOnly?: boolean;
+    // Revisión de ejercicios 3D: además de allowedRoles, solo entran los revisores
+    // (dueño, admin y profes planificadores; ver canReviewExercises3d / guard del router).
+    exercises3dReview?: boolean;
   }
 }
 

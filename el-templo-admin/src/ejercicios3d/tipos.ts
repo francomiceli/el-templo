@@ -33,10 +33,12 @@ export interface ManoEn {
 export interface Postura {
   /**
    * Inclinación del cuerpo entero hacia atrás, en grados: 0 = de pie, 90 = acostado boca arriba,
-   * −90 = boca abajo. «colgar» = la resuelve el motor para que las correas queden tensas.
+   * −90 = boca abajo, 180 = cabeza abajo. La resuelve el motor con «colgar» (para que las
+   * correas queden tensas) y con «apoyar» (para que las manos lleguen justo a la altura de su
+   * apoyo fijo: una flexión de brazos se escribe con los pies como pivote y las manos en el piso).
    */
-  inclinacion: number | 'colgar';
-  /** Rango donde buscar la inclinación cuando es «colgar» (se toma la más acostada). Por defecto 0 a 90. */
+  inclinacion: number | 'colgar' | 'apoyar';
+  /** Rango donde buscar la inclinación cuando la resuelve el motor (se toma la más acostada). Por defecto 0 a 90. */
   inclinacionEntre?: [number, number];
 
   columna?: { flexion?: number; inclinacionLateral?: number; rotacion?: number };
@@ -95,16 +97,43 @@ export type Objeto =
       grosor: number;
     };
 
-/** Punto del pie que se apoya. */
-export type PuntoDePie = 'talon' | 'metatarso' | 'punta';
+/** Punto de la pierna que se apoya: del pie, o la rodilla (ejercicios de rodillas). */
+export type PuntoDePie = 'talon' | 'metatarso' | 'punta' | 'rodilla';
 
+/**
+ * De qué se sostiene el cuerpo. Con apoyo de pies, el cuerpo se ubica desde los pies. Sin él,
+ * desde las manos fijas (colgado de una barra, apoyado en paralelas). Sin ninguno de los dos,
+ * hace falta «sobre-piso» (acostado, sentado, en cuadrupedia).
+ */
 export type Contacto =
   /** Apoyo que no se mueve pero deja girar al cuerpo sobre él (el talón en el remo inclinado). */
   | { parte: 'pies'; tipo: 'pivote'; punto: PuntoDePie; en: V3 }
   /** Apoyo que no se mueve ni gira (pie plano sobre una barra o el piso). */
   | { parte: 'pies'; tipo: 'plantado'; punto: PuntoDePie; en: V3 }
   /** La mano agarra una anilla que se mueve con ella; lo que no cambia es el largo de la correa. */
-  | { parte: 'manos'; tipo: 'colgado'; objeto: string };
+  | { parte: 'manos'; tipo: 'colgado'; objeto: string }
+  /**
+   * Las manos no se mueven de su lugar: una barra, las paralelas, el piso. Va el centro del
+   * agarre de cada mano: [izquierda, derecha] del cuerpo.
+   */
+  | {
+      parte: 'manos';
+      tipo: 'fijo';
+      en: [V3, V3];
+      /**
+       * Si la mano va apoyada con una orientación fija (plana en el piso, por ejemplo): hacia
+       * dónde mira la palma y hacia dónde apuntan los dedos de la mano IZQUIERDA, en el salón.
+       * La derecha es el espejo. Si falta, la mano se orienta con `pronacion` y `munecas`.
+       */
+      mano?: { palma: V3; dedos: V3 };
+    }
+  /**
+   * El cuerpo descansa sobre el piso con lo que tenga más abajo (espalda, cola, rodillas…).
+   * `en` = dónde queda la cadera vista desde arriba, y la altura del piso. Junto con un apoyo
+   * de pies e inclinación «apoyar» significa otra cosa: los pies mandan y el cuerpo se acuesta
+   * hasta que la espalda toca el piso (puente de glúteos).
+   */
+  | { parte: 'cuerpo'; tipo: 'sobre-piso'; en: V3 };
 
 /** Los cinco roles de anatomía (`el-templo-api/src/modules/anatomy/content/types.ts`). */
 export type RolMuscular = 'motor' | 'sinergista' | 'estabilizador' | 'antagonista' | 'estira';
@@ -143,6 +172,11 @@ export interface Tecnica {
 export interface Ejercicio3d {
   /** Nombre normalizado del catálogo (mayúsculas, sin espacios dobles). */
   clave: string;
+  /**
+   * Versión del dibujo, para la revisión de los profes. Arranca en 1 (se puede omitir) y se sube
+   * cada vez que se corrige el ejercicio: así vuelve a la cola de quienes ya lo habían revisado.
+   */
+  revision?: number;
   titulo: string;
   /**
    * Contracción con la que figura en el catálogo. Define el ritmo con que se muestra: CON el

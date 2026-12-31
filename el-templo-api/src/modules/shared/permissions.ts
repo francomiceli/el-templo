@@ -85,6 +85,17 @@ export function canAccessTraining(user: {
   );
 }
 
+/** Quién revisa los ejercicios con cuerpo 3D: owner y admin, más los profes planificadores (TRAINING_COACH_EMAILS). */
+export function canReviewExercises3d(user: {
+  role: string;
+  email: string | null;
+}): boolean {
+  return (
+    (ADMIN_ROLES as readonly string[]).includes(user.role) ||
+    canAccessTraining(user)
+  );
+}
+
 /**
  * Templo-specific RBAC overrides layered ON TOP OF the white-label core.
  *

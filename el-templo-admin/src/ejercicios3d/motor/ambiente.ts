@@ -207,7 +207,9 @@ function nichoDeMuseo(): Ambiente {
       filete: 0.0045,
       fileteOscuro: 0.74,
       fileteAlfa: 0.95,
-      alfa: { fuerte: 0.93, ayuda: 0.6, sostiene: 0.5, estira: 0.6 },
+      // Los que sostienen van sin relleno: queda solo el contorno, para que no se confundan con
+      // los que hacen la fuerza.
+      alfa: { fuerte: 0.93, ayuda: 0.6, sostiene: 0, estira: 0.6 },
       luzTinte: 1.5,
       sombraTinte: 0.42,
     },

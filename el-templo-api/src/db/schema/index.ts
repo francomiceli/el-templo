@@ -112,3 +112,4 @@ export * from "./member-notifications";
 export * from "./member-photos";
 export * from "./olimpo-podiums";
 export * from "./community-usage-days";
+export * from "./exercise-3d-reviews";

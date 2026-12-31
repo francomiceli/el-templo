@@ -86,8 +86,32 @@ Chrome se toma de la variable `CHROME` (por defecto, el de Windows visto desde W
 # Hojas con cada postura clave de costado, en diagonal y de atrás (--cuerpo hombre o mujer):
 python3 tools/ejercicios3d/capturar.py posturas --cuerpo mujer --salida <carpeta>
 
+# Una sola hoja por ejercicio, con todas sus posturas en una captura (unos 15 segundos cada
+# una, la forma rápida de revisar un ejercicio nuevo; --ejercicio se puede repetir):
+python3 tools/ejercicios3d/capturar.py hoja --ejercicio "P.U HOR" --lado 420 --salida <carpeta>
+
 # Video de un ejercicio desde su cámara inicial (unos 40 segundos de espera):
 python3 tools/ejercicios3d/capturar.py video --ejercicio "ROW INCLINED" --salida <carpeta>
 ```
 
 Regla de trabajo: antes de mostrarle un ejercicio a alguien, mirar las hojas de posturas.
+
+## Escribir un ejercicio nuevo
+
+Cada ejercicio es un archivo de datos en `el-templo-admin/src/ejercicios3d/ejercicios/` y se
+suma a `LISTA_EJERCICIOS_3D` en `index.ts`. `capturar.py` lee esos archivos por texto: cada uno
+tiene que traer `clave: '...'`, el bloque `posturas: {` con las posturas a 4 espacios y después
+`inicio:`.
+
+Apoyos que entiende el motor (`contactos` en `tipos.ts`):
+
+- pies plantados, o que pivotan sobre talón, metatarso, punta o rodilla;
+- manos colgadas de anillas, o fijas en un punto (barra o piso) con la orientación de la mano;
+- cuerpo apoyado en el piso: el motor baja el cuerpo hasta que la piel lo toca.
+
+Con `inclinacion: 'colgar'` o `'apoyar'` el motor calcula solo cuánto se inclina el cuerpo para
+que las manos lleguen a su apoyo. Los aparatos repetidos (barra alta con postes, manos planas)
+están en `aparatos.ts` y las listas de músculos por familia en `musculos-comunes.ts`.
+
+Cuando se corrige un ejercicio que los profes ya revisaron, subirle `revision`: así vuelve a la
+cola de revisión del admin (pantalla «Ejercicios 3D»).

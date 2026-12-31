@@ -276,6 +276,8 @@ const TABLES_TO_CLEAN = [
   schema.communityConsentLog,
   // Uso diario de comunidad (0395, fase 230): FK a users, sale antes que users.
   schema.communityUsageDays,
+  // Revisión de ejercicios 3D (0399): FK a users, sale antes que users.
+  schema.exercise3dReviews,
   // Aperturas de la lista de anotados (0354): FK a users y schedules, sale antes que ellos.
   schema.communityListOpens,
   // Histórico de recategorizaciones (0334): FK a users y branches, basura de test
