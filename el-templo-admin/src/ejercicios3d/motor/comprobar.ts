@@ -9,6 +9,7 @@
 import type { Ejercicio3d, Ritmo } from '../tipos';
 import { ejercicioParaCuerpo } from './adaptar';
 import { CamaraOrbital } from './camara';
+import { type Cruce, DetectorDeCruces } from './cruces';
 import type { Cuerpo } from './cuerpo';
 import { type Esqueleto, type Fk, type Lado, LADOS, sufijoDeLado } from './esqueleto';
 import {
@@ -47,6 +48,10 @@ const PISO_MIN_M = -0.005;
 const VELOCIDAD_MAX_M_S = 3;
 const SIMETRIA_MAX_M = 0.01;
 const MUNECA_MAX_GRADOS = 15;
+/** Cuánto puede meterse un brazo en otra parte del cuerpo antes de contarlo como cruce. */
+const CRUCE_MAX_M = 0.012;
+/** Los cruces se miran en uno de cada tantos cuadros: recorrer la piel es lo más caro. */
+const CRUCES_CADA = 3;
 /** Parte de la zona de un músculo que tiene que mirar a la cámara para contarlo como «se ve». */
 const MUSCULO_VISIBLE_MIN = 0.25;
 
@@ -102,7 +107,7 @@ function centro(esq: Esqueleto, fk: Fk, hueso: string): V3 {
 
 function valoresArticulares(p: PosturaPlana): [string, number][] {
   const out: [string, number][] = [
-    ['columna.flexion', p.columna.flexion],
+    ['columna.flexion', p.columna.flexion + p.columna.enrollar],
     ['cuello.flexion', p.cuello.flexion],
   ];
   for (const lado of LADOS) {
@@ -158,12 +163,19 @@ function fisica(esq: Esqueleto, ej: Ejercicio3d, muestras: Muestra[]): Comprobac
     let giro = 0;
     const pie = esq.pierna.izq.pie;
     const rotInicial = muestras[0].estado.fk.rot[pie];
+    // Cada pie puede estar a un costado del punto de apoyo, pero siempre al mismo costado: si
+    // se abre o se cierra a mitad del movimiento, patina de lado.
+    const costadoInicial = LADOS.map(
+      (lado) => esq.puntoMundo(muestras[0].estado.fk, `${c.punto}${sufijoDeLado(lado)}`)[0]
+    );
     for (const { estado } of muestras) {
-      for (const lado of LADOS) {
+      LADOS.forEach((lado, i) => {
         const p = esq.puntoMundo(estado.fk, `${c.punto}${sufijoDeLado(lado)}`);
-        // Cada pie puede estar a un costado del punto de apoyo, pero no más alto, bajo, adelante ni atrás.
-        peor = Math.max(peor, Math.hypot(p[1] - c.en[1], p[2] - c.en[2]));
-      }
+        // De rodillas la rótula se despega cuando el muslo se acuesta (apoya la piel de más
+        // arriba): que suba no es patinar, que se hunda sí.
+        const alto = c.punto === 'rodilla' ? Math.max(0, c.en[1] - p[1]) : p[1] - c.en[1];
+        peor = Math.max(peor, Math.hypot(alto, p[2] - c.en[2]), Math.abs(p[0] - costadoInicial[i]));
+      });
       const q = estado.fk.rot[pie];
       const cos = Math.abs(
         q[0] * rotInicial[0] + q[1] * rotInicial[1] + q[2] * rotInicial[2] + q[3] * rotInicial[3]
@@ -193,7 +205,7 @@ function fisica(esq: Esqueleto, ej: Ejercicio3d, muestras: Muestra[]): Comprobac
     for (const { estado } of muestras) {
       if (!estado.inclinacionResuelta) sinSolucion++;
       for (const c of estado.colgados) {
-        const palma = esq.puntoMundo(estado.fk, `palma${sufijoDeLado(c.lado)}`);
+        const palma = esq.puntoMundo(estado.fk, `${estado.puntoDeAgarre}${sufijoDeLado(c.lado)}`);
         peorCorrea = Math.max(
           peorCorrea,
           Math.abs(distancia(palma, c.anclaje) - (estado.anillas?.largo ?? 0))
@@ -227,7 +239,7 @@ function fisica(esq: Esqueleto, ej: Ejercicio3d, muestras: Muestra[]): Comprobac
       if (!estado.inclinacionResuelta) sinSolucion++;
       for (const lado of LADOS) {
         if (!estado.postura[lado].manoEn) continue;
-        const palma = esq.puntoMundo(estado.fk, `palma${sufijoDeLado(lado)}`);
+        const palma = esq.puntoMundo(estado.fk, `${estado.puntoDeAgarre}${sufijoDeLado(lado)}`);
         peor = Math.max(
           peor,
           distancia(palma, fijas[lado === 'izq' ? 0 : 1]),
@@ -539,6 +551,51 @@ function pielDeVertice(cuerpo: Cuerpo, matrices: Float32Array, v: number): { pos
 // ── Entrada ─────────────────────────────────────────────────────────────────
 
 /** Corre todas las comprobaciones de un ejercicio, en sus tres ritmos. */
+const NOMBRE_DE_TRAMO: Record<Cruce['tramo'], string> = {
+  brazo: 'El brazo',
+  antebrazo: 'El antebrazo',
+  mano: 'La mano',
+};
+const NOMBRE_DE_LADO: Record<Lado, string> = { izq: 'izquierdo', der: 'derecho' };
+
+/** Ningún brazo atraviesa las piernas, el tronco ni la cabeza en ningún momento del movimiento. */
+function sinCruces(esq: Esqueleto, muestras: Muestra[]): Comprobacion {
+  const detector = new DetectorDeCruces(esq);
+  let peor: Cruce | null = null;
+  let cuando = 0;
+  let ritmo: Ritmo = 'CON';
+  muestras.forEach((muestra, i) => {
+    if (i % CRUCES_CADA !== 0) return;
+    const cruce = detector.medir(muestra.estado.fk);
+    if (!peor || cruce.profundidad > peor.profundidad) {
+      peor = cruce;
+      cuando = muestra.t;
+      ritmo = muestra.ritmo;
+    }
+  });
+  const hallado = peor as Cruce | null;
+  const profundidad = hallado?.profundidad ?? 0;
+  const ok = profundidad <= CRUCE_MAX_M;
+  let detalle = 'Los brazos pasan libres todo el recorrido.';
+  if (hallado && profundidad > 0) {
+    const quien =
+      hallado.tramo === 'mano'
+        ? `La mano ${NOMBRE_DE_LADO[hallado.lado].replace(/o$/, 'a')}`
+        : `${NOMBRE_DE_TRAMO[hallado.tramo]} ${NOMBRE_DE_LADO[hallado.lado]}`;
+    const contra = hallado.contra === 'tronco' ? 'el tronco' : `la ${hallado.contra}`;
+    detalle = ok
+      ? `Lo más cerca: ${quien.toLowerCase()} roza ${contra} (${mm(profundidad)}).`
+      : `${quien} se mete ${mm(profundidad)} en ${contra} a los ${cuando.toFixed(1)} s (ritmo ${ritmo}).`;
+  }
+  return {
+    id: 'cruces',
+    grupo: 'fisica',
+    titulo: 'Los brazos no atraviesan el cuerpo',
+    ok,
+    detalle,
+  };
+}
+
 export function comprobar(
   esq: Esqueleto,
   cuerpo: Cuerpo,
@@ -550,6 +607,7 @@ export function comprobar(
   const muestras = RITMOS.flatMap((ritmo) => muestrear(esq, ej, ritmo));
   return [
     ...fisica(esq, ej, muestras),
+    sinCruces(esq, muestras),
     ...tecnica(esq, ej, muestras),
     musculosALaVista(esq, cuerpo, ej, muestras),
   ];

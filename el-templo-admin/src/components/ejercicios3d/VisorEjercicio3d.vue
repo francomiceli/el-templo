@@ -70,7 +70,7 @@
  * cuerpo no se cambia en caliente: quien lo cambie tiene que armar el componente de nuevo (`key`).
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { NICHO_DE_MUSEO } from 'src/ejercicios3d/motor/ambiente';
+import { AMBIENTE_POR_DEFECTO } from 'src/ejercicios3d/motor/ambiente';
 import {
   type Cuerpo,
   type VarianteDeCuerpo,
@@ -92,7 +92,7 @@ const emit = defineEmits<{
 const log = createLogger('VisorEjercicio3d');
 
 /** El lienzo es transparente donde no hay escena: el fondo del ambiente lo pone esta caja. */
-const AMBIENTE = NICHO_DE_MUSEO;
+const AMBIENTE = AMBIENTE_POR_DEFECTO;
 
 const lienzo = ref<HTMLCanvasElement | null>(null);
 const cargando = ref(true);

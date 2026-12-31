@@ -143,12 +143,23 @@ export interface Estado {
   anillas: Anillas | null;
   /** Dónde están apoyadas las manos cuando no se mueven de su lugar. */
   manosFijas: ManosFijas | null;
+  /** Qué punto de la mano va sobre el apoyo: `palma`, o `tubo` si la mano envuelve un caño. */
+  puntoDeAgarre: 'palma' | 'tubo';
   apoyo: ApoyoDePies | null;
 }
 
 function apoyoDePies(ej: Ejercicio3d): ApoyoDePies | null {
   for (const c of ej.contactos) {
-    if (c.parte === 'pies') return { tipo: c.tipo, punto: c.punto, en: c.en };
+    if (c.parte === 'pies') {
+      return {
+        tipo: c.tipo,
+        punto: c.punto,
+        en: c.en,
+        ...(c.tipo === 'plantado' && c.separacion !== undefined
+          ? { separacion: c.separacion }
+          : {}),
+      };
+    }
   }
   return null;
 }
@@ -179,7 +190,11 @@ const manosFijasDe = (ej: Ejercicio3d): ManosFijas | null => contactoDeManosFija
 function manoFijaDe(c: ContactoManosFijas | null, lado: Lado): ManoFija | null {
   if (!c?.mano) return null;
   const espejo = (v: V3): V3 => (lado === 'izq' ? v : [-v[0], v[1], v[2]]);
-  return { palma: espejo(c.mano.palma), dedos: espejo(c.mano.dedos) };
+  return {
+    palma: espejo(c.mano.palma),
+    dedos: espejo(c.mano.dedos),
+    ...(c.mano.agarra ? { agarra: true } : {}),
+  };
 }
 
 function sobrePisoDe(ej: Ejercicio3d): V3 | null {
@@ -208,7 +223,7 @@ function resolverInclinacion(
   const error = (inclinacion: number): number => {
     const { fk } = posarBase(esq, p, inclinacion, ej.mirando, apoyo);
     // Espalda al piso: los brazos no cuentan (quedan sin posar), mandan tórax y cabeza.
-    if ('espaldaA' in manos) return esq.alturaMasBaja(fk, true) - manos.espaldaA;
+    if ('espaldaA' in manos) return esq.alturaMasBaja(fk, 'arriba') - manos.espaldaA;
     let suma = 0;
     let n = 0;
     for (const lado of LADOS) {
@@ -345,7 +360,7 @@ export function evaluar(
         // corrige el objetivo hasta que la palma cae justo sobre su apoyo.
         const fija = fijaDe(fijas, lado);
         const orientacion = manoFijaDe(contactoFijo, lado);
-        const palma = `palma${sufijoDeLado(lado)}`;
+        const palma = `${orientacion?.agarra ? 'tubo' : 'palma'}${sufijoDeLado(lado)}`;
         objetivo = fija;
         for (let i = 0; i < PASADAS_DE_PALMA; i++) {
           brazos[lado] = posarBrazo(esq, pose, fkBase, lado, p[lado], objetivo, orientacion);
@@ -356,7 +371,9 @@ export function evaluar(
         }
         continue;
       }
-      brazos[lado] = posarBrazo(esq, pose, fkBase, lado, p[lado], objetivo);
+      // Con anillas, lo que va sobre la correa es el caño de la anilla, envuelto por la mano.
+      const enAnilla = anillas !== null && objetivo !== null;
+      brazos[lado] = posarBrazo(esq, pose, fkBase, lado, p[lado], objetivo, null, enAnilla);
     }
   };
 
@@ -392,6 +409,7 @@ export function evaluar(
     colgados,
     anillas,
     manosFijas: fijas,
+    puntoDeAgarre: anillas || contactoFijo?.mano?.agarra ? 'tubo' : 'palma',
     apoyo,
   };
 }

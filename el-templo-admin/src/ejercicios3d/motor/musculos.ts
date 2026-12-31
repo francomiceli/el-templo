@@ -7,7 +7,7 @@
  */
 
 import type { MusculoDelEjercicio, RolMuscular } from '../tipos';
-import { NICHO_DE_MUSEO } from './ambiente';
+import { AMBIENTE_POR_DEFECTO } from './ambiente';
 import type { Cuerpo } from './cuerpo';
 import { type Color, MAX_MUSCULOS } from './render';
 
@@ -30,7 +30,7 @@ export const TITULO_DE_GRUPO: Readonly<Record<GrupoMuscular, string>> = {
 };
 
 /** Color de cada grupo en las leyendas: el mismo con que el ambiente los marca sobre el cuerpo. */
-export const COLOR_DE_GRUPO: Readonly<Record<GrupoMuscular, Color>> = NICHO_DE_MUSEO.tintes;
+export const COLOR_DE_GRUPO: Readonly<Record<GrupoMuscular, Color>> = AMBIENTE_POR_DEFECTO.tintes;
 
 /**
  * Número de rol que entiende el dibujado: 1 = hace la fuerza, 2 = ayuda, 3 = sostiene,

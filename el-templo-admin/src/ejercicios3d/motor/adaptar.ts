@@ -57,6 +57,9 @@ function contactoA(c: Contacto, k: number): Contacto {
   if (c.parte === 'manos') {
     return c.tipo === 'fijo' ? { ...c, en: [escalar(c.en[0], k), escalar(c.en[1], k)] } : c;
   }
+  if (c.tipo === 'plantado' && c.separacion !== undefined) {
+    return { ...c, en: escalar(c.en, k), separacion: c.separacion * k };
+  }
   return { ...c, en: escalar(c.en, k) };
 }
 

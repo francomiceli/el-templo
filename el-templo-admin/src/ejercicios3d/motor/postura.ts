@@ -19,19 +19,20 @@ import {
   sufijoDeLado,
 } from './esqueleto';
 import {
-  GRADOS,
-  type Q,
-  type V3,
-  Q_IDENTIDAD,
   acotar,
   cruz,
   distancia,
   escalar,
+  GRADOS,
   largo,
   mezclar,
   mezclarV3,
   normalizar,
   perpendicularA,
+  punto,
+  type Q,
+  Q_IDENTIDAD,
+  qDesdeHasta,
   qEjeAngulo,
   qEntreMarcos,
   qInv,
@@ -41,6 +42,7 @@ import {
   restar,
   separarTorsion,
   sumar,
+  type V3,
 } from './mate';
 
 interface Giro3 {
@@ -53,7 +55,15 @@ interface Tronco3 {
   flexion: number;
   inclinacionLateral: number;
   rotacion: number;
+  /** Flexión solo de la parte alta (ver `REPARTO_AL_ENROLLAR`). */
+  enrollar: number;
 }
+
+/**
+ * Cuánto de la flexión de «enrollar» toma cada hueso de la columna, de la cintura al pecho. La
+ * zona lumbar casi no se mueve: lo que se curva es el dorso.
+ */
+const REPARTO_AL_ENROLLAR = [0, 0.08, 0.24, 0.34, 0.34];
 
 export interface LadoPlano {
   protraccion: number;
@@ -123,6 +133,7 @@ export function aplanar(p: Postura): PosturaPlana {
     flexion: t?.flexion ?? 0,
     inclinacionLateral: t?.inclinacionLateral ?? 0,
     rotacion: t?.rotacion ?? 0,
+    enrollar: t?.enrollar ?? 0,
   });
   return {
     inclinacion: typeof p.inclinacion === 'number' ? p.inclinacion : null,
@@ -145,15 +156,26 @@ export function mezclarPosturas(a: PosturaPlana, b: PosturaPlana, k: number): Po
     flexion: mezclar(x.flexion, y.flexion, k),
     inclinacionLateral: mezclar(x.inclinacionLateral, y.inclinacionLateral, k),
     rotacion: mezclar(x.rotacion, y.rotacion, k),
+    enrollar: mezclar(x.enrollar, y.enrollar, k),
   });
   const mano = (x: ManoEn | null, y: ManoEn | null): ManoEn | null => {
     if (!x || !y) return k < 0.5 ? x : y;
-    return {
-      adelante: mezclar(x.adelante, y.adelante, k),
-      arriba: mezclar(x.arriba, y.arriba, k),
-      afuera: mezclar(x.afuera, y.afuera, k),
-      codo: mezclarV3(x.codo, y.codo, k),
-    };
+    // La mano viaja en arco y no por la cuerda: en línea recta entre dos posturas de brazo
+    // estirado, a mitad de camino queda más cerca del hombro y el codo se dobla solo. Se mezcla
+    // la dirección por un lado y la distancia al hombro por otro.
+    const recta: V3 = mezclarV3(
+      [x.afuera, x.arriba, x.adelante],
+      [y.afuera, y.arriba, y.adelante],
+      k
+    );
+    const alcance = mezclar(
+      Math.hypot(x.afuera, x.arriba, x.adelante),
+      Math.hypot(y.afuera, y.arriba, y.adelante),
+      k
+    );
+    const tramo = largo(recta);
+    const [afuera, arriba, adelante] = tramo > 1e-6 ? escalar(recta, alcance / tramo) : recta;
+    return { adelante, arriba, afuera, codo: mezclarV3(x.codo, y.codo, k) };
   };
   const lado = (x: LadoPlano, y: LadoPlano): LadoPlano => ({
     protraccion: mezclar(x.protraccion, y.protraccion, k),
@@ -194,12 +216,31 @@ const rz = (grados: number): Q => qEjeAngulo([0, 0, 1], grados * GRADOS);
 
 /** Cuánto se abre el pulgar de una mano plana apoyada (negativo = se aleja de la palma). */
 const PULGAR_APOYADO = -0.9;
+/**
+ * Mano que envuelve un caño (barra o anilla). Los dedos: cuánto dobla cada falange para ir
+ * apoyada sobre el caño, en grados. El pulgar: hacia dónde apunta cada falange, como
+ * [hacia el meñique, hacia la punta de los dedos, hacia donde mira la palma].
+ */
+const DEDOS_EN_CANO = [32, 60, 60];
+const PULGAR_EN_CANO: readonly V3[] = [
+  [0.2, 0.3, 0.93],
+  [0.45, 0.8, 0.4],
+  [0.5, 0.85, -0.15],
+];
 
 export interface ApoyoDePies {
   tipo: 'pivote' | 'plantado';
   punto: PuntoDePie;
   en: V3;
+  /** Distancia entre los dos pies. Si está, las caderas se abren lo necesario para cumplirla. */
+  separacion?: number;
 }
+
+/** Cuánto se aplasta la carne del muslo contra el piso (metros): hasta ahí la piel puede hundirse. */
+const CARNE_QUE_SE_APLASTA = 0.012;
+
+/** Vueltas para clavar los pies a su separación: con dos ya queda a décimas de milímetro. */
+const PASADAS_DE_SEPARACION = 4;
 
 /**
  * Arma tronco, escápulas y piernas con la inclinación dada, y ubica el cuerpo para que el
@@ -217,8 +258,11 @@ export function posarBase(
 
   const repartir = (huesos: number[], t: Tronco3): void => {
     const n = huesos.length;
-    const q = qMul(qMul(ry(t.rotacion / n), rz(-t.inclinacionLateral / n)), rx(t.flexion / n));
-    for (const h of huesos) rot[h] = q;
+    const lado = qMul(ry(t.rotacion / n), rz(-t.inclinacionLateral / n));
+    huesos.forEach((h, i) => {
+      const enrollado = t.enrollar * (REPARTO_AL_ENROLLAR[i] ?? 0);
+      rot[h] = qMul(lado, rx(t.flexion / n + enrollado));
+    });
   };
   repartir(esq.columna, p.columna);
   repartir(esq.cuello, p.cuello);
@@ -228,30 +272,66 @@ export function posarBase(
     const L = p[lado];
     const brazo = esq.brazo[lado];
     rot[brazo.clavicula] = qMul(ry(-s * L.protraccion), rz(s * L.elevacion));
-
-    const pierna = esq.pierna[lado];
-    const neutro = pierna.neutro;
-    const cadera = qMul(
-      qMul(rz(s * L.cadera.abduccion), rx(-L.cadera.flexion)),
-      ry(-s * L.cadera.rotacion)
-    );
-    rot[pierna.muslo1] = qMul(cadera, neutro);
-    rot[pierna.pierna1] = qMul(qMul(qInv(neutro), rx(L.rodilla)), neutro);
-    rot[pierna.pie] = qMul(qInv(neutro), rx(-L.tobillo));
-    rot[pierna.dedos] = rx(-L.dedosPie);
   }
 
   const pose: Pose = { rot, raiz: [0, 0, 0] };
-  let fk = esq.fk(pose);
 
-  if (apoyo?.tipo === 'plantado') {
-    // El pie no gira: su orientación en el mundo queda fija y el tobillo absorbe la diferencia.
-    const fijo = qMul(ry(mirando), rx(-p.pieCabeceo));
+  /** Arma las piernas con una apertura de cadera extra por lado (en grados) y devuelve la cadena. */
+  const posarPiernas = (extra: Record<Lado, number>): Fk => {
     for (const lado of LADOS) {
+      const s = signoDeLado(lado);
+      const L = p[lado];
       const pierna = esq.pierna[lado];
-      rot[pierna.pie] = qMul(qInv(fk.rot[pierna.pierna2]), fijo);
+      const neutro = pierna.neutro;
+      const cadera = qMul(
+        qMul(rz(s * (L.cadera.abduccion + extra[lado])), rx(-L.cadera.flexion)),
+        ry(-s * L.cadera.rotacion)
+      );
+      rot[pierna.muslo1] = qMul(cadera, neutro);
+      rot[pierna.pierna1] = qMul(qMul(qInv(neutro), rx(L.rodilla)), neutro);
+      rot[pierna.pie] = qMul(qInv(neutro), rx(-L.tobillo));
+      rot[pierna.dedos] = rx(-L.dedosPie);
     }
-    fk = esq.fk(pose);
+    let cadena = esq.fk(pose);
+    if (apoyo?.tipo === 'plantado') {
+      // El pie no gira: su orientación en el mundo queda fija y el tobillo absorbe la diferencia.
+      const fijo = qMul(ry(mirando), rx(-p.pieCabeceo));
+      for (const lado of LADOS) {
+        const pierna = esq.pierna[lado];
+        rot[pierna.pie] = qMul(qInv(cadena.rot[pierna.pierna2]), fijo);
+      }
+      cadena = esq.fk(pose);
+    }
+    return cadena;
+  };
+
+  const extra: Record<Lado, number> = { izq: 0, der: 0 };
+  let fk = posarPiernas(extra);
+
+  if (apoyo?.separacion !== undefined) {
+    // Cada pie va a media separación del centro de la pelvis, medido hacia su costado. Se busca
+    // la apertura de cadera que lo deja ahí: el efecto de abrir la cadera cambia con la flexión,
+    // así que se mide con un grado de prueba y se corrige.
+    const costado = qRotar(ry(mirando), [1, 0, 0]);
+    const aUnLado = (cadena: Fk, lado: Lado): number =>
+      signoDeLado(lado) *
+      punto(
+        restar(esq.puntoMundo(cadena, `${apoyo.punto}${sufijoDeLado(lado)}`), cadena.pos[esq.raiz]),
+        costado
+      );
+    for (let i = 0; i < PASADAS_DE_SEPARACION; i++) {
+      const error = {
+        izq: apoyo.separacion / 2 - aUnLado(fk, 'izq'),
+        der: apoyo.separacion / 2 - aUnLado(fk, 'der'),
+      };
+      if (Math.abs(error.izq) < 0.0002 && Math.abs(error.der) < 0.0002) break;
+      const prueba = posarPiernas({ izq: extra.izq + 1, der: extra.der + 1 });
+      for (const lado of LADOS) {
+        const porGrado = aUnLado(prueba, lado) - aUnLado(fk, lado);
+        if (Math.abs(porGrado) > 1e-5) extra[lado] += error[lado] / porGrado;
+      }
+      fk = posarPiernas(extra);
+    }
   }
 
   if (apoyo) {
@@ -259,6 +339,13 @@ export function posarBase(
     const b = esq.puntoMundo(fk, `${apoyo.punto}${sufijoDeLado('der')}`);
     const medio = escalar(sumar(a, b), 0.5);
     pose.raiz = restar(apoyo.en, medio);
+    if (apoyo.punto === 'rodilla') {
+      // De rodillas, cuando el muslo se acuesta lo que toca el piso ya no es la rótula sino la
+      // piel de más arriba: el cuerpo sube lo justo para que la pierna no se hunda en el apoyo.
+      const hundido =
+        apoyo.en[1] - (esq.alturaMasBaja(fk, 'piernas') + pose.raiz[1]) - CARNE_QUE_SE_APLASTA;
+      if (hundido > 0) pose.raiz = sumar(pose.raiz, [0, hundido, 0]);
+    }
   } else {
     pose.raiz = esq.cabeza[esq.raiz];
   }
@@ -280,6 +367,8 @@ export function objetivoDeMano(esq: Esqueleto, fk: Fk, lado: Lado, m: ManoEn): V
 export interface ManoFija {
   palma: V3;
   dedos: V3;
+  /** La mano cierra alrededor de un caño (una barra): lo que queda en el apoyo es el caño, no la palma. */
+  agarra?: boolean;
 }
 
 export interface InfoBrazo {
@@ -312,10 +401,16 @@ export function posarBrazo(
   lado: Lado,
   L: LadoPlano,
   objetivo: V3 | null,
-  manoFija: ManoFija | null = null
+  manoFija: ManoFija | null = null,
+  /** Mano libre que agarra un caño (una anilla): el agarre es el centro del caño. */
+  agarraTubo = false
 ): InfoBrazo {
   const s = signoDeLado(lado);
   const b = esq.brazo[lado];
+  const desdeMuneca = (manoFija ? manoFija.agarra : agarraTubo)
+    ? b.tuboDesdeMuneca
+    : b.palmaDesdeMuneca;
+  const largoDeMano = agarraTubo ? largo(b.tuboDesdeMuneca) : b.largoPalma;
   const rTorax = fk.rot[esq.torax];
   const rPadre = fk.rot[b.omoplato];
   const hombro = fk.pos[b.brazo1];
@@ -331,9 +426,8 @@ export function posarBrazo(
         normalizar(perpendicularA(manoFija.palma, normalizar(manoFija.dedos)))
       )
     : null;
-  const l2 = rManoFija ? b.largoAntebrazo : b.largoAntebrazo + b.largoPalma;
-  const meta =
-    objetivo && rManoFija ? restar(objetivo, qRotar(rManoFija, b.palmaDesdeMuneca)) : objetivo;
+  const l2 = rManoFija ? b.largoAntebrazo : b.largoAntebrazo + largoDeMano;
+  const meta = objetivo && rManoFija ? restar(objetivo, qRotar(rManoFija, desdeMuneca)) : objetivo;
 
   let u: V3;
   let f: V3;
@@ -361,7 +455,7 @@ export function posarBrazo(
     const sinA = Math.sqrt(1 - cosA * cosA);
     codo = sumar(hombro, sumar(escalar(eje, l1 * cosA), escalar(haciaCodo, l1 * sinA)));
     const fin = sumar(hombro, escalar(eje, dAlcanzable));
-    agarre = rManoFija ? sumar(fin, qRotar(rManoFija, b.palmaDesdeMuneca)) : fin;
+    agarre = rManoFija ? sumar(fin, qRotar(rManoFija, desdeMuneca)) : fin;
     u = normalizar(restar(codo, hombro));
     f = normalizar(restar(fin, codo));
     const bisagra = cruz(u, f);
@@ -400,21 +494,51 @@ export function posarBrazo(
     manoDir = qRotar(flex, f);
     palma = qRotar(flex, palma);
   }
-  const rMano = qEntreMarcos(b.manoDir0, b.palma0, manoDir, palma);
+  let rMano = qEntreMarcos(b.manoDir0, b.palma0, manoDir, palma);
+  if (agarraTubo && !manoFija) {
+    // El caño queda delante de la palma, fuera de la línea del antebrazo. La muñeca cede lo
+    // justo para que el caño quede en esa línea: por ahí pasa la fuerza cuando se tira de él.
+    const ceder = qDesdeHasta(qRotar(rMano, b.tuboDesdeMuneca), f);
+    rMano = qMul(ceder, rMano);
+    manoDir = qRotar(ceder, manoDir);
+    palma = qRotar(ceder, palma);
+  }
   const relativa = qMul(qInv(rAnte), rMano);
   const mitad = qMezclar(Q_IDENTIDAD, separarTorsion(relativa, b.f0).torsion, 0.5);
   pose.rot[b.ante2] = mitad;
   pose.rot[b.mano] = qMul(qInv(mitad), relativa);
 
   const cierre = acotar(L.mano, 0, 1);
+  const enCano = (manoFija?.agarra ?? agarraTubo) && cierre > 0.5;
   // Mano abierta y apoyada: el pulgar se abre hasta el plano de la palma (en reposo cuelga por
   // debajo y atravesaría el piso).
   const pulgarAbierto = manoFija !== null && cierre < 0.3;
   for (const dedo of b.dedos) {
+    if (enCano && dedo.pulgar) {
+      // El pulgar pasa por debajo del caño y sube por delante, hasta montarse sobre las puntas
+      // de los otros dedos. Cada falange apunta hacia donde dice la tabla, en los ejes de la mano.
+      let acumulada: Q = Q_IDENTIDAD;
+      dedo.huesos.forEach((hueso, k) => {
+        const [aMenique, aDedos, aPalma] = PULGAR_EN_CANO[k];
+        const hacia = normalizar(
+          sumar(
+            sumar(escalar(b.haciaMenique, aMenique), escalar(b.manoDir0, aDedos)),
+            escalar(b.palma0, aPalma)
+          )
+        );
+        const enReposo = normalizar(restar(esq.cola[hueso], esq.cabeza[hueso]));
+        const giro = qDesdeHasta(enReposo, qRotar(qInv(acumulada), hacia));
+        pose.rot[hueso] = giro;
+        acumulada = qMul(acumulada, giro);
+      });
+      continue;
+    }
     const maximos = dedo.pulgar ? [30, 30, 45] : [70, 95, 55];
-    const cuanto = dedo.pulgar && pulgarAbierto ? PULGAR_APOYADO : cierre;
+    // Alrededor de un caño los dedos no hacen puño: lo rodean, cada falange apoyada en él.
+    const angulos = enCano ? DEDOS_EN_CANO : maximos;
+    const cuanto = enCano ? 1 : dedo.pulgar && pulgarAbierto ? PULGAR_APOYADO : cierre;
     dedo.huesos.forEach((hueso, k) => {
-      pose.rot[hueso] = qEjeAngulo(dedo.ejes[k], cuanto * maximos[k] * GRADOS);
+      pose.rot[hueso] = qEjeAngulo(dedo.ejes[k], cuanto * angulos[k] * GRADOS);
     });
   }
 

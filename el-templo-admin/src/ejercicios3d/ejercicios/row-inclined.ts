@@ -13,6 +13,7 @@ import { MUSCULOS_REMO_DOS_MANOS } from './musculos-comunes';
 
 export const ROW_INCLINED: Ejercicio3d = {
   clave: 'ROW INCLINED',
+  revision: 2,
   titulo: 'Remo inclinado en anillas',
   contraccion: 'CON',
   ruta: 'OAR',
@@ -42,7 +43,7 @@ export const ROW_INCLINED: Ejercicio3d = {
       inclinacionEntre: [15, 80],
       cuello: { flexion: 4 },
       escapulas: { protraccion: 14, elevacion: 2 },
-      manosEn: { adelante: 0.605, arriba: -0.02, afuera: 0.05, codo: [-0.2, -1, 0.5] },
+      manosEn: { adelante: 0.67, arriba: -0.02, afuera: 0.05, codo: [-0.2, -1, 0.5] },
       pronacion: 80,
       manos: 0.9,
       tobillos: -12,

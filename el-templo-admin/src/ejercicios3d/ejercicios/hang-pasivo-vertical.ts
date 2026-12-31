@@ -17,6 +17,7 @@ const MANOS: [V3, V3] = [
 
 export const HANG_PASIVO_VERTICAL: Ejercicio3d = {
   clave: 'HANG PASIVO VERTICAL',
+  revision: 2,
   titulo: 'Colgado pasivo',
   contraccion: 'ISO',
   ruta: 'FL',
@@ -27,7 +28,7 @@ export const HANG_PASIVO_VERTICAL: Ejercicio3d = {
     colgado: {
       inclinacion: 0,
       escapulas: { elevacion: 24 },
-      manosEn: { adelante: 0.02, arriba: 0.57, afuera: 0.08, codo: [0.4, 0, 1] },
+      manosEn: { adelante: 0.02, arriba: 0.63, afuera: 0.08, codo: [0.4, 0, 1] },
       manos: 0.95,
       tobillos: -25,
     },

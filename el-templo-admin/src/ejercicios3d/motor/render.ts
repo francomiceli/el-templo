@@ -9,25 +9,35 @@
 
 import type { Ambiente } from './ambiente';
 import type { Cuerpo } from './cuerpo';
-import { type M4, type Q, type V3, m4DesdeRT, m4Identidad, m4Mul } from './mate';
+import { GRADOS, type M4, type Q, type V3, m4DesdeRT, m4Identidad, m4Mul, qMul } from './mate';
 
 export const MAX_MUSCULOS = 64;
 /** Canales del campo de músculos que entiende el sombreador (dos vecinos nunca comparten canal). */
 export const MAX_CANALES = 8;
 /** Lado de la textura donde se dibuja la silueta del cuerpo vista desde la luz. */
 const TAM_SOMBRA = 256;
+/** Cuántas sombras de contacto entiende el piso. */
+export const MAX_CONTACTOS = 12;
+/** Cuántos puntos del cuerpo se miran para volver translúcido un poste que lo tapa. */
+export const MAX_PUNTOS_DEL_CUERPO = 28;
 /** Media rampa del campo de músculos si el archivo del cuerpo no la trae, en metros. */
 const CAMPO_R = 0.035;
 
 export type Color = [number, number, number];
 
-/** `objeto` = aparato (metal o madera, con algo de brillo), `piedra` = decorado, `estriada` = fuste de columna. */
-export type Material = 'objeto' | 'piedra' | 'estriada';
+/**
+ * `objeto` = aparato (metal o madera, con algo de brillo), `piedra` = decorado, `estriada` = fuste
+ * de columna, `emblema` = piedra con el emblema de El Templo grabado en la cara +Z de la caja,
+ * `tela` = correa (como `objeto`, pero sin brillo de metal).
+ */
+export type Material = 'objeto' | 'piedra' | 'estriada' | 'emblema' | 'tela';
 
 const NUMERO_DE_MATERIAL: Readonly<Record<Material, number>> = {
   piedra: 1,
   estriada: 2,
+  emblema: 3,
   objeto: 5,
+  tela: 6,
 };
 
 export interface Primitiva {
@@ -50,6 +60,8 @@ export interface Primitiva {
    * dibuja cuando queda entre la cámara y el centro (taparía el cuerpo).
    */
   anillo?: [number, number, number, number];
+  /** Sostén de un aparato: se vuelve translúcido donde queda delante del cuerpo (si el ambiente lo pide). */
+  fantasma?: boolean;
 }
 
 export interface Cuadro {
@@ -64,6 +76,16 @@ export interface Cuadro {
    */
   tintes: Float32Array;
   primitivas: Primitiva[];
+  /** Giro del decorado alrededor del centro del piso, en radianes. */
+  giroDecorado?: number;
+  /** Dónde va el centro del piso y del decorado (x, z). Si falta, donde lo pone el ambiente. */
+  centroDecorado?: [number, number];
+  /** Sombras de contacto: 4 números por mancha (x, z, radio, fuerza), hasta `MAX_CONTACTOS`. */
+  contactos?: Float32Array;
+  /** Puntos del cuerpo en el mundo (x, y, z cada uno), hasta `MAX_PUNTOS_DEL_CUERPO`. */
+  puntosDelCuerpo?: Float32Array;
+  /** 0 = vista del movimiento, 1 = vista de los músculos (la piel sin pintar se apaga un poco). */
+  enfasis?: number;
 }
 
 interface Fuentes {
@@ -73,6 +95,9 @@ interface Fuentes {
   fsForma: string;
   vsPiso: string;
   fsPiso: string;
+  /** Solo si el ambiente tiene horizonte. */
+  vsCielo?: string;
+  fsCielo?: string;
 }
 
 const f = (x: number): string => x.toFixed(4);
@@ -84,6 +109,9 @@ const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(', ')})`;
 /** Los sombreadores con el ambiente escrito adentro. `campoR` = media rampa del campo de músculos. */
 function fuentesDe(amb: Ambiente, campoR: number): Fuentes {
   const { luz, niebla, cuerpo: def, musculos: mus, piso, caida } = amb;
+  const metal = amb.objetos.metal;
+  const fantasma = amb.objetos.fantasma;
+  const pisoDecorado = amb.pisoDelDecorado ?? 0;
 
   const vsCuerpo = `#version 300 es
 layout(location=0) in vec3 aPos;
@@ -166,19 +194,44 @@ vec3 iluminar(vec3 albedo, vec3 n, vec3 v, float brillo) {
   c += ${lin(luz.color)} * pow(max(dot(n, h), 0.0), 40.0) * 0.18 * brillo;
   return c;
 }
-// Cuerpo: la luz acompaña a la cámara, así el volumen se lee desde cualquier lado.
-vec3 iluminarCuerpo(vec3 albedo, vec3 n, vec3 v, mat3 vista, float brillo, out float ndl) {
+// Cuerpo: la luz acompaña a la cámara, así el volumen se lee desde cualquier lado. Devuelve la
+// luz que recibe la superficie (se multiplica por su color) y deja el brillo aparte.
+vec3 luzDeCuerpo(vec3 n, vec3 v, mat3 vista, out float ndl, out vec3 brillo) {
   vec3 nv = vista * n;
   vec3 L = normalize(${v3(def.luz)});
   float hemi = 0.5 + 0.5 * n.y;
   vec3 ambiente = mix(${lin(luz.suelo)}, ${lin(luz.cielo)}, hemi) * ${f(def.ambiente)};
   float w = ${f(def.envolver)};
   ndl = clamp((dot(nv, L) + w) / (1.0 + w), 0.0, 1.0);
-  vec3 c = albedo * (ambiente + ${lin(luz.color)} * ${f(def.fuerza)} * ndl * ndl);
+  vec3 total = ambiente + ${lin(luz.color)} * ${f(def.fuerza)} * ndl * ndl;
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  c += albedo * ${lin(luz.cielo)} * fres * ${f(luz.borde)} * (0.3 + 0.7 * hemi);
+  total += ${lin(luz.cielo)} * fres * ${f(luz.borde)} * (0.3 + 0.7 * hemi);
   vec3 h = normalize(L + vec3(0.0, 0.0, 1.0));
-  c += ${lin(luz.color)} * pow(max(dot(nv, h), 0.0), 24.0) * 0.08 * brillo;
+  float nh = max(dot(nv, h), 0.0);
+  brillo = ${lin(luz.color)} * pow(nh, 24.0) * 0.08;
+  ${def.pulido ? `brillo += ${lin(luz.color)} * pow(nh, ${f(def.pulido.ancho)}) * ${f(def.pulido.fuerza)};` : ''}
+  return total;
+}
+// Contraluz: una línea de luz en el borde de la silueta que mira hacia la luz de atrás.
+vec3 contraluz(vec3 n, vec3 v, mat3 vista) {
+  ${
+    def.contraluz
+      ? `float filo = pow(1.0 - max(dot(n, v), 0.0), ${f(def.contraluz.filo)});
+  float hacia = smoothstep(0.0, 0.65, dot(vista * n, normalize(${v3(def.contraluz.dir)})));
+  return ${lin(def.contraluz.color)} * ${f(def.contraluz.fuerza)} * filo * hacia;`
+      : 'return vec3(0.0);'
+  }
+}
+// Aparatos: la misma luz que el cuerpo, así un caño muestra su línea de luz desde cualquier lado.
+vec3 iluminarObjeto(vec3 albedo, vec3 n, vec3 v, mat3 vista, float brillo) {
+  vec3 nv = vista * n;
+  vec3 L = normalize(${v3(def.luz)});
+  float hemi = 0.5 + 0.5 * n.y;
+  vec3 ambiente = mix(${lin(luz.suelo)}, ${lin(luz.cielo)}, hemi) * ${f(luz.ambiente * luz.escena)};
+  float kd = clamp((dot(nv, L) + 0.3) / 1.3, 0.0, 1.0);
+  vec3 c = albedo * (ambiente + ${lin(luz.color)} * 0.95 * kd);
+  vec3 h = normalize(L + vec3(0.0, 0.0, 1.0));
+  c += ${lin(metal?.brillo ?? [1, 1, 1])} * ${f(metal?.fuerza ?? 0)} * pow(max(dot(nv, h), 0.0), 26.0) * brillo;
   return c;
 }`;
 
@@ -203,6 +256,8 @@ uniform vec2 uShort;
 uniform vec2 uTop;
 uniform vec4 uTira;
 uniform vec4 uCorte;
+uniform vec2 uSisa;
+uniform float uEnfasis;
 out vec4 o;
 ${glslLuz}
 float banda(float y, float a, float b) { return smoothstep(a - 0.003, a + 0.003, y) * (1.0 - smoothstep(b - 0.003, b + 0.003, y)); }
@@ -212,19 +267,26 @@ void main() {
   vec3 v = normalize(uOjo - vPos);
 
   // Músculo que manda en este píxel (m1) y el que le sigue (m2). Campo: 0.5 = borde.
-  float m1 = 0.0, m2 = 0.0, rol = 0.0;
+  float m1 = 0.0, m2 = 0.0, rol = 0.0, rol2 = 0.0;
   for (int i = 0; i < ${MAX_CANALES}; i++) {
     float fv = i < 4 ? vCampoA[i] : vCampoB[i - 4];
     float rv = i < 4 ? vRolA[i] : vRolB[i - 4];
-    if (fv > m1) { m2 = m1; m1 = fv; rol = rv / fv; }
-    else if (fv > m2) { m2 = fv; }
+    if (fv > m1) { m2 = m1; rol2 = rol; m1 = fv; rol = rv / fv; }
+    else if (fv > m2) { m2 = fv; rol2 = rv / fv; }
   }
   const float METROS = ${f(2 * campoR)};
   // Distancia hacia adentro del músculo, en metros: al borde propio y a la frontera con el vecino.
   float dPropio = (m1 - 0.5) * METROS - ${f(mus.borde)};
   float dVecino = (m1 - m2) * METROS * 0.5 - ${f(mus.borde)};
   float d = min(dPropio, dVecino);
-  float aa = clamp(fwidth(d), 0.00005, 0.01) * 0.75;
+  ${
+    mus.contornoUnido
+      ? `// Dos vecinos que sostienen se dibujan como una sola forma: en la frontera entre ellos los
+  // dos campos valen 0.5 y la suma da 1, o sea «bien adentro».
+  if (rol > 2.5 && rol < 3.5 && rol2 > 2.5 && rol2 < 3.5) d = (min(m1 + m2, 1.0) - 0.5) * METROS - ${f(mus.borde)};`
+      : ''
+  }
+  float aa = clamp(fwidth(d), 0.00005, 0.01) * 0.75 + ${f(mus.suave ?? 0)};
   float dentro = smoothstep(-aa, aa, d);
   float filete = 1.0 - smoothstep(${f(mus.filete)} - aa, ${f(mus.filete)} + aa, d);
   vec3 tinte = rol < 2.5 ? ${lin(amb.tintes.fuerte)} : (rol < 3.5 ? ${lin(amb.tintes.sostiene)} : ${lin(amb.tintes.estira)});
@@ -246,7 +308,11 @@ void main() {
       // La tira se ensancha al llegar a la banda: así la sisa y el cuello salen curvos.
       float falta = 1.0 - clamp((vReposo.y - tope) / max(uCorte.w, 0.0001), 0.0, 1.0);
       float medio = uTira.y + uCorte.z * falta * falta;
-      float tira = 1.0 - smoothstep(medio - 0.003, medio + 0.003, abs(abs(vReposo.x) - uTira.x));
+      // Hacia afuera la tira se abre con su propia curva hasta cubrir el costado: esa es la sisa.
+      float faltaSisa = 1.0 - clamp((vReposo.y - tope) / max(uSisa.y, 0.0001), 0.0, 1.0);
+      float afuera = uTira.y + uSisa.x * faltaSisa * faltaSisa;
+      float lado = abs(vReposo.x) - uTira.x;
+      float tira = smoothstep(-medio - 0.003, -medio + 0.003, lado) * (1.0 - smoothstep(afuera - 0.003, afuera + 0.003, lado));
       arriba = max(arriba, tira * step(tope - 0.01, vReposo.y) * (1.0 - step(uTira.z, vReposo.y)));
     }
     float tronco = smoothstep(0.2, 0.7, vTronco);
@@ -263,10 +329,21 @@ void main() {
   float relieve = 1.0 - ${f(def.surco)} * clamp(rel, 0.0, 1.0) + ${f(def.lomo)} * clamp(-rel, 0.0, 1.0);
 
   float ndl;
-  vec3 c = iluminarCuerpo(base, n, v, uVistaRot, (1.0 - r) * (1.0 - 0.7 * at), ndl) * relieve;
+  vec3 brillo;
+  vec3 luzT = luzDeCuerpo(n, v, uVistaRot, ndl, brillo);
+  vec3 c = (base * luzT + brillo * (1.0 - r) * (1.0 - 0.7 * at)) * relieve;
+  // En la vista de músculos la piel sin pintar se apaga un poco: manda el color.
+  c *= mix(1.0, ${f(mus.apagarPiel ?? 1)}, uEnfasis);
   // El color del músculo sigue el volumen del cuerpo, pero no se apaga en la sombra.
   vec3 cm = tinte * (${f(mus.sombraTinte)} + ${f(1 - mus.sombraTinte)} * ndl) * ${f(mus.luzTinte)} * relieve;
+  ${
+    mus.conLuz
+      ? `// Pintado sobre el volumen: toma la misma luz y el mismo brillo que la piel.
+  cm = mix(cm, (tinte * luzT * ${f(mus.luzTinte * 0.85)} + brillo * 0.6) * relieve, ${f(mus.conLuz)});`
+      : ''
+  }
   c = mix(c, cm, at);
+  c += contraluz(n, v, uVistaRot) * (1.0 - 0.85 * at) * (1.0 - 0.4 * r);
   o = vec4(aPantalla(conNiebla(c, vPos, uOjo)), 1.0);
 }`;
 
@@ -278,7 +355,9 @@ uniform mat4 uModelo;
 uniform vec3 uEscala;
 out vec3 vNormal;
 out vec3 vPos;
+out vec3 vLocal;
 void main() {
+  vLocal = aPos;
   vec4 p = uModelo * vec4(aPos * uEscala, 1.0);
   vNormal = mat3(uModelo) * (aNormal / uEscala);
   vPos = p.xyz;
@@ -289,17 +368,46 @@ void main() {
 precision highp float;
 in vec3 vNormal;
 in vec3 vPos;
+in vec3 vLocal;
 uniform vec3 uOjo;
 uniform vec3 uColor;
 uniform float uMaterial;
+uniform vec3 uEscala;
+uniform mat3 uVistaRot;
+uniform float uFantasma;
+uniform vec2 uTam;
+uniform vec2 uCentro;
+uniform float uEnfasis;
+uniform vec4 uCuerpo[${MAX_PUNTOS_DEL_CUERPO}];
 out vec4 o;
 ${glslLuz}
+float caja2(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return max(d.x, d.y); }
+// El emblema de El Templo (frontón, dintel, cuatro columnas y dos escalones), de −1 a 1 de alto.
+// Negativo = adentro del dibujo.
+float emblema(vec2 p) {
+  float d = caja2(p, vec2(0.0, 0.56), vec2(0.99, 0.065));
+  d = min(d, caja2(p, vec2(0.0, -0.734), vec2(0.99, 0.066)));
+  d = min(d, caja2(p, vec2(0.0, -0.914), vec2(1.08, 0.066)));
+  float col = abs(abs(abs(p.x) - 0.48) - 0.24);
+  d = min(d, max(col - 0.15, abs(p.y + 0.0975) - 0.565));
+  d = min(d, max(0.67 - p.y, p.y - 0.98 + abs(p.x) * 0.316));
+  return d;
+}
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(uOjo - vPos);
   vec3 base = aLineal(uColor);
   float oclusion = 1.0;
   float brillo = 0.0;
+  if (uMaterial > 2.5 && uMaterial < 3.5 && vLocal.z > 0.49) {
+    // Grabado: el dibujo queda hundido (más oscuro) con un filo de luz en el borde de abajo.
+    vec2 e = vLocal.xy * uEscala.xy / (uEscala.y * 0.36);
+    float d = emblema(e);
+    float aa = fwidth(d) * 0.75 + 0.0001;
+    float adentro = 1.0 - smoothstep(-aa, aa, d);
+    float filo = (1.0 - smoothstep(0.0, 0.05 + aa, emblema(e + vec2(0.0, 0.035)))) * (1.0 - adentro);
+    oclusion *= mix(1.0, 0.5, adentro) * (1.0 + 0.22 * filo);
+  }
   if (uMaterial > 1.5 && uMaterial < 2.5) {
     // Columna estriada: la estría cambia la dirección de la superficie, no el color.
     float ang = atan(n.z, n.x);
@@ -310,22 +418,41 @@ void main() {
   }
   if (uMaterial < 4.5) {
     // Piedra: se oscurece donde toca el piso, y la luz cae hacia arriba y hacia los lados.
-    oclusion *= mix(${f(amb.contacto)}, 1.0, smoothstep(0.0, 0.45, vPos.y));
-    float lado = length(vPos.xz - vec2(${f(caida.centro[0])}, ${f(caida.centro[1])}));
+    oclusion *= mix(${f(amb.contacto)}, 1.0, smoothstep(${f(pisoDecorado)}, ${f(pisoDecorado + 0.45)}, vPos.y));
+    float lado = length(vPos.xz - uCentro);
     oclusion *= mix(1.0, ${f(caida.lados)}, smoothstep(${f(caida.desde)}, ${f(caida.hasta)}, lado));
     oclusion *= mix(1.0, ${f(caida.arriba)}, smoothstep(1.3, 3.0, vPos.y));
+    // En la vista de músculos el lugar se apaga: manda el cuerpo.
+    oclusion *= mix(1.0, ${f(mus.apagarLugar ?? 1)}, uEnfasis);
   } else {
     brillo = 0.6; // metal o madera barnizada
   }
-  vec3 c = iluminar(base, n, v, brillo) * oclusion;
-  o = vec4(aPantalla(conNiebla(c, vPos, uOjo)), 1.0);
+  vec3 c = ${metal ? 'uMaterial > 4.5 ? iluminarObjeto(base, n, v, uVistaRot, uMaterial > 5.5 ? 0.0 : 1.0) : ' : ''}iluminar(base, n, v, brillo) * oclusion;
+  float a = 1.0;
+  if (uFantasma > 0.5) {
+    // Lo que queda delante del cuerpo se deja ver a través: se busca el punto del cuerpo más
+    // cercano en pantalla que esté más lejos que este píxel. uCuerpo = (x, y, distancia, radio).
+    vec2 ndc = gl_FragCoord.xy / uTam * 2.0 - 1.0;
+    float lejos = 1.0 / gl_FragCoord.w + 0.03;
+    float cerca = 9.0;
+    for (int i = 0; i < ${MAX_PUNTOS_DEL_CUERPO}; i++) {
+      vec4 q = uCuerpo[i];
+      if (q.z > lejos) cerca = min(cerca, length((q.xy - ndc) * vec2(uTam.x / uTam.y, 1.0)) / q.w);
+    }
+    a = mix(${f(fantasma?.opacidad ?? 1)}, 1.0, smoothstep(0.75, 1.5, cerca));
+  }
+  o = vec4(aPantalla(conNiebla(c, vPos, uOjo)) * a, a);
 }`;
 
   const vsPiso = `#version 300 es
 layout(location=0) in vec3 aPos;
 uniform mat4 uVistaProy;
+uniform vec2 uCentro;
 out vec3 vPos;
-void main() { vPos = aPos; gl_Position = uVistaProy * vec4(aPos, 1.0); }`;
+void main() {
+  vPos = aPos + vec3(uCentro.x, 0.0, uCentro.y);
+  gl_Position = uVistaProy * vec4(vPos, 1.0);
+}`;
 
   const zs = amb.zonaSombra;
   const fsPiso = `#version 300 es
@@ -333,6 +460,10 @@ precision highp float;
 in vec3 vPos;
 uniform vec3 uOjo;
 uniform sampler2D uSombraTex;
+uniform vec2 uGiro;
+uniform vec2 uCentro;
+uniform float uEnfasis;
+uniform vec4 uContacto[${MAX_CONTACTOS}];
 out vec4 o;
 ${glslLuz}
 float sombra(vec2 uv, float radio) {
@@ -348,21 +479,136 @@ float sombra(vec2 uv, float radio) {
 void main() {
   // Oscurecimiento de contacto al pie de cada columna.
   float oc = 1.0;
-  ${piso.oclusores.map((q) => `oc *= mix(${f(amb.contacto)}, 1.0, smoothstep(${f(q[2])}, ${f(q[2] + 0.42)}, length(vPos.xz - vec2(${f(q[0])}, ${f(q[1])}))));`).join('\n  ')}
-  float lado = length(vPos.xz - vec2(${f(caida.centro[0])}, ${f(caida.centro[1])}));
-  oc *= mix(1.0, ${f(caida.lados)}, smoothstep(${f(caida.desde)}, ${f(caida.hasta)}, lado));
-  vec2 uv = (vPos.xz - vec2(${f(zs[0])}, ${f(zs[1])})) / ${f(zs[2])} * 0.5 + 0.5;
+  // El decorado puede estar girado (uGiro = coseno y seno): se busca en sus propios ejes.
+  vec2 rel = vPos.xz - uCentro;
+  vec2 enDecorado = vec2(uGiro.x * rel.x - uGiro.y * rel.y, uGiro.y * rel.x + uGiro.x * rel.y) + vec2(${f(piso.centro[0])}, ${f(piso.centro[1])});
+  ${piso.oclusores.map((q) => `oc *= mix(${f(amb.contacto)}, 1.0, smoothstep(${f(q[2])}, ${f(q[2] + 0.42)}, length(enDecorado - vec2(${f(q[0])}, ${f(q[1])}))));`).join('\n  ')}
+  float lado = length(rel);
+  oc *= mix(${f(caida.foco ?? 1)}, ${f(caida.lados)}, smoothstep(${f(caida.desde)}, ${f(caida.hasta)}, lado));
+  // Sombra de contacto: una mancha blanda bajo cada apoyo. uContacto = (x, z, radio, fuerza).
+  // Donde se pisan dos manchas vale la más fuerte (no se suman: quedaría un agujero negro).
+  float contacto = 0.0;
+  for (int i = 0; i < ${MAX_CONTACTOS}; i++) {
+    vec4 k = uContacto[i];
+    if (k.w > 0.0) {
+      float x = clamp(1.0 - length(vPos.xz - k.xy) / k.z, 0.0, 1.0);
+      contacto = max(contacto, k.w * x * x);
+    }
+  }
+  oc *= 1.0 - contacto;
+  oc *= mix(1.0, ${f(Math.sqrt(mus.apagarLugar ?? 1))}, uEnfasis);
+  vec2 uv = rel / ${f(zs[2])} * 0.5 + 0.5;
   float s = sombra(uv, ${f(piso.penumbra)});
   vec3 v = normalize(uOjo - vPos);
   vec3 c = iluminar(${lin(piso.color)}, vec3(0.0, 1.0, 0.0), v, 0.0) * oc * (1.0 - ${f(piso.sombra)} * smoothstep(0.0, 0.85, s));
   // El piso es un disco: el borde se funde en un centímetro.
-  float d = length(vPos.xz - vec2(${f(piso.centro[0])}, ${f(piso.centro[1])}));
+  float d = length(rel);
   float a = 1.0 - smoothstep(${f(piso.radio)}, ${f(piso.radio + 0.01)}, d);
   if (a < 0.004) discard;
   o = vec4(aPantalla(conNiebla(c, vPos, uOjo)) * a, a);
 }`;
 
-  return { vsCuerpo, fsCuerpo, vsForma, fsForma, vsPiso, fsPiso };
+  const cielo = amb.horizonte ? fuentesDelCielo(amb.horizonte, glslLuz, mus.apagarLugar ?? 1) : {};
+  return { vsCuerpo, fsCuerpo, vsForma, fsForma, vsPiso, fsPiso, ...cielo };
+}
+
+/**
+ * El horizonte: un triángulo que cubre la pantalla y se pinta solo donde no hay nada dibujado.
+ * De cada píxel se saca hacia dónde mira la cámara, y con eso el cielo, las sierras en capas y
+ * la cima donde está parado el decorado.
+ */
+function fuentesDelCielo(
+  h: NonNullable<Ambiente['horizonte']>,
+  glslLuz: string,
+  apagarLugar: number
+): { vsCielo: string; fsCielo: string } {
+  const rad = (grados: number): string => f(grados * GRADOS);
+  const vsCielo = `#version 300 es
+out vec2 vNdc;
+void main() {
+  // Un solo triángulo que cubre la pantalla, al fondo de todo.
+  vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+  vNdc = p;
+  gl_Position = vec4(p, 1.0, 1.0);
+}`;
+  const n = h.sierras.length;
+  /** La cima de la sierra `i` en el rumbo `az` (expresión GLSL). */
+  const cima = (i: number, az: string): string => {
+    const [desde, hasta] = h.sierras[i];
+    return `(${rad(desde)} + ${rad(hasta - desde)} * perfil(${az} + ${f(i * 1.9)}, ${f(1.7 + i * 2.6)}))`;
+  };
+  /** Cuánto del color de sierra tiene cada capa: las lejanas se pierden en el aire. */
+  const peso = (i: number): string => f(n === 1 ? 1 : 0.38 + (0.62 * i) / (n - 1));
+  const templo = (i: number): string => {
+    const t = h.templo;
+    if (!t || t.sierra !== i) return '';
+    return `
+  {
+    // Templo lejano parado en esta sierra: escalones, columnas, dintel y frontón.
+    vec2 t = vec2(az - ${rad(t.alCostado)}, alt - ${cima(i, rad(t.alCostado))} + ${rad(t.ancho * 0.05)}) / ${rad(t.ancho)};
+    float ax = abs(t.x);
+    float fronton = step(0.5, t.y) * step(t.y, 0.72) * step(ax, 0.5 * (0.72 - t.y) / 0.22);
+    float dintel = step(0.42, t.y) * step(t.y, 0.5) * step(ax, 0.5);
+    float columnas = step(0.1, t.y) * step(t.y, 0.42) * step(ax, 0.47) * step(abs(fract(t.x * 5.0 + 0.5) - 0.5), 0.27);
+    float base = step(0.0, t.y) * step(t.y, 0.1) * step(ax, 0.5 + 0.06 * step(t.y, 0.05));
+    c = mix(c, mix(aire, ${lin(h.sierra)}, ${peso(i)}), max(max(fronton, dintel), max(columnas, base)));
+  }`;
+  };
+  const capas = h.sierras
+    .map(
+      (_, i) => `${templo(i)}
+  {
+    float cima = ${cima(i, 'az')};
+    vec3 capa = mix(aire, ${lin(h.sierra)}, ${peso(i)});
+    // La bruma se junta al pie de cada sierra.
+    capa = mix(capa, aire, ${f(h.bruma)} * smoothstep(0.0, ${rad(5)}, cima - alt));
+    c = mix(capa, c, smoothstep(cima - aa, cima + aa, alt));
+  }`
+    )
+    .join('');
+  const fsCielo = `#version 300 es
+precision highp float;
+in vec2 vNdc;
+uniform mat3 uVistaRot;
+uniform vec2 uLente;
+uniform vec3 uOjo;
+uniform vec2 uCentro;
+uniform float uGiro;
+uniform float uEnfasis;
+out vec4 o;
+${glslLuz}
+// Perfil de una sierra: sube y baja con el rumbo, sin costura al dar la vuelta.
+float perfil(float a, float semilla) {
+  return 0.5 + 0.5 * (0.55 * sin(a * 3.0 + semilla) + 0.3 * sin(a * 7.0 + semilla * 2.3) + 0.15 * sin(a * 13.0 + semilla * 4.1));
+}
+void main() {
+  vec3 d = normalize(transpose(uVistaRot) * vec3(vNdc * uLente, -1.0));
+  float alt = atan(d.y, length(d.xz));
+  // Rumbo medido desde el fondo del decorado (detrás del cuerpo en la vista inicial).
+  float az = atan(-d.x, -d.z) - uGiro;
+  az = atan(sin(az), cos(az));
+  float delFondo = 0.5 + 0.5 * cos(az);
+  delFondo *= delFondo;
+  float franja = exp(-max(alt, 0.0) / ${rad(h.franja)}) * mix(${f(h.opuesto)}, 1.0, delFondo);
+  vec3 c = mix(${lin(h.cielo)}, ${lin(h.resplandor)}, franja);
+  // El aire entre las sierras: toma algo del resplandor del lado del fondo.
+  vec3 aire = mix(${lin(h.cielo)}, ${lin(h.resplandor)}, mix(${f(h.opuesto * 0.5)}, ${f(h.aire)}, delFondo));
+  float aa = max(fwidth(alt), 0.0002);
+  // Sierras, de la más lejana a la más cercana.${capas}
+  if (d.y < -0.0005) {
+    // La cima donde está el decorado: la luz del lugar se derrama alrededor y se apaga hacia el borde.
+    vec2 p = uOjo.xz + d.xz * ((uOjo.y - ${f(h.suelo.altura)}) / -d.y) - uCentro;
+    float r = length(p);
+    float borde = ${f(h.suelo.hasta)} + ${f(h.suelo.ondas)} * (perfil(atan(p.x, p.y), 2.9) - 0.5);
+    float luz = 1.0 - smoothstep(${f(h.suelo.desde)}, borde, r);
+    vec3 suelo = mix(${lin(h.suelo.lejos)}, ${lin(h.suelo.color)}, luz);
+    float ancho = max(fwidth(r), 0.001);
+    c = mix(suelo, c, smoothstep(borde - ancho, borde + ancho, r));
+  }
+  c *= mix(1.0, ${f(apagarLugar)}, uEnfasis);
+  o = vec4(aPantalla(c), 1.0);
+}`;
+  return { vsCielo, fsCielo };
 }
 
 interface Malla {
@@ -393,6 +639,42 @@ function compilar(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProg
 }
 
 // ── Geometría de las formas simples ─────────────────────────────────────────
+
+/**
+ * Cuántas veces se promedia con los vecinos el valor «tronco» de cada vértice. Los pesos de piel
+ * saltan de un vértice al otro y el borde de la ropa en la sisa salía en serrucho; promediado, el
+ * borde sigue una curva.
+ */
+const PASADAS_DE_SISA = 4;
+
+/** Promedia un valor por vértice con el de sus vecinos de malla, varias veces. */
+function alisarPorVecinos(
+  valores: Float32Array,
+  indices: Uint16Array,
+  pasadas: number
+): Float32Array {
+  let actual = valores;
+  for (let pasada = 0; pasada < pasadas; pasada++) {
+    const suma = new Float32Array(actual.length);
+    const cuenta = new Float32Array(actual.length);
+    for (let i = 0; i + 2 < indices.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const a = indices[i + k];
+        const b = indices[i + ((k + 1) % 3)];
+        suma[a] += actual[b];
+        cuenta[a]++;
+        suma[b] += actual[a];
+        cuenta[b]++;
+      }
+    }
+    const siguiente = new Float32Array(actual.length);
+    for (let v = 0; v < actual.length; v++) {
+      siguiente[v] = cuenta[v] > 0 ? (actual[v] + suma[v] / cuenta[v]) / 2 : actual[v];
+    }
+    actual = siguiente;
+  }
+  return actual;
+}
 
 interface Geometria {
   pos: number[];
@@ -519,6 +801,7 @@ export class Render {
   private progCuerpo!: WebGLProgram;
   private progForma!: WebGLProgram;
   private progPiso!: WebGLProgram;
+  private progCielo: WebGLProgram | null = null;
   private mallaCuerpo!: Malla;
   private mallaPiso!: Malla;
   private formas = new Map<string, Malla>();
@@ -528,6 +811,10 @@ export class Render {
   private huesos: number;
   private uniformes = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private modelo = new Float32Array(16);
+  /** El decorado ya girado y corrido, y con qué giro y centro se armó. */
+  private decorado: { giro: number; cx: number; cz: number; piezas: Primitiva[] } | null = null;
+  private sinContactos = new Float32Array(MAX_CONTACTOS * 4);
+  private cuerpoEnPantalla = new Float32Array(MAX_PUNTOS_DEL_CUERPO * 4);
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -559,12 +846,14 @@ export class Render {
     this.progCuerpo = compilar(gl, fuentes.vsCuerpo, fuentes.fsCuerpo);
     this.progForma = compilar(gl, fuentes.vsForma, fuentes.fsForma);
     this.progPiso = compilar(gl, fuentes.vsPiso, fuentes.fsPiso);
+    this.progCielo =
+      fuentes.vsCielo && fuentes.fsCielo ? compilar(gl, fuentes.vsCielo, fuentes.fsCielo) : null;
     this.mallaCuerpo = this.crearMallaCuerpo();
     // Un cuadrado que apenas contiene al disco del piso (lo de afuera se descarta por píxel).
-    const [cx, cz] = amb.piso.centro;
+    // Va centrado en el origen: el sombreador lo lleva al centro de la escena.
     const m = amb.piso.radio + 0.02;
     this.mallaPiso = this.crearMalla({
-      pos: [cx - m, 0, cz - m, cx + m, 0, cz - m, cx + m, 0, cz + m, cx - m, 0, cz + m],
+      pos: [-m, 0, -m, m, 0, -m, m, 0, m, -m, 0, m],
       normal: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
       indices: [0, 2, 1, 0, 3, 2],
     });
@@ -612,6 +901,7 @@ export class Render {
       this.u(p, 'uCorte'),
       arriba ? [arriba.espalda, arriba.escote, arriba.curva[0], arriba.curva[1]] : [0, 0, 0, 0]
     );
+    gl.uniform2fv(this.u(p, 'uSisa'), arriba?.sisa ?? arriba?.curva ?? [0, 0]);
   }
 
   private crearTextura(filtro: number): WebGLTexture {
@@ -703,7 +993,7 @@ export class Render {
       }
       tronco[v] = 1 - brazo;
     }
-    this.bufer(tronco, gl.ARRAY_BUFFER);
+    this.bufer(alisarPorVecinos(tronco, c.indices, PASADAS_DE_SISA), gl.ARRAY_BUFFER);
     gl.enableVertexAttribArray(6);
     gl.vertexAttribPointer(6, 1, gl.FLOAT, false, 0, 0);
     if (c.relieve) {
@@ -774,11 +1064,14 @@ export class Render {
     gl.uniform3fv(this.u(this.progCuerpo, 'uOjo'), cuadro.ojo);
     gl.uniformMatrix3fv(this.u(this.progCuerpo, 'uVistaRot'), false, vistaRot);
     gl.uniform4fv(this.u(this.progCuerpo, 'uTinte[0]'), cuadro.tintes);
+    gl.uniform1f(this.u(this.progCuerpo, 'uEnfasis'), cuadro.enfasis ?? 0);
     gl.bindVertexArray(this.mallaCuerpo.vao);
+
+    const centro = cuadro.centroDecorado ?? this.ambiente.piso.centro;
 
     // 1) Sombra: la silueta del cuerpo aplastada sobre el piso según la luz, a una textura chica.
     //    El piso la lee desenfocada, así la sombra sale blanda sin mapa de profundidad.
-    this.dibujarSilueta();
+    this.dibujarSilueta(centro);
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -800,19 +1093,114 @@ export class Render {
     gl.useProgram(this.progForma);
     gl.uniformMatrix4fv(this.u(this.progForma, 'uVistaProy'), false, vp);
     gl.uniform3fv(this.u(this.progForma, 'uOjo'), cuadro.ojo);
-    for (const p of cuadro.primitivas) this.dibujarForma(p, cuadro.ojo);
-    for (const p of this.ambiente.decorado) this.dibujarForma(p, cuadro.ojo);
+    gl.uniformMatrix3fv(this.u(this.progForma, 'uVistaRot'), false, vistaRot);
+    gl.uniform1f(this.u(this.progForma, 'uFantasma'), 0);
+    gl.uniform2fv(this.u(this.progForma, 'uCentro'), centro);
+    gl.uniform1f(this.u(this.progForma, 'uEnfasis'), cuadro.enfasis ?? 0);
+    const conFantasmas = this.ambiente.objetos.fantasma !== undefined;
+    const fantasmas: Primitiva[] = [];
+    for (const p of cuadro.primitivas) {
+      if (conFantasmas && p.fantasma) fantasmas.push(p);
+      else this.dibujarForma(p, cuadro.ojo);
+    }
+    const giro = cuadro.giroDecorado ?? 0;
+    for (const p of this.decoradoEn(giro, centro)) this.dibujarForma(p, cuadro.ojo);
 
-    // 4) Piso, al final: lo que ya tapan el cuerpo y las columnas no se vuelve a calcular.
-    this.dibujarPiso(vp, cuadro.ojo);
+    // 4) Piso: lo que ya tapan el cuerpo y las columnas no se vuelve a calcular.
+    gl.useProgram(this.progPiso);
+    gl.uniform1f(this.u(this.progPiso, 'uEnfasis'), cuadro.enfasis ?? 0);
+    this.dibujarPiso(vp, cuadro.ojo, giro, centro, cuadro.contactos ?? this.sinContactos);
+
+    // 5) Horizonte: solo en los píxeles donde no quedó nada dibujado.
+    if (this.progCielo) {
+      const p = this.progCielo;
+      gl.useProgram(p);
+      gl.uniformMatrix3fv(this.u(p, 'uVistaRot'), false, vistaRot);
+      gl.uniform2f(this.u(p, 'uLente'), 1 / cuadro.proyeccion[0], 1 / cuadro.proyeccion[5]);
+      gl.uniform3fv(this.u(p, 'uOjo'), cuadro.ojo);
+      gl.uniform2fv(this.u(p, 'uCentro'), centro);
+      gl.uniform1f(this.u(p, 'uGiro'), giro);
+      gl.uniform1f(this.u(p, 'uEnfasis'), cuadro.enfasis ?? 0);
+      gl.bindVertexArray(null);
+      gl.disable(gl.BLEND);
+      gl.depthMask(false);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.depthMask(true);
+    }
+
+    // 6) Sostenes de los aparatos, al final y mezclados: se dejan ver a través donde tapan al cuerpo.
+    if (fantasmas.length > 0) this.dibujarFantasmas(fantasmas, cuadro, vp);
 
     gl.bindVertexArray(null);
   }
 
-  private dibujarSilueta(): void {
+  /**
+   * El decorado girado alrededor de su centro y llevado a `centro` (se arma una vez por
+   * ejercicio, no por cuadro).
+   */
+  private decoradoEn(giro: number, centro: readonly [number, number]): Primitiva[] {
+    const [cx, cz] = this.ambiente.piso.centro;
+    const [nx, nz] = centro;
+    if (giro === 0 && nx === cx && nz === cz) return this.ambiente.decorado;
+    const d = this.decorado;
+    if (!d || d.giro !== giro || d.cx !== nx || d.cz !== nz) {
+      const c = Math.cos(giro);
+      const s = Math.sin(giro);
+      // Giro alrededor de Y: lo que miraba a +Z pasa a mirar hacia (seno, 0, coseno).
+      const girar = (x: number, z: number): [number, number] => [
+        nx + (x - cx) * c + (z - cz) * s,
+        nz - (x - cx) * s + (z - cz) * c,
+      ];
+      const q: Q = [0, Math.sin(giro / 2), 0, Math.cos(giro / 2)];
+      const piezas = this.ambiente.decorado.map((p): Primitiva => {
+        const [x, z] = girar(p.pos[0], p.pos[2]);
+        const pieza: Primitiva = { ...p, pos: [x, p.pos[1], z], rot: qMul(q, p.rot) };
+        if (p.anillo) {
+          const [ax, az] = girar(p.anillo[2], p.anillo[3]);
+          pieza.anillo = [nx, nz, ax, az];
+        }
+        return pieza;
+      });
+      this.decorado = { giro, cx: nx, cz: nz, piezas };
+    }
+    return this.decorado?.piezas ?? this.ambiente.decorado;
+  }
+
+  private dibujarFantasmas(fantasmas: Primitiva[], cuadro: Cuadro, vp: M4): void {
+    const gl = this.gl;
+    const radio = this.ambiente.objetos.fantasma?.radio ?? 0.2;
+    // Cada punto del cuerpo, en pantalla: (x, y, distancia a la cámara, radio en alto de pantalla).
+    const d = this.cuerpoEnPantalla.fill(0);
+    const puntos = cuadro.puntosDelCuerpo;
+    const cuantos = puntos ? Math.min(puntos.length / 3, MAX_PUNTOS_DEL_CUERPO) : 0;
+    for (let i = 0; i < cuantos; i++) {
+      const x = puntos ? puntos[i * 3] : 0;
+      const y = puntos ? puntos[i * 3 + 1] : 0;
+      const z = puntos ? puntos[i * 3 + 2] : 0;
+      const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+      if (w <= 0.05) continue;
+      d[i * 4] = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w;
+      d[i * 4 + 1] = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
+      d[i * 4 + 2] = w;
+      d[i * 4 + 3] = (radio * cuadro.proyeccion[5]) / w;
+    }
+    gl.useProgram(this.progForma);
+    gl.uniform1f(this.u(this.progForma, 'uFantasma'), 1);
+    gl.uniform2f(this.u(this.progForma, 'uTam'), this.canvas.width, this.canvas.height);
+    gl.uniform4fv(this.u(this.progForma, 'uCuerpo[0]'), d);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const p of fantasmas) this.dibujarForma(p, cuadro.ojo);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.uniform1f(this.u(this.progForma, 'uFantasma'), 0);
+  }
+
+  private dibujarSilueta(centro: readonly [number, number]): void {
     const gl = this.gl;
     const l = this.ambiente.luz.dir;
-    const zs = this.ambiente.zonaSombra;
+    const zs = [centro[0], centro[1], this.ambiente.zonaSombra[2]];
     const aplastar = m4Identidad();
     aplastar[4] = -l[0] / l[1];
     aplastar[5] = 0;
@@ -859,10 +1247,19 @@ export class Render {
     gl.drawElements(gl.TRIANGLES, malla.cantidad, gl.UNSIGNED_SHORT, 0);
   }
 
-  private dibujarPiso(vp: M4, ojo: V3): void {
+  private dibujarPiso(
+    vp: M4,
+    ojo: V3,
+    giro: number,
+    centro: readonly [number, number],
+    contactos: Float32Array
+  ): void {
     const gl = this.gl;
     gl.useProgram(this.progPiso);
+    gl.uniform2fv(this.u(this.progPiso, 'uCentro'), centro);
     gl.uniform3fv(this.u(this.progPiso, 'uOjo'), ojo);
+    gl.uniform2f(this.u(this.progPiso, 'uGiro'), Math.cos(giro), Math.sin(giro));
+    gl.uniform4fv(this.u(this.progPiso, 'uContacto[0]'), contactos);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.texSombra);
     gl.uniform1i(this.u(this.progPiso, 'uSombraTex'), 1);

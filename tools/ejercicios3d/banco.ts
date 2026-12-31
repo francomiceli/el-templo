@@ -3,7 +3,8 @@
  * para sacarle fotos o armar un video sin abrir la app. La arma y la usa `capturar.py`.
  *
  * Parámetros en el `#` de la dirección: ej, ritmo, t (segundos) o p (postura), az, el, d,
- * ox, oy, oz (cámara), sin=1 (sin músculos). Para una tira: tira=<cuántos>, t0, dt, cols, lado.
+ * ox, oy, oz (cámara), sin=1 (sin músculos), amb=nicho (el ambiente viejo), vista=musculos.
+ * Para una tira: tira=<cuántos>, t0, dt, cols, lado.
  */
 
 import { EJERCICIOS_3D } from "../../el-templo-admin/src/ejercicios3d/ejercicios/index";
@@ -11,7 +12,10 @@ import {
   type CuerpoJson,
   leerCuerpo,
 } from "../../el-templo-admin/src/ejercicios3d/motor/cuerpo";
-import { NICHO_DE_MUSEO } from "../../el-templo-admin/src/ejercicios3d/motor/ambiente";
+import {
+  NICHO_DE_MUSEO,
+  ROTONDA_DEL_TEMPLO,
+} from "../../el-templo-admin/src/ejercicios3d/motor/ambiente";
 import { lineaDeTiempo } from "../../el-templo-admin/src/ejercicios3d/motor/resolver";
 import { Visor } from "../../el-templo-admin/src/ejercicios3d/motor/visor";
 import type { Ritmo } from "../../el-templo-admin/src/ejercicios3d/tipos";
@@ -30,8 +34,10 @@ function principal(): void {
   if (!ej) throw new Error(`No existe el ejercicio «${h.get("ej")}»`);
   const ritmo = (h.get("ritmo") ?? "CON") as Ritmo;
   const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+  const ambiente =
+    h.get("amb") === "nicho" ? NICHO_DE_MUSEO : ROTONDA_DEL_TEMPLO;
   // El lienzo es transparente donde no hay escena: el fondo lo pone la página, como en la app.
-  canvas.style.background = NICHO_DE_MUSEO.fondoCss;
+  canvas.style.background = ambiente.fondoCss;
   const tira = num("tira", 0);
   const lado = num("lado", 480);
   if (tira > 0 || h.has("tomas")) {
@@ -39,9 +45,10 @@ function principal(): void {
     canvas.style.height = `${lado}px`;
   }
 
-  const visor = new Visor(canvas, cuerpo);
+  const visor = new Visor(canvas, cuerpo, ambiente);
   visor.pausar();
   visor.cargar(ej, ritmo);
+  if (h.get("vista") === "musculos") visor.verVista("musculos");
   const c = visor.camara;
   c.fijar({
     azimut: num("az", c.azimut),
@@ -93,15 +100,18 @@ function principal(): void {
         distancia: c.distancia,
         objetivo: c.objetivo,
       });
+      visor.dibujarAhora();
     } else {
-      visor.irA(num("t0", 0) + i * num("dt", 1 / 30));
+      // En un video el cuerpo respira al paso del propio video.
+      const instante = num("t0", 0) + i * num("dt", 1 / 30);
+      visor.irA(instante);
+      visor.dibujarAhora(instante * 1000);
     }
-    visor.dibujarAhora();
     const copia = document.createElement("canvas");
     copia.width = lado;
     copia.height = lado;
     // La regla de estilo de la página estira todo `canvas` a pantalla completa: acá no.
-    copia.style.cssText = `width:${lado}px;height:${lado}px;background:${NICHO_DE_MUSEO.fondoCss}`;
+    copia.style.cssText = `width:${lado}px;height:${lado}px;background:${ambiente.fondoCss}`;
     copia.getContext("2d")?.drawImage(canvas, 0, 0, lado, lado);
     grilla.appendChild(copia);
   }

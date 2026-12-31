@@ -23,6 +23,7 @@ import {
   qRotar,
   restar,
   sumar,
+  escalar,
 } from './mate';
 
 export type Lado = 'izq' | 'der';
@@ -75,10 +76,17 @@ export interface Brazo {
   largoPalma: number;
   /** De la muñeca al centro de la palma, en reposo. */
   palmaDesdeMuneca: V3;
+  /**
+   * De la muñeca al centro de un caño agarrado (barra, anilla), en reposo: delante de la palma,
+   * en el arranque de los dedos, que es donde lo envuelven. También queda como punto `tubo.L/R`.
+   */
+  tuboDesdeMuneca: V3;
   /** Dirección de la mano en reposo (muñeca → nudillo del dedo medio). */
   manoDir0: V3;
   /** Hacia dónde mira la palma en reposo. */
   palma0: V3;
+  /** Del índice al meñique, en reposo. */
+  haciaMenique: V3;
   /** Articulación del hombro en reposo. */
   hombroReposo: V3;
 }
@@ -94,6 +102,11 @@ export interface Pierna {
   largoMuslo: number;
   largoPierna: number;
 }
+
+/** Medio grosor de un dedo, radio típico de lo que se agarra (barra, anilla) y cuánto pasa el caño del nudillo. */
+const MEDIO_DEDO = 0.009;
+const RADIO_DE_AGARRE = 0.016;
+const PASADO_EL_NUDILLO = 0;
 
 export class Esqueleto {
   readonly n: number;
@@ -184,6 +197,18 @@ export class Esqueleto {
     palma0 = normalizar(perpendicularA(palma0, manoDir0));
     const haciaMenique = normalizar(restar(nudillo(5), nudillo(2)));
 
+    // Centro de un caño agarrado: sobre los nudillos, apenas hacia los dedos y separado de la
+    // palma lo que mide medio dedo más el radio del caño.
+    const nudillos = escalar(
+      [2, 3, 4, 5].map(nudillo).reduce((a, n) => sumar(a, n), [0, 0, 0] as V3),
+      0.25
+    );
+    const tubo = sumar(
+      nudillos,
+      sumar(escalar(palma0, MEDIO_DEDO + RADIO_DE_AGARRE), escalar(manoDir0, PASADO_EL_NUDILLO))
+    );
+    this.puntos.set(`tubo${s}`, { hueso: mano, pos: tubo });
+
     const dedos: Dedo[] = [];
     for (let d = 1; d <= 5; d++) {
       const huesos = [1, 2, 3].map((k) => this.i(`finger${d}-${k}${s}`));
@@ -212,6 +237,8 @@ export class Esqueleto {
       largoAntebrazo: largo(f0),
       largoPalma: largo(restar(this.puntoReposo(`palma${s}`).pos, muneca)),
       palmaDesdeMuneca: restar(this.puntoReposo(`palma${s}`).pos, muneca),
+      tuboDesdeMuneca: restar(tubo, muneca),
+      haciaMenique,
       manoDir0,
       palma0,
       hombroReposo: hombro,
@@ -310,12 +337,19 @@ export class Esqueleto {
     return this;
   }
 
+  /** La muestra de piel cargada con `usarPiel` (posición de reposo, huesos y pesos), o null. */
+  get muestraDePiel(): { pos: Float32Array; hueso: Uint8Array; peso: Float32Array } | null {
+    return this.piel;
+  }
+
   /**
    * Altura del punto más bajo del cuerpo en esta postura (de la piel, si se cargó). Con
-   * `soloArriba`, mira nada más que tórax, cabeza y brazos: sirve para apoyar la espalda en el
-   * piso cuando los pies ya están fijos.
+   * `'arriba'` mira nada más que tórax, cabeza y brazos: sirve para apoyar la espalda en el piso
+   * cuando los pies ya están fijos. Con `'piernas'` mira el resto (pelvis y piernas): sirve para
+   * que la rodilla apoyada no se hunda en el piso.
    */
-  alturaMasBaja(fk: Fk, soloArriba = false): number {
+  alturaMasBaja(fk: Fk, parte: 'todo' | 'arriba' | 'piernas' = 'todo'): number {
+    const soloArriba = parte === 'arriba';
     const piel = this.piel;
     if (!piel) {
       let min = Infinity;
@@ -343,7 +377,7 @@ export class Esqueleto {
     let min = Infinity;
     const n = piel.pos.length / 3;
     for (let k = 0; k < n; k++) {
-      if (soloArriba && piel.arriba[k] === 0) continue;
+      if (parte !== 'todo' && (piel.arriba[k] !== 0) !== soloArriba) continue;
       const px = piel.pos[k * 3];
       const py = piel.pos[k * 3 + 1];
       const pz = piel.pos[k * 3 + 2];
