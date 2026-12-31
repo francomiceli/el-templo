@@ -9,6 +9,7 @@ import {
   TV_CONTROL_ROLES,
   PLANIS_ROLES,
   ANATOMIA_ROLES,
+  EJERCICIOS_3D_ROLES,
   CONQUER_MANAGER_ROLES,
   PARTNERS_ROLES,
   JORNADA_ROLES,
@@ -299,6 +300,12 @@ const routes: RouteRecordRaw[] = [
         path: 'anatomia',
         component: () => import('pages/AnatomiaPage.vue'),
         meta: { allowedRoles: ANATOMIA_ROLES },
+      },
+      {
+        // Piloto de ejercicios con cuerpo 3D: solo el dueño. No llama al API.
+        path: 'ejercicios-3d',
+        component: () => import('pages/Ejercicios3dPilotoPage.vue'),
+        meta: { allowedRoles: EJERCICIOS_3D_ROLES },
       },
       {
         // Conquer (fase 201 D-08): tablero, pedidos y alta para owner/admin. Las tabs viajan en
