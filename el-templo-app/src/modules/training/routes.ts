@@ -14,6 +14,14 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./pages/DayPlayer.vue'),
     meta: { requiresAuth: true },
   },
+  // Reforma de Entrenar (2026-12): consulta de un bloque de la plani de hoy durante la clase
+  // presencial (sin cuenta regresiva ni cronómetro). Se abre desde las tarjetas de Semana.
+  {
+    path: 'training/clase/:date/:blockId',
+    name: 'class-block',
+    component: () => import('./pages/ClassBlockPage.vue'),
+    meta: { requiresAuth: true },
+  },
   // Fase 197 D-15: modo bloque libre (Session sintética de 1 bloque, dayId `XB-{blockId}`).
   // Con FREE_BLOCKS_ENABLED apagado la ruta no existe (igual que /mi-arbol).
   ...(FREE_BLOCKS_ENABLED

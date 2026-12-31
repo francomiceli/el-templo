@@ -33,7 +33,8 @@
               <div class="block-progression__kicker">{{ headerLines.kicker }}</div>
               <div class="block-progression__route-name">{{ headerLines.name }}</div>
             </div>
-            <q-btn flat round dense icon="more_vert" color="white">
+            <!-- En consulta (clase presencial) no hay nada que reiniciar -->
+            <q-btn v-if="!consult" flat round dense icon="more_vert" color="white">
               <q-menu>
                 <q-list style="min-width: 150px">
                   <q-item v-close-popup clickable @click="emit('restart')">
@@ -88,7 +89,8 @@
             </div>
           </template>
         </div>
-        <div class="block-progression__timer-wrap">
+        <!-- En consulta no hay reloj: en la clase el tiempo lo lleva el profe -->
+        <div v-if="!consult" class="block-progression__timer-wrap">
           <!-- Reloj del FORMATO del bloque (AMRAP regresivo, EMOM por minuto…), como la TV -->
           <div class="block-progression__timer" aria-label="Reloj del bloque">
             {{ blockTimer.time }}
@@ -149,7 +151,7 @@
 
       <!-- Completar: pegado abajo mientras se scrollea la lista -->
       <div
-        v-if="viewingBlock && !isMobilitySlide && !isReviewingPrevious"
+        v-if="viewingBlock && !isMobilitySlide && !isReviewingPrevious && !consult"
         class="block-progression__cta"
       >
         <q-btn
@@ -165,7 +167,7 @@
 
       <!-- Change Deuteros option -->
       <div
-        v-if="mode === 'session' && isViewingDeuteros && !isReviewingPrevious"
+        v-if="mode === 'session' && isViewingDeuteros && !isReviewingPrevious && !consult"
         class="block-progression__change-deuteros"
         @click="emit('change-deuteros')"
       >
@@ -254,6 +256,12 @@ interface Props {
   isFinalBlock?: boolean
   /** Cierre "Sesión completa" dentro del video al tildar todo el último bloque (DayPlayer lo apaga) */
   showFinalPrompt?: boolean
+  /**
+   * Reforma de Entrenar (2026-12): consulta de un bloque durante la clase presencial. Se ven los
+   * ejercicios con su video y su explicación, y nada más: sin reloj, sin "Completar ejercicio", sin
+   * "Reiniciar" ni cambio de Deuteros. No hay sesión en curso (el Aura ya la sumó la asistencia).
+   */
+  consult?: boolean
 }
 
 interface Emits {
@@ -271,6 +279,7 @@ const props = withDefaults(defineProps<Props>(), {
   auraGoalSeconds: null,
   isFinalBlock: true,
   showFinalPrompt: true,
+  consult: false,
 })
 const emit = defineEmits<Emits>()
 
@@ -566,6 +575,7 @@ function onSlideComplete(): void {
 const canAdjustCurrentSlide = computed(() => {
   return (
     props.mode === 'session' &&
+    !props.consult &&
     IN_SESSION_ADJUST_ENABLED &&
     !isMobilitySlide.value &&
     !isReviewingPrevious.value &&

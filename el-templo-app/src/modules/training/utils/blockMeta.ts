@@ -118,6 +118,28 @@ function groupsOfBlock(b: Block): ZoneGroup[] {
   return b.zones ? groupsOfZones(b.zones) : []
 }
 
+/** Grupos musculares del bloque, ya con su nombre para mostrar: ["Hombros", "Brazos"] */
+export function blockGroupLabels(b: Block): string[] {
+  return groupsOfBlock(b).map((g) => ZONE_GROUP_LABELS[g])
+}
+
+/** "1 ejercicio" / "4 ejercicios" */
+export function exerciseCountLabel(n: number): string {
+  return `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`
+}
+
+/**
+ * Línea de una tarjeta de bloque de Semana: formato y cantidad de ejercicios, sin los grupos
+ * (van aparte, en píldoras): "AMRAP · 10' · 3 rondas · 4 ejercicios".
+ */
+export function blockCardLine(b: Pick<Block, 'format' | 'formatParams' | 'exercises'>): string {
+  const parts: string[] = []
+  const label = formatLabel(b)
+  if (label) parts.push(label)
+  parts.push(exerciseCountLabel(b.exercises.length))
+  return parts.join(' · ')
+}
+
 /**
  * Línea de meta de un bloque: "AMRAP · 10' · 3 rondas · 4 ejercicios · Hombros, Brazos".
  * Con `withEstimate` y sin minutos declarados suma "≈6'" (Libre):
@@ -130,10 +152,9 @@ export function blockMetaLine(b: Block, opts: { withEstimate: boolean }): string
   if (opts.withEstimate && declaredMinutes(b.formatParams) === null) {
     parts.push(`≈${estimatedMinutes(b)}'`)
   }
-  const n = b.exercises.length
-  parts.push(`${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`)
-  const groups = groupsOfBlock(b)
-  if (groups.length > 0) parts.push(groups.map((g) => ZONE_GROUP_LABELS[g]).join(', '))
+  parts.push(exerciseCountLabel(b.exercises.length))
+  const groups = blockGroupLabels(b)
+  if (groups.length > 0) parts.push(groups.join(', '))
   return parts.join(' · ')
 }
 

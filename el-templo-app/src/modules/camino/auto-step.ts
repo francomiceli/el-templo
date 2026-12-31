@@ -52,6 +52,7 @@ export const CAMINO_AUTO_STEP_BLOCKED_ROUTES = [
   'day-player',
   'stretch-player',
   'free-block-player',
+  'class-block',
   'session-summary',
   'goalPlan-session',
   'desafio-barra-timer',
