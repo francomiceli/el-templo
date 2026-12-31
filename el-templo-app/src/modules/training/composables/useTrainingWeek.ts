@@ -27,6 +27,8 @@ export interface UseTrainingWeekReturn {
   selectedDate: Ref<string | null>
   selectedDay: ComputedRef<WeekDay | undefined>
   completedDates: Ref<string[]>
+  /** Días de la semana con asistencia presencial (para el modo clase de Semana) */
+  presencialDates: Ref<string[]>
   /**
    * Hay progreso guardado de la sesión del día elegido (para "Continuar"). `null` mientras no se
    * leyó el progreso local: el botón de hoy reserva su lugar sin texto (203 C-10).
@@ -213,6 +215,7 @@ export function useTrainingWeek(): UseTrainingWeekReturn {
     selectedDate,
     selectedDay,
     completedDates: weekData.completedDates,
+    presencialDates: weekData.presencialDates,
     hasProgress,
     loading,
     error,

@@ -2,11 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { getRouteLabel } from 'src/constants/route-labels'
 import type { Block, BlockRole, Prescription, Session } from '../../types/session'
 import {
+  blockCardLine,
   blockDisplayName,
+  blockGroupLabels,
   blockMetaLine,
   declaredMinutes,
   defaultBlockIndex,
   estimatedMinutes,
+  exerciseCountLabel,
   figureZones,
   formatLabel,
   keepHyphenWords,
@@ -162,6 +165,52 @@ describe('blockMetaLine', () => {
     expect(blockMetaLine(b, { withEstimate: false })).toBe(
       'Cluster · 3 ejercicios · Hombros, Brazos',
     )
+  })
+})
+
+describe('tarjetas de bloque de Semana (reforma de Entrenar)', () => {
+  it('blockCardLine: formato y cantidad de ejercicios, sin los grupos', () => {
+    const b = block({
+      format: 'AMRAP Series',
+      formatParams: { type: 'amrap_series', rounds: 3, minutes: 10 },
+      exercises: [rx({}), rx({}), rx({}), rx({})],
+      groups: ['hombros', 'brazos'],
+    })
+    expect(blockCardLine(b)).toBe("AMRAP · 10' · 3 rondas · 4 ejercicios")
+  })
+
+  it('blockCardLine: sin formato queda solo la cantidad', () => {
+    expect(blockCardLine(block({ format: '', exercises: [rx({})] }))).toBe('1 ejercicio')
+  })
+
+  it('blockCardLine nunca nombra un ejercicio (los ejercicios se ven adentro del reproductor)', () => {
+    const b = block({
+      exercises: [rx({ exerciseName: 'SISSY SQ' }), rx({ exerciseName: 'NC BENT W' })],
+    })
+    const line = blockCardLine(b)
+    expect(line).not.toContain('SISSY')
+    expect(line).not.toContain('NC BENT')
+  })
+
+  it('blockGroupLabels: los grupos del payload, con su nombre para mostrar', () => {
+    expect(blockGroupLabels(block({ groups: ['hombros', 'brazos'] }))).toEqual([
+      'Hombros',
+      'Brazos',
+    ])
+  })
+
+  it('blockGroupLabels: sin groups los deriva de las zonas, y sin nada queda vacío', () => {
+    expect(blockGroupLabels(block({ zones: ['deltoids', 'biceps'] }))).toEqual([
+      'Hombros',
+      'Brazos',
+    ])
+    expect(blockGroupLabels(block({}))).toEqual([])
+  })
+
+  it('exerciseCountLabel: singular y plural', () => {
+    expect(exerciseCountLabel(1)).toBe('1 ejercicio')
+    expect(exerciseCountLabel(4)).toBe('4 ejercicios')
+    expect(exerciseCountLabel(0)).toBe('0 ejercicios')
   })
 })
 

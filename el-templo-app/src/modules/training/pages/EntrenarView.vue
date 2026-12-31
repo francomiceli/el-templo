@@ -43,11 +43,14 @@
         :can-next="canNext"
         :has-progress="hasProgress"
         :gender="gender"
+        :aura-amount="trainingAura"
+        :class-mode="classMode"
         @select-date="select"
         @prev-week="prevWeek"
         @next-week="nextWeek"
         @start="openSession"
         @summary="openSummary"
+        @open-block="openBlock"
         @go-libre="activeTab = 'libre'"
       />
     </section>
@@ -90,12 +93,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import TemploLoader from 'src/components/TemploLoader.vue'
 import { ENTRENAR_TABS_ENABLED } from 'src/config/featureFlags'
+import { AURA_AMOUNTS_UI } from 'src/constants/aura-amounts'
 import { useUserStore } from 'src/stores/useUserStore'
 import { useTrainingWeek } from '../composables/useTrainingWeek'
 import { useFreeBlocksStore } from '../stores/freeBlocksStore'
 import EntrenarTabs, { paneId, tabId } from '../components/EntrenarTabs.vue'
 import type { TabKey } from '../components/EntrenarTabs.vue'
 import { ENTRENAR_TAB_FLAGS, queryTabKeys, tabFromQuery } from '../utils/entrenarTabs'
+import { isClassMode } from '../utils/classMode'
+import { trainingAuraHint } from '../utils/trainingAura'
 import ComingSoonPane from '../components/ComingSoonPane.vue'
 import SemanaTab from '../components/semana/SemanaTab.vue'
 import LibreTab from '../components/libre/LibreTab.vue'
@@ -143,6 +149,7 @@ const {
   today,
   days,
   selectedDate,
+  presencialDates,
   hasProgress,
   loading,
   error,
@@ -154,6 +161,15 @@ const {
 } = week
 
 const gender = computed(() => userStore.profile?.gender ?? null)
+
+// Ficha de Aura del botón "Empezar entrenamiento" (null = sin ficha)
+const trainingAura = computed(() =>
+  trainingAuraHint({
+    auraVisible: userStore.auraVisible,
+    hasActiveGoalPlan: userStore.hasActiveGoalPlan,
+    amount: AURA_AMOUNTS_UI.training,
+  }),
+)
 
 // Se arranca la carga al crear la página: `loading` ya está en true en el primer render, así no
 // parpadea "Sin plani" mientras llega la semana.
@@ -170,6 +186,20 @@ function openSession(date: string): void {
   } else {
     void router.push({ name: 'day-player', params: { date } })
   }
+}
+
+// Modo clase: hoy, con la asistencia ya marcada, las tarjetas de bloque abren sus ejercicios
+const classMode = computed(() =>
+  isClassMode({
+    selectedDate: selectedDate.value,
+    today: today.value,
+    presencialDates: presencialDates.value,
+  }),
+)
+
+/** Modo clase: consulta de un bloque (video y explicación, sin cuenta regresiva ni cronómetro) */
+function openBlock(date: string, blockId: string): void {
+  void router.push({ name: 'class-block', params: { date, blockId } })
 }
 
 function openSummary(): void {

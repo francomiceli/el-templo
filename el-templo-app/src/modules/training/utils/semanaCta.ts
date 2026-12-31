@@ -23,7 +23,11 @@ export interface SemanaCtaInput {
 }
 
 export interface SemanaCta {
-  /** false: no se dibuja el botón (días pasados; solo se entrena el día de hoy) */
+  /**
+   * false: no hay nada que mostrar (días pasados; solo se entrena el día de hoy). Con `true`, las
+   * variantes `primary` y `secondary` son el botón de la barra fija de abajo; `unavailable` no es
+   * un botón sino un dato que va al lado del título ("Disponible el viernes").
+   */
   showButton: boolean
   label: string
   variant: 'primary' | 'secondary' | 'unavailable'
@@ -35,13 +39,17 @@ export interface SemanaCta {
   pending: boolean
   /** true si el botón arranca a entrenar (lleva al 3-2-1): el botón lleva el ícono de play */
   startsTraining: boolean
-  /** Chip salvia "Hecha" debajo del título */
+  /** Chip salvia "Hecha" al lado del título */
   showDoneChip: boolean
   /** Link "¿Te quedaste con ganas? Sumá un bloque libre" (solo si la completó hoy) */
   showLibreLink: boolean
   /** Texto de apoyo cuando no hay plani */
   hint: string | null
 }
+
+// El botón dice qué va a pasar: es el único punto de entrada al reproductor (reforma de Entrenar)
+const LABEL_START = 'Empezar entrenamiento'
+const LABEL_CONTINUE = 'Continuar entrenamiento'
 
 const HINT_SUNDAY = 'Domingo sin plani. Si querés moverte, elegí un bloque libre.'
 const HINT_NO_SESSION =
@@ -140,11 +148,11 @@ export function resolveSemanaCta(i: SemanaCtaInput): SemanaCta {
   }
 
   // Hoy sin haber leído el progreso local: el botón reserva su lugar sin texto ni acción, así no
-  // pinta "Empezar" para después cambiar a "Continuar" (C-10). El label queda en 'Empezar' solo para reservar el alto y el ancho.
+  // pinta "Empezar" para después cambiar a "Continuar" (C-10). El label queda solo para reservar el alto y el ancho.
   if (i.hasProgress === null) {
     return {
       showButton: true,
-      label: 'Empezar',
+      label: LABEL_START,
       variant: 'primary',
       action: null,
       pending: true,
@@ -158,7 +166,7 @@ export function resolveSemanaCta(i: SemanaCtaInput): SemanaCta {
   // Hoy
   return {
     showButton: true,
-    label: i.hasProgress ? 'Continuar' : 'Empezar',
+    label: i.hasProgress ? LABEL_CONTINUE : LABEL_START,
     variant: 'primary',
     action: 'start',
     pending: false,

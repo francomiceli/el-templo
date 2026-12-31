@@ -6,42 +6,26 @@
       :aria-hidden="restToday ? 'true' : undefined"
       :inert="restToday ? true : undefined"
     >
-      <div class="semana-hero__head" :class="{ 'semana-hero__head--solo': !cta.showButton }">
+      <!-- El título usa todo el ancho; a la derecha solo va un dato del día, nunca un botón -->
+      <div class="semana-hero__head">
         <div class="semana-hero__text">
           <MarqueeText tag="p" class="semana-hero__kicker">{{
             dayKicker(day.date, today)
           }}</MarqueeText>
           <MarqueeText tag="h1" :lines="2" class="semana-hero__title">{{ title }}</MarqueeText>
-          <span v-if="cta.showDoneChip" class="semana-hero__done">
-            <q-icon name="check" size="16px" />
-            Hecha
-          </span>
         </div>
-        <button
-          v-if="cta.showButton"
-          type="button"
-          class="semana-hero__cta"
-          :class="{
-            'semana-hero__cta--secondary': cta.variant === 'secondary',
-            'semana-hero__cta--unavailable': cta.variant === 'unavailable',
-          }"
-          :disabled="cta.variant === 'unavailable'"
-          :aria-busy="cta.pending"
-          @click="onCta"
-        >
-          <!-- pending (203 C-10): el botón reserva el lugar del ícono y del texto sin mostrarlos -->
-          <q-icon
-            v-if="cta.startsTraining || cta.pending"
-            name="play_arrow"
-            size="20px"
-            aria-hidden="true"
-            :style="cta.pending ? { visibility: 'hidden' } : undefined"
-          />
-          <span :style="cta.pending ? { visibility: 'hidden' } : undefined">{{ cta.label }}</span>
-        </button>
+        <span v-if="cta.showDoneChip" class="semana-hero__done">
+          <q-icon name="check" size="16px" />
+          Hecha
+        </span>
+        <!-- "Disponible el viernes", "Todavía sin plani": es un dato, no un botón apagado -->
+        <span v-else-if="note" class="semana-hero__note">
+          <q-icon v-if="isFuture" name="lock_clock" size="15px" aria-hidden="true" />
+          {{ note }}
+        </span>
       </div>
 
-      <!-- Área de bloques (197-13): figura, chips y lista de ejercicios del bloque elegido -->
+      <!-- Área de bloques: figura y tarjetas por bloque (los ejercicios se ven en el reproductor) -->
       <slot />
 
       <button
@@ -55,6 +39,41 @@
       <p v-if="cta.hint" class="semana-hero__hint">{{ cta.hint }}</p>
     </div>
 
+    <!-- Único punto de entrada al entrenamiento: barra pegada abajo, siempre a la vista y al
+         alcance del pulgar, mientras se recorren los bloques -->
+    <div
+      v-if="showBar"
+      class="semana-hero__bar"
+      :class="{ 'semana-hero__bar--pinned': pinned, 'semana-hero__bar--hidden': barHidden }"
+      :inert="barHidden ? true : undefined"
+    >
+      <button
+        type="button"
+        class="semana-hero__cta"
+        :class="{ 'semana-hero__cta--secondary': cta.variant === 'secondary' }"
+        :aria-busy="cta.pending"
+        @click="onCta"
+      >
+        <!-- pending (203 C-10): el botón reserva el lugar del ícono y del texto sin mostrarlos -->
+        <q-icon
+          v-if="cta.startsTraining || cta.pending"
+          name="play_arrow"
+          size="24px"
+          aria-hidden="true"
+          :style="cta.pending ? { visibility: 'hidden' } : undefined"
+        />
+        <span :style="cta.pending ? { visibility: 'hidden' } : undefined">{{ cta.label }}</span>
+      </button>
+      <!-- Ficha de Aura posada sobre el botón (mismo gesto que el botón de Compartir). Solo si
+           entrenar hoy todavía suma: nunca se promete un Aura que no va a llegar. -->
+      <AuraPickup
+        v-if="showAura"
+        class="semana-hero__aura"
+        :amount="auraAmount ?? 0"
+        :got="false"
+      />
+    </div>
+
     <p v-if="restToday" class="semana-hero__rest" role="status">
       Hoy es día de descanso. Nos vemos el lunes.
     </p>
@@ -65,22 +84,39 @@
 import { computed } from 'vue'
 import MarqueeText from 'src/components/MarqueeText.vue'
 import { FREE_BLOCKS_ENABLED } from 'src/config/featureFlags'
+import AuraPickup from 'src/modules/share/components/AuraPickup.vue'
 import type { WeekDay } from '../../types/session'
 import { sessionTitle } from '../../utils/blockMeta'
 import { resolveSemanaCta } from '../../utils/semanaCta'
 import { dayKicker } from '../../utils/weekLabels'
 
-// Fase 197 D-03: fila título + CTA mitad y mitad, con los 6 estados del CTA (resolveSemanaCta).
+// Fase 197 D-03: título del día y CTA, con los estados de `resolveSemanaCta`.
+// Reforma de Entrenar (2026-12): el botón dejó la mitad derecha del título (lejos del pulgar y se
+// iba con el scroll) y pasó a una barra pegada abajo, a todo el ancho. Es el ÚNICO punto de entrada
+// al reproductor: la sesión se entrena completa, no se entra por bloque.
 // Título y kicker en una línea con desplazamiento si no entran (item 6, 2026-10-21).
 // Los CTA que arrancan a entrenar (`startsTraining`) llevan el ícono de play.
-const props = defineProps<{
-  /** Día elegido en la tira */
-  day: WeekDay | undefined
-  /** Hoy en la zona de la sede */
-  today: string
-  /** null: todavía no se leyó el progreso local (el botón de hoy reserva su lugar, 203 C-10) */
-  hasProgress: boolean | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Día elegido en la tira */
+    day: WeekDay | undefined
+    /** Hoy en la zona de la sede */
+    today: string
+    /** null: todavía no se leyó el progreso local (el botón de hoy reserva su lugar, 203 C-10) */
+    hasProgress: boolean | null
+    /** Aura que suma entrenar hoy. null = no mostrar la ficha (hoy ya no suma, o sin Aura) */
+    auraAmount?: number | null
+    /** La hoja de una zona está abierta: la barra se esconde para no taparla */
+    barHidden?: boolean
+    /** false: la barra queda en su lugar, sin pegarse abajo (la vidriera, que no es interactiva) */
+    pinned?: boolean
+  }>(),
+  {
+    auraAmount: null,
+    barHidden: false,
+    pinned: true,
+  },
+)
 
 const emit = defineEmits<{
   start: [date: string]
@@ -106,6 +142,20 @@ const cta = computed(() =>
     hasProgress: props.hasProgress,
     libreEnabled: FREE_BLOCKS_ENABLED,
   }),
+)
+
+// La barra existe solo cuando hay algo para hacer: empezar, continuar o ver el resumen
+const showBar = computed(() => cta.value.showButton && cta.value.variant !== 'unavailable')
+
+// Estados sin acción ("Disponible el viernes", "Todavía sin plani"): un dato al lado del título
+const note = computed(() =>
+  cta.value.showButton && cta.value.variant === 'unavailable' ? cta.value.label : null,
+)
+
+const isFuture = computed(() => (props.day?.date ?? props.today) > props.today)
+
+const showAura = computed(
+  () => cta.value.startsTraining && props.auraAmount !== null && props.auraAmount > 0,
 )
 
 function onCta(): void {
@@ -135,7 +185,6 @@ function onCta(): void {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 
   &__body {
     display: flex;
@@ -168,18 +217,14 @@ function onCta(): void {
   }
 
   &__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: 12px;
-    align-items: center;
-
-    // Sin botón (días pasados): el texto usa todo el ancho
-    &--solo {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   &__text {
+    flex: 1;
     min-width: 0;
   }
 
@@ -199,35 +244,26 @@ function onCta(): void {
 
   &__done {
     @include pd-chip-done;
-    margin-top: 6px;
+    flex: none;
+    margin-bottom: 2px;
   }
 
-  // CTA de 56 px, mitad derecha. El texto puede ir en dos líneas ("Elegir un bloque libre").
-  &__cta {
-    @include pd-cta(56px);
-    display: flex;
+  // Dato del día sin acción: plano, sin sombra ni forma de botón
+  &__note {
+    display: inline-flex;
+    flex: none;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 14px;
-    font-size: 16px;
-    line-height: 1.2;
-    text-align: center;
-
-    &--secondary {
-      @include pd-cta-secondary-light;
-    }
-
-    &--unavailable,
-    &:disabled {
-      @include pd-cta-unavailable;
-    }
-
-    &:focus-visible {
-      outline: 2px solid $pd-ink;
-      outline-offset: 2px;
-    }
+    gap: 4px;
+    height: 28px;
+    margin-bottom: 2px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: $pd-unavailable-bg;
+    font-family: 'Geologica', sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: $pd-ink-2;
+    white-space: nowrap;
   }
 
   &__link {
@@ -249,6 +285,63 @@ function onCta(): void {
     margin: -4px 0 0;
     font-size: 13px;
     color: $pd-ink-2;
+  }
+
+  // Barra del botón. El degradé de arriba deja ver que las tarjetas siguen por debajo.
+  // `--semana-pad-bottom` es el padding inferior de quien la contiene (SemanaTab): la barra lo
+  // ocupa, así al llegar al final queda a la misma altura que mientras se recorre la página.
+  &__bar {
+    position: relative;
+    z-index: 2;
+    margin-bottom: calc(-1 * var(--semana-pad-bottom, 0px));
+    padding: 24px 0 14px;
+    background: linear-gradient(180deg, rgba($brand-cream, 0), $brand-cream 20px);
+    transition: opacity 0.15s;
+
+    // Pegada arriba de la barra de pestañas (`--mobile-tabs-height` vale 0 en escritorio)
+    &--pinned {
+      position: sticky;
+      bottom: var(--mobile-tabs-height, 0px);
+    }
+
+    &--hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  // Botón de 58 px a todo el ancho: el texto dice qué va a pasar y entra en una línea
+  &__cta {
+    @include pd-cta(58px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 16px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+    text-align: center;
+
+    &--secondary {
+      @include pd-cta-secondary-light;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $pd-ink;
+      outline-offset: 2px;
+    }
+  }
+
+  // La ficha se posa sobre el borde de arriba del botón, a la derecha (fuera del botón: no le
+  // saca lugar al texto)
+  &__aura {
+    position: absolute;
+    right: 12px;
+    bottom: 58px;
+    z-index: 1;
   }
 }
 

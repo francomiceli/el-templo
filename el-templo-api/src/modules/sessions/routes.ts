@@ -331,7 +331,10 @@ export const sessionRoutes: FastifyPluginAsync = async (fastify) => {
       // 7. Fetch completed dates for this week
       const lastDate = weekDates[weekDates.length - 1];
       const completedRows = await fastify.db
-        .select({ date: schema.completedSessions.date })
+        .select({
+          date: schema.completedSessions.date,
+          goalPlanType: schema.completedSessions.goalPlanType,
+        })
         .from(schema.completedSessions)
         .where(
           and(
@@ -341,11 +344,23 @@ export const sessionRoutes: FastifyPluginAsync = async (fastify) => {
           ),
         );
       const completedDates = completedRows.map((r) => r.date);
+      // Reforma de Entrenar (2026-12): días en que el socio marcó asistencia a una clase
+      // presencial (el check-in se espeja acá con goal_plan_type='presencial'). Esos días ya
+      // figuran en `completedDates`. Este campo le deja a la app distinguir "vino a clase" de
+      // "terminó la sesión en la app": durante la clase las tarjetas de bloque abren los ejercicios.
+      const presencialDates = [
+        ...new Set(
+          completedRows
+            .filter((r) => r.goalPlanType === "presencial")
+            .map((r) => r.date),
+        ),
+      ];
 
       // Phase 104 R8: echo resolved view in response so client knows what was served.
       return {
         sessions: sessionsMap,
         completedDates,
+        presencialDates,
         view: viewResult.kind,
       };
     },

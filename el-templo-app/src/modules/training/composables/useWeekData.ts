@@ -16,6 +16,11 @@ const log = createLogger('WeekData')
 interface UseWeekDataReturn {
   sessions: Ref<Map<string, Session | null>>
   completedDates: Ref<string[]>
+  /**
+   * Días de la semana con asistencia presencial (subconjunto de `completedDates`). Un API que
+   * todavía no manda el dato deja la lista vacía: Entrenar se comporta como sin asistencia.
+   */
+  presencialDates: Ref<string[]>
   loading: Ref<boolean>
   error: Ref<string | null>
   /** true cuando /sessions/weekly respondio al menos una vez (bien o mal); nunca vuelve a false */
@@ -28,6 +33,7 @@ interface UseWeekDataReturn {
 interface WeeklyResponse {
   sessions: Record<string, Session | null>
   completedDates?: string[]
+  presencialDates?: string[]
   view?: 'templo' | 'program'
 }
 
@@ -49,6 +55,7 @@ export function useWeekData(): UseWeekDataReturn {
   const userStore = useUserStore()
   const sessions = ref(new Map<string, Session | null>())
   const completedDates = ref<string[]>([])
+  const presencialDates = ref<string[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
   const loaded = ref(false)
@@ -106,6 +113,7 @@ export function useWeekData(): UseWeekDataReturn {
       sessions.value = newSessions
       sessionsWeekStart = weekStart ?? null
       completedDates.value = response.data.completedDates ?? []
+      presencialDates.value = response.data.presencialDates ?? []
       hasData.value = true
     } catch (err: unknown) {
       if (!isLatest()) return
@@ -124,6 +132,7 @@ export function useWeekData(): UseWeekDataReturn {
   return {
     sessions,
     completedDates,
+    presencialDates,
     loading,
     error,
     loaded,

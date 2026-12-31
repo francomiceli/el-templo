@@ -19,23 +19,17 @@
       :day="selectedDay"
       :today="today"
       :has-progress="hasProgress"
+      :aura-amount="auraAmount"
+      :bar-hidden="touchedZone !== null"
+      :pinned="interactive"
       @start="onStart"
       @summary="onSummary"
       @go-libre="onGoLibre"
     >
-      <!-- Área de bloques (D-03): chips apilados + figura de 220 px y lista del bloque elegido -->
-      <div v-if="activeBlock" class="semana-tab__blocks">
-        <div ref="splitEl" class="semana-tab__split">
-          <!-- Fase 200 D18: con la hoja abierta ningún chip queda elegido, los de los bloques que
-               trabajan la zona se marcan y el resto se apaga -->
-          <BlockChipStack
-            :blocks="blocks"
-            :selected="touchedZone ? -1 : selectedBlockIndex"
-            :interactive="interactive"
-            :hits="hitIndices"
-            :dim-others="touchedZone !== null"
-            @select="onSelectBlock"
-          />
+      <!-- Área de bloques (reforma de Entrenar): figura centrada y una tarjeta por bloque. Los
+           ejercicios NO se listan acá: se ven adentro del reproductor. -->
+      <div v-if="activeBlock" ref="blocksEl" class="semana-tab__blocks">
+        <div class="semana-tab__figure">
           <div class="semana-tab__stage">
             <span class="semana-tab__halo" aria-hidden="true" />
             <BodyFigure
@@ -43,7 +37,7 @@
               :lit="figureLit"
               :lit2="figureLit2"
               :tone="completed ? 'sage' : 'terra'"
-              :height="220"
+              :height="FIGURE_HEIGHT"
               :interactive="tocable"
               tapStyle="cursor"
               :dim="touchedZone !== null"
@@ -61,7 +55,18 @@
             </p>
           </div>
         </div>
-        <BlockExercisesCard :block="activeBlock" />
+        <p class="semana-tab__count">{{ blocksLine }}</p>
+        <!-- Fase 200 D18: con la hoja abierta ninguna tarjeta queda elegida, las de los bloques
+             que trabajan la zona se marcan y el resto se apaga. En modo clase tampoco hay una
+             elegida: cada tarjeta lleva a sus ejercicios. -->
+        <BlockCards
+          :blocks="blocks"
+          :selected="touchedZone || classMode ? -1 : selectedBlockIndex"
+          :opens="classMode"
+          :hits="hitIndices"
+          :dim-others="touchedZone !== null"
+          @select="onSelectBlock"
+        />
       </div>
     </SemanaHero>
 
@@ -118,8 +123,7 @@ import { defaultBlockIndex, figureZones } from '../../utils/blockMeta'
 import WeekHeader from './WeekHeader.vue'
 import WeekDayStrip from './WeekDayStrip.vue'
 import SemanaHero from './SemanaHero.vue'
-import BlockChipStack from './BlockChipStack.vue'
-import BlockExercisesCard from './BlockExercisesCard.vue'
+import BlockCards from './BlockCards.vue'
 import HoyEnTuClase from './HoyEnTuClase.vue'
 
 // Fase 197 D-03: tab Semana presentacional (props + emits). La monta EntrenarView con datos de
@@ -142,10 +146,19 @@ const props = withDefaults(
     hasProgress: boolean | null
     /** `users.gender`: elige la figura (D-07) */
     gender?: string | null
+    /** Aura que suma entrenar hoy. null = sin ficha en el botón (hoy ya no suma, o sin Aura) */
+    auraAmount?: number | null
+    /**
+     * Modo clase (`isClassMode`): hoy, con la asistencia ya marcada. Las tarjetas de bloque abren
+     * los ejercicios de ese bloque en vez de cambiar la figura.
+     */
+    classMode?: boolean
     interactive?: boolean
   }>(),
   {
     gender: null,
+    auraAmount: null,
+    classMode: false,
     interactive: true,
   },
 )
@@ -157,10 +170,16 @@ const emit = defineEmits<{
   start: [date: string]
   summary: []
   'go-libre': []
+  /** Modo clase: se tocó la tarjeta de un bloque */
+  'open-block': [date: string, blockId: string]
 }>()
 
 // Alto aproximado de la tab bar de MainLayout cuando todavía no se puede medir
 const TAB_BAR_FALLBACK = 56
+
+// Figura más chica que la de la 197 (220 px): arriba del pliegue tienen que entrar el título, la
+// figura y las primeras tarjetas de bloque
+const FIGURE_HEIGHT = 164
 
 const router = useRouter()
 const $q = useQuasar()
@@ -197,6 +216,17 @@ const selectedBlockIndex = computed(() => {
 
 const activeBlock = computed<Block | undefined>(() => blocks.value[selectedBlockIndex.value])
 
+// "5 bloques · tocá uno para ver qué trabaja": cuenta la sesión y explica qué hace tocar una
+// tarjeta (cambia la figura; no entra a entrenar). La vidriera no es tocable: solo la cuenta.
+const blocksLine = computed(() => {
+  const n = blocks.value.length
+  const count = `${n} ${n === 1 ? 'bloque' : 'bloques'}`
+  if (!props.interactive) return count
+  return props.classMode
+    ? `${count} · tocá uno para ver sus ejercicios`
+    : `${count} · tocá uno para ver qué trabaja`
+})
+
 const zones = computed(() => figureZones(blocks.value, selectedBlockIndex.value))
 
 const completed = computed(() => selectedDay.value?.state === 'completed')
@@ -210,7 +240,7 @@ const tocable = computed(() => ANATOMIA_ALUMNOS_ENABLED && props.interactive)
 const sheetZone = ref<ZoneSlug | null>(null)
 const sheetFull = ref(false)
 const bottomOffset = ref(TAB_BAR_FALLBACK)
-const splitEl = ref<HTMLElement | null>(null)
+const blocksEl = ref<HTMLElement | null>(null)
 
 // Precarga: cuando el cuerpo se vuelve tocable la hoja ya abre con datos (cargar() no repite)
 watch(
@@ -272,10 +302,10 @@ function onSelectZone(slug: ZoneSlug): void {
   touchedZone.value = slug
   sheetZone.value = slug
   bottomOffset.value = medirTabBar()
-  // Cuerpo y chips suben para quedar arriba de la hoja (cuando ya está el espacio de abajo)
+  // Cuerpo y tarjetas suben para quedar arriba de la hoja (cuando ya está el espacio de abajo)
   void nextTick(() => {
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    splitEl.value?.scrollIntoView({ block: 'start', behavior: reducido ? 'auto' : 'smooth' })
+    blocksEl.value?.scrollIntoView({ block: 'start', behavior: reducido ? 'auto' : 'smooth' })
   })
 }
 
@@ -304,8 +334,14 @@ function onOpenRuta(slug: string): void {
 function onSelectBlock(index: number): void {
   if (!props.interactive) return
   const block = blocks.value[index]
+  // Modo clase: la tarjeta lleva a los ejercicios del bloque (no cambia el elegido)
+  if (props.classMode) {
+    touchedZone.value = null
+    if (block && props.selectedDate) emit('open-block', props.selectedDate, block.blockId)
+    return
+  }
   if (block) pickedBlockId.value = block.blockId
-  // Fase 200 D19: tocar un chip cambia de bloque y cierra la hoja (la lista de ejercicios no se recarga)
+  // Fase 200 D19: tocar una tarjeta cambia de bloque y cierra la hoja
   touchedZone.value = null
 }
 
@@ -339,12 +375,15 @@ function onGoLibre(): void {
 @import 'src/css/premium-card';
 
 .semana-tab {
+  // Lo usa la barra del botón (SemanaHero) para ocupar este padding y quedar pegada abajo
+  --semana-pad-bottom: 24px;
+
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px 16px 24px;
+  padding: 16px 16px var(--semana-pad-bottom);
 
-  // Fase 200 D17: con la hoja abierta hay espacio de sobra abajo para subir cuerpo y chips
+  // Fase 200 D17: con la hoja abierta hay espacio de sobra abajo para subir cuerpo y tarjetas
   &--sheet {
     padding-bottom: calc(54vh + 24px);
   }
@@ -358,16 +397,21 @@ function onGoLibre(): void {
   &__blocks {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-  }
-
-  &__split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
-    align-items: center;
     // scrollIntoView no deja el bloque debajo del header fijo
     scroll-margin-top: 60px;
+  }
+
+  &__figure {
+    display: flex;
+    justify-content: center;
+  }
+
+  &__count {
+    margin: 2px 0 0;
+    font-family: 'Geologica', sans-serif;
+    font-size: 13px;
+    color: $pd-ink-2;
   }
 
   // Halo decorativo detrás de la figura (solo adorno, sin texto)
@@ -381,8 +425,8 @@ function onGoLibre(): void {
     top: 52%;
     left: 50%;
     z-index: -1;
-    width: 200px;
-    height: 220px;
+    width: 240px;
+    height: 170px;
     transform: translate(-50%, -50%);
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(163, 95, 60, 0.16), transparent);

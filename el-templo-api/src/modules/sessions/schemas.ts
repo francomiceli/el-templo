@@ -160,6 +160,11 @@ export const weeklySessionsResponse = {
         type: "array",
         items: { type: "string" },
       },
+      // Días de la semana con asistencia presencial (subconjunto de completedDates)
+      presencialDates: {
+        type: "array",
+        items: { type: "string" },
+      },
       // Phase 104 R8: tells the client which view was served.
       view: { type: "string", enum: ["templo", "program"] },
     },

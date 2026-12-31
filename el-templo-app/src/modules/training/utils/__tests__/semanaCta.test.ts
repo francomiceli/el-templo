@@ -21,7 +21,7 @@ describe('resolveSemanaCta (D-03)', () => {
   it('hoy sin progreso: Empezar', () => {
     expect(resolveSemanaCta(input({}))).toEqual({
       showButton: true,
-      label: 'Empezar',
+      label: 'Empezar entrenamiento',
       variant: 'primary',
       action: 'start',
       pending: false,
@@ -34,7 +34,7 @@ describe('resolveSemanaCta (D-03)', () => {
 
   it('hoy con progreso guardado: Continuar', () => {
     const r = resolveSemanaCta(input({ hasProgress: true }))
-    expect(r.label).toBe('Continuar')
+    expect(r.label).toBe('Continuar entrenamiento')
     expect(r.variant).toBe('primary')
     expect(r.action).toBe('start')
     expect(r.startsTraining).toBe(true)
@@ -128,7 +128,7 @@ describe('resolveSemanaCta — progreso local sin leer (C-10)', () => {
     expect(r.showButton).toBe(true)
     expect(r.pending).toBe(true)
     expect(r.action).toBeNull()
-    expect(r.label).toBe('Empezar')
+    expect(r.label).toBe('Empezar entrenamiento')
     expect(r.variant).toBe('primary')
     expect(r.startsTraining).toBe(false)
   })
@@ -136,7 +136,7 @@ describe('resolveSemanaCta — progreso local sin leer (C-10)', () => {
   it('hoy con hasProgress false: Empezar, no pending', () => {
     const r = resolveSemanaCta(input({ hasProgress: false }))
     expect(r.pending).toBe(false)
-    expect(r.label).toBe('Empezar')
+    expect(r.label).toBe('Empezar entrenamiento')
     expect(r.action).toBe('start')
     expect(r.startsTraining).toBe(true)
   })
@@ -144,7 +144,7 @@ describe('resolveSemanaCta — progreso local sin leer (C-10)', () => {
   it('hoy con hasProgress true: Continuar, no pending', () => {
     const r = resolveSemanaCta(input({ hasProgress: true }))
     expect(r.pending).toBe(false)
-    expect(r.label).toBe('Continuar')
+    expect(r.label).toBe('Continuar entrenamiento')
     expect(r.action).toBe('start')
     expect(r.startsTraining).toBe(true)
   })

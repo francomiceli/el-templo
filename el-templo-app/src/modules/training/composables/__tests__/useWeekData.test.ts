@@ -91,6 +91,31 @@ describe('useWeekData (fase 203, D-09)', () => {
     expect(completedDates.value).toEqual(['2026-10-13'])
   })
 
+  it('presencialDates: toma los dias con asistencia que manda el API', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        sessions: { '2026-10-12': null },
+        completedDates: ['2026-10-13', '2026-10-14'],
+        presencialDates: ['2026-10-13'],
+      },
+    })
+    const { fetchWeekSessions, presencialDates } = useWeekData()
+    expect(presencialDates.value).toEqual([])
+
+    await fetchWeekSessions(WEEK)
+
+    expect(presencialDates.value).toEqual(['2026-10-13'])
+  })
+
+  it('presencialDates: con un API que todavia no manda el dato queda vacio', async () => {
+    const { fetchWeekSessions, presencialDates, completedDates } = useWeekData()
+
+    await fetchWeekSessions(WEEK)
+
+    expect(completedDates.value).toEqual(['2026-10-13'])
+    expect(presencialDates.value).toEqual([])
+  })
+
   it('loaded pasa a true tambien tras un error (fail-open) y error tiene el mensaje', async () => {
     vi.mocked(api.get).mockRejectedValue(new Error('Network Error'))
     const { fetchWeekSessions, loaded, error } = useWeekData()
